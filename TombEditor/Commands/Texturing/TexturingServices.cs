@@ -45,12 +45,6 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     /// <summary>The most files that <c>textures.load</c> takes.</summary>
     public const int MaxLoadedFiles = 16;
 
-    /// <summary>The most frames of an animated texture set.</summary>
-    public const int MaxFrames = 256;
-
-    /// <summary>The most times that a frame is repeated.</summary>
-    public const int MaxRepeat = 255;
-
     /// <summary>The most squares of 64 pixels that <c>textures.get-tile-maps</c> reads, those of a texture of 2048 by 2048 pixels.</summary>
     public const int MaxReadSquares = 1024;
 
@@ -751,28 +745,20 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
     private static void CheckType(LevelSettings settings, AnimatedTextureAnimationType type)
     {
-        IReadOnlyList<AnimatedTextureAnimationType> supported = AnimatedTextureTypes.Supported(settings.GameVersion);
-
-        if (!supported.Contains(type))
-        {
-            throw new CommandRefusedException(
-                $"The engine of the level ({settings.GameVersion}) does not play animated sets of the kind {type}; it plays {string.Join(", ", supported)}.",
-                PopupType.Warning);
-        }
+        if (AnimatedTextureLimits.DescribeUnsupported(settings.GameVersion, type) is { } reason)
+            throw new CommandRefusedException($"The engine of the level ({settings.GameVersion}) {reason}", PopupType.Warning);
     }
 
     private static List<AnimatedTextureFrame> ToFrames(LevelSettings settings, IReadOnlyList<AnimatedFrameChoice> frames)
     {
-        if (frames.Count == 0 || frames.Count > MaxFrames)
-            throw new CommandInvalidArgumentsException($"Give from 1 to {MaxFrames} frames; there are {frames.Count}.");
+        Require(() => AnimatedTextureLimits.RequireFrameCount(frames.Count));
 
         return [.. frames.Select(frame => ToFrame(settings, frame))];
     }
 
     private static AnimatedTextureFrame ToFrame(LevelSettings settings, AnimatedFrameChoice frame)
     {
-        if (frame.Repeat is < 1 or > MaxRepeat)
-            throw new CommandInvalidArgumentsException($"The repeat {frame.Repeat} of a frame is not from 1 to {MaxRepeat}.");
+        Require(() => AnimatedTextureLimits.RequireRepeat(frame.Repeat));
 
         LevelTexture texture = TextureLookup.GetLoaded(settings, frame.Texture);
         TextureArea area = TextureAreas.FromRectangle(texture, TextureLookup.GetPixels(texture, frame.Texture, frame.Tile, frame.TileSize, frame.Area), 0, false, BlendMode.Normal, false);
@@ -789,37 +775,18 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     }
 
     private static void SetSpeeds(AnimatedTextureSet set, float? fps, int? uvRotate, float? tenDirection, float? tenSpeed)
+        => Require(() => AnimatedTextureLimits.SetSpeeds(set, fps, uvRotate, tenDirection, tenSpeed));
+
+    // The limits are shared with the program that edits the sets of a wad, so they do not know the exceptions of the commands.
+    private static void Require(Action check)
     {
-        if (fps is { } framesPerSecond)
+        try
         {
-            if (framesPerSecond is <= 0.0f or > 120.0f || float.IsNaN(framesPerSecond))
-                throw new CommandInvalidArgumentsException($"The speed {framesPerSecond} is not above 0 and at most 120 frames per second.");
-
-            set.Fps = framesPerSecond;
+            check();
         }
-
-        if (uvRotate is { } rotate)
+        catch (ArgumentException exception)
         {
-            if (rotate is < -64 or > 64)
-                throw new CommandInvalidArgumentsException($"The UV rotation speed {rotate} is not from -64 to 64.");
-
-            set.UvRotate = rotate;
-        }
-
-        if (tenDirection is { } direction)
-        {
-            if (direction is < -360.0f or > 360.0f || float.IsNaN(direction))
-                throw new CommandInvalidArgumentsException($"The UV rotation direction {direction} is not from -360 to 360 degrees.");
-
-            set.TenUvRotateDirection = direction;
-        }
-
-        if (tenSpeed is { } speed)
-        {
-            if (speed is < 0.0f or > 120.0f || float.IsNaN(speed))
-                throw new CommandInvalidArgumentsException($"The UV rotation speed {speed} is not from 0 to 120.");
-
-            set.TenUvRotateSpeed = speed;
+            throw new CommandInvalidArgumentsException(exception.Message, exception);
         }
     }
 

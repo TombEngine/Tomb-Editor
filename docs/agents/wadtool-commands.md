@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Before saving, wad.validate checks the wad against its game version and lists what the level compiler would drop or cut (broken animation links and frame ranges, key frames for another skeleton, slots the game does not have, meshes and sprites the compiler fixes up or leaves out). Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import, static.setProperties and static.setLights. wad.convertToTombEngine makes a Tomb Engine wad of the destination (it refuses unsaved changes as wad.open does). Skeletons: skeleton.setBones writes the names, links and offsets of bones, and skeleton.addBone, skeleton.removeBone and skeleton.moveBone change the list of the bones together with the rotations of all animations; pass the bonesFingerprint of object.get. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. mesh.getFaces and mesh.getVertices page through one mesh, with filters to choose by; mesh.setFaces writes the texture, blend mode, shine and double-sided flag of the faces that you name, mesh.setVertices the shade, glow, move and bone weights of vertices, and mesh.setProperties the hidden flag, the bounding sphere and the normals; an index belongs to the fingerprint of its read. animatedSets.list, animatedSets.add, animatedSets.edit and animatedSets.remove work on the animated textures of the wad, which only Tomb Engine plays from a wad. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. reference.sounds lists the sounds of the reference level (reference.open loads a level project), whose ids a playSound command takes; with a reference level the answers warn about a sound that it does not have. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. animation.export writes .anim files, and animation.importBatch reads a folder of numbered ones back. Key frames: animation.getFrames pages through the poses of an animation (the root position and the bounding box in world units, the rotations of the bones in degrees) with a framesFingerprint, and animation.setFrames, animation.insertFrames, animation.deleteFrames and animation.interpolateFrames edit them; animation.resample, animation.mirror, animation.reverse and animation.split work on a whole animation. Each of them moves the end frame, the animation commands, the state changes and the links of other animations along, so do not correct these afterwards. animation.setBoundingBoxes calculates the collision boxes from the meshes after a pose or a mesh changed, and animation.fix repairs broken links. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Before saving, wad.validate checks the wad against its game version and lists what the level compiler would drop or cut (broken animation links and frame ranges, key frames for another skeleton, slots the game does not have, meshes and sprites the compiler fixes up or leaves out). Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -22,12 +22,19 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`textures.list`](#textureslist) | Query | runs | List the textures of an object |
 | [`animations.list`](#animationslist) | Query | runs | List the animations of a moveable |
 | [`animation.get`](#animationget) | Query | runs | Get an animation with its state changes and commands |
+| [`animation.getFrames`](#animationgetframes) | Query | runs | Get the key frames of an animation |
 | [`sprites.list`](#spriteslist) | Query | runs | List the sprites of a sprite sequence |
 | [`wad.validate`](#wadvalidate) | Query | runs | Check a wad against its game version |
 | [`animationFile.list`](#animationfilelist) | Query | runs | List the animations of an animation file |
+| [`mesh.getFaces`](#meshgetfaces) | Query | runs | Read the faces of a mesh |
+| [`mesh.getVertices`](#meshgetvertices) | Query | runs | Read the vertices of a mesh |
+| [`animatedSets.list`](#animatedsetslist) | Query | runs | List the animated textures |
+| [`reference.sounds`](#referencesounds) | Query | runs | List the sounds of the reference level |
 | [`wad.new`](#wadnew) | Action | asks | Create a new destination wad |
 | [`wad.open`](#wadopen) | Action | asks | Open a wad file |
 | [`wad.save`](#wadsave) | Action | asks | Save the destination wad |
+| [`wad.convertToTombEngine`](#wadconverttotombengine) | Action | asks | Convert the destination wad to Tomb Engine |
+| [`reference.open`](#referenceopen) | Action | asks | Load the reference level |
 | [`object.create`](#objectcreate) | Action | runs | Create an object in a slot |
 | [`object.copy`](#objectcopy) | Action | runs | Copy objects into the destination wad |
 | [`object.remove`](#objectremove) | Action | runs | Remove objects |
@@ -35,8 +42,16 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`object.setLuaProperties`](#objectsetluaproperties) | Action | runs | Set Lua properties of an object |
 | [`static.import`](#staticimport) | Action | runs | Import a 3D model as a static |
 | [`static.setProperties`](#staticsetproperties) | Action | runs | Set the properties of a static |
+| [`static.setLights`](#staticsetlights) | Action | runs | Set the lights of a static |
+| [`skeleton.setBones`](#skeletonsetbones) | Action | runs | Change bones |
+| [`skeleton.addBone`](#skeletonaddbone) | Action | runs | Add a bone |
+| [`skeleton.removeBone`](#skeletonremovebone) | Action | runs | Remove a bone |
+| [`skeleton.moveBone`](#skeletonmovebone) | Action | runs | Move a bone in the list |
 | [`mesh.import`](#meshimport) | Action | runs | Replace a mesh from a 3D file |
 | [`mesh.export`](#meshexport) | Action | asks | Export a mesh to a 3D file |
+| [`mesh.setFaces`](#meshsetfaces) | Action | runs | Change the faces of a mesh |
+| [`mesh.setVertices`](#meshsetvertices) | Action | runs | Change the vertices of a mesh |
+| [`mesh.setProperties`](#meshsetproperties) | Action | runs | Change the properties of a mesh |
 | [`lighting.toVertexColors`](#lightingtovertexcolors) | Action | runs | Convert to static lighting |
 | [`lighting.toNormals`](#lightingtonormals) | Action | runs | Convert to dynamic lighting |
 | [`uv.toTiled`](#uvtotiled) | Action | runs | Convert to tiled textures |
@@ -44,6 +59,9 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`textures.consolidate`](#texturesconsolidate) | Action | runs | Consolidate textures |
 | [`texture.replace`](#texturereplace) | Action | runs | Replace a texture of an object |
 | [`texture.export`](#textureexport) | Action | asks | Export a texture of an object |
+| [`animatedSets.add`](#animatedsetsadd) | Action | runs | Add an animated texture set |
+| [`animatedSets.edit`](#animatedsetsedit) | Action | runs | Change an animated texture set |
+| [`animatedSets.remove`](#animatedsetsremove) | Action | runs | Remove animated texture sets |
 | [`sprite.add`](#spriteadd) | Action | runs | Add sprites from image files |
 | [`sprite.replace`](#spritereplace) | Action | runs | Replace a sprite with an image file |
 | [`sprite.remove`](#spriteremove) | Action | runs | Remove sprites |
@@ -53,7 +71,19 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`animation.setProperties`](#animationsetproperties) | Action | runs | Set the parameters of an animation |
 | [`animation.setStateChanges`](#animationsetstatechanges) | Action | runs | Set the state changes of an animation |
 | [`animation.setCommands`](#animationsetcommands) | Action | runs | Set the commands of an animation |
+| [`animation.setFrames`](#animationsetframes) | Action | runs | Set values of key frames |
+| [`animation.insertFrames`](#animationinsertframes) | Action | runs | Insert key frames |
+| [`animation.deleteFrames`](#animationdeleteframes) | Action | runs | Delete key frames |
+| [`animation.interpolateFrames`](#animationinterpolateframes) | Action | runs | Interpolate key frames |
+| [`animation.resample`](#animationresample) | Action | runs | Resample an animation |
+| [`animation.mirror`](#animationmirror) | Action | runs | Mirror an animation |
+| [`animation.reverse`](#animationreverse) | Action | runs | Reverse an animation |
+| [`animation.split`](#animationsplit) | Action | runs | Split an animation |
+| [`animation.fix`](#animationfix) | Action | runs | Fix animations |
+| [`animation.setBoundingBoxes`](#animationsetboundingboxes) | Action | runs | Set the bounding boxes of animations |
 | [`animation.import`](#animationimport) | Action | runs | Import an animation from a file |
+| [`animation.importBatch`](#animationimportbatch) | Action | runs | Import a folder of animations |
+| [`animation.export`](#animationexport) | Action | asks | Export animations to files |
 
 ## Wad
 
@@ -133,7 +163,8 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
 | `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
 | `moveable.bones[].name` | string | The name of the bone. |
-| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push, pop or read. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
 | `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
 | `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
 | `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
@@ -142,7 +173,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
 | `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
 | `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
@@ -150,13 +181,20 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
 | `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
 | `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
 | `moveable.skin.name` | string | The name of the mesh. |
 | `moveable.skin.vertices` | integer | The number of vertices. |
 | `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.animations` | integer | The number of animations; animations.list lists them. |
 | `static` | object or null | The details of a static; null for another kind. |
 | `static.mesh` | object | The mesh of the static. |
@@ -164,8 +202,9 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `static.mesh.vertices` | integer | The number of vertices. |
 | `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
 | `static.visibilityBox.minY` | number | The smallest Y, in world units. |
@@ -183,7 +222,12 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
 | `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
-| `static.lights` | integer | The number of the lights that the static editor placed to light the static. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
 | `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -206,7 +250,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 
 **Check a wad against its game version**. Query: it reads and never asks.
 
-Checks the objects of a wad against its game version and lists what the game would not get as the wad holds it, each problem with its severity, its object, what is wrong and where (animation, state change, command, bone, key frames, faces, sprite). The checks are the ones that WadTool and the level compilers make: moveable and sprite sequence slots that the catalog of the game version lists; for each animation its key frames, its end frame against the game frames of its key frames, its next animation and next frame, and the frames, next animation and next frame of each state change (what the Animation Fixer repairs); the bones that each key frame rotates against the bones of the moveable; for the classic games the frame size of the level format and the animation commands that only TombEngine has; the normals and vertex colors of each mesh; for the classic games shiny faces of meshes lit by vertex colors and faces whose texture spans more than a 256 pixel texture page; and sprites larger than the compiler packs. Statics are not checked against slots. Fix animations with animation.setProperties and animation.setStateChanges, and lighting with lighting.toNormals or lighting.toVertexColors. The answer is paged; the area is destination (the default) or source.
+Checks the objects of a wad against its game version and lists what the game would not get as the wad holds it, each problem with its severity, its object, what is wrong and where (animation, state change, command, bone, key frames, faces, sprite). The checks are the ones that WadTool and the level compilers make: moveable and sprite sequence slots that the catalog of the game version lists; for each animation its key frames, its end frame against the game frames of its key frames, its next animation and next frame, and the frames, next animation and next frame of each state change (what the Animation Fixer repairs); the bones that each key frame rotates against the bones of the moveable; for the classic games the frame size of the level format and the animation commands that only TombEngine has; the normals and vertex colors of each mesh; for the classic games shiny faces of meshes lit by vertex colors and faces whose texture spans more than a 256 pixel texture page; and sprites larger than the compiler packs. Statics are not checked against slots. Fix animations with animation.fix, animation.setProperties and animation.setStateChanges, and lighting with lighting.toNormals or lighting.toVertexColors. The answer is paged; the area is destination (the default) or source.
 
 **Arguments**
 
@@ -248,6 +292,39 @@ Checks the objects of a wad against its game version and lists what the game wou
 | `problems[].keyFrames` | array of integer | The indices of the key frames of the animation that have the problem, from 0; empty when the problem is not one of key frames. |
 | `problems[].faces` | array of integer | The indices of the faces (polygons) of the mesh that have the problem, from 0; empty when the problem is not one of faces. |
 
+### `wad.convertToTombEngine`
+
+**Convert the destination wad to Tomb Engine**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Converts the destination wad of an older game to a Tomb Engine wad, which becomes the destination without a file, as Convert to Tomb Engine of the Tools menu does before it asks where to save. The moveables and sprite sequences go to their slots in Tomb Engine, and Lara is replaced by the Lara of the reference wad. No file is written, and the undo history ends. It refuses while the destination has unsaved changes unless discardUnsavedChanges is given. Answers the objects that were left out and what else was lost.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `discardUnsavedChanges` | boolean | no | `false` | Whether the converted wad may replace a destination wad that has unsaved changes, which are lost. Ask the user first, or save them with wad.save. Without it such a destination refuses the command. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `wad` | object | The converted wad, which is the destination now. It has no file: save it with wad.save and a path. |
+| `wad.area` | string | The wad that was asked about: destination or source. |
+| `wad.loaded` | boolean | Whether a wad is open. |
+| `wad.file` | string or null | The file of the wad, or null when it has none (a new wad, or a converted legacy file that was not saved yet). |
+| `wad.gameVersion` | string or null | The game version of the wad (TR1, TR2, TR3, TR4, TR5, TRNG or TombEngine), or null when none is open. |
+| `wad.hasUnsavedChanges` | boolean | Whether the destination has changes that are not saved; always false for the source. |
+| `wad.moveables` | integer | The number of moveables. |
+| `wad.statics` | integer | The number of static meshes. |
+| `wad.spriteSequences` | integer | The number of sprite sequences. |
+| `leftOut` | array of object | The objects of the older wad, by its slots, that have no slot in Tomb Engine and were left out. |
+| `leftOut[].id` | object | The slot of the object, as the other commands take it. |
+| `leftOut[].id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `leftOut[].id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `leftOut[].name` | string | The name of the slot in the game version of the wad. |
+| `overwritten` | array of (same shape as leftOut[]) | The objects of the older wad whose slot in Tomb Engine another object of it took too, so they were lost; empty when there are none. |
+| `warnings` | array of string | What else the conversion does not take over; empty when there is nothing. |
+
 ## Meshes and textures
 
 ### `textures.list`
@@ -282,6 +359,167 @@ Lists the textures that the meshes of a moveable or a static use, with their siz
 | `textures[].polygons` | integer | The number of polygons of the object that use the texture. |
 | `textures[].external` | string or null | The file of an external texture, or null for a texture that is embedded in the wad. |
 
+### `mesh.getFaces`
+
+**Read the faces of a mesh**. Query: it reads and never asks.
+
+Answers a page of the faces of one mesh of a moveable or static of either wad, or of the skin of a moveable: the vertices, the texture and the corners on it, the blend mode, the shine, whether it is double-sided, the center and the direction. Filters choose faces by texture, blend mode, double-sided, shine and a box in the space of the mesh. The indices go into mesh.setFaces.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable or the static that has the mesh. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `bone` | integer or null | no |  | For a moveable, the index of the bone whose mesh is read, as object.get lists the bones; leave it out for a static and for the skin. |
+| `skin` | boolean | no | `false` | Whether the skin of the moveable is read instead of the mesh of a bone. |
+| `area` | string or null | no |  | The wad that holds the object: destination (the default) or source. |
+| `texture` | integer or null | no |  | Only the faces that show this texture, by its index in textures.list for the object. |
+| `blendMode` | one of: normal, alphaTest, additive, distortion, noZTest, subtract, wireframe, exclude, screen, lighten, alphaBlend, null | no |  | Only the faces with this blend mode. |
+| `doubleSided` | boolean or null | no |  | Only the double-sided faces (true) or only the others (false). |
+| `shiny` | boolean or null | no |  | Only the faces with a shine above 0 (true) or only the others (false). |
+| `within` | object or null | no |  | Only the faces whose corners all lie in this box, in world units of the mesh. |
+| `within.minX` | number | yes |  | The smallest X, in world units (1024 per sector). |
+| `within.minY` | number | yes |  | The smallest Y, in world units. |
+| `within.minZ` | number | yes |  | The smallest Z, in world units. |
+| `within.maxX` | number | yes |  | The largest X, in world units. |
+| `within.maxY` | number | yes |  | The largest Y, in world units. |
+| `within.maxZ` | number | yes |  | The largest Z, in world units. |
+| `offset` | integer | no | `0` | How many matching faces to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its faces. |
+| `limit` | integer | no | `50` | The most faces to answer, from 1 to 200; 50 by default. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the object: destination or source. |
+| `fingerprint` | string | The fingerprint of the mesh, which the commands that change it take. |
+| `texturesFingerprint` | string | The fingerprint of textures.list for the object, which the texture indices belong to. |
+| `faces` | array of object | The faces of this page, in the order of their indices. |
+| `faces[].index` | integer | The index of the face, which mesh.setFaces takes. |
+| `faces[].vertices` | array of integer | The vertices of its corners, three for a triangle and four for a quad. |
+| `faces[].texture` | integer or null | The index of its texture in textures.list for the object, or null when it has none. |
+| `faces[].corners` | array of object | Its corners on the texture, in the order of the vertices. |
+| `faces[].corners[].x` | number | The distance from the left edge of the texture, in pixels. |
+| `faces[].corners[].y` | number | The distance from the top edge of the texture, in pixels. |
+| `faces[].doubleSided` | boolean | Whether it is drawn from both sides. |
+| `faces[].blendMode` | one of: normal, alphaTest, additive, distortion, noZTest, subtract, wireframe, exclude, screen, lighten, alphaBlend | Its blend mode. |
+| `faces[].shine` | integer | Its shine, from 0 (none) to 63. |
+| `faces[].center` | object | The middle of its corners, in world units. |
+| `faces[].center.x` | number | The X coordinate. |
+| `faces[].center.y` | number | The Y coordinate; a larger number is higher. |
+| `faces[].center.z` | number | The Z coordinate. |
+| `faces[].normal` | object | The direction that it faces, of length 1; zero for a face without an area. |
+| `faces[].normal.x` | number | The X coordinate. |
+| `faces[].normal.y` | number | The Y coordinate; a larger number is higher. |
+| `faces[].normal.z` | number | The Z coordinate. |
+| `total` | integer | The number of faces of the mesh, whatever the filters. |
+| `matches` | integer | The number of faces that match the filters, on all pages. |
+| `offset` | integer | The position of the first face of this page among the matches, from 0. |
+| `remaining` | integer | The number of matching faces after this page; ask again with a larger offset to read them. |
+
+### `mesh.getVertices`
+
+**Read the vertices of a mesh**. Query: it reads and never asks.
+
+Answers a page of the vertices of one mesh of a moveable or static of either wad, or of the skin of a moveable: the position, the normal, the shade, the glow and move effects and the bones that move the vertex with their weights. Filters choose vertices by a box in the space of the mesh and by a bone. The indices go into mesh.setVertices.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable or the static that has the mesh. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `bone` | integer or null | no |  | For a moveable, the index of the bone whose mesh is read, as object.get lists the bones; leave it out for a static and for the skin. |
+| `skin` | boolean | no | `false` | Whether the skin of the moveable is read instead of the mesh of a bone. |
+| `area` | string or null | no |  | The wad that holds the object: destination (the default) or source. |
+| `within` | object or null | no |  | Only the vertices in this box, in world units of the mesh. |
+| `within.minX` | number | yes |  | The smallest X, in world units (1024 per sector). |
+| `within.minY` | number | yes |  | The smallest Y, in world units. |
+| `within.minZ` | number | yes |  | The smallest Z, in world units. |
+| `within.maxX` | number | yes |  | The largest X, in world units. |
+| `within.maxY` | number | yes |  | The largest Y, in world units. |
+| `within.maxZ` | number | yes |  | The largest Z, in world units. |
+| `weightedTo` | integer or null | no |  | Only the vertices that have a weight of this bone. |
+| `offset` | integer | no | `0` | How many matching vertices to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its vertices. |
+| `limit` | integer | no | `50` | The most vertices to answer, from 1 to 200; 50 by default. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the object: destination or source. |
+| `fingerprint` | string | The fingerprint of the mesh, which the commands that change it take. |
+| `vertices` | array of object | The vertices of this page, in the order of their indices. |
+| `vertices[].index` | integer | The index of the vertex, which mesh.setVertices takes. |
+| `vertices[].position` | object | Its position, in world units from the origin of the mesh. |
+| `vertices[].position.x` | number | The X coordinate. |
+| `vertices[].position.y` | number | The Y coordinate; a larger number is higher. |
+| `vertices[].position.z` | number | The Z coordinate. |
+| `vertices[].normal` | object or null | Its normal, the direction that it faces for the light, or null when the mesh has none or the wad holds no valid number for it; zero when no face with an area uses the vertex. |
+| `vertices[].normal.x` | number | The X coordinate. |
+| `vertices[].normal.y` | number | The Y coordinate; a larger number is higher. |
+| `vertices[].normal.z` | number | The Z coordinate. |
+| `vertices[].shade` | object or null | Its shade, or null when the mesh has none. |
+| `vertices[].shade.red` | number | The red channel, from 0 (dark) to 1 (bright). |
+| `vertices[].shade.green` | number | The green channel, from 0 to 1. |
+| `vertices[].shade.blue` | number | The blue channel, from 0 to 1. The classic games draw the brightness only. |
+| `vertices[].glow` | integer | The strength of its glow effect, from 0 to 63. |
+| `vertices[].move` | integer | The strength of its move effect, from 0 to 63. |
+| `vertices[].weights` | array of object | The bones that move it (Tomb Engine); empty when it has no weights. |
+| `vertices[].weights[].bone` | integer | The index of the bone, as object.get lists the bones. |
+| `vertices[].weights[].weight` | number | How much the vertex follows the bone, above 0 and at most 1; the weights of a vertex add up to 1. |
+| `total` | integer | The number of vertices of the mesh, whatever the filters. |
+| `matches` | integer | The number of vertices that match the filters, on all pages. |
+| `offset` | integer | The position of the first vertex of this page among the matches, from 0. |
+| `remaining` | integer | The number of matching vertices after this page; ask again with a larger offset to read them. |
+
+### `animatedSets.list`
+
+**List the animated textures**. Query: it reads and never asks.
+
+Answers a page of the animated texture sets of either wad with their kind, speeds and frames, and how many faces of the wad each one animates. The indices go into animatedSets.edit and animatedSets.remove.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `area` | string or null | no |  | The wad: destination (the default) or source. |
+| `offset` | integer | no | `0` | How many sets to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its sets. |
+| `limit` | integer | no | `10` | The most sets to answer, from 1 to 20; 10 by default. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad: destination or source. |
+| `fingerprint` | string | The fingerprint of all sets of the wad, which the commands that change them take. |
+| `sets` | array of object | The sets of this page, in the order of their indices. |
+| `sets[].index` | integer | The index of the set, which animatedSets.edit and animatedSets.remove take. |
+| `sets[].name` | string or null | The name of the set, or null. |
+| `sets[].type` | one of: frames, pFrames, uvRotate, riverRotate, halfRotate, video | The kind of animation: frames, pFrames, uvRotate, riverRotate, halfRotate or video. |
+| `sets[].fps` | number | The speed of a frame animation, in frames per second. |
+| `sets[].uvRotate` | integer | The UV rotation speed of a uvRotate set in the legacy engines. |
+| `sets[].tenUvRotateDirection` | number | The direction of the UV rotation in Tomb Engine, in degrees. |
+| `sets[].tenUvRotateSpeed` | number | The speed of the UV rotation in Tomb Engine; 1 is the default. |
+| `sets[].frames` | array of object | The frames, in the order in which they are shown. |
+| `sets[].frames[].rectangle` | object | The rectangle of the texture that the frame shows. A face is animated when it shows the rectangle of one of the frames. |
+| `sets[].frames[].rectangle.x` | integer | The left edge, in pixels from the left of the texture. |
+| `sets[].frames[].rectangle.y` | integer | The top edge, in pixels from the top of the texture. |
+| `sets[].frames[].rectangle.width` | integer | The width, in pixels. |
+| `sets[].frames[].rectangle.height` | integer | The height, in pixels. |
+| `sets[].frames[].object` | object or null | A moveable or static of the wad whose meshes use the texture of the frame. An edit needs it: a texture that no mesh uses is not saved with the wad. Null in an answer when no mesh uses the texture. |
+| `sets[].frames[].object.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `sets[].frames[].object.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `sets[].frames[].texture` | integer or null | The index of the texture in textures.list for that object, or null with object. |
+| `sets[].frames[].repeat` | integer | How many times the frame is shown in a row, from 1 to 255. |
+| `sets[].faces` | integer | The number of faces of the meshes of the wad that show the rectangle of one of the frames, so the set animates them; 0 means that the set does nothing yet. |
+| `total` | integer | The number of sets of the wad. |
+| `offset` | integer | The index of the first set of this page. |
+| `remaining` | integer | The number of sets after this page; ask again with a larger offset to read them. |
+
 ### `mesh.import`
 
 **Replace a mesh from a 3D file**. Action, recommended: Auto runs it without asking.
@@ -313,7 +551,8 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
 | `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
 | `moveable.bones[].name` | string | The name of the bone. |
-| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push, pop or read. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
 | `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
 | `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
 | `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
@@ -322,7 +561,7 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
 | `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
 | `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
@@ -330,13 +569,20 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
 | `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
 | `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
 | `moveable.skin.name` | string | The name of the mesh. |
 | `moveable.skin.vertices` | integer | The number of vertices. |
 | `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.animations` | integer | The number of animations; animations.list lists them. |
 | `static` | object or null | The details of a static; null for another kind. |
 | `static.mesh` | object | The mesh of the static. |
@@ -344,8 +590,9 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `static.mesh.vertices` | integer | The number of vertices. |
 | `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
 | `static.visibilityBox.minY` | number | The smallest Y, in world units. |
@@ -363,7 +610,12 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
 | `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
-| `static.lights` | integer | The number of the lights that the static editor placed to light the static. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
 | `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -406,6 +658,175 @@ Writes the mesh of a static, or of one bone of a moveable, to a 3D file (.obj, .
 | Field | Type | Description |
 |---|---|---|
 | `path` | string | The full path of the file that was written. |
+
+### `mesh.setFaces`
+
+**Change the faces of a mesh**. Action, recommended: Auto runs it without asking.
+
+Writes a texture, the blend mode, the shine or the double-sided flag on faces of one mesh of the destination wad, named by their indices or all of them, as the face attributes mode of the mesh editor does; what is left out stays as each face has it. The texture is a rectangle of a texture that an object uses, or of an image file. Answers the mesh, its new fingerprint and the number of faces that changed.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable or the static of the destination wad that has the mesh. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `bone` | integer or null | no |  | For a moveable, the index of the bone whose mesh is changed; leave it out for a static and for the skin. |
+| `skin` | boolean | no | `false` | Whether the skin of the moveable is changed instead of the mesh of a bone. |
+| `faces` | array of integer or null | no |  | The indices of the faces, as mesh.getFaces gives them. Give either faces or all. |
+| `all` | boolean | no | `false` | Whether every face of the mesh is changed. |
+| `texture` | object or null | no |  | The texture that each of the faces gets; without it they keep theirs. A triangle shows the first three corners of the rectangle. |
+| `texture.from` | object or null | no |  | The object whose textures.list the index belongs to; without it the object that is edited. |
+| `texture.from.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `texture.from.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `texture.area` | string or null | no |  | The wad that holds that object: destination (the default) or source. |
+| `texture.index` | integer or null | no |  | The index of the texture in textures.list for that object. Give either index or path. |
+| `texture.fingerprint` | string or null | no |  | The fingerprint that textures.list answered for that object. With it the command is refused when the textures changed since. |
+| `texture.path` | string or null | no |  | The full path of an image to put into the wad (.png, .tga, .bmp, .jpg), at most 2048 by 2048 pixels; magenta (255, 0, 255) becomes transparent. |
+| `texture.rectangle` | object or null | no |  | The rectangle of the texture that each face shows; without it the whole texture. |
+| `texture.rectangle.x` | integer | yes |  | The left edge, in pixels from the left of the texture. |
+| `texture.rectangle.y` | integer | yes |  | The top edge, in pixels from the top of the texture. |
+| `texture.rectangle.width` | integer | yes |  | The width, in pixels. |
+| `texture.rectangle.height` | integer | yes |  | The height, in pixels. |
+| `texture.quarterTurns` | integer | no | `0` | How many quarter turns the rectangle is turned on the face, as Rotate texture turns it; 0 by default. |
+| `texture.mirror` | boolean | no | `false` | Whether the rectangle is mirrored on the face, before it is turned. |
+| `doubleSided` | boolean or null | no |  | Whether the faces are drawn from both sides; without it each keeps its value. |
+| `blendMode` | one of: normal, alphaTest, additive, distortion, noZTest, subtract, wireframe, exclude, screen, lighten, alphaBlend, null | no |  | The blend mode: normal and additive in the wads of the classic games, exclude, subtract, screen and lighten too in those of TR4 and TRNG, and all of them in those of Tomb Engine. A mode that the mesh editor does not offer for the wad is refused with the list of those it offers. Without it each face keeps its mode. |
+| `shine` | integer or null | no |  | The shine, from 0 (none) to 63; without it each face keeps its value. |
+| `fingerprint` | string or null | no |  | The fingerprint that mesh.getFaces answered. With it the command is refused when the mesh changed since, because the indices may name other faces. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether something changed; false when the mesh had the values already, and then there is no undo step. |
+| `changedFaces` | integer | The number of faces that mesh.setFaces changed; 0 for the other commands. |
+| `fingerprint` | string | The fingerprint of the mesh after the change, for the next command. |
+| `mesh` | object | The mesh after the change. |
+| `mesh.name` | string | The name of the mesh. |
+| `mesh.vertices` | integer | The number of vertices. |
+| `mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `mesh.bounds` | object | The bounds of the vertices, in world units. |
+| `mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
+| `mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `mesh.bounds.minZ` | number | The smallest Z, in world units. |
+| `mesh.bounds.maxX` | number | The largest X, in world units. |
+| `mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `mesh.sphere.y` | number | The center on Y, in world units. |
+| `mesh.sphere.z` | number | The center on Z, in world units. |
+| `mesh.sphere.radius` | number | The radius, in world units. |
+
+### `mesh.setVertices`
+
+**Change the vertices of a mesh**. Action, recommended: Auto runs it without asking.
+
+Writes the shade, the glow and move effects or the bone weights of vertices of one mesh of the destination wad, named by their indices or all of them, as the vertex modes of the mesh editor do; what is left out stays as each vertex has it. It does not move vertices. Answers the mesh and its new fingerprint.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable or the static of the destination wad that has the mesh. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `bone` | integer or null | no |  | For a moveable, the index of the bone whose mesh is changed; leave it out for a static and for the skin. |
+| `skin` | boolean | no | `false` | Whether the skin of the moveable is changed instead of the mesh of a bone. |
+| `vertices` | array of integer or null | no |  | The indices of the vertices, as mesh.getVertices and the faces of mesh.getFaces give them. Give either vertices or all. |
+| `all` | boolean | no | `false` | Whether every vertex of the mesh is changed. |
+| `shade` | object or null | no |  | The shade; without it each vertex keeps its own. Only a mesh with the lighting vertexColors shows it. |
+| `shade.red` | number | yes |  | The red channel, from 0 (dark) to 1 (bright). |
+| `shade.green` | number | yes |  | The green channel, from 0 to 1. |
+| `shade.blue` | number | yes |  | The blue channel, from 0 to 1. The classic games draw the brightness only. |
+| `glow` | integer or null | no |  | The strength of the glow effect, from 0 (none) to 63; without it each vertex keeps its own. |
+| `move` | integer or null | no |  | The strength of the move effect (the vertex sways), from 0 (none) to 63; without it each vertex keeps its own. |
+| `weights` | array of object or null | no |  | The bones that move the vertices, one to four, whose weights add up to 1; they replace the weights that the vertices have. Only Tomb Engine uses them, and only for a moveable. Without them the weights stay. |
+| `weights[].bone` | integer | yes |  | The index of the bone, as object.get lists the bones. |
+| `weights[].weight` | number | yes |  | How much the vertex follows the bone, above 0 and at most 1; the weights of a vertex add up to 1. |
+| `fingerprint` | string or null | no |  | The fingerprint that mesh.getVertices or mesh.getFaces answered. With it the command is refused when the mesh changed since, because the indices may name other vertices. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether something changed; false when the mesh had the values already, and then there is no undo step. |
+| `changedFaces` | integer | The number of faces that mesh.setFaces changed; 0 for the other commands. |
+| `fingerprint` | string | The fingerprint of the mesh after the change, for the next command. |
+| `mesh` | object | The mesh after the change. |
+| `mesh.name` | string | The name of the mesh. |
+| `mesh.vertices` | integer | The number of vertices. |
+| `mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `mesh.bounds` | object | The bounds of the vertices, in world units. |
+| `mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
+| `mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `mesh.bounds.minZ` | number | The smallest Z, in world units. |
+| `mesh.bounds.maxX` | number | The largest X, in world units. |
+| `mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `mesh.sphere.y` | number | The center on Y, in world units. |
+| `mesh.sphere.z` | number | The center on Z, in world units. |
+| `mesh.sphere.radius` | number | The radius, in world units. |
+
+### `mesh.setProperties`
+
+**Change the properties of a mesh**. Action, recommended: Auto runs it without asking.
+
+Changes one mesh of the destination wad as a whole, as the mesh editor does: whether it is hidden in the game, its bounding sphere (given, or calculated from the vertices), its normals (calculated again from the faces), and the shades of the older engines, which become vertex effects. Answers the mesh and its new fingerprint.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable or the static of the destination wad that has the mesh. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `bone` | integer or null | no |  | For a moveable, the index of the bone whose mesh is changed; leave it out for a static and for the skin. |
+| `skin` | boolean | no | `false` | Whether the skin of the moveable is changed instead of the mesh of a bone. |
+| `hidden` | boolean or null | no |  | Whether the mesh is hidden in the game (Tomb Engine); without it the flag stays. |
+| `sphere` | object or null | no |  | The bounding sphere, which the game hits and lights the mesh by; without it the sphere stays. |
+| `sphere.x` | number | yes |  | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `sphere.y` | number | yes |  | The center on Y, in world units. |
+| `sphere.z` | number | yes |  | The center on Z, in world units. |
+| `sphere.radius` | number | yes |  | The radius, in world units. |
+| `fitSphere` | boolean | no | `false` | Whether the bounding sphere is calculated from the vertices; it cannot be combined with sphere. |
+| `normals` | one of: average, weighted, null | no |  | Calculates the normals of the vertices again from the faces: average or weighted (a face counts by its size and angle). Without it the normals stay. |
+| `shadesToEffects` | boolean | no | `false` | Whether the shades that the older engines read as effects become the glow and move effects of the vertices, as Convert legacy shades of the mesh editor does; the shades are reset, and the effects that the vertices had are replaced. A mesh without shades keeps its effects. |
+| `fingerprint` | string or null | no |  | The fingerprint that mesh.getFaces or mesh.getVertices answered. With it the command is refused when the mesh changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether something changed; false when the mesh had the values already, and then there is no undo step. |
+| `changedFaces` | integer | The number of faces that mesh.setFaces changed; 0 for the other commands. |
+| `fingerprint` | string | The fingerprint of the mesh after the change, for the next command. |
+| `mesh` | object | The mesh after the change. |
+| `mesh.name` | string | The name of the mesh. |
+| `mesh.vertices` | integer | The number of vertices. |
+| `mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `mesh.bounds` | object | The bounds of the vertices, in world units. |
+| `mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
+| `mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `mesh.bounds.minZ` | number | The smallest Z, in world units. |
+| `mesh.bounds.maxX` | number | The largest X, in world units. |
+| `mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `mesh.sphere.y` | number | The center on Y, in world units. |
+| `mesh.sphere.z` | number | The center on Z, in world units. |
+| `mesh.sphere.radius` | number | The radius, in world units. |
 
 ### `texture.replace`
 
@@ -467,6 +888,162 @@ Writes one texture of a moveable or a static, by its index in textures.list, to 
 |---|---|---|
 | `path` | string | The full path of the file that was written. |
 
+### `animatedSets.add`
+
+**Add an animated texture set**. Action, recommended: Auto runs it without asking.
+
+Adds an animated texture set to the destination wad, as the animated textures window does. Each frame is a rectangle of a texture that a mesh of the wad uses, and a face that shows the rectangle of a frame is animated. Only Tomb Engine plays the sets of a wad; the older games take them from the level. Answers the set with its index.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `frames` | array of object | yes |  | The frames, in the order in which they are shown, from 1 to 256. |
+| `frames[].rectangle` | object | yes |  | The rectangle of the texture that the frame shows. A face is animated when it shows the rectangle of one of the frames. |
+| `frames[].rectangle.x` | integer | yes |  | The left edge, in pixels from the left of the texture. |
+| `frames[].rectangle.y` | integer | yes |  | The top edge, in pixels from the top of the texture. |
+| `frames[].rectangle.width` | integer | yes |  | The width, in pixels. |
+| `frames[].rectangle.height` | integer | yes |  | The height, in pixels. |
+| `frames[].object` | object or null | no |  | A moveable or static of the wad whose meshes use the texture of the frame. An edit needs it: a texture that no mesh uses is not saved with the wad. Null in an answer when no mesh uses the texture. |
+| `frames[].object.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `frames[].object.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `frames[].texture` | integer or null | no |  | The index of the texture in textures.list for that object, or null with object. |
+| `frames[].repeat` | integer | no | `1` | How many times the frame is shown in a row, from 1 to 255. |
+| `name` | string or null | no |  | The name of the set; without it the set has none. |
+| `type` | one of: frames, pFrames, uvRotate, riverRotate, halfRotate, video | no | `"frames"` | The kind of animation: frames (the default), pFrames, uvRotate, riverRotate, halfRotate or video. One that the game version of the wad does not play is refused with the list of those it plays. |
+| `fps` | number or null | no |  | The speed of a frame animation, above 0 and at most 120 frames per second; 16 by default. |
+| `uvRotate` | integer or null | no |  | The UV rotation speed of a uvRotate set in the legacy engines, from -64 to 64. |
+| `tenUvRotateDirection` | number or null | no |  | The direction of the UV rotation in Tomb Engine, from -360 to 360 degrees. |
+| `tenUvRotateSpeed` | number or null | no |  | The speed of the UV rotation in Tomb Engine, from 0 to 120; 1 by default. |
+| `fingerprint` | string or null | no |  | The fingerprint that animatedSets.list answered. With it the command is refused when the sets changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether something changed; false when the set had the values already, and then there is no undo step. |
+| `set` | object or null | The set that was added or edited, as it is now; null after animatedSets.remove. |
+| `set.index` | integer | The index of the set, which animatedSets.edit and animatedSets.remove take. |
+| `set.name` | string or null | The name of the set, or null. |
+| `set.type` | one of: frames, pFrames, uvRotate, riverRotate, halfRotate, video | The kind of animation: frames, pFrames, uvRotate, riverRotate, halfRotate or video. |
+| `set.fps` | number | The speed of a frame animation, in frames per second. |
+| `set.uvRotate` | integer | The UV rotation speed of a uvRotate set in the legacy engines. |
+| `set.tenUvRotateDirection` | number | The direction of the UV rotation in Tomb Engine, in degrees. |
+| `set.tenUvRotateSpeed` | number | The speed of the UV rotation in Tomb Engine; 1 is the default. |
+| `set.frames` | array of object | The frames, in the order in which they are shown. |
+| `set.frames[].rectangle` | object | The rectangle of the texture that the frame shows. A face is animated when it shows the rectangle of one of the frames. |
+| `set.frames[].rectangle.x` | integer | The left edge, in pixels from the left of the texture. |
+| `set.frames[].rectangle.y` | integer | The top edge, in pixels from the top of the texture. |
+| `set.frames[].rectangle.width` | integer | The width, in pixels. |
+| `set.frames[].rectangle.height` | integer | The height, in pixels. |
+| `set.frames[].object` | object or null | A moveable or static of the wad whose meshes use the texture of the frame. An edit needs it: a texture that no mesh uses is not saved with the wad. Null in an answer when no mesh uses the texture. |
+| `set.frames[].object.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `set.frames[].object.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `set.frames[].texture` | integer or null | The index of the texture in textures.list for that object, or null with object. |
+| `set.frames[].repeat` | integer | How many times the frame is shown in a row, from 1 to 255. |
+| `set.faces` | integer | The number of faces of the meshes of the wad that show the rectangle of one of the frames, so the set animates them; 0 means that the set does nothing yet. |
+| `total` | integer | The number of sets of the wad after the change. |
+| `fingerprint` | string | The fingerprint of the sets after the change, for the next command. |
+
+### `animatedSets.edit`
+
+**Change an animated texture set**. Action, recommended: Auto runs it without asking.
+
+Changes an animated texture set of the destination wad: its name, kind, speeds or frames; what is left out stays. Answers the set after the change.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `index` | integer | yes |  | The index of the set, as animatedSets.list gives it. |
+| `frames` | array of object or null | no |  | The frames, from 1 to 256, which replace all frames of the set; without them the frames stay. |
+| `frames[].rectangle` | object | yes |  | The rectangle of the texture that the frame shows. A face is animated when it shows the rectangle of one of the frames. |
+| `frames[].rectangle.x` | integer | yes |  | The left edge, in pixels from the left of the texture. |
+| `frames[].rectangle.y` | integer | yes |  | The top edge, in pixels from the top of the texture. |
+| `frames[].rectangle.width` | integer | yes |  | The width, in pixels. |
+| `frames[].rectangle.height` | integer | yes |  | The height, in pixels. |
+| `frames[].object` | object or null | no |  | A moveable or static of the wad whose meshes use the texture of the frame. An edit needs it: a texture that no mesh uses is not saved with the wad. Null in an answer when no mesh uses the texture. |
+| `frames[].object.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `frames[].object.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `frames[].texture` | integer or null | no |  | The index of the texture in textures.list for that object, or null with object. |
+| `frames[].repeat` | integer | no | `1` | How many times the frame is shown in a row, from 1 to 255. |
+| `name` | string or null | no |  | The name; empty removes it, and without it the name stays. |
+| `type` | one of: frames, pFrames, uvRotate, riverRotate, halfRotate, video, null | no |  | The kind of animation, as animatedSets.add takes it; without it the kind stays. |
+| `fps` | number or null | no |  | The speed of a frame animation, above 0 and at most 120 frames per second; without it the speed stays. |
+| `uvRotate` | integer or null | no |  | The UV rotation speed in the legacy engines, from -64 to 64; without it the value stays. |
+| `tenUvRotateDirection` | number or null | no |  | The direction of the UV rotation in Tomb Engine, from -360 to 360 degrees; without it the value stays. |
+| `tenUvRotateSpeed` | number or null | no |  | The speed of the UV rotation in Tomb Engine, from 0 to 120; without it the value stays. |
+| `fingerprint` | string or null | no |  | The fingerprint that animatedSets.list answered. With it the command is refused when the sets changed since, because the index may name another set. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether something changed; false when the set had the values already, and then there is no undo step. |
+| `set` | object or null | The set that was added or edited, as it is now; null after animatedSets.remove. |
+| `set.index` | integer | The index of the set, which animatedSets.edit and animatedSets.remove take. |
+| `set.name` | string or null | The name of the set, or null. |
+| `set.type` | one of: frames, pFrames, uvRotate, riverRotate, halfRotate, video | The kind of animation: frames, pFrames, uvRotate, riverRotate, halfRotate or video. |
+| `set.fps` | number | The speed of a frame animation, in frames per second. |
+| `set.uvRotate` | integer | The UV rotation speed of a uvRotate set in the legacy engines. |
+| `set.tenUvRotateDirection` | number | The direction of the UV rotation in Tomb Engine, in degrees. |
+| `set.tenUvRotateSpeed` | number | The speed of the UV rotation in Tomb Engine; 1 is the default. |
+| `set.frames` | array of object | The frames, in the order in which they are shown. |
+| `set.frames[].rectangle` | object | The rectangle of the texture that the frame shows. A face is animated when it shows the rectangle of one of the frames. |
+| `set.frames[].rectangle.x` | integer | The left edge, in pixels from the left of the texture. |
+| `set.frames[].rectangle.y` | integer | The top edge, in pixels from the top of the texture. |
+| `set.frames[].rectangle.width` | integer | The width, in pixels. |
+| `set.frames[].rectangle.height` | integer | The height, in pixels. |
+| `set.frames[].object` | object or null | A moveable or static of the wad whose meshes use the texture of the frame. An edit needs it: a texture that no mesh uses is not saved with the wad. Null in an answer when no mesh uses the texture. |
+| `set.frames[].object.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `set.frames[].object.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `set.frames[].texture` | integer or null | The index of the texture in textures.list for that object, or null with object. |
+| `set.frames[].repeat` | integer | How many times the frame is shown in a row, from 1 to 255. |
+| `set.faces` | integer | The number of faces of the meshes of the wad that show the rectangle of one of the frames, so the set animates them; 0 means that the set does nothing yet. |
+| `total` | integer | The number of sets of the wad after the change. |
+| `fingerprint` | string | The fingerprint of the sets after the change, for the next command. |
+
+### `animatedSets.remove`
+
+**Remove animated texture sets**. Action, recommended: Auto runs it without asking.
+
+Removes animated texture sets from the destination wad, named by their indices. The faces and the textures stay. Answers the number of sets that are left.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `indices` | array of integer | yes |  | The indices of the sets to remove, as animatedSets.list gives them. |
+| `fingerprint` | string or null | no |  | The fingerprint that animatedSets.list answered. With it the command is refused when the sets changed since, because the indices may name other sets. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether something changed; false when the set had the values already, and then there is no undo step. |
+| `set` | object or null | The set that was added or edited, as it is now; null after animatedSets.remove. |
+| `set.index` | integer | The index of the set, which animatedSets.edit and animatedSets.remove take. |
+| `set.name` | string or null | The name of the set, or null. |
+| `set.type` | one of: frames, pFrames, uvRotate, riverRotate, halfRotate, video | The kind of animation: frames, pFrames, uvRotate, riverRotate, halfRotate or video. |
+| `set.fps` | number | The speed of a frame animation, in frames per second. |
+| `set.uvRotate` | integer | The UV rotation speed of a uvRotate set in the legacy engines. |
+| `set.tenUvRotateDirection` | number | The direction of the UV rotation in Tomb Engine, in degrees. |
+| `set.tenUvRotateSpeed` | number | The speed of the UV rotation in Tomb Engine; 1 is the default. |
+| `set.frames` | array of object | The frames, in the order in which they are shown. |
+| `set.frames[].rectangle` | object | The rectangle of the texture that the frame shows. A face is animated when it shows the rectangle of one of the frames. |
+| `set.frames[].rectangle.x` | integer | The left edge, in pixels from the left of the texture. |
+| `set.frames[].rectangle.y` | integer | The top edge, in pixels from the top of the texture. |
+| `set.frames[].rectangle.width` | integer | The width, in pixels. |
+| `set.frames[].rectangle.height` | integer | The height, in pixels. |
+| `set.frames[].object` | object or null | A moveable or static of the wad whose meshes use the texture of the frame. An edit needs it: a texture that no mesh uses is not saved with the wad. Null in an answer when no mesh uses the texture. |
+| `set.frames[].object.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `set.frames[].object.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `set.frames[].texture` | integer or null | The index of the texture in textures.list for that object, or null with object. |
+| `set.frames[].repeat` | integer | How many times the frame is shown in a row, from 1 to 255. |
+| `set.faces` | integer | The number of faces of the meshes of the wad that show the rectangle of one of the frames, so the set animates them; 0 means that the set does nothing yet. |
+| `total` | integer | The number of sets of the wad after the change. |
+| `fingerprint` | string | The fingerprint of the sets after the change, for the next command. |
+
 ## Animations
 
 ### `animations.list`
@@ -497,7 +1074,7 @@ Lists the animations of a moveable with their parameters (frame rate, frames, st
 | `animations[].index` | integer | The index of the animation, which the animation commands take. |
 | `animations[].name` | string | The name of the animation. |
 | `animations[].frameRate` | integer | The number of game frames per key frame. |
-| `animations[].keyFrames` | integer | The number of key frames. |
+| `animations[].keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animations[].frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animations[].endFrame` | integer | The number of the last game frame of the animation. |
 | `animations[].stateId` | integer | The state id of the animation. |
@@ -509,8 +1086,8 @@ Lists the animations of a moveable with their parameters (frame rate, frames, st
 | `animations[].startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animations[].endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animations[].blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animations[].stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animations[].commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animations[].stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animations[].commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 
 ### `animation.get`
 
@@ -541,7 +1118,7 @@ Answers one animation of a moveable of either wad with its parameters, its state
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -553,8 +1130,8 @@ Answers one animation of a moveable of either wad with its parameters, its state
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
 | `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
 | `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
@@ -582,6 +1159,60 @@ Answers one animation of a moveable of either wad with its parameters, its state
 | `commands[].soundId` | integer or null | playSound: the sound id; null for the other types. |
 | `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
 | `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
+| `warnings` | array of string | What to check: the playSound commands whose sound no sound catalog of the reference level holds. Empty when there are none, and always without a reference level (reference.open). |
+
+### `animation.getFrames`
+
+**Get the key frames of an animation**. Query: it reads and never asks.
+
+Reads key frames of an animation of a moveable of either wad: for each the position of the root and the bounding box in world units, and the rotations of its bones in degrees (yaw, then pitch, then roll, relative to the parent bone). The answer is a page of at most 100 key frames and 1000 rotations, with offset, total and remaining; bones chooses the bones. The key frames have the shape that animation.setFrames takes, and a value that is sent back unchanged is stored exactly as it was.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable that has the animation. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation, as animations.list gave it. |
+| `area` | string or null | no |  | The wad that holds the moveable: destination (the default) or source. |
+| `offset` | integer | no | `0` | The index of the first key frame to answer. 0 by default. |
+| `limit` | integer | no | `10` | The most key frames to answer, from 1 to 100. 10 by default. An answer also holds at most 1000 bone rotations, so with many bones it has fewer key frames; remaining says how many are left. |
+| `bones` | array of integer or null | no |  | The bones whose rotations are answered, by index. Left out, every bone; an empty list answers the offsets and the boxes alone. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the moveable: destination or source. |
+| `id` | object | The moveable. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | The index of the animation. |
+| `frameRate` | integer | The number of game frames per key frame: key frame n shows at game frame n * frameRate. |
+| `total` | integer | The number of key frames of the animation. |
+| `offset` | integer | The index of the first key frame of this page. |
+| `remaining` | integer | The number of key frames after this page; ask again with offset set to offset plus the number of key frames answered to read them. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable, as animations.list answers it. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `frames` | array of object | The key frames of this page, in the shape that animation.setFrames takes. |
+| `frames[].frame` | integer or null | The index of the key frame, from 0. animation.setFrames needs it; animation.insertFrames ignores it, because the new key frames go to their place in the order of the list. |
+| `frames[].offset` | object or null | The position of the root bone. Left out in an edit, it stays. |
+| `frames[].offset.x` | number | The position across the width, in world units (1024 per sector). |
+| `frames[].offset.y` | number | The height, in world units; a larger number is higher. |
+| `frames[].offset.z` | number | The position along the depth, in world units. |
+| `frames[].boundingBox` | object or null | The bounding box. Left out in an edit, it stays; animation.setBoundingBoxes calculates boxes from the meshes. |
+| `frames[].boundingBox.minX` | number | The smallest X, in world units. |
+| `frames[].boundingBox.maxX` | number | The largest X, in world units. |
+| `frames[].boundingBox.top` | number | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `frames[].boundingBox.bottom` | number | The height of the bottom, in world units. |
+| `frames[].boundingBox.minZ` | number | The smallest Z, in world units. |
+| `frames[].boundingBox.maxZ` | number | The largest Z, in world units. |
+| `frames[].rotations` | array of object or null | The rotations of the bones. An edit names only the bones to turn; the others stay. A rotation is stored from 0 up to 360 degrees, and a value in that range is stored exactly. |
+| `frames[].rotations[].bone` | integer | The index of the bone, as object.get lists the bones. |
+| `frames[].rotations[].x` | number | The rotation around the X axis (pitch), in degrees. |
+| `frames[].rotations[].y` | number | The rotation around the Y axis (yaw), in degrees. |
+| `frames[].rotations[].z` | number | The rotation around the Z axis (roll), in degrees. The bone turns by yaw, then pitch, then roll, relative to its parent bone. |
 
 ### `animationFile.list`
 
@@ -640,7 +1271,7 @@ Adds an animation at the end of the list of a moveable of the destination wad: o
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -652,8 +1283,8 @@ Adds an animation at the end of the list of a moveable of the destination wad: o
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
 
@@ -685,7 +1316,7 @@ Deletes an animation of a moveable of the destination wad. The animations after 
 
 **Set the parameters of an animation**. Action, recommended: Auto runs it without asking.
 
-Changes the name, frame rate, end frame, state, next animation and frame, velocities (world units per game frame) and blend frames of an animation of a moveable of the destination wad; what is not given stays. State changes and animation commands have animation.setStateChanges and animation.setCommands; key frames are edited in the animation editor.
+Changes the name, frame rate, end frame, state, next animation and frame, velocities (world units per game frame) and blend frames of an animation of a moveable of the destination wad; what is not given stays. State changes and animation commands have animation.setStateChanges and animation.setCommands; key frames have animation.getFrames and the commands that edit them.
 
 **Arguments**
 
@@ -716,7 +1347,7 @@ Changes the name, frame rate, end frame, state, next animation and frame, veloci
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -728,8 +1359,8 @@ Changes the name, frame rate, end frame, state, next animation and frame, veloci
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
 
@@ -775,7 +1406,7 @@ Replaces all state changes of an animation of a moveable of the destination wad,
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -787,8 +1418,8 @@ Replaces all state changes of an animation of a moveable of the destination wad,
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
 | `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
 | `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
@@ -816,6 +1447,7 @@ Replaces all state changes of an animation of a moveable of the destination wad,
 | `commands[].soundId` | integer or null | playSound: the sound id; null for the other types. |
 | `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
 | `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
+| `warnings` | array of string | What to check: the playSound commands whose sound no sound catalog of the reference level holds. Empty when there are none, and always without a reference level (reference.open). |
 
 ### `animation.setCommands`
 
@@ -857,7 +1489,7 @@ Replaces all animation commands of an animation of a moveable of the destination
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -869,8 +1501,8 @@ Replaces all animation commands of an animation of a moveable of the destination
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
 | `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
 | `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
@@ -898,6 +1530,508 @@ Replaces all animation commands of an animation of a moveable of the destination
 | `commands[].soundId` | integer or null | playSound: the sound id; null for the other types. |
 | `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
 | `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
+| `warnings` | array of string | What to check: the playSound commands whose sound no sound catalog of the reference level holds. Empty when there are none, and always without a reference level (reference.open). |
+
+### `animation.setFrames`
+
+**Set values of key frames**. Action, recommended: Auto runs it without asking.
+
+Changes key frames of an animation of a moveable of the destination wad: the position of the root, the bounding box and the rotations of the bones that are named; what is not given stays, and the exact values with it. The number of key frames stays. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `frames` | array of object | yes |  | The key frames to change, each with its index (frame) and the values that change. |
+| `frames[].frame` | integer or null | no |  | The index of the key frame, from 0. animation.setFrames needs it; animation.insertFrames ignores it, because the new key frames go to their place in the order of the list. |
+| `frames[].offset` | object or null | no |  | The position of the root bone. Left out in an edit, it stays. |
+| `frames[].offset.x` | number | yes |  | The position across the width, in world units (1024 per sector). |
+| `frames[].offset.y` | number | yes |  | The height, in world units; a larger number is higher. |
+| `frames[].offset.z` | number | yes |  | The position along the depth, in world units. |
+| `frames[].boundingBox` | object or null | no |  | The bounding box. Left out in an edit, it stays; animation.setBoundingBoxes calculates boxes from the meshes. |
+| `frames[].boundingBox.minX` | number | yes |  | The smallest X, in world units. |
+| `frames[].boundingBox.maxX` | number | yes |  | The largest X, in world units. |
+| `frames[].boundingBox.top` | number | yes |  | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `frames[].boundingBox.bottom` | number | yes |  | The height of the bottom, in world units. |
+| `frames[].boundingBox.minZ` | number | yes |  | The smallest Z, in world units. |
+| `frames[].boundingBox.maxZ` | number | yes |  | The largest Z, in world units. |
+| `frames[].rotations` | array of object or null | no |  | The rotations of the bones. An edit names only the bones to turn; the others stay. A rotation is stored from 0 up to 360 degrees, and a value in that range is stored exactly. |
+| `frames[].rotations[].bone` | integer | yes |  | The index of the bone, as object.get lists the bones. |
+| `frames[].rotations[].x` | number | yes |  | The rotation around the X axis (pitch), in degrees. |
+| `frames[].rotations[].y` | number | yes |  | The rotation around the Y axis (yaw), in degrees. |
+| `frames[].rotations[].z` | number | yes |  | The rotation around the Z axis (roll), in degrees. The bone turns by yaw, then pitch, then roll, relative to its parent bone. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.insertFrames`
+
+**Insert key frames**. Action, recommended: Auto runs it without asking.
+
+Inserts key frames into an animation of a moveable of the destination wad: copies of the key frame before the place, key frames with given values, or copies of key frames of this or another animation of either wad with the same number of bones. Its animation commands, its state change ranges and the links of other animations to its frames follow. An animation that played to its end still does. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `at` | integer or null | no |  | The index that the first new key frame gets; the key frames from there on move back. Left out, the new key frames go to the end. |
+| `count` | integer or null | no |  | Insert this number of copies of the key frame before the place (the one after it at the start). Give exactly one of count, frames and copyFrom. |
+| `frames` | array of object or null | no |  | Insert key frames with these values, in the order of the list. What a key frame leaves out is copied from the key frame before the place (the one after it at the start), or is the rest pose in an animation without key frames. |
+| `frames[].frame` | integer or null | no |  | The index of the key frame, from 0. animation.setFrames needs it; animation.insertFrames ignores it, because the new key frames go to their place in the order of the list. |
+| `frames[].offset` | object or null | no |  | The position of the root bone. Left out in an edit, it stays. |
+| `frames[].offset.x` | number | yes |  | The position across the width, in world units (1024 per sector). |
+| `frames[].offset.y` | number | yes |  | The height, in world units; a larger number is higher. |
+| `frames[].offset.z` | number | yes |  | The position along the depth, in world units. |
+| `frames[].boundingBox` | object or null | no |  | The bounding box. Left out in an edit, it stays; animation.setBoundingBoxes calculates boxes from the meshes. |
+| `frames[].boundingBox.minX` | number | yes |  | The smallest X, in world units. |
+| `frames[].boundingBox.maxX` | number | yes |  | The largest X, in world units. |
+| `frames[].boundingBox.top` | number | yes |  | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `frames[].boundingBox.bottom` | number | yes |  | The height of the bottom, in world units. |
+| `frames[].boundingBox.minZ` | number | yes |  | The smallest Z, in world units. |
+| `frames[].boundingBox.maxZ` | number | yes |  | The largest Z, in world units. |
+| `frames[].rotations` | array of object or null | no |  | The rotations of the bones. An edit names only the bones to turn; the others stay. A rotation is stored from 0 up to 360 degrees, and a value in that range is stored exactly. |
+| `frames[].rotations[].bone` | integer | yes |  | The index of the bone, as object.get lists the bones. |
+| `frames[].rotations[].x` | number | yes |  | The rotation around the X axis (pitch), in degrees. |
+| `frames[].rotations[].y` | number | yes |  | The rotation around the Y axis (yaw), in degrees. |
+| `frames[].rotations[].z` | number | yes |  | The rotation around the Z axis (roll), in degrees. The bone turns by yaw, then pitch, then roll, relative to its parent bone. |
+| `copyFrom` | object or null | no |  | Insert copies of key frames of this or another animation, of either wad. |
+| `copyFrom.id` | object | yes |  | The moveable that has the animation, which has as many bones as the moveable that gets the key frames. |
+| `copyFrom.id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `copyFrom.id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `copyFrom.index` | integer | yes |  | The index of the animation. |
+| `copyFrom.first` | integer or null | no |  | The index of the first key frame. Left out, the first one of the animation. |
+| `copyFrom.last` | integer or null | no |  | The index of the last key frame, which is included. Left out, the last one of the animation. |
+| `copyFrom.area` | string or null | no |  | The wad that holds the moveable: destination (the default) or source. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.deleteFrames`
+
+**Delete key frames**. Action, recommended: Auto runs it without asking.
+
+Deletes a range of key frames of an animation of a moveable of the destination wad, or its last key frame and every nth before it. Its animation commands, its state change ranges and the links of other animations to its frames follow. What named a deleted frame goes to the frame that took its place. At least one key frame stays. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `first` | integer or null | no |  | The index of the first key frame to delete. Give either first or everyNth. |
+| `last` | integer or null | no |  | The index of the last key frame to delete. Left out, only first is deleted. |
+| `everyNth` | integer or null | no |  | Delete the last key frame and every nth key frame before it (2 or more), as Delete every nth frame of the animation editor does; the frame rate stays, so the animation plays faster. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.interpolateFrames`
+
+**Interpolate key frames**. Action, recommended: Auto runs it without asking.
+
+Replaces the key frames between two key frames of an animation of a moveable of the destination wad with blended ones, as Interpolate of the animation editor does: the root and the bounding box move in a straight line and every bone turns the short way. From the last key frame to the first it closes a loop. Its animation commands, its state change ranges and the links of other animations to its frames follow. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `first` | integer | yes |  | The index of the key frame that the blend starts from; it stays. |
+| `last` | integer | yes |  | The index of the key frame that the blend ends at; it stays, and the key frames between the two are replaced. To close a loop, give the last key frame as first and 0 here: the blended key frames go to the end. |
+| `count` | integer | yes |  | The number of blended key frames between the two; 0 only removes the ones between. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.resample`
+
+**Resample an animation**. Action, recommended: Auto runs it without asking.
+
+Makes more key frames for the same movement of an animation of a moveable of the destination wad, as the two Resample commands of the animation editor do: stretch makes it longer by a factor, everyGameFrame gives it a key frame for every game frame at frame rate 1. Its animation commands, its state change ranges and the links of other animations to its frames follow. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `mode` | one of: stretch, everyGameFrame | yes |  | stretch: multiplier - 1 blended key frames go between every two key frames and the frame rate stays, so the animation plays slower. everyGameFrame: the frame rate becomes 1 with a blended key frame for every game frame, so the animation plays as before. |
+| `multiplier` | integer or null | no |  | The factor of the length for stretch, 2 or more; not for everyGameFrame. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.mirror`
+
+**Mirror an animation**. Action, recommended: Auto runs it without asking.
+
+Mirrors key frames of an animation of a moveable of the destination wad from left to right, as Mirror of the animation editor does: the left and right bones, which are found by the shape of the skeleton, swap their rotations, and the root position and the bounding box change sides. The lateral velocity, the position commands and the conditions of footstep effects stay; change them with animation.setProperties and animation.setCommands. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `first` | integer or null | no |  | The index of the first key frame. Left out, the first one of the animation. |
+| `last` | integer or null | no |  | The index of the last key frame, which is included. Left out, the last one of the animation. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.reverse`
+
+**Reverse an animation**. Action, recommended: Auto runs it without asking.
+
+Turns key frames of an animation of a moveable of the destination wad around, as Reverse of the animation editor does. The sounds and effects on its frames and the state changes that lie in the range turn with it; the velocities and the links of other animations stay. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `first` | integer or null | no |  | The index of the first key frame. Left out, the first one of the animation. |
+| `last` | integer or null | no |  | The index of the last key frame, which is included. Left out, the last one of the animation. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.split`
+
+**Split an animation**. Action, recommended: Auto runs it without asking.
+
+Splits an animation of a moveable of the destination wad in two at a key frame, which both parts have; the second part goes to the end of the list. Each part gets its end frame, its velocities, its animation commands (the ones without a frame go to the second part) and its part of the state changes, and what led past the split leads to the second part. The first part leads to the second one unless link is false. Answers both parts.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation, which becomes the first part. |
+| `frame` | integer | yes |  | The index of the key frame of the split, neither the first nor the last one: the first part ends with it and the second part starts with it. |
+| `name` | string or null | no |  | The name of the second part. Left out, the name of the animation with " - splitted" after it, as the animation editor names it. |
+| `link` | boolean | no | `true` | Whether the first part gets the second one as its next animation, so the two play as the animation did. true by default; false keeps the next animation of the first part, as the animation editor does. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `first` | object | The first part, at the index of the animation. |
+| `first.index` | integer | The index of the animation, which the animation commands take. |
+| `first.name` | string | The name of the animation. |
+| `first.frameRate` | integer | The number of game frames per key frame. |
+| `first.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `first.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `first.endFrame` | integer | The number of the last game frame of the animation. |
+| `first.stateId` | integer | The state id of the animation. |
+| `first.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `first.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `first.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `first.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `first.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `first.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `first.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `first.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `first.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `first.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `second` | object | The second part, at the end of the list. |
+| `second.index` | integer | The index of the animation, which the animation commands take. |
+| `second.name` | string | The name of the animation. |
+| `second.frameRate` | integer | The number of game frames per key frame. |
+| `second.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `second.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `second.endFrame` | integer | The number of the last game frame of the animation. |
+| `second.stateId` | integer | The state id of the animation. |
+| `second.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `second.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `second.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `second.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `second.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `second.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `second.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `second.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `second.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `second.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `count` | integer | The number of animations of the moveable after the change. |
+
+### `animation.fix`
+
+**Fix animations**. Action, recommended: Auto runs it without asking.
+
+Repairs broken links and frame ranges of the animations of a moveable of the destination wad, as the Animation Fixer of the animation editor does: end frames past the key frames, next animations that do not exist and next frames past their end, and the same for state changes. wad.validate lists these problems. Answers the animations that changed.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `indices` | array of integer or null | no |  | The indices of the animations to repair. Left out, every animation of the moveable. |
+| `fixes` | array of (one of: endFrame, nextAnimation, nextFrame, stateChangeRanges, stateChangeNextAnimation, stateChangeNextFrame, name) or null | no |  | What to repair. endFrame: an end frame past the key frames moves to the last game frame. nextAnimation: a next animation that does not exist becomes one that does. nextFrame: a next frame past the end of the next animation moves to its end frame. stateChangeRanges: the frames of a state change past the animation are cut at its last frame. stateChangeNextAnimation: a next animation of a state change that does not exist becomes the last one. stateChangeNextFrame: a next frame of a state change past the end of its next animation moves to the end frame. name: the name becomes the one of the catalog of the game version, broken or not. Left out, everything but name. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | array of integer | The indices of the animations that were repaired; empty when nothing was broken, and there is no undo step then. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+
+### `animation.setBoundingBoxes`
+
+**Set the bounding boxes of animations**. Action, recommended: Auto runs it without asking.
+
+Calculates, sets, grows or clears the bounding boxes of key frames of one animation or of all animations of a moveable of the destination wad, as the Bounding box section of the animation editor does. Do it after the meshes, the skeleton or the poses changed, because the game collides with these boxes. Answers the box around all of them.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `action` | one of: calculate, set, grow, clear | yes |  | calculate: the smallest box around the meshes in the pose of each key frame, as the animation editor calculates it (with the meshes of the skin object where the moveable has one, as Lara). set: the box of the argument box for every key frame. grow: every side moves out by growBy, or in when it is negative. clear: an empty box, without collision. |
+| `index` | integer or null | no |  | The index of the animation. Left out, every animation of the moveable. |
+| `first` | integer or null | no |  | The index of the first key frame. Left out, the first one of the animation. Only with index. |
+| `last` | integer or null | no |  | The index of the last key frame, which is included. Left out, the last one of the animation. Only with index. |
+| `bones` | array of integer or null | no |  | For calculate, the bones whose meshes the box encloses, by index (for example without the weapon in a hand). Left out, every bone. |
+| `box` | object or null | no |  | For set, the box. |
+| `box.minX` | number | yes |  | The smallest X, in world units. |
+| `box.maxX` | number | yes |  | The largest X, in world units. |
+| `box.top` | number | yes |  | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `box.bottom` | number | yes |  | The height of the bottom, in world units. |
+| `box.minZ` | number | yes |  | The smallest Z, in world units. |
+| `box.maxZ` | number | yes |  | The largest Z, in world units. |
+| `growBy` | object or null | no |  | For grow, the distance that the two sides of each axis move out, in world units; negative numbers shrink. A box that would turn inside out stays as it is. |
+| `growBy.x` | number | yes |  | The position across the width, in world units (1024 per sector). |
+| `growBy.y` | number | yes |  | The height, in world units; a larger number is higher. |
+| `growBy.z` | number | yes |  | The position along the depth, in world units. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. Only with index. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether a box changed; false means that every box already was as asked, and there is no undo step. |
+| `animations` | integer | The number of animations that the command went over. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable, for the next command. |
+| `framesFingerprint` | string or null | The fingerprint of the key frames after the change when index named one animation, or null. |
+| `enclosing` | object or null | The box around the boxes of all key frames of the animations after the change, to check the size; animation.getFrames answers the box of each key frame. null without key frames. |
+| `enclosing.minX` | number | The smallest X, in world units. |
+| `enclosing.maxX` | number | The largest X, in world units. |
+| `enclosing.top` | number | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `enclosing.bottom` | number | The height of the bottom, in world units. |
+| `enclosing.minZ` | number | The smallest Z, in world units. |
+| `enclosing.maxZ` | number | The largest Z, in world units. |
 
 ### `animation.import`
 
@@ -928,7 +2062,7 @@ Imports an animation into a moveable of the destination wad from a .fbx or .dae 
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -940,8 +2074,8 @@ Imports an animation into a moveable of the destination wad from a .fbx or .dae 
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the import, for the next command. |
 | `count` | integer | The number of animations of the moveable after the import. |
 | `replaced` | boolean | Whether the import replaced an animation (true) or added one at the end (false). |
@@ -953,6 +2087,67 @@ Imports an animation into a moveable of the destination wad from a .fbx or .dae 
 | `source.keyFrames` | integer | The number of key frames. |
 | `source.bones` | integer | The number of bones that each key frame rotates. The animation fits only a moveable with this number of bones (object.get lists them). |
 | `warnings` | array of string | What may need a fix, in words: a next animation, a state change or a next frame that names an animation or a frame the moveable does not have (set them with animation.setProperties or in the animation editor), and what could not be read from the file. Empty when nothing needs a fix. |
+
+### `animation.importBatch`
+
+**Import a folder of animations**. Action, recommended: Auto runs it without asking.
+
+Imports the .anim files of a folder that have a number in their name in place of the animations of a moveable of the destination wad with these indices, as the batch import of the animation editor does and as animation.export names the files, as one undo step. A file that cannot be read or that is for another skeleton is skipped with the reason, and the others are imported. Answers what was imported and skipped, the new fingerprint and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `folder` | string | yes |  | The full path of the folder. Its .anim files with a number in their name are read; the first number is the index of the animation that the file replaces. |
+| `fillMissing` | boolean | no | `false` | Whether a file whose number is past the animations of the moveable is imported at its number, with animations of one key frame in the rest pose for the numbers between that have no file. Without it such a file is skipped. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `imported` | array of object | The files that were imported, with the index of the animation that each replaced or became. When it is empty, nothing changed and there is no undo step. |
+| `imported[].index` | integer | The index of the animation. |
+| `imported[].file` | string | The full path of the file. |
+| `skipped` | array of object | The files that were not imported, with the reason of each. |
+| `skipped[].file` | string | The full path of the file. |
+| `skipped[].reason` | string | Why the file was not imported, in words. |
+| `filled` | integer | The number of animations in the rest pose that were added for numbers without a file. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the import, for the next command. |
+| `count` | integer | The number of animations of the moveable after the import. |
+| `warnings` | array of string | What may need a fix, in words: next animations, state changes and next frames that name an animation or a frame that the moveable does not have. At most 100; animation.fix repairs them all. |
+| `moreWarnings` | integer | The number of further warnings that this answer leaves out. |
+
+### `animation.export`
+
+**Export animations to files**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Writes animations of a moveable of either wad as .anim files, the XML of the animation editor with the key frames, parameters, state changes and animation commands: one animation to a path, or some or all to numbered files of a folder, which animation.importBatch reads back. It refuses to replace a file unless overwrite is given.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable that has the animations. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `indices` | array of integer or null | no |  | The indices of the animations to write. Left out, every animation, into folder. |
+| `path` | string or null | no |  | The full path of the .anim file for exactly one animation. Give either path or folder. |
+| `folder` | string or null | no |  | The full path of an existing folder, which gets one file per animation, named by the index with four digits and the name of the animation (0004_Walk.anim), as animation.importBatch reads them. |
+| `area` | string or null | no |  | The wad that holds the moveable: destination (the default) or source. |
+| `overwrite` | boolean | no | `false` | Whether files that exist are replaced. Without it the command is refused when one exists, and no file is written. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `files` | array of object | The files that were written, one per animation. |
+| `files[].index` | integer | The index of the animation. |
+| `files[].file` | string | The full path of the file. |
 
 ## Object
 
@@ -1016,7 +2211,8 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
 | `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
 | `moveable.bones[].name` | string | The name of the bone. |
-| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push, pop or read. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
 | `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
 | `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
 | `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
@@ -1025,7 +2221,7 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
 | `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
 | `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
@@ -1033,13 +2229,20 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
 | `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
 | `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
 | `moveable.skin.name` | string | The name of the mesh. |
 | `moveable.skin.vertices` | integer | The number of vertices. |
 | `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.animations` | integer | The number of animations; animations.list lists them. |
 | `static` | object or null | The details of a static; null for another kind. |
 | `static.mesh` | object | The mesh of the static. |
@@ -1047,8 +2250,9 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `static.mesh.vertices` | integer | The number of vertices. |
 | `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
 | `static.visibilityBox.minY` | number | The smallest Y, in world units. |
@@ -1066,7 +2270,12 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
 | `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
-| `static.lights` | integer | The number of the lights that the static editor placed to light the static. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
 | `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -1202,7 +2411,8 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
 | `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
 | `moveable.bones[].name` | string | The name of the bone. |
-| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push, pop or read. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
 | `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
 | `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
 | `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
@@ -1211,7 +2421,7 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
 | `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
 | `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
@@ -1219,13 +2429,20 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
 | `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
 | `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
 | `moveable.skin.name` | string | The name of the mesh. |
 | `moveable.skin.vertices` | integer | The number of vertices. |
 | `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.animations` | integer | The number of animations; animations.list lists them. |
 | `static` | object or null | The details of a static; null for another kind. |
 | `static.mesh` | object | The mesh of the static. |
@@ -1233,8 +2450,9 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `static.mesh.vertices` | integer | The number of vertices. |
 | `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
 | `static.visibilityBox.minY` | number | The smallest Y, in world units. |
@@ -1252,7 +2470,12 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
 | `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
-| `static.lights` | integer | The number of the lights that the static editor placed to light the static. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
 | `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -1298,7 +2521,8 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
 | `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
 | `moveable.bones[].name` | string | The name of the bone. |
-| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push, pop or read. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
 | `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
 | `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
 | `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
@@ -1307,7 +2531,7 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
 | `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
 | `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
@@ -1315,13 +2539,20 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
 | `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
 | `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
 | `moveable.skin.name` | string | The name of the mesh. |
 | `moveable.skin.vertices` | integer | The number of vertices. |
 | `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.animations` | integer | The number of animations; animations.list lists them. |
 | `static` | object or null | The details of a static; null for another kind. |
 | `static.mesh` | object | The mesh of the static. |
@@ -1329,8 +2560,9 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `static.mesh.vertices` | integer | The number of vertices. |
 | `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
 | `static.visibilityBox.minY` | number | The smallest Y, in world units. |
@@ -1348,7 +2580,12 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
 | `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
-| `static.lights` | integer | The number of the lights that the static editor placed to light the static. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
 | `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -1413,7 +2650,8 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
 | `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
 | `moveable.bones[].name` | string | The name of the bone. |
-| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push, pop or read. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
 | `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
 | `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
 | `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
@@ -1422,7 +2660,7 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
 | `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
 | `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
@@ -1430,13 +2668,20 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
 | `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
 | `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
 | `moveable.skin.name` | string | The name of the mesh. |
 | `moveable.skin.vertices` | integer | The number of vertices. |
 | `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
 | `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.animations` | integer | The number of animations; animations.list lists them. |
 | `static` | object or null | The details of a static; null for another kind. |
 | `static.mesh` | object | The mesh of the static. |
@@ -1444,8 +2689,9 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `static.mesh.vertices` | integer | The number of vertices. |
 | `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
 | `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
-| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
 | `static.visibilityBox.minY` | number | The smallest Y, in world units. |
@@ -1463,7 +2709,595 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
 | `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
-| `static.lights` | integer | The number of the lights that the static editor placed to light the static. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
+| `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
+| `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
+| `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
+| `availableLuaProperties[].name` | string | The internal name, which object.setLuaProperties takes. |
+| `availableLuaProperties[].displayName` | string | The name that the property grid shows to the user. |
+| `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
+| `availableLuaProperties[].description` | string | What the property does. |
+| `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+
+### `static.setLights`
+
+**Set the lights of a static**. Action, recommended: Auto runs it without asking.
+
+Replaces the lights of a static of the destination wad and lights the vertices of its mesh from them and from the ambient light, as the static editor does. The shades that the vertices had are lost. The mesh must have the lighting vertexColors (lighting.toVertexColors); one with normals is lit by the game. Answers the object after the change.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The static of the destination wad; its mesh must have the lighting vertexColors. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `lights` | array of object | yes |  | The lights, at most 64, which replace the ones that the static has; an empty list removes them. object.get answers them in this shape. |
+| `lights[].x` | number | yes |  | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `lights[].y` | number | yes |  | The position on Y, in world units; a larger number is higher. |
+| `lights[].z` | number | yes |  | The position on Z, in world units. |
+| `lights[].radius` | number | no | `1` | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `lights[].intensity` | number | no | `0.5` | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
+| `ambientLight` | integer or null | no |  | The ambient light that the lights are added to, from 0 (dark) to 255 (bright); without it the value stays. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the object: destination or source. |
+| `id` | object | The object, by kind and slot. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `name` | string | The name of the slot in the game version of the wad. |
+| `moveable` | object or null | The details of a moveable; null for another kind. |
+| `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
+| `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
+| `moveable.bones[].name` | string | The name of the bone. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
+| `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
+| `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
+| `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
+| `moveable.bones[].mesh` | object | The mesh of the bone. |
+| `moveable.bones[].mesh.name` | string | The name of the mesh. |
+| `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
+| `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
+| `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
+| `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
+| `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
+| `moveable.skin.name` | string | The name of the mesh. |
+| `moveable.skin.vertices` | integer | The number of vertices. |
+| `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.animations` | integer | The number of animations; animations.list lists them. |
+| `static` | object or null | The details of a static; null for another kind. |
+| `static.mesh` | object | The mesh of the static. |
+| `static.mesh.name` | string | The name of the mesh. |
+| `static.mesh.vertices` | integer | The number of vertices. |
+| `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
+| `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
+| `static.visibilityBox.maxX` | number | The largest X, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
+| `static.collisionBox` | object | The box that Lara collides with, in world units. |
+| `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minZ` | number | The smallest Z, in world units. |
+| `static.collisionBox.maxX` | number | The largest X, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxZ` | number | The largest Z, in world units. |
+| `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
+| `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
+| `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
+| `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
+| `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
+| `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
+| `availableLuaProperties[].name` | string | The internal name, which object.setLuaProperties takes. |
+| `availableLuaProperties[].displayName` | string | The name that the property grid shows to the user. |
+| `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
+| `availableLuaProperties[].description` | string | What the property does. |
+| `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+
+### `skeleton.setBones`
+
+**Change bones**. Action, recommended: Auto runs it without asking.
+
+Writes the names, the links and the offsets of bones of a moveable of the destination wad, as the skeleton editor does; what is left out stays. The links give each bone its parent, and an edit that would leave a bone without one is refused. Changed offsets move the meshes in every animation, so calculate the boxes again with animation.setBoundingBoxes. Answers the object after the change.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `bones` | array of object | yes |  | The bones to change, each once, with the values to write. |
+| `bones[].bone` | integer | yes |  | The index of the bone, as object.get lists the bones; bone 0 is the root. |
+| `bones[].name` | string or null | no |  | The name of the bone; without it the name stays. |
+| `bones[].link` | one of: notUseStack, pop, push, read, null | no |  | How the bone finds its parent: notUseStack (the bone before it), push (the bone before it, which is remembered), pop (the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered). The root has none. An edit that would leave a pop or read with nothing remembered is refused. Without it the link stays. |
+| `bones[].offsetX` | integer or null | no |  | The offset from the parent bone on X, a whole number of world units (1024 per sector) from -32768 to 32767; without it the offset stays. |
+| `bones[].offsetY` | integer or null | no |  | The offset from the parent bone on Y, in world units; a larger number is higher. |
+| `bones[].offsetZ` | integer or null | no |  | The offset from the parent bone on Z, in world units. |
+| `fingerprint` | string or null | no |  | The bonesFingerprint that object.get answered. With it the command is refused when the bones changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the object: destination or source. |
+| `id` | object | The object, by kind and slot. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `name` | string | The name of the slot in the game version of the wad. |
+| `moveable` | object or null | The details of a moveable; null for another kind. |
+| `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
+| `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
+| `moveable.bones[].name` | string | The name of the bone. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
+| `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
+| `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
+| `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
+| `moveable.bones[].mesh` | object | The mesh of the bone. |
+| `moveable.bones[].mesh.name` | string | The name of the mesh. |
+| `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
+| `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
+| `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
+| `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
+| `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
+| `moveable.skin.name` | string | The name of the mesh. |
+| `moveable.skin.vertices` | integer | The number of vertices. |
+| `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.animations` | integer | The number of animations; animations.list lists them. |
+| `static` | object or null | The details of a static; null for another kind. |
+| `static.mesh` | object | The mesh of the static. |
+| `static.mesh.name` | string | The name of the mesh. |
+| `static.mesh.vertices` | integer | The number of vertices. |
+| `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
+| `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
+| `static.visibilityBox.maxX` | number | The largest X, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
+| `static.collisionBox` | object | The box that Lara collides with, in world units. |
+| `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minZ` | number | The smallest Z, in world units. |
+| `static.collisionBox.maxX` | number | The largest X, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxZ` | number | The largest Z, in world units. |
+| `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
+| `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
+| `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
+| `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
+| `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
+| `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
+| `availableLuaProperties[].name` | string | The internal name, which object.setLuaProperties takes. |
+| `availableLuaProperties[].displayName` | string | The name that the property grid shows to the user. |
+| `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
+| `availableLuaProperties[].description` | string | What the property does. |
+| `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+
+### `skeleton.addBone`
+
+**Add a bone**. Action, recommended: Auto runs it without asking.
+
+Adds a bone to a moveable of the destination wad right after another bone, with a copy of a mesh or a placeholder cube, and gives it no rotation in every key frame of every animation, as the skeleton editor does. It is refused when a key frame rotates another number of bones than the moveable has, when a bone would be left without a parent, and when the skin or a mesh is weighted to a bone whose index would change. Answers the object after the change.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `after` | integer | yes |  | The index of the bone that the new one follows in the list; the new bone gets the index after it and the bones behind it move up by one. |
+| `name` | string or null | no |  | The name of the new bone; without it a name made from its mesh. |
+| `link` | one of: notUseStack, pop, push, read, null | no |  | How the new bone finds its parent, as skeleton.setBones takes it; notUseStack (the bone before it) without it. A bone behind it with the link notUseStack or push becomes its child. |
+| `offsetX` | integer or null | no |  | The offset from the parent bone on X, a whole number of world units from -32768 to 32767; 0 without it. |
+| `offsetY` | integer or null | no |  | The offset from the parent bone on Y, in world units; a larger number is higher. |
+| `offsetZ` | integer or null | no |  | The offset from the parent bone on Z, in world units. |
+| `mesh` | object or null | no |  | The mesh that the new bone gets a copy of; without it a small placeholder cube. Replace the mesh with mesh.import to use a file. |
+| `mesh.id` | object | yes |  | The moveable or the static that has the mesh. |
+| `mesh.id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `mesh.id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `mesh.bone` | integer or null | no |  | For a moveable, the index of the bone whose mesh is copied; leave it out for a static. |
+| `mesh.area` | string or null | no |  | The wad that holds the object: destination (the default) or source. |
+| `fingerprint` | string or null | no |  | The bonesFingerprint that object.get answered. With it the command is refused when the bones changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the object: destination or source. |
+| `id` | object | The object, by kind and slot. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `name` | string | The name of the slot in the game version of the wad. |
+| `moveable` | object or null | The details of a moveable; null for another kind. |
+| `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
+| `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
+| `moveable.bones[].name` | string | The name of the bone. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
+| `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
+| `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
+| `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
+| `moveable.bones[].mesh` | object | The mesh of the bone. |
+| `moveable.bones[].mesh.name` | string | The name of the mesh. |
+| `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
+| `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
+| `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
+| `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
+| `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
+| `moveable.skin.name` | string | The name of the mesh. |
+| `moveable.skin.vertices` | integer | The number of vertices. |
+| `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.animations` | integer | The number of animations; animations.list lists them. |
+| `static` | object or null | The details of a static; null for another kind. |
+| `static.mesh` | object | The mesh of the static. |
+| `static.mesh.name` | string | The name of the mesh. |
+| `static.mesh.vertices` | integer | The number of vertices. |
+| `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
+| `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
+| `static.visibilityBox.maxX` | number | The largest X, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
+| `static.collisionBox` | object | The box that Lara collides with, in world units. |
+| `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minZ` | number | The smallest Z, in world units. |
+| `static.collisionBox.maxX` | number | The largest X, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxZ` | number | The largest Z, in world units. |
+| `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
+| `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
+| `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
+| `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
+| `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
+| `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
+| `availableLuaProperties[].name` | string | The internal name, which object.setLuaProperties takes. |
+| `availableLuaProperties[].displayName` | string | The name that the property grid shows to the user. |
+| `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
+| `availableLuaProperties[].description` | string | What the property does. |
+| `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+
+### `skeleton.removeBone`
+
+**Remove a bone**. Action, recommended: Auto runs it without asking.
+
+Removes a bone with its mesh from a moveable of the destination wad, and its rotation from every key frame of every animation, as the skeleton editor does. The root cannot be removed. It is refused when a key frame rotates another number of bones than the moveable has, when a bone would be left without a parent, and when the skin or a mesh is weighted to the bone or to one whose index would change. Answers the object after the change.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `bone` | integer | yes |  | The index of the bone to remove, with its mesh; not 0, the root. The bones behind it move down by one. |
+| `fingerprint` | string or null | no |  | The bonesFingerprint that object.get answered. With it the command is refused when the bones changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the object: destination or source. |
+| `id` | object | The object, by kind and slot. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `name` | string | The name of the slot in the game version of the wad. |
+| `moveable` | object or null | The details of a moveable; null for another kind. |
+| `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
+| `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
+| `moveable.bones[].name` | string | The name of the bone. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
+| `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
+| `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
+| `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
+| `moveable.bones[].mesh` | object | The mesh of the bone. |
+| `moveable.bones[].mesh.name` | string | The name of the mesh. |
+| `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
+| `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
+| `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
+| `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
+| `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
+| `moveable.skin.name` | string | The name of the mesh. |
+| `moveable.skin.vertices` | integer | The number of vertices. |
+| `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.animations` | integer | The number of animations; animations.list lists them. |
+| `static` | object or null | The details of a static; null for another kind. |
+| `static.mesh` | object | The mesh of the static. |
+| `static.mesh.name` | string | The name of the mesh. |
+| `static.mesh.vertices` | integer | The number of vertices. |
+| `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
+| `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
+| `static.visibilityBox.maxX` | number | The largest X, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
+| `static.collisionBox` | object | The box that Lara collides with, in world units. |
+| `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minZ` | number | The smallest Z, in world units. |
+| `static.collisionBox.maxX` | number | The largest X, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxZ` | number | The largest Z, in world units. |
+| `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
+| `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
+| `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
+| `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
+| `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
+| `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
+| `availableLuaProperties[].name` | string | The internal name, which object.setLuaProperties takes. |
+| `availableLuaProperties[].displayName` | string | The name that the property grid shows to the user. |
+| `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
+| `availableLuaProperties[].description` | string | What the property does. |
+| `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+
+### `skeleton.moveBone`
+
+**Move a bone in the list**. Action, recommended: Auto runs it without asking.
+
+Moves a bone of a moveable of the destination wad to another place in the list of the bones, with its rotations in every key frame, as Move up and Move down of the skeleton editor do. Every bone keeps its link, so the parents can change: check them in the answer. The root stays the first. It is refused in the cases in which skeleton.removeBone is. Answers the object after the change.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `bone` | integer | yes |  | The index of the bone to move; not 0, the root. |
+| `to` | integer | yes |  | The index that the bone gets; not 0. The bones between the two places move by one. |
+| `fingerprint` | string or null | no |  | The bonesFingerprint that object.get answered. With it the command is refused when the bones changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the object: destination or source. |
+| `id` | object | The object, by kind and slot. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `name` | string | The name of the slot in the game version of the wad. |
+| `moveable` | object or null | The details of a moveable; null for another kind. |
+| `moveable.bones` | array of object | The bones of the skeleton, in order, each with its mesh. |
+| `moveable.bones[].index` | integer | The index of the bone, which mesh.import and mesh.export take; bone 0 is the root. |
+| `moveable.bones[].name` | string | The name of the bone. |
+| `moveable.bones[].link` | string | How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it. |
+| `moveable.bones[].parent` | integer or null | The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link. |
+| `moveable.bones[].offsetX` | number | The offset from the parent bone on X, in world units. |
+| `moveable.bones[].offsetY` | number | The offset from the parent bone on Y, in world units. |
+| `moveable.bones[].offsetZ` | number | The offset from the parent bone on Z, in world units. |
+| `moveable.bones[].mesh` | object | The mesh of the bone. |
+| `moveable.bones[].mesh.name` | string | The name of the mesh. |
+| `moveable.bones[].mesh.vertices` | integer | The number of vertices. |
+| `moveable.bones[].mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.bones[].mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
+| `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
+| `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
+| `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
+| `moveable.bones[].mesh.sphere.y` | number | The center on Y, in world units. |
+| `moveable.bones[].mesh.sphere.z` | number | The center on Z, in world units. |
+| `moveable.bones[].mesh.sphere.radius` | number | The radius, in world units. |
+| `moveable.bonesFingerprint` | string | The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take. |
+| `moveable.skin` | object or null | The skin mesh (TombEngine), or null when the moveable has none. |
+| `moveable.skin.name` | string | The name of the mesh. |
+| `moveable.skin.vertices` | integer | The number of vertices. |
+| `moveable.skin.polygons` | integer | The number of polygons (triangles and quads). |
+| `moveable.skin.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `moveable.skin.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `moveable.skin.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `moveable.skin.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `moveable.animations` | integer | The number of animations; animations.list lists them. |
+| `static` | object or null | The details of a static; null for another kind. |
+| `static.mesh` | object | The mesh of the static. |
+| `static.mesh.name` | string | The name of the mesh. |
+| `static.mesh.vertices` | integer | The number of vertices. |
+| `static.mesh.polygons` | integer | The number of polygons (triangles and quads). |
+| `static.mesh.lighting` | string | The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it. |
+| `static.mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
+| `static.mesh.bounds` | same shape as moveable.bones[].mesh.bounds | The bounds of the vertices, in world units. |
+| `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
+| `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
+| `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
+| `static.visibilityBox.maxX` | number | The largest X, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
+| `static.collisionBox` | object | The box that Lara collides with, in world units. |
+| `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
+| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minZ` | number | The smallest Z, in world units. |
+| `static.collisionBox.maxX` | number | The largest X, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxZ` | number | The largest Z, in world units. |
+| `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
+| `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
+| `static.shatterSoundId` | integer | The id of the sound of the shatter, or -1 for the default sound. |
+| `static.lights` | array of object | The lights that light the vertices of the static; static.setLights takes them in this shape. |
+| `static.lights[].x` | number | The position on X, in world units (1024 per sector) from the origin of the static. |
+| `static.lights[].y` | number | The position on Y, in world units; a larger number is higher. |
+| `static.lights[].z` | number | The position on Z, in world units. |
+| `static.lights[].radius` | number | How far the light shines, from 0 to 256 sectors; 1 for a new light of the static editor. |
+| `static.lights[].intensity` | number | How bright the light is, from -128 to 128; a negative light darkens. 0.5 for a new light of the static editor. |
 | `sprites` | array of object or null | The sprites of a sprite sequence; null for another kind. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -1627,6 +3461,58 @@ Recalculates the alignment rectangle of sprites of a sprite sequence of the dest
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+
+## Reference level
+
+### `reference.sounds`
+
+**List the sounds of the reference level**. Query: it reads and never asks.
+
+Answers a page of the sounds of the reference level, by id and name: those of its loaded sound catalogs, and the selected ones that no catalog holds. The ids go into the playSound commands of animation.setCommands. Without a reference level the answer says so and has no sounds.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | string or null | no |  | Only sounds whose name contains this text, ignoring case, for example "door" or "footstep". Without it every name. |
+| `offset` | integer | no | `0` | How many matching sounds to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its sounds. |
+| `limit` | integer | no | `50` | The most sounds to answer, from 1 to 200; 50 by default. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `level` | object | The reference level; without one there are no sounds, and reference.open loads one. |
+| `level.loaded` | boolean | Whether a reference level is loaded now. |
+| `level.path` | string or null | The file of the level project, or null when none is loaded. |
+| `catalogErrors` | array of string | The sound catalogs of the level that could not be loaded, whose sounds are missing here. |
+| `sounds` | array of object | The sounds of this page, by id: each sound of the loaded sound catalogs once, and the selected sounds that no catalog holds. |
+| `sounds[].id` | integer | The id of the sound: the soundId of a playSound command of an animation, and the shatterSoundId of a static. |
+| `sounds[].name` | string | The name of the sound. |
+| `sounds[].inCatalog` | boolean | Whether a loaded sound catalog of the level holds the sound; false for a sound that the level selects and no catalog holds, which the compiler leaves out. |
+| `sounds[].selected` | boolean | Whether the level selects the sound, so the compiler includes it. |
+| `total` | integer | The number of sounds that match the filter, on all pages. |
+| `offset` | integer | The position of the first sound of this page among the matches, from 0. |
+| `remaining` | integer | The number of matching sounds after this page; ask again with a larger offset to read them. |
+
+### `reference.open`
+
+**Load the reference level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Loads a level project (.prj2) as the reference level, whose sounds the editors play and reference.sounds lists, and whose rooms the animation editor shows. It replaces the reference level of the user, and WadTool loads it again at the next start. No wad changes.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the level project (.prj2) to load as the reference level. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `loaded` | boolean | Whether a reference level is loaded now. |
+| `path` | string or null | The file of the level project, or null when none is loaded. |
 
 ## File
 

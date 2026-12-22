@@ -5,10 +5,10 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.Graphics;
 using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Utils;
-using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
@@ -63,78 +63,49 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
         _localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
     }
 
-    private bool FixAnimation(AnimationNode animation)
+    // The repairs that the user chose.
+    private WadAnimationFix[] GetFixes()
     {
-        bool anyChange = false;
-
-        var wadAnim = animation.WadAnimation;
-        var maxFrames = wadAnim.GetRealNumberOfFrames();
-
-        if (FixEndFrame && WadAnimationRules.IsEndFramePastFrames(wadAnim))
+        var choices = new (WadAnimationFix Fix, bool IsChosen)[]
         {
-            wadAnim.EndFrame = (ushort)(wadAnim.GetRealNumberOfFrames() - 1);
-            anyChange = true;
-        }
+            (WadAnimationFix.EndFrame, FixEndFrame),
+            (WadAnimationFix.NextAnimation, FixNextAnimation),
+            (WadAnimationFix.NextFrame, FixNextFrame),
+            (WadAnimationFix.StateChangeRanges, FixStateChangeRanges),
+            (WadAnimationFix.StateChangeNextAnimation, FixStateChangeNextAnimation),
+            (WadAnimationFix.StateChangeNextFrame, FixStateChangeNextFrame),
+            (WadAnimationFix.Name, RestoreAnimationName)
+        };
 
-        if (FixNextAnimation && WadAnimationRules.IsNextAnimationMissing(wadAnim, _editor.Animations.Count))
-        {
-            wadAnim.NextAnimation %= (ushort)_editor.Animations.Count;
-            anyChange = true;
-        }
+        return [.. choices.Where(static choice => choice.IsChosen).Select(static choice => choice.Fix)];
+    }
 
-        if (FixNextFrame && WadAnimationRules.IsNextFramePastEnd(wadAnim, _editor.Animations[wadAnim.NextAnimation].WadAnimation))
-        {
-            wadAnim.NextFrame = _editor.Animations[wadAnim.NextAnimation].WadAnimation.EndFrame;
-            anyChange = true;
-        }
+    // Repairs the animations, pushes the undo step of the ones that changed and announces them.
+    private bool FixAnimations()
+    {
+        var steps = _animations.ToDictionary(static animation => animation.Index, animation => (UndoRedoInstance)new AnimationUndoInstance(_editor, animation));
 
-        if (RestoreAnimationName)
-        {
-            wadAnim.Name = TrCatalog.GetAnimationName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, (uint)animation.Index);
-            anyChange = true;
-        }
+        // The rules count the frames, so the wad animations need the key frames that the editor has now.
+        foreach (var animation in _editor.Animations)
+            _ = animation.StoreKeyFrames();
 
-        foreach (var sch in wadAnim.StateChanges)
-            foreach (var disp in sch.Dispatches)
-            {
-                if (FixStateChangeRanges)
-                {
-                    if (WadAnimationRules.IsHighFramePastFrames(disp, wadAnim))
-                    {
-                        disp.OutFrame = (ushort)(maxFrames > 0 ? maxFrames - 1 : maxFrames);
-                        anyChange = true;
-                    }
+        var changed = WadAnimationFixer.Fix(
+            _editor.Animations.ConvertAll(static animation => animation.WadAnimation),
+            [.. _animations.Select(static animation => animation.Index)],
+            GetFixes(),
+            _editor.Wad.GameVersion,
+            _editor.Moveable.Id.TypeId);
 
-                    if (WadAnimationRules.IsLowFrameAfterHighFrame(disp))
-                    {
-                        disp.InFrame = disp.OutFrame;
-                        anyChange = true;
-                    }
-                }
+        if (changed.Count == 0)
+            return false;
 
-                if (FixStateChangeNextAnimation && WadAnimationRules.IsNextAnimationMissing(disp, _editor.Animations.Count))
-                {
-                    disp.NextAnimation = (ushort)(_editor.Animations.Count - 1);
-                    anyChange = true;
-                }
+        _editor.UndoManager.Push([.. changed.Select(index => steps[index])]);
+        ChangedAnimations = string.Join(", ", changed);
 
-                if (FixStateChangeNextFrame &&
-                    !WadAnimationRules.IsNextAnimationMissing(disp, _editor.Animations.Count) && WadAnimationRules.IsNextFramePastEnd(disp, _editor.Animations[disp.NextAnimation].WadAnimation))
-                {
-                    disp.NextLowFrame = _editor.Animations[disp.NextAnimation].WadAnimation.EndFrame;
-                    anyChange = true;
-                }
-            }
+        foreach (int index in changed)
+            _ = _editor.Messenger.Send(new AnimationChangedMessage(_editor.Animations[index], false));
 
-        if (anyChange)
-        {
-            if (string.IsNullOrEmpty(ChangedAnimations))
-                ChangedAnimations = animation.Index.ToString();
-            else
-                ChangedAnimations += ", " + animation.Index.ToString();
-        }
-
-        return anyChange;
+        return true;
     }
 
     [RelayCommand]
@@ -145,21 +116,8 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
                                 _localization["LegacyEngineWarningMessage"], _localization["LegacyEngineWarningTitle"],
                                 MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) == MessageBoxOutcome.OK)
         {
-            var undoList = new List<UndoRedoInstance>();
-
-            foreach (var anim in _animations)
+            if (FixAnimations())
             {
-                undoList.Add(new AnimationUndoInstance(_editor, anim));
-
-                if (FixAnimation(anim))
-                    _editor.Messenger.Send(new AnimationChangedMessage(anim, false));
-                else
-                    undoList.RemoveAt(undoList.Count - 1);
-            }
-
-            if (undoList.Count > 0)
-            {
-                _editor.UndoManager.Push(undoList);
                 Outcome = AnimationFixerOutcome.Fixed;
                 RequestClose(true);
             }

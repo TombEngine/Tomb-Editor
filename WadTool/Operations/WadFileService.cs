@@ -15,7 +15,7 @@ using WadTool.Settings;
 namespace WadTool.Operations;
 
 /// <summary>
-/// Creates, opens and saves wads without a dialog: the operations of <c>wad.new</c>, <c>wad.open</c> and <c>wad.save</c>, and the steps that New, Open and Save of the main window take
+/// Creates, opens and saves wads without a dialog: the operations of <c>wad.new</c>, <c>wad.open</c>, <c>wad.save</c> and <c>wad.convertToTombEngine</c>, and the steps that New, Open and Save of the main window take
 /// after they have asked. They never ask: what the window would ask (the unsaved changes, the file) is an argument, and a run of a command that would need another answer fails with an
 /// exception and changes nothing.
 /// </summary>
@@ -63,6 +63,38 @@ public sealed class WadFileService
     /// <param name="gameVersion">The game version.</param>
     public void CreateUntitled(TRVersion.Game gameVersion)
         => Replace(WadArea.Destination, new Wad2 { GameVersion = gameVersion });
+
+    /// <summary>
+    /// Converts the destination wad of an older game to a wad of the newer engine, which becomes the destination without a file. No file is written, so the older wad stays as it was saved.
+    /// </summary>
+    /// <param name="referenceWadPath">The reference wad of the newer engine.</param>
+    /// <param name="discardUnsavedChanges">Whether the unsaved changes of the destination may be dropped.</param>
+    /// <returns>The wad that was converted and the slot that each of its objects went to, or <see langword="null"/> for an object that has none.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, it is of the newer engine already or has unsaved changes that may not be dropped, or the conversion failed.</exception>
+    internal (Wad2 Older, IReadOnlyList<(IWadObjectId From, IWadObjectId? To)> Objects) ConvertToTombEngine(string referenceWadPath, bool discardUnsavedChanges)
+    {
+        var older = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
+
+        if (older.GameVersion == TRVersion.Game.TombEngine)
+            throw new InvalidOperationException("The destination wad is a Tomb Engine wad already.");
+
+        RequireCanReplaceDestination(discardUnsavedChanges);
+
+        Wad2 converted;
+
+        try
+        {
+            converted = WadEngineConversion.ToTombEngine(older, referenceWadPath);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            throw new InvalidOperationException("The wad could not be converted: " + exception.Message, exception);
+        }
+
+        _ = Replace(WadArea.Destination, converted);
+
+        return (older, WadEngineConversion.Plan(older));
+    }
 
     /// <summary>Opens a file as the destination or the source wad.</summary>
     /// <param name="path">The file: a wad2, a legacy wad or a level of the classic games.</param>

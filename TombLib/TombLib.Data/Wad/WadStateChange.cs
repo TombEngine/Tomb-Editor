@@ -11,10 +11,7 @@ namespace TombLib.Wad
         public WadStateChange Clone()
         {
             var stateChange = (WadStateChange)MemberwiseClone();
-            stateChange.Dispatches = new List<WadAnimDispatch>(Dispatches);
-
-            foreach (var dispatch in Dispatches)
-                dispatch.BlendCurve = dispatch.BlendCurve.Clone();
+            stateChange.Dispatches = Dispatches.ConvertAll(dispatch => dispatch.Clone());
 
             return stateChange;
         }

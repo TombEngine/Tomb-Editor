@@ -26,5 +26,13 @@ namespace TombLib.Wad
             NextLowFrame = nextLowFrame;
             NextHighFrame = nextLowFrame;
         }
+
+        public WadAnimDispatch Clone()
+        {
+            var dispatch = (WadAnimDispatch)MemberwiseClone();
+            dispatch.BlendCurve = BlendCurve.Clone();
+
+            return dispatch;
+        }
     }
 }

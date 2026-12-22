@@ -83,6 +83,27 @@ internal static class WadObjectEdits
         };
     }
 
+    /// <summary>Makes a new instance of a bone that shares the mesh of the original.</summary>
+    /// <param name="bone">The bone.</param>
+    /// <returns>The copy.</returns>
+    public static WadBone CopyBone(WadBone bone)
+    {
+        // WadBone.Clone would copy the mesh too.
+        var copy = new WadBone
+        {
+            Name = bone.Name,
+            Mesh = bone.Mesh,
+            Translation = bone.Translation,
+            AbsoluteTranslation = bone.AbsoluteTranslation,
+            Parent = bone.Parent,
+            OpCode = bone.OpCode
+        };
+
+        copy.Children.AddRange(bone.Children);
+
+        return copy;
+    }
+
     /// <summary>Puts a new instance into the slot of an object.</summary>
     /// <param name="wad">The wad.</param>
     /// <param name="wadObject">The new instance, whose id names the slot.</param>
@@ -271,25 +292,13 @@ internal static class WadObjectEdits
 
             case WadMoveable moveable:
                 int index = RequireBone(moveable, bone);
-                var source = moveable.Bones[index];
 
                 // A mesh exported from a moveable by Tomb Editor carries the offset of its bone in its name; the skeleton editor takes it out of the vertices the same way.
                 RemoveExportedOffset(mesh);
 
-                var newBone = new WadBone
-                {
-                    Name = source.Name,
-                    Mesh = mesh,
-                    Translation = source.Translation,
-                    AbsoluteTranslation = source.AbsoluteTranslation,
-                    Parent = source.Parent,
-                    OpCode = source.OpCode
-                };
-
-                newBone.Children.AddRange(source.Children);
-
                 var moveableCopy = CopyMoveable(moveable);
-                moveableCopy.Bones[index] = newBone;
+                moveableCopy.Bones[index] = CopyBone(moveable.Bones[index]);
+                moveableCopy.Bones[index].Mesh = mesh;
 
                 return moveableCopy;
 
@@ -383,8 +392,7 @@ internal static class WadObjectEdits
     /// <exception cref="ArgumentException">The image is larger than the mesh editor allows, or smaller than an area that a polygon uses.</exception>
     public static void RequireReplacementFits(IWadObject wadObject, WadTexture texture, ImageC image)
     {
-        if (image.Width > MaxTextureSize || image.Height > MaxTextureSize)
-            throw new ArgumentException("The image is " + image.Width + " by " + image.Height + " pixels; a texture is at most " + MaxTextureSize + " by " + MaxTextureSize + ".");
+        WadTextureFiles.RequireSize(image);
 
         foreach (var poly in GetMeshes(wadObject).SelectMany(static mesh => mesh.Polys).Where(poly => ReferenceEquals(poly.Texture.Texture, texture)))
         {
@@ -429,7 +437,12 @@ internal static class WadObjectEdits
     public static string Fingerprint(string text)
         => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)), 0, 8);
 
-    private static int RequireBone(WadMoveable moveable, int? bone)
+    /// <summary>Checks the index of a bone of a moveable.</summary>
+    /// <param name="moveable">The moveable.</param>
+    /// <param name="bone">The index.</param>
+    /// <returns>The index.</returns>
+    /// <exception cref="ArgumentException">There is no index, or no such bone.</exception>
+    public static int RequireBone(WadMoveable moveable, int? bone)
     {
         if (bone is not { } index)
             throw new ArgumentException("A moveable has a mesh per bone: give the bone, as object.get lists the bones.");

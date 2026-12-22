@@ -84,7 +84,7 @@ internal static class WadStateChangeEdits
         if (Same(original.StateChanges, changes, isTombEngine))
             return null;
 
-        var animation = WadAnimationEdits.Clone(original);
+        var animation = original.Clone();
         animation.StateChanges.Clear();
         animation.StateChanges.AddRange(changes);
 

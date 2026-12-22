@@ -87,7 +87,7 @@ public sealed record AnimationSummary(
     [property: Description("The index of the animation, which the animation commands take.")] int Index,
     [property: Description("The name of the animation.")] string Name,
     [property: Description("The number of game frames per key frame.")] int FrameRate,
-    [property: Description("The number of key frames.")] int KeyFrames,
+    [property: Description("The number of key frames, which animation.getFrames answers.")] int KeyFrames,
     [property: Description("The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames.")] int Frames,
     [property: Description("The number of the last game frame of the animation.")] int EndFrame,
     [property: Description("The state id of the animation.")] int StateId,
@@ -99,8 +99,8 @@ public sealed record AnimationSummary(
     [property: Description("The lateral (sideways) velocity at the start, in world units per game frame.")] float StartLateralVelocity,
     [property: Description("The lateral (sideways) velocity at the end, in world units per game frame.")] float EndLateralVelocity,
     [property: Description("The number of game frames over which the animation blends into the next one (TombEngine).")] int BlendFrameCount,
-    [property: Description("The number of state changes, which the animation editor edits.")] int StateChanges,
-    [property: Description("The number of animation commands (sounds, effects, jumps), which the animation editor edits.")] int Commands);
+    [property: Description("The number of state changes, which animation.get answers.")] int StateChanges,
+    [property: Description("The number of animation commands (sounds, effects, jumps), which animation.get answers.")] int Commands);
 
 /// <summary>What <c>animations.list</c> answers.</summary>
 /// <param name="Area">The wad of the moveable.</param>

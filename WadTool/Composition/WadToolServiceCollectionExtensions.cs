@@ -118,7 +118,7 @@ public static class WadToolServiceCollectionExtensions
 
     /// <summary>
     /// Registers the messenger, the workspace with the session of each open wad and the state of each wad, the editor sessions with the undo stack of each editor, the
-    /// configuration, the notifications of the main window, the reference level, the history of a wad, the operations that the commands run and the two contributors of the wad
+    /// configuration, the notifications of the main window, the reference level, the history of a wad, the operations that the commands run and the contributors of the wad
     /// commands.
     /// </summary>
     /// <param name="services">The service collection, which holds the settings session, the dialogs and prompts, the launcher of the editors, the run activity of the user and the language service.</param>
@@ -164,12 +164,17 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<WadToolShell>();
         services.AddSingleton<WadFileService>();
         services.AddSingleton<WadContentService>();
+        services.AddSingleton<WadAnimationService>();
+        services.AddSingleton<WadMeshService>();
 
         // One contributor serves the commands and the keys: two registrations would follow the messenger twice.
         services.AddSingleton<WadToolCommandContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<ICommandContributor, WadContentCommandContributor>();
+        services.AddSingleton<ICommandContributor, WadAnimationCommandContributor>();
+        services.AddSingleton<ICommandContributor, WadMeshCommandContributor>();
+        services.AddSingleton<ICommandContributor, WadLibraryCommandContributor>();
 
         return services;
     }

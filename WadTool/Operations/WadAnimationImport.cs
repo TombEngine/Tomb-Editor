@@ -129,7 +129,7 @@ internal static class WadAnimationImport
 
     private static WadAnimation WithKeyFrames(WadAnimation replaced, WadAnimation source)
     {
-        var animation = WadAnimationEdits.Clone(replaced);
+        var animation = replaced.Clone();
 
         animation.KeyFrames.Clear();
         animation.KeyFrames.AddRange(source.KeyFrames);

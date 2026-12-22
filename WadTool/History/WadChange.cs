@@ -4,6 +4,7 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData;
 using TombLib.Wad;
 
 namespace WadTool.History;
@@ -32,6 +33,7 @@ public sealed class WadChange : IDisposable
     private readonly string _description;
     private readonly Dictionary<IWadObjectId, IWadObject> _before;
     private readonly List<MeshState> _meshesBefore;
+    private readonly IReadOnlyList<AnimatedTextureSet> _animatedSetsBefore;
     private bool _finished;
 
     internal WadChange(WadHistory history, Wad2? wad, string description, IEnumerable<WadMesh>? meshes, WadMeshParts parts)
@@ -41,6 +43,7 @@ public sealed class WadChange : IDisposable
         _description = description;
         _before = wad is null ? [] : Snapshot(wad);
         _meshesBefore = [.. (meshes ?? []).Distinct().Select(mesh => MeshState.Take(mesh, parts))];
+        _animatedSetsBefore = wad is null ? [] : CopySets(wad);
 
         _history.BeginRecording();
     }
@@ -134,16 +137,22 @@ public sealed class WadChange : IDisposable
             meshes.Add((before, MeshState.TakeAfter(before, polygonsMatch)));
         }
 
-        if (objects.Count == 0 && meshes.Count == 0)
+        var animatedSets = AnimatedTextureSet.AreSame(_animatedSetsBefore, _wad.AnimatedTextureSets) ? null : new AnimatedSetsChange(_animatedSetsBefore, CopySets(_wad));
+
+        if (objects.Count == 0 && meshes.Count == 0 && animatedSets is null)
             return null;
 
-        long bytes = WadChangeSize.Estimate(_wad, objects, meshes);
+        long bytes = WadChangeSize.Estimate(_wad, objects, meshes, animatedSets);
 
         // The conversions changed the meshes in place, and what caches a model by the version of its object has to rebuild it.
         WadChangeEntry.TouchOwners(_wad, meshes.Select(static pair => pair.Item1.Mesh));
 
-        return new WadChangeEntry(_history, _description, _wad, objects, meshes, bytes);
+        return new WadChangeEntry(_history, _description, _wad, objects, meshes, animatedSets, bytes);
     }
+
+    // The sets are few and small, and the window changes them in place, so a step keeps copies; the images of their frames are shared.
+    private static IReadOnlyList<AnimatedTextureSet> CopySets(Wad2 wad)
+        => wad.AnimatedTextureSets.ConvertAll(static set => set.Clone());
 
     private static Dictionary<IWadObjectId, IWadObject> Snapshot(Wad2 wad)
     {

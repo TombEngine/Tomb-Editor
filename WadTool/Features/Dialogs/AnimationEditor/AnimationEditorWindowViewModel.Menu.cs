@@ -8,11 +8,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
+using TombLib.Wad.AnimationEditing;
 using TombLib.WPF;
 using WadTool.Features.Dialogs.AnimationFixer;
 using WadTool.Features.Dialogs.ReplaceAnimCommands;
@@ -53,8 +53,7 @@ public partial class AnimationEditorWindowViewModel
             return;
         }
 
-        for (int i = 0; i < framesCount; i++)
-            AddNewFrame(_timeline.Value + 1, false);
+        AddNewFrames(framesCount, false);
     }
 
     [RelayCommand]
@@ -77,7 +76,7 @@ public partial class AnimationEditorWindowViewModel
             return;
         }
 
-        KeyFrameEdits.DeleteEveryNth(_editor.CurrentAnim.DirectXAnimation.KeyFrames, step);
+        _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.DeleteEveryNth(animation, step));
 
         SetSaved(false);
         RefreshAfterResample();
@@ -119,7 +118,7 @@ public partial class AnimationEditorWindowViewModel
             return;
         }
 
-        InterpolateAnimation(multiplier - 1, true);
+        _editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Resample(animation, multiplier)));
         RefreshAfterResample();
     }
 
@@ -129,37 +128,15 @@ public partial class AnimationEditorWindowViewModel
         if (_editor.CurrentAnim is null)
             return;
 
-        var animation = _editor.CurrentAnim.WadAnimation;
-
-        if (animation.FrameRate < 2)
+        if (_editor.CurrentAnim.WadAnimation.FrameRate < 2)
         {
             ShowPopup(L("MsgAlreadyFramerateOne"), PopupType.Error);
             return;
         }
 
-        InterpolateAnimation(animation.FrameRate - 1, false);
-        animation.FrameRate = 1;
-        RefreshAfterResample();
-    }
-
-    private void InterpolateAnimation(int numFrames, bool fixAnimCommands)
-    {
-        var animation = _editor.CurrentAnim.WadAnimation;
-        int stepCount = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
-
-        if (stepCount <= 0 || numFrames <= 0)
-            return;
-
         _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
-        for (int i = 0; i < stepCount; i++)
-        {
-            int startFrame = i * (numFrames + 1);
-            InterpolateFrames(startFrame, startFrame + 1, numFrames, false);
-        }
-
-        if (fixAnimCommands)
-            KeyFrameEdits.ScaleCommandFrames(animation, numFrames + 1);
+        _editor.CurrentAnim.EditKeyFrames(static animation => KeyFrameEdits.ResampleToGameFrames(animation));
+        RefreshAfterResample();
     }
 
     private void RefreshAfterResample()
@@ -241,12 +218,8 @@ public partial class AnimationEditorWindowViewModel
         var errorCount = 0;
         bool? generateMissingAnimations = null;
 
-        foreach (var file in Directory.GetFiles(path).Where(file => Path.GetExtension(file) == ".anim"))
+        foreach (var (number, file) in WadAnimationFiles.FindNumbered(path))
         {
-            // Files without a number in their name are ignored.
-            if (!int.TryParse(Regex.Match(Path.GetFileName(file), @"\d+").Value, out int number))
-                continue;
-
             try
             {
                 var animation = AnimationFilePrompts.ImportXml(Notifications, file) ?? throw new InvalidDataException("The animation file " + file + " could not be read.");
@@ -329,9 +302,9 @@ public partial class AnimationEditorWindowViewModel
         {
             try
             {
-                var fileName = Path.Combine(path, animation.Index.ToString("D4") + "_" + animation.WadAnimation.Name + ".anim");
+                var fileName = Path.Combine(path, WadAnimationFiles.GetExportName(animation.Index, animation.WadAnimation.Name));
 
-                if (!WadAnimationFiles.WriteXml(animation.WadAnimation, fileName))
+                if (!WadAnimationFiles.WriteXml(_editor.GetSavedAnimation(animation), fileName))
                     throw new IOException("There was an error batch-exporting animation " + animation.WadAnimation.Name + ".");
 
                 exportCount++;

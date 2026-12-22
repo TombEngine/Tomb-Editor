@@ -110,18 +110,21 @@ public sealed record SetStaticPropertiesArguments(
 /// <param name="Lighting">The lighting type: <c>normals</c> or <c>vertexColors</c>.</param>
 /// <param name="Hidden">Whether the mesh is hidden in the game.</param>
 /// <param name="Bounds">The bounds of the vertices.</param>
+/// <param name="Sphere">The bounding sphere.</param>
 public sealed record MeshSummary(
     [property: Description("The name of the mesh.")] string Name,
     [property: Description("The number of vertices.")] int Vertices,
     [property: Description("The number of polygons (triangles and quads).")] int Polygons,
     [property: Description("The lighting type: normals (dynamic lighting) or vertexColors (static lighting); lighting.toNormals and lighting.toVertexColors change it.")] string Lighting,
-    [property: Description("Whether the mesh is hidden in the game.")] bool Hidden,
-    [property: Description("The bounds of the vertices, in world units.")] BoxValue Bounds);
+    [property: Description("Whether the mesh is hidden in the game; mesh.setProperties changes it.")] bool Hidden,
+    [property: Description("The bounds of the vertices, in world units.")] BoxValue Bounds,
+    [property: Description("The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it.")] SphereValue Sphere);
 
 /// <summary>A bone of a moveable, as <c>object.get</c> answers it.</summary>
 /// <param name="Index">The index of the bone, which <c>mesh.import</c> and <c>mesh.export</c> take.</param>
 /// <param name="Name">The name of the bone.</param>
 /// <param name="Link">How the bone links to the bones before it.</param>
+/// <param name="Parent">The index of the parent bone.</param>
 /// <param name="OffsetX">The offset from the parent bone on X.</param>
 /// <param name="OffsetY">The offset from the parent bone on Y.</param>
 /// <param name="OffsetZ">The offset from the parent bone on Z.</param>
@@ -129,7 +132,8 @@ public sealed record MeshSummary(
 public sealed record BoneSummary(
     [property: Description("The index of the bone, which mesh.import and mesh.export take; bone 0 is the root.")] int Index,
     [property: Description("The name of the bone.")] string Name,
-    [property: Description("How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push, pop or read.")] string Link,
+    [property: Description("How the bone links to the bones before it, the stack operation of the classic games: notUseStack (child of the previous bone), push (the same, and the previous bone is remembered), pop (child of the bone that was remembered last, which is forgotten) or read (the same, but it stays remembered); skeleton.setBones changes it.")] string Link,
+    [property: Description("The index of the parent bone, which the links of the bones give, or null for the root and for a bone that hangs on nothing because of a wrong link.")] int? Parent,
     [property: Description("The offset from the parent bone on X, in world units.")] float OffsetX,
     [property: Description("The offset from the parent bone on Y, in world units.")] float OffsetY,
     [property: Description("The offset from the parent bone on Z, in world units.")] float OffsetZ,
@@ -137,10 +141,12 @@ public sealed record BoneSummary(
 
 /// <summary>What <c>object.get</c> answers about a moveable.</summary>
 /// <param name="Bones">The bones, in order.</param>
+/// <param name="BonesFingerprint">The fingerprint of the bones.</param>
 /// <param name="Skin">The skin mesh, or <see langword="null"/> when the moveable has none.</param>
 /// <param name="Animations">The number of animations.</param>
 public sealed record MoveableDetails(
     [property: Description("The bones of the skeleton, in order, each with its mesh.")] IReadOnlyList<BoneSummary> Bones,
+    [property: Description("The fingerprint of the order, names, links and offsets of the bones, which the skeleton commands take.")] string BonesFingerprint,
     [property: Description("The skin mesh (TombEngine), or null when the moveable has none.")] MeshSummary? Skin,
     [property: Description("The number of animations; animations.list lists them.")] int Animations);
 
@@ -151,7 +157,7 @@ public sealed record MoveableDetails(
 /// <param name="AmbientLight">The ambient light.</param>
 /// <param name="Shatter">Whether the static shatters.</param>
 /// <param name="ShatterSoundId">The sound of the shatter.</param>
-/// <param name="Lights">The number of the lights of the static.</param>
+/// <param name="Lights">The lights of the static.</param>
 public sealed record StaticDetails(
     [property: Description("The mesh of the static.")] MeshSummary Mesh,
     [property: Description("The box that decides when the static is drawn, in world units.")] BoxValue VisibilityBox,
@@ -159,7 +165,7 @@ public sealed record StaticDetails(
     [property: Description("The ambient light, from 0 (dark) to 255 (bright).")] int AmbientLight,
     [property: Description("Whether the static shatters when it is shot or hit.")] bool Shatter,
     [property: Description("The id of the sound of the shatter, or -1 for the default sound.")] int ShatterSoundId,
-    [property: Description("The number of the lights that the static editor placed to light the static.")] int Lights);
+    [property: Description("The lights that light the vertices of the static; static.setLights takes them in this shape.")] IReadOnlyList<StaticLight> Lights);
 
 /// <summary>A sprite of a sprite sequence.</summary>
 /// <param name="Index">The index of the sprite in the sequence.</param>

@@ -1,5 +1,7 @@
 #nullable enable
 
+using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Wad;
@@ -10,6 +12,17 @@ namespace WadTool.Operations;
 /// <summary>Converts a wad of an older game to a wad of the newer engine: the objects that have a slot there, converted with the reference wad.</summary>
 internal static class WadEngineConversion
 {
+    /// <summary>Finds the slot in the newer engine for every object of a wad of an older game.</summary>
+    /// <param name="src">The wad to convert.</param>
+    /// <returns>The objects in the order in which they are converted, each with its new slot or <see langword="null"/> when there is none. A later object replaces an earlier one in the same slot.</returns>
+    public static IReadOnlyList<(IWadObjectId From, IWadObjectId? To)> Plan(Wad2 src)
+        =>
+        [
+            .. src.Moveables.Keys.Select(id => ((IWadObjectId)id, (IWadObjectId?)FindSlot(src, id))),
+            .. src.SpriteSequences.Keys.Select(id => ((IWadObjectId)id, (IWadObjectId?)FindSlot(src, id))),
+            .. src.Statics.Keys.Select(static id => ((IWadObjectId)id, (IWadObjectId?)id))
+        ];
+
     /// <summary>Makes a wad of the newer engine from a wad of an older game; the wad that is converted does not change.</summary>
     /// <param name="src">The wad to convert.</param>
     /// <param name="referenceWadPath">The reference wad of the newer engine, whose character object replaces the one of the older game.</param>
@@ -19,42 +32,30 @@ internal static class WadEngineConversion
         Wad2 dest = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
         Wad2 referenceWad = Wad2Loader.LoadFromFile(referenceWadPath, true);
 
-        foreach (var moveable in src.Moveables)
+        foreach (var (from, to) in Plan(src))
         {
-            var compatibleSlots = TrCatalog.GetMoveableTombEngineSlots(src.GameVersion, moveable.Key.TypeId);
-            if (compatibleSlots.Count == 0)
-                continue;
-
-            var newId = new WadMoveableId(compatibleSlots[0]);
-
-            WadMoveable mov;
-            if (newId.TypeId == 0) // Copy Lara object directly from reference wad.
-            {
-                mov = referenceWad.Moveables[new WadMoveableId(0)].Clone();
-            }
-            else
-            {
-                mov = moveable.Value.Clone();
-                mov.ConvertMoveable(src.GameVersion, referenceWad);
-            }
-
-            dest.Add(newId, mov);
+            if (to is not null)
+                dest.Add(to, from is WadMoveableId id ? Convert(src, id, (WadMoveableId)to, referenceWad) : src.TryGet(from));
         }
-
-        foreach (var sequence in src.SpriteSequences)
-        {
-            uint? compatibleSlot = TrCatalog.GetSpriteSequenceTombEngineSlot(src.GameVersion, sequence.Key.TypeId);
-            if (!compatibleSlot.HasValue)
-                continue;
-
-            var newId = new WadSpriteSequenceId(compatibleSlot.Value);
-
-            dest.Add(newId, sequence.Value);
-        }
-
-        foreach (var staticObject in src.Statics)
-            dest.Add(staticObject.Key, staticObject.Value);
 
         return dest;
     }
+
+    private static WadMoveable Convert(Wad2 src, WadMoveableId from, WadMoveableId to, Wad2 referenceWad)
+    {
+        // Copy Lara object directly from reference wad.
+        if (to.TypeId == 0)
+            return referenceWad.Moveables[new WadMoveableId(0)].Clone();
+
+        var moveable = src.Moveables[from].Clone();
+        moveable.ConvertMoveable(src.GameVersion, referenceWad);
+
+        return moveable;
+    }
+
+    private static WadMoveableId? FindSlot(Wad2 src, WadMoveableId id)
+        => TrCatalog.GetMoveableTombEngineSlots(src.GameVersion, id.TypeId) is { Count: > 0 } slots ? new WadMoveableId(slots[0]) : null;
+
+    private static WadSpriteSequenceId? FindSlot(Wad2 src, WadSpriteSequenceId id)
+        => TrCatalog.GetSpriteSequenceTombEngineSlot(src.GameVersion, id.TypeId) is { } slot ? new WadSpriteSequenceId(slot) : null;
 }

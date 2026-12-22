@@ -78,36 +78,6 @@ internal static class WadAnimationEdits
             throw new ArgumentException("The moveable has no animation " + index + "; it has " + moveable.Animations.Count + ".");
     }
 
-    /// <summary>Copies an animation with state changes and dispatches of its own.</summary>
-    /// <param name="animation">The animation.</param>
-    /// <returns>The copy, which shares nothing that an edit changes with the original.</returns>
-    /// <remarks><see cref="WadStateChange.Clone"/> copies the list of the dispatches but keeps the instances, so a change of a dispatch of its copy would change the original too.</remarks>
-    public static WadAnimation Clone(WadAnimation animation)
-    {
-        var copy = animation.Clone();
-
-        foreach (var change in copy.StateChanges)
-        {
-            for (int i = 0; i < change.Dispatches.Count; i++)
-            {
-                var dispatch = change.Dispatches[i];
-
-                change.Dispatches[i] = new WadAnimDispatch
-                {
-                    InFrame = dispatch.InFrame,
-                    OutFrame = dispatch.OutFrame,
-                    NextAnimation = dispatch.NextAnimation,
-                    NextLowFrame = dispatch.NextLowFrame,
-                    NextHighFrame = dispatch.NextHighFrame,
-                    BlendFrames = dispatch.BlendFrames,
-                    BlendCurve = dispatch.BlendCurve.Clone()
-                };
-            }
-        }
-
-        return copy;
-    }
-
     /// <summary>Makes an animation of one key frame in the rest pose, as the Add button of the animation editor does.</summary>
     /// <param name="moveable">The moveable, whose bones give the number of the rotations.</param>
     /// <param name="name">The name.</param>
@@ -168,7 +138,7 @@ internal static class WadAnimationEdits
                 continue;
 
             // The animation changes: the copy gets a new instance with dispatches of its own, and the old one stays in the old moveable.
-            var changed = Clone(animation);
+            var changed = animation.Clone();
 
             if (changed.NextAnimation > index)
                 changed.NextAnimation--;
@@ -199,7 +169,7 @@ internal static class WadAnimationEdits
         Validate(moveable, changes);
 
         var original = moveable.Animations[index];
-        var animation = Clone(original);
+        var animation = original.Clone();
 
         if (changes.Name is { } name)
             animation.Name = name.Trim();

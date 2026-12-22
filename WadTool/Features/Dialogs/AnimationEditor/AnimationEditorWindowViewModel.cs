@@ -22,6 +22,7 @@ using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
+using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 
@@ -169,10 +170,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _timeline = timeline;
         _bezier = bezier;
 
-        WadMoveable skin;
-        var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_editor.Wad.GameVersion, _moveableId.TypeId));
-        skin = _editor.Wad.Moveables.ContainsKey(skinId) ? _editor.Wad.Moveables[skinId] : _editor.Wad.Moveables[_moveableId];
-        panel.InitializeRendering(_editor, Configuration, skin);
+        panel.InitializeRendering(_editor, Configuration, WadAnimationPoses.GetSkin(_editor.Wad, _editor.Wad.Moveables[_moveableId]));
 
         _playTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = PlayStep };
         _playTimer.Tick += (_, _) => OnPlayTimerTick();

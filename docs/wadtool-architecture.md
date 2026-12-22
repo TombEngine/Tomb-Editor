@@ -124,6 +124,18 @@ Every command is a workbench descriptor; there is no legacy table to retire:
   `objects.list`; it follows the hub once for the availability of the surfaces (`:82-113`).
 - `WadContentCommandContributor` (365 lines): the dialog-free commands of the agents over `WadFileService` and
   `WadContentService`.
+- `WadAnimationCommandContributor`: the commands over key frames and whole animations (`animation.getFrames` to
+  `animation.importBatch`) over `WadAnimationService`, which shares its edits with the animation editor: they are in
+  `TombLib.Wad.AnimationEditing` and `WadAnimationFixer` of TombLib.Data. What names a game frame (animation commands,
+  state changes, links of other animations) follows an edit in `WadKeyFrameEdits`, not yet in the editor.
+- `WadMeshCommandContributor`: the commands over one skeleton, one mesh or the lights of a static (`skeleton.*`,
+  `mesh.getFaces` to `mesh.setProperties`, `static.setLights`) over `WadMeshService`, whose edits are in
+  `WadSkeletonEdits` and `WadMeshEdits`. They share `SkeletonEdits`, `MeshFaceEdits`, `MeshVertexEdits` and
+  `StaticLighting` of TombLib.Data with the editors.
+- `WadLibraryCommandContributor`: what belongs to a wad as a whole: `wad.convertToTombEngine` over `WadFileService`,
+  `animatedSets.*` over `WadMeshService`, and `reference.open` and `reference.sounds` over `IReferenceLevelService`.
+  A step of the history holds copies of the animated texture sets when a command changed them; the window of the
+  animated textures still records no step.
 - `WadToolUndoContributor`: `edit.undo` and `edit.redo` over the Toolkit `UndoTracker`; every command run is one
   group, a `run_batch` one step.
 - `WadToolShell` (`WadTool/Features/Main/WadToolShell.cs`): the operations of the main window. Its interactive half
@@ -132,7 +144,7 @@ Every command is a workbench descriptor; there is no legacy table to retire:
 - `WadContentService` (482 lines) and `WadObjectEdits` (483 lines): the agent cores; every change is one recorded step
   and puts a new object instance into the slot, so the step can put the old one back (`WadContentService.cs:26-28`).
 
-The ids are in `WadToolCommandIds.cs`; the agent allow-list is `WadTool/Agent/WadToolAgentRules.cs` (29 commands).
+The ids are in `WadToolCommandIds.cs`; the agent allow-list is `WadTool/Agent/WadToolAgentRules.cs`.
 
 ### 1.4 The editors
 

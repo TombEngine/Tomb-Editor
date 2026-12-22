@@ -5,13 +5,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace TombEditor.Commands;
+namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// Cuts one page out of a list that a query answers, so that a list which grows with the level never floods the context of an agent: the page starts at an offset and holds at most a limit of
+/// Cuts one page out of a list that a query answers, so that a list which grows with the level or the wad never floods the context of an agent: the page starts at an offset and holds at most a limit of
 /// entries, and the answer says how many entries follow it.
 /// </summary>
-internal static class AnswerPage
+public static class AnswerPage
 {
     /// <summary>The number of entries that a page holds when the arguments do not say.</summary>
     public const int DefaultLimit = 50;

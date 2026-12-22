@@ -12,6 +12,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
@@ -475,41 +476,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
     public void UpdateLights()
     {
-        var mesh = Static.Mesh;
-        mesh.VertexColors.Clear();
-        var world = GizmoTransform;
-        var rotation = NormalTransform;
-        float ambient = Static.AmbientLight / 255.0f;
-
-        for (int i = 0; i < mesh.VertexPositions.Count; i++)
-        {
-            float shade = ambient;
-            var position = Vector3.Transform(mesh.VertexPositions[i], world);
-            var normal = i < mesh.VertexNormals.Count ? mesh.VertexNormals[i] : Vector3.Zero;
-
-            if (normal.LengthSquared() > 0.0f)
-            {
-                normal = Vector3.TransformNormal(Vector3.Normalize(normal), rotation);
-
-                foreach (var light in Static.Lights)
-                {
-                    var delta = light.Position - position;
-                    float radius = light.Radius * Level.SectorSizeUnit;
-                    float squared = delta.LengthSquared();
-
-                    if (radius <= 0.0f || squared <= 0.0f || squared >= radius * radius)
-                        continue;
-
-                    float distance = MathF.Sqrt(squared);
-                    float cosine = Vector3.Dot(normal, delta) / distance;
-
-                    if (cosine > 0.0f)
-                        shade += cosine * light.Intensity * (1.0f - distance / radius);
-                }
-            }
-
-            mesh.VertexColors.Add(new Vector3(Math.Min(shade, 1.0f)));
-        }
+        StaticLighting.Apply(Static, GizmoTransform, NormalTransform);
 
         _lightingDirty = true;
         LightsChanged?.Invoke(this, EventArgs.Empty);
