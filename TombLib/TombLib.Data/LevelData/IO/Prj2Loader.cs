@@ -33,7 +33,14 @@ namespace TombLib.LevelData.IO
         public static Level LoadFromPrj2(string filename, IProgressReporter progressReporter,CancellationToken cancelToken, Settings loadSettings)
         {
             using (var fileStream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read))
-                return LoadFromPrj2(filename, fileStream, progressReporter,cancelToken, loadSettings);
+            {
+                // Nothing can write the file while it is open here.
+                LevelFileStamp file = LevelFileStamp.Read(filename);
+                Level level = LoadFromPrj2(filename, fileStream, progressReporter,cancelToken, loadSettings);
+
+                level.KnownFile = file;
+                return level;
+            }
         }
         public static Level LoadFromPrj2(string filename, Stream stream, IProgressReporter progressReporter, CancellationToken cancelToken, Settings loadSettings)
         {

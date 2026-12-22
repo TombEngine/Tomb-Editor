@@ -16,7 +16,7 @@ namespace TombEditor.Commands.LevelFiles;
 /// as the menu replaces it, without asking.
 /// </para>
 /// <para>
-/// An argument that names a file that cannot be used throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/>; a state that refuses the command (unsaved changes, a
+/// An argument that names a file that cannot be used throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/>; a state that refuses the command (unsaved changes, a changed file, a
 /// read-only level, a level of an old sound system) throws <see cref="CommandRefusedException"/>; a file that cannot be read or written throws the error of the file.
 /// </para>
 /// </remarks>
@@ -36,5 +36,6 @@ public interface ILevelFileServices
     /// <summary>Writes the level to its file, or to another file that becomes its file.</summary>
     /// <param name="path">The full path of the <c>.prj2</c> file, or <see langword="null"/> for the file of the level.</param>
     /// <param name="overwrite">Whether an existing file other than the file of the level may be replaced.</param>
-    void Save(string? path, bool overwrite);
+    /// <param name="replaceChangedFile">Whether the file of the level may be replaced when something else wrote it since the level was opened or saved. Save of the menu replaces it always.</param>
+    void Save(string? path, bool overwrite, bool replaceChangedFile);
 }

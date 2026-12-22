@@ -132,6 +132,58 @@ public class LevelFileCommandTests
     }
 
     [TestMethod]
+    public void AnAgentReplacesAFileThatSomethingElseWroteOnlyWhenItSaysSo()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var recent = new RecordedRecentLevelFiles();
+
+            _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, WithPath(cellar)));
+
+            foreach (string json in new[] { "{}", WithPath(cellar) })
+            {
+                _ = Completed(Run(editor, recent, LevelFileCommandIds.Open, WithPath(cellar)));
+                File.WriteAllText(cellar, "the work of another program");
+
+                CommandRunResult refused = Run(editor, recent, LevelFileCommandIds.Save, json);
+
+                Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+                StringAssert.Contains(refused.Message, "replaceChangedFile");
+                Assert.AreEqual("the work of another program", File.ReadAllText(cellar));
+
+                _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, "{\"replaceChangedFile\": true}"));
+                Assert.AreNotEqual("the work of another program", File.ReadAllText(cellar));
+                _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, "{}"));
+            }
+
+            File.Delete(cellar);
+            _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, "{}"));
+            Assert.IsTrue(File.Exists(cellar), "A file that is gone is written again.");
+        });
+    }
+
+    [TestMethod]
+    public void SaveOfTheMenuReplacesAFileThatSomethingElseWrote()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            LevelFileServices files = LevelFileServices.For(editor);
+
+            files.WriteTo(cellar);
+            File.WriteAllText(cellar, "the work of another program");
+            files.WriteTo(cellar);
+
+            Assert.AreNotEqual("the work of another program", File.ReadAllText(cellar));
+        });
+    }
+
+    [TestMethod]
     public void NewAndOpenRefuseToDropUnsavedChanges_UntilTheAgentSaysTheUserAgreed()
     {
         string cellar = Path.Combine(_folder, "Cellar.prj2");
