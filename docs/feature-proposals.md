@@ -18,7 +18,7 @@ phases and a design that the owner approves first.
 | 5 | Ghost blocks that are diagonal steps or walls themselves | medium | yes | after 4 |
 | 6 | Fog in the 3D view | medium | yes | after the engine rules |
 | 7 | Animated textures in the 3D view | medium | yes | after the engine rules |
-| 8 | Position keyframes for every mesh | medium here, small in the engine | yes, if the TombEngine team agrees | after 2 and the engine rules |
+| 8 | Position keyframes for every mesh | medium here, small in the engine | not yet: the engine has no support | backlog (owner decision, 2026-12-22) |
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now | with the detail geometry, if at all |
 
 "The engine rules" is the planned refactor that puts the differences between the engines in one place. Items 4 to 8 change
@@ -150,6 +150,8 @@ when the window is not active, and it is off by default. The matching of a face 
 
 ## 8. Position keyframes for every mesh
 
+**Backlog.** The owner parked this until TombEngine supports it.
+
 **What it is.** A keyframe holds one position, for the first mesh, and a rotation for each mesh. A mesh can turn around its
 joint but not leave it. Sliding doors, cranes and falling pieces are built with an invisible first mesh far away, so that a
 very small turn looks like a slide. The request is a position for each mesh as well.
@@ -210,5 +212,4 @@ From the open issues and from what is missing next to the ideas above.
 1. The faults of the agent bridge review, and the import fault of item 2.
 2. The engine rules, as planned. Items 1, 2 and 3 can run beside it, because they touch other files.
 3. Diagonal ghost blocks (4, then 5), fog (6), animated textures (7).
-4. Position keyframes (8), when the TombEngine team has agreed.
-5. The refactor of `Room`, then the items that wait for it.
+4. The refactor of `Room`, then the items that wait for it.
