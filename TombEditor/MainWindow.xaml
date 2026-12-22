@@ -385,13 +385,6 @@
                                 Title="Objects in Room">
                                 <objectList:ObjectListView x:Name="objectListView" />
                             </avalonDock:LayoutAnchorable>
-                            <avalonDock:LayoutAnchorable
-                                ContentId="itemProperties"
-                                CanClose="False"
-                                IconSource="{tomb:Icon General/edit}"
-                                Title="Item Properties">
-                                <itemPropertiesPanel:ItemPropertiesView x:Name="itemPropertiesView" />
-                            </avalonDock:LayoutAnchorable>
                         </avalonDock:LayoutAnchorablePane>
                     </avalonDock:LayoutAnchorablePaneGroup>
 
@@ -495,8 +488,16 @@
                                 ContentId="texturePanel"
                                 CanClose="False"
                                 IconSource="{tomb:Icon Actions/TextureMode}"
+                                IsSelected="True"
                                 Title="Texturing">
                                 <texturePanel:TexturePanelView x:Name="texturePanelView" />
+                            </avalonDock:LayoutAnchorable>
+                            <avalonDock:LayoutAnchorable
+                                ContentId="itemProperties"
+                                CanClose="False"
+                                IconSource="{tomb:Icon General/edit}"
+                                Title="Item Properties">
+                                <itemPropertiesPanel:ItemPropertiesView x:Name="itemPropertiesView" />
                             </avalonDock:LayoutAnchorable>
                         </avalonDock:LayoutAnchorablePane>
                     </avalonDock:LayoutAnchorablePaneGroup>

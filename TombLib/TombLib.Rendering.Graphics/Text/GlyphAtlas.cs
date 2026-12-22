@@ -15,7 +15,7 @@ public struct Glyph
 {
     /// <summary>Top-left of the glyph cell inside the atlas texture, in texels.</summary>
     public int AtlasX, AtlasY;
-    /// <summary>Glyph cell size in texels (includes a 1px transparent border).</summary>
+    /// <summary>Glyph cell size in texels (includes a 1px filter margin).</summary>
     public int Width, Height;
     /// <summary>Pixel offset from the pen origin / line top to the cell's top-left.</summary>
     public float OffsetX, OffsetY;
@@ -30,7 +30,7 @@ public struct Glyph
 /// rasterised on demand with SkiaSharp from the outlines of the installed fonts,
 /// so non-Latin scripts work the same on every backend / OS.
 ///
-/// <para>Coverage is stored in the texture's ALPHA channel (RGB is white).
+/// <para>RGB stores filtered subpixel coverage. Alpha stores grayscale coverage.
 /// A 4x4 fully-opaque block sits at (0,0) so the text pipeline can draw the
 /// legacy "font overlay" background box by sampling <see cref="SolidUv"/>.</para>
 ///
@@ -48,9 +48,11 @@ public sealed class GlyphAtlas : IDisposable
     internal bool Overflowed { get; private set; }
     internal float Scale { get; private set; } = 1.0f;
 
-    private const int Pad        = 1;  // transparent border around each glyph
+    private const int Pad        = 1;  // filter margin around each glyph
     private const int SolidBlock = 4;  // size of the opaque texel block at (0,0)
-    private const int Oversampling = 4;  // samples per texel and axis that glyphs are drawn with
+    private const int Stripes = 3;  // subpixels of a texel, from left to right
+    private const int SamplesPerStripe = 2;  // samples across a subpixel that glyphs are drawn with
+    private const int SamplesPerRow = 4;  // samples down a texel that glyphs are drawn with
 
     private readonly IRhiDevice _device;
     private readonly byte[]     _pixels = new byte[Size * Size * 4];
@@ -195,8 +197,12 @@ public sealed class GlyphAtlas : IDisposable
             return new Glyph { Advance = adv, HasPixels = false };
 
         SKRect bounds = outline.TightBounds;
-        int cw = (int)MathF.Ceiling(bounds.Width) + Pad * 2;
-        int ch = (int)MathF.Ceiling(bounds.Height) + Pad * 2;
+
+        // Keep the baseline on the same pixel grid for every glyph in a line.
+        int left = (int)MathF.Floor(bounds.Left);
+        int top = (int)MathF.Floor(bounds.Top);
+        int cw = (int)MathF.Ceiling(bounds.Right) - left + Pad * 2;
+        int ch = (int)MathF.Ceiling(bounds.Bottom) - top + Pad * 2;
 
         if (bounds.IsEmpty || cw > Size || ch > Size)
             return new Glyph { Advance = adv, HasPixels = false };
@@ -207,16 +213,23 @@ public sealed class GlyphAtlas : IDisposable
             return new Glyph { Advance = adv, HasPixels = false };
         }
 
-        byte[] coverage = RasterizeCoverage(outline, Pad - bounds.Left, Pad - bounds.Top, cw, ch);
+        byte[] stripes = RasterizeStripes(outline, Pad - left, Pad - top, cw, ch);
 
         for (int y = 0; y < ch; y++)
         {
+            ReadOnlySpan<byte> row = stripes.AsSpan(y * cw * Stripes, cw * Stripes);
             int dst = ((ay + y) * Size + ax) * 4;
-            for (int x = 0; x < cw; x++)
+            for (int x = 0; x < row.Length; x += Stripes)
             {
-                int o = dst + x * 4;
-                _pixels[o] = _pixels[o + 1] = _pixels[o + 2] = 255;
-                _pixels[o + 3] = coverage[y * cw + x];
+                // A pixel-wide box filter limits colour fringes on vertical edges.
+                int leftSample = x == 0 ? 0 : row[x - 1];
+                int rightSample = x + Stripes == row.Length ? 0 : row[x + Stripes];
+                int center = row[x + 1];
+                byte gray = (byte)((row[x] + center + row[x + 2] + 1) / 3);
+                _pixels[dst++] = (byte)((leftSample + row[x] + center + 1) / 3);
+                _pixels[dst++] = gray;
+                _pixels[dst++] = (byte)((center + row[x + 2] + rightSample + 1) / 3);
+                _pixels[dst++] = gray;
             }
         }
         var region = new Rectangle(ax, ay, cw, ch);
@@ -225,47 +238,48 @@ public sealed class GlyphAtlas : IDisposable
         return new Glyph
         {
             AtlasX  = ax, AtlasY = ay, Width = cw, Height = ch,
-            OffsetX = bounds.Left - Pad, OffsetY = bounds.Top - Pad,
+            OffsetX = left - Pad, OffsetY = top - Pad,
             Advance = adv, HasPixels = true,
         };
     }
 
-    // Draws an outline at an offset and returns how much of each pixel it covers. Skia divides a pixel into few samples, which
+    // Draws an outline at an offset and returns how much of each third of a pixel it covers. Skia divides a pixel into few samples, which
     // is coarse for glyphs of this size, so the outline is drawn larger and each block of pixels averaged.
-    private static unsafe byte[] RasterizeCoverage(SKPath outline, float offsetX, float offsetY, int width, int height)
+    private static unsafe byte[] RasterizeStripes(SKPath outline, float offsetX, float offsetY, int width, int height)
     {
-        int stride = width * Oversampling;
-        byte[] samples = new byte[stride * height * Oversampling];
+        int stripesPerRow = width * Stripes;
+        int stride = stripesPerRow * SamplesPerStripe;
+        byte[] samples = new byte[stride * height * SamplesPerRow];
 
         fixed (byte* pixels = samples)
         {
-            using var surface = SKSurface.Create(new SKImageInfo(stride, height * Oversampling, SKColorType.Alpha8, SKAlphaType.Premul), (IntPtr)pixels, stride);
+            using var surface = SKSurface.Create(new SKImageInfo(stride, height * SamplesPerRow, SKColorType.Alpha8, SKAlphaType.Premul), (IntPtr)pixels, stride);
             using var paint = new SKPaint { IsAntialias = true };
 
-            surface.Canvas.Scale(Oversampling);
+            surface.Canvas.Scale(Stripes * SamplesPerStripe, SamplesPerRow);
             surface.Canvas.Translate(offsetX, offsetY);
             surface.Canvas.DrawPath(outline, paint);
             surface.Flush();
         }
 
-        const int blockSize = Oversampling * Oversampling;
-        byte[] coverage = new byte[width * height];
+        const int blockSize = SamplesPerStripe * SamplesPerRow;
+        byte[] stripes = new byte[stripesPerRow * height];
 
-        for (int i = 0; i < coverage.Length; i++)
+        for (int i = 0; i < stripes.Length; i++)
         {
-            int start = i / width * Oversampling * stride + i % width * Oversampling;
+            int start = i / stripesPerRow * SamplesPerRow * stride + i % stripesPerRow * SamplesPerStripe;
             int sum = 0;
 
-            for (int row = 0; row < Oversampling; row++)
+            for (int row = 0; row < SamplesPerRow; row++)
             {
-                foreach (byte sample in samples.AsSpan(start + row * stride, Oversampling))
+                foreach (byte sample in samples.AsSpan(start + row * stride, SamplesPerStripe))
                     sum += sample;
             }
 
-            coverage[i] = (byte)((sum + blockSize / 2) / blockSize);
+            stripes[i] = (byte)((sum + blockSize / 2) / blockSize);
         }
 
-        return coverage;
+        return stripes;
     }
 
     /// <summary>Uploads the region containing the glyphs added since the previous draw.</summary>

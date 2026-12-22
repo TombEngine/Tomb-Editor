@@ -13,6 +13,7 @@ Not repeated here:
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
 - the review of the agent interface, not fixed yet: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
+- the comparison of the old WinForms windows with the new ones, which needs Windows: [ui-comparison.md](ui-comparison.md);
 - where the compiled levels disagree with the engines: [pathfinding.md](pathfinding.md), [portals.md](portals.md); and
   where the two level compilers disagree with each other: section 8.1 of
   [tomblib-architecture.md](tomblib-architecture.md).
@@ -105,16 +106,14 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A default key for `game.openLog`** in TombIDE. It has none.
 - **Build level from the menu** fills in missing level settings without an undo step; the same change by an agent is
   one.
-- **PR #1210 upstream** (portal shading only for vertices on the portal edge) is still open and was not ported: it gives
-  seams at portals between rooms of other light ([tomblib-architecture.md](tomblib-architecture.md), section 8, step 4).
-  Should a comment there say why? What it wants to fix can be real: a vertex that meets one of the other room by chance
-  takes its light.
+- **Portal shading and stray vertices** (the idea of PR #1210 upstream, which is labelled for closing): a vertex that meets one of the
+  other room by chance, inside the box around a portal, takes its light. The PR matches only the vertices on the portal edge, which
+  gives seams at portals between rooms of other light. A fix has to allow for the one unit by which some portals are off the shared
+  plane, and keep the vertices inside the opening ([tomblib-architecture.md](tomblib-architecture.md), section 8, step 4).
 - **Editors of WadTool**: the questions of [wadtool-architecture.md](wadtool-architecture.md), 4.7.
 - **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
   and EMF are offered but need GDI+, so they are read on Windows only. (GIF is settled: it can be opened and is no
   longer written, 2026-12-22.)
-- **Shift+Up and Shift+Down in the object list** extend the selection and also rotate the selected objects, because they are
-  the rotate keys of the editor. They did so before; now every selected object turns.
 - **The halves of two pull requests that were not ported.** #1124 also stops the editor from resetting the parent area when
   a face is textured. #1197 also gives imported geometry a vertex for each normal, which adds vertices and hardens smooth
   models; "Force sharp edges" does that already.

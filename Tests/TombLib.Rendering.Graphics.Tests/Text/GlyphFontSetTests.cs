@@ -24,7 +24,7 @@ public class GlyphFontSetTests
     }
 
     [TestMethod]
-    public void OutlinesAndAdvancesFollowTheSizeWithoutRounding()
+    public void WidthsAndAdvancesFollowTheSizeWithoutRounding()
     {
         using GlyphFontSet small = Create(s_style), large = Create(s_style with { PixelSize = 100.0f });
 
@@ -34,7 +34,20 @@ public class GlyphFontSetTests
         Assert.IsNotNull(smallOutline);
         Assert.IsNotNull(largeOutline);
         Assert.AreEqual(2.5f, largeAdvance / smallAdvance, 1e-4f);
-        Assert.AreEqual(2.5f, largeOutline.TightBounds.Height / smallOutline.TightBounds.Height, 1e-3f);
+        Assert.AreEqual(2.5f, largeOutline.TightBounds.Width / smallOutline.TightBounds.Width, 1e-3f);
+    }
+
+    [TestMethod]
+    [DataRow(11.0f)]
+    [DataRow(16.0f)]
+    [DataRow(24.0f)]
+    public void SmallLettersStartAndEndOnWholePixels(float size)
+    {
+        using GlyphFontSet fonts = Create(s_style with { PixelSize = size });
+        SKRect bounds = GetBounds(fonts, 'x');
+
+        Assert.AreEqual(MathF.Round(bounds.Top), bounds.Top, 0.02f);
+        Assert.AreEqual(MathF.Round(bounds.Bottom), bounds.Bottom, 0.02f);
     }
 
     [TestMethod]

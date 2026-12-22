@@ -154,11 +154,11 @@
 						Text="Sound:" />
 					<Button
 						x:Name="butPlaySound"
-						Width="23"
-						Height="23"
+						Width="24"
 						Click="butPlaySound_Click"
 						Content="&#x25B6;"
 						DockPanel.Dock="Right"
+						Style="{DynamicResource ButtonWithIconOnly}"
 						ToolTip="Play" />
 					<controls:NumericUpDown
 						x:Name="nudSoundId"
@@ -168,7 +168,7 @@
 						Minimum="0"
 						DockPanel.Dock="Right"
 						ValueChanged="nudSoundId_ValueChanged" />
-					<Button Width="23" Height="23" Margin="0,0,6,0" Padding="0" Click="butSoundSearch_Click" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
+					<Button Width="24" Margin="0,0,6,0" Style="{DynamicResource ButtonWithIconOnly}" Click="butSoundSearch_Click" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
 					<controls:SearchableComboBox
 						x:Name="comboSound"
 						Margin="0,0,6,0"

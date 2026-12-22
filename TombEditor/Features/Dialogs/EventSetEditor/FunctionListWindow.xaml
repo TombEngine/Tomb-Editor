@@ -40,23 +40,21 @@
         <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
             <Button
                 x:Name="expandButton"
-                Width="22"
-                Height="22"
+                Width="24"
                 Margin="4,0,0,0"
-                Padding="0"
                 Click="ExpandButton_Click"
                 DockPanel.Dock="Right"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="Expand all">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/ArrowDown}" />
             </Button>
             <Button
                 x:Name="searchButton"
-                Width="22"
-                Height="22"
+                Width="24"
                 Margin="4,0,0,0"
-                Padding="0"
                 Click="SearchButton_Click"
                 DockPanel.Dock="Right"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="Search">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
             </Button>
@@ -77,6 +75,7 @@
 
         <controls:AlternatingTreeView
             x:Name="functionTree"
+            Style="{DynamicResource {x:Type TreeView}}"
             HorizontalContentAlignment="Stretch"
             KeyDown="FunctionTree_KeyDown"
             MouseDoubleClick="FunctionTree_MouseDoubleClick"

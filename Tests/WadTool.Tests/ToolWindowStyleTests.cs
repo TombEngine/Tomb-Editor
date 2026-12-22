@@ -16,7 +16,8 @@ public class ToolWindowStyleTests
     [TestMethod]
     public void AnimCommandsSideButtonsAreIconOnlyButtons()
     {
-        StaUiThread.Run(() => AssertSideButtons(new AnimCommandsEditorWindow(), expectedCount: 6));
+        // The six buttons beside the list, and the search and play buttons of the sound in the editor of a command.
+        StaUiThread.Run(() => AssertSideButtons(new AnimCommandsEditorWindow(), expectedCount: 8));
     }
 
     [TestMethod]
@@ -39,7 +40,7 @@ public class ToolWindowStyleTests
     private static void AssertSideButtons(FrameworkElement view, int expectedCount)
     {
         var iconStyle = Application.Current.FindResource("ButtonWithIconOnly");
-        var sideButtons = LogicalTree.Descendants(view).OfType<Button>().Where(button => button.Width == 26.0).ToList();
+        var sideButtons = LogicalTree.Descendants(view).OfType<Button>().Where(button => button.Width == 24.0).ToList();
 
         Assert.AreEqual(expectedCount, sideButtons.Count);
 

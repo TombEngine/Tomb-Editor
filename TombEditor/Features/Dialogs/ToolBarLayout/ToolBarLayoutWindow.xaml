@@ -49,11 +49,12 @@
         <spaced:SpacedGrid
             Grid.Row="1"
             Grid.Column="1"
-            RowDefinitions="*,*"
+            VerticalAlignment="Center"
+            RowDefinitions="Auto,Auto"
             RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button
                 Grid.Row="0"
-                Width="30"
+                Width="24"
                 Command="{Binding AddCommand}"
                 Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize AddTooltip}">
@@ -61,7 +62,7 @@
             </Button>
             <Button
                 Grid.Row="1"
-                Width="30"
+                Width="24"
                 Command="{Binding RemoveCommand}"
                 Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize RemoveTooltip}">
@@ -84,14 +85,14 @@
             Orientation="Vertical"
             Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button
-                Width="30"
+                Width="24"
                 Command="{Binding MoveUpCommand}"
                 Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize MoveUpTooltip}">
                 <Image Source="{tomb:Icon General/ArrowUp}" />
             </Button>
             <Button
-                Width="30"
+                Width="24"
                 Command="{Binding MoveDownCommand}"
                 Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize MoveDownTooltip}">

@@ -72,18 +72,14 @@
 						Spacing="{StaticResource Metric_SmallThicknessWidth}">
 						<Button
 							Style="{StaticResource ButtonWithIconOnly}"
-							Width="26"
-							Height="22"
-							Padding="0"
+							Width="24"
 							Command="{Binding AddRowCommand}"
 							ToolTip="{tombLib:Localize AddTooltip}">
 							<Image Width="16" Height="16" Source="{tomb:Icon General/plus_math}" />
 						</Button>
 						<Button
 							Style="{StaticResource ButtonWithIconOnly}"
-							Width="26"
-							Height="22"
-							Padding="0"
+							Width="24"
 							Command="{Binding DeleteRowsCommand}"
 							CommandParameter="{Binding SelectedItems, ElementName=dataGrid}"
 							ToolTip="{tombLib:Localize DeleteTooltip}">
@@ -91,9 +87,7 @@
 						</Button>
 						<Button
 							Style="{StaticResource ButtonWithIconOnly}"
-							Width="26"
-							Height="22"
-							Padding="0"
+							Width="24"
 							Command="{Binding MoveRowsUpCommand}"
 							CommandParameter="{Binding SelectedItems, ElementName=dataGrid}"
 							ToolTip="{tombLib:Localize MoveUpTooltip}">
@@ -101,9 +95,7 @@
 						</Button>
 						<Button
 							Style="{StaticResource ButtonWithIconOnly}"
-							Width="26"
-							Height="22"
-							Padding="0"
+							Width="24"
 							Command="{Binding MoveRowsDownCommand}"
 							CommandParameter="{Binding SelectedItems, ElementName=dataGrid}"
 							ToolTip="{tombLib:Localize MoveDownTooltip}">
@@ -113,9 +105,7 @@
 
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"
-						Width="26"
-						Height="22"
-						Padding="0"
+						Width="24"
 						Command="{Binding PlayStateChangeCommand}"
 						DockPanel.Dock="Bottom"
 						ToolTip="{tombLib:Localize PlayStateChangeTooltip}">

@@ -79,6 +79,7 @@
                 </spaced:SpacedStackPanel>
                 <controls:AlternatingTreeView
                     x:Name="setsTree"
+                    Style="{DynamicResource {x:Type TreeView}}"
                     AllowDrop="True"
                     DragOver="SetsTree_DragOver"
                     Drop="SetsTree_Drop"
@@ -176,6 +177,7 @@
                         <Button
                             Command="{Binding NodeEditor.FindNodeCommand}"
                             DockPanel.Dock="Right"
+                            Style="{DynamicResource ButtonWithIconOnly}"
                             ToolTip="{tombLib:Localize ~TombEditor.NodeEditor.FindTooltip}"
                             Visibility="{Binding IsNodeEditorShown, Converter={StaticResource BoolToVis}}">
                             <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />

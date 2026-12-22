@@ -106,7 +106,7 @@
 
 		<DockPanel Grid.Row="3">
 			<Button
-				Width="30"
+				Width="24"
 				HorizontalAlignment="Left"
 				Command="{Binding DeleteSelectedCommand}"
 				DockPanel.Dock="Left"

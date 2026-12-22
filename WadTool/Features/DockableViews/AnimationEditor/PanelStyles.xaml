@@ -60,13 +60,13 @@
             BasedOn="{StaticResource ButtonFlatIconOnly}"
             TargetType="Button">
             <Setter Property="Width" Value="30" />
-            <Setter Property="Height" Value="33" />
+            <Setter Property="Height" Value="30" />
             <Setter Property="Padding" Value="0" />
         </Style>
 
         <Style x:Key="TransportToggle" TargetType="ToggleButton">
             <Setter Property="Width" Value="30" />
-            <Setter Property="Height" Value="33" />
+            <Setter Property="Height" Value="30" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
