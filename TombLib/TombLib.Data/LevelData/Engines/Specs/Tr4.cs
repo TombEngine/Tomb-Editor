@@ -89,7 +89,10 @@ internal static class Tr4
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasPortalMirror = false,
-            HasScriptIds = false,
+            ShowsScriptIds = false,
+            GivesNewObjectsScriptIds = true,
+            GivesPastedRoomsScriptIds = false,
+            GivesScriptIdsOnRequest = false,
             HasMoveableLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false

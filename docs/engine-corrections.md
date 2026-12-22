@@ -64,6 +64,7 @@ original game.
 | 34 | TRNG, TRNG CE | "Animation range" means a number inside the finished level | One entry for each set solves it with 8 | read |
 | 35 | TEN | A font texture is offered and never used. More than 8192 samples are refused | Do not offer it; limit 8192 | read |
 | 36 | all but TEN | Room size 32 is allowed, "too big" or not offered, by place | One limit | read |
+| 37 | TR4, TRNG, TRNG CE, TEN | Four places disagree about script IDs. A placed object gets one in TR4, TRNG and TRNG CE. The name and the context menu show it, and pasted rooms get new ones, only in TRNG and TRNG CE. `objects.assign-script-id` also gives one in TEN, and refuses TR4 | One rule | read |
 
 ## 4. Only a name or a hint
 

@@ -1232,7 +1232,7 @@ namespace TombEditor
         private static void AllocateScriptIds(PositionBasedObjectInstance instance)
         {
             if (instance is IHasScriptID &&
-                (_editor.Level.Settings.GameVersion == TRVersion.Game.TR4 || _editor.Level.IsNG))
+                _editor.Level.Settings.Engine.Objects.GivesNewObjectsScriptIds)
             {
                 var si = instance as IHasScriptID;
                 if (si.ScriptId == null)
@@ -1267,7 +1267,7 @@ namespace TombEditor
 
         private static void AllocateScriptIdsWithCache(PositionBasedObjectInstance instance, HashSet<string> luaNameCache)
         {
-            if (instance is IHasScriptID && (_editor.Level.Settings.GameVersion == TRVersion.Game.TR4 || _editor.Level.IsNG))
+            if (instance is IHasScriptID && _editor.Level.Settings.Engine.Objects.GivesNewObjectsScriptIds)
             {
                 var si = instance as IHasScriptID;
                 if (si.ScriptId == null)

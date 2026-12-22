@@ -40,7 +40,9 @@ internal static class Trng
         Objects = Tr4.Spec.Objects with
         {
             HasStaticOcb = true,
-            HasScriptIds = true
+            ShowsScriptIds = true,
+            GivesPastedRoomsScriptIds = true,
+            GivesScriptIdsOnRequest = true
         }
     };
 }

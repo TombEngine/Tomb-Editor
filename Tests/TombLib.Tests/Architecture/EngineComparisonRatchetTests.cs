@@ -23,7 +23,7 @@ public sealed class EngineComparisonRatchetTests
     // The number of comparisons of each project; a project that is not listed has none.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["TombEditor"] = 71,
+        ["TombEditor"] = 63,
         ["TombEditor.Core"] = 16,
         ["TombLib.Compilers"] = 144,
         ["TombLib.Data"] = 88,

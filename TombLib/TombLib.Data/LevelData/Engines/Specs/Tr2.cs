@@ -85,7 +85,10 @@ internal static class Tr2
             HasSpritePickups = true,
             HasRoomSprites = true,
             HasPortalMirror = false,
-            HasScriptIds = false,
+            ShowsScriptIds = false,
+            GivesNewObjectsScriptIds = false,
+            GivesPastedRoomsScriptIds = false,
+            GivesScriptIdsOnRequest = false,
             HasMoveableLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false

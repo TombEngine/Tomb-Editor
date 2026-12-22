@@ -82,7 +82,10 @@ internal static class TombEngine
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasPortalMirror = true,
-            HasScriptIds = false,
+            ShowsScriptIds = false,
+            GivesNewObjectsScriptIds = false,
+            GivesPastedRoomsScriptIds = false,
+            GivesScriptIdsOnRequest = true,
             HasMoveableLuaNames = true,
             HasLuaNamesOnEveryObject = true,
             HasLuaProperties = true

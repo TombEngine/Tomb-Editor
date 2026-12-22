@@ -88,7 +88,10 @@ internal static class Tr5
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasPortalMirror = false,
-            HasScriptIds = false,
+            ShowsScriptIds = false,
+            GivesNewObjectsScriptIds = false,
+            GivesPastedRoomsScriptIds = false,
+            GivesScriptIdsOnRequest = false,
             HasMoveableLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false

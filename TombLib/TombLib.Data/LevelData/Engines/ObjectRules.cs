@@ -38,8 +38,17 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether a portal can be a classic mirror.</summary>
     public required bool HasPortalMirror { get; init; }
 
-    /// <summary>Gets a value indicating whether an object is named by a script ID.</summary>
-    public required bool HasScriptIds { get; init; }
+    /// <summary>Gets a value indicating whether the script ID of an object is shown: in its name, and in its context menu, which copies it.</summary>
+    public required bool ShowsScriptIds { get; init; }
+
+    /// <summary>Gets a value indicating whether an object gets a script ID when it is placed. TR4 gives one, although it does not show it (<see cref="ShowsScriptIds"/>).</summary>
+    public required bool GivesNewObjectsScriptIds { get; init; }
+
+    /// <summary>Gets a value indicating whether the objects of pasted rooms get script IDs of their own.</summary>
+    public required bool GivesPastedRoomsScriptIds { get; init; }
+
+    /// <summary>Gets a value indicating whether a command gives an object a script ID on request. Tomb Engine allows it, although nothing shows the ID there (<see cref="ShowsScriptIds"/>).</summary>
+    public required bool GivesScriptIdsOnRequest { get; init; }
 
     /// <summary>Gets a value indicating whether a moveable is named by a Lua name.</summary>
     public required bool HasMoveableLuaNames { get; init; }

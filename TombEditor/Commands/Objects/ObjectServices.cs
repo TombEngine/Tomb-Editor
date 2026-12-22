@@ -374,7 +374,7 @@ public sealed class ObjectServices : IObjectServices
     /// <inheritdoc />
     public uint AssignScriptId(ObjectInstance? target, bool withUndoStep = false)
     {
-        RequireVersion(Level.Settings.GameVersion.IsNG() || Level.Settings.GameVersion == TRVersion.Game.TombEngine, "This feature");
+        RequireVersion(Level.Settings.Engine.Objects.GivesScriptIdsOnRequest, "This feature");
 
         if (target is null)
             throw new CommandRefusedException("Select an object first.", PopupType.Warning);

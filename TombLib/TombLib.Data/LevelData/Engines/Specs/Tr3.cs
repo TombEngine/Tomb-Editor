@@ -85,7 +85,10 @@ internal static class Tr3
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasPortalMirror = false,
-            HasScriptIds = false,
+            ShowsScriptIds = false,
+            GivesNewObjectsScriptIds = false,
+            GivesPastedRoomsScriptIds = false,
+            GivesScriptIdsOnRequest = false,
             HasMoveableLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false
