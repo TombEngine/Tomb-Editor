@@ -1967,6 +1967,38 @@ public sealed class LevelRendererTests
         AssertNoValidationErrors(device);
     }
 
+    [TestMethod]
+    public void VolumeBoxTintsWhatIsBehindItOnce()
+    {
+        var level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        var room = level.Rooms[0];
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new BoxVolumeInstance { Position = center, Size = new Vector3(1024.0f) });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(room.WorldPos + center, 0, 0, -1.57f, 1.57f, 1500, 10, 100000, 1);
+        var projection = camera.GetViewProjectionMatrix(65, 65);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        // A face of the box away from its edges and from the marker at its centre.
+        byte Red(bool showVolumes)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, true,
+                false, false, false, EditorMode.Geometry, 10, showVolumes: showVolumes, volumeColor: new Vector4(1, 0, 0, 1));
+            var pixels = surface.Draw(new Vector4(0, 0, 1, 1), commands => renderer.RenderFrame(commands, scene, [room]));
+            return pixels[(40 * 65 + 24) * 4 + 2];
+        }
+
+        float behind = Red(false);
+        float expected = 0.6f * 255.0f * 0.55f + behind * 0.45f;
+        Assert.AreEqual(expected, Red(true), 3.0f);
+        AssertNoValidationErrors(device);
+    }
+
     private static WadMesh CreateMesh()
     {
         var mesh = new WadMesh { LightingType = WadMeshLightingType.Normals };
