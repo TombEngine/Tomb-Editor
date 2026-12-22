@@ -2,6 +2,7 @@ using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.IrisScript.Services;
 using TombLib.Scripting.Editing;
@@ -105,4 +106,68 @@ public sealed class IrisScriptScriptWriter
 
 		return SnapshotEdits.ToWorkspaceEdit(documentUri, edit);
 	}
+
+	/// <summary>
+	/// Removes the <c>[Level]</c> block whose <c>Name=</c> command has a level name: from its header to its last command. Comments above the block, and those between its last command and the next section, stay.
+	/// Only the first block with that name is removed.
+	/// </summary>
+	/// <param name="documentUri">The script file.</param>
+	/// <param name="script">The text of the script.</param>
+	/// <param name="levelName">The level name.</param>
+	/// <returns>The edit, or <see langword="null"/> when no <c>[Level]</c> block has the name.</returns>
+	public WorkspaceEdit? RemoveLevelBlock(DocumentUri documentUri, ITextSnapshot script, string levelName)
+	{
+		foreach (ITextLine line in script.Lines)
+		{
+			if (!IsNameOf(script.GetText(line.Offset, line.Length), levelName))
+				continue;
+
+			// A name in another section, or before the first one, is no level of the game.
+			if (!string.Equals(_commandService.GetCurrentSectionName(script, line.Offset), "Level", StringComparison.OrdinalIgnoreCase)
+				|| _commandService.GetStartLineOfCurrentSection(script, line.Offset) is not { } first
+				|| _commandService.GetLastLineOfCurrentSection(script, line.Offset) is not { } last)
+			{
+				continue;
+			}
+
+			// A header on the very last line of the file is counted to the section above it.
+			if (last > line.LineNumber && IsHeader(script, last))
+			{
+				do
+				{
+					last--;
+				}
+				while (last > line.LineNumber && IsBlankOrComment(script, last));
+			}
+
+			return SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteBlock(script, first, last));
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Counts the <c>Name=</c> commands that have a level name: levels with the same name share one string of the language file.
+	/// </summary>
+	/// <param name="script">The text of the script.</param>
+	/// <param name="levelName">The level name.</param>
+	/// <returns>The count.</returns>
+	public int CountLevelNames(ITextSnapshot script, string levelName)
+		=> script.Lines.Count(line => IsNameOf(script.GetText(line.Offset, line.Length), levelName));
+
+	private static bool IsHeader(ITextSnapshot script, int lineNumber)
+		=> TextOf(script, lineNumber).StartsWith('[');
+
+	private bool IsBlankOrComment(ITextSnapshot script, int lineNumber)
+		=> string.IsNullOrWhiteSpace(_lineService.RemoveComments(TextOf(script, lineNumber)));
+
+	private static string TextOf(ITextSnapshot script, int lineNumber)
+	{
+		ITextLine line = script.GetLineByNumber(lineNumber);
+
+		return script.GetText(line.Offset, line.Length);
+	}
+
+	private bool IsNameOf(string lineText, string levelName)
+		=> s_nameCommandRegex.IsMatch(lineText) && s_nameCommandRegex.Replace(_lineService.RemoveComments(lineText), string.Empty).Trim() == levelName;
 }

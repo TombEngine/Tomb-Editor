@@ -97,6 +97,31 @@ public sealed class IrisScriptLanguageFileWriter
 		return SnapshotEdits.ToWorkspaceEdit(documentUri, edit);
 	}
 
+	/// <summary>
+	/// Takes a level name out of the language file. The line of an NG string has its index in it, so it is deleted; every other string is read by its position, so its line becomes a free
+	/// <c>EMPTY STRING SLOT</c>. Only the first line that holds the name changes.
+	/// </summary>
+	/// <param name="documentUri">The language file.</param>
+	/// <param name="languageFile">The text of the language file.</param>
+	/// <param name="levelName">The level name.</param>
+	/// <returns>The edit, or <see langword="null"/> when no line holds the name.</returns>
+	public WorkspaceEdit? RemoveLevelName(DocumentUri documentUri, ITextSnapshot languageFile, string levelName)
+	{
+		foreach (ITextLine line in languageFile.Lines)
+		{
+			string lineText = languageFile.GetText(line.Offset, line.Length);
+
+			if (_lineService.RemoveComments(_lineService.RemoveNGStringIndex(lineText)).Trim() != levelName)
+				continue;
+
+			return s_numberedLineRegex.IsMatch(lineText.TrimStart())
+				? SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteLines(languageFile, line.LineNumber, line.LineNumber))
+				: RenameLanguageString(documentUri, languageFile, levelName, StockLevelNameWriter.CreateFreeSlot(languageFile));
+		}
+
+		return null;
+	}
+
 	private static WorkspaceEdit CreateNgStringEdit(DocumentUri documentUri, ITextSnapshot languageFile, ITextLine line, int index, string ngString)
 	{
 		string text = $"{Environment.NewLine}{index}: {ngString}";

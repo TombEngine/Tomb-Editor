@@ -17,6 +17,12 @@ public sealed partial class TombEngineLevelScriptService
 	private static partial Regex GetAddLevelRegex();
 
 	private static readonly Regex LanguageEntryRegex = GetLanguageEntryRegex();
+
+	// The backslash and the quote are escaped in the string of a name.
+	[GeneratedRegex(@"\\(.)", RegexOptions.Compiled)]
+	private static partial Regex GetEscapeRegex();
+
+	private static readonly Regex EscapeRegex = GetEscapeRegex();
 	private static readonly Regex AddLevelRegex = GetAddLevelRegex();
 
 	/// <summary>
@@ -36,7 +42,13 @@ public sealed partial class TombEngineLevelScriptService
 		return ContainsAddLevelRegistration(scriptDocument, levelKey);
 	}
 
-	private static string? TryResolveLevelKey(ITextSnapshot languageDocument, string levelName)
+	/// <summary>
+	/// Finds the Lua name of a level: the key of its entry in the strings table, which the flow script uses for the variable of the level too.
+	/// </summary>
+	/// <param name="languageDocument">The Tomb Engine language strings document.</param>
+	/// <param name="levelName">The display name of the level.</param>
+	/// <returns>The key, or <see langword="null"/> when no entry has the name.</returns>
+	internal static string? TryResolveLevelKey(ITextSnapshot languageDocument, string levelName)
 	{
 		string? matchedKey = null;
 
@@ -46,7 +58,7 @@ public sealed partial class TombEngineLevelScriptService
 			{
 				Match match = LanguageEntryRegex.Match(LuaLineParser.StripLineComment(lineText));
 
-				if (match.Success && string.Equals(match.Groups["name"].Value, levelName, StringComparison.Ordinal))
+				if (match.Success && string.Equals(EscapeRegex.Replace(match.Groups["name"].Value, "$1"), levelName, StringComparison.Ordinal))
 				{
 					matchedKey = match.Groups["key"].Value;
 					return true;

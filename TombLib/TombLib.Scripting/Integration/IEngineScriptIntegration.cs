@@ -46,4 +46,12 @@ public interface IEngineScriptIntegration
 	/// <param name="cancellationToken">A token that cancels the request.</param>
 	/// <returns>The edit to apply.</returns>
 	Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Produces every change that takes a level out of the scripts, the reverse of <see cref="RegisterLevelAsync"/>: its script entry and its language string. Files that belong to the level (its Lua file) stay.
+	/// </summary>
+	/// <param name="levelName">The name of the level.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>The edit to apply. What cannot be told apart from other code is left out of it, so the caller reads the status of the level afterwards; an edit without changes means that nothing could be removed.</returns>
+	Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken);
 }

@@ -566,6 +566,13 @@ public class ScriptingSessionStudioTests
 			return Task.CompletedTask;
 		}
 
+		Task IScriptingStudioRequests.RemoveLevelAsync(string levelName, CancellationToken cancellationToken)
+		{
+			RequestCalls.Add("remove " + levelName);
+
+			return Task.CompletedTask;
+		}
+
 		Task IScriptingStudioRequests.AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken)
 			=> Task.CompletedTask;
 

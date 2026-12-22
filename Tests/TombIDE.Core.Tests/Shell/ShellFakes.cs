@@ -731,6 +731,9 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What the scripts say about every level.</summary>
 	public LevelScriptStatus Status { get; set; } = new(true, false);
 
+	/// <summary>What they say after a level was removed from them, or <see langword="null"/> when a removal changes nothing.</summary>
+	public LevelScriptStatus? RemovalStatus { get; set; }
+
 	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("status " + levelName);
@@ -748,6 +751,16 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("rename " + oldName + " " + newName);
+
+		return Task.CompletedTask;
+	}
+
+	public Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+	{
+		Calls.Add("remove " + levelName);
+
+		if (RemovalStatus is { } status)
+			Status = status;
 
 		return Task.CompletedTask;
 	}

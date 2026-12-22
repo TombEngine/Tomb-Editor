@@ -72,6 +72,18 @@ public class ScriptRequestRouterTests
 	}
 
 	[TestMethod]
+	public async Task RemoveLevel_ReachesTheIntegration_AndTheEditIsAppliedOnce()
+	{
+		var integration = new FakeIntegration();
+		Router router = Router.Create(integration);
+
+		await router.Requests.RemoveLevelAsync("Temple");
+
+		CollectionAssert.AreEqual(new[] { "remove:Temple" }, integration.Calls);
+		CollectionAssert.AreEqual(new[] { "Remove level Temple" }, router.Sink.Applied);
+	}
+
+	[TestMethod]
 	public async Task PluginEntryAndNgString_ReachTheOptionalTrngInterface()
 	{
 		var integration = new FakeIntegration();
@@ -318,6 +330,9 @@ public class ScriptRequestRouterTests
 		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 			=> Task.CompletedTask;
 
+		public Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
+
 		public Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)
 			=> Task.CompletedTask;
 
@@ -420,6 +435,13 @@ public class ScriptRequestRouterTests
 		public Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 		{
 			Calls.Add($"rename:{oldName}>{newName}");
+
+			return Task.FromResult(Edit());
+		}
+
+		public Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken)
+		{
+			Calls.Add("remove:" + levelName);
 
 			return Task.FromResult(Edit());
 		}

@@ -1,5 +1,8 @@
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace TombLib.Scripting.Editing;
@@ -10,7 +13,27 @@ namespace TombLib.Scripting.Editing;
 /// </summary>
 public static class StockLevelNameWriter
 {
-	private static readonly Regex s_stringSlotRegex = new(@"EMPTY\sSTRING\sSLOT\s\d+");
+	private static readonly Regex s_stringSlotRegex = new(@"EMPTY\sSTRING\sSLOT\s(?<number>\d+)");
+
+	/// <summary>
+	/// Gets the text of a free string slot for a line whose name is no longer used. The strings of the file are read by their position, so the line stays and becomes a slot that the next level takes.
+	/// </summary>
+	/// <param name="snapshot">The text of the language file.</param>
+	/// <returns>The slot, with the lowest number that no other slot of the file has.</returns>
+	public static string CreateFreeSlot(ITextSnapshot snapshot)
+	{
+		var used = new HashSet<string>(StringComparer.Ordinal);
+
+		foreach (Match match in s_stringSlotRegex.Matches(snapshot.GetText(0, snapshot.TextLength)))
+			_ = used.Add(match.Groups["number"].Value);
+
+		int number = 1;
+
+		while (used.Contains(number.ToString(CultureInfo.InvariantCulture)))
+			number++;
+
+		return "EMPTY STRING SLOT " + number.ToString(CultureInfo.InvariantCulture);
+	}
 
 	/// <summary>
 	/// Gets the text that replaces a line when it is a string slot line.

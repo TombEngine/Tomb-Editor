@@ -5,31 +5,29 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Integration;
 using TombLib.Scripting.Languages;
+using TombLib.Scripting.TRX;
 using TombLib.Scripting.TRX.Services;
 using TombLib.Scripting.TRX.Writers;
 
 namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
-/// The script integration of the TRX engines (TR1X, TR2X, TR3X): it registers, renames and checks levels in <c>gameflow.json5</c>.
+/// The script integration of the TRX engines (TR1X, TR2X, TR3X): it registers, renames, removes and checks levels in <c>gameflow.json5</c>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Registration is one positional insert into the <c>levels</c> array (<see cref="TrxScriptWriter.RegisterLevelScript"/>): the file is never reserialized, every other
 /// byte stays. When the array or its last level cannot be found unambiguously the request fails with an <see cref="InvalidOperationException"/> that names the
 /// reason (a missing file too), a warning is logged, and nothing changes, so the caller can tell the user that the level was not added to the script. Rename keeps the title-only
-/// edit, and it changes the title in <c>strings.json5</c> too. A TRX project has no language file, so the string flag of the status follows the script flag.
+/// edit, and it changes the title in <c>strings.json5</c> too. Removal takes out one entry of the array, and the entry at the same position of <c>strings.json5</c>, only when both are unambiguous. A TRX project has no language file, so the string flag of the status follows the script flag.
 /// </para>
 /// </remarks>
 public sealed class TrxScriptIntegration : IEngineScriptIntegration
 {
-	private static readonly Regex s_levelComment = new(@"^\s*//\s*(?:Level\s+)?\d+\s*[:.]\s*(?<name>.+?)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
 	private readonly ScriptWorkspace _workspace;
 	private readonly IDocumentSnapshotSource _snapshots;
 	private readonly ILogger _logger;
@@ -123,6 +121,21 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 		return new WorkspaceEdit(changes);
 	}
 
+	/// <inheritdoc/>
+	public async Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken)
+	{
+		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is not { } script)
+			return new WorkspaceEdit([]);
+
+		ITextSnapshot? strings = await _snapshots.GetSnapshotAsync(StringsFile, cancellationToken).ConfigureAwait(false);
+		TrxRegistrationResult result = _writer.RemoveLevel(DocumentUri.FromLocalPath(ScriptFile), script, DocumentUri.FromLocalPath(StringsFile), strings, levelName);
+
+		if (result.Edit is null)
+			_logger.LogWarning("The level {Level} was not removed from {File}: {Reason}", levelName, ScriptFile, result.Failure);
+
+		return result.Edit ?? new WorkspaceEdit([]);
+	}
+
 	// A level is named by its title property or, as the template of the engine does, by the comment above it.
 	private bool IsDefined(ITextSnapshot script, string levelName)
 	{
@@ -131,7 +144,7 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 
 		foreach (ITextLine line in script.Lines)
 		{
-			if (s_levelComment.Match(script.GetText(line.Offset, line.Length)) is { Success: true } match && match.Groups["name"].Value == levelName)
+			if (TRXLevelNameParser.ReadLevelComment(script.GetText(line.Offset, line.Length)) == levelName)
 				return true;
 		}
 

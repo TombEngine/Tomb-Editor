@@ -60,6 +60,9 @@ internal sealed class IrisScriptLuaIntegration(ScriptWorkspace workspace, IDocum
 	public Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 		=> Task.FromResult(new WorkspaceEdit([]));
 
+	public Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken)
+		=> Task.FromResult(new WorkspaceEdit([]));
+
 	/// <summary>The factory that makes the integration known to the router.</summary>
 	public sealed class Factory(IDocumentSnapshotSource snapshots) : IScriptIntegrationFactory
 	{

@@ -48,6 +48,14 @@ public interface IScriptingStudioRequests
 	Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Removes a level from the scripts: its script entry and its language string. What cannot be told apart from other code stays, so ask <see cref="GetLevelStatusAsync"/> afterwards.
+	/// </summary>
+	/// <param name="levelName">The name of the level.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>A task that completes when the scripts are changed.</returns>
+	Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Adds the entry of an installed plugin to the script (TRNG: <c>Plugin=</c>).
 	/// </summary>
 	/// <param name="pluginName">The name of the plugin, without extension.</param>

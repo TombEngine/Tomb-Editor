@@ -18,7 +18,7 @@ using TombLib.Scripting.Languages;
 namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
-/// The script integration of the engines that use IrisScript (TR4 and, through <see cref="TrngScriptIntegration"/>, TRNG): it registers, renames and checks
+/// The script integration of the engines that use IrisScript (TR4 and, through <see cref="TrngScriptIntegration"/>, TRNG): it registers, renames, removes and checks
 /// levels in <c>Script.txt</c> and the default language file.
 /// </summary>
 /// <remarks>
@@ -120,6 +120,28 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 
 		if (await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is { } language)
 			edits.Add(_languageWriter.RenameLanguageString(DocumentUri.FromLocalPath(LanguageFile), language, oldName, newName));
+
+		return Merge(edits);
+	}
+
+	/// <inheritdoc/>
+	public async Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken)
+	{
+		var edits = new List<WorkspaceEdit?>();
+		bool isShared = false;
+
+		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script)
+		{
+			WorkspaceEdit? block = _scriptWriter.RemoveLevelBlock(DocumentUri.FromLocalPath(ScriptFile), script, levelName);
+
+			edits.Add(block);
+
+			// The string goes with the last command that names it: another level with the same name still shows it.
+			isShared = _scriptWriter.CountLevelNames(script, levelName) > (block is null ? 0 : 1);
+		}
+
+		if (!isShared && await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is { } language)
+			edits.Add(_languageWriter.RemoveLevelName(DocumentUri.FromLocalPath(LanguageFile), language, levelName));
 
 		return Merge(edits);
 	}

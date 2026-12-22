@@ -124,6 +124,21 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	}
 
 	/// <inheritdoc/>
+	public async Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+	{
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
+		IEngineScriptIntegration? integration = GetIntegrationOrWarn($"remove the level '{levelName}'");
+
+		if (integration is null)
+			return;
+
+		WorkspaceEdit edit = await integration.RemoveLevelAsync(levelName, cancellationToken).ConfigureAwait(true);
+
+		await ApplyAsync(edit, "Remove level " + levelName, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
 	public async Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)
 	{
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);

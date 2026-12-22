@@ -533,6 +533,9 @@ public class LevelFormPagesTests
 		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("no studio");
 
+		public Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+			=> throw new InvalidOperationException("no studio");
+
 		public Task AddPluginAsync(TombIDE.Core.PluginManager.PluginScriptRequest plugin, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("no studio");
 
