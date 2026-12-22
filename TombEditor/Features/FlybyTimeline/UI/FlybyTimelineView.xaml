@@ -69,6 +69,10 @@
             VerticalAlignment="Center"
             Orientation="Horizontal">
             <Button
+                Width="30"
+                Height="30"
+                MinWidth="30"
+                Padding="0"
                 Command="{Binding TogglePlayStopCommand}"
                 IsEnabled="{Binding HasSequenceSelected}"
                 Style="{StaticResource ButtonFlatLargeIconOnly}"
@@ -77,6 +81,10 @@
             </Button>
 
             <Button
+                Width="30"
+                Height="30"
+                MinWidth="30"
+                Padding="0"
                 Command="{Binding AddCameraCommand}"
                 IsEnabled="{Binding HasSequenceSelected}"
                 Style="{StaticResource ButtonFlatLargeIconOnly}"
