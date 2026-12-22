@@ -201,6 +201,12 @@ public class DialogView : UserControl, IModalContent
         if (WindowResizeMode is { } resizeMode)
             host.ResizeMode = resizeMode;
 
+        // On a small screen, or one with a large scale, the smallest size of the options could put the buttons below the edge of the screen; the content scrolls or is cut off instead.
+        Rect screen = SystemParameters.WorkArea;
+
+        host.MinWidth = Math.Min(host.MinWidth, screen.Width);
+        host.MinHeight = Math.Min(host.MinHeight, screen.Height);
+
         host.MaxWidth = WindowMaxWidth;
         host.MaxHeight = WindowMaxHeight;
 

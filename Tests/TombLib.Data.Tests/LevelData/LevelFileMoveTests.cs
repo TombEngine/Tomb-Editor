@@ -222,6 +222,39 @@ public sealed class LevelFileMoveTests
         CollectionAssert.AreEqual(new[] { wad }, move.Files.ToArray());
     }
 
+    [TestMethod]
+    public void TheScriptOfTheLevelIsTheOneOfTheNewGame_UnlessItLiesBesideTheLevel()
+    {
+        Create("old/game/Scripts/b.lua");
+        string ownScript = Create("old/own.lua");
+        string otherGame = Path.Combine(_folder, "other");
+
+        void ChangeGame(LevelSettings changed)
+        {
+            changed.GameDirectory = otherGame;
+            changed.ScriptDirectory = Path.Combine(otherGame, "Scripts");
+        }
+
+        LevelSettings settings = CreateSettings();
+        settings.GameDirectory = Relative("game");
+        settings.ScriptDirectory = Variable(VariableType.GameDirectory, "Scripts");
+
+        // The script of the new game does not exist yet: it is made when the level is registered there.
+        string script = settings.TenLuaScriptFile;
+        LevelFileMove move = LevelFileMove.Apply(settings, NewFile, ChangeGame);
+
+        Assert.AreEqual(script, settings.TenLuaScriptFile);
+        Assert.AreEqual(Path.Combine(otherGame, "Scripts", "b.lua"), settings.MakeAbsolute(settings.TenLuaScriptFile));
+        Assert.AreEqual(0, move.Files.Count);
+
+        settings = CreateSettings();
+        settings.GameDirectory = Relative("game");
+        settings.TenLuaScriptFile = Relative("own.lua");
+        LevelFileMove.Apply(settings, NewFile, ChangeGame);
+
+        AssertRelativeTo(settings, ownScript, settings.TenLuaScriptFile);
+    }
+
     private static string Variable(VariableType variable, params string[] parts)
         => Path.Combine([LevelSettings.VariableCreate(variable), .. parts]);
 

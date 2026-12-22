@@ -72,6 +72,21 @@ namespace TombIDE.Hosting;
 public static class TombIdeServiceCollectionExtensions
 {
 	/// <summary>
+	/// Registers everything that TombIDE has on top of the services of <see cref="ShellApplication.Initialize"/>, for the program and for the test that builds its container.
+	/// </summary>
+	/// <param name="services">The service collection.</param>
+	/// <param name="environment">Where this run of the IDE is.</param>
+	/// <param name="settings">The settings store of the program, which it read before the application existed.</param>
+	/// <returns>The service collection.</returns>
+	public static IServiceCollection AddTombIde(this IServiceCollection services, AppEnvironment environment, IIdeSettingsStore settings)
+	{
+		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there. The commands of an agent use the services of both.
+		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment).AddTombIdeAgent();
+
+		return services.Replace(ServiceDescriptor.Singleton(settings));
+	}
+
+	/// <summary>
 	/// Registers the services of Core. Every service takes the session or the project as input, so all of them are singletons that share one write gate.
 	/// </summary>
 	/// <param name="services">The service collection.</param>
