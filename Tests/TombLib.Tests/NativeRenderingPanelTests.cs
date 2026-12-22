@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using TombLib.Input;
@@ -34,6 +35,52 @@ public class NativeRenderingPanelTests
             var point = new DrawingPoint(37, 49);
             Assert.AreEqual(point, panel.PointToClient(panel.PointToScreen(point)));
             Assert.AreEqual(new Rectangle(DrawingPoint.Empty, panel.ClientSize), panel.ClientRectangle);
+        });
+    }
+
+    [TestMethod]
+    public void TheNativeWindowOfAPanelThatScrolls_CoversOnlyThePartInView()
+    {
+        StaTest.Run(() =>
+        {
+            using var source = CreateSource();
+            using var panel = new RenderingPanel();
+            var content = new Canvas { Width = 140.0, Height = 300.0, Children = { panel } };
+            var scroller = new ScrollViewer { Content = content, Width = 160.0, Height = 100.0, VerticalAlignment = VerticalAlignment.Top, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+
+            // The names of the element hide the ones of the native window.
+            ((FrameworkElement)panel).Width = 120.0;
+            ((FrameworkElement)panel).Height = 80.0;
+            Canvas.SetTop(panel, 60.0);
+            source.RootVisual = scroller;
+            Update();
+
+            Assert.AreEqual(new Rectangle(0, 60, 120, 40), Place(), "The window ends where the view ends.");
+
+            scroller.ScrollToVerticalOffset(40.0);
+            Update();
+            Assert.AreEqual(new Rectangle(0, 20, 120, 80), Place(), "All of it is in view.");
+
+            scroller.ScrollToVerticalOffset(90.0);
+            Update();
+            Assert.AreEqual(new Rectangle(0, 0, 120, 50), Place(), "The window starts where the view starts.");
+
+            scroller.ScrollToVerticalOffset(200.0);
+            Update();
+            Assert.AreEqual(0, Place().Height, "Nothing of it is in view.");
+
+            void Update()
+            {
+                scroller.UpdateLayout();
+                Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+            }
+
+            Rectangle Place()
+            {
+                Assert.IsTrue(GetWindowRect(panel.Handle, out NativeRect window) && GetWindowRect(source.Handle, out NativeRect host));
+
+                return Rectangle.FromLTRB(window.Left - host.Left, window.Top - host.Top, window.Right - host.Left, window.Bottom - host.Top);
+            }
         });
     }
 
@@ -455,6 +502,19 @@ public class NativeRenderingPanelTests
         Height = 120,
         WindowStyle = unchecked((int)0x80000000)
     });
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
 
     [DllImport("ole32.dll")]
     private static extern int RevokeDragDrop(IntPtr window);
