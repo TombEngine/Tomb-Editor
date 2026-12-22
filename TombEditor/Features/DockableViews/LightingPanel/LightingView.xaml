@@ -137,7 +137,6 @@
 				Style="{DynamicResource ExtraHorizontalMarginLabel}" />
 			<controls:ColorPickerButton
 				Grid.Column="1"
-				Height="22"
 				Command="{Binding EditLightColorCommand}"
 				IsEnabled="{Binding HasLight}"
 				SelectedColor="{Binding LightColor, Mode=OneWay}"
