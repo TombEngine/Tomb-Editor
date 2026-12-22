@@ -11,6 +11,8 @@ Not repeated here:
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
   [detail-geometry.md](detail-geometry.md);
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
+- the review of the agent interface, not fixed yet: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
+  for new features: [feature-proposals.md](feature-proposals.md);
 - where the compiled levels disagree with the engines: [pathfinding.md](pathfinding.md), [portals.md](portals.md); and
   where the two level compilers disagree with each other: section 8.1 of
   [tomblib-architecture.md](tomblib-architecture.md).
