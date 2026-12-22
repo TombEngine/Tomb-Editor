@@ -648,7 +648,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _static.CollisionBox = _static.Mesh.CalculateBoundingBox(_panel.GizmoTransform);
         _static.Version = DataVersion.GetNext();
 
-        _panel.Invalidate();
+        // Resizes the gizmo to the new mesh and redraws it.
+        _panel.UpdateMesh();
         SyncPositionFromPanel();
         SyncCollisionBoxFromModel();
         SyncVisibilityBoxFromModel();
