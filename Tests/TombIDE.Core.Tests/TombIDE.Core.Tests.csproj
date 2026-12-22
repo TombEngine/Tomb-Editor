@@ -33,6 +33,8 @@
   <!-- The repository root is found by its solution file, in one place for every test project that reads the working tree. The rule about static state is shared with the
        architecture tests of Tomb Editor. -->
   <ItemGroup>
+    <Compile Include="..\Shared\Characterization\EngineTable.cs" Link="Shared\Characterization\EngineTable.cs" />
+    <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\StaticStateScan.cs" Link="Shared\StaticStateScan.cs" />
   </ItemGroup>

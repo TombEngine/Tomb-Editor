@@ -11,6 +11,8 @@
     <Compile Include="..\Shared\AgentRelayClient.cs" Link="Shared\AgentRelayClient.cs" />
     <Compile Include="..\Shared\AgentStatusChecks.cs" Link="Shared\AgentStatusChecks.cs" />
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
+    <Compile Include="..\Shared\Characterization\EngineTable.cs" Link="Shared\Characterization\EngineTable.cs" />
+    <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\DarkUiTestApplication.cs" Link="Shared\DarkUiTestApplication.cs" />
     <Compile Include="..\Shared\FactoryCycleGuard.cs" Link="Shared\FactoryCycleGuard.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />

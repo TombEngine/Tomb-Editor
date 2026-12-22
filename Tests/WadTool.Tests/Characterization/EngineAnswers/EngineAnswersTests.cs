@@ -48,7 +48,7 @@ public sealed partial class EngineAnswersTests
             AskAboutObjects(table, bench);
         });
 
-        table.Verify(Path.Combine(Golden.RepositoryRoot, "Tests", "WadTool.Tests", "Characterization", "Goldens"), "EngineAnswers");
+        table.Verify(Path.Combine(Golden.RepositoryRoot, "Tests", "WadTool.Tests", "Characterization", "Goldens", "Engines"), "EngineAnswers");
     }
 
     private static void AskAboutFiles(EngineTable table, WadBench bench)
