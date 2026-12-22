@@ -33,8 +33,8 @@
 			x:Key="ToolToggleButton"
 			BasedOn="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}"
 			TargetType="ToggleButton">
-			<Setter Property="Width" Value="26" />
-			<Setter Property="Height" Value="22" />
+			<Setter Property="Width" Value="24" />
+			<Setter Property="Height" Value="24" />
 			<Setter Property="Margin" Value="{StaticResource Metric_BorderThickness}" />
 			<Setter Property="Padding" Value="{StaticResource Metric_BorderThickness}" />
 		</Style>
@@ -43,8 +43,8 @@
 			x:Key="ToolRadioButton"
 			BasedOn="{StaticResource {x:Static ToolBar.RadioButtonStyleKey}}"
 			TargetType="RadioButton">
-			<Setter Property="Width" Value="26" />
-			<Setter Property="Height" Value="22" />
+			<Setter Property="Width" Value="24" />
+			<Setter Property="Height" Value="24" />
 			<Setter Property="Margin" Value="{StaticResource Metric_BorderThickness}" />
 			<Setter Property="Padding" Value="{StaticResource Metric_BorderThickness}" />
 		</Style>

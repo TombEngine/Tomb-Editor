@@ -188,6 +188,7 @@
                 Width="24"
                 Command="{Binding CopyToClipboardCommand}"
                 IsEnabled="{Binding ScriptEnabled}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize CopyToClipboardTooltip}">
                 <Button.Margin>
                     <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
@@ -199,6 +200,7 @@
                 Width="24"
                 Command="{Binding CopyWithCommentsCommand}"
                 IsEnabled="{Binding ScriptEnabled}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize CopyWithCommentsTooltip}">
                 <Button.Margin>
                     <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
@@ -209,6 +211,7 @@
                 Grid.Column="4"
                 Width="24"
                 Command="{Binding SearchTriggerCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize ImportTriggerTooltip}">
                 <Button.Margin>
                     <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
@@ -220,6 +223,7 @@
                 Width="24"
                 Command="{Binding CopyAsAnimcommandCommand}"
                 IsEnabled="{Binding CopyAsAnimcommandEnabled}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize CopyAsAnimcommandTooltip}">
                 <Button.Margin>
                     <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />

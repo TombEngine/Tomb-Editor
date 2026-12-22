@@ -101,6 +101,14 @@ public static class IconSources
     /// <returns>The frozen image.</returns>
     public static DrawingImage LoadUninverted(string path) => LoadUninverted(IconId.Parse(path));
 
+    /// <summary>
+    /// Loads a cached vector image of the icon with its grays inverted, whatever the palette: the black glyph for a bright fill that the caller chooses. It is the counterpart of
+    /// <see cref="LoadUninverted(string)"/>, so an icon needs no second file for bright tiles.
+    /// </summary>
+    /// <param name="path">The relative path.</param>
+    /// <returns>The frozen image.</returns>
+    public static DrawingImage LoadInverted(string path) => Load(IconId.Parse(path), true);
+
     private static DrawingImage Load(IconId id, bool inverted)
     {
         DropCacheOnThemeChange();

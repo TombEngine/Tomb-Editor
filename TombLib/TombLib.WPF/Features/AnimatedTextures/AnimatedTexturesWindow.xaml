@@ -303,7 +303,7 @@
 				<spaced:SpacedDockPanel DockPanel.Dock="Top" HorizontalSpacing="2">
 					<Button Style="{DynamicResource ButtonWithIconOnly}"
 						DockPanel.Dock="Right"
-						Width="23"
+						Width="24"
 						Command="{x:Static tombLib:ComboSearch.OpenCommand}"
 						CommandParameter="{Binding ElementName=textureCombo}"
 						ToolTip="Search">

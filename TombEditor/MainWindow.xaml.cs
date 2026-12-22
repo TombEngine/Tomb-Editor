@@ -556,15 +556,26 @@ public partial class MainWindow : Window, IShellCommands
         {
             // Layouts saved by builds that predate this panel do not contain the anchorable
             // (OnLayoutSerializationCallback re-attaches by ContentId, so the XAML-declared one
-            // is dropped on layout load). Recreate it docked left, like ApplyFlybyTimelineVisibility.
-            new LayoutAnchorable
+            // is dropped on layout load). Recreate it where the default layout has it: as a tab next to the textures.
+            var itemProperties = new LayoutAnchorable
             {
                 ContentId = "itemProperties",
                 CanClose = false,
-                Title = "Item properties",
+                Title = "Item Properties",
                 IconSource = TombLib.Icons.IconSources.LoadLive("General/edit"),
                 Content = itemPropertiesView,
-            }.AddToLayout(dockManager, AnchorableShowStrategy.Left | AnchorableShowStrategy.Most);
+            };
+
+            if (FindAnchorable("texturePanel")?.Parent is LayoutAnchorablePane texturePane)
+            {
+                texturePane.Children.Add(itemProperties);
+                itemProperties.IsSelected = true;
+            }
+            else
+            {
+                itemProperties.AddToLayout(dockManager, AnchorableShowStrategy.Right | AnchorableShowStrategy.Most);
+            }
+
             ScheduleFloatingWindowRescue();
         }
     }

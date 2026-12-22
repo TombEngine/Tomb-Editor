@@ -45,8 +45,9 @@
                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
             <Button
                 Grid.Column="2"
-                Width="28"
+                Width="24"
                 Command="{Binding SearchCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize ~Common.Search}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
             </Button>

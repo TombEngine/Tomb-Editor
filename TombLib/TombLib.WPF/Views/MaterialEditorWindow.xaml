@@ -21,64 +21,66 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-    <Grid Margin="12" RowDefinitions="Auto,*,Auto,Auto">
+    <Grid Margin="12" RowDefinitions="Auto,*,Auto">
         <!-- Source texture. -->
         <spaced:SpacedStackPanel Grid.Row="0" Margin="0,0,0,8" Spacing="4">
             <TextBlock Text="{tomb:Localize Texture}"/>
             <ComboBox ItemsSource="{Binding Textures}" SelectedItem="{Binding SelectedTexture}" DisplayMemberPath="Path"/>
         </spaced:SpacedStackPanel>
 
-        <!-- Texture maps, one block per map with its preview on the right, like the legacy form. -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding CanEdit}">
-            <ItemsControl ItemsSource="{Binding Maps}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <spaced:SpacedGrid Margin="0,0,0,6" ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                            <spaced:SpacedStackPanel Spacing="4">
-                                <TextBlock Text="{Binding Label, StringFormat={}{0}:}"/>
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Command="{Binding ClearCommand}" Style="{StaticResource MapEditButton}"
-                                            Content="{tomb:Localize ClearText}" ToolTip="{tomb:Localize Clear}"/>
-                                    <Button DockPanel.Dock="Right" Command="{Binding BrowseCommand}" Style="{StaticResource MapEditButton}"
-                                            Content="{tomb:Localize BrowseText}" ToolTip="{tomb:Localize Browse}"/>
-                                    <TextBox Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsReadOnly}" ToolTip="{Binding Error}">
-                                        <TextBox.Style>
-                                            <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Error}" Value="">
-                                                        <Setter Property="darkUI:Status.Severity" Value="None"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                                <Setter Property="darkUI:Status.Severity" Value="Error"/>
-                                            </Style>
-                                        </TextBox.Style>
-                                    </TextBox>
-                                </DockPanel>
-                            </spaced:SpacedStackPanel>
-                            <Border Grid.Column="1" Width="44" Height="44" VerticalAlignment="Bottom"
-                                    Background="{DynamicResource Brush_Surface_Sunken}">
-                                <Image Source="{Binding Preview}" Stretch="Uniform"/>
-                            </Border>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Texture maps, one block per map with its preview on the right, like the legacy form. -->
+                <ItemsControl ItemsSource="{Binding Maps}" IsEnabled="{Binding CanEdit}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <spaced:SpacedGrid Margin="0,0,0,6" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <spaced:SpacedStackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Label, StringFormat={}{0}:}"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Command="{Binding ClearCommand}" Style="{StaticResource MapEditButton}"
+                                                Content="{tomb:Localize ClearText}" ToolTip="{tomb:Localize Clear}"/>
+                                        <Button DockPanel.Dock="Right" Command="{Binding BrowseCommand}" Style="{StaticResource MapEditButton}"
+                                                Content="{tomb:Localize BrowseText}" ToolTip="{tomb:Localize Browse}"/>
+                                        <TextBox Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsReadOnly}" ToolTip="{Binding Error}">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Error}" Value="">
+                                                            <Setter Property="darkUI:Status.Severity" Value="None"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                    <Setter Property="darkUI:Status.Severity" Value="Error"/>
+                                                </Style>
+                                            </TextBox.Style>
+                                        </TextBox>
+                                    </DockPanel>
+                                </spaced:SpacedStackPanel>
+                                <Border Grid.Column="1" Width="44" Height="44" VerticalAlignment="Bottom"
+                                        Background="{DynamicResource Brush_Surface_Sunken}">
+                                    <Image Source="{Binding Preview}" Stretch="Uniform"/>
+                                </Border>
+                            </spaced:SpacedGrid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Material type, name and the type specific properties. -->
+                <GroupBox Header="{tomb:Localize Properties}" Margin="0,6,0,0" IsEnabled="{Binding CanEdit}">
+                    <spaced:SpacedStackPanel Margin="6,4" Spacing="6">
+                        <spaced:SpacedGrid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+                            <TextBlock Text="{tomb:Localize Type}" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Name"/>
+                            <TextBlock Grid.Row="1" Text="{tomb:Localize Name}" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}"/>
                         </spaced:SpacedGrid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                        <local:LuaPropertyGridControl DataContext="{Binding PropertyGrid}"/>
+                    </spaced:SpacedStackPanel>
+                </GroupBox>
+            </StackPanel>
         </ScrollViewer>
 
-        <!-- Material type, name and the type specific properties. -->
-        <GroupBox Grid.Row="2" Header="{tomb:Localize Properties}" Margin="0,6,0,0" IsEnabled="{Binding CanEdit}">
-            <spaced:SpacedStackPanel Margin="6,4" Spacing="6">
-                <spaced:SpacedGrid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" RowSpacing="6">
-                    <TextBlock Text="{tomb:Localize Type}" VerticalAlignment="Center"/>
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Name"/>
-                    <TextBlock Grid.Row="1" Text="{tomb:Localize Name}" VerticalAlignment="Center"/>
-                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}"/>
-                </spaced:SpacedGrid>
-                <local:LuaPropertyGridControl DataContext="{Binding PropertyGrid}"/>
-            </spaced:SpacedStackPanel>
-        </GroupBox>
-
-        <darkUI:DialogFooter Grid.Row="3" Margin="0,12,0,0">
+        <darkUI:DialogFooter Grid.Row="2" Margin="0,12,0,0">
             <darkUI:DialogFooter.LeadingContent>
                 <TextBlock Text="{Binding MaterialFileName}" TextTrimming="CharacterEllipsis"/>
             </darkUI:DialogFooter.LeadingContent>
