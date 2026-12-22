@@ -45,12 +45,12 @@ public sealed class TextRenderer : IDisposable
     [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 256)]
     private struct ViewParams
     {
-        public Vector4 InvViewport;   // xy = 2 / viewport size
+        public Vector4 InvViewport;   // xy = 2 / viewport size, z = glyph scale
     }
 
     // Background box colour for labels with Background set (legacy "font
-    // overlay"): near-black, ~78% opaque.
-    private const uint BackgroundColor = 0xC8_00_00_00u;
+    // overlay"): black, 60% opaque.
+    private const uint BackgroundColor = 0x99_00_00_00u;
 
     public TextRenderer(IRhiDevice device)
     {
@@ -200,7 +200,7 @@ public sealed class TextRenderer : IDisposable
         // Upload + draw.
         cl.UpdateBuffer(_vb, 0, new ReadOnlySpan<byte>(_vbCpu, 0, n * Stride));
 
-        var vp = new ViewParams { InvViewport = new Vector4(2.0f / width, 2.0f / height, 0.0f, 0.0f) };
+        var vp = new ViewParams { InvViewport = new Vector4(2.0f / width, 2.0f / height, _atlas.Scale, 0.0f) };
         unsafe
         {
             var s = new ReadOnlySpan<byte>(&vp, sizeof(ViewParams));

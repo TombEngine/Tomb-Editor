@@ -2,17 +2,13 @@
 // pixel coordinates (top-left origin); the vertex shader converts them to clip
 // space using the viewport size handed in via the constant buffer.
 //
-// Glyph coverage is stored in the atlas ALPHA channel (RGB is left white), so
-// glyph quads and solid background boxes share one path: a background box just
-// samples the atlas' fully-opaque "solid" texel and carries a dark, half-
-// transparent vertex colour.
-
+// The solid texel has full coverage in every channel, including alpha.
 #include "Bindings.hlsli"
 
 VK_BINDING(0, 0)
 cbuffer TextParams : register(b0)
 {
-    float4 InvViewport;  // xy = 2 / viewport size (px), zw = padding
+    float4 InvViewport;  // xy = 2 / viewport size (px), z = glyph scale
     float4 _pad0;
     float4 _pad1;
     float4 _pad2;
@@ -51,6 +47,12 @@ VsOut vs_main(VsIn input)
 
 float4 ps_main(VsOut input) : SV_Target
 {
-    float coverage = Atlas.Sample(AtlasSamp, input.Uv).a;
-    return float4(input.Color.rgb, input.Color.a * coverage);
+    float4 sampleValue = Atlas.Sample(AtlasSamp, input.Uv);
+    float3 stripes = InvViewport.z == 1.0 ? sampleValue.rgb : sampleValue.aaa;
+    float3 coverage = saturate((stripes - 0.5) * (4.0 / 3.0) + 0.5);
+    float alpha = dot(coverage, float3(1.0, 1.0, 1.0) / 3.0);
+    // Approximate RGB stripe blending with the shared straight-alpha pipeline.
+    float peak = max(coverage.r, max(coverage.g, coverage.b));
+    float3 tint = lerp(1.0, coverage / max(peak, 0.001), 0.5);
+    return input.Color * float4(tint, lerp(alpha, peak, 0.35));
 }

@@ -10,7 +10,8 @@ namespace TombLib.Rendering.Graphics.Text;
 /// <summary>One face of a system font: its outlines and line metrics at any size, read with SkiaSharp.</summary>
 /// <remarks>
 /// The outlines and the line metrics come unhinted from the font file, at one pixel per font unit, and are scaled here. So a font gives the same
-/// glyphs and the same baseline on every operating system.
+/// glyphs and the same baseline on every operating system. In place of the hints of the font, which not every system applies, the baseline and the
+/// tops of the small letters are moved to whole pixels, which keeps the horizontal strokes sharp.
 /// </remarks>
 internal sealed class GlyphFont : IDisposable
 {
@@ -18,6 +19,7 @@ internal sealed class GlyphFont : IDisposable
     private readonly SKFont _font;
     private readonly int _unitsPerEm;
     private readonly LineMetrics _metrics;
+    private readonly float _xHeight;
 
     private GlyphFont(SKTypeface typeface)
     {
@@ -31,6 +33,7 @@ internal sealed class GlyphFont : IDisposable
         };
 
         _metrics = LineMetrics.Read(typeface) ?? LineMetrics.Read(_font);
+        _xHeight = _font.Metrics.XHeight;
     }
 
     /// <summary>Gets the height of a line gap for each unit of the character cell, which spans the ascent and the descent.</summary>
@@ -80,13 +83,20 @@ internal sealed class GlyphFont : IDisposable
         }
 
         float scale = emSize / _unitsPerEm;
-        path.Transform(SKMatrix.CreateScaleTranslation(scale, scale, 0.0f, _metrics.GetBaseline(_unitsPerEm) * scale));
+        path.Transform(SKMatrix.CreateScaleTranslation(scale, FitHeight(scale), 0.0f, MathF.Round(_metrics.GetBaseline(_unitsPerEm) * scale)));
 
         return path;
     }
 
     /// <inheritdoc/>
     public void Dispose() => _font.Dispose();
+
+    // The vertical scale nearest to the wanted one that makes small letters a whole number of pixels high.
+    private float FitHeight(float scale)
+    {
+        float height = _xHeight * scale;
+        return height >= 1.0f ? scale * MathF.Round(height) / height : scale;
+    }
 
     private static SKTypeface? FindFamily(string name, SKFontStyle style)
     {
