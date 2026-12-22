@@ -14,7 +14,7 @@ namespace TombLib.LevelData
         public class UniqueIDType { }
         public UniqueIDType UniqueID { get; private set; } = new UniqueIDType();
 
-        public string Path { get; private set; }
+        public string Path { get; internal set; }
         public Wad2 Wad { get; private set; }
 
         public ReferencedWad()

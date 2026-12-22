@@ -116,7 +116,10 @@ public sealed class LevelImporter : ILevelImporter
 	{
 		var failures = new List<Prj2UpdateFailure>();
 		bool updates = request.Mode != LevelImportMode.KeepInPlace || request.UpdateGameSettings;
-		string[] toUpdate = request.Mode == LevelImportMode.KeepInPlace ? [.. updates ? Prj2Files.ListLevelFiles(folder) : []] : [.. copies.Select(file => Path.Combine(folder, Path.GetFileName(file)))];
+		(string File, string? CopiedFrom)[] toUpdate = request.Mode == LevelImportMode.KeepInPlace
+			? [.. (updates ? Prj2Files.ListLevelFiles(folder) : []).Select(static file => (file, (string?)null))]
+			: [.. copies.Select(file => (Path.Combine(folder, Path.GetFileName(file)), (string?)file))];
+
 		int total = (request.Mode == LevelImportMode.KeepInPlace ? 0 : copies.Length) + toUpdate.Length;
 		int processed = 0;
 
@@ -150,18 +153,18 @@ public sealed class LevelImporter : ILevelImporter
 		await Task.Run(
 			() =>
 			{
-				foreach (string file in toUpdate)
+				foreach ((string file, string? copiedFrom) in toUpdate)
 				{
 					cancellationToken.ThrowIfCancellationRequested();
 
 					try
 					{
-						_ = Prj2GameSettings.Update(file, project, names.DataFileName, cancellationToken);
+						_ = Prj2GameSettings.Update(file, project, names.DataFileName, copiedFrom, cancellationToken);
 					}
 					catch (Exception exception) when (exception is not OperationCanceledException)
 					{
 						s_logger.Warn(exception, "The game settings of {0} could not be updated.", file);
-						failures.Add(new Prj2UpdateFailure(file, exception.Message));
+						failures.Add(new Prj2UpdateFailure(file, exception.Message + DescribeLostFiles(file, copiedFrom)));
 					}
 
 					progress?.Report(new LevelImportProgress(++processed, total, file));
@@ -180,6 +183,26 @@ public sealed class LevelImporter : ILevelImporter
 			: null;
 
 		return new LevelImportResult(changed, LevelRecords.ToLevel(changed, entry), registration, failures);
+	}
+
+	// A copy that could not be updated keeps the paths of the original, which lead to other places from its folder.
+	private static string DescribeLostFiles(string file, string? copiedFrom)
+	{
+		if (copiedFrom is null)
+			return string.Empty;
+
+		try
+		{
+			IReadOnlyList<string> lost = Prj2GameSettings.ListLostFiles(file, copiedFrom);
+
+			return lost.Count == 0 ? string.Empty : " From its new folder the level does not find: " + string.Join(", ", lost);
+		}
+		catch (Exception exception)
+		{
+			s_logger.Warn(exception, "The files of {0} could not be listed.", file);
+
+			return string.Empty;
+		}
 	}
 
 	/// <summary>

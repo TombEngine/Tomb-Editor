@@ -8,6 +8,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
+using TombLib.LevelData.IO;
 
 namespace TombEditor.Tests.Composition;
 
@@ -95,6 +96,38 @@ public class LevelFileCommandTests
             Assert.AreEqual(cellar, Completed(Run(editor, recent, LevelFileCommandIds.Save, WithPath(cellar))).Level.Paths.Level, "Its own file needs no overwrite.");
             Assert.AreEqual(attic, Completed(Run(editor, recent, LevelFileCommandIds.Save, "{\"path\": " + JsonSerializer.Serialize(attic) + ", \"overwrite\": true}")).Level.Paths.Level);
             Assert.AreNotEqual("the work of the user", File.ReadAllText(attic));
+        });
+    }
+
+    [TestMethod]
+    public void ALevelThatIsSavedToAnotherFolderStillFindsItsFiles()
+    {
+        string levels = Path.Combine(_folder, "levels");
+        string catalog = Path.Combine(_folder, "sounds.xml");
+
+        Directory.CreateDirectory(levels);
+        File.WriteAllText(catalog, "sounds");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var recent = new RecordedRecentLevelFiles();
+            LevelSettings settings = editor.Level.Settings;
+
+            settings.SoundCatalogs.Clear();
+
+            // The editor adds a file to a level without a file of its own with its full path.
+            settings.SoundCatalogs.Add(new ReferencedSoundCatalog(settings, settings.MakeRelative(catalog, VariableType.LevelDirectory)));
+
+            foreach (string file in new[] { Path.Combine(_folder, "Cellar.prj2"), Path.Combine(levels, "Cellar.prj2") })
+            {
+                _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, WithPath(file)));
+
+                LevelSettings saved = Prj2Loader.LoadFromPrj2(file, null, CancellationToken.None, new Prj2Loader.Settings()).Settings;
+
+                StringAssert.StartsWith(saved.SoundCatalogs[0].Path, LevelSettings.VariableCreate(VariableType.LevelDirectory));
+                Assert.AreEqual(catalog, saved.MakeAbsolute(saved.SoundCatalogs[0].Path));
+            }
         });
     }
 

@@ -16,7 +16,7 @@ namespace TombLib.LevelData
         public const float FootStepSoundGranularity = 64.0f;
         public const float BumpMappingGranularity = 64.0f;
 
-        public string Path { get; private set; }
+        public string Path { get; internal set; }
 
         public bool Convert512PixelsToDoubleRows { get; private set; }
         public bool ReplaceMagentaWithTransparency { get; private set; }

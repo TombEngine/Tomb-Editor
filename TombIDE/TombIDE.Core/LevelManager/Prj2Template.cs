@@ -69,7 +69,7 @@ public static class Prj2Template
 		if (!File.Exists(texturePath))
 			return;
 
-		settings.Textures.Add(new LevelTexture(settings, texturePath));
+		settings.Textures.Add(new LevelTexture(settings, settings.MakeRelative(texturePath, VariableType.LevelDirectory)));
 
 		var texture = new TextureArea { Texture = settings.Textures[0], TexCoord0 = new VectorInt2(0, 0) };
 

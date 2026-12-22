@@ -357,6 +357,22 @@ public class ProjectImportTests
 	}
 
 	[TestMethod]
+	public async Task ALevelOfANewerVersionIsReportedAndLosesNothing()
+	{
+		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
+		string newer = fixture.Absolute("Levels/Salt Cellar/Salt Cellar.prj2");
+
+		Prj2Fixtures.AddDataOfANewerVersion(newer);
+
+		byte[] before = File.ReadAllBytes(newer);
+		ProjectImportResult result = await _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root)));
+
+		Assert.AreEqual(1, result.Failures.Count);
+		Assert.AreEqual(newer, result.Failures[0].FilePath);
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(newer), "The file is left as it was");
+	}
+
+	[TestMethod]
 	public async Task AnUpdatedFileIsReplacedWithoutATemporaryFileLeftBeside()
 	{
 		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);

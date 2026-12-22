@@ -169,13 +169,26 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         Editor current = Current;
         Level level = current.Level;
 
-        Prj2Writer.SaveToPrj2(path, level);
+        bool isOtherFile = level.Settings.LevelFilePath != path;
+
+        // Before the level is written: the file must find the wads, the textures and the other files from its own folder.
+        LevelFileMove move = LevelFileMove.Apply(level.Settings, path);
+
+        try
+        {
+            Prj2Writer.SaveToPrj2(path, level);
+        }
+        catch
+        {
+            move.Revert();
+            throw;
+        }
+
         GC.Collect();
 
-        if (level.Settings.LevelFilePath != path)
+        if (isOtherFile)
         {
             recent.Add(path);
-            level.Settings.LevelFilePath = path;
             current.LevelFileNameChange();
         }
 

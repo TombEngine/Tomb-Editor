@@ -6,6 +6,7 @@ using TombIDE.Core.Projects.Persistence;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
 using TombLib.LevelData;
+using TombLib.LevelData.IO;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.LevelManager;
@@ -97,6 +98,75 @@ public class LevelImportTests
 		Assert.AreEqual("TR4", copied.GameVersion.ToString());
 		Assert.AreEqual("Engine/data/foreign.tr4", fixture.Relative(copied.MakeAbsolute(copied.GameLevelFilePath)));
 		Assert.AreEqual(before, Prj2Fixtures.Describe(Path.Combine(source, "Main.prj2"), fixture).GameExecutable, "The original keeps its settings");
+	}
+
+	[TestMethod]
+	public async Task TheCopiedFileStillFindsTheWadsAndTexturesOfTheOriginal()
+	{
+		(_, Project project) = CreateProject();
+		string source = CreateExternalLevel();
+		string wad = AddWad(source, "Main.prj2");
+
+		LevelImportResult result = await _importer.ImportAsync(project, Request(source, LevelImportMode.CopySpecifiedFile));
+
+		Assert.AreEqual(0, result.Failures.Count);
+		AssertFinds(wad, result);
+		Assert.AreEqual(OwnWad, Prj2Fixtures.ReadSettingsOnly(Path.Combine(source, "Main.prj2")).Wads[0].Path, "The original keeps its paths.");
+	}
+
+	[TestMethod]
+	public async Task AFileOverTheGameFolderIsStillFoundWhenTheLevelStaysInItsFolder()
+	{
+		(_, Project project) = CreateProject();
+		string source = CreateExternalLevel();
+		string wad = AddWad(source, "Main.prj2", Path.Combine(LevelSettings.VariableCreate(VariableType.GameDirectory), "own.wad2"));
+
+		LevelImportResult result = await _importer.ImportAsync(project, Request(source, LevelImportMode.KeepInPlace) with { UpdateGameSettings = true });
+
+		Assert.AreEqual(0, result.Failures.Count);
+		AssertFinds(wad, result);
+	}
+
+	[TestMethod]
+	public async Task ALevelOfANewerVersionIsCopiedAsItIs_AndTheFilesThatItLostAreReported()
+	{
+		(_, Project project) = CreateProject();
+		string source = CreateExternalLevel();
+		string wad = AddWad(source, "Main.prj2");
+
+		Prj2Fixtures.AddDataOfANewerVersion(Path.Combine(source, "Main.prj2"));
+
+		LevelImportResult result = await _importer.ImportAsync(project, Request(source, LevelImportMode.CopySpecifiedFile));
+
+		CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(source, "Main.prj2")), File.ReadAllBytes(Path.Combine(result.Level.Directory, "Main.prj2")), "Nothing of the level is lost.");
+		Assert.AreEqual(1, result.Failures.Count);
+		StringAssert.Contains(result.Failures[0].Message, "newer version");
+		StringAssert.Contains(result.Failures[0].Message, wad);
+	}
+
+	private static string OwnWad => Path.Combine(LevelSettings.VariableCreate(VariableType.LevelDirectory), "own.wad2");
+
+	// Gives a level file a wad that lies beside it, or in its game folder when the path says so, which is the folder of the level then.
+	private static string AddWad(string folder, string file, string? path = null)
+	{
+		string prj2 = Path.Combine(folder, file);
+		string wad = Path.Combine(folder, "own.wad2");
+		Level level = Level.CreateSimpleLevel();
+
+		File.WriteAllText(wad, "a wad");
+		level.Settings.LevelFilePath = prj2;
+		level.Settings.GameDirectory = LevelSettings.VariableCreate(VariableType.LevelDirectory);
+		level.Settings.Wads.Add(new ReferencedWad(level.Settings, path ?? OwnWad));
+		Prj2Writer.SaveToPrj2(prj2, level);
+
+		return wad;
+	}
+
+	private static void AssertFinds(string wad, LevelImportResult result)
+	{
+		LevelSettings settings = Prj2Fixtures.ReadSettingsOnly(Path.Combine(result.Level.Directory, "Main.prj2"));
+
+		Assert.AreEqual(wad, settings.MakeAbsolute(settings.Wads[0].Path));
 	}
 
 	[TestMethod]
