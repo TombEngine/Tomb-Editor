@@ -1221,6 +1221,7 @@
         "GrabGapTooltip": "The longest gap Lara clears with a running jump when she grabs the far edge.\nThe reach measured from Lara's animations is slightly over 3 sectors.",
         "JumpLandingRiseLabel": "Jump landing rise:",
         "JumpGrabRiseLabel": "Jump grab rise:",
+        "JumpHeights": "How high Lara jumps, measured from her animations in TombEngine.wad2 (not settings):\nJump up: rises {0} clicks, grabs a ledge of up to {1} clicks, hits a ceiling lower than {2} clicks.\nRunning or standing jump: rises {3} clicks, hits a ceiling lower than {4} clicks.",
         "UnitsLabel": "units",
         "SectorsLabel": "sectors",
         "ResetMovement": "Reset to defaults",

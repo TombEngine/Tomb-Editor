@@ -849,6 +849,8 @@
                                 <Label Grid.Row="10" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
                             </spaced:SpacedGrid>
 
+                            <TextBlock Text="{Binding JumpHeights}" TextWrapping="Wrap" />
+
                             <controls:InfoBar Message="{Binding Problems}" Severity="Warning" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}" />
 
                             <Button
