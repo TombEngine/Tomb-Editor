@@ -348,6 +348,7 @@ namespace TombEditor.Controls.Panel3D
                 obj is Editor.LoadedWadsChangedEvent ||
                 obj is Editor.LoadedTexturesChangedEvent ||
                 obj is Editor.LoadedImportedGeometriesChangedEvent ||
+                obj is Editor.GameVersionChangedEvent ||
                 obj is Editor.LevelChangedEvent)
                 InvalidateLevel();
 
