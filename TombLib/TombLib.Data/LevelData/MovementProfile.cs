@@ -99,7 +99,7 @@ public sealed record MovementProfile(
     /// <param name="game">The game version of the level.</param>
     /// <returns>The profile.</returns>
     public MovementProfile ForGame(TRVersion.Game game)
-        => EngineSpec.Of(game).Sectors.HasCrawling ? this : this with { CrawlHeight = 0 };
+        => EngineSpec.OfOrUnknown(game).Sectors.HasCrawling ? this : this with { CrawlHeight = 0 };
 
     /// <summary>
     /// Finds what makes the profile unusable: a height outside 0 to <see cref="MaxHeight"/>, a gap outside 0 to <see cref="MaxGap"/>, a step, headroom or swim

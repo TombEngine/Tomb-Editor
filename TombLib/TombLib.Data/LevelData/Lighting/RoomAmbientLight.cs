@@ -15,5 +15,5 @@ public static class RoomAmbientLight
     /// <param name="version">The game version of the level.</param>
     /// <returns>The color to store.</returns>
     public static Vector3 ForVersion(Vector3 color, TRVersion.Game version)
-        => EngineSpec.Of(version).Lights.HasColor ? color : Vector3.Clamp(new Vector3(color.GetLuma()), Vector3.Zero, Vector3.One);
+        => EngineSpec.OfOrUnknown(version).Lights.HasColor ? color : Vector3.Clamp(new Vector3(color.GetLuma()), Vector3.Zero, Vector3.One);
 }

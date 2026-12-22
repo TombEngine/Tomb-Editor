@@ -220,7 +220,7 @@ internal static class ObjectDetailsReader
             moveable?.ClearBody,
             moveable?.CodeBits,
             properties is null ? [] : [.. properties.GetAll().OrderBy(static property => property.Key, StringComparer.Ordinal).Select(static property => new LuaPropertyValue(property.Key, property.Value))],
-            item is StaticInstance && EngineSpec.Of(version).Objects.HasStaticOcb ? NgStaticFlagValues.Read(item.Ocb) : null);
+            item is StaticInstance && EngineSpec.OfOrUnknown(version).Objects.HasStaticOcb ? NgStaticFlagValues.Read(item.Ocb) : null);
     }
 
     private static ImportedGeometryDetails ImportedGeometry(ImportedGeometryInstance geometry)

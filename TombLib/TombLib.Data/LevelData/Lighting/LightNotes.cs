@@ -14,7 +14,7 @@ public static class LightNotes
     /// <returns>The notes; empty when there is nothing to say. When the engine does nothing with the type, the first note says so.</returns>
     public static IReadOnlyList<string> For(LightType type, TRVersion.Game version)
     {
-        LightRules rules = EngineSpec.Of(version).Lights;
+        LightRules rules = EngineSpec.OfOrUnknown(version).Lights;
         bool lightsMoveables = rules.LightsMoveables(type);
         var notes = new List<string>();
 

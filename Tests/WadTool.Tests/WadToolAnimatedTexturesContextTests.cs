@@ -1,4 +1,15 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using System;
+using System.IO;
+using System.Linq;
 using TestSupport;
+using TombLib.LevelData;
+using TombLib.Wad;
+using TombLib.WPF.Features.AnimatedTextures;
+using TombLib.WPF.Services;
+using WadTool.Controls;
+using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Tests.Characterization;
@@ -82,4 +93,66 @@ public sealed class WadToolAnimatedTexturesContextTests
         Assert.IsFalse(marked, "The edited wad is no longer open.");
         Assert.IsFalse(scope.Wads.HasUnsavedChanges, "The new destination was not edited.");
     }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(19)]
+    public void TheEditorOpensForAWadWhoseNumberNamesNoEngine_AndOffersFrames(int number)
+    {
+        Wad2 wad = Reopened(number);
+
+        Assert.AreEqual((TRVersion.Game)number, wad.GameVersion);
+
+        StaUiThread.Run(() =>
+        {
+            IServiceProvider? previous = ServiceLocator.Current;
+            using var host = new WadToolTestHost();
+
+            try
+            {
+                ServiceLocator.Configure(host.Provider);
+                host.Wads.Destination = wad;
+
+                WadSession destination = host.Workspace.Destination ?? throw new AssertFailedException("The destination was opened.");
+                using var context = new WadToolAnimatedTexturesContext(destination, host.Provider.GetRequiredService<IMessenger>(), []);
+                var window = new AnimatedTexturesWindowViewModel(context, new WpfAnimatedTextureMapView(wad, new Configuration()));
+
+                CollectionAssert.AreEqual(new[] { AnimatedTextureAnimationType.Frames }, window.AnimationTypes.ToArray());
+                window.OnWindowClosed();
+            }
+            finally
+            {
+                // Configure takes no null, and a later test must not find the disposed container.
+                typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current))?.SetValue(null, previous);
+            }
+        });
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(19)]
+    public void ACommandGivesASetOfAWadWhoseNumberNamesNoEngineFramesOnly(int number)
+    {
+        Wad2 wad = Reopened(number);
+        AnimatedTextureSet set = wad.AnimatedTextureSets[0];
+
+        Assert.AreEqual(AnimatedTextureAnimationType.Frames, WadAnimatedTextureEdits.With(set, ChangeTo(AnimatedTextureAnimationType.Frames), wad.GameVersion).AnimationType);
+        StringAssert.Contains(Assert.ThrowsException<ArgumentException>(() => WadAnimatedTextureEdits.With(set, ChangeTo(AnimatedTextureAnimationType.Video), wad.GameVersion)).Message, "it plays Frames.");
+    }
+
+    // The fixture wad as a file with another number gives it.
+    private static Wad2 Reopened(int number)
+    {
+        Wad2 wad = WadFixture.Create();
+        using var saved = new MemoryStream();
+
+        wad.GameVersion = (TRVersion.Game)number;
+        Wad2Writer.SaveToStream(wad, saved);
+        saved.Position = 0;
+
+        return Wad2Loader.LoadFromStream(saved, "newer.wad2");
+    }
+
+    private static AnimatedSetChange ChangeTo(AnimatedTextureAnimationType type)
+        => new(null, type, null, null, null, null, null);
 }

@@ -19,6 +19,26 @@ public class EngineSpecTests
         => Assert.ThrowsException<ArgumentOutOfRangeException>(static () => EngineSpec.Of((TRVersion.Game)99));
 
     [TestMethod]
+    public void AVersionFromAFileHasTheSpecOfItsEngine_AndANumberThatNamesNoneHasOneToo()
+    {
+        foreach (TRVersion.Game game in Enum.GetValues<TRVersion.Game>())
+            Assert.AreSame(EngineSpec.Of(game), EngineSpec.OfOrUnknown(game));
+
+        foreach (int number in new[] { -1, 0, 7, 99 })
+        {
+            var settings = new LevelSettings { GameVersion = (TRVersion.Game)number };
+
+            Assert.AreEqual(settings.GameVersion, settings.Engine.Version, "The spec keeps the number, by which the catalogs are asked.");
+            Assert.IsTrue(settings.Engine.Rooms.HasLightEffect);
+            Assert.IsTrue(settings.Engine.Rooms.HasSkyAndOutsideInRoomPanel);
+            Assert.IsTrue(settings.Engine.Sectors.HasClimbing);
+            Assert.IsTrue(settings.Engine.Sectors.HasCrawling);
+            Assert.IsFalse(settings.Engine.Sectors.HasTriangles);
+            Assert.IsFalse(settings.Engine.Lights.HasColor);
+        }
+    }
+
+    [TestMethod]
     public void TheLevelSettingsAnswerForTheirGameVersion()
         => Assert.AreSame(EngineSpec.Of(TRVersion.Game.TR3X), new LevelSettings { GameVersion = TRVersion.Game.TR3X }.Engine);
 }

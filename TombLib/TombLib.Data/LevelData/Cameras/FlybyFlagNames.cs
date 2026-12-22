@@ -13,7 +13,7 @@ public static class FlybyFlagNames
     /// <returns>The meaning.</returns>
     public static string Of(int bit, TRVersion.Game version)
     {
-        bool hasFadesAndVignette = EngineSpec.Of(version).Cameras.HasFlybyFadesAndVignette;
+        bool hasFadesAndVignette = EngineSpec.OfOrUnknown(version).Cameras.HasFlybyFadesAndVignette;
 
         return bit switch
         {

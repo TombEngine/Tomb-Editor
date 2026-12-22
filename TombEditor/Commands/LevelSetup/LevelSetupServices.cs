@@ -650,7 +650,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             (LevelOption.TrxUseAlternateGroups, arguments.TrxUseAlternateGroups is not null, "trxUseAlternateGroups")
         ];
 
-        OptionRules rules = EngineSpec.Of(version).Options;
+        OptionRules rules = EngineSpec.OfOrUnknown(version).Options;
         string[] unused = [.. given.Where(entry => entry.Given && !rules.IsUsed(entry.Option)).Select(static entry => entry.Name)];
 
         if (unused.Length > 0)

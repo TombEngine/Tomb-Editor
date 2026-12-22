@@ -23,7 +23,7 @@ internal static class LightSettingsRules
     /// <exception cref="CommandRefusedException">The type does nothing in the game version.</exception>
     public static void EnsureAvailable(LightType type, TRVersion.Game version)
     {
-        if (!EngineSpec.Of(version).Lights.IsAvailable(type))
+        if (!EngineSpec.OfOrUnknown(version).Lights.IsAvailable(type))
             throw new CommandRefusedException(LightNotes.For(type, version)[0], PopupType.Info);
     }
 
@@ -40,7 +40,7 @@ internal static class LightSettingsRules
 
         CheckRanges(settings);
 
-        LightRules rules = EngineSpec.Of(version).Lights;
+        LightRules rules = EngineSpec.OfOrUnknown(version).Lights;
 
         if (settings.CastsDynamicShadows is not null && rules.DynamicShadowCasters.Count == 0)
             throw new CommandRefusedException($"Dynamic shadows are not supported in {version}: only Tomb Engine casts them.", PopupType.Info);

@@ -52,7 +52,7 @@ public sealed record EngineSpec
     /// <summary>Gives the spec of an engine.</summary>
     /// <param name="version">The engine.</param>
     /// <returns>The spec; the same object on every call.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">The value names no engine.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The value names no engine; ask <see cref="OfOrUnknown"/> for a value that was read from a file.</exception>
     public static EngineSpec Of(TRVersion.Game version) => version switch
     {
         TRVersion.Game.TR1 => Tr1.Spec,
@@ -68,4 +68,10 @@ public sealed record EngineSpec
         TRVersion.Game.TombEngine => TombEngine.Spec,
         _ => throw new ArgumentOutOfRangeException(nameof(version), version, "No engine has this number.")
     };
+
+    /// <summary>Gives the spec of a version that was read from a file, which can hold any number: a level or a wad that is damaged or comes from a newer version of the suite still opens.</summary>
+    /// <param name="version">The version.</param>
+    /// <returns>The spec of the engine, or what the editors offer for a number that names none.</returns>
+    public static EngineSpec OfOrUnknown(TRVersion.Game version)
+        => Enum.IsDefined(version) ? Of(version) : UnknownEngine.SpecOf(version);
 }

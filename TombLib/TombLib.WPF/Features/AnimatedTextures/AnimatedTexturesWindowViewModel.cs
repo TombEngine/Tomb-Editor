@@ -65,7 +65,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             _sets = context.AnimatedTextureSets;
 
             ProceduralPresets = BuildProceduralPresets();
-            AnimationTypes = EngineSpec.Of(_version).Textures.AnimatedTextureKinds;
+            AnimationTypes = EngineSpec.OfOrUnknown(_version).Textures.AnimatedTextureKinds;
             InitNgOptions();
             InitPreview();
 

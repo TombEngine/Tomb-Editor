@@ -201,9 +201,9 @@ namespace TombLib.LevelData
         // Game version and version-specific settings
         public TRVersion.Game GameVersion { get; set; } = TRVersion.Game.TR4;
 
-        /// <summary>Gets what the engine of <see cref="GameVersion"/> can do.</summary>
+        /// <summary>Gets what the engine of <see cref="GameVersion"/> can do. The settings of a file can hold a number that names no engine (<see cref="EngineSpec.OfOrUnknown"/>).</summary>
         public EngineSpec Engine
-            => EngineSpec.Of(GameVersion);
+            => EngineSpec.OfOrUnknown(GameVersion);
 
         public bool GameEnableQuickStartFeature { get; set; } = true;
         public bool? GameEnableExtraBlendingModes { get; set; } = null;

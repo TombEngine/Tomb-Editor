@@ -43,7 +43,7 @@ public static class AnimatedTextureLimits
     /// <returns>The kinds that the engine plays, in words, or <see langword="null"/> when it plays this one.</returns>
     public static string? DescribeUnsupported(TRVersion.Game version, AnimatedTextureAnimationType type)
     {
-        IReadOnlyList<AnimatedTextureAnimationType> supported = EngineSpec.Of(version).Textures.AnimatedTextureKinds;
+        IReadOnlyList<AnimatedTextureAnimationType> supported = EngineSpec.OfOrUnknown(version).Textures.AnimatedTextureKinds;
 
         return supported.Contains(type) ? null : $"does not play animated sets of the kind {type}; it plays {string.Join(", ", supported)}.";
     }

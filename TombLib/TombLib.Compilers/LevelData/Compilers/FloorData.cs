@@ -799,7 +799,7 @@ namespace TombLib.LevelData.Compilers
         {
             ReportStepHalfApproximation(shape, isCeiling, reportRoom, reportPos, game);
 
-            if (shape.IsSplit && EngineSpec.Of(game).Sectors.HasTriangles)
+            if (shape.IsSplit && EngineSpec.OfOrUnknown(game).Sectors.HasTriangles)
             { // Build a triangulated slope
                 int bisectingIndex = shape.SplitDirectionIsXEqualsZ ? 1 : 0;
                 int portalIndex;
@@ -904,7 +904,7 @@ namespace TombLib.LevelData.Compilers
         // ends of the diagonal; TR1 and TR2 write one slope for the whole surface (TR1X and TR2X also write the triangles, in data of their own).
         private void ReportStepHalfApproximation(RoomSectorShape shape, bool isCeiling, Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
         {
-            if (EngineSpec.Of(game).Sectors.HasTriangles)
+            if (EngineSpec.OfOrUnknown(game).Sectors.HasTriangles)
             {
                 if (shape.StepHalfApproximation == StepHalfApproximation.SlopeOfMainHalf)
                 {
