@@ -172,7 +172,7 @@ public class AgentBridgeTests
 		=> CallAsync(client, "run_command", $"{{\"id\":\"{id}\",\"arguments\":{argumentsJson}}}");
 
 	[TestMethod]
-	public void TheBridge_IsOffByDefault_AndAutoRunsTheCommandsThatReadOrThatTheUserReviews_ButAsksAboutTheBuild() => WpfTestHost.RunAsync(async () =>
+	public void TheBridge_IsOffByDefault_AndAutoRunsTheCommandsThatReadOrThatTheUserReviews_ButAsksAboutTheBuildAndADeletion() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync();
 
@@ -183,10 +183,11 @@ public class AgentBridgeTests
 		AgentToolSettings auto = AgentToolSettings.Off with { Enabled = true };
 
 		CollectionAssert.AreEquivalent(
-			StudioAgentDefinition.CommandIds.Where(static id => id != AgentCommandIds.Build).ToArray(),
+			StudioAgentDefinition.CommandIds.Where(static id => id is not (AgentCommandIds.Build or AgentCommandIds.DeleteFile)).ToArray(),
 			StudioAgentDefinition.CommandIds.Where(id => permissions.RunsWithoutAsking(auto, id)).ToArray(),
-			"Every command that reads, opens, moves the caret or proposes a change that the user reviews runs in Auto; the build, which saves the files, asks.");
+			"Every command that reads, opens, moves the caret or proposes a change that the user reviews runs in Auto; the build, which saves the files, and the deletion of a file ask.");
 		Assert.IsFalse(permissions.Find(AgentCommandIds.Build)!.IsRecommended);
+		Assert.IsFalse(permissions.Find(AgentCommandIds.DeleteFile)!.IsRecommended);
 	});
 
 	[TestMethod]
