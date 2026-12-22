@@ -326,9 +326,9 @@
     },
     "Main": {
         "File": "_File",
-        "NewWad2": "New Wad2",
-        "OpenSource": "Open source",
-        "OpenDestination": "Open destination",
+        "NewWad2": "New Wad2...",
+        "OpenSource": "Open source...",
+        "OpenDestination": "Open destination...",
         "OpenRecent": "Open recent...",
         "OpenReferenceTombEditorProject": "Open reference Tomb Editor project",
         "CloseReferenceTombEditorProject": "Close reference Tomb Editor project",
