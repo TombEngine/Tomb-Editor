@@ -107,10 +107,9 @@
 
         <!--  Checkbox followed by a numeric box on the same row (the numeric option is the first child)  -->
         <DataTemplate x:Key="BoolWithNumberTemplate">
-            <DockPanel Margin="0,3">
+            <spaced:SpacedDockPanel Margin="0,3" HorizontalSpacing="{StaticResource Metric_MediumThicknessWidth}">
                 <CheckBox
                     MinWidth="252"
-                    Margin="{StaticResource Metric_MediumThickness_Right}"
                     VerticalAlignment="Center"
                     Content="{Binding Label}"
                     DockPanel.Dock="Left"
@@ -124,7 +123,7 @@
                     Maximum="{Binding Maximum}"
                     Minimum="{Binding Minimum}"
                     Value="{Binding Value, Mode=TwoWay}" />
-            </DockPanel>
+            </spaced:SpacedDockPanel>
         </DataTemplate>
 
         <!--  Label and combo box followed by a checkbox on the same row (the checkbox option is the first child)  -->

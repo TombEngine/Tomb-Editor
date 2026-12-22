@@ -173,29 +173,27 @@
                         <!-- Game directory -->
                         <StackPanel Margin="6,3,6,5">
                             <Label Content="{tombLib:Localize GameFolderLabel}" HorizontalAlignment="Left" Width="500" />
-                            <DockPanel>
+                            <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"
                             Width="80"
-                            Margin="4,0,0,0"
                             Command="{Binding BrowseGameDirectoryCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource GameDirBox}"
                              Text="{Binding GameDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
-                            </DockPanel>
+                            </spaced:SpacedDockPanel>
                         </StackPanel>
                         <!-- Compiled level file -->
                         <StackPanel 
                             Margin="6,3,6,5">
                             <Label Content="{tombLib:Localize CompiledLevelFileLabel}" HorizontalAlignment="Left" Width="500" />
-                            <DockPanel>
+                            <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"
                             Width="80"
-                            Margin="4,0,0,0"
                             Command="{Binding BrowseGameLevelFileCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource GameLevelBox}"
                              Text="{Binding GameLevelFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
-                            </DockPanel>
+                            </spaced:SpacedDockPanel>
                         </StackPanel>
 
                         <!-- Script folder (NG engines only) -->
@@ -203,44 +201,41 @@
                             Margin="6,3,6,5"
                             Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}">
                             <Label Content="{tombLib:Localize ScriptPathLabel}" HorizontalAlignment="Left" Width="500"/>
-                            <DockPanel>
+                            <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"
                             Width="80"
-                            Margin="4,0,0,0"
                             Command="{Binding BrowseScriptCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource ScriptBox}"
                              Text="{Binding ScriptDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
-                            </DockPanel>
+                            </spaced:SpacedDockPanel>
                         </StackPanel>
 
                         <!-- Lua script file (TombEngine only) -->
                         <StackPanel Margin="6,3,6,5"
                         Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}">
                             <Label Content="{tombLib:Localize LuaPathLabel}" HorizontalAlignment="Left" Width="500" />
-                            <DockPanel>
+                            <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"
                             Width="80"
-                            Margin="4,0,0,0"
                             Command="{Binding BrowseLuaCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource LuaBox}"
                              Text="{Binding TenLuaScriptFile, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
-                            </DockPanel>
+                            </spaced:SpacedDockPanel>
                         </StackPanel>
 
                         <!-- Game executable -->
                         <StackPanel Margin="6,3,6,5">
                             <Label Content="{tombLib:Localize GameExecutableLabel}" HorizontalAlignment="Left" Width="500" />
-                            <DockPanel>
+                            <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"
                             Width="80"
-                            Margin="4,0,0,0"
                             Command="{Binding BrowseGameExecutableCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource GameExeBox}"
                              Text="{Binding GameExecutableFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
-                            </DockPanel>
+                            </spaced:SpacedDockPanel>
                         </StackPanel>
 
                         <!-- Checkboxes -->
@@ -708,10 +703,10 @@
             <TabItem Header="{tombLib:Localize TabTrx}" Visibility="{Binding IsTRX, Converter={StaticResource BoolToVis}}">
                 <ScrollViewer Margin="6" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <DockPanel Margin="0,3">
-                            <Label Margin="{StaticResource Metric_SmallThickness_Right}" Content="{tombLib:Localize TextureBitDepthLabel}" />
+                        <spaced:SpacedDockPanel Margin="0,3" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                            <Label Content="{tombLib:Localize TextureBitDepthLabel}" />
                             <ComboBox Width="120" HorizontalAlignment="Left" ItemsSource="{Binding TrxTextureDepths}" SelectedItem="{Binding SelectedTrxDepth, Mode=TwoWay}" />
-                        </DockPanel>
+                        </spaced:SpacedDockPanel>
 
                         <CheckBox Margin="0,3" Content="{tombLib:Localize TrxConvertFlybysToCinematicFrames}" IsChecked="{Binding TrxConvertFlybysToCinematicFrames, Mode=TwoWay}" />
                         <CheckBox Margin="0,3" Content="{tombLib:Localize TrxUseAlternateGroups}" IsChecked="{Binding TrxUseAlternateGroups, Mode=TwoWay}" />
