@@ -4,6 +4,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
+using TombLib.Tests.LevelData.Analysis;
 using TombLib.Utils;
 
 namespace TombLib.Tests.LevelData.Texturing;
@@ -69,6 +70,46 @@ public class FaceSelectorTests
         Assert.IsTrue(middles.Count > 0 && middles.All(static face => face.Face.IsMiddleWall()));
         Assert.IsTrue(walls.Count > north.Count && walls.Count > middles.Count);
         CollectionAssert.IsSubsetOf(north.ToList(), walls.ToList());
+    }
+
+    [TestMethod]
+    public void TheOpeningFilterTellsTheWaterFromTheSolidHalfBesideIt()
+    {
+        Room deck = PoolFixture.Build(DiagonalSplit.XpZn).Deck;
+        SectorFaceIdentity[] water = Edge(FaceOpening.Portal);
+        SectorFaceIdentity[] ground = Edge(FaceOpening.Solid);
+
+        Assert.AreEqual(1, water.Length);
+        Assert.AreEqual(1, ground.Length);
+        CollectionAssert.AreEquivalent(Edge(FaceOpening.Any), water.Concat(ground).ToArray());
+        CollectionAssert.AreEqual(new[] { SectorFace.Floor }, water.Select(static face => face.Face).ToArray(), "The first face of a split along X = Z lies at the corner XnZp, where the pool is open.");
+
+        SectorFaceIdentity[] Edge(FaceOpening opening)
+            => [.. FaceSelector.Select(deck, new RectangleInt2(PoolFixture.Edge, PoolFixture.Edge, PoolFixture.Edge, PoolFixture.Edge), new FaceRule(FaceSurfaces.Floor, Opening: opening))];
+    }
+
+    [TestMethod]
+    public void AnEdgeOfAPoolThatIsDrawnAsOneSquareCountsAsWater()
+    {
+        Room deck = PoolFixture.Build().Deck;
+        RectangleInt2 edge = new(PoolFixture.Edge, PoolFixture.Edge, PoolFixture.Edge, PoolFixture.Edge);
+
+        Assert.AreEqual(0, FaceSelector.Select(deck, edge, new FaceRule(FaceSurfaces.Floor, Opening: FaceOpening.Solid)).Count);
+        Assert.AreEqual(2, FaceSelector.Select(deck, edge, new FaceRule(FaceSurfaces.Floor, Opening: FaceOpening.Portal)).Count);
+    }
+
+    [TestMethod]
+    public void TheHalfFilterTakesTheTopOrTheFootOfATriangularStep_AndNothingOfALevelFloor()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        Room room = builder.AddRoom("Step", 5, 5).FloorCorners(2, 2, xnZp: 512, xpZp: 512, xpZn: 0, xnZn: 512, split: DiagonalSplit.XnZp).Room;
+        builder.Build();
+
+        CollectionAssert.AreEqual(new[] { new SectorFaceIdentity(2, 2, SectorFace.Floor) }, Half(FaceHalf.Higher));
+        CollectionAssert.AreEqual(new[] { new SectorFaceIdentity(2, 2, SectorFace.Floor_Triangle2) }, Half(FaceHalf.Lower));
+
+        SectorFaceIdentity[] Half(FaceHalf half)
+            => [.. FaceSelector.Select(room, room.LocalArea, new FaceRule(FaceSurfaces.Floor, Half: half))];
     }
 
     private static int[] Sectors(Room room, RectangleInt2 area, FaceSlope slope)

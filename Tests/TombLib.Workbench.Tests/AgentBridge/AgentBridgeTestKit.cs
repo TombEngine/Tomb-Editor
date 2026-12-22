@@ -21,10 +21,10 @@ internal sealed class AgentBridgeTestKit : IAsyncDisposable
 
     private readonly List<(McpClient Client, NamedPipeClientStream Pipe)> _clients = [];
 
-    public AgentBridgeTestKit(AgentAllowRule? rule = null, bool withPrompt = true, AgentBridgeOptions? options = null, bool withDispatcher = true)
+    public AgentBridgeTestKit(AgentAllowRule? rule = null, bool withPrompt = true, AgentBridgeOptions? options = null, bool withDispatcher = true, Func<string, bool>? cannotBeUndone = null)
     {
         Name = $"t{Guid.NewGuid():N}"[..20];
-        Commands = new CommandHost(new CommandHostOptions { Dispatcher = withDispatcher ? InlineUiDispatcher.Instance : null });
+        Commands = new CommandHost(new CommandHostOptions { Dispatcher = withDispatcher ? InlineUiDispatcher.Instance : null, CannotBeUndone = cannotBeUndone });
 
         Commands.Register(
             "test",

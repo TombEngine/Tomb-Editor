@@ -103,11 +103,15 @@ public sealed record TextureChoice(
 /// <param name="Slope">The slope filter for floors and ceilings.</param>
 /// <param name="WallParts">The parts of the walls.</param>
 /// <param name="WallSides">The sides of the walls.</param>
+/// <param name="Opening">The portal filter for floors and ceilings.</param>
+/// <param name="Half">The filter of the triangles of floors and ceilings.</param>
 public sealed record TextureFaceRule(
     [property: Description("The kinds of faces: floor (both triangles of the floor of each sector that is not a wall), ceiling, wall (every wall face that the room draws), or all.")] IReadOnlyList<TextureSurface> Surfaces,
     [property: Description("Which floor and ceiling faces to take by their slope: any (the default), flat (every corner at one height), sloped (tilted at all) or steep (tilted by more than 2 clicks, 512 units, along X or Z across one sector: the slopes Lara slides on). Walls are not filtered by it.")] FaceSlope Slope = FaceSlope.Any,
     [property: Description("Which parts of the walls to take, or all when left out: floorStep (the QA face and the extra floor splits: the step up to the floor of the next sector), middle (the face of a wall between floor and ceiling) and ceilingStep (the WS face and the extra ceiling splits).")] IReadOnlyList<TextureWallPart>? WallParts = null,
-    [property: Description("Which sides of the sectors to take wall faces on, or all when left out: positiveZ (north on the 2D map), negativeZ (south), positiveX (east), negativeX (west) and diagonal.")] IReadOnlyList<TextureWallSide>? WallSides = null);
+    [property: Description("Which sides of the sectors to take wall faces on, or all when left out: positiveZ (north on the 2D map), negativeZ (south), positiveX (east), negativeX (west) and diagonal.")] IReadOnlyList<TextureWallSide>? WallSides = null,
+    [property: Description("Which floor and ceiling faces to take by the floor or ceiling portal they lie in: any (the default), portal (only the faces that open into the other room: a water surface) or solid (only the rest, the solid triangle beside a portal that covers half a sector among them; the solid half of a diagonal wall is left out). A sector that only half opens but is drawn as one square shows the surface of the portal, so it counts as portal. Walls are not filtered by it.")] FaceOpening Opening = FaceOpening.Any,
+    [property: Description("Which of the two triangles of each floor and ceiling to take: any (the default, both), higher or lower (one of them, only in the sectors where one is higher: the top or the foot of a triangular step). Walls are not filtered by it.")] FaceHalf Half = FaceHalf.Any);
 
 /// <summary>A face of a sector of a room.</summary>
 /// <param name="X">The X of the sector.</param>

@@ -268,7 +268,8 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
         string source = builderGaps ? "The builders' rules of thumb, not a measurement" : "The movement setting of the level (rules.get), not a measurement by the editor";
 
         return $"{source}: Lara lands on her feet across a gap of {landing} sectors and grabs the edge across {grab}. "
-            + "The exact reach from Lara's animations is slightly over 3 sectors with a grab, and a target lower than the take-off is reached a little further. "
-            + "The rise limits are rules of thumb too, and the run-up is not checked.";
+            + "Lara's animations reach slightly over 3 sectors with a grab at the most, and a lower target a little further (jumps of rules.get). "
+            + "Under a ceiling that she hits as she rises, less than " + LaraJump.Running.ClearCeiling.ToString(CultureInfo.InvariantCulture)
+            + " units above the take-off, the jump is flown frame by frame and falls short. The rise limits are rules of thumb too, and the run-up is not checked.";
     }
 }

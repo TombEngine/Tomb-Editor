@@ -52,9 +52,9 @@
             </MenuItem>
             <MenuItem Header="{tomb:Localize Help}"><MenuItem Header="{tomb:Localize About}" Command="{Binding Commands[help.about], ElementName=Root}" /></MenuItem>
         </Menu>
-        <!--  The status, and the indicator of a connected agent with its Stop at the right.  -->
+        <!--  The status, and the status of a connected agent with its Stop at the right.  -->
         <StatusBar DockPanel.Dock="Bottom">
-            <StatusBarItem DockPanel.Dock="Right"><agentBridge:AgentStatusIndicator DataContext="{Binding AgentStatus, ElementName=Root}" /></StatusBarItem>
+            <agentBridge:AgentStatusIndicator DockPanel.Dock="Right" DataContext="{Binding AgentStatus, ElementName=Root}" />
             <TextBlock Text="{Binding Status}" />
         </StatusBar>
         <Grid Margin="10" ColumnDefinitions="300,8,*">

@@ -119,12 +119,14 @@ public class SuiteAgentSettingsTests
 
         Assert.IsTrue(wadTool.IsAllowed());
         Assert.IsTrue(wadTool.RunsWithoutAsking(save));
+        Assert.IsTrue(wadTool.IsFullControl());
 
         // Another process went back to Auto, which asks about saving, and this one has not read it yet: the file wins.
         _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.Auto });
 
         Assert.AreEqual(AgentMode.FullControl, store.Get(AgentTools.WadToolId).Mode, "This process has not heard of it.");
         Assert.IsFalse(wadTool.RunsWithoutAsking(save), "The file says Auto, which asks about saving.");
+        Assert.IsFalse(wadTool.IsFullControl());
         Assert.IsTrue(wadTool.IsAllowed());
 
         // This process says Auto and the file says Full control: the call asks too.
@@ -132,6 +134,7 @@ public class SuiteAgentSettingsTests
         _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.FullControl });
 
         Assert.IsFalse(wadTool.RunsWithoutAsking(save));
+        Assert.IsFalse(wadTool.IsFullControl());
 
         // Another process turned the switch off: no call goes through.
         store.Reload();
@@ -139,6 +142,7 @@ public class SuiteAgentSettingsTests
 
         Assert.IsFalse(wadTool.IsAllowed());
         Assert.IsFalse(wadTool.RunsWithoutAsking(save));
+        Assert.IsFalse(wadTool.IsFullControl());
 
         // This process says off and the file says on: off.
         _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = false });

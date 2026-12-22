@@ -130,6 +130,10 @@ public sealed class SectorServices : ISectorServices
         if (arguments.Amount == 0)
             throw new CommandInvalidArgumentsException("The amount must not be zero: a change of nothing would still be recorded as a step.");
 
+        // The extra splits only divide the texture of a wall, so they may stand at any height.
+        if (arguments.Part is SectorVerticalPart.QA or SectorVerticalPart.WS)
+            RequireWholeClicks(arguments.Amount, "The amount", arguments.VisualOffset);
+
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         if (arguments.Halves is { } halves)
@@ -149,7 +153,7 @@ public sealed class SectorServices : ISectorServices
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
         var random = arguments.Seed is { } seed ? new Random(seed) : new Random();
         float strength = ToStrength(arguments.Direction);
-        int stepHeight = GetStepHeight(arguments.StepHeight);
+        int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
         SectorVerticalPart part = ToPart(arguments.Surface);
 
         if (arguments.Sharp)
@@ -166,7 +170,7 @@ public sealed class SectorServices : ISectorServices
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         SectorVerticalPart part = ToPart(arguments.Surface);
-        int stepHeight = GetStepHeight(arguments.StepHeight);
+        int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
         UndoManager.PushGeometryChanged(room);
 
@@ -182,7 +186,7 @@ public sealed class SectorServices : ISectorServices
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         SectorVerticalPart part = ToPart(arguments.Surface);
-        int stepHeight = GetStepHeight(arguments.StepHeight);
+        int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
         UndoManager.PushGeometryChanged(room);
 
@@ -198,7 +202,7 @@ public sealed class SectorServices : ISectorServices
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         SectorVerticalPart part = ToPart(arguments.Surface);
-        int stepHeight = GetStepHeight(arguments.StepHeight);
+        int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
         UndoManager.PushGeometryChanged(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds));
         SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight);
@@ -213,7 +217,7 @@ public sealed class SectorServices : ISectorServices
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         SectorVerticalPart part = ToPart(arguments.Surface);
-        int stepHeight = GetStepHeight(arguments.StepHeight);
+        int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
         EditRoomGeometry(room, region, () => SurfaceHeightEdits.Average(room, region, part, stepHeight));
 
@@ -503,8 +507,13 @@ public sealed class SectorServices : ISectorServices
             [.. sector.ExtraCeilingSplits.Select(Heights)],
             [.. Enum.GetValues<SectorFlag>().Where(flag => sector.HasFlag(MapFlag(flag, version).Flag))],
             sector.ForceFloorSolid,
-            textures is null ? null : Faces(room, x, z, textures));
+            textures is null ? null : Faces(room, x, z, textures),
+            UnlikeTriangles(room, x, z, floor: true),
+            UnlikeTriangles(room, x, z, floor: false));
     }
+
+    private static SurfaceTriangles? UnlikeTriangles(Room room, int x, int z, bool floor)
+        => SurfaceTriangles.Of(room, x, z, floor) is { Difference: not TriangleDifference.None } triangles ? triangles : null;
 
     private static SurfaceHeights Heights(SectorSurface surface)
     {
@@ -652,12 +661,24 @@ public sealed class SectorServices : ISectorServices
     private static SectorEditResult Result(int room, SectorRegion region, IReadOnlyList<SectorRect>? cells)
         => new(room, SectorRect.From(region.Bounds), region.IsWholeRectangle ? null : cells);
 
-    private static int GetStepHeight(int? requested)
+    private int GetStepHeight(int? requested, bool visualOffset)
     {
         if (requested is not { } stepHeight)
             return DefaultStepHeight;
 
-        return stepHeight > 0 ? stepHeight : throw new CommandInvalidArgumentsException($"The step height {stepHeight} must be greater than zero.");
+        if (stepHeight <= 0)
+            throw new CommandInvalidArgumentsException($"The step height {stepHeight} must be greater than zero.");
+
+        RequireWholeClicks(stepHeight, "The step height", visualOffset);
+
+        return stepHeight;
+    }
+
+    // The commands of the menu and the keys move by the step height of the toolbar, whatever it is; only an agent is held to whole clicks.
+    private void RequireWholeClicks(int value, string what, bool visualOffset)
+    {
+        if (!_selectResults)
+            WholeClicks.Require(Level, value, what, visualOffset);
     }
 
     // Without a rectangle the area is the whole room without its border sectors, which is what the flatten commands take when nothing is selected; cells need the rectangle that bounds them.

@@ -149,6 +149,8 @@ public class WadToolUndoTests
             string before = WadTextDump.Dump(host.Wads.Destination);
             int steps = host.History.UndoDescriptions.Count;
 
+            AssertPreviewLeavesNothing(host, id, arguments, before);
+
             var run = RunWith(host, id, arguments);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
@@ -172,6 +174,22 @@ public class WadToolUndoTests
 
             Assert.AreEqual(after, WadTextDump.Dump(host.Wads.Destination), id + " survives a second round.");
         });
+    }
+
+    // A preview, as an agent asks for one, runs the command and takes it back whole.
+    private static void AssertPreviewLeavesNothing(WadToolTestHost host, string id, object arguments, string before)
+    {
+        int steps = host.History.UndoDescriptions.Count;
+
+        CommandBatchResult preview = host.Host.CreateRunner(static _ => null, static _ => null)
+            .RunBatchAsync(new CommandBatchRequest([CommandRunRequest.Create(id, arguments)]) { Preview = true })
+            .GetAwaiter()
+            .GetResult();
+
+        Assert.AreEqual(CommandRunOutcome.Completed, preview.Outcome, id + ": " + preview.Message);
+        Assert.AreEqual(before, WadTextDump.Dump(host.Wads.Destination), id + " left a change behind in a preview.");
+        Assert.AreEqual(steps, host.History.UndoDescriptions.Count, id + " left a step behind in a preview.");
+        Assert.IsFalse(host.Wads.HasUnsavedChanges, id + " left the wad changed in a preview.");
     }
 
     [TestMethod]

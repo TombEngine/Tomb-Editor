@@ -163,6 +163,10 @@ public sealed class RoomServices : IRoomServices
         if (tooFar)
             throw new CommandInvalidArgumentsException($"The move is too far: x and z are at most {MaxMoveSectors} sectors, y at most {MaxMoveUnits} units.");
 
+        // The step of the toolbar moves the rooms of the user; only an agent is held to whole clicks.
+        if (!_selectResults)
+            WholeClicks.Require(Level, delta.Y, "The move on y", arguments.VisualOffset);
+
         List<Room> all = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
 
         // Don't move rooms if any of them is locked.

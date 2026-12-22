@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// Writes a backup copy of the document of a tool when an agent session starts, so that whatever the agent does to the document, the work of the user as it was can be restored.
+/// Writes a backup copy of the document of a tool before an agent changes it, so that whatever the agent does to the document, the work of the user as it was can be restored.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,7 +25,8 @@ namespace TombLib.Workbench.AgentBridge;
 /// <b>How many.</b> The backup just written and the newest <see cref="Keep"/> minus one of the other backups of the document stay. Writing one removes the older backups of the same
 /// document and never another file: a file counts only when its whole name has the form above, with the name of the document and a valid time. The backup just written is never
 /// removed, even when other backups carry a later time (the clock of the system was set back), so a session always has its backup. A write that fails removes the file at the path
-/// that the writer was given and nothing else, so the writer writes straight to that path (no temporary file beside it).
+/// that the writer was given and nothing else, so the writer writes straight to that path (no temporary file beside it). A backup that equals the newest one adds nothing and is not
+/// kept, so sessions that change nothing never push out an older backup that differs.
 /// </para>
 /// </remarks>
 public sealed partial class AgentSessionBackup
@@ -105,11 +106,12 @@ public sealed partial class AgentSessionBackup
     }
 
     /// <summary>
-    /// Writes a new backup of a document and removes its other backups beyond <see cref="Keep"/> minus one, the oldest first; the new backup always stays.
+    /// Writes a new backup of a document and removes its other backups beyond <see cref="Keep"/> minus one, the oldest first; the new backup always stays. When the newest backup that is there
+    /// has the same content, it stands for the new one and nothing changes.
     /// </summary>
     /// <param name="documentPath">The full path of the file of the document, or <see langword="null"/> for a document that has no file.</param>
     /// <param name="write">Writes the document to the full path that it is given, and to no other file.</param>
-    /// <returns>The full path of the backup.</returns>
+    /// <returns>The full path of the backup: the new one, or the newest one that was there when it has the same content.</returns>
     /// <exception cref="ArgumentException"><paramref name="documentPath"/> is not a full path.</exception>
     /// <exception cref="InvalidOperationException">The writer returned without writing the file.</exception>
     /// <remarks>
@@ -123,6 +125,7 @@ public sealed partial class AgentSessionBackup
         if (documentPath is null)
             _ = Directory.CreateDirectory(folder);
 
+        string? newest = List(documentPath).FirstOrDefault();
         string path = GetFreePath(folder, GetBaseName(documentPath) + Marker);
 
         try
@@ -138,9 +141,48 @@ public sealed partial class AgentSessionBackup
         if (!File.Exists(path))
             throw new InvalidOperationException("The writer of the backup returned without writing \"" + path + "\".");
 
+        if (newest is not null && HaveSameContent(newest, path))
+        {
+            DeleteStarted(path);
+
+            return newest;
+        }
+
         RemoveOld(documentPath, path);
 
         return path;
+    }
+
+    // An older backup that cannot be read (a file in use) does not count as equal, so the new one stays.
+    private static bool HaveSameContent(string older, string written)
+    {
+        try
+        {
+            using FileStream first = File.OpenRead(older);
+            using FileStream second = File.OpenRead(written);
+
+            if (first.Length != second.Length)
+                return false;
+
+            byte[] firstPart = new byte[81920];
+            byte[] secondPart = new byte[firstPart.Length];
+
+            while (true)
+            {
+                int count = first.ReadAtLeast(firstPart, firstPart.Length, throwOnEndOfStream: false);
+                int otherCount = second.ReadAtLeast(secondPart, secondPart.Length, throwOnEndOfStream: false);
+
+                if (!firstPart.AsSpan(0, count).SequenceEqual(secondPart.AsSpan(0, otherCount)))
+                    return false;
+
+                if (count == 0)
+                    return true;
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     // The time of a backup from its name, or null when the name is not the name of a backup of the document.
@@ -188,7 +230,7 @@ public sealed partial class AgentSessionBackup
         }
     }
 
-    // The file of a writer that failed; a failure to remove it is logged so that the exception of the writer is the one the caller sees.
+    // The file of a writer that failed, or of a backup that adds nothing; a failure to remove it is logged so that the exception of the writer is the one the caller sees.
     private void DeleteStarted(string path)
     {
         try
@@ -222,6 +264,6 @@ public sealed partial class AgentSessionBackup
     [LoggerMessage(Level = LogLevel.Warning, Message = "An old agent session backup could not be removed and stays until a later backup removes it: {Path}")]
     private static partial void LogNotRemoved(ILogger logger, string path, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The file of an agent session backup that failed could not be removed: {Path}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The file of an agent session backup that failed or was not needed could not be removed: {Path}")]
     private static partial void LogStartedNotRemoved(ILogger logger, string path, Exception exception);
 }

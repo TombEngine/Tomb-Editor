@@ -1,34 +1,48 @@
-<UserControl
+<StatusBarItem
     x:Class="TombLib.Workbench.Wpf.AgentBridge.AgentStatusIndicator"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:agent="clr-namespace:TombLib.Workbench.Wpf.AgentBridge"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:darkUI="http://schemas.darkui.wpf/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    Padding="16,0,4,0"
+    HorizontalAlignment="Right"
+    HorizontalContentAlignment="Stretch"
+    VerticalContentAlignment="Stretch"
     d:DataContext="{d:DesignInstance Type=agent:AgentStatusViewModel}"
+    ToolTip="{Binding ToolTipText}"
     mc:Ignorable="d">
 
-    <UserControl.Resources>
+    <StatusBarItem.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
-    </UserControl.Resources>
+    </StatusBarItem.Resources>
 
-    <UserControl.Visibility>
-        <Binding Converter="{StaticResource BoolToVisConverter}" Path="IsVisible" />
-    </UserControl.Visibility>
+    <StatusBarItem.Visibility>
+        <Binding
+            Converter="{StaticResource BoolToVisConverter}"
+            FallbackValue="Collapsed"
+            Path="IsVisible" />
+    </StatusBarItem.Visibility>
 
-    <!--  Shown while an agent is connected: what it does and in which mode, and the button that stops it. Full control, where nothing asks, says so in the warning color.  -->
-    <spaced:SpacedStackPanel
-        VerticalAlignment="Center"
-        Orientation="Horizontal"
-        Spacing="{StaticResource Metric_SmallThicknessWidth}"
-        ToolTip="{Binding ToolTipText}">
+    <!--
+        Shown while an agent is connected: what it does and in which mode, and the button that stops it. Full control, where nothing asks, says so in the warning color.
+        It asks for the height of one line of text and fills the height of the bar, so it makes no bar taller. The text gives way in a narrow bar, the button does not.
+        The faint fill says that the Stop is a button: without it, the outlined square of the icon reads as a check box.
+    -->
+    <spaced:SpacedGrid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
         <TextBlock
+            MaxWidth="320"
             VerticalAlignment="Center"
             AutomationProperties.LiveSetting="Polite"
-            Text="{Binding Text}">
+            Text="{Binding Text}"
+            TextTrimming="CharacterEllipsis">
             <TextBlock.Style>
                 <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+                    <!--  The text color of the bar, as every text of a status bar has it.  -->
+                    <Setter Property="darkUI:TextBlockForeground.Inherit" Value="True" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsFullControl}" Value="True">
                             <Setter Property="FontWeight" Value="SemiBold" />
@@ -39,9 +53,22 @@
             </TextBlock.Style>
         </TextBlock>
         <Button
+            Grid.Column="1"
+            Padding="6,0"
             VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding StopText}"
+            Background="{DynamicResource Brush_StatusBar_Item_Overlay_Hover}"
+            BorderThickness="0"
             Command="{Binding StopCommand}"
-            Content="{Binding StopText}"
-            ToolTip="{Binding StopToolTip}" />
-    </spaced:SpacedStackPanel>
-</UserControl>
+            Style="{StaticResource StatusBarButton}"
+            ToolTip="{Binding StopToolTip}">
+            <StackPanel Orientation="Horizontal">
+                <Image
+                    Width="12"
+                    Height="12"
+                    Source="{tomb:Icon Actions/Transport/Stop}" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding StopText}" />
+            </StackPanel>
+        </Button>
+    </spaced:SpacedGrid>
+</StatusBarItem>

@@ -7,11 +7,13 @@ using TombLib.LevelData.Analysis.Limits;
 
 namespace TombEditor.Commands.Rules;
 
-/// <summary>What <c>rules.get</c> answers: the movement limits the level is judged by, the moves of its engine and the limits of its engine.</summary>
+/// <summary>What <c>rules.get</c> answers: the movement limits the level is judged by, the measured jumps of Lara, the moves of its engine and the limits of its engine.</summary>
 /// <param name="Engine">The game version of the level.</param>
 /// <param name="Movement">The movement limits of the level.</param>
 /// <param name="MovementIsDefault">Whether the movement limits are the engine defaults.</param>
 /// <param name="DefaultMovement">The engine defaults of the movement limits.</param>
+/// <param name="HeightGrain">The unit that collision heights are whole multiples of.</param>
+/// <param name="Jumps">The measured jumps of Lara.</param>
 /// <param name="Moves">The moves that the engine has.</param>
 /// <param name="Limits">The limits of the engine.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
@@ -20,6 +22,8 @@ public sealed record RulesAnswer(
     [property: Description("The movement limits of Lara that the level is judged by: space.sector, space.route, space.jump and the level-building rules follow them. They are a setting of the level, saved with it (rules.set-movement changes them).")] MovementLimits Movement,
     [property: Description("Whether the movement limits are the engine defaults; false when the builder changed them for this level.")] bool MovementIsDefault,
     [property: Description("The engine defaults of the movement limits, for this game version (rules.reset-movement puts them back).")] MovementLimits DefaultMovement,
+    [property: Description("The unit, in world units, that every height of a floor, a ceiling and a room must be a multiple of for Lara to collide with it where it is drawn: 256 (whole clicks) in every engine except Tomb Engine, which takes any height (1). The building commands refuse other heights unless visualOffset is given.")] int HeightGrain,
+    [property: Description("How high and how far Lara jumps, measured from her animations: how low a ceiling may be, how high a ledge and how long a gap at the most. They are the same whatever the movement limits are.")] JumpNumbers Jumps,
     [property: Description("The moves that the engine of the level has.")] EngineMoves Moves,
     [property: Description("The limits of the engine of the level, as the level compiler checks them.")] EngineLimitsInfo Limits,
     [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);

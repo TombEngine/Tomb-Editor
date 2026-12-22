@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using TombEditor.Commands.Spatial;
 using TombEditor.Composition;
 using TombLib.LevelData;
+using TombLib.LevelData.Building;
 using TombLib.LevelData.Analysis.Limits;
 using TombLib.Utils;
 
@@ -30,6 +31,8 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
             MovementLimits.Of(settings.MovementProfile.ForGame(game)),
             settings.MovementProfile == MovementProfile.Default,
             MovementLimits.Of(MovementProfile.Default.ForGame(game)),
+            BuildSite.HeightGrainOf(game),
+            JumpNumbers.Default,
             EngineMoves.Of(game),
             EngineLimitsInfo.Of(EngineLimits.ForGame(game)),
             string.Empty);

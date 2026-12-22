@@ -23,6 +23,8 @@ public static class LevelChecks
         new ReachabilityCheck(),
         new MissingObjectCheck(),
         new TriggerCheck(),
+        new WholeClicksCheck(),
+        new PoolEdgeCheck(),
         new UntexturedCheck(),
         new PlayabilityCheck(),
         new SeamLevelCheck()
