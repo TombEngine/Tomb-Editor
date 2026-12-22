@@ -11,6 +11,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.Data.Tests.LevelData;
 
@@ -82,9 +83,9 @@ public partial class EngineRulesGoldenTests
             static game => EngineSpec.Of(game).Rooms.MaxFlipGroup(SettingsOf(game, static settings => settings.TrxUseAlternateGroups = true)));
         table.Ask("is the ambient light only gray", static game => !EngineSpec.Of(game).Lights.HasColor);
         table.Ask("ambient light that is kept of an orange one", static game => Invariant.V(RoomAmbientLight.ForVersion(new Vector3(1.0f, 0.5f, 0.25f), game)));
-        table.Ask("largest size of a room, in sectors", static game => RoomResize.RecommendedDimensions(game));
+        table.Ask("largest size of a room, in sectors", static game => EngineSpec.Of(game).LimitOf(Limit.RoomDimensions));
         table.Ask("largest size of a room when oversized rooms are allowed, in sectors",
-            static game => RoomResize.MaxDimensions(RoomResize.RecommendedDimensions(game), allowOversized: true));
+            static game => RoomResize.MaxDimensions(EngineSpec.Of(game).LimitOf(Limit.RoomDimensions), allowOversized: true));
         table.Ask("is a room sprite of no wad reported as missing", static game =>
         {
             SpriteInstance sprite = Placed(game, new SpriteInstance { Sequence = 9999 });

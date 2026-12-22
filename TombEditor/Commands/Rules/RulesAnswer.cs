@@ -3,7 +3,6 @@
 using System.ComponentModel;
 using TombEditor.Commands.Spatial;
 using TombLib.LevelData;
-using TombLib.LevelData.Analysis.Limits;
 using TombLib.LevelData.Engines;
 
 namespace TombEditor.Commands.Rules;

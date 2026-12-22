@@ -1,6 +1,8 @@
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.RoomEditing;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.Tests.LevelData.RoomEditing;
 
@@ -51,7 +53,7 @@ public class RoomResizeTests
 
     [TestMethod]
     public void TheClassicEnginesTakeRoomsOf32Sectors()
-        => Assert.AreEqual(32, RoomResize.RecommendedDimensions(TRVersion.Game.TR4));
+        => Assert.AreEqual(32, EngineSpec.Of(TRVersion.Game.TR4).LimitOf(Limit.RoomDimensions));
 
     [TestMethod]
     public void AnAreaAsLargeAsTheEngineSizeIsOversized()

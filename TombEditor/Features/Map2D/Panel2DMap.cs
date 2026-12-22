@@ -191,10 +191,10 @@ namespace TombEditor.Features.Map2D
                 obj is Editor.LevelChangedEvent ||
                 obj is Editor.GameVersionChangedEvent)
             {
-                var newSize = TrCatalog.GetLimit(_editor.Level.Settings.GameVersion, Limit.WorldDimensions);
+                var newSize = _editor.Level.Settings.Engine.LimitOf(Limit.WorldDimensions);
                 _mapSize = newSize > 0 ? newSize : 100;
 
-                var floorHeight = TrCatalog.GetLimit(_editor.Level.Settings.GameVersion, Limit.FloorHeight);
+                var floorHeight = _editor.Level.Settings.Engine.LimitOf(Limit.FloorHeight);
                 _depthBar.MinDepth = -floorHeight;
                 _depthBar.MaxDepth = floorHeight;
 

@@ -56,7 +56,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         RequirePositive(arguments.Height, "height", "world units");
 
         MovementProfile profile = ProfileOf(Level);
-        int maxRoomSectors = Math.Min(TrCatalog.GetLimit(Level.Settings.GameVersion, Limit.RoomDimensions), 256) - 1;
+        int maxRoomSectors = Math.Min(Level.Settings.Engine.LimitOf(Limit.RoomDimensions), 256) - 1;
         CorridorPlan plan = Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 

@@ -288,7 +288,7 @@ public sealed class RoomServices : IRoomServices
         if (sides.IsNone)
             throw new CommandInvalidArgumentsException("Give at least one side to move: west, east, south or north, in sectors.");
 
-        int recommended = RoomResize.RecommendedDimensions(Level.Settings.GameVersion);
+        int recommended = Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
         // Tomb Engine takes rooms of any size, so its window bounds the boxes only with oversized rooms on; a room has at most 255 sectors on an axis either way.
         int maxDimensions = Math.Min(RoomResize.MaxDimensions(recommended, arguments.AllowOversized), RoomResize.MaxOversizedDimensions);
 
@@ -357,7 +357,7 @@ public sealed class RoomServices : IRoomServices
         {
             // The new room is the depth and two border sectors long, and the engine calls a room of its limit too big (as the merge does), so the room stays below the limit; the cap of 256 keeps an
             // engine that has no limit from allocating a room that no level needs.
-            int limit = TrCatalog.GetLimit(Level.Settings.GameVersion, Limit.RoomDimensions);
+            int limit = Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
             int maxDepth = Math.Min(limit, 256) - 3;
 
             if (depth < 1 || depth > maxDepth)

@@ -1,8 +1,8 @@
 using TestSupport;
 using TombLib.LevelData;
-using TombLib.LevelData.Analysis.Limits;
+using TombLib.LevelData.Engines;
 
-namespace TombLib.Tests.LevelData.Analysis.Limits;
+namespace TombLib.Tests.LevelData.Engines;
 
 /// <summary>
 /// The engine limits a level is built against, read from the engine catalogs: every game version has a value or no limit for each, a TRX game takes the
@@ -20,7 +20,7 @@ public class EngineLimitsTests
     {
         foreach (TRVersion.Game game in TRVersion.AllVersions)
         {
-            EngineLimits limits = EngineLimits.ForGame(game);
+            EngineLimits limits = EngineSpec.Of(game).Limits;
             int?[] values =
             [
                 limits.RoomSize, limits.RoomCount, limits.VerticalRoomCount, limits.MoveableCount, limits.MoveableSafeCount, limits.RoomLightCount,
@@ -36,9 +36,9 @@ public class EngineLimitsTests
     public void TheClassicEnginesLimitTheRoomSize_AndTombEngineDoesNot()
     {
         foreach (TRVersion.Game game in TRVersion.AllVersions.Where(static game => game != TRVersion.Game.TombEngine))
-            Assert.IsNotNull(EngineLimits.ForGame(game).RoomSize, game.ToString());
+            Assert.IsNotNull(EngineSpec.Of(game).Limits.RoomSize, game.ToString());
 
-        EngineLimits tombEngine = EngineLimits.ForGame(TRVersion.Game.TombEngine);
+        EngineLimits tombEngine = EngineSpec.Of(TRVersion.Game.TombEngine).Limits;
 
         Assert.IsNull(tombEngine.RoomSize);
         Assert.IsNull(tombEngine.MoveableCount);
@@ -48,8 +48,8 @@ public class EngineLimitsTests
     [TestMethod]
     public void ATrxGameTakesTheLimitsOfItsClassicGame_ExceptWhereItsOwnCatalogRaisesThem()
     {
-        EngineLimits classic = EngineLimits.ForGame(TRVersion.Game.TR2);
-        EngineLimits trx = EngineLimits.ForGame(TRVersion.Game.TR2X);
+        EngineLimits classic = EngineSpec.Of(TRVersion.Game.TR2).Limits;
+        EngineLimits trx = EngineSpec.Of(TRVersion.Game.TR2X).Limits;
 
         Assert.AreEqual(classic with { OverlapCount = null }, trx with { OverlapCount = null });
         Assert.IsTrue(trx.OverlapCount > classic.OverlapCount, "TR2X raises the overlap limit.");

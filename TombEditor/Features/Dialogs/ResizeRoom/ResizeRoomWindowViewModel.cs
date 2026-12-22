@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.RoomEditing;
+using TombLib.Wad.Catalog;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -72,7 +73,7 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
         Room = roomToResize;
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        RecommendedDimensions = RoomResize.RecommendedDimensions(editor.Level.Settings.GameVersion);
+        RecommendedDimensions = editor.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
         VisibleDimensions = $"{RecommendedDimensions - 2}x{RecommendedDimensions - 2}";
 
         _updatingBounds = true;

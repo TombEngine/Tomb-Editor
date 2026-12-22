@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using TombEditor.Commands.Spatial;
 using TombEditor.Composition;
 using TombLib.LevelData;
-using TombLib.LevelData.Analysis.Limits;
 using TombLib.Utils;
 
 namespace TombEditor.Commands.Rules;
@@ -33,7 +32,7 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
             settings.Engine.Sectors.HeightGrain,
             JumpNumbers.Default,
             EngineMoves.Of(game),
-            EngineLimitsInfo.Of(EngineLimits.ForGame(game)),
+            EngineLimitsInfo.Of(settings.Engine.Limits),
             string.Empty);
 
         return answer with { Fingerprint = QueryFingerprint.Of(answer) };

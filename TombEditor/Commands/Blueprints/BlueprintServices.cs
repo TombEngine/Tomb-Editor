@@ -178,7 +178,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
     // and merged rooms can be larger already, and a reshape that keeps the size must not be refused for that.
     private static void CheckSize(Level level, RoomBlueprintPlan plan)
     {
-        int limit = TrCatalog.GetLimit(level.Settings.GameVersion, Limit.RoomDimensions);
+        int limit = level.Settings.Engine.LimitOf(Limit.RoomDimensions);
 
         if (limit > 0 && (plan.SizeX >= limit || plan.SizeZ >= limit))
         {

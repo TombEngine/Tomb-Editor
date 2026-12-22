@@ -2,6 +2,7 @@
 
 using System;
 using TombLib.LevelData.Engines.Specs;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Engines;
 
@@ -37,6 +38,16 @@ public sealed record EngineSpec
 
     /// <summary>Gets what the moveables, static meshes, room sprites and portals can have.</summary>
     public required ObjectRules Objects { get; init; }
+
+    /// <summary>Gets the limits that a level is built against, read from the engine catalogs, which must be loaded. A limit that the engine does not have is <see langword="null"/>.</summary>
+    public EngineLimits Limits
+        => EngineLimits.Read(Version);
+
+    /// <summary>Gets a limit as the number that the engine catalogs hold, for code that compares with it or checks sizes against it.</summary>
+    /// <param name="limit">The limit.</param>
+    /// <returns>The number; <see cref="int.MaxValue"/> where the catalog of the engine writes that there is none.</returns>
+    public int LimitOf(Limit limit)
+        => TrCatalog.GetLimit(Version, limit);
 
     /// <summary>Gives the spec of an engine.</summary>
     /// <param name="version">The engine.</param>

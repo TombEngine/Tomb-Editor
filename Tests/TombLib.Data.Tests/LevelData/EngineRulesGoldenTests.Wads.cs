@@ -2,7 +2,6 @@ using System.IO;
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
-using TombLib.LevelData.Analysis.Limits;
 using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Analysis.Sounds;
@@ -164,19 +163,19 @@ public partial class EngineRulesGoldenTests
         table.AskEach("{0}", Enum.GetValues<Limit>(), static (game, limit) => TrCatalog.GetLimit(game, limit));
 
         table.Section("Limits, as a level is measured against them");
-        table.Ask("size of a room, in sectors", static game => EngineLimits.ForGame(game).RoomSize);
-        table.Ask("rooms", static game => EngineLimits.ForGame(game).RoomCount);
-        table.Ask("rooms joined by floor portals", static game => EngineLimits.ForGame(game).VerticalRoomCount);
-        table.Ask("moveables", static game => EngineLimits.ForGame(game).MoveableCount);
-        table.Ask("moveables without trouble", static game => EngineLimits.ForGame(game).MoveableSafeCount);
-        table.Ask("lights in a room", static game => EngineLimits.ForGame(game).RoomLightCount);
-        table.Ask("vertices in a room", static game => EngineLimits.ForGame(game).RoomVertexCount);
-        table.Ask("faces in a room", static game => EngineLimits.ForGame(game).RoomFaceCount);
-        table.Ask("height of a floor", static game => EngineLimits.ForGame(game).FloorHeight);
-        table.Ask("boxes", static game => EngineLimits.ForGame(game).BoxCount);
-        table.Ask("overlaps of boxes", static game => EngineLimits.ForGame(game).OverlapCount);
-        table.Ask("texture pages", static game => EngineLimits.ForGame(game).TexturePages);
-        table.Ask("texture infos", static game => EngineLimits.ForGame(game).TextureInfos);
+        table.Ask("size of a room, in sectors", static game => EngineSpec.Of(game).Limits.RoomSize);
+        table.Ask("rooms", static game => EngineSpec.Of(game).Limits.RoomCount);
+        table.Ask("rooms joined by floor portals", static game => EngineSpec.Of(game).Limits.VerticalRoomCount);
+        table.Ask("moveables", static game => EngineSpec.Of(game).Limits.MoveableCount);
+        table.Ask("moveables without trouble", static game => EngineSpec.Of(game).Limits.MoveableSafeCount);
+        table.Ask("lights in a room", static game => EngineSpec.Of(game).Limits.RoomLightCount);
+        table.Ask("vertices in a room", static game => EngineSpec.Of(game).Limits.RoomVertexCount);
+        table.Ask("faces in a room", static game => EngineSpec.Of(game).Limits.RoomFaceCount);
+        table.Ask("height of a floor", static game => EngineSpec.Of(game).Limits.FloorHeight);
+        table.Ask("boxes", static game => EngineSpec.Of(game).Limits.BoxCount);
+        table.Ask("overlaps of boxes", static game => EngineSpec.Of(game).Limits.OverlapCount);
+        table.Ask("texture pages", static game => EngineSpec.Of(game).Limits.TexturePages);
+        table.Ask("texture infos", static game => EngineSpec.Of(game).Limits.TextureInfos);
     }
 
     private static bool IsOffered(BlendMode mode, LevelSettings settings)

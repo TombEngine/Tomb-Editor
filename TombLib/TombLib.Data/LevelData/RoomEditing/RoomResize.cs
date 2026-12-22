@@ -16,14 +16,8 @@ public static class RoomResize
     /// <summary>The largest size of a room on each axis when rooms larger than the engine allows are permitted, in sectors.</summary>
     public const int MaxOversizedDimensions = 255;
 
-    /// <summary>Gets the largest size of a room on each axis that the engine of a game version takes, in sectors with the border walls.</summary>
-    /// <param name="version">The game version.</param>
-    /// <returns>The size.</returns>
-    public static int RecommendedDimensions(TRVersion.Game version)
-        => TrCatalog.GetLimit(version, Limit.RoomDimensions);
-
     /// <summary>Gets the largest size of a room on each axis that a resize may give.</summary>
-    /// <param name="recommended">The size that the engine takes (<see cref="RecommendedDimensions"/>).</param>
+    /// <param name="recommended">The size that the engine takes (<see cref="Limit.RoomDimensions"/>).</param>
     /// <param name="allowOversized">Whether a larger room is permitted, as the check box of the window does.</param>
     /// <returns>The size, in sectors with the border walls.</returns>
     public static int MaxDimensions(int recommended, bool allowOversized)

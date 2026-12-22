@@ -2099,7 +2099,7 @@ namespace TombEditor
                 maxSectorPos = VectorInt2.Max(maxSectorPos, position);
             }
             VectorInt2 size = maxSectorPos - minSectorPos + new VectorInt2(2, 2);
-            int maxSize = TrCatalog.GetLimit(_editor.Level.Settings.GameVersion, Limit.RoomDimensions);
+            int maxSize = _editor.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
             if (size.X >= maxSize || size.Y >= maxSize)
                 if (!confirmOversize(size, maxSize))
                     return null;

@@ -3,7 +3,7 @@
 using System;
 using TombLib.Wad.Catalog;
 
-namespace TombLib.LevelData.Analysis.Limits;
+namespace TombLib.LevelData.Engines;
 
 /// <summary>
 /// The limits of the engine of a game version that a level is built against: room size and counts of rooms, moveables, lights, faces and pathfinding boxes. A
@@ -56,9 +56,9 @@ public sealed record EngineLimits(
     /// </summary>
     /// <param name="game">The game version.</param>
     /// <returns>The limits.</returns>
-    public static EngineLimits ForGame(TRVersion.Game game)
+    internal static EngineLimits Read(TRVersion.Game game)
     {
-        int? Read(Limit limit)
+        int? Known(Limit limit)
         {
             int value = TrCatalog.GetLimit(game, limit);
 
@@ -66,21 +66,21 @@ public sealed record EngineLimits(
             return value is int.MaxValue or int.MinValue ? null : value;
         }
 
-        int roomCount = Math.Min(Read(Limit.RoomMaxCount) ?? Level.MaxNumberOfRooms, Level.MaxNumberOfRooms);
+        int roomCount = Math.Min(Known(Limit.RoomMaxCount) ?? Level.MaxNumberOfRooms, Level.MaxNumberOfRooms);
 
         return new EngineLimits(
-            Read(Limit.RoomDimensions),
+            Known(Limit.RoomDimensions),
             roomCount,
-            Read(Limit.RoomSafeCount),
-            Read(Limit.ItemMaxCount),
-            Read(Limit.ItemSafeCount),
-            Read(Limit.RoomLightCount),
-            Read(Limit.RoomVertexCount),
-            Read(Limit.RoomFaceCount),
-            Read(Limit.FloorHeight),
-            Read(Limit.BoxLimit),
-            Read(Limit.OverlapLimit),
-            Read(Limit.TexPages),
-            Read(Limit.TexInfos));
+            Known(Limit.RoomSafeCount),
+            Known(Limit.ItemMaxCount),
+            Known(Limit.ItemSafeCount),
+            Known(Limit.RoomLightCount),
+            Known(Limit.RoomVertexCount),
+            Known(Limit.RoomFaceCount),
+            Known(Limit.FloorHeight),
+            Known(Limit.BoxLimit),
+            Known(Limit.OverlapLimit),
+            Known(Limit.TexPages),
+            Known(Limit.TexInfos));
     }
 }
