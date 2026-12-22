@@ -644,7 +644,8 @@ does a jump join boxes, asked by the compiler                       | no        
 do the text about humans and the compiler agree about monkey swings | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 what a steep floor is in a dry room                                 | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Walkable
 what a steep floor is in a water room, above the water              | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Walkable
-what a steep floor is under water                                   | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Walkable
+what a steep floor is under water, in a water room                  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Walkable
+what a steep floor is under water, from a dry room                  | Slope     | Slope     | NoFloor   | NoFloor   | NoFloor   | Slope     | Slope     | NoFloor   | NoFloor   | NoFloor   | Slope
 most boxes                                                          | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
     a = 32768
     b = 2048
