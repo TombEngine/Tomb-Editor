@@ -244,17 +244,45 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void Confirm()
     {
+        SaveChanges();
+        RequestClose(true);
+    }
+
+    private void SaveChanges()
+    {
         // Update data
         SpriteSequence.Sprites.Clear();
         SpriteSequence.Sprites.AddRange(Sprites.Select(row => row.Sprite));
 
         _document.MarkUnsaved();
-
-        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => RequestClose(false);
+    private void Cancel()
+    {
+        // Like closing the window, cancel asks what to do with unsaved changes.
+        if (CanClose())
+            RequestClose(DialogResult == true);
+    }
+
+    /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
+    public override bool CanClose()
+    {
+        if (DialogResult == true || Sprites.Select(row => row.Sprite).SequenceEqual(SpriteSequence.Sprites))
+            return true;
+
+        var answer = UserDialogs.Show(Owner, _localization["MsgUnsavedChanges"], "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No))
+            return false;
+
+        if (answer == MessageBoxOutcome.Yes)
+            SaveChanges();
+
+        RecordResult(answer == MessageBoxOutcome.Yes);
+
+        return true;
+    }
 
     /// <summary>Asks for the sprite files to add, including the retry/ignore/abort loop for files that cannot be loaded.</summary>
     private List<WadSprite>? AskForSpriteFiles()

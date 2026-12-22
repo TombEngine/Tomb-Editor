@@ -45,6 +45,9 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private WadMeshBoneNode? _lastBone;
     private bool _initializing = true;
 
+    // What the user can change, as it was when the editor opened.
+    private List<object?> _openedState = [];
+
     [ObservableProperty] private double _translationX;
     [ObservableProperty] private double _translationY;
     [ObservableProperty] private double _translationZ;
@@ -115,7 +118,11 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         _initializing = false;
         UpdateUI();
+        _openedState = GetState();
     }
+
+    private List<object?> GetState()
+        => [_moveable.Skin, .. _bones.Select(static node => (object)(node.Bone, node.Bone.Name, node.Bone.OpCode, node.Bone.Translation, node.Bone.Mesh, node.Bone.Mesh.LightingType, node.Bone.Mesh.Hidden))];
 
     public void Detach()
     {
@@ -615,7 +622,29 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void Cancel() => RequestClose(false);
+    private void Cancel()
+    {
+        // Like closing the window, cancel asks what to do with unsaved changes.
+        if (CanClose())
+            RequestClose(DialogResult == true);
+    }
+
+    /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
+    public override bool CanClose()
+    {
+        if (DialogResult == true || GetState().SequenceEqual(_openedState))
+            return true;
+
+        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"],
+            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No) || (answer == MessageBoxOutcome.Yes && !SaveChanges()))
+            return false;
+
+        RecordResult(answer == MessageBoxOutcome.Yes);
+
+        return true;
+    }
 
     private bool SaveChanges()
     {

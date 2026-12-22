@@ -12,6 +12,7 @@ namespace WadTool.Tests.Features.Dialogs.SkeletonEditor;
 
 /// <summary>
 /// Closing the skeleton editor: an unbalanced bone tree is saved when the user agrees to it, and the editor stays open, with the wad as it was, when the user cancels.
+/// Closing it with an edit that is not saved asks what to do with it.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -50,6 +51,39 @@ public sealed class SkeletonEditorWindowViewModelTests
             Assert.IsNull(editor.DialogResult);
             Assert.AreNotEqual(WadLinkOpcode.Pop, host.Wads.Destination!.Moveables[s_id].Bones[1].OpCode);
             Assert.IsFalse(host.Wads.HasUnsavedChanges);
+        });
+    }
+
+    [TestMethod]
+    [DataRow("Yes")]
+    [DataRow("No")]
+    [DataRow("Cancel")]
+    public void ClosingWithAnEditAsksWhetherToSaveIt(string button)
+    {
+        Run((host, editor) =>
+        {
+            var before = host.Wads.Destination!.Moveables[s_id].Bones[0].Translation;
+            editor.TranslationX = before.X + 100.0;
+
+            using var answer = new MessageBoxAnswer(button);
+            editor.CancelCommand.Execute(null);
+
+            StringAssert.Contains(answer.Text, "unsaved changes");
+            Assert.AreEqual(button switch { "Yes" => true, "No" => false, _ => (bool?)null }, editor.DialogResult);
+            Assert.AreEqual(button == "Yes" ? before.X + 100.0f : before.X, host.Wads.Destination!.Moveables[s_id].Bones[0].Translation.X);
+            Assert.AreEqual(button == "Yes", host.Wads.HasUnsavedChanges);
+        });
+    }
+
+    [TestMethod]
+    public void ClosingWithoutAnEditAsksNothing()
+    {
+        Run((_, editor) =>
+        {
+            using var answer = new MessageBoxAnswer("Cancel");
+
+            Assert.IsTrue(editor.CanClose());
+            Assert.IsNull(answer.Text);
         });
     }
 
