@@ -18,7 +18,7 @@ namespace TombLib.Wad.AnimationEditing;
 /// map tells where every game frame went, and <see cref="AnimationFrameLinks"/> makes them follow.
 /// </para>
 /// <para>
-/// The caller checks the indices and the counts. An animation that played all of its frames still does after an edit, and one that ended earlier ends at the same pose.
+/// The caller checks the indices and the counts. An animation that played into its last key frame still does after an edit, and one that ended earlier ends at the same pose.
 /// </para>
 /// </remarks>
 public static class KeyFrameEdits
@@ -76,6 +76,27 @@ public static class KeyFrameEdits
 
         double[] Places(int deletedPlace)
             => [.. Enumerable.Range(0, animation.KeyFrames.Count).Select(keyFrame => keyFrame < first ? keyFrame : keyFrame > last ? keyFrame - deleted : (double)deletedPlace)];
+    }
+
+    /// <summary>Replaces a range of key frames with others. The game frames of the range spread evenly over the new key frames.</summary>
+    /// <param name="animation">The animation.</param>
+    /// <param name="first">The first key frame of the range.</param>
+    /// <param name="last">The last key frame of the range.</param>
+    /// <param name="keyFrames">The key frames, at least one, which the animation owns after the edit.</param>
+    /// <returns>Where the game frames went.</returns>
+    public static GameFrameMap Replace(WadAnimation animation, int first, int last, IReadOnlyCollection<WadKeyFrame> keyFrames)
+    {
+        int replaced = last - first + 1;
+
+        double[] places = [.. Enumerable.Range(0, animation.KeyFrames.Count).Select(keyFrame =>
+            keyFrame < first ? keyFrame
+            : keyFrame > last ? (double)keyFrame - replaced + keyFrames.Count
+            : first + ((keyFrame - first) * (double)keyFrames.Count / replaced))];
+
+        animation.KeyFrames.RemoveRange(first, replaced);
+        animation.KeyFrames.InsertRange(first, keyFrames);
+
+        return Finish(animation, places, animation.FrameRate);
     }
 
     /// <summary>Deletes the last key frame and every <paramref name="step"/>th key frame before it. The frame rate stays, so the animation plays faster.</summary>

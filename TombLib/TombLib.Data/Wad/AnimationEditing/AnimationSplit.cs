@@ -17,6 +17,13 @@ public static class AnimationSplit
     /// <summary>What the name of the second part has after the name of the animation, unless the user names it.</summary>
     public const string SecondNameSuffix = " - splitted";
 
+    /// <summary>Gets the game frame that an animation is split at.</summary>
+    /// <param name="animation">The animation before the split.</param>
+    /// <param name="keyFrame">The key frame of the split.</param>
+    /// <returns>The game frame of the key frame. A broken wad can have a frame rate of zero; every key frame counts as one game frame then.</returns>
+    public static int GetCut(WadAnimation animation, int keyFrame)
+        => keyFrame * Math.Max((int)animation.FrameRate, 1);
+
     /// <summary>Splits an animation at a key frame.</summary>
     /// <param name="animation">The animation, with commands and dispatches of its own; it becomes the first part.</param>
     /// <param name="keyFrame">The key frame of the split, neither the first nor the last one.</param>
@@ -27,7 +34,7 @@ public static class AnimationSplit
     /// </remarks>
     public static void Divide(WadAnimation animation, int keyFrame, WadAnimation second)
     {
-        int cut = keyFrame * animation.FrameRate;
+        int cut = GetCut(animation, keyFrame);
         int count = animation.KeyFrames.Count;
         int end = Math.Max((int)animation.EndFrame, 1);
         float amount = Math.Min(cut / (float)end, 1.0f);
@@ -90,7 +97,7 @@ public static class AnimationSplit
     /// <param name="animation">The animation whose links follow.</param>
     /// <param name="firstIndex">The index of the animation that was split.</param>
     /// <param name="secondIndex">The index of the second part.</param>
-    /// <param name="cut">The game frame of the split in the animation before it.</param>
+    /// <param name="cut">The game frame of the split in the animation before it (<see cref="GetCut"/>).</param>
     /// <returns><see langword="true"/> when a link changed.</returns>
     public static bool MoveLinks(WadAnimation animation, int firstIndex, int secondIndex, int cut)
     {

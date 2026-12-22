@@ -126,6 +126,21 @@ public sealed class AnimationFrameLinksTests
     }
 
     [TestMethod]
+    public void ASplitWithAFrameRateOfZero_CountsAKeyFrameAsOneGameFrame()
+    {
+        var animation = KeyFrameEditsTests.Animation(keyFrames: 6, frameRate: 1);
+        animation.FrameRate = 0;
+        animation.AnimCommands.Add(new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter1 = 2 });
+        var second = animation.Clone();
+
+        AnimationSplit.Divide(animation, 3, second);
+
+        Assert.AreEqual((4, 3), (animation.KeyFrames.Count, animation.EndFrame));
+        Assert.AreEqual((3, 2), (second.KeyFrames.Count, second.EndFrame));
+        Assert.AreEqual((1, 0), (animation.AnimCommands.Count, second.AnimCommands.Count));
+    }
+
+    [TestMethod]
     public void TheLinksPastASplitLeadToTheSecondPart()
     {
         var other = new WadAnimation { NextAnimation = 1, NextFrame = 6 };

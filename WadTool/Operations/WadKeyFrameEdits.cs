@@ -211,7 +211,7 @@ internal static class WadKeyFrameEdits
         var second = CopyWithSameKeyFrames(original);
         var copy = WadObjectEdits.CopyMoveable(moveable);
         int secondIndex = copy.Animations.Count;
-        int cut = keyFrame * original.FrameRate;
+        int cut = AnimationSplit.GetCut(original, keyFrame);
 
         second.Name = name?.Trim() ?? original.Name + AnimationSplit.SecondNameSuffix;
         AnimationSplit.Divide(first, keyFrame, second);

@@ -24,7 +24,7 @@ public sealed class WadToolGodFileRatchetTests
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
         ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 612,
-        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2442,
+        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2441,
     };
 
     /// <summary>Gets the measures, each with the file it reads and the count it takes.</summary>

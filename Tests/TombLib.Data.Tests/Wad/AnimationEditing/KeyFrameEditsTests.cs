@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -52,6 +53,55 @@ public sealed class KeyFrameEditsTests
 
         _ = KeyFrameEdits.Delete(animation, 2, 3);
         Assert.AreEqual(1, animation.EndFrame, "The frame before the deleted ones.");
+    }
+
+    [TestMethod]
+    public void AnAnimationThatEndsJustBeforeItsLastKeyFrame_StillPlaysIntoTheLastOne()
+    {
+        // Eight key frames at rate 2 end at game frame 14; many animations stop one before it, so that a loop does not show a pose twice.
+        AssertEnd(23, static animation => KeyFrameEdits.Insert(animation, 8, RestPoses(5)));
+        AssertEnd(23, static animation => KeyFrameEdits.Insert(animation, 3, RestPoses(5)));
+        AssertEnd(21, static animation => KeyFrameEdits.Interpolate(animation, 7, 0, 4));
+        AssertEnd(27, static animation => KeyFrameEdits.Resample(animation, 2));
+        AssertEnd(13, static animation => KeyFrameEdits.ResampleToGameFrames(animation));
+        AssertEnd(9, static animation => KeyFrameEdits.Delete(animation, 2, 3));
+        AssertEnd(12, static animation => KeyFrameEdits.Delete(animation, 7, 7));
+        AssertEnd(6, static animation => KeyFrameEdits.DeleteEveryNth(animation, 2));
+
+        static void AssertEnd(int expected, Func<WadAnimation, GameFrameMap> edit)
+        {
+            var animation = Animation(keyFrames: 8, frameRate: 2);
+            animation.EndFrame = 13;
+
+            _ = edit(animation);
+
+            Assert.AreEqual(expected, animation.EndFrame);
+        }
+    }
+
+    [TestMethod]
+    public void ReplacedKeyFramesGiveTheirFramesToTheNewOnes_AndTheEndStaysWhereItWas()
+    {
+        var animation = Animation(keyFrames: 8, frameRate: 2);
+        var original = animation.KeyFrames.ToList();
+        var pasted = RestPoses(2);
+        animation.EndFrame = 13;
+
+        var map = KeyFrameEdits.Replace(animation, 6, 7, pasted);
+
+        CollectionAssert.AreEqual(original.Take(6).Concat(pasted).ToList(), animation.KeyFrames);
+        Assert.AreEqual(13, animation.EndFrame, "As many key frames as before change no frame.");
+        AssertMoves(map, [.. Enumerable.Range(0, 15)]);
+
+        map = KeyFrameEdits.Replace(animation, 2, 3, RestPoses(4));
+
+        Assert.AreEqual(10, animation.KeyFrames.Count);
+        Assert.AreEqual(17, animation.EndFrame);
+        Assert.AreEqual((2, 4, 8, 12), (map.Move(2), map.Move(4), map.Move(6), map.Move(8)));
+
+        _ = KeyFrameEdits.Replace(animation, 0, 9, RestPoses(3));
+
+        Assert.AreEqual((3, 4), (animation.KeyFrames.Count, animation.EndFrame));
     }
 
     [TestMethod]
@@ -257,6 +307,9 @@ public sealed class KeyFrameEditsTests
 
         return animation;
     }
+
+    private static WadKeyFrame[] RestPoses(int count)
+        => [.. Enumerable.Range(0, count).Select(static _ => KeyFrameEdits.CreateRestPose(2))];
 
     private static WadKeyFrame KeyFrame(Vector3 offset, float yaw, BoundingBox box)
         => KeyFrameEdits.Create(offset, box, [Rotation(0, 0, 0), Rotation(0, yaw, 0)]);

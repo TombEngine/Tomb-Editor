@@ -206,6 +206,38 @@ public sealed class WadAnimationCommandTests
     }
 
     [TestMethod]
+    public void AddedKeyFramesArePlayed_AndAnAnimationThatEndsEarlierIsAWarning()
+    {
+        // Stand has four key frames at rate 2, so its last one is at game frame 6.
+        Moveable.Animations[Stand].EndFrame = 5;
+
+        var result = Edit(WadToolCommandIds.AnimationInsertFrames, new InsertKeyFramesArguments(s_lara, Stand, Count: 5));
+
+        Assert.AreEqual((9, 15), (result.Animation.KeyFrames, result.Animation.EndFrame));
+        Assert.AreEqual(0, result.Warnings.Count);
+
+        result = Edit(WadToolCommandIds.AnimationInterpolateFrames, new InterpolateKeyFramesArguments(s_lara, Stand, First: 8, Last: 0, Count: 4));
+
+        Assert.AreEqual((13, 23), (result.Animation.KeyFrames, result.Animation.EndFrame));
+        Assert.AreEqual(0, result.Warnings.Count);
+
+        Moveable.Animations[Walk].EndFrame = 3;
+        result = Edit(WadToolCommandIds.AnimationInsertFrames, new InsertKeyFramesArguments(s_lara, Walk, Count: 1));
+
+        Assert.AreEqual(3, result.Animation.EndFrame);
+        StringAssert.Contains(result.Warnings.Single(), "ends at game frame 3");
+
+        result = Edit(WadToolCommandIds.AnimationInterpolateFrames, new InterpolateKeyFramesArguments(s_lara, Walk, First: 6, Last: 0, Count: 2));
+
+        StringAssert.Contains(result.Warnings.Single(), "game frame 8");
+
+        result = Edit(WadToolCommandIds.AnimationInsertFrames, new InsertKeyFramesArguments(s_lara, Walk, At: 1, Count: 2));
+
+        Assert.AreEqual(5, result.Animation.EndFrame);
+        Assert.AreEqual(0, result.Warnings.Count, "The new key frames are before the end.");
+    }
+
+    [TestMethod]
     public void DeletedKeyFramesAreReportedWhereAStateChangeLostThemAll_AndOneAlwaysStays()
     {
         var result = Edit(WadToolCommandIds.AnimationDeleteFrames, new DeleteKeyFramesArguments(s_lara, Walk, First: 4, Last: 5));

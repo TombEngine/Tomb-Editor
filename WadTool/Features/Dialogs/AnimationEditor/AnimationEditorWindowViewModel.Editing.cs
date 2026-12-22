@@ -114,9 +114,9 @@ public partial class AnimationEditorWindowViewModel
     }
 
     [RelayCommand]
-    private void DeleteFrame() => DeleteFrames(true, true, true);
+    private void DeleteFrame() => DeleteFrames(true);
 
-    private void DeleteFrames(bool prompt, bool undo, bool updateGUI)
+    private void DeleteFrames(bool prompt)
     {
         if (_timeline is null || _panel is null || !ValidAndSelected(prompt)) return;
 
@@ -126,15 +126,13 @@ public partial class AnimationEditorWindowViewModel
                 "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
 
-        if (undo) _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int selectionStart = _timeline.Selection.X;
         int selectionEnd = _timeline.Selection.Y;
         int cursorPos = (_timeline.Value < _timeline.Selection.X || _timeline.Value > _timeline.Selection.Y) ? _timeline.Value : -1;
 
         _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Delete(animation, selectionStart, selectionEnd));
-
-        if (!updateGUI) return;
 
         _timeline.ResetSelection();
         OnKeyframesListChanged();
@@ -156,7 +154,7 @@ public partial class AnimationEditorWindowViewModel
     {
         if (!ValidAndSelected()) return;
         CopyFramesInternal(false);
-        DeleteFrames(false, true, true);
+        DeleteFrames(false);
     }
 
     [RelayCommand]
@@ -188,10 +186,11 @@ public partial class AnimationEditorWindowViewModel
         int endIndex = _timeline.SelectionIsEmpty ? _timeline.Value : _timeline.Selection.Y;
         int cursorPos = (_timeline.SelectionIsEmpty || _timeline.Value < _timeline.Selection.X || _timeline.Value > _timeline.Selection.Y) ? _timeline.Value : -1;
 
-        if (!_timeline.SelectionIsEmpty)
-            DeleteFrames(false, false, false);
+        WadKeyFrame[] pasted = [.. _editor.ClipboardKeyFrames.Select(static keyFrame => keyFrame.ToWad())];
 
-        _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Insert(animation, startIndex, [.. _editor.ClipboardKeyFrames.Select(static keyFrame => keyFrame.ToWad())]));
+        _editor.CurrentAnim.EditKeyFrames(_timeline.SelectionIsEmpty
+            ? animation => KeyFrameEdits.Insert(animation, startIndex, pasted)
+            : animation => KeyFrameEdits.Replace(animation, startIndex, endIndex, pasted));
         OnKeyframesListChanged();
 
         int insertEnd = startIndex + _editor.ClipboardKeyFrames.Count - 1;
@@ -337,7 +336,7 @@ public partial class AnimationEditorWindowViewModel
         var node = _editor.CurrentAnim;
         int secondIndex = _editor.Animations.Count;
         int keyFrame = _timeline.Value;
-        int cut = keyFrame * node.WadAnimation.FrameRate;
+        int cut = AnimationSplit.GetCut(node.WadAnimation, keyFrame);
         node.StoreKeyFrames();
         var second = node.WadAnimation.Clone();
         second.Name += AnimationSplit.SecondNameSuffix;

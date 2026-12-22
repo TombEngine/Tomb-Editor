@@ -175,7 +175,7 @@ public sealed class WadAnimationService(WadContentService content, Configuration
         if (count < 0)
             throw new ArgumentException("The number of key frames to insert must not be negative.");
 
-        return Edit("StepInterpolateKeyFrames", target, animation =>
+        var outcome = Edit("StepInterpolateKeyFrames", target, animation =>
         {
             _ = WadKeyFrameEdits.RequireRange(animation, first, first);
             _ = WadKeyFrameEdits.RequireRange(animation, last, last);
@@ -189,6 +189,8 @@ public sealed class WadAnimationService(WadContentService content, Configuration
 
             return KeyFrameEdits.Interpolate(animation, first, last, count);
         });
+
+        return count == 0 ? outcome : WithEndCheck(target, outcome, first + count);
     }
 
     /// <summary>Slows an animation down with blended key frames.</summary>
@@ -486,7 +488,9 @@ public sealed class WadAnimationService(WadContentService content, Configuration
     {
         var moveable = content.RequireMoveable(WadArea.Destination, target.Id);
 
-        return Edit("StepInsertKeyFrames", target, animation =>
+        int lastInserted = 0;
+
+        var outcome = Edit("StepInsertKeyFrames", target, animation =>
         {
             int index = at ?? animation.KeyFrames.Count;
 
@@ -495,8 +499,28 @@ public sealed class WadAnimationService(WadContentService content, Configuration
 
             WadKeyFrameEdits.RequireLength((long)animation.KeyFrames.Count + count, animation.FrameRate);
 
+            lastInserted = index + count - 1;
+
             return KeyFrameEdits.Insert(animation, index, create(moveable, animation, index));
         });
+
+        return WithEndCheck(target, outcome, lastInserted);
+    }
+
+    // Warns when an animation that ends early does not play all of the key frames that an edit added.
+    private AnimationEditOutcome WithEndCheck(AnimationTarget target, AnimationEditOutcome outcome, int lastAdded)
+    {
+        var animation = content.RequireMoveable(WadArea.Destination, target.Id).Animations[target.Index];
+        int frameRate = Math.Max((int)animation.FrameRate, 1);
+
+        // An end between the last added key frame and the one before it still plays the blend to the last one.
+        if (!outcome.Changed || animation.EndFrame > (lastAdded - 1) * frameRate)
+            return outcome;
+
+        string warning = "The animation ends at game frame " + animation.EndFrame + ", as it did before its last key frame, and the last new key frame is at game frame " + (lastAdded * frameRate)
+            + ", so the game does not play all of the new key frames: raise endFrame with animation.setProperties when it should.";
+
+        return outcome with { Warnings = [.. outcome.Warnings, warning] };
     }
 
     // Runs an edit of the key frames of one animation as one step.
