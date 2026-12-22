@@ -1,7 +1,4 @@
 using NLog;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -15,6 +12,7 @@ using System.Runtime.Intrinsics.X86;
 using System.Threading.Tasks;
 using TombLib;
 using TombLib.Graphics;
+using TombLib.Imaging;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
@@ -622,24 +620,9 @@ public sealed class TextureAtlas : IDisposable
 
     private static byte[] ResizeRegion(in PackJob job)
     {
-        using var image = new SixLabors.ImageSharp.Image<Bgra32>(job.SourceWidth, job.SourceHeight);
-        var source = job.Src;
-        int stride = job.SrcStride;
-        int start = job.SrcY * stride + job.SrcX * 4;
-        image.ProcessPixelRows(rows =>
-        {
-            for (int y = 0; y < rows.Height; y++)
-            {
-                var row = MemoryMarshal.AsBytes(rows.GetRowSpan(y));
-                source.AsSpan(start + y * stride, row.Length).CopyTo(row);
-            }
-        });
-
-        int width = job.W;
-        int height = job.H;
-        image.Mutate(context => context.Resize(width, height, KnownResamplers.Box));
-        var pixels = new byte[width * height * 4];
-        image.CopyPixelDataTo(pixels);
+        var pixels = new byte[job.W * job.H * 4];
+        ImageResampler.Resize(job.Src.AsSpan(job.SrcY * job.SrcStride + job.SrcX * 4), job.SrcStride,
+            job.SourceWidth, job.SourceHeight, pixels, job.W, job.H, ResampleFilter.Box);
         return pixels;
     }
 
@@ -869,13 +852,12 @@ public sealed class TextureAtlas : IDisposable
     public string Dump(string directory)
     {
         Directory.CreateDirectory(directory);
-        var bytes = new byte[Size.X * Size.Y * 4];
-        using var image = Image.WrapMemory<Bgra32>(bytes.AsMemory(), Size.X, Size.Y);
+        var image = ImageC.CreateNew(Size.X, Size.Y);
 
         for (int layer = 0; layer < LayerCount; layer++)
         {
-            _device.ReadTextureLayer(Texture, layer, bytes);
-            image.SaveAsPng(Path.Combine(directory, $"LevelAtlas{layer}.png"));
+            _device.ReadTextureLayer(Texture, layer, image.ToByteArray());
+            image.SaveToFile(Path.Combine(directory, $"LevelAtlas{layer}.png"));
         }
 
         return Path.Combine(directory, "LevelAtlas0.png");

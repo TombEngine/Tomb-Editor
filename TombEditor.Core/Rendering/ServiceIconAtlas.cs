@@ -1,9 +1,7 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using TombLib.Imaging;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -42,8 +40,7 @@ internal sealed class ServiceIconAtlas
 
         foreach (var icon in icons)
         {
-            var image = ViewportTextures.Load(icon);
-            using var source = Image.WrapMemory<Bgra32>(image.ToByteArray().AsMemory(), image.Width, image.Height);
+            var source = ViewportTextures.Load(icon);
 
             for (int level = 0; level < Levels; level++)
             {
@@ -61,24 +58,19 @@ internal sealed class ServiceIconAtlas
 
     private static int SizeAt(int level) => level == 0 ? IconSize : IconSize / (level * 2);
 
-    private void CopyIcon(Image<Bgra32> source, int size, int x, int y)
+    private void CopyIcon(ImageC source, int size, int x, int y)
     {
-        using var resized = source.Width == size && source.Height == size
-            ? null
-            : source.Clone(context => context.Resize(size, size, KnownResamplers.Bicubic));
-        (resized ?? source).ProcessPixelRows(rows =>
-        {
-            var atlas = MemoryMarshal.Cast<byte, Bgra32>(_pixels.ToByteArray());
+        var icon = MemoryMarshal.Cast<byte, uint>(ImageC.Resize(source, size, size, ResampleFilter.Bicubic).ToByteArray());
+        var atlas = MemoryMarshal.Cast<byte, uint>(_pixels.ToByteArray());
 
-            for (int row = -Gutter; row < size + Gutter; row++)
-            {
-                var pixels = rows.GetRowSpan(Math.Clamp(row, 0, size - 1));
-                var target = atlas.Slice((y + row) * Width + x - Gutter, size + 2 * Gutter);
-                target[..Gutter].Fill(pixels[0]);
-                pixels.CopyTo(target[Gutter..]);
-                target[(Gutter + size)..].Fill(pixels[^1]);
-            }
-        });
+        for (int row = -Gutter; row < size + Gutter; row++)
+        {
+            var pixels = icon.Slice(Math.Clamp(row, 0, size - 1) * size, size);
+            var target = atlas.Slice((y + row) * Width + x - Gutter, size + 2 * Gutter);
+            target[..Gutter].Fill(pixels[0]);
+            pixels.CopyTo(target[Gutter..]);
+            target[(Gutter + size)..].Fill(pixels[^1]);
+        }
     }
 
     public TextureHandle Upload(IRhiDevice device)

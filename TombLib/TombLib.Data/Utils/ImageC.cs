@@ -8,7 +8,6 @@ using SixLabors.ImageSharp.Formats.Bmp;
 using SixLabors.ImageSharp.Formats.Gif;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 using System;
 using System.Buffers;
 using System.Buffers.Binary;
@@ -1364,12 +1363,11 @@ namespace TombLib.Utils
             return float.Lerp(upper, lower, uv.Y - y);
         }
 
-        public static ImageC Resize(in ImageC Original, int newWidth, int newHeight)
+        /// <summary>Returns a resized copy of an image; see <see cref="ImageResampler"/>.</summary>
+        public static ImageC Resize(in ImageC Original, int newWidth, int newHeight, ResampleFilter filter = ResampleFilter.Box)
         {
-            using var source = SixLabors.ImageSharp.Image.WrapMemory<Bgra32>(Original._data.AsMemory(), Original.Width, Original.Height);
-            using var resized = source.Clone(context => context.Resize(newWidth, newHeight, KnownResamplers.Box));
             var result = CreateNew(newWidth, newHeight);
-            resized.CopyPixelDataTo(result._data);
+            ImageResampler.Resize(Original._data, Original.Width * PixelSize, Original.Width, Original.Height, result._data, newWidth, newHeight, filter);
             return result;
         }
 
