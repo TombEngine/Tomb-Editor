@@ -19,7 +19,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | Tomb Editor | behaves differently | Panels could be made so small that their controls were cut off | A splitter stops at the smallest useful size. If the window is too small for all panels, a panel scrolls. The left column is 290 wide instead of 286 |
 | Tomb Editor | looks different | Text in the 3D view was heavier and spaced differently | Weight, spacing and line height as in the classic editor; labels no longer cover each other's text |
 | Tomb Editor | new (speed) | A light or sector edit in lighting mode lit the whole room again on one core | Only the part the light reaches, on all cores. The colors are the same |
-| Tomb Editor | new | - | Two compile warnings, see "Old levels" |
+| Tomb Editor | new | - | New compile warnings, see "Old levels" |
 | WadTool | behaves differently | In the static editor, "Y min" held the top of a box and "Y max" the bottom | "Y min" is always the lowest value, as for X and Z |
 | All | behaves differently | Pictures could be saved as GIF | GIF can still be opened, but no longer saved |
 
@@ -67,7 +67,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | Material editor | 537 x 724 | 537 x 480 |
 | Texturing panel | 286 x 100 | 286 x 220 |
 | Sector Options and Room Options | 285 wide | 290 wide |
-| All other panels | none | between 140 x 100 and 360 x 120 |
+| All other panels | none | between 140 x 90 and 360 x 120 |
 
 ## Old levels
 
@@ -81,6 +81,8 @@ A level compiles as before, with these exceptions:
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |
 | new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |
 | new warning | A trigger that the engine does not have was left out and nothing said so | "Trigger '...' was not included in the level because its type, target or values are not supported by ..." |
+| new warning | Selected sounds that no loaded sound catalog has were left out and nothing said so | A warning with their number and the names of the first ones |
+| new warning (TRNG) | Settings of animated textures exist for 40 sequences; a level with more said nothing | A warning with the number of sequences |
 | new warning | Sounds whose samples were not found were left out and nothing said so | A warning with their number and the names of the first ten |
 
 An old level can show these warnings for the first time. The level itself is the same as before.
@@ -128,6 +130,7 @@ Without a connected agent nothing here can be noticed.
 | behaves differently | The status of an agent was in the menu row, which grew | It is at the bottom right of the window, in all four tools, with a small Stop button. The tooltip explains the mode |
 | new | TombIDE showed only the agents of the script editor | It shows every connection on every page, each with its own Stop |
 | fix | A backup was made of the level that was open when the agent connected | Each level gets one right before the first change of an agent. WadTool and SoundTool make none |
+| behaves differently | A project could be closed or changed while an agent imported a level or installed a plugin | It is busy until the agent is done: other pages do not open and the project does not close |
 | fix | Some agent changes had no undo step: renaming, script ids, flyby numbers | They have one |
 | fix | A preview or a batch could save or build | Refused |
 | behaves differently | Building and playing asked with the name of the command only | The question names the program and the file, and is asked again when they change. Changing the game paths asks as well |

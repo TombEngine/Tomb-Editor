@@ -1406,6 +1406,8 @@ Panels and small windows:
    same with a floating panel, a flyout of the side bar, after Window > Layouts > default, after a restart, and with the main
    window half on each monitor.
 8. Every resizable window at its smallest size: nothing cut off. The static editor and the animation editor at 125 percent.
+   With two monitors of different size or scale: the dialogs that open over a window on the small one show their buttons, and on the
+   large one they are not smaller than before.
 
 Work as a person:
 
@@ -1422,6 +1424,7 @@ With an agent:
 
 14. The steps of the agent status: no bar moves or grows when an agent connects, a long command ends with "...", Stop works with the
     keyboard, TombIDE shows one entry for the projects and one for the scripts.
+    While an agent imports a level in TombIDE, the project does not close.
 15. In Auto: change the game folder, compile and play. Each asks, with the program and the file. A preview with `level.save` is refused.
 
 16. All test projects once. The tests that fail on Linux only are in `Tools/CloudSession/linux-test-baseline.txt`; here they pass.
