@@ -65,6 +65,9 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	internal ThemePageViewModel Model => _model ??= CreateModel();
 
 	/// <inheritdoc/>
+	public bool FillsPage => true;
+
+	/// <inheritdoc/>
 	public FrameworkElement CreateContent(OptionsViewModel owner)
 	{
 		ThemePageViewModel model = Model;

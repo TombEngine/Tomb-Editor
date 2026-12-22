@@ -794,6 +794,31 @@ public class OptionsViewModelTests
         }
     });
 
+    [TestMethod]
+    public void ACustomPageTallerThanTheWindow_Scrolls_UnlessItFillsThePage() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel(new OptionsViewModelOptions
+        {
+            CustomPages = [new TallPage("Stacked", fillsPage: false), new TallPage("Table", fillsPage: true)]
+        });
+
+        FrameworkElement stacked = model.AllPages.Single(static page => page.Id == "Stacked").CustomContent!;
+        FrameworkElement table = model.AllPages.Single(static page => page.Id == "Table").CustomContent!;
+
+        var scroller = stacked as ScrollViewer;
+
+        Assert.IsNotNull(scroller, "The window scrolls a page that does not do it by itself.");
+
+        scroller.Measure(new Size(400.0, 300.0));
+        scroller.Arrange(new Rect(0.0, 0.0, 400.0, 300.0));
+        scroller.UpdateLayout();
+
+        Assert.AreEqual(TallPage.ContentHeight - 300.0, scroller.ScrollableHeight, 1.0, "The whole page can be reached.");
+        Assert.IsInstanceOfType(table, typeof(Border), "A page that fills the window gets its size and scrolls its own lists.");
+    });
+
     private static OptionsWindow ShowOffScreen(OptionsViewModel model, out Func<int> closed)
     {
         var window = new OptionsWindow(model, new Size(900, 640), static _ => { }) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
@@ -888,6 +913,34 @@ public class OptionsViewModelTests
 
         public FrameworkElement CreateContent(OptionsViewModel owner)
             => new Border();
+
+        public bool Search(string text)
+            => false;
+
+        public Task<string?> ApplyAsync(CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+
+        public void Cancel() { }
+    }
+
+    private sealed class TallPage(string id, bool fillsPage) : IOptionsCustomPage
+    {
+        public const double ContentHeight = 1000.0;
+
+        public string Id => id;
+
+        public string Title => id;
+
+        public IReadOnlyList<string> Keywords => [];
+
+        public int Order => 5;
+
+        public bool HasChanges => false;
+
+        public bool FillsPage => fillsPage;
+
+        public FrameworkElement CreateContent(OptionsViewModel owner)
+            => new Border { Height = ContentHeight };
 
         public bool Search(string text)
             => false;
