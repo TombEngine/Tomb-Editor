@@ -56,8 +56,8 @@ public interface ISessionScriptRequests : IScriptReferenceChanger
 	/// </summary>
 	/// <param name="levelName">The name of the level.</param>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>A task that is complete when the scripts are changed.</returns>
-	Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default);
+	/// <returns><see langword="true"/> when the scripts were changed; <see langword="false"/> when nothing could be removed, because other code uses the level or several levels have the name.</returns>
+	Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Adds the references of an installed plugin to the scripts: its <c>Plugin=</c> entry and its string.
@@ -111,8 +111,8 @@ public sealed class NoScriptRequests : ISessionScriptRequests
 		=> Task.CompletedTask;
 
 	/// <inheritdoc/>
-	public Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
-		=> Task.CompletedTask;
+	public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+		=> Task.FromResult(false);
 
 	/// <inheritdoc/>
 	public Task AddPluginAsync(PluginScriptRequest plugin, CancellationToken cancellationToken = default)

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Nickelony.CodeKit.Text;
 using TombLib.Scripting.Lua.Parsing;
@@ -48,26 +50,32 @@ public sealed partial class TombEngineLevelScriptService
 	/// <param name="languageDocument">The Tomb Engine language strings document.</param>
 	/// <param name="levelName">The display name of the level.</param>
 	/// <returns>The key, or <see langword="null"/> when no entry has the name.</returns>
-	internal static string? TryResolveLevelKey(ITextSnapshot languageDocument, string levelName)
-	{
-		string? matchedKey = null;
+	private static string? TryResolveLevelKey(ITextSnapshot languageDocument, string levelName)
+		=> FindLevelKeys(languageDocument, levelName).FirstOrDefault();
 
-		bool found = ScanForMatch(
+	/// <summary>
+	/// Finds the key of every entry of the strings table that has a name.
+	/// </summary>
+	/// <param name="languageDocument">The Tomb Engine language strings document.</param>
+	/// <param name="levelName">The display name of the level.</param>
+	/// <returns>The keys, in the order of the table.</returns>
+	internal static IReadOnlyList<string> FindLevelKeys(ITextSnapshot languageDocument, string levelName)
+	{
+		var keys = new List<string>();
+
+		_ = ScanForMatch(
 			languageDocument,
 			lineText =>
 			{
 				Match match = LanguageEntryRegex.Match(LuaLineParser.StripLineComment(lineText));
 
 				if (match.Success && string.Equals(EscapeRegex.Replace(match.Groups["name"].Value, "$1"), levelName, StringComparison.Ordinal))
-				{
-					matchedKey = match.Groups["key"].Value;
-					return true;
-				}
+					keys.Add(match.Groups["key"].Value);
 
 				return false;
 			});
 
-		return found ? matchedKey : null;
+		return keys;
 	}
 
 	private static bool ContainsAddLevelRegistration(ITextSnapshot scriptDocument, string levelKey)

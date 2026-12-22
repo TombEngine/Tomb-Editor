@@ -2,6 +2,7 @@ using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.IrisScript.Services;
@@ -109,14 +110,33 @@ public sealed class IrisScriptScriptWriter
 
 	/// <summary>
 	/// Removes the <c>[Level]</c> block whose <c>Name=</c> command has a level name: from its header to its last command. Comments above the block, and those between its last command and the next section, stay.
-	/// Only the first block with that name is removed.
+	/// Nothing is removed when several blocks have the name, because the name does not tell which of them is meant.
 	/// </summary>
 	/// <param name="documentUri">The script file.</param>
 	/// <param name="script">The text of the script.</param>
 	/// <param name="levelName">The level name.</param>
-	/// <returns>The edit, or <see langword="null"/> when no <c>[Level]</c> block has the name.</returns>
-	public WorkspaceEdit? RemoveLevelBlock(DocumentUri documentUri, ITextSnapshot script, string levelName)
+	/// <returns>The edit, and whether the rest of the script still uses the name.</returns>
+	public IrisScriptLevelBlockRemoval RemoveLevelBlock(DocumentUri documentUri, ITextSnapshot script, string levelName)
 	{
+		List<(int First, int Last)> blocks = FindLevelBlocks(script, levelName);
+
+		if (blocks.Count > 1)
+			return new IrisScriptLevelBlockRemoval(null, IsNameStillUsed: true);
+
+		if (blocks.Count == 0)
+			return new IrisScriptLevelBlockRemoval(null, script.Lines.Any(line => UsesName(script.GetText(line.Offset, line.Length), levelName)));
+
+		(int first, int last) = blocks[0];
+
+		return new IrisScriptLevelBlockRemoval(
+			SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteBlock(script, first, last)),
+			script.Lines.Any(line => (line.LineNumber < first || line.LineNumber > last) && UsesName(script.GetText(line.Offset, line.Length), levelName)));
+	}
+
+	private List<(int First, int Last)> FindLevelBlocks(ITextSnapshot script, string levelName)
+	{
+		var blocks = new List<(int First, int Last)>();
+
 		foreach (ITextLine line in script.Lines)
 		{
 			if (!IsNameOf(script.GetText(line.Offset, line.Length), levelName))
@@ -140,20 +160,25 @@ public sealed class IrisScriptScriptWriter
 				while (last > line.LineNumber && IsBlankOrComment(script, last));
 			}
 
-			return SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteBlock(script, first, last));
+			// A block that names its level twice is still one block.
+			if (blocks.Count == 0 || blocks[^1].First != first)
+				blocks.Add((first, last));
 		}
 
-		return null;
+		return blocks;
 	}
 
-	/// <summary>
-	/// Counts the <c>Name=</c> commands that have a level name: levels with the same name share one string of the language file.
-	/// </summary>
-	/// <param name="script">The text of the script.</param>
-	/// <param name="levelName">The level name.</param>
-	/// <returns>The count.</returns>
-	public int CountLevelNames(ITextSnapshot script, string levelName)
-		=> script.Lines.Count(line => IsNameOf(script.GetText(line.Offset, line.Length), levelName));
+	// Commands name a string of the language file by its text (Name=, Legend=, Puzzle=): as the whole value or as one of its arguments, which may go on in the next line after a ">".
+	private bool UsesName(string lineText, string levelName)
+	{
+		string code = _lineService.RemoveComments(lineText);
+		string value = code[(code.IndexOf('=', StringComparison.Ordinal) + 1)..].Trim().TrimEnd('>');
+
+		return IsName(value) || value.Split(',').Any(IsName);
+
+		bool IsName(string text)
+			=> string.Equals(text.Trim(), levelName, StringComparison.OrdinalIgnoreCase);
+	}
 
 	private static bool IsHeader(ITextSnapshot script, int lineNumber)
 		=> TextOf(script, lineNumber).StartsWith('[');
@@ -171,3 +196,10 @@ public sealed class IrisScriptScriptWriter
 	private bool IsNameOf(string lineText, string levelName)
 		=> s_nameCommandRegex.IsMatch(lineText) && s_nameCommandRegex.Replace(_lineService.RemoveComments(lineText), string.Empty).Trim() == levelName;
 }
+
+/// <summary>
+/// What taking the block of a level out of a script gives.
+/// </summary>
+/// <param name="Edit">The edit, or <see langword="null"/> when no <c>[Level]</c> block has the name, or several have it.</param>
+/// <param name="IsNameStillUsed">Whether a command that stays uses the name, so its string of the language file has to stay too.</param>
+public sealed record IrisScriptLevelBlockRemoval(WorkspaceEdit? Edit, bool IsNameStillUsed);

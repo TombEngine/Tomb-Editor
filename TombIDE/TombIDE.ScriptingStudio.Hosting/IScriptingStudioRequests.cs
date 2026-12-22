@@ -52,8 +52,8 @@ public interface IScriptingStudioRequests
 	/// </summary>
 	/// <param name="levelName">The name of the level.</param>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>A task that completes when the scripts are changed.</returns>
-	Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default);
+	/// <returns><see langword="true"/> when the scripts were changed; <see langword="false"/> when nothing could be removed, because other code uses the level or several levels have the name.</returns>
+	Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Adds the entry of an installed plugin to the script (TRNG: <c>Plugin=</c>).

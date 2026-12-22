@@ -52,6 +52,6 @@ public interface IEngineScriptIntegration
 	/// </summary>
 	/// <param name="levelName">The name of the level.</param>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>The edit to apply. What cannot be told apart from other code is left out of it, so the caller reads the status of the level afterwards; an edit without changes means that nothing could be removed.</returns>
+	/// <returns>The edit to apply. What cannot be told apart from other code is left out of it, so the caller reads the status of the level afterwards; an edit without changes means that nothing could be removed, as for a name that several levels have.</returns>
 	Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken);
 }

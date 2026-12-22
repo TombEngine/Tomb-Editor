@@ -162,6 +162,10 @@ public class LevelCommandsTests
 		Assert.IsFalse(removed.ScriptEntryDefined);
 		Assert.IsTrue(removed.StringDefined, "What is left is told.");
 		CollectionAssert.Contains(_scripts.Calls, "remove Deleted Level");
+
+		_scripts.Status = _scripts.RemovalStatus = new LevelScriptStatus(ScriptEntryDefined: true, StringDefined: true);
+
+		Assert.IsTrue(Read<LevelScriptResult>(await RunAsync(AgentCommandIds.RemoveLevelScript, new RemoveLevelScriptArguments("Moss Garden"))).ScriptEntryDefined, "A removal that was made is not answered as a failure, whatever the status says.");
 	}
 
 	private Task<CommandRunResult> RunAsync<TArguments>(string id, TArguments arguments)

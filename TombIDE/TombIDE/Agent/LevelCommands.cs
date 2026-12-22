@@ -522,16 +522,14 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		if (!before.ScriptEntryDefined && !before.StringDefined)
 			throw new CommandUnavailableException($"The scripts have neither an entry nor a string of '{name}'.");
 
-		await session.ScriptRequests.RemoveLevelAsync(name, cancellationToken).ConfigureAwait(true);
-
-		LevelScriptResult after = await ReadScriptAsync(session, name, cancellationToken).ConfigureAwait(true);
-
-		if (after == before)
+		// The status does not tell whether something was removed: it stays the same when other code of the scripts has the name too.
+		if (!await session.ScriptRequests.RemoveLevelAsync(name, cancellationToken).ConfigureAwait(true))
 			throw new CommandUnavailableException($"Nothing was removed: the entry of '{name}' cannot be told apart from the rest of the scripts, because other code uses it or several levels have the name. Edit the scripts with the scripting bridge of the project.");
 
 		s_logger.Info("An agent removed the script entry of the level {0} of {1}.", name, session.Name);
 
-		return after;
+		// The scripts are changed: a cancellation that comes now does not hide the answer.
+		return await ReadScriptAsync(session, name, CancellationToken.None).ConfigureAwait(true);
 	}
 
 	private static Task<LevelScriptResult> ReadScriptAsync(ProjectSessionViewModel session, string levelName, CancellationToken cancellationToken)

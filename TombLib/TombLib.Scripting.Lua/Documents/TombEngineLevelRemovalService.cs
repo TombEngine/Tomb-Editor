@@ -34,8 +34,12 @@ public sealed class TombEngineLevelRemovalService
 	/// <returns>The edits of the two documents, or the reason why the level cannot be removed.</returns>
 	public LevelRemoval CreateRemoval(ITextSnapshot? scriptDocument, ITextSnapshot languageDocument, string levelName)
 	{
-		if (TombEngineLevelScriptService.TryResolveLevelKey(languageDocument, levelName) is not { } key)
-			return LevelRemoval.Refused("No entry of the strings table has the name.");
+		IReadOnlyList<string> keys = TombEngineLevelScriptService.FindLevelKeys(languageDocument, levelName);
+
+		if (keys.Count != 1)
+			return LevelRemoval.Refused(keys.Count == 0 ? "No entry of the strings table has the name." : "Several entries of the strings table have the name.");
+
+		string key = keys[0];
 
 		IReadOnlyList<TextEdit> scriptEdits = [];
 

@@ -56,7 +56,7 @@ public class StudioRequestMapperTests
 		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
 		await mapper.RenameLevelAsync("Temple", "Palace");
-		await mapper.RemoveLevelAsync("Palace");
+		Assert.IsTrue(await mapper.RemoveLevelAsync("Palace"));
 		await mapper.PluginsChangedAsync();
 
 		CollectionAssert.AreEqual(new[] { "rename Temple Palace", "remove Palace", "plugins changed" }, studio.Calls);
@@ -250,12 +250,12 @@ public class StudioRequestMapperTests
 			return Task.CompletedTask;
 		}
 
-		public Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
 		{
 			LastToken = cancellationToken;
 			Called("remove " + levelName);
 
-			return Task.CompletedTask;
+			return Task.FromResult(true);
 		}
 
 		public Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)

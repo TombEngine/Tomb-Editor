@@ -63,7 +63,7 @@ public sealed class StudioRequestMapper : ISessionScriptRequests
 		=> OnStudioThreadAsync(() => _requests.RenameLevelAsync(oldName, newName, cancellationToken));
 
 	/// <inheritdoc/>
-	public Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+	public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
 		=> OnStudioThreadAsync(() => _requests.RemoveLevelAsync(levelName, cancellationToken));
 
 	/// <inheritdoc/>

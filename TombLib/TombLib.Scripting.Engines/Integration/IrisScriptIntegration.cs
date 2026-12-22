@@ -128,19 +128,19 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	public async Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken)
 	{
 		var edits = new List<WorkspaceEdit?>();
-		bool isShared = false;
+		bool isStringUsed = false;
 
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script)
 		{
-			WorkspaceEdit? block = _scriptWriter.RemoveLevelBlock(DocumentUri.FromLocalPath(ScriptFile), script, levelName);
+			IrisScriptLevelBlockRemoval block = _scriptWriter.RemoveLevelBlock(DocumentUri.FromLocalPath(ScriptFile), script, levelName);
 
-			edits.Add(block);
+			edits.Add(block.Edit);
 
-			// The string goes with the last command that names it: another level with the same name still shows it.
-			isShared = _scriptWriter.CountLevelNames(script, levelName) > (block is null ? 0 : 1);
+			// The string goes with the last command that names it.
+			isStringUsed = block.IsNameStillUsed;
 		}
 
-		if (!isShared && await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is { } language)
+		if (!isStringUsed && await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is { } language)
 			edits.Add(_languageWriter.RemoveLevelName(DocumentUri.FromLocalPath(LanguageFile), language, levelName));
 
 		return Merge(edits);

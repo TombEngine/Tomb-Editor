@@ -47,36 +47,40 @@ public sealed class GameFlowScriptWriter
 	}
 
 	/// <summary>
-	/// Removes the block of a level: from its <c>LEVEL:</c> line to the <c>END:</c> that closes it. Only the first block with that name is removed.
+	/// Removes the block of a level: from its <c>LEVEL:</c> line to the <c>END:</c> that closes it. Nothing is removed when several blocks have the name, because the name does not tell which of them is meant.
 	/// </summary>
 	/// <param name="documentUri">The script file.</param>
 	/// <param name="script">The text of the script.</param>
 	/// <param name="levelName">The level name.</param>
-	/// <returns>The edit, or <see langword="null"/> when no <c>LEVEL:</c> line holds the name, or its block has no end of its own.</returns>
+	/// <returns>The edit, or <see langword="null"/> when no <c>LEVEL:</c> line or more than one holds the name, or its block has no end of its own.</returns>
 	public WorkspaceEdit? RemoveLevelBlock(DocumentUri documentUri, ITextSnapshot script, string levelName)
 	{
 		int? first = null;
+		int? last = null;
 
 		foreach (ITextLine line in script.Lines)
 		{
 			string lineText = CommentOperations.RemoveComments(script.GetText(line.Offset, line.Length), s_commentSyntax);
 
-			if (first is { } start)
+			if (s_levelPropertyRegex.IsMatch(lineText) && s_levelPropertyRegex.Replace(lineText, string.Empty).Trim() == levelName)
+			{
+				if (first is not null)
+					return null;
+
+				first = line.LineNumber;
+			}
+			else if (first is not null && last is null)
 			{
 				if (s_endRegex.IsMatch(lineText))
-					return SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteBlock(script, start, line.LineNumber));
+					last = line.LineNumber;
 
 				// The next block starts and this one was never closed: where it ends is not known.
-				if (s_sectionRegex.IsMatch(lineText))
+				else if (s_sectionRegex.IsMatch(lineText))
 					return null;
-			}
-			else if (s_levelPropertyRegex.IsMatch(lineText) && s_levelPropertyRegex.Replace(lineText, string.Empty).Trim() == levelName)
-			{
-				first = line.LineNumber;
 			}
 		}
 
-		return null;
+		return first is { } start && last is { } end ? SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteBlock(script, start, end)) : null;
 	}
 
 	/// <summary>

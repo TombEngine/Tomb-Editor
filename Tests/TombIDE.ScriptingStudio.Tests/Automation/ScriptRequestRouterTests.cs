@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
+using System.IO;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
@@ -12,6 +13,7 @@ using TombIDE.ScriptingStudio.Tests.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting;
+using TombLib.Scripting.Engines.Integration;
 using TombLib.Scripting.Integration;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
@@ -77,10 +79,33 @@ public class ScriptRequestRouterTests
 		var integration = new FakeIntegration();
 		Router router = Router.Create(integration);
 
-		await router.Requests.RemoveLevelAsync("Temple");
+		Assert.IsTrue(await router.Requests.RemoveLevelAsync("Temple"));
 
 		CollectionAssert.AreEqual(new[] { "remove:Temple" }, integration.Calls);
 		CollectionAssert.AreEqual(new[] { "Remove level Temple" }, router.Sink.Applied);
+	}
+
+	[TestMethod]
+	public async Task RemoveLevel_OfANameThatTwoLevelsOfARealScriptHave_ChangesNothingAndSaysSo()
+	{
+		const string Block = "[Level]\r\nName= Temple\r\nLevel= DATA\\TEMPLE, 1\r\n";
+
+		string root = Path.Combine(Path.GetTempPath(), "Project");
+		string script = Path.Combine(root, "Script", "Script.txt");
+		var snapshots = new FakeSnapshots();
+		var profile = new ScriptEngineProfile(new("tr4"), [], [], [], [], s_integrationId);
+		var workspace = new ScriptWorkspace(root, Path.Combine(root, "Script"), Path.Combine(root, "Engine"), profile, new ScriptResourceLocator(AppContext.BaseDirectory)) { MainScriptFile = script };
+		Router router = Router.Create(new IrisScriptIntegration(workspace, snapshots));
+
+		snapshots.Files[script] = Block + "\r\n" + Block;
+
+		Assert.IsFalse(await router.Requests.RemoveLevelAsync("Temple"));
+		Assert.AreEqual(0, router.Sink.Applied.Count);
+
+		snapshots.Files[script] = Block;
+
+		Assert.IsTrue(await router.Requests.RemoveLevelAsync("Temple"));
+		Assert.AreEqual(1, router.Sink.Applied.Count);
 	}
 
 	[TestMethod]
@@ -330,8 +355,8 @@ public class ScriptRequestRouterTests
 		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 			=> Task.CompletedTask;
 
-		public Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
 
 		public Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)
 			=> Task.CompletedTask;

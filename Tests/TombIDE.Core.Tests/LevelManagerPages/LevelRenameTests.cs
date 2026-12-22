@@ -393,8 +393,8 @@ public class LevelRenameTests
 		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("The studio is busy.");
 
-		public Task RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+			=> Task.FromResult(false);
 
 		public Task AddPluginAsync(TombIDE.Core.PluginManager.PluginScriptRequest plugin, CancellationToken cancellationToken = default)
 			=> Task.CompletedTask;

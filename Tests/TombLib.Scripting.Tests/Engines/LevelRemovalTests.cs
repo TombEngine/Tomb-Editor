@@ -174,14 +174,41 @@ public class LevelRemovalTests
 	}
 
 	[TestMethod]
-	public async Task Iris_AStringThatAnotherLevelStillShows_Stays()
+	[DataRow("tr4", Iris + "\r\n[Level]\r\nName= Caves\r\nLevel= DATA\\CAVES2, 1\r\n", IrisLanguage, "Caves")]
+	[DataRow("trng", Iris + "\r\n[Level]\r\nName= Caves\r\nLevel= DATA\\CAVES2, 1\r\n", IrisLanguage, "Caves")]
+	[DataRow("tr2", GameFlow + "\r\nLEVEL: Jungle\r\n\tTRACK: 2\r\nEND:\r\n", IrisLanguage, "Jungle")]
+	[DataRow("tr3", GameFlow + "\r\nLEVEL: Jungle\r\n\tTRACK: 2\r\nEND:\r\n", IrisLanguage, "Jungle")]
+	[DataRow("ten", Ten + "\r\nJungle2 = TEN.Flow.Level()\r\nTEN.Flow.AddLevel(Jungle2)\r\n", "local strings =\r\n{\r\n\tJungle = { \"Jungle\" },\r\n\tJungle2 = { \"Jungle\" },\r\n}\r\n", "Jungle")]
+	public async Task ANameThatSeveralLevelsHave_ChangesNothing(string integration, string script, string language, string level)
 	{
-		var project = new Project("tr4", Iris + "\r\n[Level]\r\nName= Caves\r\nLevel= DATA\\CAVES2, 1\r\n", IrisLanguage);
+		var project = new Project(integration, script, language);
 
-		_ = await project.RemoveAsync("Caves");
+		Assert.IsFalse(await project.RemoveAsync(level), "The name does not tell which level is meant.");
+		Assert.AreEqual(script, project.Script);
+		Assert.AreEqual(language, project.Language);
+	}
 
-		Assert.AreEqual("[Options]\r\nPlugin= 0, Video, IGNORE\r\n\r\n[Level]\r\nName= Caves\r\nLevel= DATA\\CAVES2, 1\r\n", project.Script);
+	[TestMethod]
+	[DataRow("Legend= Caves")]
+	[DataRow("Puzzle= 1, Caves ; a note, $0000, $0320")]
+	[DataRow("Puzzle= 1, >\r\n Caves, $0000")]
+	public async Task Iris_AStringThatAnotherCommandUses_Stays(string command)
+	{
+		string other = "[Level]\r\nName= Other\r\n" + command + "\r\nLevel= DATA\\OTHER, 1\r\n";
+		var project = new Project("tr4", Iris + "\r\n" + other, IrisLanguage);
+
+		Assert.IsTrue(await project.RemoveAsync("Caves"));
+		Assert.AreEqual("[Options]\r\nPlugin= 0, Video, IGNORE\r\n\r\n" + other, project.Script);
 		Assert.AreEqual(IrisLanguage, project.Language);
+	}
+
+	[TestMethod]
+	public async Task Iris_AStringThatOnlyTheLevelItselfUses_Goes()
+	{
+		var project = new Project("tr4", "[Level]\r\nName= Caves\r\nLegend= Caves\r\nLevel= DATA\\CAVES, 1\r\n", IrisLanguage);
+
+		Assert.IsTrue(await project.RemoveAsync("Caves"));
+		StringAssert.Contains(project.Language, "EMPTY STRING SLOT 3");
 	}
 
 	[TestMethod]
