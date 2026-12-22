@@ -9,6 +9,7 @@
        agent bridge shares its agent with the other tools. -->
   <ItemGroup>
     <Compile Include="..\Shared\AgentRelayClient.cs" Link="Shared\AgentRelayClient.cs" />
+    <Compile Include="..\Shared\AgentStatusChecks.cs" Link="Shared\AgentStatusChecks.cs" />
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\Characterization\Invariant.cs" Link="Shared\Characterization\Invariant.cs" />

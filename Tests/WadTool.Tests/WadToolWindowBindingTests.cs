@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using TestSupport;
@@ -46,6 +47,33 @@ public class WadToolWindowBindingTests
             Assert.AreEqual(position, preview.Camera.GetPosition());
             Assert.AreEqual(target, preview.Camera.GetTarget());
             Assert.IsFalse(preview.AnimatePreview);
+        });
+    }
+
+    [TestMethod]
+    public void TheStatusBarIsThereOnlyWhileAnAgentIsConnected_WithItsStop_AndTheMenuRowStaysAsItIs()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var content = (FrameworkElement)window.Content;
+            var bar = LogicalTreeHelper.GetChildren(content).OfType<StatusBar>().Single();
+            var menu = LogicalTreeHelper.GetChildren(content).OfType<Menu>().Single();
+
+            window.AgentStatus.IsVisible = false;
+            content.Measure(new Size(1000.0, 600.0));
+            content.Arrange(new Rect(0.0, 0.0, 1000.0, 600.0));
+            content.UpdateLayout();
+
+            double menuHeight = menu.ActualHeight;
+
+            Assert.AreEqual(Visibility.Collapsed, bar.Visibility, "Somebody who uses no agent sees no status bar.");
+
+            AgentStatusChecks.FitTheBar(content, bar, 1000.0, window.AgentStatus);
+
+            Assert.AreEqual(Visibility.Visible, bar.Visibility);
+            Assert.AreEqual(menuHeight, menu.ActualHeight, "The menu row does not know about the agent.");
         });
     }
 

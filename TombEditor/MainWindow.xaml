@@ -2,7 +2,6 @@
     x:Class="TombEditor.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:avalonDock="https://github.com/Dirkster99/AvalonDock"
     xmlns:darkDock="clr-namespace:DarkUI.WPF.AvalonDock;assembly=DarkUI.WPF"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -46,11 +45,6 @@
             InputGestureText (hotkey) at load via lookup into the CommandHandler registry.
         -->
         <DockPanel x:Name="menuRow" DockPanel.Dock="Top">
-        <!--  The indicator of a connected agent, with its Stop, at the right of the menu.  -->
-        <agentBridge:AgentStatusIndicator
-            x:Name="agentStatusIndicator"
-            Margin="{StaticResource Metric_SmallThickness}"
-            DockPanel.Dock="Right" />
         <Menu x:Name="mainMenu">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
                 <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
@@ -301,7 +295,7 @@
         </Menu>
         </DockPanel>
 
-        <!--  Bottom-most: status bar (selected room | selection area | selection size | autosave).
+        <!--  Bottom-most: status bar (selected room | selection area | selection size | agent status | autosave).
             Docked at the very bottom of the window.  -->
         <statusBar:StatusBarView x:Name="statusBarView" DockPanel.Dock="Bottom" />
 

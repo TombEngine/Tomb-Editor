@@ -245,11 +245,6 @@ public partial class MainWindow : Window, IShellCommands
             agentSwitchMenu.Visibility = Visibility.Collapsed;
             agentSetupMenu.Visibility = Visibility.Collapsed;
         }
-
-        if (ServiceLocator.GetService<AgentStatusViewModel>() is { } agentStatus)
-            agentStatusIndicator.DataContext = agentStatus;
-        else
-            agentStatusIndicator.Visibility = Visibility.Collapsed;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

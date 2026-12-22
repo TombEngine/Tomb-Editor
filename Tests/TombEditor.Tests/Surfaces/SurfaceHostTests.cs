@@ -13,6 +13,7 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
 using TombLib.WPF.Services;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace TombEditor.Tests.Surfaces;
 
@@ -42,6 +43,30 @@ public class SurfaceHostTests
             Assert.IsTrue(rig.Host.CanRun("SaveLevel"), "A key press asks the host, which does not know the rule of the menu.");
             Assert.IsTrue(rig.Host.CanRun("SmoothFloor"));
             Assert.IsTrue(rig.Host.CanRun("AddSprite"), "A command that the menu hides in this engine still runs from its key.");
+        });
+    }
+
+    [TestMethod]
+    public void TheStatusOfAnAgentIsInTheStatusBar_AndTheMenuRowStaysAsItIs()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var content = (FrameworkElement)rig.Window.Content;
+            var status = rig.Provider.GetRequiredService<AgentStatusViewModel>();
+            StatusBar bar = LogicalTreeHelper.GetChildren(rig.Window.statusBarView).OfType<StatusBar>().Single();
+
+            content.Measure(new Size(1000.0, 600.0));
+            content.Arrange(new Rect(0.0, 0.0, 1000.0, 600.0));
+            content.UpdateLayout();
+
+            double menuRowHeight = rig.Window.menuRow.ActualHeight;
+            double menuWidth = rig.Window.mainMenu.ActualWidth;
+
+            AgentStatusChecks.FitTheBar(content, bar, 1000.0, status);
+
+            Assert.AreEqual(menuRowHeight, rig.Window.menuRow.ActualHeight, "The menu row does not know about the agent.");
+            Assert.AreEqual(menuWidth, rig.Window.mainMenu.ActualWidth);
         });
     }
 
