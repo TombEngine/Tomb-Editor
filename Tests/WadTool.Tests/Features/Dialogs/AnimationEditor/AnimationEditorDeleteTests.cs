@@ -44,6 +44,30 @@ public sealed class AnimationEditorDeleteTests
     }
 
     [TestMethod]
+    public void DeletingTheOnlyAnimationThatTheFilterShows_SelectsOneThatIsLeft()
+    {
+        Run((_, window) =>
+        {
+            var editor = window.Editor;
+            AnimationNode deleted = editor.Animations[0];
+            deleted.WadAnimation.Name = "TheOnlyMatch";
+            window.FilterText = "TheOnlyMatch";
+            window.ApplyFilterCommand.Execute(null);
+
+            Assert.AreSame(deleted, window.Animations.Single().Node);
+
+            // The view, which follows the selection, is not there.
+            editor.CurrentAnim = deleted;
+
+            window.DeleteAnimationCore(deleted);
+
+            CollectionAssert.Contains(editor.Animations, window.SelectedAnim?.Node, "An edit of the deleted animation would come back over another one with the undo.");
+            Assert.AreEqual(editor.Animations.Count, window.Animations.Count);
+            Assert.AreEqual(string.Empty, window.FilterText);
+        });
+    }
+
+    [TestMethod]
     public void TheOpenStateChangesWindowShowsTheLinksThatADeletionMoved()
     {
         Run((session, window) =>
