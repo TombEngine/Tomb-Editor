@@ -28,7 +28,8 @@ tool of the suite. The Tools menu of Tomb Editor, WadTool and SoundTool also has
   - **Auto (recommended)**, the mode of a switch that was just turned on. Queries run without asking, and so do the edits
     that are one undo step and, in Tomb Editor, the agent undoing its own steps, except the edits that reload the wads
     or the sound catalogs of a level. Saving the work of the user, opening or replacing a document, building, deleting
-    files and exporting ask first. Undo and redo of the user's own steps are out of reach.
+    files and exporting ask first. So does an edit of the level settings that changes the game folder, the compiled level
+    file or the game executable, whatever Auto allows otherwise. Undo and redo of the user's own steps are out of reach.
   - **Ask before every edit**. Queries run without asking; every edit asks first. Undo and redo of the user's steps are
     out of reach.
   - **Full control**. Nothing asks, saving and building included. In Tomb Editor only here can an agent undo and redo
@@ -130,23 +131,31 @@ The bridges of Tomb Editor, WadTool and SoundTool list `run_batch`, which runs u
   command that failed, starting with its outcome.
 - One undo step: the user undoes the whole batch in one step, named after the `title` the agent gives (at most 100
   characters), or after its commands. Tomb Editor and WadTool name it "Agent: " and the title; in Tomb Editor
-  `edit.undo-own` takes it back as one step, and a batch that holds `edit.undo-own`, `edit.undo` or `edit.redo` is
-  refused and changes nothing.
+  `edit.undo-own` takes it back as one step.
+- No command that cannot be undone: a batch or a preview that holds one (new, open, save, build, export, reload,
+  `level.play`, `edit.undo-own`, `edit.undo` or `edit.redo`) is refused before any command runs, and the answer names the
+  command, to be run on its own.
 - A query in a batch reads the state that the commands before it left.
 - Every command is checked before any runs, and each needs the approval that it needs in `run_command`. When the
-  mode asks about any of them, the user gets one question that lists every command of the batch with its arguments (20
-  lines, then a count of the rest), and says when the batch is a preview. **Allow once** covers that batch; **Allow for
-  this session** allows each of its commands for the session.
-- With `preview` set, the batch runs, answers what each command returned and is taken back, so nothing is kept. An
-  effect outside the undo history, such as a saved file, is not taken back.
+  mode asks about any of them, the user gets one question. It lists the commands that need the approval first, all of
+  them, each with its place in the batch and its arguments; then the others, until the list holds 20, and a count of the
+  rest. It says when the batch is a preview. **Allow once** covers that batch; **Allow for
+  this session** allows each of its commands for the session, as below.
+- With `preview` set, the batch runs, answers what each command returned and is taken back, so nothing is kept.
 
 ## Approvals
 
 When the mode asks about a command, the tool shows the user a message box with the command, what it does and its
-arguments, and the name the client gives itself (its own claim, not a proof). The choices are **Allow once**, **Allow
-for this session**, **Allow all listed commands for this session** and **Refuse**. The bridge waits up to a minute for
-the answer. A refusal, or no answer in time, returns `Refused`, and after a refusal the bridge does not ask about that
-command again for 30 seconds. `list_commands` and `describe_command` never ask.
+arguments, and the name the client gives itself (its own claim, not a proof). In Tomb Editor the question for
+`level.play` names the full path of the program that starts and of the level file that is written, the one for
+`level.compile` that file, and the one for `levelSettings.edit` each game path that changes, before and after. The
+choices are **Allow once**, **Allow for this session**, **Allow all listed commands for this session** and **Refuse**.
+The bridge waits up to a minute for the answer. A refusal, or no answer in time, returns `Refused`, and after a refusal
+the bridge does not ask about that command again for 30 seconds. `list_commands` and `describe_command` never ask.
+
+**Allow for this session** lasts until the agent disconnects. For the three commands of Tomb Editor whose question names a
+path it covers the same paths only, so another program or another file asks again, and it ends when any agent connects or
+disconnects; while several agents are connected it covers that one call.
 
 ## What an agent can and cannot do
 
@@ -165,7 +174,8 @@ An agent can:
   exporting, building, the projects, levels and plugins of TombIDE) are not undone, and Auto asks about them;
 - open, save and build, with full paths and no dialog, where the tool lists such commands; Auto asks first about the
   ones that write files or replace the open document.
-  In Tomb Editor, a backup copy of the level is saved next to its file when an agent session starts.
+  In Tomb Editor, a backup copy of each level is saved next to its file before the first action of an agent on it; a
+  copy that equals the newest one is skipped, and the five newest are kept.
 
 An agent cannot:
 
