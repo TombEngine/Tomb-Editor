@@ -472,7 +472,7 @@ public sealed class WadToolShell : IDisposable
         return [.. plan.Items.Select(static item => item.To)];
     }
 
-    /// <summary>Converts the destination wad to the newer engine format, saves it under a name that the user chooses and opens it.</summary>
+    /// <summary>Converts the destination wad to the newer engine format, saves it under a name that the user chooses and opens it, after the user decided what happens to the unsaved changes of the older one.</summary>
     public void ConvertToTombEngine()
     {
         var destination = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
@@ -480,7 +480,11 @@ public sealed class WadToolShell : IDisposable
         if (DescribeConversionLosses(destination) is { } losses && !_objectPrompts.ConfirmConversionLosses(losses))
             return;
 
-        var converted = WadEngineConversion.ToTombEngine(destination, _referenceWad.Path);
+        // The converted wad takes the place of the older one, whose changes would be gone with it.
+        if (!CanDiscardChanges())
+            return;
+
+        var converted = WadEngineConversion.ToTombEngine(_workspace.Destination.Wad, _referenceWad.Path);
 
         // A wad without a file is read back as the destination when it is saved.
         if (SaveWad(converted, ask: true))
