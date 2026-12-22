@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorGeometry;
 using TombLib.LevelData.SectorStructs;
@@ -1159,13 +1160,12 @@ namespace TombLib.LevelData
             if (light.Type is LightType.Effect or LightType.FogBulb)
                 return 1.0f;
 
-            int numSamples = highQuality
-                ? GetLightSampleCount(light, room.Level.Settings.DefaultLightQuality)
-                : 1;
-
-            float result = GetSampleSumFromLightTracing(numSamples, room, position, light);
+            float result = GetSampleSumFromLightTracing(GetSamplesPerAxis(room, light, highQuality), room, position, light);
             return result < 0.000001f ? 0.0f : result;
         }
+
+        private static int GetSamplesPerAxis(Room room, LightInstance light, bool highQuality)
+            => highQuality ? GetLightSampleCount(light, room.Level.Settings.DefaultLightQuality) : 1;
 
         public static Vector3 CalculateLightForVertex(Room room, LightInstance light, Vector3 position,
             Vector3 normal, bool legacyPointLightModel, bool highQuality)
@@ -1186,6 +1186,9 @@ namespace TombLib.LevelData
         private const float IntensityScale = 8192.0f;
         private const float ColorNormalization = 1.0f / 64.0f;
         private const float DistanceMargin = 64.0f;
+
+        // About a millisecond of work on one core, far above the cost of handing out the work.
+        private const int MinSharedLightSamples = 20_000;
 
         private static Vector3 CalculatePointLight(Room room, LightInstance light, Vector3 position,
             Vector3 normal, bool legacyPointLightModel, bool highQuality)
@@ -1355,21 +1358,58 @@ namespace TombLib.LevelData
             if (colors.Length != VertexPositions.Count)
                 throw new ArgumentException($"The span has {colors.Length} colors, and the geometry has {VertexPositions.Count} vertices.", nameof(colors));
 
-            // Pre-filter to only statically used lights (avoids per-vertex checks)
-            LightInstance[] lights = GetBakedLights(room);
+            // The colors change only here at the end: while other threads calculate, a redraw of the views can still read the old ones.
+            CalculateLight(room, highQuality).CopyTo(colors);
+            AverageSharedVertices(colors);
+        }
 
-            // Calculate per-vertex lighting
-            for (int i = 0; i < VertexPositions.Count; i += 3)
+        // Calculates the light of each vertex, before the vertices at one position share their average.
+        private Vector3[] CalculateLight(Room room, bool highQuality)
+        {
+            LightInstance[] lights = GetBakedLights(room);
+            var light = new Vector3[VertexPositions.Count];
+            int triangleCount = light.Length / 3;
+
+            // Rooms are often lit in parallel already, and there the split of a small room would only cost time.
+            if (CountLightSamples(room, lights, highQuality) >= MinSharedLightSamples)
+                Parallel.For(0, triangleCount, CalculateTriangle);
+            else
+                for (int triangle = 0; triangle < triangleCount; triangle++)
+                    CalculateTriangle(triangle);
+
+            return light;
+
+            void CalculateTriangle(int triangle)
             {
+                int i = triangle * 3;
                 Vector3 normal = Vector3.Normalize(Vector3.Cross(
                     VertexPositions[i + 1] - VertexPositions[i],
                     VertexPositions[i + 2] - VertexPositions[i]));
 
-                for (int j = 0; j < 3; ++j)
-                    colors[i + j] = CalculateVertexColor(room, lights, VertexPositions[i + j], normal, highQuality);
+                for (int j = i; j < i + 3; ++j)
+                    light[j] = CalculateVertexColor(room, lights, VertexPositions[j], normal, highQuality);
+            }
+        }
+
+        // The work of lighting every vertex: a sample of a light for a vertex takes about 50 nanoseconds.
+        private long CountLightSamples(Room room, LightInstance[] lights, bool highQuality)
+        {
+            long samples = 0;
+
+            foreach (LightInstance light in lights)
+            {
+                int samplesPerAxis = GetSamplesPerAxis(room, light, highQuality);
+                samples += samplesPerAxis * samplesPerAxis;
             }
 
-            // Average colors across shared vertices for smooth lighting
+            return samples * VertexPositions.Count;
+        }
+
+        /// <summary>
+        /// Averages the colors of the vertices at one position, for smooth lighting.
+        /// </summary>
+        private void AverageSharedVertices(Span<Vector3> colors)
+        {
             foreach (var pair in SharedVertices)
             {
                 Vector3 averageColor = Vector3.Zero;
