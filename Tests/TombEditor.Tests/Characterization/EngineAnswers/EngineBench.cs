@@ -7,9 +7,11 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Objects;
+using TombEditor.Features.Dialogs.Trigger;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -43,6 +45,8 @@ internal sealed partial class EngineBench : IDisposable
         if (AppLocalization.Instance.LanguageTag is null)
             _ = AppLocalization.Instance.LoadLanguage("en");
 
+        NgCatalogLoader.EnsureLoaded();
+
         var messages = new Mock<IMessageService>();
         var dialogs = new Mock<IDialogService>();
         var pickers = new Mock<IColorPickerService>();
@@ -53,7 +57,12 @@ internal sealed partial class EngineBench : IDisposable
         {
             _opened.Add("the color picker");
             PickerStart = initial;
-        });
+        }).Returns(() => PickedColor);
+
+        // The trigger window is kept, for what it starts with.
+        var views = new DialogViewLocator();
+
+        _ = views.Register<TriggerWindowViewModel>(KeepingView, framed: false);
 
         // No dialog has a view here, so a dialog that the editor opens ends in an exception that names its view model.
         ServiceLocator.Configure(new ServiceCollection()
@@ -61,7 +70,7 @@ internal sealed partial class EngineBench : IDisposable
             .AddSingleton(messages.Object)
             .AddSingleton(dialogs.Object)
             .AddSingleton(pickers.Object)
-            .AddSingleton(new DialogHost(new DialogCatalog(), new DialogService(new DialogViewLocator(), DialogHost.OwnerResolver, DialogHost.ServiceOptions)))
+            .AddSingleton(new DialogHost(new DialogCatalog(), new DialogService(views, DialogHost.OwnerResolver, DialogHost.ServiceOptions)))
             .BuildServiceProvider());
 
         (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel(TRVersion.Game.TombEngine);
@@ -96,6 +105,12 @@ internal sealed partial class EngineBench : IDisposable
     /// <summary>Gets the color that the last color picker started with.</summary>
     public Vector3? PickerStart { get; private set; }
 
+    /// <summary>Gets or sets the color that the color picker answers, or <see langword="null"/> when the user cancels it; a new level clears it.</summary>
+    public Vector3? PickedColor { get; set; }
+
+    /// <summary>Gets the trigger window that the editor opened last.</summary>
+    public TriggerWindowViewModel? TriggerWindow { get; private set; }
+
     /// <summary>Gets what the editor said since the level was opened: its messages.</summary>
     public IReadOnlyList<string> Said => _said;
 
@@ -114,6 +129,8 @@ internal sealed partial class EngineBench : IDisposable
         Editor.SelectRoom(handles.Hall);
         Editor.SelectedObject = null;
         PickerStart = null;
+        PickedColor = null;
+        TriggerWindow = null;
         Forget();
 
         return this;
@@ -249,6 +266,21 @@ internal sealed partial class EngineBench : IDisposable
     {
         Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
+
+    // A view that takes its view model and refuses to open.
+    private UserControl KeepingView()
+    {
+        var view = new UserControl();
+
+        view.DataContextChanged += (_, change) =>
+        {
+            TriggerWindow = change.NewValue as TriggerWindowViewModel;
+
+            throw new InvalidOperationException($"No dialog view is registered for {typeof(TriggerWindowViewModel).FullName}, which the bench keeps.");
+        };
+
+        return view;
+    }
 
     private void Forget()
     {

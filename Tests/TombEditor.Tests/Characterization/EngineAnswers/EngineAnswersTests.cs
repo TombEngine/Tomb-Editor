@@ -26,9 +26,26 @@ public partial class EngineAnswersTests
             AskAboutSectors(table, bench);
             AskAboutObjects(table, bench);
             AskAboutMenus(table, bench);
+            AskAboutTools(table, bench);
+            AskAboutLights(table, bench);
+            AskAboutTextures(table, bench);
+            AskAboutCameras(table, bench);
+            AskAboutTriggers(table, bench);
+            AskAboutLevelSettings(table, bench);
+            AskAboutWads(table, bench);
+            AskAboutSounds(table, bench);
+            AskAboutLimits(table, bench);
 
             return true;
         }, TimeSpan.FromMinutes(9));
+
+        // A window needs the application with its styles, which the editor code of the other questions must not find.
+        StaUiThread.Run(() =>
+        {
+            using var bench = new EngineBench();
+
+            AskWhatTheLevelSettingsWindowShows(table, bench);
+        });
 
         table.Verify(CharacterizationPaths.Goldens, "EngineAnswers");
     }

@@ -108,7 +108,7 @@ public sealed partial class EngineTable
         {
             object? value = answer(engine);
 
-            return value as EngineAnswer ?? new EngineAnswer(Text(value));
+            return value is EngineAnswer given ? given with { Message = given.Message is null ? null : OneLine(given.Message) } : new EngineAnswer(Text(value));
         }
         catch (Exception exception)
         {
@@ -140,6 +140,9 @@ public sealed partial class EngineTable
 
         foreach ((string title, List<Question> questions) in _sections)
         {
+            if (questions.Count == 0)
+                continue;
+
             int width = Math.Max(title.Length + 6, questions.Max(static question => question.Name.Length));
             string head = "== " + title + " ==";
 
