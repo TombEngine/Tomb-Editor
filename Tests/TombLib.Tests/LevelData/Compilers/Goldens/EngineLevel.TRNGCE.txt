@@ -1,0 +1,303 @@
+== a level with a room for every thing ==
+warnings: 20
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  Trigger 'ConditionNg [ParameterNg] #1 (Timer: 5) in 'trigger type ConditionNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Skeleton [FlipOn] #1 (Timer: 5) in 'trigger type Skeleton'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'TightRope [FlipOn] #1 (Timer: 5) in 'trigger type TightRope'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Crawl [FlipOn] #1 (Timer: 5) in 'trigger type Crawl'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Climb [FlipOn] #1 (Timer: 5) in 'trigger type Climb'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Monkey [FlipOn] #1 (Timer: 5) in 'trigger type Monkey'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Trigger [Target] #1 (Timer: 5) in 'trigger target Target'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Trigger [FlipEffect] #1 (Timer: 5) in 'trigger target FlipEffect'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Trigger [ActionNg] for SKELETON (targets) (Timer: 5) in 'trigger target ActionNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Trigger [ParameterNg] #1 (Timer: 5) in 'trigger target ParameterNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Trigger [TimerfieldNg] #1 (Timer: 5) in 'trigger target TimerfieldNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Trigger [VolumeEvent] for event (Timer: 5) in 'trigger target VolumeEvent'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  Trigger 'Trigger [GlobalEvent] for event (Timer: 5) in 'trigger target GlobalEvent'' at sector (1,1) was not included in the level because its type, target or values are not supported by TRNGCE.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+version: bytes=4 fnv=6f0b3afab44f012f
+numbers of texture pages: bytes=6 fnv=3b43f0d7e8172426
+32-bit textures: bytes=786432 fnv=02497d9ad1e762d6
+16-bit textures: bytes=393216 fnv=325642ae9f79fa92
+font and sky textures: bytes=524288, drawn by the platform
+filler: bytes=4 fnv=4d25767f9dce13f5
+number of rooms: bytes=2 fnv=08951607b53f2b92
+room 0 (a plain room): bytes=277 fnv=b062ad6216e38702
+room 1 (a water room): bytes=277 fnv=df9e822062aa3f16
+room 2 (a quicksand room): bytes=277 fnv=6196edb7c4b14a36
+room 3 (a rain room): bytes=277 fnv=17d16f94cb1bb13a
+room 4 (a snow room): bytes=277 fnv=59527075f820616e
+room 5 (a room with horizon): bytes=277 fnv=d7a0160485aca35a
+room 6 (a room with wind): bytes=277 fnv=d1309bae496d29e2
+room 7 (a room with damage): bytes=277 fnv=5e2cc03436384032
+room 8 (a cold room): bytes=277 fnv=8618da5f81327612
+room 9 (a room without lens flare): bytes=277 fnv=b8b197f969b0cbc2
+room 10 (a room without caustics): bytes=277 fnv=b708e398aa9717c2
+room 11 (a room with reflection): bytes=277 fnv=8e8dcbecc4db4726
+room 12 (a room with glow): bytes=277 fnv=46c8112ca3c66314
+room 13 (a room with movement or flicker): bytes=277 fnv=a6d26f3b98f7fa42
+room 14 (a room with glow and movement or sunset): bytes=277 fnv=7af91d68eb22dca7
+room 15 (a room with mist): bytes=277 fnv=44d5582515a3d894
+room 16 (offered reverb): bytes=277 fnv=2984083b3acdb9d1
+room 17 (extra reverb): bytes=277 fnv=9af5a470318d1012
+room 18 (low flip group): bytes=277 fnv=9030dece71938e1b
+room 19 (low flip group, flipped): bytes=277 fnv=70f7e2198257b114
+room 20 (high flip group): bytes=277 fnv=e358e1868a6204c3
+room 21 (high flip group, flipped): bytes=277 fnv=abea1318b794f526
+room 22 (light Point): bytes=323 fnv=5b175245cd6d8167
+room 23 (light Shadow): bytes=323 fnv=a89fd4b2b72a3a65
+room 24 (light Spot): bytes=323 fnv=9100ddbf4f5672a7
+room 25 (light Effect): bytes=277 fnv=b10449d4b11db75a
+room 26 (light Sun): bytes=323 fnv=d331adf23e642ff0
+room 27 (light FogBulb): bytes=323 fnv=3e3320a3c64e27dc
+room 28 (light with shadows): bytes=323 fnv=c98de18b83680967
+room 29 (a climbable wall): bytes=277 fnv=3308354391d7fef9
+room 30 (a monkey swing): bytes=277 fnv=30eea3c1267c348c
+room 31 (a climbable wall and a monkey swing): bytes=277 fnv=cd0dca8d77255a13
+room 32 (a trigger triggerer): bytes=277 fnv=1a15709eccd39025
+room 33 (a beetle flag): bytes=277 fnv=3ef9054b913fda38
+room 34 (a trigger triggerer and a beetle flag): bytes=277 fnv=10c4252d79bf23fc
+room 35 (a death flag): bytes=277 fnv=39ddb63e2477f52a
+room 36 (split floor): bytes=283 fnv=1d682720a2de7c3d
+room 37 (split ceiling): bytes=283 fnv=189a2c25e5720180
+room 38 (targets): bytes=277 fnv=a091c31e40aa6e91
+room 39 (trigger type Trigger): bytes=277 fnv=db674c49f489df43
+room 40 (trigger type Pad): bytes=277 fnv=00d359747a3234af
+room 41 (trigger type Switch): bytes=277 fnv=940f3323336e1c2b
+room 42 (trigger type Key): bytes=277 fnv=90775feb81ea8cd7
+room 43 (trigger type Pickup): bytes=277 fnv=157a278214856a33
+room 44 (trigger type Heavy): bytes=277 fnv=4c3c89e9a979d01f
+room 45 (trigger type Antipad): bytes=277 fnv=7d684c2b398c359b
+room 46 (trigger type Combat): bytes=277 fnv=42b5893c7be70747
+room 47 (trigger type Dummy): bytes=277 fnv=2130689379283663
+room 48 (trigger type Antitrigger): bytes=277 fnv=af41077073b1e81f
+room 49 (trigger type HeavySwitch): bytes=277 fnv=dd952a79e88bfb1b
+room 50 (trigger type HeavyAntitrigger): bytes=277 fnv=2ebc1518ceb4ff1e
+room 51 (trigger type ConditionNg): bytes=277 fnv=fb984e8e0a7598aa
+room 52 (trigger type Skeleton): bytes=277 fnv=684e1ec18380a3eb
+room 53 (trigger type TightRope): bytes=277 fnv=0b21489c260fa74c
+room 54 (trigger type Crawl): bytes=277 fnv=64313ad58d96ac5d
+room 55 (trigger type Climb): bytes=277 fnv=46defc66988df90e
+room 56 (trigger type Monkey): bytes=277 fnv=c687323b8d29cccf
+room 57 (trigger target Object): bytes=277 fnv=6385b0cec9b49c00
+room 58 (trigger target Camera): bytes=277 fnv=0ec91d38116ac071
+room 59 (trigger target Sink): bytes=277 fnv=7d50427393549f0d
+room 60 (trigger target FlipMap): bytes=277 fnv=bf763454a10eadbe
+room 61 (trigger target FlipOn): bytes=277 fnv=e10bf81b40ef867f
+room 62 (trigger target FlipOff): bytes=277 fnv=8fbfaa60f7668690
+room 63 (trigger target Target): bytes=277 fnv=8d2d1ed6950b4ab0
+room 64 (trigger target FinishLevel): bytes=277 fnv=d3420988eeabad31
+room 65 (trigger target PlayAudio): bytes=277 fnv=769407c4b8115682
+room 66 (trigger target FlipEffect): bytes=277 fnv=f08973c9b7cd1ad7
+room 67 (trigger target Secret): bytes=277 fnv=360f73e0f2e95254
+room 68 (trigger target ActionNg): bytes=277 fnv=43d9481ffbe6b257
+room 69 (trigger target FlyByCamera): bytes=277 fnv=5f8970bf50ef4ed3
+room 70 (trigger target ParameterNg): bytes=277 fnv=bc24454e5ddf2257
+room 71 (trigger target FmvNg): bytes=277 fnv=b56157490936e227
+room 72 (trigger target TimerfieldNg): bytes=277 fnv=3bc97b2cabf635d7
+room 73 (trigger target VolumeEvent): bytes=277 fnv=ed4f800f5e286917
+room 74 (trigger target GlobalEvent): bytes=277 fnv=f90fa9bef11807d7
+room 75 (extended flip effect): bytes=277 fnv=2a74d03881dd48be
+room 76 (moveable with nothing): bytes=277 fnv=19e4b49802d9d857
+room 77 (moveable with a color): bytes=277 fnv=1e604af0f1ac6717
+room 78 (moveable with an OCB of 7): bytes=277 fnv=55c0f94141d9da57
+room 79 (moveable with code bits of 5): bytes=277 fnv=4a2e17a885409c17
+room 80 (moveable with the invisible flag): bytes=277 fnv=b9d4c45d7c88c5c7
+room 81 (moveable with the clear body flag): bytes=277 fnv=7563fe7d1066ecc7
+room 82 (moveable with a tilt): bytes=277 fnv=8b3ea31245cd70de
+room 83 (moveable with a roll): bytes=277 fnv=533c3221b2abbe5e
+room 84 (moveable with a Lua name): bytes=277 fnv=3831852595ad579e
+room 85 (moveable in slot 99): bytes=277 fnv=a2c8d5482767a69e
+room 86 (moveable in slot 84): bytes=277 fnv=fd65cca8d40920de
+room 87 (AI object): bytes=277 fnv=e7ceeb116cc7945e
+room 88 (static mesh with nothing): bytes=297 fnv=c822517e2999a2e3
+room 89 (static mesh with a color): bytes=297 fnv=d91f4ab83d199378
+room 90 (static mesh with an OCB of 7): bytes=297 fnv=88b6d342ed1d7b36
+room 91 (static mesh with a scale of 2): bytes=297 fnv=31ce73a335554a93
+room 92 (static mesh with a Lua name): bytes=297 fnv=8e11c6b34ea79623
+room 93 (sprite): bytes=277 fnv=037648c0ca5fe89e
+room 94 (a plain camera): bytes=277 fnv=3efcecd9123b456b
+room 95 (a locked camera): bytes=277 fnv=d4a423acba715c7f
+room 96 (a sniper camera): bytes=277 fnv=ede42db34ec43b83
+room 97 (a camera that glides out): bytes=277 fnv=c5c1d7d7d304fbb7
+room 98 (a locked camera that glides out): bytes=277 fnv=4a9beefebe3693a8
+room 99 (a sniper camera that glides out): bytes=277 fnv=bfa0305e180f07fc
+room 100 (a camera with a move timer of 3): bytes=277 fnv=ea29e8f2ca1c2270
+room 101 (a sniper camera with a move timer of 3): bytes=277 fnv=014073eb1e290564
+room 102 (flyby cameras): bytes=277 fnv=4583354b2e9cf125
+floor data: bytes=306 fnv=c84648ef001a922a
+meshes: bytes=1140 fnv=4b7ffdf598efad27
+mesh pointers: bytes=60 fnv=23ae3b4e617aecdf
+animations: bytes=284 fnv=ffe45a67b9d21a11
+state changes: bytes=16 fnv=ccde0e0781f1e534
+animation dispatches: bytes=28 fnv=efc6914286d5d5fb
+animation commands: bytes=32 fnv=1d15d4b587189566
+mesh trees: bytes=116 fnv=38087a6cb5ca6378
+frames: bytes=758 fnv=85c00464b3c102e1
+moveables: bytes=94 fnv=af76163dc304f240
+static meshes: bytes=68 fnv=55f3bbc2fb335863
+mark of the sprites: bytes=3 fnv=97fc8b19fa5d354c
+sprite textures: bytes=36 fnv=fb8f3ebfd5a98c67
+sprite sequences: bytes=12 fnv=e1a8fb5b2eed10a7
+cameras and sinks: bytes=164 fnv=6bd2aa1203ee79bd
+flyby cameras: bytes=124 fnv=26ce604c1f7e0cbf
+sound sources: bytes=4 fnv=4d25767f9dce13f5
+boxes: bytes=812 fnv=90daef16602f9a22
+overlaps: bytes=4 fnv=4d25767f9dce13f5
+zones: bytes=2020 fnv=5cac9cc00f3b056d
+animated textures: bytes=20 fnv=f79a3ae6406cd248
+number of scrolling textures and mark of the texture infos: bytes=4 fnv=766cf47e02703b8c
+texture infos: bytes=1106 fnv=c0c5bcbdce91a1b1
+items: bytes=316 fnv=707c733eb54cc382
+AI objects: bytes=28 fnv=1b1e3c9380548e0a
+size of the demo data (with TRNG of the sound map): bytes=2 fnv=08328007b4eb6255
+sound map: bytes=4096 fnv=c0b014328067f325
+sound details: bytes=4 fnv=4d25767f9dce13f5
+sample indices: bytes=4 fnv=4d25767f9dce13f5
+end of the geometry: bytes=6 fnv=d7e4fcfa299d713d
+number of samples: bytes=4 fnv=4d25767f9dce13f5
+mark of the TRNG header: bytes=2 fnv=09203107b5b528e2
+TRNG chunk 8009: bytes=830 fnv=d43fd0bf49575b0b
+TRNG chunk 8021: bytes=24004 fnv=01e855e5c0449930
+TRNG chunk 8002: bytes=250 fnv=28eca43fee5569dd
+TRNG chunk 8005: bytes=12004 fnv=545d5b5d1792223b
+TRNG chunk 8017: bytes=6 fnv=402dc47b91276a11
+TRNG chunk 8047: bytes=6 fnv=3e83871681f25761
+TRNG chunk 8048: bytes=6 fnv=5e3e4382e2aceabe
+TRNG chunk 800D: bytes=8 fnv=666b55e9b1903657
+TRNG chunk 8037: bytes=2052 fnv=44d641dd9d166461
+TRNG chunk 8025: bytes=14 fnv=373f0645b62e828a
+TRNG chunk 8018: bytes=30 fnv=9887b70903d9fa5d
+TRNG chunk 8024: bytes=14 fnv=2ea786cc22cf7e4b
+end of the TRNG header: bytes=12 fnv=dc09ec5657349f58
+
+== a level with connected rooms, faces of all kinds and other options ==
+warnings: 14
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable BADDY_1, face 1. Ignoring data.
+  Stray shiny effect found on Moveable BADDY_1, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  1 selected sounds are left out of the level, because no loaded sound catalog has them: #700. Check the sound catalogs in the level settings.
+  1 of the 6 selected sounds are left out of the level, because none of their samples were found: #11 COMPILE_TONE. Check the sound sample folders in the level settings.
+  TRNG object with ID 465 was found which uses missing hardcoded sound ID 1053 in embedded soundmap. Trying to remap sound ID from legacy ID (308).
+  TRNG object with ID 465 was found which uses missing hardcoded sound ID 1055 in embedded soundmap. Trying to remap sound ID from legacy ID (307).
+  TRNG object with ID 467 was found which uses missing hardcoded sound ID 1423 in embedded soundmap. Trying to remap sound ID from legacy ID (308).
+  TRNG object with ID 467 was found which uses missing hardcoded sound ID 1425 in embedded soundmap. Trying to remap sound ID from legacy ID (307).
+version: bytes=4 fnv=6f0b3afab44f012f
+numbers of texture pages: bytes=6 fnv=f1104d57af457acc
+32-bit textures: bytes=1310720, drawn by the platform
+16-bit textures: bytes=655360, drawn by the platform
+font and sky textures: bytes=524288, drawn by the platform
+filler: bytes=4 fnv=4d25767f9dce13f5
+number of rooms: bytes=2 fnv=07cffa07b497b448
+room 0 (0 None 0): bytes=1003 fnv=c182ada103b5db72
+room 1 (0 below): bytes=955 fnv=6f642a4ed21796b4
+room 2 (1 Reflection 2): bytes=1005 fnv=2a58f7c5a00fa6eb
+room 3 (1 below): bytes=955 fnv=13120086acefacf0
+room 4 (2 Glow 2): bytes=1005 fnv=531b9f34329085a0
+room 5 (2 below): bytes=955 fnv=86f2e6e027ac9ce4
+room 6 (3 Glow 2): bytes=1005 fnv=775105ad68ba3d50
+room 7 (3 below): bytes=955 fnv=f28dd3ec38176565
+room 8 (4 Glow 3): bytes=1005 fnv=9a0d828421496460
+room 9 (4 below): bytes=955 fnv=8f3aa35637728cf5
+room 10 (5 Movement 1): bytes=1005 fnv=2adaab8d47ddd642
+room 11 (5 below): bytes=955 fnv=8504897074cdb09d
+room 12 (6 Movement 1): bytes=1005 fnv=b1142c7116ffde33
+room 13 (6 below): bytes=955 fnv=eb72ab91dcb4fec5
+room 14 (7 Movement 3): bytes=1005 fnv=9aad99ee18e37e1a
+room 15 (7 below): bytes=955 fnv=f30990d485c223b2
+room 16 (8 GlowAndMovement 2): bytes=1005 fnv=c283e98f4d6079ad
+room 17 (8 below): bytes=955 fnv=5727c2014359a53c
+room 18 (9 GlowAndMovement 2): bytes=1005 fnv=6faec0856c41207c
+room 19 (9 below): bytes=955 fnv=c87ddd78ae8768e2
+room 20 (10 Mist 2): bytes=1005 fnv=eb9ba6af5fcbf084
+room 21 (10 below): bytes=955 fnv=1f4ac9402dcdf5ae
+room 22 (11 Default 1): bytes=1003 fnv=318d105676e0452b
+room 23 (11 below): bytes=955 fnv=e8e3a119da948d33
+room 24 (faces Normal): bytes=581 fnv=f833f7ed51fdd78c
+room 25 (faces AlphaTest): bytes=581 fnv=b5b500f834817ac0
+room 26 (faces Additive): bytes=581 fnv=d62f84ba48d2ac96
+room 27 (faces Distortion): bytes=581 fnv=7fbf96a5ca83a044
+room 28 (faces NoZTest): bytes=581 fnv=8ab129597baeac74
+room 29 (faces Subtract): bytes=581 fnv=7866eb86d6dad24c
+room 30 (faces Wireframe): bytes=581 fnv=68e343d371f644b4
+room 31 (faces Exclude): bytes=581 fnv=cbd263efb1ab3bb4
+room 32 (faces Screen): bytes=581 fnv=e7f71c446a161944
+room 33 (faces Lighten): bytes=581 fnv=86637a7fcc1e431c
+room 34 (faces AlphaBlend): bytes=581 fnv=f5af1bb519eb57f5
+room 35 (faces with two sides): bytes=581 fnv=b5a23d02ee31dc28
+room 36 (merged mesh, plain): bytes=673 fnv=85c62cc1c37bf02b
+room 37 (merged mesh, shades as effect): bytes=673 fnv=b87b4c8258651776
+room 38 (merged mesh, tint as ambient): bytes=673 fnv=ec36e537278ae9c0
+room 39 (merged mesh, clear shades): bytes=673 fnv=6102b5b040c41ef5
+room 40 (colored moveable): bytes=553 fnv=f022788426919eb3
+room 41 (sprites): bytes=553 fnv=16bf653a27f37bab
+room 42 (flip): bytes=553 fnv=c5e4170a64883a85
+room 43 (flipped): bytes=553 fnv=96b5fed2d00d2bea
+room 44 (cameras): bytes=553 fnv=aacf4cf2ada10fbf
+floor data: bytes=58 fnv=be9de56aaf769f99
+meshes: bytes=1200 fnv=5dc494a2c9ecad4e
+mesh pointers: bytes=56 fnv=a6acc300ed9f25c7
+animations: bytes=204 fnv=c5c9572a897194ed
+state changes: bytes=16 fnv=ccde0e0781f1e534
+animation dispatches: bytes=28 fnv=efc6914286d5d5fb
+animation commands: bytes=32 fnv=1d15d4b587189566
+mesh trees: bytes=68 fnv=ea2b4099f3c5255c
+frames: bytes=612 fnv=70584893d84a6b58
+moveables: bytes=94 fnv=cc01187120631171
+static meshes: bytes=196 fnv=8ae2eb0c6d7dc36d
+mark of the sprites: bytes=3 fnv=97fc8b19fa5d354c
+sprite textures: bytes=36 fnv=fb8f3ebfd5a98c67
+sprite sequences: bytes=12 fnv=e1a8fb5b2eed10a7
+cameras and sinks: bytes=4 fnv=4d25767f9dce13f5
+flyby cameras: bytes=84 fnv=f58bedd7cefcce64
+sound sources: bytes=4 fnv=4d25767f9dce13f5
+boxes: bytes=540 fnv=b6f295c1bfa72f10
+overlaps: bytes=456 fnv=67b6beda3439f2de
+zones: bytes=1340 fnv=eba4f6407584b43d
+animated textures: bytes=314 fnv=c604e6ecab0d364d
+number of scrolling textures and mark of the texture infos: bytes=4 fnv=e38c94f5f01675fa
+texture infos: bytes=9884 fnv=e6b7fcd224821846
+items: bytes=52 fnv=c6b8b76ef690d4d4
+AI objects: bytes=4 fnv=4d25767f9dce13f5
+size of the demo data (with TRNG of the sound map): bytes=2 fnv=08328007b4eb6255
+sound map: bytes=4096 fnv=7b8c7daeab08748b
+sound details: bytes=76 fnv=fb4e893247700972
+sample indices: bytes=24 fnv=a0c8a31fe429d2e3
+end of the geometry: bytes=6 fnv=d7e4fcfa299d713d
+number of samples: bytes=4 fnv=ad002ab9f9463bec
+sample 0: bytes=11076 fnv=f3b0bd885e79187a
+sample 1: bytes=11076 fnv=f3b0bd885e79187a
+sample 2: bytes=11076 fnv=f3b0bd885e79187a
+sample 3: bytes=11076 fnv=f3b0bd885e79187a
+sample 4: bytes=11076 fnv=f3b0bd885e79187a
+sample 5: bytes=11076 fnv=f3b0bd885e79187a
+sample 6: bytes=11076 fnv=f3b0bd885e79187a
+sample 7: bytes=11076 fnv=f3b0bd885e79187a
+sample 8: bytes=11076 fnv=f3b0bd885e79187a
+mark of the TRNG header: bytes=2 fnv=09203107b5b528e2
+TRNG chunk 8009: bytes=366 fnv=0593e387d133397e
+TRNG chunk 8021: bytes=24004 fnv=01e855e5c0449930
+TRNG chunk 8002: bytes=250 fnv=70292f4ab2c0ec13
+TRNG chunk 8005: bytes=12004 fnv=545d5b5d1792223b
+TRNG chunk 8017: bytes=6 fnv=402dc47b91276a11
+TRNG chunk 8047: bytes=6 fnv=3e83871681f25761
+TRNG chunk 8048: bytes=6 fnv=5e3e4382e2aceabe
+TRNG chunk 800D: bytes=8 fnv=666b55e9b1903657
+TRNG chunk 8037: bytes=2052 fnv=db4971dbd2c6e0aa
+TRNG chunk 8025: bytes=14 fnv=373f0645b62e828a
+TRNG chunk 8018: bytes=534 fnv=03f946c50cd4b8a4
+TRNG chunk 8024: bytes=14 fnv=2ea786cc22cf7e4b
+end of the TRNG header: bytes=12 fnv=52475b08904f3e00
+
+== the light map of a palette ==
+bytes=8192 fnv=e677d5b44ca88461

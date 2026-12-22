@@ -6,6 +6,7 @@ using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
 
 namespace TombLib.Tests.LevelData.Compilers.Pathfinding.Preview;
 
@@ -20,6 +21,28 @@ public class PathfindingPreviewTests
 
     public static IEnumerable<object[]> Levels
         => PathfindingLevels.Names.Select(name => new object[] { name });
+
+    [TestMethod]
+    public void TheRoomsAreInTheOrderOfTheCompiler_WhichPutsVerticallyConnectedRoomsFirstForTheClassicEngines()
+    {
+        const int rooms = 300;
+
+        foreach (TRVersion.Game version in Enum.GetValues<TRVersion.Game>())
+        {
+            var builder = new LevelBuilder(version);
+
+            for (int i = 0; i < rooms - 1; i++)
+                builder.AddRoom("room " + i, 3, 3, new VectorInt3(i % 20 * 3, 0, i / 20 * 3));
+
+            RoomBuilder last = builder.AddRoom("over room 298", 3, 3, new VectorInt3(298 % 20 * 3, Room.DefaultHeight, 298 / 20 * 3));
+            last.Portal(new RectangleInt2(1, 1, 1, 1), PortalDirection.Floor, builder.Level.Rooms[298]!);
+
+            IReadOnlyList<Room?> order = PathfindingPreview.RoomsInEngineOrder(builder.Level);
+            Room? first = version == TRVersion.Game.TombEngine ? builder.Level.Rooms[0] : builder.Level.Rooms[298];
+
+            Assert.AreSame(first, order[0], version.ToString());
+        }
+    }
 
     [TestMethod]
     [DynamicData(nameof(Levels), DynamicDataSourceType.Property)]

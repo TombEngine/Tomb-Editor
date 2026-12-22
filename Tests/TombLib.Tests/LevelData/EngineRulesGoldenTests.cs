@@ -58,8 +58,9 @@ public partial class EngineRulesGoldenTests
         table.Verify(s_goldens, "EngineRules");
     }
 
-    // A level with a room for every thing that the compilers are asked about, so one compile for each engine answers most questions.
-    private static void AddThings(LevelBuilder builder)
+    /// <summary>Adds a room for every thing that the compilers are asked about, so one compile for each engine answers most questions.</summary>
+    /// <param name="builder">The builder of the level.</param>
+    internal static void AddThings(LevelBuilder builder)
     {
         AddRooms(builder);
         AddLights(builder);
