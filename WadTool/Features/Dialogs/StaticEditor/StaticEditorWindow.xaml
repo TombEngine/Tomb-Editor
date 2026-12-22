@@ -72,7 +72,7 @@
 
                 <!--  Transform  -->
                 <GroupBox>
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosX}" />
                         <TextBlock Grid.Column="1" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosY}" />
                         <TextBlock Grid.Column="2" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosZ}" />
@@ -83,12 +83,12 @@
                         <Button Grid.Row="3" Command="{Binding ResetTranslationCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Translation}" />
                         <Button Grid.Row="3" Grid.Column="1" Command="{Binding ResetRotationCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Rotation}" />
                         <Button Grid.Row="3" Grid.Column="2" Command="{Binding ResetScaleCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Scale}" />
-                    </Grid>
+                    </spaced:SpacedGrid>
                 </GroupBox>
 
                 <!--  Visibility Box  -->
-                <Border>
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                <GroupBox>
+                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBox}" IsChecked="{Binding DrawVisibilityBox, Mode=TwoWay}" />
                         <StackPanel
                             Grid.ColumnSpan="3"
@@ -116,12 +116,12 @@
                         <controls:NumericUpDown Grid.Row="4" Value="{Binding VisBoxMaxX, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding VisBoxMaxY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding VisBoxMaxZ, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                    </spaced:SpacedGrid>
+                </GroupBox>
 
                 <!--  Collision Box  -->
-                <Border>
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                <GroupBox>
+                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.CollisionBox}" IsChecked="{Binding DrawCollisionBox, Mode=TwoWay}" />
                         <StackPanel
                             Grid.ColumnSpan="3"
@@ -149,8 +149,8 @@
                         <controls:NumericUpDown Grid.Row="4" Value="{Binding ColBoxMaxX, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ColBoxMaxY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding ColBoxMaxZ, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                    </spaced:SpacedGrid>
+                </GroupBox>
 
                 <!--  Shatter  -->
                 <GroupBox>
