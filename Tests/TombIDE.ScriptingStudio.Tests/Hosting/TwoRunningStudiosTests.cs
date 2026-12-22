@@ -8,6 +8,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
@@ -22,6 +23,7 @@ using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
@@ -37,6 +39,39 @@ public class TwoRunningStudiosTests
 
 	private static string ScriptFolderOf(ScriptingStudioHost host)
 		=> host.Services.GetRequiredService<IScriptingStudioProjectSource>().ScriptFolder;
+
+	[TestMethod]
+	public void TheAgentsOfEachStudio_AreInTheOneListOfTheWindow_WithTheNameOfTheProject_UntilTheStudioCloses() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost first = rig.AddStudio("First", TRVersion.Game.TR4);
+		ScriptingStudioHost second = rig.AddStudio("Second", TRVersion.Game.TR4);
+
+		await first.Startup;
+		await second.Startup;
+
+		var firstAgents = first.Services.GetRequiredService<AgentStatusViewModel>();
+		var secondAgents = second.Services.GetRequiredService<AgentStatusViewModel>();
+
+		Assert.AreEqual(0, rig.AgentStatuses.Connected.Count, "No agent is connected.");
+
+		firstAgents.IsVisible = true;
+
+		CollectionAssert.AreEqual(new[] { firstAgents }, rig.AgentStatuses.Connected.ToArray());
+		Assert.AreEqual(string.Empty, firstAgents.Source, "The one status needs no name.");
+
+		secondAgents.IsVisible = true;
+
+		CollectionAssert.AreEqual(new[] { firstAgents, secondAgents }, rig.AgentStatuses.Connected.ToArray());
+		Assert.AreEqual("Scripts of First", firstAgents.Source);
+		StringAssert.StartsWith(secondAgents.Text, "Scripts of Second: ");
+
+		await rig.StopAsync(first);
+
+		CollectionAssert.AreEqual(new[] { secondAgents }, rig.AgentStatuses.Connected.ToArray(), "The project closed, and the status of its studio is gone.");
+		Assert.AreEqual(string.Empty, secondAgents.Source);
+	});
 
 	[TestMethod]
 	public void TwoProjects_OpenEditAndSaveAtTheSameTime_EachInItsOwnStudio() => WpfTestHost.RunAsync(async () =>
@@ -227,8 +262,9 @@ public class TwoRunningStudiosTests
 		private readonly StudioContainers _containers;
 		private readonly List<(StudioContainer Container, ScriptingStudioHost Host)> _studios = [];
 
-		private Rig(string root, StudioContainers containers, ScriptedMessageBox messages)
+		private Rig(string root, StudioContainers containers, ScriptedMessageBox messages, AgentStatusList agentStatuses)
 		{
+			AgentStatuses = agentStatuses;
 			_root = root;
 			_containers = containers;
 			Messages = messages;
@@ -240,6 +276,8 @@ public class TwoRunningStudiosTests
 
 		public Window Window { get; }
 
+		public AgentStatusList AgentStatuses { get; }
+
 		public ScriptedMessageBox Messages { get; }
 
 		public List<Border> Surfaces { get; } = [];
@@ -249,6 +287,7 @@ public class TwoRunningStudiosTests
 			string root = Path.Combine(Path.GetTempPath(), "studio-two-tests", Guid.NewGuid().ToString("N"));
 			string user = Path.Combine(root, "user");
 			var messages = new ScriptedMessageBox();
+			var agentStatuses = new AgentStatusList();
 
 			_ = Directory.CreateDirectory(user);
 
@@ -258,12 +297,13 @@ public class TwoRunningStudiosTests
 				services.AddSingleton(WpfTestHost.Themes);
 				services.AddSingleton(UiDispatcher.FromCurrent());
 				services.AddSingleton<IMessageBoxService>(messages);
+				services.AddSingleton(agentStatuses);
 				services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), Path.Combine(user, "agents.json")));
 				services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
 				services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50)));
 			});
 
-			return new Rig(root, containers, messages);
+			return new Rig(root, containers, messages, agentStatuses);
 		}
 
 		public ScriptingStudioHost AddStudio(string name, TRVersion.Game game)

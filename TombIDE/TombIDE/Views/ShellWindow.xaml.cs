@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
 using TombIDE.Presentation.Shell;
+using TombIDE.ScriptingStudio.Agent;
 using TombLib.WPF;
 
 namespace TombIDE.Views;
@@ -26,8 +27,11 @@ public partial class ShellWindow : Window
 	/// Creates the window.
 	/// </summary>
 	/// <param name="shell">The shell view model.</param>
-	public ShellWindow(ShellViewModel shell)
+	/// <param name="agentStatuses">The status of the agent bridges of the shell and of the open studios.</param>
+	public ShellWindow(ShellViewModel shell, AgentStatusList agentStatuses)
 	{
+		AgentStatuses = agentStatuses;
+
 		InitializeComponent();
 
 		DataContext = shell;
@@ -71,6 +75,9 @@ public partial class ShellWindow : Window
 
 	/// <summary>Gets a value indicating whether the window is closing for good, or a close is under way and its question is open.</summary>
 	public bool IsClosing => _closeGate.IsClosing;
+
+	/// <summary>Gets the status of the agent bridges, which the status bar shows.</summary>
+	public AgentStatusList AgentStatuses { get; }
 
 	private static async Task NotifyActivatedAsync(ShellViewModel shell)
 	{

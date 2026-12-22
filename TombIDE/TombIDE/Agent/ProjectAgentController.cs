@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
 
@@ -20,7 +22,7 @@ namespace TombIDE.Agent;
 /// A bridge that does not start (another TombIDE of the same Windows account serves the name) is logged, and the activation of the window tries again once the other one has closed.
 /// </para>
 /// </remarks>
-internal sealed class ProjectAgentController(AgentToolController controller, ILogger<ProjectAgentController> logger)
+internal sealed class ProjectAgentController(AgentToolController controller, AgentStatusViewModel status, AgentStatusList statuses, Localizer text, ILogger<ProjectAgentController> logger)
 {
 	private bool _isStarted;
 
@@ -43,6 +45,7 @@ internal sealed class ProjectAgentController(AgentToolController controller, ILo
 			// The file is shared with the other tools and windows: their writes reach this one through the watcher.
 			controller.Settings.StartWatching();
 			controller.Start();
+			statuses.Add(status, () => text["TombIDE.Agent.StatusProjects"]);
 
 			window.Activated += (_, _) => controller.NotifyActivated();
 			window.Closed += (_, _) => _ = StopAsync();
