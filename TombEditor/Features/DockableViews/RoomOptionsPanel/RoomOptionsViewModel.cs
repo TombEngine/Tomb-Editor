@@ -515,7 +515,7 @@ public partial class RoomOptionsViewModel : ObservableObject
     }
 
     private void RefreshRooms()
-        => _rooms = [.. _editor.Level.Rooms.Select((room, index) => new RoomListItem(index, $"{index}: {room?.Name ?? _localizationService["EmptyRoom"]}"))];
+        => _rooms = [.. _editor.Level.Rooms.Select((room, index) => new RoomListItem(index, $"{index}: {room?.Name ?? _localizationService["EmptyRoom"]}", room is null))];
 
     private void RefreshSelectedRoomLockState()
     {

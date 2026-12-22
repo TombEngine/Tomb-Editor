@@ -313,6 +313,7 @@ public class LevelDataCommandTests
                 EditLevelSettingsResult again = rig.Run(LevelSetupCommandIds.Edit, Json(new { addSampleFolders = new[] { folder } })).ReadValue<EditLevelSettingsResult>()!;
 
                 Assert.AreEqual(0, again.Changed.Count, "The level has the folder already.");
+                Assert.AreEqual(1, again.Notes.Count, "The answer says why nothing changed.");
                 Assert.AreEqual(steps + 1, rig.UndoSteps);
 
                 foreach (object bad in new object[] { new { addSampleFolders = new[] { Path.Combine(folder, "missing") } }, new { removeSampleFolders = new[] { Path.Combine(folder, "missing") } }, new { addSampleFolders = new[] { " " } } })
@@ -322,6 +323,16 @@ public class LevelDataCommandTests
 
                 Assert.AreEqual(before, removed.Settings.SampleFolders.Count);
                 Assert.AreEqual(steps + 2, rig.UndoSteps);
+
+                // The default list has the same folder below the level folder under a variable; only the entry that is named goes.
+                string named = Path.Combine("Sound", "Samples");
+                string[] stored = [.. removed.Settings.SampleFolders.Select(static path => path.Stored)];
+
+                CollectionAssert.Contains(stored, named);
+
+                EditLevelSettingsResult one = rig.Run(LevelSetupCommandIds.Edit, Json(new { removeSampleFolders = new[] { named } })).ReadValue<EditLevelSettingsResult>()!;
+
+                CollectionAssert.AreEqual(stored.Where(path => path != named).ToArray(), one.Settings.SampleFolders.Select(static path => path.Stored).ToArray());
             });
         }
         finally

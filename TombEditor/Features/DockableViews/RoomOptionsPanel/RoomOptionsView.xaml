@@ -21,7 +21,6 @@
 			<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,Auto,Auto,Auto,*">
 				<controls:SearchableComboBox
 					x:Name="RoomSearchComboBox"
-					FilterIgnoredString="{tombLib:Localize EmptyRoom}"
 					ItemsSource="{Binding Rooms}"
 					SelectedItem="{Binding SelectedRoom}"
 					VirtualizingPanel.IsVirtualizing="True"

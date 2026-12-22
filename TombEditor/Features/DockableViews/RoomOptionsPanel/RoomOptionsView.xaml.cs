@@ -13,6 +13,7 @@ public partial class RoomOptionsView : UserControl
     public RoomOptionsView()
     {
         InitializeComponent();
+        RoomSearchComboBox.IsSearchable = static item => item is RoomListItem { IsEmpty: false };
         _viewModel = new RoomOptionsViewModel(Editor.Instance);
         DataContext = _viewModel;
     }

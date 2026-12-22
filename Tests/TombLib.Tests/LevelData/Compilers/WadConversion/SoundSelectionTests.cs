@@ -62,6 +62,19 @@ public class SoundSelectionTests
     }
 
     [TestMethod]
+    public void SelectedSoundsThatNoCatalogHasAreNamedInAWarningOfTheirOwn()
+    {
+        LevelSettings settings = Settings(TRVersion.Game.TombEngine, Sound(1, "FOUND", "found.wav"));
+        File.WriteAllBytes(Path.Combine(_folder, "found.wav"), []);
+        settings.SelectedSounds = [40, 1, 30];
+
+        var reporter = new CollectingProgressReporter();
+
+        Assert.AreEqual(1, SoundSelection.Of(settings, reporter).SoundInfos.Count);
+        StringAssert.StartsWith(reporter.Warnings.Single(), "2 selected sounds are left out of the level, because no loaded sound catalog has them: #30, #40.");
+    }
+
+    [TestMethod]
     public void ALevelWithAllItsSamplesHasNoWarning()
     {
         LevelSettings settings = Settings(TRVersion.Game.TombEngine, Sound(1, "FOUND", "found.wav"));

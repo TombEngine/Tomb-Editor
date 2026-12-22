@@ -12,7 +12,6 @@ namespace DarkUI.WPF.CustomControls;
 public class SearchableComboBox : ComboBox
 {
 	public static readonly DependencyProperty SearchTextProperty;
-	public static readonly DependencyProperty FilterIgnoredStringProperty;
 
 	public string SearchText
 	{
@@ -20,11 +19,10 @@ public class SearchableComboBox : ComboBox
 		set => SetValue(SearchTextProperty, value);
 	}
 
-	public string FilterIgnoredString
-	{
-		get => (string)GetValue(FilterIgnoredStringProperty);
-		set => SetValue(FilterIgnoredStringProperty, value);
-	}
+	/// <summary>
+	/// Tells whether a search may find an item, or <see langword="null"/> when it may find all of them. The user can still choose the other items in the list.
+	/// </summary>
+	public Predicate<object>? IsSearchable { get; set; }
 
 	/// <summary>
 	/// Setting this to <see langword="true"/> in the <c>KeyDown</c> event will keep the drop down open when the user presses ENTER.
@@ -52,12 +50,6 @@ public class SearchableComboBox : ComboBox
 			typeof(string),
 			typeof(SearchableComboBox),
 			new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
-
-		FilterIgnoredStringProperty = DependencyProperty.Register(
-			nameof(FilterIgnoredString),
-			typeof(string),
-			typeof(SearchableComboBox),
-			new FrameworkPropertyMetadata(string.Empty));
 	}
 
 	/// <summary>
@@ -167,21 +159,12 @@ public class SearchableComboBox : ComboBox
 		}
 
 		bool containsExactMatches = Items.Cast<object>().Any(item =>
-		{
-			string itemString = item.ToString()!.Replace("System.Windows.Controls.ComboBoxItem: ", string.Empty); // TODO: Change this
-
-			if (!string.IsNullOrEmpty(FilterIgnoredString))
-				itemString = itemString.Replace(FilterIgnoredString, string.Empty);
-
-			return itemString.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
-		});
+			SearchedText(item) is { } itemString && itemString.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
 		Items.Filter = item =>
 		{
-			string itemString = item.ToString()!.Replace("System.Windows.Controls.ComboBoxItem: ", string.Empty); // TODO: Change this
-
-			if (!string.IsNullOrEmpty(FilterIgnoredString))
-				itemString = itemString.Replace(FilterIgnoredString, string.Empty);
+			if (SearchedText(item) is not { } itemString)
+				return false;
 
 			bool exactlyMatches = itemString.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
 
@@ -200,6 +183,15 @@ public class SearchableComboBox : ComboBox
 			SelectedIndex++;
 
 		IsPerformingSearch = true;
+	}
+
+	// The text of an item that a search compares, or null for an item that a search never finds.
+	private string? SearchedText(object item)
+	{
+		if (IsSearchable is { } isSearchable && !isSearchable(item))
+			return null;
+
+		return item.ToString()!.Replace("System.Windows.Controls.ComboBoxItem: ", string.Empty); // TODO: Change this
 	}
 
 	public void ClearFilter(bool clearSearchText = false)
