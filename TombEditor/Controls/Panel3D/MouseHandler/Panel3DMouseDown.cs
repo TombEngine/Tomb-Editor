@@ -294,20 +294,18 @@ namespace TombEditor.Controls.Panel3D
                         _editor.ChosenItems = new IWadObject[] { geoInstance.Model };
                     }
                 }
-                else if (_editor.SelectedObject != obj)
+                else if (!ModifierKeys.HasFlag(Keys.Control)) // User is not attempting to multi-select
                 {
-                    if (ModifierKeys.HasFlag(Keys.Control)) // User is attempting to multi-select
-                    {
-                        EditorActions.MultiSelect(obj);
-                    }
-                    else // User is not attempting to multi-select
-                    {
-                        // Animate objects about to be selected
-                        if (obj is GhostBlockInstance && _editor.Settings.Get(ViewportSettings.AnimateGhostBlockUnfolding))
-                            _movementTimer.Animate(AnimationMode.GhostBlockUnfold, 0.4f);
+                    // Animate objects about to be selected
+                    if (_editor.SelectedObject != obj && obj is GhostBlockInstance && _editor.Settings.Get(ViewportSettings.AnimateGhostBlockUnfolding))
+                        _movementTimer.Animate(AnimationMode.GhostBlockUnfold, 0.4f);
 
-                        _editor.SelectedObject = obj;
-                    }
+                    // Also for the object that is selected already: the objects that are selected beside it are deselected.
+                    _editor.SelectedObject = obj;
+                }
+                else if (_editor.SelectedObject != obj) // User is attempting to multi-select
+                {
+                    EditorActions.MultiSelect(obj);
                 }
 
                 if (obj is ItemInstance || obj is CameraInstance || obj is SinkInstance)

@@ -16,8 +16,8 @@ namespace TombEditor.Commands.Navigation;
 /// <param name="HalvesSelected">Whether only one diagonal half of some selected sectors is selected.</param>
 /// <param name="Object">The selected object, or <see langword="null"/>.</param>
 /// <param name="ObjectFingerprint">The fingerprint of the object list of the room of the selected object, or <see langword="null"/>.</param>
-/// <param name="Group">The objects of a group that the user selected, or <see langword="null"/>.</param>
-/// <param name="MoreGrouped">The number of objects of the group after those listed.</param>
+/// <param name="Group">The selected objects when the user selected several, or <see langword="null"/>.</param>
+/// <param name="MoreGrouped">The number of selected objects after those listed.</param>
 /// <param name="ShownIn3D">Whether the 3D view is showing.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record SelectionResult(
@@ -30,7 +30,7 @@ public sealed record SelectionResult(
     [property: Description("Whether the user selected only one diagonal half of some of the selected sectors. The area and the cells name their whole sectors.")] bool HalvesSelected,
     [property: Description("The selected object, with its address (its room and its index in objects.list of that room), or null when no single object is selected.")] ObjectSummary? Object,
     [property: Description("The fingerprint of the object list of the room of the selected object, as objects.list gives it: with the room and the index of the object it addresses the object in the objects commands. Null when no single object is selected.")] string? ObjectFingerprint,
-    [property: Description("The objects of a group that the user selected with Ctrl (at most 200), by room and index, or null when the user selected no group. Address one with objects.list of its room.")] IReadOnlyList<ObjectSummary>? Group,
-    [property: Description("The number of objects of the group after the 200 listed.")] int MoreGrouped,
+    [property: Description("The selected objects (at most 200), by room and index, when the user selected several, with Ctrl or in the object list; null when no more than one is selected. Address one with objects.list of its room.")] IReadOnlyList<ObjectSummary>? Group,
+    [property: Description("The number of selected objects after the 200 listed.")] int MoreGrouped,
     [property: Description("Whether the 3D view is showing. It is false while the user has the 2D map open, where the selected rooms are what the user works on.")] bool ShownIn3D,
     [property: Description("The fingerprint of the values of this answer; it changes when the selection of the user changes.")] string Fingerprint);

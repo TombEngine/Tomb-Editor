@@ -1,10 +1,18 @@
 #nullable enable
 
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 
 namespace TombEditor;
 
-/// <summary>Clipboard queries that tolerate the clipboard being locked by another program.</summary>
+/// <summary>
+/// The objects, sectors and rooms that the editor copies and pastes, on the clipboard of the system and in a drag.
+/// </summary>
+/// <remarks>
+/// They travel as a byte array under the full name of their type. .NET has no binary serializer for other types any more: a copied object of a type of the editor would leave only the
+/// error of the serializer on the clipboard, so that nothing could be pasted, not even in the window that copied it.
+/// </remarks>
 internal static class ClipboardHelper
 {
     /// <summary>
@@ -16,14 +24,90 @@ internal static class ClipboardHelper
         try
         {
             if (roomMode)
-                return Clipboard.ContainsData(typeof(RoomClipboardData).FullName);
+                return Contains<RoomClipboardData>();
 
-            return Clipboard.ContainsData(typeof(ObjectClipboardData).FullName)
-                || includeSectors && Clipboard.ContainsData(typeof(SectorsClipboardData).FullName);
+            return Contains<ObjectClipboardData>()
+                || includeSectors && Contains<SectorsClipboardData>();
         }
-        catch (System.Runtime.InteropServices.ExternalException)
+        catch (ExternalException)
         {
             return false;
         }
+    }
+
+    /// <summary>Puts data on the clipboard, where it stays when the editor closes.</summary>
+    /// <param name="data">The data.</param>
+    public static void Copy<T>(T data) where T : class, IClipboardData<T>
+        => Clipboard.SetDataObject(CreateDataObject(data), true);
+
+    /// <summary>Tells whether the clipboard holds data of a type.</summary>
+    public static bool Contains<T>() where T : class, IClipboardData<T>
+        => Clipboard.ContainsData(typeof(T).FullName);
+
+    /// <summary>Gets the data of a type from the clipboard.</summary>
+    /// <returns>The data, or <see langword="null"/> when the clipboard holds none that this editor can read.</returns>
+    public static T? Get<T>() where T : class, IClipboardData<T>
+        => Get<T>(Clipboard.GetDataObject());
+
+    /// <summary>Gets the data of a type from a data object, the one of the clipboard or of a drag.</summary>
+    /// <param name="dataObject">The data object, or <see langword="null"/> for none.</param>
+    /// <returns>The data, or <see langword="null"/> when the data object holds none that this editor can read.</returns>
+    public static T? Get<T>(IDataObject? dataObject) where T : class, IClipboardData<T>
+        => dataObject?.GetData(typeof(T).FullName) is byte[] bytes ? FromBytes<T>(bytes) : null;
+
+    /// <summary>Makes the data object that carries data to the clipboard or in a drag.</summary>
+    /// <param name="data">The data.</param>
+    /// <returns>The data object.</returns>
+    public static DataObject CreateDataObject<T>(T data) where T : class, IClipboardData<T>
+        => new(typeof(T), ToBytes(data));
+
+    /// <summary>Writes data to bytes.</summary>
+    /// <param name="data">The data.</param>
+    /// <returns>The bytes that <see cref="FromBytes{T}"/> reads.</returns>
+    internal static byte[] ToBytes<T>(T data) where T : class, IClipboardData<T>
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream))
+            data.Write(writer);
+
+        return stream.ToArray();
+    }
+
+    /// <summary>Reads data from bytes.</summary>
+    /// <param name="bytes">The bytes that <see cref="ToBytes{T}"/> wrote.</param>
+    /// <returns>The data, or <see langword="null"/> when the bytes end too early, as those of another version of the editor can.</returns>
+    internal static T? FromBytes<T>(byte[] bytes) where T : class, IClipboardData<T>
+    {
+        using var reader = new BinaryReader(new MemoryStream(bytes));
+
+        try
+        {
+            return T.Read(reader);
+        }
+        catch (EndOfStreamException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Writes a byte array, after its length.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="bytes">The byte array.</param>
+    internal static void WriteByteArray(BinaryWriter writer, byte[] bytes)
+    {
+        writer.Write(bytes.Length);
+        writer.Write(bytes);
+    }
+
+    /// <summary>Reads the byte array that <see cref="WriteByteArray"/> wrote.</summary>
+    /// <param name="reader">The reader.</param>
+    /// <returns>The byte array.</returns>
+    /// <exception cref="EndOfStreamException">The bytes end before the byte array does.</exception>
+    internal static byte[] ReadByteArray(BinaryReader reader)
+    {
+        int length = reader.ReadInt32();
+        byte[] bytes = reader.ReadBytes(length);
+
+        return bytes.Length == length ? bytes : throw new EndOfStreamException();
     }
 }

@@ -1,6 +1,5 @@
 #nullable enable
 
-using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Numerics;
 using System.Windows.Controls;
@@ -26,18 +25,18 @@ internal static class SelectedRoomWpfContextMenu
             () => EditorActions.DeleteRooms(editor.SelectedRooms, owner)));
 
         menu.Items.Add(Item("Copy rooms", "General/copy",
-            () => Clipboard.SetDataObject(new RoomClipboardData(editor, position), true)));
+            () => ClipboardHelper.Copy(new RoomClipboardData(editor, position))));
 
         menu.Items.Add(Item("Paste rooms", "General/clipboard",
             () =>
             {
-                var data = Clipboard.GetDataObject().GetData(typeof(RoomClipboardData)) as RoomClipboardData;
+                var data = ClipboardHelper.Get<RoomClipboardData>();
                 if (data == null)
                     editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
                 else
                     data.MergeInto(editor, VectorInt2.FromRounded(position - data.DropPosition));
             },
-            enabled: Clipboard.ContainsData(typeof(RoomClipboardData).FullName)));
+            enabled: ClipboardHelper.Contains<RoomClipboardData>()));
 
         menu.Items.Add(Sep());
 

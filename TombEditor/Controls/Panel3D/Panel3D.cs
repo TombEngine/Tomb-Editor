@@ -411,7 +411,7 @@ namespace TombEditor.Controls.Panel3D
 
             if (obj is Editor.SelectedObjectChangedEvent selectionChange)
             {
-                _highlightedObjects = HighlightedObjects.Create(_editor.SelectedObject);
+                _highlightedObjects = HighlightedObjects.CreateCombined(_editor.UndoManager.Selection.Objects);
                 _gizmo?.ResetInteraction();
 
                 if (_gizmoEnabled)

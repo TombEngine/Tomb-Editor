@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Linq;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -104,11 +103,6 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         return new ObjectsDeletionUndoInstance(parent, record, removed: true);
     }
 
-    // The editor drops a deleted item from a selected group when the remove event arrives, and clears a group that ends up empty. It never drops
-    // other members (lights, imported geometry), so the selection is cleared first if the selected object is deleted or a group holds such a member.
-    private bool ClearsSelection(ObjectInstance selected)
-        => _record.Contains(selected) || (selected is ObjectGroup group && group.Any(member => member is not ItemInstance && _record.Contains(member)));
-
     private void Restore()
     {
         var restored = _record.Restore(Parent.Level, Parent.Changes);
@@ -125,12 +119,13 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 
     /// <summary>
     /// Deletes the recorded objects and triggers now, as one batch. This is what the redo does, and what a caller that records the
-    /// objects first does for the first time. A selection that holds a deleted object is cleared.
+    /// objects first does for the first time. The deleted objects leave the selection, and what was selected with them stays selected.
     /// </summary>
     public void Delete()
     {
-        if (Parent.Selection.Object is { } selected && ClearsSelection(selected))
-            Parent.Selection.SelectObject(null);
+        // A member of a selected group leaves the group when its removal is announced; an object that is selected itself is deselected before it is gone.
+        if (Parent.Selection.Object is { } selected && _record.Contains(selected))
+            Parent.Selection.Forget(selected);
 
         _record.Delete(Parent.Level, Parent.Changes, Parent.Lighting);
     }

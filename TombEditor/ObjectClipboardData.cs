@@ -1,16 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using TombEditor.Features.FlybyTimeline;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 
 namespace TombEditor
 {
-    [Serializable]
-    public class ObjectClipboardData
+    public class ObjectClipboardData : IClipboardData<ObjectClipboardData>
     {
         private readonly byte[] _data;
         private readonly string _levelPath;
@@ -33,8 +30,29 @@ namespace TombEditor
                     objectInstances.Add(editor.SelectedObject);
 
                 Prj2Writer.SaveToPrj2OnlyObjects(stream, editor.Level, objectInstances);
-                _data = stream.GetBuffer();
+                _data = stream.ToArray();
             }
+        }
+
+        private ObjectClipboardData(string levelPath, byte[] data)
+        {
+            _levelPath = levelPath;
+            _data = data;
+        }
+
+        /// <inheritdoc/>
+        public static ObjectClipboardData Read(BinaryReader reader)
+        {
+            string levelPath = reader.ReadString();
+
+            return new ObjectClipboardData(levelPath, ClipboardHelper.ReadByteArray(reader));
+        }
+
+        /// <inheritdoc/>
+        public void Write(BinaryWriter writer)
+        {
+            writer.Write(_levelPath);
+            ClipboardHelper.WriteByteArray(writer, _data);
         }
 
         public Prj2Loader.LoadedObjects CreateObjects(Level level)
@@ -74,7 +92,8 @@ namespace TombEditor
             })
             .ToList();
 
-            NormalizePastedFlybyCameras(editor, unpackedObjects);
+            // The pasted cameras join the sequence that the flyby timeline shows, or sequence 0 when it shows none.
+            FlybyPasteNumbering.ContinueSequence(editor.Level, editor.SelectedFlybySequence ?? 0, unpackedObjects.OfType<FlybyCameraInstance>());
 
             editor.UpdateLevelSettings(newLevelSettings);
 
@@ -111,52 +130,6 @@ namespace TombEditor
 
             if (editor.Level.GetAllObjects().OfType<IHasLuaName>().Any(existingObject => existingObject.LuaName == luaObject.LuaName))
                 luaObject.LuaName = string.Empty;
-        }
-
-        private static void NormalizePastedFlybyCameras(Editor editor, IReadOnlyCollection<ObjectInstance> unpackedObjects)
-        {
-            var pastedFlybys = unpackedObjects.OfType<FlybyCameraInstance>().ToList();
-
-            if (pastedFlybys.Count == 0)
-                return;
-
-            // Reassign all pasted cameras to the currently visible sequence, or sequence 0 when none exists.
-            ushort targetSequence = editor.SelectedFlybySequence ?? 0;
-
-            foreach (var camera in pastedFlybys)
-                camera.Sequence = targetSequence;
-
-            var nextNumberBySequence = editor.Level.GetAllObjects()
-                .OfType<FlybyCameraInstance>()
-                .GroupBy(camera => camera.Sequence)
-                .ToDictionary(group => group.Key, group => group.Max(camera => (int)camera.Number) + 1);
-
-            foreach (var sequenceGroup in pastedFlybys.GroupBy(camera => camera.Sequence))
-            {
-                // Start numbering for the target sequence from the next available number, or 0 when no existing cameras are present.
-                nextNumberBySequence.TryGetValue(sequenceGroup.Key, out int nextNumber);
-
-                var remappedNumbers = new Dictionary<ushort, ushort>();
-                var orderedSequenceGroup = sequenceGroup.OrderBy(camera => camera.Number).ToList();
-
-                foreach (var camera in orderedSequenceGroup)
-                {
-                    ushort originalNumber = camera.Number;
-                    ushort remappedNumber = (ushort)nextNumber++;
-
-                    camera.Number = remappedNumber;
-                    remappedNumbers[originalNumber] = remappedNumber;
-                }
-
-                foreach (var camera in orderedSequenceGroup)
-                {
-                    if ((camera.Flags & FlybyConstants.FlagCameraCut) != 0 &&
-                        remappedNumbers.TryGetValue((ushort)camera.Timer, out ushort remappedTarget))
-                    {
-                        camera.Timer = (short)remappedTarget;
-                    }
-                }
-            }
         }
     }
 }
