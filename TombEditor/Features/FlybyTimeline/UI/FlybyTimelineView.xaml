@@ -52,7 +52,7 @@
                     IsEnabled="{Binding HasSequenceSelected}"
                     Style="{StaticResource ButtonWithIconOnly}"
                     ToolTip="{tombLib:Localize RemoveSequenceTooltip}">
-                    <Image Source="{tomb:Icon General/close}" />
+                    <Image Source="{tomb:Icon General/trash}" />
                 </Button>
             </spaced:SpacedStackPanel>
         </spaced:SpacedGrid>
