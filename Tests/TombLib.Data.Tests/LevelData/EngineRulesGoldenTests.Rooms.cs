@@ -120,10 +120,10 @@ public partial class EngineRulesGoldenTests
             static (game, mode) => SmallestSlide(game, (room, _) => room.Sectors[1, 1].GetFloorTriangleSlopeDirections(mode).Any(static direction => direction != Direction.None)));
 
         table.Section("Tiles: footsteps and bump maps");
-        table.Ask("can a tile have a footstep sound", static game => TextureTileMaps.HasFootStepSounds(game));
-        table.Ask("last footstep sound offered", static game => TextureTileMaps.FootStepSounds(game)[^1]);
+        table.Ask("can a tile have a footstep sound", static game => EngineSpec.Of(game).Textures.HasFootStepSounds);
+        table.Ask("last footstep sound offered", static game => EngineSpec.Of(game).Textures.FootStepSounds[^1]);
         table.Ask("how many names of footstep sounds are offered", static game => TextureFootStep.GetNames(game).Count);
-        table.Ask("can a tile have a bump map", static game => TextureTileMaps.HasBumpMaps(game));
+        table.Ask("can a tile have a bump map", static game => EngineSpec.Of(game).Textures.HasBumpMaps);
     }
 
     private static int? SmallestSlide(TRVersion.Game game, Func<Room, int, bool> slides)

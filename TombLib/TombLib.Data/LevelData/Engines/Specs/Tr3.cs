@@ -49,6 +49,14 @@ internal static class Tr3
             HasFlybys = static _ => false,
             HasFlybyFadesAndVignette = false,
             HasDepthOfField = false
+        },
+
+        Textures = new()
+        {
+            HasFootStepSounds = true,
+            LastFootStepSound = TextureFootStep.Type.Custom2,
+            HasBumpMaps = false,
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames]
         }
     };
 }

@@ -33,7 +33,7 @@ public class TRVersionTests
         foreach (TriggerType type in TriggerSlots.TypesOf(trng))
             CollectionAssert.AreEqual(TriggerSlots.TargetTypesOf(trng, type).ToArray(), TriggerSlots.TargetTypesOf(ce, type).ToArray(), type.ToString());
 
-        CollectionAssert.AreEqual(AnimatedTextureTypes.Supported(TRVersion.Game.TRNG).ToArray(), AnimatedTextureTypes.Supported(TRVersion.Game.TRNGCE).ToArray());
+        CollectionAssert.AreEqual(EngineSpec.Of(TRVersion.Game.TRNG).Textures.AnimatedTextureKinds.ToArray(), EngineSpec.Of(TRVersion.Game.TRNGCE).Textures.AnimatedTextureKinds.ToArray());
         CollectionAssert.AreEqual(LevelOptionSupport.UnusedIn(TRVersion.Game.TRNG).ToArray(), LevelOptionSupport.UnusedIn(TRVersion.Game.TRNGCE).ToArray());
         Assert.IsTrue(EngineSpec.Of(TRVersion.Game.TRNGCE).Cameras.HasGlideOut);
         Assert.IsTrue(Level.CreateSimpleLevel(TRVersion.Game.TRNGCE).IsNG);

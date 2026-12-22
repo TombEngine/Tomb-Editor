@@ -49,6 +49,14 @@ internal static class Tr1
             HasFlybys = static _ => false,
             HasFlybyFadesAndVignette = false,
             HasDepthOfField = false
+        },
+
+        Textures = new()
+        {
+            HasFootStepSounds = false,
+            LastFootStepSound = TextureFootStep.Type.Custom2,
+            HasBumpMaps = false,
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames]
         }
     };
 }

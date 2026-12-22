@@ -9,6 +9,7 @@ using System.Collections.Specialized;
 using System.Linq;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF.Controls;
@@ -64,7 +65,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             _sets = context.AnimatedTextureSets;
 
             ProceduralPresets = BuildProceduralPresets();
-            AnimationTypes = AnimatedTextureTypes.Supported(_version);
+            AnimationTypes = EngineSpec.Of(_version).Textures.AnimatedTextureKinds;
             InitNgOptions();
             InitPreview();
 

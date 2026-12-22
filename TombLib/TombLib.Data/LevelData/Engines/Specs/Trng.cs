@@ -19,6 +19,11 @@ internal static class Trng
         {
             HasMoveTimer = true,
             HasGlideOut = true
+        },
+
+        Textures = Tr4.Spec.Textures with
+        {
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate, AnimatedTextureAnimationType.PFrames]
         }
     };
 }

@@ -49,6 +49,14 @@ internal static class Tr5
             HasFlybys = static _ => true,
             HasFlybyFadesAndVignette = true,
             HasDepthOfField = false
+        },
+
+        Textures = new()
+        {
+            HasFootStepSounds = true,
+            LastFootStepSound = TextureFootStep.Type.Custom2,
+            HasBumpMaps = false,
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
         }
     };
 }

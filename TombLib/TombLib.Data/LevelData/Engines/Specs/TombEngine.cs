@@ -49,6 +49,14 @@ internal static class TombEngine
             HasFlybys = static _ => true,
             HasFlybyFadesAndVignette = true,
             HasDepthOfField = true
+        },
+
+        Textures = new()
+        {
+            HasFootStepSounds = true,
+            LastFootStepSound = TextureFootStep.Type.Custom8,
+            HasBumpMaps = true,
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate]
         }
     };
 }

@@ -8,6 +8,7 @@ using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Analysis.Sounds;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Analysis.WadValidation;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Texturing;
 using TombLib.LevelData.Triggers;
 using TombLib.Utils;
@@ -45,7 +46,7 @@ public partial class EngineRulesGoldenTests
 
             return image.HasAlpha(game, 0, 0, image.Width, image.Height);
         });
-        table.AskEach("offered as a kind of animated texture: {0}", Enum.GetValues<AnimatedTextureAnimationType>(), static (game, type) => AnimatedTextureTypes.Supported(game).Contains(type));
+        table.AskEach("offered as a kind of animated texture: {0}", Enum.GetValues<AnimatedTextureAnimationType>(), static (game, type) => EngineSpec.Of(game).Textures.AnimatedTextureKinds.Contains(type));
         table.AskEach("reason why a kind of animated texture is refused: {0}", Enum.GetValues<AnimatedTextureAnimationType>(),
             static (game, type) => AnimatedTextureLimits.DescribeUnsupported(game, type));
     }
