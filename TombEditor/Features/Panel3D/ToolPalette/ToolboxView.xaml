@@ -135,7 +135,7 @@
 			IsChecked="{Binding IsPencilChecked, Mode=OneWay}"
 			Style="{StaticResource ToolRadioButton}"
 			ToolTip="{tombLib:Localize Pencil}">
-			<Image Source="{tomb:Icon Toolbox/Pencil}" />
+			<Image Source="{tomb:Icon General/edit}" />
 		</RadioButton>
 		<RadioButton
 			Command="{Binding SwitchToolCommand}"

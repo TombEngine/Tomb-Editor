@@ -75,7 +75,7 @@
                                     <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Mute}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding SoundPreview}" Value="True">
-                                            <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Audio}" />
+                                            <Setter Property="Source" Value="{tomb:Icon Objects/speaker}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -90,7 +90,7 @@
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
-                                    <Setter Property="Source" Value="{tomb:Icon Actions/Transport/OnNothing}" />
+                                    <Setter Property="Source" Value="{tomb:Icon General/animcommand}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding SoundConditionLabel}" Value="LandWithMaterial">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/OnLand}" />

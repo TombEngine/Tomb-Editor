@@ -16,7 +16,7 @@ internal static class Space2DMapWpfContextMenu
     {
         var menu = new ContextMenu();
 
-        menu.Items.Add(Item("Paste rooms", "General/clipboard",
+        menu.Items.Add(Item("Paste rooms", "General/paste",
             () =>
             {
                 var data = ClipboardHelper.Get<RoomClipboardData>();
