@@ -1,0 +1,139 @@
+What the code answers for each engine. Written by a test from the answers of the code, never by hand.
+A letter stands for the longer answer below its question; a message stands there after the engines that give it, and {engine} in it is the name of each of them.
+
+== Rooms ==                                                               | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+room types that the room panel offers                                     | a         | a         | b         | a         | a         | b         | b         | b         | c         | c         | b
+    a = RoomTypeNormal, RoomTypeWater
+    b = RoomTypeNormal, RoomTypeWater, RoomTypeQuicksand
+    c = RoomTypeNormal, RoomTypeWater, RoomTypeQuicksand, RoomTypeRain(1), RoomTypeRain(2), RoomTypeRain(3), RoomTypeRain(4), RoomTypeSnow(1), RoomTypeSnow(2), RoomTypeSnow(3), RoomTypeSnow(4)
+skybox: enabled in the room panel                                         | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+outside: enabled in the room panel                                        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+cold: enabled in the room panel                                           | no        | no        | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes
+damage: enabled in the room panel                                         | no        | no        | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes
+no lens flare: enabled in the room panel                                  | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+no caustics: enabled in the room panel                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+light effect: enabled in the room panel                                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
+strength of the light effect: enabled in the room panel                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
+names of the light effects in the room panel                              | a         | b         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectMove, EffectGlowAndMove, EffectMist
+    b = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectFlicker, EffectSunset, EffectMist
+portal shades that the room panel offers                                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PortalShadeDefault, PortalShadeSmooth, PortalShadeSharp
+reverb: enabled in the room panel                                         | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+reverbs in the room panel                                                 | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5
+reverbs in the room panel, with the extra reverb presets on               | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
+highest flip map group in the room panel                                  | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip map group in the room panel, with alternate groups of TRX on | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
+what the room panel shows and says for a quicksand room                   | a         | a         | b         | a         | a         | b         | b         | b         | b         | b         | b
+    a = nothing
+    b = RoomTypeQuicksand
+    TR1 TR2 TR4 TR5: UnsupportedRoomTypeMessage
+what the room panel shows and says for a rain room                        | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = nothing
+    b = RoomTypeRain(1)
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: UnsupportedRoomTypeMessage
+what the room panel shows and says for a snow room                        | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = nothing
+    b = RoomTypeSnow(1)
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: UnsupportedRoomTypeMessage
+rooms.set-flag outside                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+rooms.set-flag skybox                                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+rooms.set-flag noLensflare                                                | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR1X TR2X TR3X: NL flag is not supported in current game version.
+rooms.set-flag noPathfinding                                              | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+rooms.set-flag cold                                                       | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5: Cold flag is not supported in current game version.
+rooms.set-flag noCaustics                                                 | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: No caustics is not supported in current game version.
+rooms.set-flag damage                                                     | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5: Damage flag is not supported in current game version.
+outside: the menu item                                                    | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+skybox: the menu item                                                     | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+no lens flare: the menu item                                              | said      | said      | said      | done      | done      | said      | said      | said      | done      | done      | done
+    TR1 TR2 TR3 TR1X TR2X TR3X: NL flag is not supported in current game version.
+cold: the menu item                                                       | said      | said      | said      | said      | said      | done      | done      | done      | done      | done      | done
+    TR1 TR2 TR3 TR4 TR5: Cold flag is not supported in current game version.
+no caustics: the menu item                                                | said      | said      | said      | said      | said      | said      | said      | said      | said      | said      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: No caustics is not supported in current game version.
+damage: the menu item                                                     | said      | said      | said      | said      | said      | done      | done      | done      | done      | done      | done
+    TR1 TR2 TR3 TR4 TR5: Damage flag is not supported in current game version.
+rooms.edit type normal                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+rooms.edit type water                                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+rooms.edit type quicksand                                                 | refused   | refused   | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR4 TR5: A room in {engine} cannot be quicksand; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {engine}: normal, water.
+rooms.edit type rain                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR4 TR5: A room in {engine} cannot be rain; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {engine}: normal, water.
+    TR3 TR1X TR2X TR3X TEN: A room in {engine} cannot be rain; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {engine}: normal, water, quicksand.
+rooms.edit type snow                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR4 TR5: A room in {engine} cannot be snow; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {engine}: normal, water.
+    TR3 TR1X TR2X TR3X TEN: A room in {engine} cannot be snow; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {engine}: normal, water, quicksand.
+rooms.edit strength 3 of a rain room                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR4 TR5: A room in {engine} cannot be rain; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {engine}: normal, water.
+    TR3 TR1X TR2X TR3X TEN: A room in {engine} cannot be rain; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {engine}: normal, water, quicksand.
+rooms.edit light effect                                                   | refused   | accepted  | accepted  | accepted  | accepted  | refused   | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR1X: The rooms of {engine} have no light effect; it is from TR2 on.
+rooms.edit portal shade                                                   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+rooms.edit reverb 4                                                       | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2: The rooms of {engine} have no reverb; it is from TR3 on.
+rooms.edit reverb 5                                                       | refused   | refused   | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2: The rooms of {engine} have no reverb; it is from TR3 on.
+    TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: The reverb 5 is out of range; give from 0 to 4 (rooms.get describes the numbers).
+rooms.edit reverb 5, with the extra reverb presets on                     | refused   | refused   | arguments | accepted  | arguments | arguments | arguments | arguments | accepted  | accepted  | arguments
+    TR1 TR2: The rooms of {engine} have no reverb; it is from TR3 on.
+    TR3 TR5 TR1X TR2X TR3X TEN: The reverb 5 is out of range; give from 0 to 4 (rooms.get describes the numbers).
+highest group that flipMaps.list tells                                    | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest group that flipMaps.list tells, with alternate groups of TRX on   | 14        | 14        | 14        | 14        | 14        | 9         | 9         | 9         | 14        | 14        | 254
+flipMaps.set-group 9                                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+flipMaps.set-group 10                                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+flipMaps.set-group 14                                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+flipMaps.set-group 15                                                     | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 15 is out of range; give from 0 to 14.
+flipMaps.set-group 254                                                    | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 254 is out of range; give from 0 to 14.
+flipMaps.set-group 255                                                    | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 255 is out of range; give from 0 to 14.
+    TEN: The flip group 255 is out of range; give from 0 to 254.
+flipMaps.set-group 9, with alternate groups of TRX on                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+flipMaps.set-group 10, with alternate groups of TRX on                    | accepted  | accepted  | accepted  | accepted  | accepted  | arguments | arguments | arguments | accepted  | accepted  | accepted
+    TR1X TR2X TR3X: The flip group 10 is out of range; give from 0 to 9.
+
+== Sectors and geometry ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+climbing: enabled in the sector panel                       | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+monkey swing: enabled in the sector panel                   | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+beetle: enabled in the sector panel                         | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+trigger triggerer: enabled in the sector panel              | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+picture of the beetle button in the sector panel            | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | b
+    a = Sectortype/MinecartRight
+    b = Sectortype/Beetle
+picture of the trigger triggerer button in the sector panel | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | b
+    a = Sectortype/MinecartLeft
+    b = Sectortype/TriggerTriggerer
+sectors.set-flag box                                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+sectors.set-flag death                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+sectors.set-flag deathLava                                  | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: The flag DeathLava can be read with sectors.get, but the editor has no command that sets it.
+sectors.set-flag deathElectricity                           | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: The flag DeathElectricity can be read with sectors.get, but the editor has no command that sets it.
+sectors.set-flag monkeyswing                                | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2: Monkeyswing is not supported in current game version.
+sectors.set-flag climbNorth                                 | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1: Climbing is not supported in current game version.
+sectors.set-flag climbEast                                  | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1: Climbing is not supported in current game version.
+sectors.set-flag climbSouth                                 | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1: Climbing is not supported in current game version.
+sectors.set-flag climbWest                                  | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1: Climbing is not supported in current game version.
+sectors.set-flag notWalkable                                | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+sectors.set-flag beetle                                     | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2: This flag is not supported in current game version.
+sectors.set-flag triggerTriggerer                           | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2: This flag is not supported in current game version.
+climb north: the menu item                                  | said      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+monkey swing: the menu item                                 | said      | said      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: Monkeyswing is not supported in current game version.
+beetle: the menu item                                       | said      | said      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: This flag is not supported in current game version.
+trigger triggerer: the menu item                            | said      | said      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: This flag is not supported in current game version.
