@@ -1,0 +1,212 @@
+# Feature proposals
+
+Status: scoping of 2026-12-22, nothing here is built. The ideas come from the owner and from level designers. The facts were
+checked against the code of this repository and the `develop` branch of TombEngine (`6e77ecb`). Numbers were measured on a
+Linux machine with 4 cores; they say what is slow, not how long it takes on another computer.
+
+Sizes: **small** is one contained change, **medium** touches several areas or needs a new file format field, **large** needs
+phases and a design that the owner approves first.
+
+## Summary
+
+| # | Idea | Size | Reach | When |
+|---|---|---|---|---|
+| 1 | Fast lighting in large rooms | medium | yes | now, no refactor needed |
+| 2 | Animation import fault, then animation and whole model export | small, then medium | yes | now |
+| 3 | A panel with the problems of the level | medium | yes | now |
+| 4 | Ghost blocks on diagonal walls | small | yes | after the engine rules |
+| 5 | Ghost blocks that are diagonal steps or walls themselves | medium | yes | after 4 |
+| 6 | Fog in the 3D view | medium | yes | after the engine rules |
+| 7 | Animated textures in the 3D view | medium | yes | after the engine rules |
+| 8 | Position keyframes for every mesh | medium here, small in the engine | yes, if the TombEngine team agrees | after 2 and the engine rules |
+| 9 | Rebuilding only a part of the room geometry | large | not worth it now | with the detail geometry, if at all |
+
+"The engine rules" is the planned refactor that puts the differences between the engines in one place. Items 4 to 8 change
+the compilers or behave differently per engine, so they would add to the scattered version checks or collide with that work.
+Items 1 to 3 do not touch them and can be done before it or beside it.
+
+## 1. Fast lighting in large rooms
+
+**The geometry is not the slow part.** Times in milliseconds for one change in a room of TombEngine:
+
+| Room | Lights | Geometry | Lighting, fast preview | Lighting, real quality | 3D view |
+|---|---|---|---|---|---|
+| 32 x 32 | 40 | 10 | 25 to 81 | 235 to 249 | 4 |
+| 64 x 64 | 80 | 15 | 153 to 170 | 672 to 693 | 17 |
+| 100 x 100 | 150 | 28 | 630 to 676 | 1602 to 1647 | 25 |
+
+(Two runs. The 3D view is one whole frame, drawn by a software driver without lights or objects. The refresh of the other
+panels was not measured.)
+
+Every change lights every vertex of the room again with every light, on one core. `Room.SmartBuildGeometry` works out which
+area changed and then does not use it.
+
+**Design.**
+
+1. Calculate the vertices of a room on all cores. The colors stay the same bit for bit; measured 2 to 4 times faster.
+2. Calculate only the vertices that a change can reach: those within the old and the new range of a light that was
+   edited; for a changed sector, those of the new faces and those within the range of every light that reaches the sector,
+   because the sector can cast a new shadow. Every such vertex still adds up all lights in the same order.
+
+   | Room | Quality | Whole room today | One light moved | One sector raised |
+   |---|---|---|---|---|
+   | 32 x 32, 40 lights | real | 249 | 15 | 48 |
+   | 64 x 64, 80 lights | real | 693 | 9 | 33 |
+   | 100 x 100, 150 lights | fast | 676 | 7 | 17 |
+   | 100 x 100, 150 lights | real | 1647 | 16 | 45 |
+
+   Measured with a prototype outside the editor, which found the vertices but did not yet average the colors at shared
+   corners. For the moved light the colors were compared and equal to those of a full calculation.
+3. A sun reaches the whole room, so a room with a sun gets only step 1 when the sun or a sector changes. If that is still
+   felt while dragging, use the fast preview during the drag and the real quality on release.
+
+**Risks.** The build throws the colors away, so the colors of unchanged faces must be carried over by face. A test compares
+the partial result with a full one after random edits; that test is the safety of the whole change.
+
+## 2. Animation import fault, then export
+
+**Fault found on the way (reproduced).** The importer matches an animation track to a mesh when the name of the track
+*contains* the name of the mesh (`GeometryIO/Importers/Assimp.cs`, `meshNameList.IndexOf(... Contains ...)`). With `bone1` to
+`bone12`, the tracks of 10, 11 and 12 are added to `bone1` and their own bones stay still. The default names of Blender
+(`Cube`, `Cube.001`) fail in the same way. Names with leading zeros work. Fix: an equal name first, and a looser match only
+when it is the only one.
+
+**What exists.** WadTool writes single meshes and its own `.anim` files. Whole models (#539) and animations in a format of
+a 3D program are missing.
+
+**Formats**, tested with the Assimp version that the suite already ships, with two bones and two animations:
+
+| Format | Animations survive | Opens in Blender 5.3 |
+|---|---|---|
+| glTF, binary glTF | yes | yes, clean |
+| FBX | yes | yes, one action per bone |
+| Collada (`.dae`) | yes | no, Blender removed it |
+| 3DS | **no**, only the meshes | not tested |
+
+**Design.** One exporter that builds the scene directly: a node per bone, the mesh on it, the key frames as tracks, 30 ticks
+per second. The existing exporters go through a temporary OBJ file and lose the skeleton. Offer glTF as the recommended format,
+then FBX, then Collada; 3DS for whole models without animations, with a note that says so. From the menu: the model, the
+selected animations or all of them; and the same for the agent commands.
+
+**What cannot be written:** state changes, animation commands and speeds have no place in these formats. The `.anim` files
+stay the format that keeps everything. The skin of TombEngine models (vertices weighted to bones) is a second step.
+
+**Tests:** export, import again, compare; and open the files in Blender. 3ds Max has to be tried by someone who has it.
+
+## 3. A panel with the problems of the level
+
+The editor can already find out that Lara is missing, that a room cannot be reached, that a portal is bad, that a key does
+not open its door or that a room is too dark. **Only agents can see it**: `level.check`, `level.playability` and
+`lights.check` have no window.
+
+**Design.** A dockable panel with one list: severity, room, message, suggestion. A double click selects the place. It runs
+on request and after a compile, not while editing. The checks stay where they are (`TombLib.Data/LevelData/Analysis`).
+
+**First:** put the seam warnings in order of size or leave them out of the default list. One level had 207 of them and no
+visible crack ([agent-bridge-report-2.md](agent-bridge-report-2.md), 7); a panel like that would be closed and forgotten.
+
+## 4 and 5. Diagonal ghost blocks (#774)
+
+**What happens today** (read in the code, not tried in the game). On a diagonal *step* a ghost block can be placed, drawn and compiled, but it moves both halves
+together. On a diagonal *wall* it is refused (`ObjectServices.AddGhostBlocks`, `GhostBlockInstance.Editable`), although the
+compiler code for the open half already adds its heights. A ghost block on a plain sector cannot be diagonal at all.
+
+**Step 4, small:** allow ghost blocks on sectors with a diagonal wall; they move the open half. Full walls stay refused.
+
+**Step 5, medium:** give the ghost block a diagonal of its own, with separate heights for the two halves and the choice of a
+wall for one of them. The collision formats of all engines can hold it, because it is what a real diagonal step compiles
+to. It needs a new chunk in the level file (older editors would lose it, so the old chunk is still written when no diagonal is
+used), handles for the two corners on the diagonal, undo, the transform of rooms, and the agent commands.
+
+**Fix along with it:** the pathfinding generator reads the offsets of a ghost block as heights
+([pathfinding.md](pathfinding.md), quirk 1).
+
+**Question:** when the sector is already split along the other diagonal, the engines cannot hold both. Refuse it?
+
+## 6. Fog (#42, #702)
+
+**Fog bulbs** have everything they need in the level: position, range, strength and color. TombEngine calculates them with a
+short formula per vertex (`ShaderLight.hlsli`, up to 32 bulbs per view), which can be copied as it is, so the preview can be
+close to the game. The shaders of rooms, objects, sprites and the sky all need it.
+
+**Distance fog** of TombEngine is set in the level script (`Flow.Level`), which the editor does not read. Give the 3D view
+values of its own at first (color, start, end). Reading them from the script is a separate, later step.
+
+Classic engines treat bulbs differently (TR4 ignores the color), which is why this comes after the engine rules.
+
+**Cost:** four shaders in three forms each. Vulkan can be tested on Linux; DirectX 11 needs a build and a look on Windows.
+
+## 7. Animated textures in the 3D view
+
+**Design.** The faces with an animated texture go into a small buffer of their own, whose texture coordinates are written
+again for each step of the animation; the rest of the room stays as it is. Two phases:
+
+1. Frame animations, on all engines.
+2. Scrolling textures (UVRotate, rivers, waterfalls), which need a wrap inside the texture tile in the shader.
+
+The 3D view draws only when something changes today. With this option on it draws all the time, so it is a toggle, it stops
+when the window is not active, and it is off by default. The matching of a face to its animated set is code of the compilers
+(`TexturePacking`) and must be shared, or the preview and the game will disagree.
+
+## 8. Position keyframes for every mesh
+
+**What it is.** A keyframe holds one position, for the first mesh, and a rotation for each mesh. A mesh can turn around its
+joint but not leave it. Sliding doors, cranes and falling pieces are built with an invisible first mesh far away, so that a
+very small turn looks like a slide. The request is a position for each mesh as well.
+
+**It is not extreme.** The engine calculates all bones in one function (`Renderer::UpdateAnimation`), which already has the
+place where the position goes: today it is the fixed joint, plus the position for the first mesh only.
+
+| Where | What |
+|---|---|
+| TombEngine | positions in `FrameData`, reading them, adding them in `UpdateAnimation`, and blending them with the rotations |
+| Level file | a list of positions per keyframe, empty for animations that have none |
+| Wad file | an optional chunk per keyframe, so old wads load as before |
+| WadTool | moving any mesh with the gizmo, copying, mirroring, resampling, undo, bounding boxes, `.anim` files |
+| Import | the position tracks of the other meshes; today they are thrown away |
+| Tomb Editor | the preview of the object |
+
+**Limits to tell the designers:**
+
+- TombEngine allows **32 meshes per object** (`BONE_COUNT_MAX`, and a 32 bit mask), so a debris animation has at most 32 pieces.
+- Only TombEngine. The old engines store no such data.
+- A pot that plays an animation when it is shot is a further change of the engine: such pots are static objects, which have no
+  animations.
+
+**Order.** The TombEngine team decides first, because the level format changes on both sides at once. Then the export of item
+2, because these animations will be made in Blender or 3ds Max. No refactor is needed first.
+
+## 9. Rebuilding only a part of the room geometry
+
+Not now. The geometry of the largest room took 28 ms and its upload about 10; the lighting took up to 1650. Item 1 removes the
+delay that is felt. A partial build would need a new way to number the vertices, which undo, picking, the 3D view and both
+compilers rely on. If the detail geometry ([detail-geometry.md](detail-geometry.md)) multiplies the faces, measure again: its
+first phase cleans up exactly this code.
+
+## Other improvements for level designers
+
+From the open issues and from what is missing next to the ideas above.
+
+**Worth doing before a refactor** (contained, no dependency):
+
+- **Hide and show objects** (#891): hide the selected ones, show all again. View state only, nothing is saved. Small.
+- **Direction of an object** (#1290): an arrow for rolling balls and the hinge side of trapdoors. Small.
+- **Import only the frames of an animation** (#662), keeping state changes and commands. Small; fits item 2.
+- **Resize a model** in WadTool (#917). Medium: meshes, joints, keyframes and collision together.
+- **Another object as a reference in the animation editor** (#1295). Medium.
+- **Pathfinding boxes in the 3D view** (#884). The preview data exists for agents; the drawing is missing. Medium.
+
+**After the refactor of `Room`:**
+
+- **Linked rooms** (#1105): rooms that are always drawn together. Needs the engine too.
+- **Moving objects to another room** (#46) and **grouping objects** (#787).
+- **Play from here:** start the game at the selected sector. The engine needs a way to start a level directly; the same is
+  missing for agents ([agent-bridge-report-2.md](agent-bridge-report-2.md), 6). Large value for every test of a level.
+
+## Recommended order
+
+1. The faults of the agent bridge review, and the import fault of item 2.
+2. The engine rules, as planned. Items 1, 2 and 3 can run beside it, because they touch other files.
+3. Diagonal ghost blocks (4, then 5), fog (6), animated textures (7).
+4. Position keyframes (8), when the TombEngine team has agreed.
+5. The refactor of `Room`, then the items that wait for it.
