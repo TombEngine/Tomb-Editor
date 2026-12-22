@@ -328,7 +328,7 @@ public class LevelDataCommandTests
                 rig.Editor.Level.Settings.LevelFilePath = Path.Combine(folder, "samples.prj2");
 
                 string named = Path.Combine("Sound", "Samples");
-                string[] stored = [.. removed.Settings.SampleFolders.Select(static path => path.Stored)];
+                string[] stored = [.. removed.Settings.SampleFolders.Select(static path => path.Stored!)];
 
                 CollectionAssert.Contains(stored, named);
                 Assert.IsTrue(
@@ -340,7 +340,7 @@ public class LevelDataCommandTests
                 CollectionAssert.AreEqual(stored.Where(path => path != named).ToArray(), one.Settings.SampleFolders.Select(static path => path.Stored).ToArray());
 
                 // The full path that is listed names an entry too, also one that depends on the current folder.
-                PathValue listed = one.Settings.SampleFolders.First(static path => !path.Stored.StartsWith("$(", StringComparison.Ordinal) && !Path.IsPathFullyQualified(path.Stored));
+                PathValue listed = one.Settings.SampleFolders.First(static path => path.Stored is { } text && !text.StartsWith("$(", StringComparison.Ordinal) && !Path.IsPathFullyQualified(text));
                 EditLevelSettingsResult byFullPath = rig.Run(LevelSetupCommandIds.Edit, Json(new { removeSampleFolders = new[] { listed.Resolved } })).ReadValue<EditLevelSettingsResult>()!;
 
                 Assert.IsFalse(byFullPath.Settings.SampleFolders.Any(path => path.Resolved == listed.Resolved));
