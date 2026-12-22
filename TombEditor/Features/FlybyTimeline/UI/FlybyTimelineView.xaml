@@ -89,7 +89,7 @@
                 IsEnabled="{Binding HasSequenceSelected}"
                 Style="{StaticResource ButtonFlatLargeIconOnly}"
                 ToolTip="{tombLib:Localize AddCameraTooltip}">
-                <Image Source="{tomb:Icon General/plus_math}" />
+                <Image Source="{tomb:Icon Objects/movie_projector}" />
             </Button>
         </StackPanel>
     </spaced:SpacedGrid>
