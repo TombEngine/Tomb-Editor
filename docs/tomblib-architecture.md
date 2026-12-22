@@ -14,7 +14,8 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
 - **Replacements by the Toolkit (TL-04) are taken wherever the functional end result is the same** (owner, evening of
   2026-12-20; this replaces "only where the Toolkit is truly better"). Differences in error reporting or logging do not
   count. Where IDEKit lacks something needed for the same end result, IDEKit gets a generic option or feature, never a
-  Tomb Editor flavor. Each lane states its behavior change in its notes, and existing user files stay readable.
+  Tomb Editor flavor. Each lane states its behavior change in its report and in the commit message, and existing
+  user files stay readable.
 - **Image decoding leaves TombLib by format:**
   - PNG, BMP, PCX, PSD and TGA: the IDEKit imaging decoders (the `.Tga` and `.Psd` packages get published for this).
   - DDS: stays on Pfim (MIT, already used). Pfim is used for DDS only: its TGA path goes away everywhere.
@@ -25,6 +26,9 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
     reader needs no native library: decoding sits in the image layer.
   - TombIDE follows the same split (owner, 2026-12-20): the Game page's BMP decoding moves from SkiaSharp and its TGA
     decoding from Pfim to the IDEKit decoders, so SkiaSharp there reads only JPEG and WEBP.
+  - A damaged or truncated image fails to load; it does not load as if it were whole (owner, 2026-12-21, about TGA files,
+    which Pfim read as far as they went). No fallback in the suite brings the partial picture back. `SkiaImageDecoder`
+    still takes a truncated JPEG or GIF as far as it goes.
   - G7 compares the decoded pixels of the old and new decoders on the same corpus; the GDI+ comparison runs on Windows.
   - Compiled TombEngine levels embed PNGs, so wherever the encoder changes the goldens compare decoded pixels, not bytes.
 - **AG-23 writes its PRJ2 chunk only when the movement profile differs from the default**, so existing files stay
@@ -549,7 +553,7 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
   `Utils/Undo.cs` with the app undo ports.
 - Each is taken when the functional end result is the same (Decisions); WMF/EMF has no replacement yet and is listed
   for the owner if a caller needs it.
-- One lane per accepted item; each states its behavior change in its notes.
+- One lane per accepted item; each states its behavior change in its report and in the commit message.
 - Status: the dialog enums, `PngWriter` and the `ImageC` codecs are done; the other candidates are open.
 
 ### Goldens
@@ -812,6 +816,9 @@ Textures:
   TombEngine.
 - **Wad textures that equal a frame of an animated level texture** get the animation in the classic compiler
   (`TextureSimilar`, with `RemapAnimatedTextures`) and never in TombEngine.
+- **Padding of 0.** The atlas of an animated texture in TombEngine still reserves 1 pixel around each frame, but
+  `CreateAtlas` is called for it with `forceMinimumPadding` false and fills none, so that pixel stays empty. The
+  atlases of rooms, moveables and statics fill theirs. Textures that move their UVs have no padding at all.
 
 Objects:
 

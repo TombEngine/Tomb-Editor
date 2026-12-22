@@ -86,7 +86,8 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   `LevelRenderer.SplitArrowFit` go. On a diagonal wall the open half under a corner arrow shows a plain fill.
 - **Selection gestures** built from the recommendations: Ctrl+Shift at the press always selects, for the Drag and shape
   tools too (not for the Portal Digger and the Group tool inside the selection); the split flip and the rotation need
-  exactly Alt or exactly Shift; the 2D grid fills shapes only and outlines rectangles; the keys refuse a selection of
+  exactly Alt or exactly Shift; Ctrl+Shift click on a face with the Brush, Pencil or Fill paints like a plain click (it
+  used to rotate the texture); the 2D grid fills shapes only and outlines rectangles; the keys refuse a selection of
   more than 256 rectangles; the smooth edit of a shape ignores the arrow.
 - **Smart raise** ([diagonal-halves.md](diagonal-halves.md), section 12). Should a main half that cannot move alone take
   the whole sector with it, as the step half does? Should the hidden half of a diagonal wall rise with its floor?
@@ -99,6 +100,10 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A default key for `game.openLog`** in TombIDE. It has none.
 - **Build level from the menu** fills in missing level settings without an undo step; the same change by an agent is
   one.
+- **PR #1210 upstream** (portal shading only for vertices on the portal edge) is still open and was not ported: it gives
+  seams at portals between rooms of other light ([tomblib-architecture.md](tomblib-architecture.md), section 8, step 4).
+  Should a comment there say why? What it wants to fix can be real: a vertex that meets one of the other room by chance
+  takes its light.
 - **Editors of WadTool**: the questions of [wadtool-architecture.md](wadtool-architecture.md), 4.7.
 - **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
   and EMF are offered but need GDI+, so they are read on Windows only.
@@ -197,7 +202,9 @@ references](agents) list; the entries below are wider than one command.
   sounds, animated textures that move their UVs in the compiled level, interlaced PNG files, sound infos in a compiled
   level.
 - `TombEngineVertex.IndexInPoly` is written and never read. Removing it changes the text of the compiled output golden.
-- `IRenderableObject` (one implementer, `WadTexture`) and `Submesh.MeshBaseIndex` have no reader.
+- `IRenderableObject` (one implementer, `WadTexture`) and `Submesh.MeshBaseIndex` have no reader. Neither has
+  `ResourcesC.font` with its resource `font.bin`, the sprite font of the old renderer, outside of the tests. Removing it
+  changes the golden `Embedded.txt` and its test (`ImageDecodingGoldenTests`), and `InputAndCoreMigrationTests`.
 - `ChunkWriter` with `Compression.Zlib` writes an empty block. Nothing uses it.
 - `ShadeMatchSignature` lies in `Structs.cs`; `PortalShadeMatcher` in `Lighting/` is its only user.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
@@ -296,8 +303,9 @@ General-purpose features that the suite would use from the Nickelony packages. N
 - A single flash in `WindowAttentionHandle` beside the one that lasts until the window is in front.
 - Start a program without waiting for it (`IProcessLauncher`), and show a file in the file manager.
 - A retry on sharing violations inside `AtomicFileWriter`, which would replace `HeldFileReplaceRetry` of TombIDE.Core.
-- Image decoding: options for the PNG gamma, for alpha in BMP and TGA, for the extra channel of a PSD and for incomplete
-  files, whether the file stores transparency, BGRA pixels, and an adapter for Skia.
+- Image decoding: options for the PNG gamma, for alpha in BMP and TGA, for the extra channel of a PSD, whether the
+  file stores transparency, BGRA pixels, and an adapter for Skia. Not an option that reads incomplete files: those fail
+  by decision ([tomblib-architecture.md](tomblib-architecture.md), Decisions).
 
 ## Data from others
 
