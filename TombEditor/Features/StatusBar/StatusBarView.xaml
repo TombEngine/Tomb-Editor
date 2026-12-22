@@ -53,7 +53,10 @@
 			Padding="0">
 			<TextBlock Style="{StaticResource StatusText}" Text="{Binding SelectionSizeText}" />
 		</StatusBarItem>
-		<agentBridge:AgentStatusIndicator Grid.Column="3" DataContext="{Binding AgentStatus, ElementName=Root}" />
+		<agentBridge:AgentStatusIndicator
+			Grid.Column="3"
+			DataContext="{Binding AgentStatus, ElementName=Root}"
+			FontSize="{StaticResource Metric_CaptionFontSize}" />
 		<StatusBarItem
 			Grid.Column="4"
 			Margin="16,0,0,0"

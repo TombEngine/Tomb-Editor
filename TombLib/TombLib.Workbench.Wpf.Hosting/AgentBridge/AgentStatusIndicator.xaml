@@ -9,6 +9,7 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     Padding="16,0,4,0"
+    FontSize="{StaticResource Metric_DefaultFontSize}"
     HorizontalAlignment="Right"
     HorizontalContentAlignment="Stretch"
     VerticalContentAlignment="Stretch"
@@ -29,7 +30,7 @@
 
     <!--
         Shown while an agent is connected: what it does and in which mode, and the button that stops it. Full control, where nothing asks, says so in the warning color.
-        It asks for the height of one line of text and fills the height of the bar, so it makes no bar taller. The text gives way in a narrow bar, the button does not.
+        It asks for the height of one line of text and fills the height of the bar, so it makes no bar taller; a bar with a smaller text sets the font size of the item. The text gives way in a narrow bar, the button does not.
         The faint fill says that the Stop is a button: without it, the outlined square of the icon reads as a check box.
     -->
     <spaced:SpacedGrid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
@@ -37,6 +38,7 @@
             MaxWidth="320"
             VerticalAlignment="Center"
             AutomationProperties.LiveSetting="Polite"
+            FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType={x:Type StatusBarItem}}}"
             Text="{Binding Text}"
             TextTrimming="CharacterEllipsis">
             <TextBlock.Style>
@@ -67,7 +69,10 @@
                     Width="12"
                     Height="12"
                     Source="{tomb:Icon Actions/Transport/Stop}" />
-                <TextBlock VerticalAlignment="Center" Text="{Binding StopText}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType={x:Type StatusBarItem}}}"
+                    Text="{Binding StopText}" />
             </StackPanel>
         </Button>
     </spaced:SpacedGrid>

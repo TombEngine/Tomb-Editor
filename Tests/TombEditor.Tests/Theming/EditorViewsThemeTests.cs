@@ -113,8 +113,8 @@ public class EditorViewsThemeTests
         Assert.IsTrue(radios.Count > 0, theme + " tools");
         Assert.IsTrue(separators.Count > 0, theme + " separators");
 
-        // The tool buttons keep their size, and a separator is one line that fills the column.
-        Assert.IsTrue(radios.All(radio => radio.ActualWidth == 26 && radio.ActualHeight == 22), theme + " tool size");
+        // The tool buttons are square, and a separator is one line that fills the column.
+        Assert.IsTrue(radios.All(radio => radio.ActualWidth == 24 && radio.ActualHeight == 24), theme + " tool size");
         Assert.IsTrue(separators.All(separator => separator.ActualHeight == 1 && separator.ActualWidth > 20), theme + " separator size");
 
         toolbox.Cleanup();
