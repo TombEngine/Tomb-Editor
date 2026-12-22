@@ -25,6 +25,9 @@ public sealed class GameFlowBuilder : IScriptBuilder
 	private const string Source = "GameFlow compiler";
 	private const string SuccessText = "Script compiled successfully!";
 	private const string FailureText = "ERROR: Couldn't compile script.";
+	private const string WaitingText = "Waiting for the GameFlow build of another project. Close its compiler window to go on.";
+
+	private static readonly TimeSpan s_quietWait = TimeSpan.FromSeconds(2);
 
 	private static readonly Version s_gameFlow3Version2 = new(2, 0, 0, 0);
 
@@ -109,7 +112,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 	/// Compiles the script on a thread-pool thread.
 	/// </summary>
 	/// <param name="request">The request.</param>
-	/// <param name="progress">Receives the result line of the build.</param>
+	/// <param name="progress">Receives the result line of the build, and a line when the build has to wait for the one of another project.</param>
 	/// <param name="cancellationToken">A token that cancels the build; a compiler that runs is ended, its window included.</param>
 	/// <returns>The outcome of the build; a compiler that fails or cannot run is a failed build with one problem, not an exception.</returns>
 	public Task<ScriptBuildResult> BuildAsync(ScriptBuildRequest request, IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
@@ -137,7 +140,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 			bool usesVersion2 = UsesVersion2Compiler();
 
 			// The compiler works inside one folder of the IDE, shared by every project and every process of the installation: one build runs there at a time.
-			using IDisposable turn = NgCenterGate.Enter(usesVersion2 ? _paths.GameFlow3Directory : _paths.GameFlow2Directory, cancellationToken);
+			using IDisposable turn = EnterFolder(usesVersion2 ? _paths.GameFlow3Directory : _paths.GameFlow2Directory, progress, cancellationToken);
 
 			succeeded = usesVersion2
 				? ScriptCompiler.CompileTR3Version2PlusCore(scriptFolder, outputFolder, _pauseCompiler, _paths, _processRunner, _logger, cancellationToken)
@@ -163,6 +166,24 @@ public sealed class GameFlowBuilder : IScriptBuilder
 		progress.Report(new ScriptBuildOutputLine(FailureText, CodeKitSeverity.Error));
 
 		return new ScriptBuildResult(false, [new ScriptProblem(null, null, CodeKitSeverity.Error, "Couldn't compile script.", Source)], stopwatch.Elapsed);
+	}
+
+	// A build of another project whose compiler window waits for the user keeps the folder until that window is closed, so a longer wait says what it waits for.
+	private static IDisposable EnterFolder(string folder, IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
+	{
+		using var quietWait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		quietWait.CancelAfter(s_quietWait);
+
+		try
+		{
+			return NgCenterGate.Enter(folder, quietWait.Token);
+		}
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		{
+			progress.Report(new ScriptBuildOutputLine(WaitingText));
+		}
+
+		return NgCenterGate.Enter(folder, cancellationToken);
 	}
 
 	private bool UsesVersion2Compiler()

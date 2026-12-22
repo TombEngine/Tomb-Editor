@@ -249,6 +249,49 @@ public class GameFlowBuilderTests
 	}
 
 	[TestMethod]
+	public async Task GameFlow2_WaitsForTheFolder_SaysWhatItWaitsForAndGoesOn()
+	{
+		using var directories = Directories.Create();
+		using var held = new ManualResetEventSlim();
+		using var waiting = new ManualResetEventSlim();
+
+		// The build of another project has the folder until this one says that it waits.
+		var other = new Thread(() =>
+		{
+			using IDisposable turn = NgCenterGate.Enter(directories.Paths.GameFlow2Directory, CancellationToken.None);
+
+			held.Set();
+			_ = waiting.Wait(TimeSpan.FromSeconds(30));
+		});
+
+		other.Start();
+		Assert.IsTrue(held.Wait(TimeSpan.FromSeconds(30)));
+
+		var lines = new List<ScriptBuildOutputLine>();
+		var runner = new FakeProcessRunner(request =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.GameFlow2Directory, "tombpc.dat"), "tr2 data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		ScriptBuildResult result = await new GameFlowBuilder(directories.Workspace, GameFlowIds.GameFlow2Builder, pauseCompiler: false, directories.Paths, runner, _ => null)
+			.BuildAsync(CreateRequest(GameFlowIds.GameFlow2Builder), new CallbackProgress(line => { lines.Add(line); waiting.Set(); }), CancellationToken.None)
+			.WaitAsync(TimeSpan.FromSeconds(30));
+
+		other.Join();
+
+		Assert.IsTrue(result.Succeeded);
+		Assert.AreEqual(2, lines.Count);
+		StringAssert.StartsWith(lines[0].Text, "Waiting for the GameFlow build of another project.");
+	}
+
+	private sealed class CallbackProgress(Action<ScriptBuildOutputLine> report) : IProgress<ScriptBuildOutputLine>
+	{
+		public void Report(ScriptBuildOutputLine value) => report(value);
+	}
+
+	[TestMethod]
 	public void Constructor_NotAGameFlowBuilder_Throws()
 	{
 		using var directories = Directories.Create();
