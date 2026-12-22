@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Extensions;
 using Nickelony.Toolkit.Modal;
 using Nickelony.Toolkit.Windowing.Wpf;
 using System;
@@ -6,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
 
 namespace TombLib.WPF.Dialogs;
 
@@ -202,8 +204,10 @@ public class DialogView : UserControl, IModalContent
             host.ResizeMode = resizeMode;
 
         // On a small screen, or one with a large scale, the size of the dialog could put its buttons below the edge of the screen; the content scrolls or is cut off instead.
-        host.MinWidth = Math.Min(host.MinWidth, SystemParameters.WorkArea.Width);
-        host.MinHeight = Math.Min(host.MinHeight, SystemParameters.WorkArea.Height);
+        Size screen = GetScreenSize(host);
+
+        host.MinWidth = Math.Min(host.MinWidth, screen.Width);
+        host.MinHeight = Math.Min(host.MinHeight, screen.Height);
 
         host.MaxWidth = WindowMaxWidth;
         host.MaxHeight = WindowMaxHeight;
@@ -241,6 +245,10 @@ public class DialogView : UserControl, IModalContent
         };
     }
 
+    // The monitor of the owner, which the dialog opens over; it can have another size and scale than the primary one.
+    private static Size GetScreenSize(Window host)
+        => WindowWorkArea.GetSize(host.Owner is { } owner ? new WindowInteropHelper(owner).Handle : host.GetVisibleOwner()?.Handle ?? 0);
+
     private void ApplySize(Window host)
     {
         double width = WindowWidth;
@@ -249,12 +257,13 @@ public class DialogView : UserControl, IModalContent
             return;
 
         double height = WindowHeight;
+        Size screen = GetScreenSize(host);
 
         host.SizeToContent = double.IsNaN(height) ? SizeToContent.Height : SizeToContent.Manual;
-        host.Width = Math.Min(width, SystemParameters.WorkArea.Width);
+        host.Width = Math.Min(width, screen.Width);
 
         if (!double.IsNaN(height))
-            host.Height = Math.Min(height, SystemParameters.WorkArea.Height);
+            host.Height = Math.Min(height, screen.Height);
 
         host.UpdateLayout();
     }
