@@ -1607,12 +1607,17 @@
                                 Added ContentTemplate and ContentTemplateSelector
                                 https://github.com/xceedsoftware/wpftoolkit/issues/1525
                             -->
-                            <ContentPresenter
+                            <!--  The panel scrolls when it is smaller than the smallest size that its view states  -->
+                            <dock:DockPanelScrollHost
                                 Grid.Row="1"
-                                Content="{Binding LayoutItem.View, RelativeSource={RelativeSource TemplatedParent}}"
-                                ContentTemplate="{Binding LayoutItem.View.ContentTemplate, RelativeSource={RelativeSource TemplatedParent}}"
-                                ContentTemplateSelector="{Binding LayoutItem.View.ContentTemplateSelector, RelativeSource={RelativeSource TemplatedParent}}"
-                                FlowDirection="{TemplateBinding FlowDirection}" />
+                                Style="{DynamicResource {x:Type ScrollViewer}}"
+                                View="{Binding Model.Content, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ContentPresenter
+                                    Content="{Binding LayoutItem.View, RelativeSource={RelativeSource TemplatedParent}}"
+                                    ContentTemplate="{Binding LayoutItem.View.ContentTemplate, RelativeSource={RelativeSource TemplatedParent}}"
+                                    ContentTemplateSelector="{Binding LayoutItem.View.ContentTemplateSelector, RelativeSource={RelativeSource TemplatedParent}}"
+                                    FlowDirection="{TemplateBinding FlowDirection}" />
+                            </dock:DockPanelScrollHost>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
