@@ -1314,7 +1314,7 @@ in the arrangement of run 6, unless a step says otherwise.
 10. By hand, Tomb Editor, with the Room Options panel open: delete room 0 of a level with several rooms. The slot stays empty
     in the list of rooms, and the room that is selected afterwards is a real one. Picking the empty slot in the list makes a
     room there. Search for a room by a part of its name: the room that was found is selected.
-    Search for `1` with Enter pressed ten times: it steps through rooms only and makes none.
+    Search for `1` with Enter pressed ten times: it steps through rooms only and makes none. With slot 0 empty, search for a text that no room has and close the list: slot 0 stays empty.
 11. By hand, Tomb Editor: build a new Tomb Engine level that has no sample folder. The build window shows a warning with the
     number of sounds left out. Raise a floor corner in a textured room and run `level.check` through an agent: `untextured`
     names the new faces.

@@ -104,6 +104,28 @@ public class UntexturedCheckTests
         CheckSide(level, beside.Room, lower.Room, new VectorInt2(0, 3), new VectorInt2(5, 3), SectorFace.Wall_PositiveX_Middle, SectorFace.Wall_NegativeX_Middle);
     }
 
+    [TestMethod]
+    public void AFloorAboveTheCeilingOfTheOtherRoomIsASurfaceOfItsOwn()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder lower = builder.AddRoom("Lower", 6, 6);
+        RoomBuilder upper = builder.AddRoom("Upper", 6, 6, new VectorInt3(0, Room.DefaultHeight, 0));
+        lower.Portal(new RectangleInt2(2, 2, 3, 3), PortalDirection.Ceiling, upper.Room);
+
+        Sector raised = upper.Room.Sectors[2, 2];
+        raised.Floor.XnZp = raised.Floor.XpZp = raised.Floor.XnZn = raised.Floor.XpZn = 1024;
+
+        Level level = builder.Build();
+        FaceTextures.Fill(level);
+
+        TextureArea bothSides = lower.Room.Sectors[2, 2].GetFaceTexture(SectorFace.Ceiling);
+        bothSides.DoubleSided = true;
+        lower.Room.Sectors[2, 2].SetFaceTexture(SectorFace.Ceiling, bothSides);
+        raised.SetFaceTexture(SectorFace.Floor, TextureArea.None);
+
+        Assert.AreEqual(new VectorInt2(2, 2), new UntexturedCheck().Run(level).Single().Sector);
+    }
+
     private static void CheckSide(Level level, Room room, Room other, VectorInt2 sector, VectorInt2 otherSector, SectorFace face, SectorFace otherFace)
     {
         Assert.IsTrue(room.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(sector.X, sector.Y, face)), $"{room} draws {face}.");

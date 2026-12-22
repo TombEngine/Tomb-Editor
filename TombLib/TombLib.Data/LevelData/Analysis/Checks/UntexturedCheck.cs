@@ -65,7 +65,8 @@ public sealed class UntexturedCheck : ILevelCheck
             .Select(sector => Finding(room, sector.Key, [.. sector.Order()]));
     }
 
-    // Both rooms of a portal with an opacity build its surface. A double-sided texture on one of the two is seen from both rooms.
+    // Both rooms of a portal with an opacity build its surface. A double-sided texture on one of the two is seen from both rooms. A floor and a ceiling are one surface only where
+    // their heights match on the whole sector.
     private static bool IsDrawnFromTheOtherRoom(Room room, SectorFaceIdentity identity)
     {
         Sector sector = room.Sectors[identity.Position.X, identity.Position.Y];
@@ -76,11 +77,17 @@ public sealed class UntexturedCheck : ILevelCheck
         switch (identity.Face)
         {
             case SectorFace.Floor or SectorFace.Floor_Triangle2:
+                if (room.GetFloorRoomConnectionInfo(position).AnyType != Room.RoomConnectionType.FullPortal)
+                    return false;
+
                 portal = sector.FloorPortal;
                 others = [SectorFace.Ceiling, SectorFace.Ceiling_Triangle2];
                 break;
 
             case SectorFace.Ceiling or SectorFace.Ceiling_Triangle2:
+                if (room.GetCeilingRoomConnectionInfo(position).AnyType != Room.RoomConnectionType.FullPortal)
+                    return false;
+
                 portal = sector.CeilingPortal;
                 others = [SectorFace.Floor, SectorFace.Floor_Triangle2];
                 break;

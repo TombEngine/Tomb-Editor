@@ -112,6 +112,48 @@ public class RoomListTests
 
             Assert.AreEqual(rooms, level.ExistingRooms.Count(), "A search by number makes no room.");
             Assert.IsTrue(list.Items.Cast<RoomListItem>().All(item => level.Rooms[item.Slot] is not null), "The empty slots are not found.");
+
+            list.ClearFilter(true);
+        });
+    }
+
+    [TestMethod]
+    public void ASearchThatFindsNothingLeavesTheFirstSlotEmpty_AndTheRoomSelected()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            SearchableComboBox list = ConnectedList(rig);
+            Level level = rig.Editor.Level;
+
+            EditorActions.DeleteRooms([level.Rooms[0]!]);
+            SurfaceRig.Pump();
+
+            Assert.IsNull(level.Rooms[0]);
+
+            Room selected = rig.Editor.SelectedRoom;
+            var selections = new List<Room>();
+
+            rig.Editor.EditorEventRaised += obj =>
+            {
+                if (obj is Editor.SelectedRoomChangedEvent change)
+                    selections.Add(change.Current);
+            };
+
+            list.SearchText = "No room has this name";
+            list.FindNext();
+            list.FindNext();
+            SurfaceRig.Pump();
+
+            Assert.AreEqual(0, list.Items.Count);
+
+            list.ClearFilter(true);
+            SurfaceRig.Pump();
+
+            Assert.IsNull(level.Rooms[0], "No room is made.");
+            Assert.AreSame(selected, rig.Editor.SelectedRoom);
+            Assert.AreEqual(0, selections.Count);
+            Assert.AreSame(selected, level.Rooms[((RoomListItem)list.SelectedItem).Slot]);
         });
     }
 

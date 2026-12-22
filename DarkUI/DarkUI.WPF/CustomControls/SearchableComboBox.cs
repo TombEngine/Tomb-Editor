@@ -177,12 +177,17 @@ public class SearchableComboBox : ComboBox
 			}
 		};
 
-		if (!IsPerformingSearch || SelectedIndex + 1 >= Items.Count)
+		bool isNextStep = IsPerformingSearch;
+		IsPerformingSearch = true;
+
+		// WPF keeps an index that a list is too short for and selects that item as soon as the list has it again.
+		if (Items.Count == 0)
+			return;
+
+		if (!isNextStep || SelectedIndex + 1 >= Items.Count)
 			SelectedIndex = 0;
 		else
 			SelectedIndex++;
-
-		IsPerformingSearch = true;
 	}
 
 	// The text of an item that a search compares, or null for an item that a search never finds.

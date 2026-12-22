@@ -324,15 +324,26 @@ public class LevelDataCommandTests
                 Assert.AreEqual(before, removed.Settings.SampleFolders.Count);
                 Assert.AreEqual(steps + 2, rig.UndoSteps);
 
-                // The default list has the same folder below the level folder under a variable; only the entry that is named goes.
+                // In a saved level the default list has the same folder below the level folder under a variable; only the entry that is named goes.
+                rig.Editor.Level.Settings.LevelFilePath = Path.Combine(folder, "samples.prj2");
+
                 string named = Path.Combine("Sound", "Samples");
                 string[] stored = [.. removed.Settings.SampleFolders.Select(static path => path.Stored)];
 
                 CollectionAssert.Contains(stored, named);
+                Assert.IsTrue(
+                    rig.Editor.Level.Settings.WadSoundPaths.Any(path => path.Path != named && rig.Editor.Level.Settings.MakeAbsolute(path.Path) == Path.Combine(folder, named)),
+                    "Another entry leads to that folder.");
 
                 EditLevelSettingsResult one = rig.Run(LevelSetupCommandIds.Edit, Json(new { removeSampleFolders = new[] { named } })).ReadValue<EditLevelSettingsResult>()!;
 
                 CollectionAssert.AreEqual(stored.Where(path => path != named).ToArray(), one.Settings.SampleFolders.Select(static path => path.Stored).ToArray());
+
+                // The full path that is listed names an entry too, also one that depends on the current folder.
+                PathValue listed = one.Settings.SampleFolders.First(static path => !path.Stored.StartsWith("$(", StringComparison.Ordinal) && !Path.IsPathFullyQualified(path.Stored));
+                EditLevelSettingsResult byFullPath = rig.Run(LevelSetupCommandIds.Edit, Json(new { removeSampleFolders = new[] { listed.Resolved } })).ReadValue<EditLevelSettingsResult>()!;
+
+                Assert.IsFalse(byFullPath.Settings.SampleFolders.Any(path => path.Resolved == listed.Resolved));
             });
         }
         finally

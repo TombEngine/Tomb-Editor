@@ -537,7 +537,10 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
             string? full = FullFolderOf(folder);
 
-            if (full is null || replacement.WadSoundPaths.RemoveAll(path => LeadsTo(path, full)) == 0)
+            // A full path also names the entries that depend on the current folder, because levelSettings.get lists them with the path they have now.
+            bool isListedPath = Path.IsPathFullyQualified(folder);
+
+            if (full is null || replacement.WadSoundPaths.RemoveAll(path => isListedPath ? ResolvesTo(path, full) : LeadsTo(path, full)) == 0)
                 throw new CommandInvalidArgumentsException($"'{folder}' is no sound sample folder of the level; levelSettings.get lists them.");
         }
 
@@ -585,8 +588,10 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         // A stored path that is neither full nor starts with a variable depends on the current folder of the program that compiles, so it leads to no certain folder.
         bool LeadsTo(WadSoundPath stored, string folder)
-            => (Path.IsPathFullyQualified(stored.Path) || stored.Path.StartsWith("$(", StringComparison.Ordinal))
-                && replacement.MakeAbsolute(stored.Path) is { Length: > 0 } resolved
+            => (Path.IsPathFullyQualified(stored.Path) || stored.Path.StartsWith("$(", StringComparison.Ordinal)) && ResolvesTo(stored, folder);
+
+        bool ResolvesTo(WadSoundPath stored, string folder)
+            => replacement.MakeAbsolute(stored.Path) is { Length: > 0 } resolved
                 && string.Equals(Path.TrimEndingDirectorySeparator(resolved), Path.TrimEndingDirectorySeparator(folder), StringComparison.OrdinalIgnoreCase);
     }
 
