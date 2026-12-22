@@ -1270,3 +1270,34 @@ docs/windows-report-5.md. Short run: only what the fixes touch.
    the new name.
 6. `DockCaptionTests`, `ThreadWindowsBlockTests`, `ItemBrowserViewTests`, `WpfTextureMapViewTests` and
    `ScriptCatalogViewTests`, each class once.
+
+## Run 7: the fixes of run 6
+
+docs/windows-report-6.md. Short run: only what the fixes touch. Primary monitor at 100 percent, second monitor at 125 percent,
+in the arrangement of run 6, unless a step says otherwise.
+
+1. By hand, Tomb Editor: undock a panel and put it on the 125 percent monitor. The menu, maximize and close buttons work with
+   one click each, and so does restore after maximize. Every row of the title bar drags the window, the lowest rows too, both
+   normal and maximized, and the first row of the content below it does not. All four edges and corners resize the window. The
+   same on the 100 percent monitor, and once more after the panel was dragged from one monitor to the other and back.
+2. The same buttons and drags on the 125 percent monitor in the other windows with the dock theme: the 2D map or the 3D view
+   of Tomb Editor floated as a document, a panel of the animation editor of WadTool, and a panel and a script tab of
+   TombIDE.
+3. By hand, Tomb Editor: note the size of an undocked panel, maximize it, close Tomb Editor with the panel maximized and start
+   it again. The panel opens maximized; restore gives the noted size and place. Do it on each monitor. Then maximize a panel
+   by a drag to the top edge of the screen and repeat, and move a maximized panel to the other monitor with Win+Shift+Left or
+   Right and repeat: after the restore it is on the monitor it was on last. Repeat the first case with TombIDE.
+4. By hand, Tomb Editor: make the main window 1600 by 940 pixels on the 100 percent monitor and close it. Start it with the
+   pointer on the 125 percent monitor: it opens with that size at that place. Close and start three times that way; the size
+   stays. Then once with the pointer on the 100 percent monitor, once closed while maximized
+   (restore gives the size from before), and once closed on the 125 percent monitor with the pointer on the 100 percent one.
+5. The same start with the pointer on the 125 percent monitor in WadTool, whose main window shares the code, and in TombIDE
+   and SoundTool, which have code of their own. A saved place on the monitor left of the primary one is not taken by
+   SoundTool; that is known.
+6. By hand, Tomb Editor: a dialog that remembers its place, such as the options, closed over a main window on one monitor and
+   opened over the main window on the other, keeps its size and stands at the same place over the main window.
+7. `ScriptCatalogViewTests` and `TreeSearchBoxTests` ten times each, and the whole `TombIDE.ScriptingStudio.Tests` project
+   three times: no failure. Type on the keyboard and hold Shift during some of the runs, which is what the old test could not
+   take. By hand, TombIDE: Ctrl+PageDown and Ctrl+PageUp in the Script Catalog and Ctrl+F in the Outline work as before.
+8. `FloatingWindowChromeTests`, `FloatingWindowNormalBoundsTests`, `WindowChromeLayoutTests`, `DockCaptionTests`,
+   `RememberedWindowPositionTests` and `WorkbenchKeyRouterTests`, each class once.
