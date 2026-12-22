@@ -23,6 +23,8 @@ public sealed partial class AgentStatusViewModel : ObservableObject, IDisposable
     private readonly IUiDispatcher _dispatcher;
 
     private int _refreshPosted;
+    private string _state = string.Empty;
+    private string _modeTip = string.Empty;
 
     [ObservableProperty]
     private bool _isVisible;
@@ -38,6 +40,10 @@ public sealed partial class AgentStatusViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string _toolTipText = string.Empty;
+
+    /// <summary>What the agents work on, in front of the text, for a window that shows the agents of several bridges; empty for a window with one.</summary>
+    [ObservableProperty]
+    private string _source = string.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgentStatusViewModel"/> class.
@@ -109,13 +115,26 @@ public sealed partial class AgentStatusViewModel : ObservableObject, IDisposable
         IsWorking = command is not null;
         IsFullControl = mode is AgentMode.FullControl;
 
-        Text = _localization.Format("WithMode", DescribeState(agents, command), DescribeMode(mode));
-        ToolTipText = mode switch
+        _state = _localization.Format("WithMode", DescribeState(agents, command), DescribeMode(mode));
+        _modeTip = mode switch
         {
             AgentMode.Auto => _localization["AutoTip"],
             AgentMode.FullControl => _localization["FullControlTip"],
             _ => _localization["AskBeforeEveryEditTip"]
         };
+
+        RefreshText();
+    }
+
+    partial void OnSourceChanged(string value)
+        => RefreshText();
+
+    private void RefreshText()
+    {
+        Text = Source.Length > 0 ? _localization.Format("WithSource", Source, _state) : _state;
+
+        // The bar trims a long text, so the tooltip has all of it.
+        ToolTipText = Text + Environment.NewLine + _modeTip;
     }
 
     private string DescribeMode(AgentMode mode)

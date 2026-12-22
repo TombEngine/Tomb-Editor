@@ -19,6 +19,7 @@
   <!-- The contrast report: one helper for every test project that measures a contrast. The agent of the end-to-end tests of the bridge, shared with the tools. -->
   <ItemGroup>
     <Compile Include="../Shared/AgentRelayClient.cs" Link="Shared/AgentRelayClient.cs" />
+    <Compile Include="../Shared/AgentStatusChecks.cs" Link="Shared/AgentStatusChecks.cs" />
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />

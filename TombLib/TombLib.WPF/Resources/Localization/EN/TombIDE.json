@@ -574,6 +574,8 @@
 		"Caption": "AI agents",
 		"CopySetup": "Copy Agent Setup",
 		"NotSaved": "The switch of TombIDE was not saved, so the agents stay as they were: {0}",
+		"StatusProjects": "Projects",
+		"StatusScripts": "Scripts of {0}",
 		"Toggle": "Let AI Agents Work in TombIDE",
 		"Review": {
 			"Accept": "Apply the selected changes",

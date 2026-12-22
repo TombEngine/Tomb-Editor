@@ -287,6 +287,7 @@
         "ConnectedMany": "{0} AI agents connected",
         "Working": "AI agent working: {0}",
         "WithMode": "{0} ({1})",
+        "WithSource": "{0}: {1}",
         "Auto": "Auto",
         "AskBeforeEveryEdit": "Ask before every edit",
         "FullControl": "Full control",

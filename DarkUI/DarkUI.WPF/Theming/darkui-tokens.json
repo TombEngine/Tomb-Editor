@@ -2310,9 +2310,10 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarSurface.cs"
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarSurface.cs",
+        "TombLib/TombLib.Workbench.Wpf.Hosting/AgentBridge/AgentStatusIndicator.xaml"
       ],
-      "notes": "The hover fill of a button or link on a status bar (StatusBarButton, StatusBarLink). Read on the bar's own color, which is why it is not the list or button hover."
+      "notes": "The hover fill of a button or link on a status bar (StatusBarButton, StatusBarLink), and the fill of the Stop of a connected agent. Read on the bar's own color, which is why it is not the list or button hover."
     },
     {
       "name": "Color_Window_Frame",
