@@ -21,7 +21,7 @@ namespace TombEditor.Composition;
 
 /// <summary>
 /// The agent bridge slice of the composition root: the switch of Tomb Editor in the agent settings of the suite, the guard of the runs of an agent, the bridge host, its controller, the
-/// models of the menu switch and of the status indicator, the session that tells when an agent connects, the backup of the level when it starts, and the journal of the steps that agents
+/// models of the menu switch and of the status indicator, the session that tells when an agent connects, the backup of each level that an agent works on, and the journal of the steps that agents
 /// make in a session.
 /// </summary>
 public static class TombEditorAgentServiceCollectionExtensions
@@ -82,12 +82,13 @@ public static class TombEditorAgentServiceCollectionExtensions
         services.AddSingleton(static provider => new TombEditorAgentSteps(
             provider.GetRequiredService<AgentSessionJournal<UndoStepChanges>>(),
             provider.GetRequiredService<EditorAccessor>()));
-        // The backup of the level when an agent session starts.
+        // The backup of each level that an agent works on.
         services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
         services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
             provider.GetRequiredService<TombEditorAgentSession>(),
             provider.GetRequiredService<LevelAgentBackup>(),
             provider.GetRequiredService<INotificationService>(),
+            provider.GetRequiredService<EditorAccessor>(),
             provider.GetRequiredService<ILocalizationService>()));
 
         // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.
@@ -130,7 +131,7 @@ public static class TombEditorAgentServiceCollectionExtensions
             provider.GetService<ILogger<AgentBridgeHost>>());
     }
 
-    // The gate of an action of an agent: the checks of the guard, then the backup of the level, which the first action of a session writes if the start of the session has not yet.
+    // The gate of an action of an agent: the checks of the guard, then the backup of the level, which the first action on a level writes.
     private static IDisposable? BeginRun(IServiceProvider provider, AgentRunGuard guard, CommandDescriptor descriptor)
     {
         IDisposable? run = guard.Begin(descriptor);
