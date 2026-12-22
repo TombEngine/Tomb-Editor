@@ -75,7 +75,6 @@ is the option listed as unused: Tr5WeatherType                    | yes       | 
 is the option listed as unused: TrxTextureBitDepth                | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 is the option listed as unused: TrxConvertFlybysToCinematicFrames | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 is the option listed as unused: TrxUseAlternateGroups             | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | yes
-do 16-bit textures count, asked of the engine alone               | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | no
 can the font and the sky be chosen, asked of the engine alone     | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 can the lens flare be set                                         | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 

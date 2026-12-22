@@ -62,7 +62,6 @@ public partial class EngineRulesGoldenTests
         table.Section("Options of a level");
         table.AskEach("does the option do anything: {0}", Enum.GetValues<LevelOption>(), static (game, option) => EngineSpec.Of(game).Options.IsUsed(option));
         table.AskEach("is the option listed as unused: {0}", Enum.GetValues<LevelOption>(), static (game, option) => EngineSpec.Of(game).Options.Unused.Contains(option));
-        table.Ask("do 16-bit textures count, asked of the engine alone", static game => EngineSpec.Of(game).Textures.LevelFileHas16BitPages);
         table.Ask("can the font and the sky be chosen, asked of the engine alone", static game => EngineSpec.Of(game).Options.IsUsed(LevelOption.FontAndSky));
         table.Ask("can the lens flare be set", static game => EngineSpec.Of(game).Rooms.HasLensFlareSwitch);
     }

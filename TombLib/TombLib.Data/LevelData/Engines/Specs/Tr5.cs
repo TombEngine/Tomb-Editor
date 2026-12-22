@@ -65,7 +65,6 @@ internal static class Tr5
             LastFootStepSound = TextureFootStep.Type.Custom2,
             HasExtraSprites = true,
             HasBumpMaps = false,
-            LevelFileHas16BitPages = true,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
         },
 

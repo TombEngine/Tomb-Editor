@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.LevelData.LevelOptions;
 
 namespace TombLib.LevelData.Engines;
 
@@ -22,12 +21,6 @@ public sealed record TextureRules
 
     /// <summary>Gets a value indicating whether the squares of a texture have bump mapping levels.</summary>
     public required bool HasBumpMaps { get; init; }
-
-    /// <summary>
-    /// Gets a value indicating whether the level file holds the textures as 16-bit pages. This is asked of the engine alone: TR1X can dither the textures (<see cref="LevelOption.Dither16BitTextures"/>)
-    /// although its level file, which is that of TR1, has no such pages.
-    /// </summary>
-    public required bool LevelFileHas16BitPages { get; init; }
 
     /// <summary>Gets the kinds of animated texture sets that the engine plays, in the order the animated texture window offers them.</summary>
     public required IReadOnlyList<AnimatedTextureAnimationType> AnimatedTextureKinds { get; init; }

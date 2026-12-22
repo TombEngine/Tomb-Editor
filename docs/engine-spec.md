@@ -55,8 +55,6 @@ Both answers are in the spec, and the name says who asks:
 
 - The commands and the room panel offer different flip groups: `Rooms.MaxFlipGroup` and `Rooms.MaxFlipGroupInRoomPanel`.
 - The room panel hides the sky and outside flags for TR1, and the commands set them for every engine: `Rooms.HasSkyAndOutsideInRoomPanel`.
-- The original TR1 level file has no 16 bit texture pages, but TR1X uses the option to dither them: `Textures.LevelFileHas16BitPages`, and
-  `Dither16BitTextures` in the list of used options.
 
 ## How it is moved without a change of behavior
 
