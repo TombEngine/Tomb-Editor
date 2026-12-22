@@ -13,6 +13,7 @@ Not repeated here:
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
 - the review of the agent interface, not fixed yet: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
+- the comparison of the old WinForms windows with the new ones, which needs Windows: [ui-comparison.md](ui-comparison.md);
 - where the compiled levels disagree with the engines: [pathfinding.md](pathfinding.md), [portals.md](portals.md); and
   where the two level compilers disagree with each other: section 8.1 of
   [tomblib-architecture.md](tomblib-architecture.md).
