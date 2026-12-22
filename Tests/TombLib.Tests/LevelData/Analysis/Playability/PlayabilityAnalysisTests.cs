@@ -362,7 +362,10 @@ public class PlayabilityAnalysisTests
         level.West.Add(new TriggerInstance(new RectangleInt2(2, 1, 2, 1)) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1), Timer = new TriggerParameterUshort(0) });
         level.TriggerFor(door, level.West, 2, 1, TriggerType.Antitrigger);
 
-        Assert.AreEqual(1, PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt, "The type of the sector is that of its first trigger.");
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.AreEqual(1, reach.OpenedAt, "The type of the sector is that of its first trigger.");
+        Assert.AreEqual(1, reach.Openers.Count, "So the trigger is an opener of the door.");
     }
 
     [TestMethod]
