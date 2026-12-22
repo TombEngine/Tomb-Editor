@@ -198,3 +198,20 @@ engines it affects and what changes in an existing level when it is compiled aga
   the parts and not the whole frames. The TRNG header has settings for 40 sequences; the parts come after all other
   sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
   changes.
+
+## An imported geometry with vertex colors keeps its hard color edges in the classic engines
+
+- Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),
+  "Preserve imported geometry normals when using Vertex Color lighting".
+- Engines: TR1 to TR5, TRNG and the TRX targets. The TombEngine compiler compares the colors already.
+- Cause: the importer gives the corners of the faces a vertex each, and the compiler joins those at one place again. It
+  compared the place and the color field of the vertex, but an imported vertex has its light in the two light words and
+  leaves the color field empty. All corners at one place took the light of the first one, so an edge between two vertex
+  colors became a gradient.
+- Fix: corners of a geometry that is lit by its vertex colors are joined only when their light is the same
+  (`ImportedGeometryVertices`). The vertex count of a room in the editor follows the same rule. The other lighting models
+  join the corners as before: calculated light differs wherever the normals do, and to keep those edges is what the
+  "Force sharp edges" option is for.
+- What changes in existing levels: only imported geometry with the lighting "Vertex colors" and more than one color at
+  a place, or one that touches a vertex of the room with another light. Such a room has more vertices. Every other level
+  compiles to the same bytes; no golden changes.

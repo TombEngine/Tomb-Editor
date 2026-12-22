@@ -527,28 +527,7 @@ namespace TombLib.LevelData.Compilers
                                 trVertex.Lighting2 = color.Item2;
                             }
 
-                            // HACK: Find a vertex with same coordinates and merge with it.
-                            // This is needed to overcome disjointed vertices bug buried deep in geometry importer AND assimp's own
-                            // strange behavior which splits imported geometry based on materials.
-                            // We still preserve sharp edges if explicitly specified by flag though.
-
-                            int existingIndex;
-                            if (geometry.SharpEdges)
-                            {
-                                existingIndex = roomVertices.Count;
-                                roomVertices.Add(trVertex);
-                            }
-                            else
-                            {
-                                existingIndex = roomVertices.IndexOf(v => v.Position == trVertex.Position && v.Color == trVertex.Color);
-                                if (existingIndex == -1)
-                                {
-                                    existingIndex = roomVertices.Count;
-                                    roomVertices.Add(trVertex);
-                                }
-                            }
-
-                            indexList.Add(existingIndex);
+                            indexList.Add(ImportedGeometryVertices.GetOrAdd(geometry, trVertex, roomVertices));
                             currentMeshIndexCount++;
                         }
 
