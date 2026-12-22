@@ -106,7 +106,8 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   takes its light.
 - **Editors of WadTool**: the questions of [wadtool-architecture.md](wadtool-architecture.md), 4.7.
 - **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
-  and EMF are offered but need GDI+, so they are read on Windows only.
+  and EMF are offered but need GDI+, so they are read on Windows only. GIF is offered for opening and saving, but the
+  owner has never heard of anyone who uses it for images in the editors (2026-12-22): should it stay?
 
 ### Structure
 
