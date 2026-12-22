@@ -156,10 +156,11 @@
 						x:Name="butPlaySound"
 						Width="24"
 						Click="butPlaySound_Click"
-						Content="&#x25B6;"
 						DockPanel.Dock="Right"
 						Style="{DynamicResource ButtonWithIconOnly}"
-						ToolTip="Play" />
+						ToolTip="Play">
+						<Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
+					</Button>
 					<controls:NumericUpDown
 						x:Name="nudSoundId"
 						Width="59"

@@ -18,7 +18,7 @@
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="642"
-    WindowHeight="605"
+    WindowHeight="615"
     darkUI:WindowOptions.ShowMinMaxButtons="False">
 
     <UserControl.Resources>
@@ -109,7 +109,8 @@
         <DataTemplate x:Key="BoolWithNumberTemplate">
             <DockPanel Margin="0,3">
                 <CheckBox
-                    MinWidth="260"
+                    MinWidth="252"
+                    Margin="{StaticResource Metric_MediumThickness_Right}"
                     VerticalAlignment="Center"
                     Content="{Binding Label}"
                     DockPanel.Dock="Left"
@@ -254,7 +255,7 @@
         
 
         <!--  Buttons  -->
-        <Grid DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <Grid DockPanel.Dock="Bottom" Margin="{StaticResource Metric_MediumThickness_Top}">
             <Button Width="120" HorizontalAlignment="Left" Command="{Binding PageDefaultsCommand}" Content="{tombLib:Localize ResetPageToDefaults}" />
             <spaced:SpacedStackPanel
                 HorizontalAlignment="Right"

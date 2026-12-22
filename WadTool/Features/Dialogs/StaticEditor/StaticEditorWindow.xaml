@@ -35,31 +35,31 @@
 
 
         <!--  Footer: mesh import/export + OK / Cancel  -->
-        <spaced:SpacedStackPanel
+        <spaced:SpacedGrid
+            Width="260"
             DockPanel.Dock="Bottom"
             HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <spaced:SpacedStackPanel.Margin>
+            ColumnDefinitions="*,*,*,*"
+            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+            <spaced:SpacedGrid.Margin>
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-            </spaced:SpacedStackPanel.Margin>
+            </spaced:SpacedGrid.Margin>
             <Button
-                Width="60"
                 Command="{Binding ImportMeshCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.Import}" />
             <Button
-                Width="60"
+                Grid.Column="1"
                 Command="{Binding ExportMeshCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.Export}" />
             <Button
-                Width="60"
+                Grid.Column="2"
                 Command="{Binding SaveCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.OK}" />
             <Button
-                Width="60"
+                Grid.Column="3"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.Cancel}" />
-        </spaced:SpacedStackPanel>
+        </spaced:SpacedGrid>
 
         <!--  Right column: editing controls. It scrolls when the warnings of both boxes do not fit.  -->
         <ScrollViewer DockPanel.Dock="Right" VerticalScrollBarVisibility="Auto">
@@ -181,6 +181,7 @@
                                 DockPanel.Dock="Right"
                                 Command="{Binding PlaySoundCommand}"
                                 IsEnabled="{Binding PlayEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.PlaySound}"
                                 Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
                             </Button>
@@ -202,6 +203,7 @@
                                 DockPanel.Dock="Right"
                                 Command="{Binding DeleteLightCommand}"
                                 IsEnabled="{Binding DeleteLightEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.DeleteLight}"
                                 Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon General/trash}" />
                             </Button>
@@ -211,6 +213,7 @@
                                 DockPanel.Dock="Right"
                                 Command="{Binding AddLightCommand}"
                                 IsEnabled="{Binding AddLightEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.AddLight}"
                                 Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon General/plus_math}" />
                             </Button>
@@ -234,7 +237,7 @@
                                     Grid.Column="1"
                                     DecimalPlaces="2"
                                     Increment="0.03"
-                                    IsEnabled="{Binding IntensityEnabled}" TextAlignment="Right"
+                                    IsEnabled="{Binding IntensityEnabled}"
                                     LargeIncrement="0.12"
                                     Maximum="128"
                                     Minimum="-128"
@@ -245,7 +248,7 @@
                                     Grid.Column="1"
                                     DecimalPlaces="2"
                                     Increment="0.03"
-                                    IsEnabled="{Binding RadiusEnabled}" TextAlignment="Right"
+                                    IsEnabled="{Binding RadiusEnabled}"
                                     LargeIncrement="1.0"
                                     Maximum="256"
                                     Minimum="0"
@@ -254,7 +257,7 @@
                                 <controls:NumericUpDown
                                     Grid.Row="2"
                                     Grid.Column="1"
-                                    IsEnabled="{Binding AmbientEnabled}" TextAlignment="Right"
+                                    IsEnabled="{Binding AmbientEnabled}"
                                     Maximum="255"
                                     Minimum="0"
                                     Value="{Binding Ambient, Mode=TwoWay}" />

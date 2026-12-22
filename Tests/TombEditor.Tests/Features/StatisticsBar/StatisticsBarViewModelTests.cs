@@ -16,6 +16,28 @@ namespace TombEditor.Tests.Features.StatisticsBar;
 public class StatisticsBarViewModelTests
 {
     [TestMethod]
+    public void EveryGroupOfTheBarStartsWithItsLabel_SoThatAWrapNeverPartsItFromItsNumbers()
+    {
+        Editor? previous = Editor.Instance;
+
+        try
+        {
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Quiet(), Level.CreateSimpleLevel());
+            var bar = new StatisticsBarViewModel(editor);
+
+            CollectionAssert.AreEqual(
+                new[] { "Rooms", "Objects", "Statics", "Triggers", "Lights", "Cameras", "Flybys", "Room vertices / faces", "Last level output" },
+                bar.Groups.Select(static group => group[0].Text.Split(':')[0]).ToArray());
+
+            bar.Cleanup();
+        }
+        finally
+        {
+            Editor.Instance = previous;
+        }
+    }
+
+    [TestMethod]
     public void ShowingTheStepHeightWritesNoSetting_AndAChoiceIsWritten()
     {
         ISettings settings = TestSettings.Quiet();

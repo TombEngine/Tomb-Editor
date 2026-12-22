@@ -29,7 +29,7 @@
                     </tombLibControls:AnimationTrackBar.ContextMenu>
                 </tombLibControls:AnimationTrackBar>
             </Border>
-            <spaced:SpacedStackPanel Grid.Column="1" Width="247" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="0">
+            <spaced:SpacedStackPanel Grid.Column="1" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="0">
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoStartCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToStart}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/Start}" /></Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoPrevCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Back1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameBack}" /></Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding PlayCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Playback}">

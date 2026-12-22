@@ -144,7 +144,7 @@ LowerWS4Click | Geometry | Lower selected ceiling (4 clicks) | Shift+S[83]
 LowerWS4ClickSmooth | Geometry | Smoothly lower selected ceiling (4 clicks) | Shift+Alt+S[83]
 LowerYH1Click | Geometry | Lower selected floor diagonal step (1 click) | H[72]
 LowerYH4Click | Geometry | Lower selected floor diagonal step (4 clicks) | Shift+H[72]
-MakeQuickItemGroup | Objects | Make quick itemgroup | -
+MakeQuickItemGroup | Objects | Make quick itemgroup... | -
 MergeRoomsHorizontally | Rooms | Merge rooms horizontally | -
 MirrorRoomsX | Rooms | Mirror rooms on X axis | Ctrl+F3[114]
 MirrorRoomsZ | Rooms | Mirror rooms on Z axis | Ctrl+F4[115]
@@ -255,7 +255,7 @@ SelectFloorBelowObject | Objects | Select floor below current object | -
 SelectOutsideRooms | Rooms | Select outside rooms | -
 SelectPreviousRoom | Rooms | Select previous room | Ctrl+Tab[9]
 SelectQuicksandRooms | Rooms | Select quicksand rooms | -
-SelectRoomsByTags | Rooms | Select rooms by tags | -
+SelectRoomsByTags | Rooms | Select rooms by tags... | -
 SelectSkyRooms | Rooms | Select sky rooms | -
 SelectWaterRooms | Rooms | Select water rooms | -
 SetBeetleCheckpoint | Sectors | Set beetle checkpoint / minecart right (TR3/TRX) | -
@@ -285,7 +285,7 @@ SetRoomNoLensflare | Rooms | Disable global lensflare | -
 SetRoomNoPathfinding | Rooms | Exclude from pathfinding | -
 SetRoomOutside | Rooms | Set to outside | -
 SetRoomSkybox | Rooms | Set skybox | -
-SetStaticMeshesColor | Objects | Set room static meshes color | -
+SetStaticMeshesColor | Objects | Set room static meshes color... | -
 SetStaticMeshesColorToRoomLight | Objects | Set room static meshes color to room color | -
 SetTextureDoubleSided | Textures | Set double-sided attribute | Shift+D2[50], Shift+NumPad2[98]
 SetTextureInvisible | Textures | Set invisibility attribute | Shift+D3[51], Shift+NumPad3[99]
@@ -431,7 +431,7 @@ Rooms > Select rooms > Select sky rooms [SelectSkyRooms]
 Rooms > Select rooms > Select outside rooms [SelectOutsideRooms]
 Rooms > Select rooms > Select quicksand rooms [SelectQuicksandRooms]
 Rooms > Select rooms > Select connected rooms [SelectConnectedRooms]
-Rooms > Select rooms > Select rooms by tags [SelectRoomsByTags]
+Rooms > Select rooms > Select rooms by tags... [SelectRoomsByTags]
 Rooms > Export rooms... [ExportRooms]
 Rooms > Import rooms... [ImportRooms]
 Rooms > Apply room properties... [ApplyRoomProperties]
@@ -451,18 +451,18 @@ Items > Add portal [AddPortal]
 Items > Add trigger... [AddTrigger]
 Items > Add box volume [AddBoxVolume]
 Items > Add sphere volume [AddSphereVolume]
-Items > Delete... > Delete lights in selected rooms [DeleteAllLights]
-Items > Delete... > Delete objects in selected rooms [DeleteAllObjects]
-Items > Delete... > Delete triggers in selected rooms [DeleteAllTriggers]
-Items > Delete... > Delete missing objects [DeleteMissingObjects]
+Items > Delete > Delete lights in selected rooms [DeleteAllLights]
+Items > Delete > Delete objects in selected rooms [DeleteAllObjects]
+Items > Delete > Delete triggers in selected rooms [DeleteAllTriggers]
+Items > Delete > Delete missing objects [DeleteMissingObjects]
 Items > Locate item [LocateItem]
 Items > Move Lara here [MoveLara]
 Items > Select all objects in selected area [SelectAllObjectsInArea]
 Items > Select floor below current object [SelectFloorBelowObject]
 Items > Split sector based object on selection [SplitSectorObjectOnSelection]
 Items > Set room static meshes color to room color [SetStaticMeshesColorToRoomLight]
-Items > Set room static meshes color [SetStaticMeshesColor]
-Items > Make quick itemgroup [MakeQuickItemGroup]
+Items > Set room static meshes color... [SetStaticMeshesColor]
+Items > Make quick itemgroup... [MakeQuickItemGroup]
 Items > Copy object statistics into clipboard [GetObjectStatistics]
 Items > Generate Lua names for unnamed objects [GenerateObjectNames]
 Textures > Add texture... [AddTexture]
@@ -514,18 +514,18 @@ Tools > Start Wad Tool... [StartWadTool]
 Tools > Start Sound Tool... [StartSoundTool]
 Window > Sector Options [ShowSectorOptions]
 Window > Room Options [ShowRoomOptions]
-Window > Item Browser [ShowItemBrowser]
-Window > Imported Geometry Browser [ShowImportedGeometryBrowser]
+Window > Items [ShowItemBrowser]
+Window > Imported Geometry [ShowImportedGeometryBrowser]
 Window > Content Browser [ShowContentBrowser]
-Window > Trigger List [ShowTriggerList]
+Window > Triggers [ShowTriggerList]
 Window > Lighting [ShowLighting]
 Window > Palette [ShowPalette]
-Window > Texture Panel [ShowTexturePanel]
-Window > Object List [ShowObjectList]
+Window > Texturing [ShowTexturePanel]
+Window > Objects in Room [ShowObjectList]
 Window > Item Properties [ShowItemProperties]
 Window > Statistics [ShowStatistics]
 Window > Tool Palette [ShowToolPalette]
-Window > Flyby Timeline [ShowFlybyTimeline]
+Window > Flyby timeline [ShowFlybyTimeline]
 Window > Pop Out 2D Map [PopOut2DMap]
 Window > Pop Out 3D View [PopOut3DView]
 

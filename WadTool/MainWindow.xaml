@@ -322,10 +322,9 @@
 
             <!--  Destination wad  -->
             <DockPanel Grid.Column="0" LastChildFill="True">
-                <StackPanel
+                <WrapPanel
                     Margin="0,2,0,0"
-                    DockPanel.Dock="Bottom"
-                    Orientation="Horizontal">
+                    DockPanel.Dock="Bottom">
                     <Button
                         Command="{Binding Commands[object.edit], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
@@ -353,7 +352,7 @@
                             <TextBlock Text="{tombLib:Localize ~WadTool.Main.Delete}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <Border>
                     <DockPanel LastChildFill="True">
@@ -382,8 +381,10 @@
 
             <!--  3D preview  -->
             <DockPanel Grid.Column="2" LastChildFill="True">
+                <!--  The row keeps its height while no object is selected, so the preview does not change size.  -->
                 <StackPanel
                     Margin="0,2,0,0"
+                    MinHeight="{StaticResource Metric_InputControl_Height}"
                     DockPanel.Dock="Bottom"
                     Orientation="Horizontal">
                     <Button
@@ -442,10 +443,9 @@
 
             <!--  Source wad  -->
             <DockPanel Grid.Column="4" LastChildFill="True">
-                <StackPanel
+                <WrapPanel
                     Margin="0,2,0,0"
-                    DockPanel.Dock="Bottom"
-                    Orientation="Horizontal">
+                    DockPanel.Dock="Bottom">
                     <Button
                         Command="{Binding Commands[object.copyFromSource], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
@@ -464,7 +464,7 @@
                             <TextBlock Text="{tombLib:Localize ~WadTool.Main.AddObjectToDifferentSlot}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <Border>
                     <DockPanel LastChildFill="True">

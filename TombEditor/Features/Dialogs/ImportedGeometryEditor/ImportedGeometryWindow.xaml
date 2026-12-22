@@ -13,7 +13,7 @@
     d:DataContext="{d:DesignInstance Type=local:ImportedGeometryWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
-    WindowWidth="920"
+    WindowWidth="1080"
     WindowHeight="520">
 
     <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
@@ -33,7 +33,7 @@
         <!--  Instance properties (bottom strip, full width)  -->
         <Border
             DockPanel.Dock="Bottom"
-            Padding="6"
+            Padding="8"
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="1">
             <Border.Margin>
@@ -41,7 +41,7 @@
             </Border.Margin>
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto">
                 <!--  Row 0: assigned model + Assign  -->
-                <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center" Text="{tombLib:Localize AssignedModel}" />
+                <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center" Text="{tombLib:Localize AssignedModel}" />
                 <TextBlock
                     Grid.Row="0"
                     Grid.Column="1"
@@ -57,7 +57,7 @@
                     Content="{tombLib:Localize Assign}" />
 
                 <!--  Row 1: lighting model, color, flags + Edit materials  -->
-                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,8,6,0" VerticalAlignment="Center" Text="{tombLib:Localize LightingModel}" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,8,8,0" VerticalAlignment="Center" Text="{tombLib:Localize LightingModel}" />
                 <spaced:SpacedStackPanel
                     Grid.Row="1"
                     Grid.Column="1"
@@ -67,7 +67,7 @@
                         <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
                     </spaced:SpacedStackPanel.Margin>
                     <ComboBox Width="150" DisplayMemberPath="Name" ItemsSource="{Binding LightingModels}" SelectedValue="{Binding LightingModel, Mode=TwoWay}" SelectedValuePath="Value" />
-                    <controls:ColorPickerButton Width="48" Height="22" Command="{Binding PickColorCommand}" SelectedColor="{Binding Color, Mode=OneWay}" ToolTip="{tombLib:Localize ColorTooltip}" />
+                    <controls:ColorPickerButton Width="48" Height="24" Command="{Binding PickColorCommand}" SelectedColor="{Binding Color, Mode=OneWay}" ToolTip="{tombLib:Localize ColorTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize SharpEdges}" IsChecked="{Binding SharpEdges, Mode=TwoWay}" ToolTip="{tombLib:Localize SharpEdgesTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize UseAlphaTest}" IsChecked="{Binding UseAlphaTest, Mode=TwoWay}" IsEnabled="{Binding IsTombEngine}" ToolTip="{tombLib:Localize UseAlphaTestTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize Hidden}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize HiddenTooltip}" />
@@ -89,12 +89,12 @@
         <!--  Instructions (top)  -->
         <TextBlock
             DockPanel.Dock="Top"
-            Margin="0,0,0,6"
+            Margin="0,0,0,8"
             Text="{tombLib:Localize Instructions}"
             TextWrapping="Wrap" />
 
         <!--  List actions (top)  -->
-        <spaced:SpacedStackPanel DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+        <spaced:SpacedStackPanel DockPanel.Dock="Top" Margin="0,0,0,8" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button Width="70" Command="{Binding AddImportedGeometryCommand}" Content="{tombLib:Localize Add}" />
             <Button Width="70" Command="{Binding DeleteImportedGeometryCommand}" Content="{tombLib:Localize Delete}" />
         </spaced:SpacedStackPanel>
@@ -121,17 +121,17 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Width="*" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}" />
+                <DataGridTextColumn Width="*" MinWidth="180" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}" />
                 <DataGridTextColumn Width="60" Binding="{Binding Scale, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnScale}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="44" Binding="{Binding SwapXY, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnSwapXY}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="44" Binding="{Binding SwapXZ, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnSwapXZ}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="44" Binding="{Binding SwapYZ, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnSwapYZ}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="36" Binding="{Binding FlipX, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnFlipX}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="36" Binding="{Binding FlipY, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnFlipY}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="36" Binding="{Binding FlipZ, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnFlipZ}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="60" Binding="{Binding MappedUV, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnMappedUV}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="50" Binding="{Binding FlipUV_V, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnFlipUV}" />
-                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="50" Binding="{Binding InvertFaces, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnInvertFaces}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="60" Binding="{Binding SwapXY, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnSwapXY}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="60" Binding="{Binding SwapXZ, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnSwapXZ}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="60" Binding="{Binding SwapYZ, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnSwapYZ}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="34" Binding="{Binding FlipX, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnFlipX}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="34" Binding="{Binding FlipY, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnFlipY}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="34" Binding="{Binding FlipZ, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnFlipZ}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="62" Binding="{Binding MappedUV, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnMappedUV}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="58" Binding="{Binding FlipUV_V, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnFlipUV}" />
+                <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="54" Binding="{Binding InvertFaces, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnInvertFaces}" />
                 <DataGridTextColumn Width="160" Binding="{Binding ErrorMessage}" Header="{tombLib:Localize ColumnStatus}" IsReadOnly="True" />
             </DataGrid.Columns>
         </DataGrid>

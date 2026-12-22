@@ -19,7 +19,7 @@
 		Margin="{StaticResource Metric_SmallThickness}"
 		ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
 		RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
-		RowDefinitions="Auto,Auto,Auto"
+		RowDefinitions="Auto,Auto,24"
 		ColumnDefinitions="Auto,Auto,Auto">
 		<spaced:SpacedStackPanel
 			Grid.Row="0"

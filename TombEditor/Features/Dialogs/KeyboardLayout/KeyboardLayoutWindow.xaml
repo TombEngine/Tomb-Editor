@@ -154,13 +154,13 @@
                 Content="{tombLib:Localize SetToDefault}" />
             <Button
                 Grid.Column="2"
-                Width="{StaticResource Metric_StandardButtonWidth}"
+                Width="80"
                 Command="{Binding OkCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
                 IsDefault="True" />
             <Button
                 Grid.Column="3"
-                Width="{StaticResource Metric_StandardButtonWidth}"
+                Width="80"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />

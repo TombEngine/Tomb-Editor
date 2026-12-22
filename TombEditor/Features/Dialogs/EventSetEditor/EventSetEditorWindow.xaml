@@ -202,13 +202,10 @@
                         Visibility="{Binding DataContext.IsNodeEditorShown, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}, Converter={StaticResource BoolToVis}}" />
 
                     <!--  Level script mode  -->
-                    <Border
+                    <local:LevelScriptView
                         Grid.Row="1"
-                        BorderBrush="{DynamicResource Brush_Border}"
-                        BorderThickness="1"
-                        Visibility="{Binding IsLevelScriptMode, Converter={StaticResource BoolToVis}}">
-                        <local:LevelScriptView DataContext="{Binding LevelScript}" />
-                    </Border>
+                        DataContext="{Binding LevelScript}"
+                        Visibility="{Binding DataContext.IsLevelScriptMode, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}, Converter={StaticResource BoolToVis}}" />
                 </Grid>
             </DockPanel>
         </Grid>

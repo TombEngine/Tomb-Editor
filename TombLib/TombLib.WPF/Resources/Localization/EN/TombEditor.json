@@ -288,7 +288,7 @@
 
     "RoomOptions": {
         "EmptyRoom": "--- Empty room ---",
-        "Tags": "Tags:",
+        "Tags": "Tags",
         "TagsTooltip": "Set room tags, separated by spaces",
         "EditRoomNameTooltip": "Edit room name",
         "AddNewRoomTooltip": "Add new room",
@@ -579,7 +579,7 @@
     },
 
     "ToolBarLayout": {
-        "Title": "Toolbar Layout",
+        "Title": "Toolbar layout",
         "AvailableHeader": "Available buttons",
         "CurrentHeader": "Buttons in toolbar",
         "AddTooltip": "Add selected button to toolbar",
@@ -635,7 +635,7 @@
     },
 
     "SelectRoomByTags": {
-        "Title": "Select Rooms by Tags",
+        "Title": "Select rooms by tags",
         "Tags": "Tags:",
         "AllTags": "All tags instead of any",
         "AllTagsTooltip": "Only select rooms that contain all specified tags instead of any of them."
@@ -879,14 +879,14 @@
     },
 
     "Transform": {
-        "Title": "Transform Edit",
+        "Title": "Transform edit",
         "Translation": "Position:",
         "Rotation": "Rotation:",
         "Scale": "Scale:"
     },
 
     "ResizeRoom": {
-        "Title": "Crop Room",
+        "Title": "Crop room",
         "PreviewGroup": "Preview",
         "NewDimensionsGroup": "New dimensions",
         "XNegative": "West (-X):",
@@ -961,7 +961,7 @@
     },
 
     "ImportPrjWindow": {
-        "ImportPrjTitle": "Import Prj",
+        "ImportPrjTitle": "Import PRJ",
         "ImportSettings": "Import settings",
         "BaseSound": "Base sound catalog (optional)",
         "T4Larson": "Respect T4Larson's mousepatch flyby handling",
@@ -973,7 +973,7 @@
     },
 
     "KeyboardLayout": {
-        "Title": "Keyboard Layout",
+        "Title": "Keyboard layout",
         "SearchCommand": "Search for command:",
         "TypeCommand": "Type",
         "Command": "Command",
@@ -1016,13 +1016,13 @@
         "Close": "Close",
         "Unused": "Unused",
         "Frames": "Frames",
-        "Browse": "Browse",
+        "Browse": "Browse...",
         "Message": "Message"
     },
 
     "ImportedGeometry": {
-        "Title": "Imported Geometry Settings",
-        "Instructions": "Select a model from the following list or add a new one by pressing plus button.\nDouble-click on entry or press 'Assign' to assign the loaded file to this imported geometry object.",
+        "Title": "Imported geometry settings",
+        "Instructions": "Select a model from the following list or add a new one with the 'Add...' button.\nDouble-click on entry or press 'Assign' to assign the loaded file to this imported geometry object.",
         "Add": "Add...",
         "Delete": "Delete",
         "ColumnName": "Name",
@@ -1050,7 +1050,7 @@
 
     "LevelSettings": {
         "ColumnShow": "Show",
-        "Title": "Level Settings",
+        "Title": "Level settings",
         "TabGame": "Game",
         "TabTextureFiles": "Texture Files",
         "TabObjectFiles": "Object Files",
@@ -1066,9 +1066,9 @@
         "GameVersionLabel": "Game version to target:",
         "CompiledLevelFileLabel": "Target folder and filename for level file:",
         "GameFolderLabel": "Folder in which all runtime game components reside:",
-        "ScriptPathLabel": "Path of TXT files for script (Optional)",
+        "ScriptPathLabel": "Path of TXT files for script (Optional):",
         "LuaPathLabel": "Path of Lua level script file:",
-        "GameExecutableLabel": "Target executable that is started with the `Build and Play` button",
+        "GameExecutableLabel": "Target executable that is started with the `Build and Play` button:",
         "ShowExtraBlendingModes": "Show extra blending modes",
         "ShowFlepReverbPresets": "Show FLEP reverb presets",
         "EnableQuickStartFeature": "Enable Tomb4.exe quick start feature",

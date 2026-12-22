@@ -34,7 +34,8 @@
 				Grid.Column="0"
 				Width="{StaticResource Metric_StandardButtonWidth}"
 				Command="{Binding FindCommand}"
-				Content="{tombLib:Localize Find}" />
+				Content="{tombLib:Localize Find}"
+				IsDefault="True" />
 			<Button
 				Grid.Column="1"
 				Width="110"
@@ -100,7 +101,7 @@
 				Grid.Column="1"
 				Width="{StaticResource Metric_StandardButtonWidth}"
 				Command="{Binding CloseCommand}"
-				Content="{tombLib:Localize ~Common.OK}"
+				Content="{tombLib:Localize ~Common.Close}"
 				IsCancel="True" />
 		</spaced:SpacedGrid>
 	</spaced:SpacedGrid>

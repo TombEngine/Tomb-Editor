@@ -18,12 +18,12 @@
     <StackPanel Margin="{StaticResource Metric_MediumThickness}">
 
         <GroupBox Header="{tombLib:Localize ImportSettingsGroup}">
-            <StackPanel Margin="{StaticResource Metric_SmallThickness}">
+            <StackPanel>
                 <CheckBox
                     Content="{tombLib:Localize RespectMousepatch}"
                     IsChecked="{Binding RespectMousepatchOnFlybyHandling, Mode=TwoWay}" />
                 <TextBlock
-                    Margin="20,2,0,8"
+                    Margin="17,2,0,8"
                     Opacity="{DynamicResource Opacity_DisabledContent}"
                     Text="{tombLib:Localize RespectMousepatchTooltip}"
                     TextWrapping="Wrap" />
@@ -31,7 +31,7 @@
                     Content="{tombLib:Localize UseHalfPixelCorrection}"
                     IsChecked="{Binding UseHalfPixelCorrection, Mode=TwoWay}" />
                 <TextBlock
-                    Margin="20,2,0,0"
+                    Margin="17,2,0,0"
                     Opacity="{DynamicResource Opacity_DisabledContent}"
                     Text="{tombLib:Localize UseHalfPixelCorrectionTooltip}"
                     TextWrapping="Wrap" />
@@ -39,10 +39,10 @@
         </GroupBox>
 
         <GroupBox Margin="0,8,0,0" Header="{tombLib:Localize BaseSoundCatalogGroup}">
-            <StackPanel Margin="{StaticResource Metric_SmallThickness}">
+            <StackPanel>
                 <DockPanel>
                     <Button
-                        Width="80"
+                        Width="88"
                         Margin="4,0,0,0"
                         VerticalAlignment="Center"
                         Command="{Binding BrowseSoundsCatalogCommand}"
@@ -63,7 +63,7 @@
         </GroupBox>
 
         <spaced:SpacedStackPanel
-            Margin="0,12,0,0"
+            Margin="{StaticResource Metric_MediumThickness_Top}"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="{StaticResource Metric_MediumThicknessWidth}">

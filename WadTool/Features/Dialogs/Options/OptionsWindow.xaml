@@ -81,8 +81,8 @@
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />
                 <controls:ColorPickerButton
-                    Width="78"
-                    Height="22"
+                    Width="120"
+                    Height="20"
                     HorizontalAlignment="Left"
                     Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
                     CommandParameter="{Binding}"
@@ -149,7 +149,7 @@
         
 
         <!--  Buttons  -->
-        <Grid DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <Button Width="120" HorizontalAlignment="Left" Command="{Binding PageDefaultsCommand}" Content="{tombLib:Localize ResetPageToDefaults}" />
             <spaced:SpacedStackPanel
                 HorizontalAlignment="Right"
