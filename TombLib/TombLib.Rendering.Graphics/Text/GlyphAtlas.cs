@@ -277,8 +277,12 @@ public sealed class GlyphAtlas : IDisposable
         FontRectangle advance = TextMeasurer.MeasureAdvance(s, measure);
         float adv = advance.Width;
 
-        int iw = (int)MathF.Ceiling(bounds.Width);
-        int ih = (int)MathF.Ceiling(bounds.Height);
+        // Keep the baseline on the same pixel grid for every glyph in a line.
+        int left = (int)MathF.Floor(bounds.Left);
+        int top = (int)MathF.Floor(bounds.Top);
+        int iw = (int)MathF.Ceiling(bounds.Right) - left;
+        int ih = (int)MathF.Ceiling(bounds.Bottom) - top;
+
         if (iw <= 0 || ih <= 0 || bounds.IsEmpty || float.IsNaN(bounds.Width))
             return new Glyph { Advance = adv, HasPixels = false };
 
@@ -292,7 +296,7 @@ public sealed class GlyphAtlas : IDisposable
         try
         {
             using var img = new Image<Rgba32>(cw, ch);
-            RichTextOptions draw = MakeOptions(new Vector2(Pad - bounds.X, Pad - bounds.Y));
+            RichTextOptions draw = MakeOptions(new Vector2(Pad - left, Pad - top));
             img.Mutate(ctx => ctx.DrawText(draw, s, Color.White));
             img.ProcessPixelRows(acc =>
             {
@@ -328,7 +332,7 @@ public sealed class GlyphAtlas : IDisposable
         return new Glyph
         {
             AtlasX  = ax, AtlasY = ay, Width = cw, Height = ch,
-            OffsetX = bounds.X - Pad, OffsetY = bounds.Y - Pad,
+            OffsetX = left - Pad, OffsetY = top - Pad,
             Advance = adv, HasPixels = true,
         };
     }

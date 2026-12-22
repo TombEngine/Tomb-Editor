@@ -49,8 +49,8 @@ public sealed class TextRenderer : IDisposable
     }
 
     // Background box colour for labels with Background set (legacy "font
-    // overlay"): near-black, ~78% opaque.
-    private const uint BackgroundColor = 0xC8_00_00_00u;
+    // overlay"): black, 60% opaque.
+    private const uint BackgroundColor = 0x99_00_00_00u;
 
     public TextRenderer(IRhiDevice device)
     {
