@@ -14,7 +14,7 @@
                 <Border Padding="2">
                     <StackPanel>
 
-                                                <spaced:SpacedGrid Margin="0,6,0,0" ColumnSpacing="4" ColumnDefinitions="28,Auto,*,Auto,*,Auto,*">
+                                                <spaced:SpacedGrid Margin="0,2,0,0" ColumnSpacing="4" ColumnDefinitions="38,10,*,10,*,10,*">
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Rot}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Y" />
                             <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LoopValues="True" Value="{Binding RotationY, Mode=TwoWay}" />
@@ -23,7 +23,7 @@
                             <TextBlock Grid.Column="5" VerticalAlignment="Center" Style="{StaticResource Val}" Text="R" />
                             <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LoopValues="True" Value="{Binding RotationZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
-                        <spaced:SpacedGrid Margin="0,4,0,0" ColumnSpacing="4" ColumnDefinitions="28,Auto,*,Auto,*,Auto,*">
+                        <spaced:SpacedGrid Margin="0,4,0,0" ColumnSpacing="4" ColumnDefinitions="38,10,*,10,*,10,*">
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Pos}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Val}" Text="X" />
                             <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" Value="{Binding TranslationX, Mode=TwoWay}" />
@@ -33,7 +33,7 @@
                             <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" Value="{Binding TranslationZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
                     <DockPanel Margin="0,6,0,0">
-                            <TextBlock Width="38" VerticalAlignment="Center" DockPanel.Dock="Left" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Mode}" />
+                            <TextBlock Width="38" Margin="0,0,4,0" VerticalAlignment="Center" DockPanel.Dock="Left" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Mode}" />
                             <Image
                                 Width="75"
                                 Height="21"
