@@ -108,7 +108,7 @@ public sealed class LevelLookRendererTests
 #if !WINDOWS
     [TestCategory("Vulkan")]
 #endif
-    public void TheTextureViewsDrawUntexturedFacesAsTheGeometryView_AndInvisibleFacesAsTheirGridOutline()
+    public void TheTextureViewsDrawUntexturedFacesAsTheGeometryView_SelectionIncluded_AndInvisibleFacesAsTheirGridOutline()
     {
         var level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
         var room = new Room(level, 6, 6, Vector3.One, "Untextured");
@@ -118,7 +118,7 @@ public sealed class LevelLookRendererTests
         room.Sectors[4, 3].SetFaceTexture(SectorFace.Floor, TextureArea.Invisible);
         room.BuildGeometry();
 
-        var scheme = new ColorScheme { Color3DBackground = new Vector4(0.0f, 0.0f, 1.0f, 1.0f), ColorFloor = new Vector4(1.0f, 0.0f, 0.0f, 1.0f) };
+        var scheme = new ColorScheme { Color3DBackground = new Vector4(0.0f, 0.0f, 1.0f, 1.0f), ColorFloor = new Vector4(1.0f, 0.0f, 0.0f, 1.0f), ColorSelection = new Vector4(0.0f, 1.0f, 0.0f, 1.0f) };
         var coloring = new SectorColoringInfo(scheme);
         Vector3 SectorPoint(float x, float z) => new(x * Level.SectorSizeUnit, 0.0f, z * Level.SectorSizeUnit);
         LookCamera camera = LookCamera.Create(SectorPoint(3.5f, 3.5f), 0.0f, 90.0f, 3000.0f, 50.0f);
@@ -126,18 +126,20 @@ public sealed class LevelLookRendererTests
         var renderer = new LevelLookRenderer(device);
 
         LookPicture Look(LookShading shading)
-            => renderer.Render(new LookRequest(level, camera, 128, 128, new LookOptions(Shading: shading, Rooms: LookRoomScope.Room, Horizon: false)) { Room = room, Coloring = coloring });
+            => renderer.Render(new LookRequest(level, camera, 128, 128, new LookOptions(Shading: shading, Rooms: LookRoomScope.Room, Horizon: false)) { Room = room, Coloring = coloring, MarkedArea = new RectangleInt2(2, 4, 2, 4) });
 
         LookPicture geometry = Look(LookShading.Geometry);
         uint untextured = PixelAt(geometry, camera, SectorPoint(2.5f, 3.5f));
 
         Assert.AreEqual(0xFF000000u | Red, untextured, "The geometry view draws the floor in its sector color.");
+        Assert.AreEqual(0xFF000000u | Green, PixelAt(geometry, camera, SectorPoint(2.5f, 4.5f)), "The geometry view fills a selected sector with the selection color.");
 
         foreach (LookShading shading in new[] { LookShading.Textured, LookShading.Lit })
         {
             LookPicture look = Look(shading);
 
             Assert.AreEqual(untextured, PixelAt(look, camera, SectorPoint(2.5f, 3.5f)), $"{shading}: an untextured face shows its sector color.");
+            Assert.AreEqual(0xFF000000u | Green, PixelAt(look, camera, SectorPoint(2.5f, 4.5f)), $"{shading}: a selected untextured face shows the selection color.");
             Assert.AreEqual(0xFF0000FFu, PixelAt(look, camera, SectorPoint(3.5f, 3.5f)), $"{shading}: an invisible face shows what is behind it.");
             Assert.AreEqual(0xFF000000u, PixelAt(look, camera, SectorPoint(4.0f, 3.5f)), $"{shading}: the grid outline of an invisible face.");
         }

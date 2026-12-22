@@ -85,12 +85,10 @@ public sealed class LevelRenderer : IDisposable
     private const int SplitHalfArrowStart = 28;
     private const int ArrowTileCount = SplitHalfArrowStart + 2 * 4 * 2 * 2;
 
-    // Codes above the real blend modes mark the faces that the texture views draw without a texture, in the
-    // RoomGeometry shader: untextured faces in their sector colors, with or without an overlay picture, and
-    // invisible faces as their grid outline alone.
-    private const uint SectorOverlayFaceCode = 13u;
-    private const uint SectorColorFaceCode = 14u;
-    private const uint InvisibleFaceCode = 15u;
+    // Layer bits of a vertex for the RoomGeometry shader. In the texture views a face draws its texture, or it is
+    // invisible and draws its grid outline alone; every other face draws its sector color as in the geometry view.
+    private const uint TextureFaceBit = 0x80u;
+    private const uint InvisibleFaceBit = 0x40u;
 
     [InlineArray(ArrowTileCount)]
     private struct ArrowTable
@@ -156,10 +154,10 @@ public sealed class LevelRenderer : IDisposable
         uint r = (uint)Math.Clamp((int)(c.X * scale + 0.5f), 0, 255);
         uint g = (uint)Math.Clamp((int)(c.Y * scale + 0.5f), 0, 255);
         uint b = (uint)Math.Clamp((int)(c.Z * scale + 0.5f), 0, 255);
-        // The alpha byte is mode-dependent metadata, not opacity: in Geometry
-        // mode it encodes the arrow index, dimming and sector overlay flags,
-        // in Texturing / Lighting mode it carries the face BlendMode (0-15)
-        // and, in its high four bits, the half of a split sector the face draws.
+        // The alpha byte is metadata, not opacity: a face in its sector color
+        // encodes the arrow index, dimming and sector overlay flags, a face with
+        // a texture carries its BlendMode (0-15) and, in its high four bits, the
+        // half of a split sector the face draws.
         uint a = Math.Clamp(alphaByte, 0u, 255u);
         return r | (g << 8) | (b << 16) | (a << 24);
     }
@@ -269,7 +267,6 @@ public sealed class LevelRenderer : IDisposable
             {
                 ViewProjection = scene.ViewProjection,
                 GridLineWidth = scene.GridLineWidth,
-                GridEnabled = scene.DrawKind == RenderScene.RoomDrawKind.Geometry ? 1.0f : 0.0f,
                 RoomAlpha = 1.0f,
                 AlphaCutoff = scene.HideTransparentFaces ? 0.01f : -1.0f
             },
@@ -308,13 +305,11 @@ public sealed class LevelRenderer : IDisposable
         {
             EnsureAtlas(scene.Level, scene.ObjectQuality, visibleRooms);
 
-            if (scene.DrawKind == RenderScene.RoomDrawKind.Geometry)
-            {
-                if (_cachedArrow != scene.SelectionArrow)
-                    UpdateArrowTable(scene.SelectionArrow, _atlas!);
+            // The texture views draw the arrows on the faces without a texture too.
+            if (_cachedArrow != scene.SelectionArrow)
+                UpdateArrowTable(scene.SelectionArrow, _atlas!);
 
-                vp.Arrows = _arrows;
-            }
+            vp.Arrows = _arrows;
         }
 
         // Same params with a reduced RoomAlpha - bound for the hidden-room pass.
@@ -915,12 +910,6 @@ public sealed class LevelRenderer : IDisposable
                     c0 = c1 = c2 = Vector3.One;
                 }
             }
-            else if (textured && ta.Texture is not null)
-            {
-                alphaByte = InvisibleFaceCode | (SelectionMask.FaceHalfCode(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 4);
-                c0 = c1 = c2 = Vector3.Zero;
-                uv0 = uv1 = uv2 = atlas.WhitePixelUv;
-            }
             else
             {
                 // A quad contributes two adjacent triangles with identical sector attributes.
@@ -928,17 +917,8 @@ public sealed class LevelRenderer : IDisposable
                     faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
 
                 var res = faceTexture;
-
-                if (textured)
-                {
-                    uint code = res.SectorTexture == SectorTexture.None ? SectorColorFaceCode : SectorOverlayFaceCode;
-                    alphaByte = code | (SelectionMask.FaceHalfCode(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 4);
-                    scale = 255.0f;
-                }
-                else
-                {
-                    alphaByte = ((uint)ArrowIndex(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 2) | (res.Dimmed ? 2u : 0u);
-                }
+                alphaByte = ((uint)ArrowIndex(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 2) | (res.Dimmed ? 2u : 0u);
+                scale = 255.0f;
 
                 var color = res.SectorTexture == SectorTexture.None ? res.Color : res.Overlay;
                 c0 = c1 = c2 = new Vector3(color.X, color.Y, color.Z) * (res.Dimmed ? 0.7f : 1.0f);
@@ -950,9 +930,7 @@ public sealed class LevelRenderer : IDisposable
                     var (_,       ov2) = atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu2));
                     uv0 = ov0; uv1 = ov1; uv2 = ov2;
                     layer   = (uint)ovLayer;
-
-                    if (!textured)
-                        alphaByte |= 1u;
+                    alphaByte |= 1u;
                 }
                 else
                 {
@@ -963,8 +941,10 @@ public sealed class LevelRenderer : IDisposable
             // Keep the 28-byte vertex layout. Each face carries its sector even on shared edges.
             layer |= (uint)faceId.Position.X << 8 | (uint)faceId.Position.Y << 20;
 
-            if (textured)
-                layer |= 0x80u;
+            if (textured && !ta.TextureIsInvisible)
+                layer |= TextureFaceBit;
+            else if (textured && ta.Texture is not null)
+                layer |= InvisibleFaceBit;
 
             ref int next = ref (IsTransparent(ta, textured) ? ref nextTransparent : ref nextOpaque);
             verts[next++] = new RoomVertex

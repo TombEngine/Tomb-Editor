@@ -4,7 +4,7 @@ layout(binding = 0, std140) uniform type_ViewParams
 {
     layout(row_major) mat4 ViewProjection;
     float GridLineWidth;
-    float GridEnabled;
+    float Padding;
     float RoomAlpha;
     float AlphaCutoff;
 } ViewParams;
@@ -63,4 +63,3 @@ void main()
     out_var_TEXCOORD0 = in_var_TEXCOORD0;
     out_var_TEXCOORD1 = _110;
 }
-
