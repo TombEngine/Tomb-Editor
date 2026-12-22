@@ -1,22 +1,22 @@
 # Interface suggestions
 
-Changes to the windows of the tools that were found in a review of every window in December 2026. **None of them is in the
-tools.** The design team decides which ones to take; nothing here is agreed. When a decision is made, build only the
-chosen numbers, and remove an entry once it is in or is turned down.
+Changes to the windows of the tools from a review of every window in December 2026. **All of them are in the tools except
+numbers 1, 8 and 10.** The design team has not looked at them yet and can have any of them taken back.
 
-- The same list with a picture before and after, and a box to tick for each number:
-  <https://claude.ai/artifact/FnLVEaQn3wKsX4xRRrsF9h> (private until its owner shares it). The numbers are the same.
-- *Fix*: something is cut off, crooked or unreadable. *Looks different*: the same use, another look. *Behaves
+- The same list with a picture before and after: <https://claude.ai/artifact/FnLVEaQn3wKsX4xRRrsF9h> (private until its
+  owner shares it). The numbers are the same.
+- *Fix*: something was cut off, crooked or unreadable. *Looks different*: the same use, another look. *Behaves
   differently*: people who know the window notice it while working.
-- The first section is a matter of taste or habit, so it was not recommended, only offered.
-- All but number 10 are built, on a branch of their own (`agents/UIPOLISH`) and not on this one; the last table names the
-  commit of each. The pictures come from Linux; nobody has looked at the changes on Windows yet.
+- To take a change back, revert its commit: the last table names them. A few commits hold two changes.
+- Not in the tools: **1**, since it moves the OK button from where people click it; **8**, since the lighting panel of
+  Tomb Editor has these numbers at the right too; and **10**, which needs an exception to the rule against fixed colors.
+- The pictures come from Linux; nobody has looked at the changes on Windows yet.
 
 ## A matter of taste
 
 ### Progress window (building, importing)
 
-- **1. OK and Cancel at the bottom right.** *Behaves differently.* Before: Each button fills half of the window.
+- **1. OK and Cancel at the bottom right.** **Not in the tools.** *Behaves differently.* Before: Each button fills half of the window.
   After: Two ordinary buttons at the bottom right, so OK is no longer where people are used to click. (`1955a44f5`)
 
 ### Texture remap
@@ -46,7 +46,7 @@ chosen numbers, and remove an entry once it is in or is turned down.
 
 ### WadTool: static editor
 
-- **8. Light numbers at the left of their fields.** *Looks different.* Before: Three numbers are at the right, all
+- **8. Light numbers at the left of their fields.** **Not in the tools.** *Looks different.* Before: Three numbers are at the right, all
   others at the left. After: All are at the left. Tomb Editor's lighting panel has them at the right, so leave this
   out if you prefer that match. (`f08e4497c`, shared with the layout of the static editor)
 
@@ -59,8 +59,7 @@ chosen numbers, and remove an entry once it is in or is turned down.
 ### About window
 
 - **10. Version number readable in the light theme.** *Fix.* Before: It is dark text on a dark picture. After: White
-  text in every theme. Not built: it needs an exception to
-  the rule against fixed colors.
+  text in every theme. **Not in the tools.**
 
 ## Tomb Editor windows
 
@@ -365,7 +364,7 @@ chosen numbers, and remove an entry once it is in or is turned down.
 
 ## Layout rules
 
-What most windows do already, measured in the same review. They hold for new windows once the design team agrees.
+What most windows do already, measured in the same review. New windows follow them.
 
 1. Dialog outer margin 8; docked panel margin 4.
 2. Inputs and buttons 24 high; icon-only buttons 24x24 (playback controls larger).
