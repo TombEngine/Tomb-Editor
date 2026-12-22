@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using TombLib.Test;
 using TombLib.Utils;
@@ -57,10 +58,13 @@ public class SingleInstanceManagementTests
         Assert.IsFalse(ownsMutex);
     }
 
+    // An older version sends and reads names in the code page of the system, with the data 0.
     [TestMethod]
-    public void ASentFile_ArrivesWithEveryCharacterOfItsName()
+    [DataRow(@"C:\Levels\Level 1.prj2", 0)]
+    [DataRow(@"C:\Levels\" + UnusualName, 1)]
+    public void ASentFile_ArrivesWithEveryCharacterOfItsName(string file, int expectedKind)
     {
-        const string file = @"C:\Levels\" + UnusualName;
+        int kind = -1;
         string? received = null;
 
         StaTest.Run(() =>
@@ -70,7 +74,10 @@ public class SingleInstanceManagementTests
             window.AddHook((IntPtr handle, int message, IntPtr wParam, IntPtr lParam, ref bool handled) =>
             {
                 if (message == SingleInstanceManagement.WM_COPYDATA)
+                {
+                    kind = (int)Marshal.ReadIntPtr(lParam);
                     received = SingleInstanceManagement.ReadFileName(lParam);
+                }
 
                 return IntPtr.Zero;
             });
@@ -79,6 +86,7 @@ public class SingleInstanceManagementTests
         });
 
         Assert.AreEqual(file, received);
+        Assert.AreEqual(expectedKind, kind);
     }
 
     [TestMethod]

@@ -14,6 +14,9 @@ public static class SingleInstanceManagement
     public const int WM_COPYDATA   = 0x004A;
     public const int WM_SHOWWINDOW = 0x7515;
 
+    // Marks a file name in UTF-16; older versions send 0 with a name in the code page of the system.
+    private static readonly IntPtr s_utf16 = new(1);
+
     [DllImport("user32", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern int SendMessage(IntPtr hwnd, int wMsg, IntPtr wParam, ref NativeCopyData lParam);
     [DllImport("user32", CharSet = CharSet.Auto, SetLastError = true)]
@@ -109,13 +112,25 @@ public static class SingleInstanceManagement
         }
     }
 
-    // The name goes as UTF-16, because a path can have characters that the code page of the system does not know.
+    // An older version of the program, which can be the one that is open, knows only names in the code page of the system. A name that the code page cannot hold goes as UTF-16.
     internal static void SendFile(IntPtr window, string filename)
     {
         NativeCopyData cds;
         cds.Data = IntPtr.Zero;
-        cds.Pointer = Marshal.StringToHGlobalUni(filename);
-        cds.ByteCount = filename.Length * sizeof(char);
+        cds.Pointer = Marshal.StringToHGlobalAnsi(filename);
+
+        if (Marshal.PtrToStringAnsi(cds.Pointer) == filename)
+        {
+            cds.ByteCount = CountBytes(cds.Pointer);
+        }
+        else
+        {
+            Marshal.FreeHGlobal(cds.Pointer);
+
+            cds.Data = s_utf16;
+            cds.Pointer = Marshal.StringToHGlobalUni(filename);
+            cds.ByteCount = filename.Length * sizeof(char);
+        }
 
         try
         {
@@ -141,7 +156,19 @@ public static class SingleInstanceManagement
     {
         var payload = Marshal.PtrToStructure<NativeCopyData>(data);
 
-        return Marshal.PtrToStringUni(payload.Pointer, payload.ByteCount / sizeof(char));
+        return payload.Data == s_utf16
+            ? Marshal.PtrToStringUni(payload.Pointer, payload.ByteCount / sizeof(char))
+            : Marshal.PtrToStringAnsi(payload.Pointer, payload.ByteCount);
+    }
+
+    private static int CountBytes(IntPtr text)
+    {
+        int count = 0;
+
+        while (Marshal.ReadByte(text, count) != 0)
+            count++;
+
+        return count;
     }
 
     [StructLayout(LayoutKind.Sequential)]
