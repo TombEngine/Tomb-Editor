@@ -98,7 +98,7 @@ public sealed class LevelFileMove
     {
         yield return new(() => settings.ScriptDirectory, path => settings.ScriptDirectory = path, Directory.Exists);
         yield return new(() => settings.GameExecutableFilePath, path => settings.GameExecutableFilePath = path, File.Exists);
-        yield return new(() => settings.TenLuaScriptFile, path => settings.TenLuaScriptFile = path, File.Exists);
+        yield return new(() => settings.TenLuaScriptFile, path => settings.TenLuaScriptFile = path, File.Exists) { BelongsToGame = true };
         yield return new(() => settings.FontTextureFilePath, path => settings.FontTextureFilePath = path, File.Exists);
         yield return new(() => settings.SkyTextureFilePath, path => settings.SkyTextureFilePath = path, File.Exists);
         yield return new(() => settings.Tr5ExtraSpritesFilePath, path => settings.Tr5ExtraSpritesFilePath = path, File.Exists);
@@ -158,6 +158,9 @@ public sealed class LevelFileMove
             if (slot.Get() != slot.OldPath || oldPaths[i] is not { } oldPath || !slot.Exists(oldPath))
                 continue;
 
+            if (changeGame is not null && slot.BelongsToGame && StartsInGame(slot.OldPath))
+                continue;
+
             if (Resolve(slot) is var newPath && !IsSame(oldPath, newPath) && !IsFound(slot, newPath, oldPath))
                 Rewrite(slot, oldPath);
         }
@@ -202,6 +205,10 @@ public sealed class LevelFileMove
         }
     }
 
+    private static bool StartsInGame(string? path)
+        => path is not null && (path.StartsWith(LevelSettings.VariableCreate(VariableType.ScriptDirectory), StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(LevelSettings.VariableCreate(VariableType.GameDirectory), StringComparison.OrdinalIgnoreCase));
+
     private static bool IsSame(string? first, string? second)
         => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
 
@@ -226,5 +233,10 @@ public sealed class LevelFileMove
         public string? OldPath { get; } = Get();
 
         public bool HoldsSamples { get; init; }
+
+        /// <summary>
+        /// Gets a value that tells whether the file is a part of the game: a level that goes to another game uses the file of that game, which may be made after the level got there.
+        /// </summary>
+        public bool BelongsToGame { get; init; }
     }
 }
