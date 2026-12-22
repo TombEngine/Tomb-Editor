@@ -139,7 +139,8 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   `TombLib.Data` alone, or `TombLib.Data` with `TombLib.Compilers`, reads neither format unless it adds that decoder.
 - **Image encoding.** `ImageC.SaveToFile` writes the format that the file extension names through `Imaging/ImageEncoders`.
   PNG and 24-bit BMP are written in managed code; `SkiaJpegEncoder` in `TombLib` writes JPEG and adds itself the way the
-  decoder does. The formats that are only read, such as GIF and TGA, are refused with an error.
+  decoder does. The names of other image formats, such as GIF, TGA and DDS, are refused with an error; a name of no known
+  image format gives a PNG file.
 - **Image resizing.** `Imaging/ImageResampler` resizes in managed code with a box or a bicubic filter. Texture atlases and
   pixel comparisons depend on its exact bytes, which are the same on every machine, so stored checksums guard them.
 - **Catalogs.** The engine, sound, NG, material, node and property catalogs stay in `TombLib/TombLib/Catalogs`, which an

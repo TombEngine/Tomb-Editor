@@ -1,3 +1,5 @@
+#nullable enable
+
 namespace TombLib.Imaging;
 
 /// <summary>The filters of <see cref="ImageResampler"/>.</summary>

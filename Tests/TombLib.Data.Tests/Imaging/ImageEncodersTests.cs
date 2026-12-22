@@ -27,6 +27,11 @@ public class ImageEncodersTests
     [DataRow("picture.gif")]
     [DataRow("PICTURE.GIF")]
     [DataRow("picture.tga")]
+    [DataRow("picture.dds")]
+    [DataRow("picture.pcx")]
+    [DataRow("picture.tif")]
+    [DataRow("picture.tiff")]
+    [DataRow("picture.webp")]
     [DataRow("picture.jpg")]
     public void AFormatWithoutAnEncoderIsRefusedAndLeavesTheFileAlone(string fileName)
     {

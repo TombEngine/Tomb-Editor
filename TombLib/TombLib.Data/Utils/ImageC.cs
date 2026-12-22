@@ -622,7 +622,7 @@ namespace TombLib.Utils
 
         /// <summary>Writes the image to a file in the format that the extension names, as <see cref="ImageEncoders.Encode"/> does.</summary>
         /// <param name="fileName">The file. An existing one is replaced, but not when the image cannot be written in the format.</param>
-        /// <exception cref="NotSupportedException">The extension names an image format that is read but not written, such as GIF.</exception>
+        /// <exception cref="NotSupportedException">The extension names an image format that is not written, such as GIF.</exception>
         public void SaveToFile(string fileName)
             => File.WriteAllBytes(fileName, ImageEncoders.Encode(this, Path.GetExtension(fileName)));
 
