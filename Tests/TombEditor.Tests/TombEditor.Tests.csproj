@@ -42,6 +42,9 @@
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
     <Compile Include="../Shared/ClassicFloorData.cs" Link="Shared/ClassicFloorData.cs" />
     <Compile Include="../Shared/IsolatedSuiteUserData.cs" Link="Shared/IsolatedSuiteUserData.cs" />
+    <Compile Include="../Shared/LayoutFit.cs" Link="Shared/LayoutFit.cs" />
+    <Compile Include="../Shared/SmallestSizeKit.cs" Link="Shared/SmallestSizeKit.cs" />
+    <Compile Include="../Shared/ShownContent.cs" Link="Shared/ShownContent.cs" />
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
     <Compile Include="../Shared/AgentWalkthrough.cs" Link="Shared/AgentWalkthrough.cs" />
     <Compile Include="../Shared/JsonSchemaCheck.cs" Link="Shared/JsonSchemaCheck.cs" />

@@ -106,14 +106,22 @@ and floating window, so the dock reads the same tokens as every other control. D
   default of its side; a stored size that cannot be used is raised to the minimum.
 - `DockFloatingWindows`: one place that learns about every floating window of a manager, restored or dragged out, so key routing and
   similar host duties attach once. `FloatingWindowPlacement` and `FloatingWindowRescuer` keep a floating window on a screen that exists.
-- `DockLayoutHelper`: reading and writing layouts.
+- `DockMinimumSizes`: the smallest size of the panels. Each view states its own smallest usable size once, as `MinWidth` and `MinHeight` in
+  its XAML; `DockMinimumSizes.Attach` holds it for the docked panes (the largest tab of a pane counts), the floating windows and the flyouts,
+  also after a layout was loaded or reset. When the sizes do not fit the window, the panes share the space.
+- `DockPanelScrollHost`: part of the template of every panel; it scrolls a panel that is smaller than the size its view states, and does
+  nothing otherwise. A view needs no scroll viewer of its own for that, and a list or a 3D view in it keeps its own scrolling.
+- `DockLayoutHelper`: reading and writing layouts, and the panels that keep their height.
 
 Tomb Editor serializes the layout with `XmlLayoutSerializer` into its configuration and supports named layouts (the Window > Layouts
-menu: save as, switch, delete, default). `DockMinimums` sets each docked pane's minimum size from its content after every layout load and
-every time a pane is shown, and clears the minimums before a pane is shown so that a pane that grew to fill a row does not keep a large
-minimum. WadTool's Animation Editor is a docked window of its own: its panels (animation list, current animation, blending, skeleton,
+menu: save as, switch, delete, default). WadTool's Animation Editor is a docked window of its own: its panels (animation list, current animation, blending, skeleton,
 transform, root motion, bounding box, timeline) are `LayoutAnchorable`s around the 3D view, the layout is stored with a version
-number so that a layout saved for an older arrangement is dropped, and minimum sizes are applied after a load.
+number so that a layout saved for an older arrangement is dropped, and the panels with a fixed set of controls get the height that those need.
+
+To add or change a panel: state the smallest size at which every control is whole and a list shows about four rows, with a few pixels to
+spare, since the tests measure texts in another font than Windows. `SmallestSizeTests` of each application lays every panel and every
+resizable dialog out at its smallest size and names what is cut off, and scrolls each panel at half of it. A row of buttons that may not
+fit wraps (`SpacedWrapPanel`), or is a `ToolBar`, which has an overflow menu.
 
 Behaviors to keep: the flyby timeline is a dockable panel (it was a fixed control in WinForms); the tool palette only
 floats over the 3D view (WinForms could also dock it, which nobody used by default); the item properties are a tab next to the textures, as
