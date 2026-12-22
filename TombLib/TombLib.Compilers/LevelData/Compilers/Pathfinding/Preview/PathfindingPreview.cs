@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
@@ -30,7 +32,7 @@ public sealed class PathfindingPreview
         _rules = rules;
         Data = data;
         Warnings = warnings;
-        Zones = gameVersion == TRVersion.Game.TombEngine ? s_tombEngineZones : s_classicZones;
+        Zones = EngineSpec.OfOrUnknown(gameVersion).Enemies.HasWaterZones ? s_tombEngineZones : s_classicZones;
         _generatedRooms = new HashSet<Room>(data.Rooms, ReferenceEqualityComparer.Instance);
     }
 
@@ -66,7 +68,7 @@ public sealed class PathfindingPreview
     /// <summary>Gets the rooms of a level in the order the compiler of its engine numbers them: rearranged for the classic engines, as they are for TombEngine.</summary>
     /// <param name="level">The level.</param>
     public static IReadOnlyList<Room?> RoomsInEngineOrder(Level level)
-        => level.IsTombEngine ? level.Rooms : level.GetRearrangedRooms();
+        => level.Settings.Engine.Options.IsUsed(LevelOption.RearrangeVerticalRooms) ? level.GetRearrangedRooms() : level.Rooms;
 
     /// <summary>
     /// Gets the room whose sectors stand at the place of a room while the flip maps are off or on: the flip room of a base room while they are on, the base

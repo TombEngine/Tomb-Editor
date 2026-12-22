@@ -101,6 +101,17 @@ internal static class Tr5
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false
+        },
+
+        Enemies = new()
+        {
+            UsesMonkeySwings = true,
+            UsesJumps = true,
+            HasSlopeBoxes = false,
+            HasWaterZones = false,
+            PicksZoneByKind = true,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true
         }
     };
 }

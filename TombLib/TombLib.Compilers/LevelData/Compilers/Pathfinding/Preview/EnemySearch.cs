@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.Engines;
+
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 
 /// <summary>How the engine of a level searches the boxes for the enemies of a kind: by their zone, over every box, or not at all.</summary>
@@ -33,27 +35,17 @@ public static class EnemySearches
     /// <returns>The search; <see cref="EnemySearch.NoEnemy"/> for a kind the engine has no zone for.</returns>
     public static EnemySearch Of(TRVersion.Game version, EnemyZone zone)
     {
-        if (version == TRVersion.Game.TombEngine)
-        {
-            // CreateZone gives flyers every box and CanExpandToBox skips their zone test (Game/control/lot.cpp, box.cpp).
-            return zone switch
-            {
-                EnemyZone.Crocodile => EnemySearch.NoEnemy,
-                EnemyZone.Flyer => EnemySearch.EveryBox,
-                _ => EnemySearch.Zone
-            };
-        }
+        EnemyRules enemies = EngineSpec.OfOrUnknown(version).Enemies;
 
-        TRVersion.Game native = version.Native();
-
+        // TombEngine: CreateZone gives flyers every box and CanExpandToBox skips their zone test (Game/control/lot.cpp, box.cpp).
         // TRX: Box_GetSetupZone picks the ground zone by the step of the enemy before TR4, and no enemy steps three clicks; TR1 gives climbers the
         // basic zone; LOT_CreateZone and Box_SearchLOT ignore the fly zone from TR3 on.
         return zone switch
         {
-            EnemyZone.Water or EnemyZone.Amphibious => EnemySearch.NoEnemy,
-            EnemyZone.Crocodile when native < TRVersion.Game.TR4 => EnemySearch.NoEnemy,
-            EnemyZone.Human when native == TRVersion.Game.TR1 => EnemySearch.NoEnemy,
-            EnemyZone.Flyer when native >= TRVersion.Game.TR3 => EnemySearch.EveryBox,
+            EnemyZone.Water or EnemyZone.Amphibious when !enemies.HasWaterZones => EnemySearch.NoEnemy,
+            EnemyZone.Crocodile when enemies.HasWaterZones || !enemies.PicksZoneByKind => EnemySearch.NoEnemy,
+            EnemyZone.Human when !enemies.ReadsHumanZone => EnemySearch.NoEnemy,
+            EnemyZone.Flyer when enemies.FlyersSearchEveryBox => EnemySearch.EveryBox,
             _ => EnemySearch.Zone
         };
     }

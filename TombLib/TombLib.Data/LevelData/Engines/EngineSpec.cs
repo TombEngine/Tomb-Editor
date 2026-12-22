@@ -47,6 +47,9 @@ public sealed record EngineSpec
     /// <summary>Gets what the moveables, static meshes, room sprites and portals can have.</summary>
     public required ObjectRules Objects { get; init; }
 
+    /// <summary>Gets how the enemies find their way.</summary>
+    public required EnemyRules Enemies { get; init; }
+
     /// <summary>Gets the limits that a level is built against, read from the engine catalogs, which must be loaded. A limit that the engine does not have is <see langword="null"/>.</summary>
     public EngineLimits Limits
         => EngineLimits.Read(Version);

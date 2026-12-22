@@ -95,6 +95,17 @@ internal static class TombEngine
             HasLuaNames = true,
             HasLuaNamesOnEveryObject = true,
             HasLuaProperties = true
+        },
+
+        Enemies = new()
+        {
+            UsesMonkeySwings = true,
+            UsesJumps = true,
+            HasSlopeBoxes = true,
+            HasWaterZones = true,
+            PicksZoneByKind = true,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true
         }
     };
 }

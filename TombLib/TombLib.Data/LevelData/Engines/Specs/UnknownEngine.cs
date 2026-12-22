@@ -30,6 +30,11 @@ internal static class UnknownEngine
         Lara = Tr1.Spec.Lara with
         {
             CanCrawl = true
+        },
+
+        Enemies = Tr1.Spec.Enemies with
+        {
+            ReadsHumanZone = true
         }
     };
 }

@@ -97,6 +97,17 @@ internal static class Tr1
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false
+        },
+
+        Enemies = new()
+        {
+            UsesMonkeySwings = false,
+            UsesJumps = false,
+            HasSlopeBoxes = true,
+            HasWaterZones = false,
+            PicksZoneByKind = false,
+            ReadsHumanZone = false,
+            FlyersSearchEveryBox = false
         }
     };
 }

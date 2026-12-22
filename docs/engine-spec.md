@@ -15,8 +15,9 @@ if (engine.Rooms.HasLensFlareSwitch) ...
 int groups = engine.Rooms.MaxFlipGroup(level.Settings);
 ```
 
-- **One section for each topic:** rooms, sectors, Lara, lights, cameras, textures (with the kinds of animated textures), options, objects and
-  limits. Triggers, sounds, wads and enemy zones follow; until then their code compares versions as before.
+- **One section for each topic:** rooms, sectors, Lara, lights, cameras, textures (with the kinds of animated textures), options, objects,
+  enemies (what joins the pathfinding boxes, and which zones are searched) and limits. Triggers, sounds and wads follow; until then their code
+  compares versions as before.
 - **One file for each engine.** The file of TR4 reads as a list of what TR4 can do. An engine that builds on another one names only its
   differences: TR1X from TR1, TRNG from TR4, TRNG CE from TRNG.
 - **Only questions that somebody asks.** An answer comes in with its first caller.

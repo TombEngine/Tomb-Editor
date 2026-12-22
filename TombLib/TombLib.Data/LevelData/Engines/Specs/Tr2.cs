@@ -98,6 +98,17 @@ internal static class Tr2
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false
+        },
+
+        Enemies = new()
+        {
+            UsesMonkeySwings = false,
+            UsesJumps = false,
+            HasSlopeBoxes = true,
+            HasWaterZones = false,
+            PicksZoneByKind = false,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = false
         }
     };
 }
