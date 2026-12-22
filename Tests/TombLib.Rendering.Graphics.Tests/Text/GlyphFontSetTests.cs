@@ -58,6 +58,24 @@ public class GlyphFontSetTests
         Assert.AreEqual(GetBounds(expected, 'g'), GetBounds(actual, 'g'));
     }
 
+    // Room names can be Chinese, Japanese or Korean, which the usual fonts of a user interface do not cover.
+    [TestMethod]
+    public void ACharacterThatTheFontLacksComesFromAnotherFont()
+    {
+        const int Ideograph = 0x4E2D, Noncharacter = 0x10FFFF;
+        string[] families = ["Microsoft YaHei", "MS Gothic", "SimSun", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "WenQuanYi Zen Hei"];
+
+        if (!families.Any(family => HasGlyph(family, Ideograph)))
+            Assert.Inconclusive("No font with Chinese characters is installed.");
+
+        using GlyphFontSet fonts = Create(s_style);
+        using SKPath? ideograph = fonts.GetOutline(Ideograph, out _);
+        using SKPath? missing = fonts.GetOutline(Noncharacter, out _);
+
+        Assert.IsNotNull(ideograph);
+        Assert.AreNotEqual(missing?.ToSvgPathData(), ideograph.ToSvgPathData());
+    }
+
     // SkiaSharp hands every caller the same typeface objects, so closing one 3D view must not take the font from another.
     [TestMethod]
     public void DisposingOneSetLeavesTheOthersUsable()
@@ -76,6 +94,12 @@ public class GlyphFontSetTests
 
     private static GlyphFontSet Create(OverlayFont style)
         => GlyphFontSet.Create(style) ?? throw new AssertInconclusiveException("No font is installed.");
+
+    private static bool HasGlyph(string family, int codepoint)
+    {
+        using GlyphFont? font = GlyphFont.Find(family, bold: false);
+        return font is not null && font.FindGlyph(codepoint) != 0;
+    }
 
     private static SKRect GetBounds(GlyphFontSet fonts, char character)
     {
