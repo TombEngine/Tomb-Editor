@@ -33,7 +33,7 @@ public partial class AnimationEditorWindow : DialogView
         _dock = new DockLayoutHelper(dockManager);
         _dock.CaptureDefault();
         _ = DockMinimumSizes.Attach(dockManager);
-        _flyoutSizing = DockFlyoutSizing.Attach(dockManager, overrides: static anchorable => DockMinimumSizes.GetFlyoutMinimum(anchorable, DockFlyoutSizing.Defaults.Standard));
+        _flyoutSizing = DockFlyoutSizing.Attach(dockManager, overrides: static anchorable => DockMinimumSizes.GetFlyoutMinimum(anchorable));
 
         _bezier.ValueChanged += OnBezierValueChanged;
         _panel.PointerEntered += OnPanelPointerEntered;

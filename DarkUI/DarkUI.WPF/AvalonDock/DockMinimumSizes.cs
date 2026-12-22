@@ -54,11 +54,11 @@ public static class DockMinimumSizes
 
     /// <summary>Gets the smallest size of the flyout of a panel that is collapsed to the side bar, for <see cref="DockFlyoutSizing.Attach"/>.</summary>
     /// <param name="anchorable">The panel.</param>
-    /// <param name="defaults">The sizes of the rule for the flyouts; no flyout becomes smaller than its minimums.</param>
+    /// <param name="defaults">The sizes of the rule for the flyouts; no flyout becomes smaller than its minimums. The standard sizes when it is <see langword="null"/>.</param>
     /// <returns>The minimums of the flyout.</returns>
-    public static DockFlyoutSizing.Override GetFlyoutMinimum(LayoutAnchorable anchorable, DockFlyoutSizing.Defaults defaults)
+    public static DockFlyoutSizing.Override GetFlyoutMinimum(LayoutAnchorable anchorable, DockFlyoutSizing.Defaults? defaults = null)
     {
-        ArgumentNullException.ThrowIfNull(defaults);
+        defaults ??= DockFlyoutSizing.Defaults.Standard;
 
         Size panel = GetPanelMinimum(anchorable);
 
