@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using TombLib.LevelData;
+using TombLib.Wad;
 
-namespace TombLib.Wad;
+namespace TombLib.LevelData.Lighting;
 
 /// <summary>Lights the vertices of a static from the lights and the ambient light that the static editor gives it.</summary>
 public static class StaticLighting

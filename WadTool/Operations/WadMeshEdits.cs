@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.MeshEditing;

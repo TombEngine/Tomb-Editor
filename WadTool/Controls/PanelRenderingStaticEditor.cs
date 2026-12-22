@@ -12,6 +12,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;

@@ -1,7 +1,8 @@
 using System.Numerics;
+using TombLib.LevelData.Lighting;
 using TombLib.Wad;
 
-namespace TombLib.Data.Tests.Wad;
+namespace TombLib.Data.Tests.LevelData.Lighting;
 
 /// <summary>The shades that a static gets from its lights, which the static editor and the agent commands share.</summary>
 [TestClass]
