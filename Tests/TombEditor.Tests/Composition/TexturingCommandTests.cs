@@ -308,7 +308,7 @@ public class TexturingCommandTests
 
             return (
                 HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"faces\": true}", asAgent: true).ReadValue<SectorsResult>()!,
-                HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_QA\"}, {\"x\": 2, \"z\": 2, \"face\": \"floor\"}, {\"x\": 2, \"z\": 2, \"face\": \"wall_NegativeX_QA\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
+                HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_QA\"}, {\"x\": 2, \"z\": 2, \"face\": \"floor\"}, {\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_Floor2\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
                 before == hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor));
         });
 
@@ -320,7 +320,7 @@ public class TexturingCommandTests
 
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, refused.Message);
         StringAssert.Contains(refused.Message, "Wall_PositiveX_QA");
-        StringAssert.Contains(refused.Message, "Wall_NegativeX_QA");
+        StringAssert.Contains(refused.Message, "Wall_PositiveX_Floor2");
         Assert.IsTrue(untouched);
     }
 
