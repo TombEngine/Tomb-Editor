@@ -110,7 +110,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 	/// </summary>
 	/// <param name="request">The request.</param>
 	/// <param name="progress">Receives the result line of the build.</param>
-	/// <param name="cancellationToken">A token that cancels the build before it starts.</param>
+	/// <param name="cancellationToken">A token that cancels the build; a compiler that runs is ended, its window included.</param>
 	/// <returns>The outcome of the build; a compiler that fails or cannot run is a failed build with one problem, not an exception.</returns>
 	public Task<ScriptBuildResult> BuildAsync(ScriptBuildRequest request, IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
 		=> Task.Run(() => Build(progress, cancellationToken), cancellationToken);
@@ -134,9 +134,14 @@ public sealed class GameFlowBuilder : IScriptBuilder
 
 		try
 		{
-			succeeded = UsesVersion2Compiler()
-				? ScriptCompiler.CompileTR3Version2PlusCore(scriptFolder, outputFolder, _pauseCompiler, _paths, _processRunner, _logger)
-				: ScriptCompiler.ClassicCompileCore(scriptFolder, outputFolder, _isTr3, _pauseCompiler, _paths, _processRunner, _logger);
+			bool usesVersion2 = UsesVersion2Compiler();
+
+			// The compiler works inside one folder of the IDE, shared by every project and every process of the installation: one build runs there at a time.
+			using IDisposable turn = NgCenterGate.Enter(usesVersion2 ? _paths.GameFlow3Directory : _paths.GameFlow2Directory, cancellationToken);
+
+			succeeded = usesVersion2
+				? ScriptCompiler.CompileTR3Version2PlusCore(scriptFolder, outputFolder, _pauseCompiler, _paths, _processRunner, _logger, cancellationToken)
+				: ScriptCompiler.ClassicCompileCore(scriptFolder, outputFolder, _isTr3, _pauseCompiler, _paths, _processRunner, _logger, cancellationToken);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
 		{
@@ -144,6 +149,9 @@ public sealed class GameFlowBuilder : IScriptBuilder
 
 			return new ScriptBuildResult(false, [new ScriptProblem(null, null, CodeKitSeverity.Error, exception.Message, Source)], stopwatch.Elapsed);
 		}
+
+		// A newer build took over and owns the output now.
+		cancellationToken.ThrowIfCancellationRequested();
 
 		if (succeeded)
 		{

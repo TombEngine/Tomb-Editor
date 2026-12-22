@@ -524,14 +524,12 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		{
 			if (current.TryGetValue(row.Level.Directory, out LevelRowViewModel? existing))
 			{
-				if (existing.Level == row.Level && existing.FileText == row.FileText && existing.Health == row.Health)
-				{
-					wanted.Add(existing);
+				if (existing.Level != row.Level || existing.FileText != row.FileText || existing.Health != row.Health)
+					existing.Update(row.Level, row.FileText, row.Health);
 
-					continue;
-				}
+				wanted.Add(existing);
 
-				row.SetBuildState(existing.BuildState);
+				continue;
 			}
 
 			wanted.Add(row);

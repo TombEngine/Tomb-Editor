@@ -365,6 +365,10 @@ if ($SkipPack) { return }
 
 New-Item -ItemType Directory -Force $OutputDir | Out-Null
 
+# What Setup installs when it is missing. The C++ runtime serves native files of the package: assimp.dll and DirectXTexNetImpl.dll need the
+# x64 one, and the TR3 script compiler (TIDE\GF3\TRGameflow.exe) the x86 one.
+$framework = 'net10-x64-desktop,vcredist144-x64,vcredist144-x86'
+
 $packArguments = @(
     'pack',
     '--packId', $packId,
@@ -375,7 +379,7 @@ $packArguments = @(
     '--packAuthors', 'Tomb Engine Team',
     '--channel', $Channel,
     '--runtime', 'win-x64',
-    '--framework', 'net10-x64-desktop',
+    '--framework', $framework,
     '--icon', (Join-Path $repo 'TombEditor\TE.ico'),
     '--shortcuts', 'Desktop,StartMenuRoot',
     '--outputDir', $OutputDir

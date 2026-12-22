@@ -31,23 +31,22 @@ public sealed class LevelRowViewModel : ObservableObject
 		Level = level;
 		FileText = fileText;
 		Health = health;
-		DisplayName = level.IsExternal ? text["TombIDE.Shell.LevelManager.ExternalPrefix"] + level.Name : level.Name;
 	}
 
 	/// <summary>Gets the level, as the project lists it.</summary>
-	public ProjectLevel Level { get; }
+	public ProjectLevel Level { get; private set; }
 
 	/// <summary>Gets the name of the level.</summary>
 	public string Name => Level.Name;
 
 	/// <summary>Gets the name as the list shows it: an external level has the "(Ext.) " prefix.</summary>
-	public string DisplayName { get; }
+	public string DisplayName => Level.IsExternal ? _text["TombIDE.Shell.LevelManager.ExternalPrefix"] + Level.Name : Level.Name;
 
 	/// <summary>Gets the muted line under the name: <c>~/Root_Cellars.prj2</c>, or the full path of an external level.</summary>
-	public string FileText { get; }
+	public string FileText { get; private set; }
 
 	/// <summary>Gets whether the level can be used.</summary>
-	public LevelHealth Health { get; }
+	public LevelHealth Health { get; private set; }
 
 	/// <summary>Gets a value indicating whether something is wrong with the level (its folder or its files are gone).</summary>
 	public bool HasProblem => Health != LevelHealth.Ok;
@@ -84,6 +83,27 @@ public sealed class LevelRowViewModel : ObservableObject
 
 	/// <summary>Gets a value indicating whether the level is queued or being built: Re-build Level is disabled for it.</summary>
 	public bool IsBuilding => _buildState is LevelBuildState.Queued or LevelBuildState.Running;
+
+	/// <summary>
+	/// Shows what the list read about the level now; the build state stays, since a build that runs goes on reporting to this row.
+	/// </summary>
+	/// <param name="level">The level, as the project lists it.</param>
+	/// <param name="fileText">The muted line under the name.</param>
+	/// <param name="health">Whether the level can be used.</param>
+	public void Update(ProjectLevel level, string fileText, LevelHealth health)
+	{
+		Level = level;
+		FileText = fileText;
+		Health = health;
+
+		OnPropertyChanged(nameof(Level));
+		OnPropertyChanged(nameof(Name));
+		OnPropertyChanged(nameof(DisplayName));
+		OnPropertyChanged(nameof(FileText));
+		OnPropertyChanged(nameof(Health));
+		OnPropertyChanged(nameof(HasProblem));
+		OnPropertyChanged(nameof(ProblemText));
+	}
 
 	/// <summary>
 	/// Sets where the build of the level is. The build of a level reports through this.

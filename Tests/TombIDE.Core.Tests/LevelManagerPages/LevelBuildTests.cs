@@ -196,6 +196,37 @@ public class LevelBuildTests
 	}
 
 	[TestMethod]
+	public async Task ALevelWhoseFileIsChosenWhileItBuildsShowsTheEndOfItsBuild()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		File.WriteAllText(Path.Combine(Row(page, "Moss Garden").Level.Directory, "Moss Garden night.prj2"), "level project");
+
+		page.List.SelectedRow = Row(page, "Moss Garden");
+		_ = page.List.RebuildCommand.ExecuteAsync(null);
+
+		await page.Details.ChooseFileAsync("Moss Garden night.prj2");
+
+		LevelRowViewModel moss = Row(page, "Moss Garden");
+
+		Assert.AreEqual("~/Moss Garden night.prj2", moss.FileText);
+		Assert.AreEqual("Moss Garden night.prj2", moss.Level.StartupFile);
+		Assert.AreEqual(LevelBuildState.Running, moss.BuildState);
+		Assert.IsFalse(page.List.RebuildCommand.CanExecute(null));
+
+		_parts.Builder.Gate.SetResult();
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.AreEqual(LevelBuildState.Succeeded, moss.BuildState, "The build reports to the row that the list shows.");
+		Assert.IsTrue(page.List.RebuildCommand.CanExecute(null));
+		Assert.IsTrue(page.List.RenameCommand.CanExecute(null));
+		Assert.IsTrue(page.List.DeleteCommand.CanExecute(null));
+	}
+
+	[TestMethod]
 	public async Task CancelBuildStopsTheBuildAndEmptiesTheQueue()
 	{
 		(_, LevelManagerPageViewModel page) = await OpenAsync();
