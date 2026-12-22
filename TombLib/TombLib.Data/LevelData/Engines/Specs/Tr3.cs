@@ -21,6 +21,16 @@ internal static class Tr3
             HasLensFlareSwitch = false,
             HasColdAndDamage = false,
             HasCausticsSwitch = false
+        },
+
+        Sectors = new()
+        {
+            HasClimbing = true,
+            HasMonkeySwing = true,
+            HasBeetleAndTriggerTriggerer = true,
+            HasCrawling = true,
+            HasTriangles = true,
+            HeightGrain = Level.FullClickHeight
         }
     };
 }

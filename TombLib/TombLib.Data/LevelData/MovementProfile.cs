@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Globalization;
+using TombLib.LevelData.Engines;
 
 namespace TombLib.LevelData;
 
@@ -93,12 +94,12 @@ public sealed record MovementProfile(
         => CrawlHeight > 0;
 
     /// <summary>
-    /// Gets the profile that a game version uses: this one, without crawling for the first two games, whose engines have none.
+    /// Gets the profile that a game version uses: this one, without crawling when the engine has none.
     /// </summary>
     /// <param name="game">The game version of the level.</param>
     /// <returns>The profile.</returns>
     public MovementProfile ForGame(TRVersion.Game game)
-        => game.Native() is TRVersion.Game.TR1 or TRVersion.Game.TR2 ? this with { CrawlHeight = 0 } : this;
+        => EngineSpec.Of(game).Sectors.HasCrawling ? this : this with { CrawlHeight = 0 };
 
     /// <summary>
     /// Finds what makes the profile unusable: a height outside 0 to <see cref="MaxHeight"/>, a gap outside 0 to <see cref="MaxGap"/>, a step, headroom or swim

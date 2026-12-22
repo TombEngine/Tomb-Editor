@@ -21,6 +21,16 @@ internal static class TombEngine
             HasLensFlareSwitch = true,
             HasColdAndDamage = true,
             HasCausticsSwitch = true
+        },
+
+        Sectors = new()
+        {
+            HasClimbing = true,
+            HasMonkeySwing = true,
+            HasBeetleAndTriggerTriggerer = true,
+            HasCrawling = true,
+            HasTriangles = true,
+            HeightGrain = 1
         }
     };
 }

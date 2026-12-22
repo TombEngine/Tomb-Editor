@@ -16,6 +16,14 @@ internal static class Tr1X
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasSkyAndOutsideInRoomPanel = true,
             HasColdAndDamage = true
+        },
+
+        Sectors = Tr1.Spec.Sectors with
+        {
+            HasClimbing = true,
+            HasMonkeySwing = true,
+            HasBeetleAndTriggerTriggerer = true,
+            HasTriangles = true
         }
     };
 }

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using TombEditor.Commands.Spatial;
 using TombEditor.Composition;
 using TombLib.LevelData;
-using TombLib.LevelData.Building;
 using TombLib.LevelData.Analysis.Limits;
 using TombLib.Utils;
 
@@ -31,7 +30,7 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
             MovementLimits.Of(settings.MovementProfile.ForGame(game)),
             settings.MovementProfile == MovementProfile.Default,
             MovementLimits.Of(MovementProfile.Default.ForGame(game)),
-            BuildSite.HeightGrainOf(game),
+            settings.Engine.Sectors.HeightGrain,
             JumpNumbers.Default,
             EngineMoves.Of(game),
             EngineLimitsInfo.Of(EngineLimits.ForGame(game)),
@@ -48,7 +47,7 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
 
         LevelSettings settings = Current.Level.Settings;
 
-        if (arguments.CrawlHeight is not null && !MovementProfile.Default.ForGame(settings.GameVersion).CanCrawl)
+        if (arguments.CrawlHeight is not null && !settings.Engine.Sectors.HasCrawling)
             throw new CommandRefusedException($"The engine of {settings.GameVersion} has no crawling, so the level has no crawl height. Leave crawlHeight out.", PopupType.Info);
 
         // The values are judged as the engine uses them, so the crawl height that a game without crawling ignores does not count.

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.Building;
@@ -21,7 +22,7 @@ public static class CorridorPlanner
     /// <param name="floor">The world height of the floor of the corridor, or <see langword="null"/> for the floor of the first room in front of it.</param>
     /// <param name="at">The first sector of the corridor across its way, in the coordinates of the first room (Z for a corridor along X, X for one along Z), or <see langword="null"/> for the middle of where the rooms face each other.</param>
     /// <param name="profile">The movement limits of Lara.</param>
-    /// <param name="grain">The height unit of the level (<see cref="BuildSite.HeightGrainOf"/>).</param>
+    /// <param name="grain">The height unit of the level (<see cref="SectorRules.HeightGrain"/>).</param>
     /// <param name="maxRoomSectors">The most sectors that a room may have on a side, border walls included.</param>
     /// <returns>The plan.</returns>
     /// <exception cref="BuildRefusedException">The rooms do not face each other across a gap, the corridor does not fit, or Lara could not get through it.</exception>

@@ -3,7 +3,6 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
-using TombLib.LevelData.Building;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.Lighting;
@@ -102,10 +101,10 @@ public partial class EngineRulesGoldenTests
     private static void AskAboutSectors(EngineTable table)
     {
         table.Section("Sectors and heights");
-        table.Ask("can a wall be climbed", static game => game.SupportsClimbing());
-        table.Ask("can a ceiling be a monkey swing", static game => game.SupportsMonkeySwing());
-        table.Ask("does the engine know the split of a floor or ceiling", static game => game.SupportsSplits());
-        table.Ask("smallest step of a height, in units", static game => BuildSite.HeightGrainOf(game));
+        table.Ask("can a wall be climbed", static game => EngineSpec.Of(game).Sectors.HasClimbing);
+        table.Ask("can a ceiling be a monkey swing", static game => EngineSpec.Of(game).Sectors.HasMonkeySwing);
+        table.Ask("does the engine know the split of a floor or ceiling", static game => EngineSpec.Of(game).Sectors.HasTriangles);
+        table.Ask("smallest step of a height, in units", static game => EngineSpec.Of(game).Sectors.HeightGrain);
         table.Ask("is a floor at half a click reported", static game =>
         {
             RoomBuilder room = RoomIn(game).Floor(new RectangleInt2(2, 2, 2, 2), 128);

@@ -20,6 +20,9 @@ public sealed record EngineSpec
     /// <summary>Gets what the rooms can have.</summary>
     public required RoomRules Rooms { get; init; }
 
+    /// <summary>Gets what the sectors can have, and how the collision holds them.</summary>
+    public required SectorRules Sectors { get; init; }
+
     /// <summary>Gives the spec of an engine.</summary>
     /// <param name="version">The engine.</param>
     /// <returns>The spec; the same object on every call.</returns>

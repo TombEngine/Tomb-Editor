@@ -15,6 +15,13 @@ internal static class Tr2X
             HasReverb = true,
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasColdAndDamage = true
+        },
+
+        Sectors = Tr2.Spec.Sectors with
+        {
+            HasMonkeySwing = true,
+            HasBeetleAndTriggerTriggerer = true,
+            HasTriangles = true
         }
     };
 }

@@ -21,6 +21,16 @@ internal static class Tr1
             HasLensFlareSwitch = false,
             HasColdAndDamage = false,
             HasCausticsSwitch = false
+        },
+
+        Sectors = new()
+        {
+            HasClimbing = false,
+            HasMonkeySwing = false,
+            HasBeetleAndTriggerTriggerer = false,
+            HasCrawling = false,
+            HasTriangles = false,
+            HeightGrain = Level.FullClickHeight
         }
     };
 }

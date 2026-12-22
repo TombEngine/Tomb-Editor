@@ -21,6 +21,16 @@ internal static class Tr2
             HasLensFlareSwitch = false,
             HasColdAndDamage = false,
             HasCausticsSwitch = false
+        },
+
+        Sectors = new()
+        {
+            HasClimbing = true,
+            HasMonkeySwing = false,
+            HasBeetleAndTriggerTriggerer = false,
+            HasCrawling = false,
+            HasTriangles = false,
+            HeightGrain = Level.FullClickHeight
         }
     };
 }

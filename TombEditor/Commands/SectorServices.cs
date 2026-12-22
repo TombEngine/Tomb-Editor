@@ -12,6 +12,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Portals;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -111,14 +112,14 @@ public sealed class SectorServices : ISectorServices
                 $"The area is {width} by {depth} = {width * depth} sectors; at most {MaxReadSectors} sectors of any shape can be read at once. Ask for several smaller areas.");
         }
 
-        TRVersion.Game version = Level.Settings.GameVersion;
+        SectorRules rules = Level.Settings.Engine.Sectors;
         List<LevelTexture>? textures = arguments.Faces ? Level.Settings.Textures : null;
         var sectors = new List<SectorInfo>(width * depth);
 
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
-                sectors.Add(Describe(room, x, z, version, textures));
+                sectors.Add(Describe(room, x, z, rules, textures));
         }
 
         return new SectorsResult(arguments.Room, arguments.Area, sectors, QueryFingerprint.Of(sectors));
@@ -371,12 +372,12 @@ public sealed class SectorServices : ISectorServices
     public SectorEditResult SetFlag(SetSectorFlagArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
-        TRVersion.Game version = Level.Settings.GameVersion;
+        SectorRules rules = Level.Settings.Engine.Sectors;
 
         if (arguments.Flag is SectorFlag.DeathLava or SectorFlag.DeathElectricity)
             throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} can be read with sectors.get, but the editor has no command that sets it.");
 
-        (SectorFlags flag, bool supported, string feature) = MapFlag(arguments.Flag, version);
+        (SectorFlags flag, bool supported, string feature) = MapFlag(arguments.Flag, rules);
 
         if (!supported)
             throw new CommandRefusedException(feature + " is not supported in current game version.", PopupType.Info);
@@ -474,26 +475,26 @@ public sealed class SectorServices : ISectorServices
     }
 
     // The flag of the sector that a SectorFlag stands for, and whether the game version has it.
-    private static (SectorFlags Flag, bool Supported, string Feature) MapFlag(SectorFlag flag, TRVersion.Game version)
+    private static (SectorFlags Flag, bool Supported, string Feature) MapFlag(SectorFlag flag, SectorRules rules)
         => flag switch
         {
             SectorFlag.Box => (SectorFlags.Box, true, string.Empty),
             SectorFlag.Death => (SectorFlags.DeathFire, true, string.Empty),
             SectorFlag.DeathLava => (SectorFlags.DeathLava, true, string.Empty),
             SectorFlag.DeathElectricity => (SectorFlags.DeathElectricity, true, string.Empty),
-            SectorFlag.Monkeyswing => (SectorFlags.Monkey, version.SupportsMonkeySwing(), "Monkeyswing"),
-            SectorFlag.ClimbNorth => (SectorFlags.ClimbPositiveZ, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbEast => (SectorFlags.ClimbPositiveX, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbSouth => (SectorFlags.ClimbNegativeZ, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbWest => (SectorFlags.ClimbNegativeX, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.Monkeyswing => (SectorFlags.Monkey, rules.HasMonkeySwing, "Monkeyswing"),
+            SectorFlag.ClimbNorth => (SectorFlags.ClimbPositiveZ, rules.HasClimbing, "Climbing"),
+            SectorFlag.ClimbEast => (SectorFlags.ClimbPositiveX, rules.HasClimbing, "Climbing"),
+            SectorFlag.ClimbSouth => (SectorFlags.ClimbNegativeZ, rules.HasClimbing, "Climbing"),
+            SectorFlag.ClimbWest => (SectorFlags.ClimbNegativeX, rules.HasClimbing, "Climbing"),
             SectorFlag.NotWalkable => (SectorFlags.NotWalkableFloor, true, string.Empty),
-            SectorFlag.Beetle => (SectorFlags.Beetle, version >= TRVersion.Game.TR3, "This flag"),
-            SectorFlag.TriggerTriggerer => (SectorFlags.TriggerTriggerer, version >= TRVersion.Game.TR3, "This flag"),
+            SectorFlag.Beetle => (SectorFlags.Beetle, rules.HasBeetleAndTriggerTriggerer, "This flag"),
+            SectorFlag.TriggerTriggerer => (SectorFlags.TriggerTriggerer, rules.HasBeetleAndTriggerTriggerer, "This flag"),
             _ => throw new CommandInvalidArgumentsException($"The flag {flag} is not known.")
         };
 
     // The textures are the level textures when the faces were asked for, or null to leave the faces out.
-    private static SectorInfo Describe(Room room, int x, int z, TRVersion.Game version, List<LevelTexture>? textures)
+    private static SectorInfo Describe(Room room, int x, int z, SectorRules rules, List<LevelTexture>? textures)
     {
         Sector sector = room.Sectors[x, z];
 
@@ -505,7 +506,7 @@ public sealed class SectorServices : ISectorServices
             Heights(sector.Ceiling),
             [.. sector.ExtraFloorSplits.Select(Heights)],
             [.. sector.ExtraCeilingSplits.Select(Heights)],
-            [.. Enum.GetValues<SectorFlag>().Where(flag => sector.HasFlag(MapFlag(flag, version).Flag))],
+            [.. Enum.GetValues<SectorFlag>().Where(flag => sector.HasFlag(MapFlag(flag, rules).Flag))],
             sector.ForceFloorSolid,
             textures is null ? null : Faces(room, x, z, textures),
             UnlikeTriangles(room, x, z, floor: true),

@@ -6,6 +6,7 @@ using System.Linq;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Compilers.Util;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.NG;
 using TombLib.Wad.Catalog;
@@ -798,7 +799,7 @@ namespace TombLib.LevelData.Compilers
         {
             ReportStepHalfApproximation(shape, isCeiling, reportRoom, reportPos, game);
 
-            if (shape.IsSplit && game.SupportsSplits())
+            if (shape.IsSplit && EngineSpec.Of(game).Sectors.HasTriangles)
             { // Build a triangulated slope
                 int bisectingIndex = shape.SplitDirectionIsXEqualsZ ? 1 : 0;
                 int portalIndex;
@@ -903,7 +904,7 @@ namespace TombLib.LevelData.Compilers
         // ends of the diagonal; TR1 and TR2 write one slope for the whole surface (TR1X and TR2X also write the triangles, in data of their own).
         private void ReportStepHalfApproximation(RoomSectorShape shape, bool isCeiling, Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
         {
-            if (game.SupportsSplits())
+            if (EngineSpec.Of(game).Sectors.HasTriangles)
             {
                 if (shape.StepHalfApproximation == StepHalfApproximation.SlopeOfMainHalf)
                 {
@@ -916,7 +917,7 @@ namespace TombLib.LevelData.Compilers
                         "The engine writes one step for both ends, so its collision uses the average step.");
                 }
             }
-            else if (shape.StepHalfHasOwnHeights && shape.IsSplit && !shape.SplitWallFirst && !shape.SplitWallSecond && !_level.Settings.GameVersion.SupportsSplits())
+            else if (shape.StepHalfHasOwnHeights && shape.IsSplit && !shape.SplitWallFirst && !shape.SplitWallSecond && !_level.Settings.Engine.Sectors.HasTriangles)
             {
                 _progressReporter.ReportWarn(Step() + " has a step half with heights of its own. The game writes one slope for the whole " +
                     (isCeiling ? "ceiling" : "floor") + ", so the collision of both halves is approximated.");

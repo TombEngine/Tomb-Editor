@@ -4,6 +4,7 @@ using System.ComponentModel;
 using TombEditor.Commands.Spatial;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Limits;
+using TombLib.LevelData.Engines;
 
 namespace TombEditor.Commands.Rules;
 
@@ -41,7 +42,11 @@ public sealed record EngineMoves(
     /// <param name="game">The game version.</param>
     /// <returns>The moves.</returns>
     internal static EngineMoves Of(TRVersion.Game game)
-        => new(MovementProfile.Default.ForGame(game).CanCrawl, game.SupportsClimbing(), game.SupportsMonkeySwing());
+    {
+        SectorRules rules = EngineSpec.Of(game).Sectors;
+
+        return new EngineMoves(rules.HasCrawling, rules.HasClimbing, rules.HasMonkeySwing);
+    }
 }
 
 /// <summary>The limits of the engine of a level, as the level compiler checks them; a limit is <see langword="null"/> when the engine has none.</summary>

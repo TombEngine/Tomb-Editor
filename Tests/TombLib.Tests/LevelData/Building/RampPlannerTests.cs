@@ -3,6 +3,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Building;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Tests.Infrastructure;
 
@@ -90,9 +91,9 @@ public class RampPlannerTests
         var area = new RectangleInt2(4, 1, 7, 3);
 
         _ = Assert.ThrowsException<BuildRefusedException>(
-            () => RampPlanner.Stairs(classic.Room, area, Direction.PositiveX, 4 * 300, null, s_profile, BuildSite.HeightGrainOf(TRVersion.Game.TR4)));
+            () => RampPlanner.Stairs(classic.Room, area, Direction.PositiveX, 4 * 300, null, s_profile, EngineSpec.Of(TRVersion.Game.TR4).Sectors.HeightGrain));
 
-        RampPlan plan = RampPlanner.Stairs(tombEngine.Room, area, Direction.PositiveX, 4 * 300, null, s_profile, BuildSite.HeightGrainOf(TRVersion.Game.TombEngine));
+        RampPlan plan = RampPlanner.Stairs(tombEngine.Room, area, Direction.PositiveX, 4 * 300, null, s_profile, EngineSpec.Of(TRVersion.Game.TombEngine).Sectors.HeightGrain);
 
         Assert.AreEqual(300, plan.RisePerRow);
     }
