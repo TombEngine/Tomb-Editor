@@ -81,21 +81,22 @@
             Value="{Binding Progress}"
             Visibility="{Binding IsProgressVisible, Converter={StaticResource BoolToVis}}" />
 
-        <spaced:SpacedGrid
+        <spaced:SpacedStackPanel
             Grid.Row="2"
-            ColumnDefinitions="*,*"
-            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button
                 x:Name="okButton"
-                Grid.Column="0"
+                Width="80"
                 Command="{Binding OkCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
                 IsDefault="True" />
             <Button
-                Grid.Column="1"
+                Width="80"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
-        </spaced:SpacedGrid>
+        </spaced:SpacedStackPanel>
     </spaced:SpacedGrid>
 </dialogs:DialogView>
