@@ -41,6 +41,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private readonly IMessenger _messenger;
     private readonly EditorToolWindows _toolWindows;
 
+    internal AnimationEditor Editor => _editor;
+
     private PanelRenderingAnimationEditor? _panel;
     private AnimationTrackBar? _timeline;
     private BezierCurveEditor? _bezier;

@@ -252,7 +252,7 @@ public partial class AnimationEditorWindowViewModel
         DeleteAnimationCore(_editor.CurrentAnim);
     }
 
-    private void DeleteAnimationCore(AnimationNode animToDelete, bool updateUi = true)
+    internal void DeleteAnimationCore(AnimationNode animToDelete, bool updateUi = true)
     {
         if (animToDelete is null || !_editor.Animations.Contains(animToDelete)) return;
 
@@ -269,6 +269,10 @@ public partial class AnimationEditorWindowViewModel
         }
 
         _editor.Animations.Remove(animToDelete);
+
+        // An undo step puts an animation back by its index, which means another animation now.
+        _editor.UndoManager.ClearAll();
+        _editor.MadeChanges = false;
 
         if (!updateUi)
             return;
