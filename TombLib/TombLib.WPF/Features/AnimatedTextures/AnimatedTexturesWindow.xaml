@@ -14,7 +14,7 @@
 	d:DataContext="{d:DesignInstance Type=local:AnimatedTexturesWindowViewModel}"
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
-	WindowWidth="880"
+	WindowWidth="980"
 	WindowHeight="680"
 	WindowStartupLocation="CenterScreen">
 
@@ -35,9 +35,9 @@
 
 		<Grid>
 			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="56*" MinWidth="380" />
+				<ColumnDefinition Width="60*" MinWidth="380" />
 				<ColumnDefinition Width="6" />
-				<ColumnDefinition Width="43*" MinWidth="280" />
+				<ColumnDefinition Width="40*" MinWidth="280" />
 			</Grid.ColumnDefinitions>
 
 			<!--  ========================  LEFT: controls  ========================  -->
