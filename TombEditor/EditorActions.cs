@@ -869,7 +869,7 @@ namespace TombEditor
 
         public static void PasteObject(VectorInt2 pos, Room room)
         {
-            ObjectClipboardData data = Clipboard.GetDataObject().GetData(typeof(ObjectClipboardData)) as ObjectClipboardData;
+            ObjectClipboardData data = ClipboardHelper.Get<ObjectClipboardData>();
             if (data == null)
                 _editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
             else
@@ -3299,7 +3299,7 @@ namespace TombEditor
                 BookmarkObject(instance);
             }
 
-            Clipboard.SetDataObject(new ObjectClipboardData(_editor));
+            ClipboardHelper.Copy(new ObjectClipboardData(_editor));
         }
 
         public static void TryCopySectors(SectorSelection selection, IWindowOwner owner)
@@ -3307,7 +3307,7 @@ namespace TombEditor
             if (!RectangularRegion.TryRequire(_editor, selection.Region, "Copying sectors", out RectangleInt2 area))
                 return;
 
-            Clipboard.SetDataObject(new SectorsClipboardData(_editor.SelectedRoom, area));
+            ClipboardHelper.Copy(new SectorsClipboardData(_editor.SelectedRoom, area));
         }
 
         public static void TryStampObject(ObjectInstance instance, IWindowOwner owner)

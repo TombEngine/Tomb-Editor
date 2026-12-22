@@ -1,6 +1,5 @@
 #nullable enable
 
-using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows.Controls;
 using TombLib;
@@ -19,7 +18,7 @@ internal static class SectorWpfContextMenu
 
         menu.Items.Add(Item("Paste object", "General/clipboard",
             () => EditorActions.PasteObject(targetSector, targetRoom),
-            enabled: Clipboard.ContainsData(typeof(ObjectClipboardData).FullName)));
+            enabled: ClipboardHelper.Contains<ObjectClipboardData>()));
 
         menu.Items.Add(Item("Select objects", null,
             () => EditorActions.SelectObjectsInArea(owner, editor.SelectedSectors)));

@@ -1,6 +1,5 @@
 #nullable enable
 
-using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Numerics;
 using System.Windows.Controls;
@@ -20,13 +19,13 @@ internal static class Space2DMapWpfContextMenu
         menu.Items.Add(Item("Paste rooms", "General/clipboard",
             () =>
             {
-                var data = Clipboard.GetDataObject().GetData(typeof(RoomClipboardData)) as RoomClipboardData;
+                var data = ClipboardHelper.Get<RoomClipboardData>();
                 if (data == null)
                     editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
                 else
                     data.MergeInto(editor, VectorInt2.FromRounded(position - data.DropPosition));
             },
-            enabled: Clipboard.ContainsData(typeof(RoomClipboardData).FullName)));
+            enabled: ClipboardHelper.Contains<RoomClipboardData>()));
 
         Open(menu, screenPoint);
         return menu;

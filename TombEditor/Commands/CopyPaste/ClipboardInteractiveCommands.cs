@@ -1,6 +1,5 @@
 #nullable enable
 
-using System;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
@@ -64,7 +63,7 @@ internal static class ClipboardInteractiveCommands
                 EditorActions.TryCopySectors(args.Editor.SelectedSectors, args.Window);
         }
         else
-            Clipboard.SetDataObject(new RoomClipboardData(args.Editor), true);
+            ClipboardHelper.Copy(new RoomClipboardData(args.Editor));
     }
 
     /// <summary>
@@ -76,9 +75,9 @@ internal static class ClipboardInteractiveCommands
     {
         if (args.Editor.Mode != EditorMode.Map2D)
         {
-            if (Holds(typeof(ObjectClipboardData)))
+            if (ClipboardHelper.Contains<ObjectClipboardData>())
             {
-                var data = Clipboard.GetDataObject()?.GetData(typeof(ObjectClipboardData)) as ObjectClipboardData;
+                var data = ClipboardHelper.Get<ObjectClipboardData>();
                 if (data == null)
                     args.Editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
                 else
@@ -100,9 +99,9 @@ internal static class ClipboardInteractiveCommands
                     }
                 }
             }
-            else if (args.Editor.SelectedSectors.Valid && Holds(typeof(SectorsClipboardData)))
+            else if (args.Editor.SelectedSectors.Valid && ClipboardHelper.Contains<SectorsClipboardData>())
             {
-                var data = Clipboard.GetDataObject()?.GetData(typeof(SectorsClipboardData)) as SectorsClipboardData;
+                var data = ClipboardHelper.Get<SectorsClipboardData>();
                 if (data == null)
                     args.Editor.SendMessage("Clipboard contains no sector data.", PopupType.Error);
                 else
@@ -111,15 +110,11 @@ internal static class ClipboardInteractiveCommands
         }
         else
         {
-            var roomClipboardData = Clipboard.GetDataObject()?.GetData(typeof(RoomClipboardData)) as RoomClipboardData;
+            var roomClipboardData = ClipboardHelper.Get<RoomClipboardData>();
             if (roomClipboardData == null)
                 args.Editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
             else
                 roomClipboardData.MergeInto(args.Editor, new VectorInt2());
         }
     }
-
-    // The clipboard format of a copied object or of copied sectors is the full name of its type, which a type that is not generic always has.
-    private static bool Holds(Type type)
-        => Clipboard.ContainsData(type.FullName!);
 }

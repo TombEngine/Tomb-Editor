@@ -1,9 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading;
 using TombLib;
 using TombLib.IO;
@@ -13,16 +11,11 @@ using TombLib.Utils;
 
 namespace TombEditor
 {
-    [Serializable]
-    public class RoomClipboardData
+    public class RoomClipboardData : IClipboardData<RoomClipboardData>
     {
-        private const int _magicWord = 0x1f6cf4f5;
-
-        [StructLayout(LayoutKind.Sequential)]
-        [Serializable]
         public struct ContourLine
         {
-            public float StartX; // Vector2 can't be serialized for no good reason.
+            public float StartX;
             public float StartY;
             public float EndX;
             public float EndY;
@@ -32,14 +25,12 @@ namespace TombEditor
 
         private readonly byte[] _data;
         private readonly List<ContourLine> _contourLines;
-        private readonly float _dropPositionX; // Vector2 can't be serialized for no good reason.
-        private readonly float _dropPositionY;
+        private readonly Vector2 _dropPosition;
         private readonly string _levelPath;
 
         public RoomClipboardData(Editor editor, Vector2 dropPosition)
         {
-            _dropPositionX = dropPosition.X;
-            _dropPositionY = dropPosition.Y;
+            _dropPosition = dropPosition;
 
             // Collect contour lines
             _contourLines = new List<ContourLine>();
@@ -73,7 +64,7 @@ namespace TombEditor
                 {
                     RoomPredicate = room => editor.SelectedRoomsContains(room)
                 });
-                _data = stream.GetBuffer();
+                _data = stream.ToArray();
             }
         }
 
@@ -84,9 +75,56 @@ namespace TombEditor
                 area => area.GetMid()))
         { }
 
+        private RoomClipboardData(string levelPath, Vector2 dropPosition, List<ContourLine> contourLines, byte[] data)
+        {
+            _levelPath = levelPath;
+            _dropPosition = dropPosition;
+            _contourLines = contourLines;
+            _data = data;
+        }
+
+        /// <inheritdoc/>
+        public static RoomClipboardData Read(BinaryReader reader)
+        {
+            string levelPath = reader.ReadString();
+            var dropPosition = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            var contourLines = new List<ContourLine>();
+            int contourLineCount = reader.ReadInt32();
+
+            for (int i = 0; i < contourLineCount; i++)
+            {
+                contourLines.Add(new ContourLine
+                {
+                    StartX = reader.ReadSingle(), StartY = reader.ReadSingle(),
+                    EndX = reader.ReadSingle(), EndY = reader.ReadSingle()
+                });
+            }
+
+            return new RoomClipboardData(levelPath, dropPosition, contourLines, ClipboardHelper.ReadByteArray(reader));
+        }
+
+        /// <inheritdoc/>
+        public void Write(BinaryWriter writer)
+        {
+            writer.Write(_levelPath);
+            writer.Write(_dropPosition.X);
+            writer.Write(_dropPosition.Y);
+            writer.Write(_contourLines.Count);
+
+            foreach (ContourLine line in _contourLines)
+            {
+                writer.Write(line.StartX);
+                writer.Write(line.StartY);
+                writer.Write(line.EndX);
+                writer.Write(line.EndY);
+            }
+
+            ClipboardHelper.WriteByteArray(writer, _data);
+        }
+
         public IReadOnlyList<ContourLine> ContourLines => _contourLines;
 
-        public Vector2 DropPosition => new Vector2(_dropPositionX, _dropPositionY);
+        public Vector2 DropPosition => _dropPosition;
 
         public Level CreateLevel()
         {

@@ -74,7 +74,9 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 | M. Event hub | `EditorEventRaised` 72, `RaiseEvent` 75-78, the internal handler `Editor_EditorEventRaised`; 64 nested event classes + SectorColoringManager.cs:16, FocusViewEvent.cs:11; moved: `IEditorEvents` (`EditorEventHub`, app-wide, `TombEditor.Core/Events`: the subscriber list and the synchronous delivery in the order of subscription; `IEditorEvent` moved to TombEditor.Core, the event classes stay nested in Editor as the payloads), `EditorEventRaised` adds to and removes from the hub and `RaiseEvent` raises on it on the thread of the editor; the reactions of the internal handler moved: the repair of the room selection with its camera reset and the deselection and unbookmarking of a removed object to `SelectionRepair` (session, on the channel), the restore of the tool on a change of the configuration to the mode service and the counts after a compile and a change of the configuration to the statistics, which hear `SettingsAppliedMessage` and `LevelCompiledMessage` that `RaiseEvent` sends before it delivers the two legacy events; the debug log of deep chains is the hub's | 82/40 (about 41 subscriber files); RaiseEvent from outside 14/7 |
 | N. Singleton | `Editor.Instance` 1746, set in the ctor | 96/65 (incl. Tools/ViewRender 6, EditorAccessor 3) |
 
-No clipboard state lives in Editor (ClipboardHelper.cs, *ClipboardData.cs, Commands/ClipboardQuery.cs).
+No clipboard state lives in Editor (ClipboardHelper.cs, *ClipboardData.cs, Commands/ClipboardQuery.cs). What the editor copies implements
+`IClipboardData` and travels as bytes: .NET has no binary serializer for other types any more, so an object put on the
+clipboard as itself cannot be pasted.
 
 Cross-slice couplings (the hard part of each move):
 - `Level` setter (92-133) resets B, C, `Action`, texture, clears I, raises a dozen J events, resets the camera; it
