@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
+using TombLib.LevelData.Lighting;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorGeometry;
 using TombLib.LevelData.SectorStructs;
@@ -53,6 +55,19 @@ namespace TombLib.LevelData
         /// so a cache of what was read from the geometry can tell that it is stale. Relighting changes only the vertex colors and keeps it.
         /// </summary>
         public int Version { get; private set; }
+
+        /// <summary>
+        /// Gets the number of vertices whose light the last <see cref="Relight"/> calculated. In a large room the others keep their light when nothing that reaches them changed.
+        /// </summary>
+        public int RelitVertexCount { get; private set; }
+
+        /// <summary>
+        /// Gets the work, in light samples (<see cref="CountLightSamples"/>), from which a relight remembers what it calculated, so the next one can keep what did not change.
+        /// By default about 20 milliseconds on one core: that is where a relight starts to be felt while editing, and smaller rooms do not take memory for it.
+        /// </summary>
+        internal long MinRememberedLightSamples { get; init; } = 400_000;
+
+        private LitRoomState? _litState;
 
         // useLegacyCode is used for converting legacy .PRJ files to .PRJ2 files
         public void Build(Room room, bool useLegacyCode = false)
@@ -1164,7 +1179,7 @@ namespace TombLib.LevelData
             return result < 0.000001f ? 0.0f : result;
         }
 
-        private static int GetSamplesPerAxis(Room room, LightInstance light, bool highQuality)
+        internal static int GetSamplesPerAxis(Room room, LightInstance light, bool highQuality)
             => highQuality ? GetLightSampleCount(light, room.Level.Settings.DefaultLightQuality) : 1;
 
         public static Vector3 CalculateLightForVertex(Room room, LightInstance light, Vector3 position,
@@ -1190,6 +1205,9 @@ namespace TombLib.LevelData
         // About a millisecond of work on one core, far above the cost of handing out the work.
         private const int MinSharedLightSamples = 20_000;
 
+        internal static bool IsOutOfReach(float distance, float outerRange)
+            => distance + DistanceMargin > outerRange * Level.SectorSizeUnit;
+
         private static Vector3 CalculatePointLight(Room room, LightInstance light, Vector3 position,
             Vector3 normal, bool legacyPointLightModel, bool highQuality)
         {
@@ -1197,7 +1215,7 @@ namespace TombLib.LevelData
             float distance = lightVector.Length();
             float outerRadius = light.OuterRange * Level.SectorSizeUnit;
 
-            if (distance + DistanceMargin > outerRadius)
+            if (IsOutOfReach(distance, light.OuterRange))
                 return Vector3.Zero;
 
             lightVector = Vector3.Normalize(lightVector);
@@ -1228,7 +1246,7 @@ namespace TombLib.LevelData
         {
             float distance = Math.Abs(Vector3.Distance(position, light.Position));
 
-            if (distance + DistanceMargin > light.OuterRange * Level.SectorSizeUnit)
+            if (IsOutOfReach(distance, light.OuterRange))
                 return Vector3.Zero;
 
             // Effect lights only apply to vertices at the sector corners surrounding the light
@@ -1272,7 +1290,7 @@ namespace TombLib.LevelData
             float outerRadius = light.OuterRange * Level.SectorSizeUnit;
             float distance = (position - light.Position).Length();
 
-            if (distance + DistanceMargin > outerRadius)
+            if (IsOutOfReach(distance, light.OuterRange))
                 return Vector3.Zero;
 
             Vector3 lightVector = Vector3.Normalize(position - light.Position);
@@ -1316,8 +1334,28 @@ namespace TombLib.LevelData
             return finalIntensity * light.Color * ColorNormalization;
         }
 
+        /// <summary>
+        /// Lights the vertices with the lights of the room. A large room is compared with what it was last lit from, and only the vertices whose light can differ are calculated:
+        /// the colors are always those of a full calculation.
+        /// </summary>
         public void Relight(Room room, bool highQuality = false)
-            => CalculateVertexColors(room, highQuality, CollectionsMarshal.AsSpan(VertexColors));
+        {
+            LightInstance[] lights = GetBakedLights(room);
+            LitRoomState? state = null;
+            LitRoomState.KeptLight? kept = null;
+
+            if (CountLightSamples(room, lights, highQuality) >= MinRememberedLightSamples)
+            {
+                state = new LitRoomState(room, this, lights, highQuality);
+                kept = _litState is null ? null : state.CompareWith(_litState);
+            }
+
+            Vector3[] light = state?.Colors ?? new Vector3[VertexPositions.Count];
+
+            RelitVertexCount = CalculateLight(room, lights, highQuality, kept, light);
+            StoreColors(light, CollectionsMarshal.AsSpan(VertexColors));
+            _litState = state;
+        }
 
         /// <summary>
         /// Gets the lights that the baking of a room uses: the lights of the room whose static switch is on.
@@ -1358,36 +1396,51 @@ namespace TombLib.LevelData
             if (colors.Length != VertexPositions.Count)
                 throw new ArgumentException($"The span has {colors.Length} colors, and the geometry has {VertexPositions.Count} vertices.", nameof(colors));
 
-            // The colors change only here at the end: while other threads calculate, a redraw of the views can still read the old ones.
-            CalculateLight(room, highQuality).CopyTo(colors);
-            AverageSharedVertices(colors);
+            var light = new Vector3[VertexPositions.Count];
+
+            CalculateLight(room, GetBakedLights(room), highQuality, null, light);
+            StoreColors(light, colors);
         }
 
-        // Calculates the light of each vertex, before the vertices at one position share their average.
-        private Vector3[] CalculateLight(Room room, bool highQuality)
+        // Calculates the light of each vertex, except the light that an earlier relight still knows, and gives the number of calculated vertices.
+        private int CalculateLight(Room room, LightInstance[] lights, bool highQuality, LitRoomState.KeptLight? kept, Vector3[] light)
         {
-            LightInstance[] lights = GetBakedLights(room);
-            var light = new Vector3[VertexPositions.Count];
-            int triangleCount = light.Length / 3;
+            const int verticesPerShare = 3 * 64;
+            int shareCount = (light.Length + verticesPerShare - 1) / verticesPerShare;
+            int calculated = 0;
 
             // Rooms are often lit in parallel already, and there the split of a small room would only cost time.
             if (CountLightSamples(room, lights, highQuality) >= MinSharedLightSamples)
-                Parallel.For(0, triangleCount, CalculateTriangle);
+                Parallel.For(0, shareCount, CalculateShare);
             else
-                for (int triangle = 0; triangle < triangleCount; triangle++)
-                    CalculateTriangle(triangle);
+                for (int share = 0; share < shareCount; share++)
+                    CalculateShare(share);
 
-            return light;
+            return calculated;
 
-            void CalculateTriangle(int triangle)
+            void CalculateShare(int share)
             {
-                int i = triangle * 3;
-                Vector3 normal = Vector3.Normalize(Vector3.Cross(
-                    VertexPositions[i + 1] - VertexPositions[i],
-                    VertexPositions[i + 2] - VertexPositions[i]));
+                int start = share * verticesPerShare;
+                int end = Math.Min(start + verticesPerShare, light.Length);
+                int count = 0;
 
-                for (int j = i; j < i + 3; ++j)
-                    light[j] = CalculateVertexColor(room, lights, VertexPositions[j], normal, highQuality);
+                for (int i = start; i < end; i += 3)
+                {
+                    Vector3 normal = Vector3.Normalize(Vector3.Cross(
+                        VertexPositions[i + 1] - VertexPositions[i],
+                        VertexPositions[i + 2] - VertexPositions[i]));
+
+                    for (int j = i; j < i + 3; ++j)
+                    {
+                        if (kept is not null && kept.TryGet(j, VertexPositions[j], out light[j]))
+                            continue;
+
+                        light[j] = CalculateVertexColor(room, lights, VertexPositions[j], normal, highQuality);
+                        count++;
+                    }
+                }
+
+                Interlocked.Add(ref calculated, count);
             }
         }
 
@@ -1405,11 +1458,12 @@ namespace TombLib.LevelData
             return samples * VertexPositions.Count;
         }
 
-        /// <summary>
-        /// Averages the colors of the vertices at one position, for smooth lighting.
-        /// </summary>
-        private void AverageSharedVertices(Span<Vector3> colors)
+        // Stores the light of the vertices as their colors, where the vertices at one position share their average for smooth lighting. The colors change only here, on the
+        // calling thread: while other threads calculate, a redraw of the views can still read the old ones.
+        private void StoreColors(Vector3[] light, Span<Vector3> colors)
         {
+            light.CopyTo(colors);
+
             foreach (var pair in SharedVertices)
             {
                 Vector3 averageColor = Vector3.Zero;
