@@ -28,8 +28,22 @@ public static class UserDialogs
             ? CMessageBox.Show(message, caption, messageButtons, messageIcon, selectedButton)
             : CMessageBox.Show(parent, message, caption, messageButtons, messageIcon, selectedButton);
 
-        return Enum.Parse<MessageBoxOutcome>(result.ToString());
+        return GetAnswer(result, buttons);
     }
+
+    // A box that closes without one of its buttons (the X of its title bar, Alt+F4) gives no result, and a caller that asks only for a No would go on. It counts as the button that
+    // changes nothing: Cancel when the box has one, otherwise No or Abort.
+    internal static MessageBoxOutcome GetAnswer(CMessageBoxResult result, MessageBoxButtons buttons) => result switch
+    {
+        not CMessageBoxResult.None => Enum.Parse<MessageBoxOutcome>(result.ToString()),
+        _ => buttons switch
+        {
+            MessageBoxButtons.OK => MessageBoxOutcome.OK,
+            MessageBoxButtons.YesNo => MessageBoxOutcome.No,
+            MessageBoxButtons.AbortRetryIgnore => MessageBoxOutcome.Abort,
+            _ => MessageBoxOutcome.Cancel
+        }
+    };
 
     /// <summary>Shows a message owned by the active application window.</summary>
     public static MessageBoxOutcome Show(string message, string caption = "", MessageBoxButtons buttons = MessageBoxButtons.OK,

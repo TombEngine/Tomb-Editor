@@ -1,5 +1,4 @@
 ﻿using CustomMessageBox.WPF;
-using System;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.WPF.Services;
@@ -31,11 +30,16 @@ public sealed class MessageBoxService : IMessageService
 
 		var result = CMessageBox.Show(message, caption, buttons, icon, defaultButton);
 
-		return result switch
+		return GetAnswer(result, yesValue, noValue, cancelValue);
+	}
+
+	// A box that closes without one of its buttons (the X of its title bar, Alt+F4) gives no result; it counts as Cancel, or as No when the box has no Cancel.
+	internal static T GetAnswer<T>(CMessageBoxResult result, T yesValue, T noValue, T? cancelValue)
+		where T : struct
+		=> result switch
 		{
 			CMessageBoxResult.Yes => yesValue,
 			CMessageBoxResult.No => noValue,
-			_ => cancelValue ?? throw new InvalidOperationException("Cancel option is not available."),
+			_ => cancelValue ?? noValue
 		};
-	}
 }

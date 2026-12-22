@@ -244,13 +244,15 @@ public static class Program
             if (batchReport is not null)
                 ExitBatch(batchReport, BatchExitCode.UnexpectedError, e.Exception.Message);
 
-            if (!messages.ShowConfirmation(e.Exception + Environment.NewLine + Environment.NewLine + "Continue running Tomb Editor?",
-                "Tomb Editor - unhandled exception", defaultValue: false))
-            {
+            if (AskToClose(messages, e.Exception))
                 Environment.Exit(1);
-            }
         };
     }
+
+    // Only a Yes ends the program. A box that closes without a choice answers No, and that must not throw away a level that is not saved.
+    internal static bool AskToClose(IMessageService messages, Exception exception)
+        => messages.ShowConfirmation(exception + Environment.NewLine + Environment.NewLine + "Do you want to close Tomb Editor? Changes that are not saved will be lost. No keeps it running.",
+            "Tomb Editor - unhandled exception", defaultValue: false);
 
     private static void ExitBatch(BatchReport batchReport, BatchExitCode code, string message)
     {
