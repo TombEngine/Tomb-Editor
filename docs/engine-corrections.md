@@ -1,0 +1,76 @@
+# Where the suite and the engines disagree
+
+Found by comparing the rules of the editor with the sources of the engines: TRX, tomb3-legacy, tomb4-legacy, tomb5, TR2Main, TRNG
+Community Edition and TombEngine. Nothing on this page is corrected yet, and nothing was tried in a game. Every correction changes what
+the suite does, so each one is a commit of its own.
+
+How sure: **read** = both sides were read in the source; **file** = seen in a compiled level; **doubt** = the source at hand may differ from the
+original game.
+
+## 1. The game can crash or read wrong memory
+
+| | Engine | What happens | Correction | How sure |
+| --- | --- | --- | --- | --- |
+| 1 | TR3X | More than 255 rooms: a sector with a portal to one of the last rooms gets a wrong box number, and an enemy there can crash the game | Write the plain box number for TR3X | read |
+| 2 | TR1, TR2, TR3 | A room with more than 1500 vertices overruns a buffer. The editor allows 65536 | Limit 1500 | read (TR1: changelog of TRX) |
+| 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
+| 4 | TR4 | More than 256 moveables overrun a table. The editor names 1024 | Limit 256 for TR4 without TRNG | read |
+| 5 | TR2, TR3, TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
+| 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
+| 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |
+| 8 | TRNG, TRNG CE | More than 40 animated sequences: the counts pass the tables | Write one entry for each set, clamp the counts | file |
+| 9 | TRNG, TRNG CE | More than 512 rooms overrun a table | A warning | read |
+
+## 2. The level does something else than the editor shows
+
+| | Engine | What happens | Correction | How sure |
+| --- | --- | --- | --- | --- |
+| 10 | TRNG, TRNG CE | A negative timer in the first trigger of a sector sets one shot and all code bits | Keep the low byte | file |
+| 11 | TRNG, TRNG CE | An action that is first in its sector does the same to an object in that sector | The same line | file |
+| 12 | TRNG, TRNG CE | The table of statics holds the room numbers of the editor, not of the file, so "distance from static" can check a wrong one | Use the room number of the file | file, the loader of TRNG is not readable |
+| 13 | TRNG, TRNG CE | A scrolling texture that is only used additive or mirrored probably stands still | Also write the plain sequence | file, needs the game |
+| 14 | TR1, TR2, TR3, TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group | read |
+| 15 | TR4, TR5 | Quicksand left from another engine is hidden in the editor and still written. It does nothing there | Do not write it | read |
+| 16 | all | Camera modes and timers left from another engine are hidden and still written | Write what the engine has | read |
+| 17 | TR3, TR3X | The engine draws room sprites, the editor leaves them out | Write them | read, the tint needs the game |
+| 18 | TEN | Room effect Reflection switches the caustics off | Do not write that bit | read |
+| 19 | TR5 | A finish trigger ignores its level number, a secret trigger does nothing | Say so or do not offer it | read |
+| 20 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
+| 21 | TR4, TR5 | Texture infos above 16384 show wrong textures on rooms | Limit 16384 | read |
+| 22 | TR4, TR5 | Footstep sounds Custom 1 and 2 play a random sound | Do not offer them without TRNG | read |
+| 23 | TEN | "Can shatter" follows the slot, the engine follows the flag of the wad | Ask the flag | read |
+| 24 | TR3, TR3X | Enemy zones are joined across monkey swings, which no enemy uses before TR4 | From TR4 on. It changes existing levels | read |
+
+## 3. The editor shows or offers something wrong
+
+| | Engine | What happens | Correction | How sure |
+| --- | --- | --- | --- | --- |
+| 25 | TR5 | The horizon is not found in the 3D view: slot 459 instead of 454 | 454 | read |
+| 26 | TR1 to TR5 wads | WadTool shows the Lua properties of three TRX games mixed | Ask for the game, or show none | read |
+| 27 | all | "Detect sounds" in the level settings reads the open level and not the settings that are edited | Read the edited settings | read |
+| 28 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
+| 29 | TR1X, TR2X | Lara crawls by default, the check of where she can go says no | Crawling on | read |
+| 30 | TR2X | The light effects of a room carry the names of TR4 | The names of TR2 | read |
+| 31 | TRX | Warnings at the limits of the old games, and "can't be added" for rooms past 255 although they are | Limits of TRX | read |
+| 32 | TEN | Three rules say where Lara slides. The rule of 36 degrees is right | One rule | read |
+| 33 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
+| 34 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |
+| 35 | TRNG, TRNG CE | "Animation range" means a number inside the finished level | One entry for each set solves it with 8 | read |
+| 36 | TEN | A font texture is offered and never used. More than 8192 samples are refused | Do not offer it; limit 8192 | read |
+| 37 | all but TEN | Room size 32 is allowed, "too big" or not offered, by place | One limit | read |
+
+## 4. Only a name or a hint
+
+- TR5: flyby flag 8 shakes the camera, flag 1 is slow motion unless the timer is negative; "no lens flare" makes a gas room; light effects of
+  rooms do nothing; nothing reads beetle sectors.
+- TEN: the flyby flag "Vignette" only hides Lara. TRX: flyby flag 15 stops the sequence from playing.
+- TR3, TR4 and TR5 play no reverb. TRX plays "Pipe" as "Large".
+- TR2: the timer of a sound track trigger delays the track. TR3 to TR5: one shot on such a trigger does not mean once.
+- TR4: extra blend modes need FLEP, else the faces are invisible. All fog bulbs after the 20th are dropped.
+- TRNG: cold hurts only in water.
+
+## 5. Not known
+
+- TR1 has no source here, so about half of its rules rest on TRX.
+- TRNG: how it reads the trigger setup, how it loads its extra chunks, rain and snow, the glide of a camera, enemy zones.
+- TR2: trigger types, slopes and enemy zones.
