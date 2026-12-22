@@ -9,6 +9,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Tests.Composition;
 
