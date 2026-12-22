@@ -33,12 +33,12 @@
                             <TextBlock Grid.Column="5" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Z" />
                             <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" Value="{Binding TranslationZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
-                    <DockPanel Margin="0,6,0,0">
-                            <TextBlock Width="38" Margin="0,0,4,0" VerticalAlignment="Center" DockPanel.Dock="Left" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Mode}" />
+                    <spaced:SpacedDockPanel Margin="0,6,0,0" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                            <TextBlock Width="38" VerticalAlignment="Center" DockPanel.Dock="Left" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Mode}" />
                             <Image
                                 Width="75"
                                 Height="21"
-                                Margin="6,0,0,0"
+                                Margin="2,0,0,0"
                                 DockPanel.Dock="Right"
                                 RenderOptions.BitmapScalingMode="NearestNeighbor">
                                 <Image.Style>
@@ -76,7 +76,7 @@
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.SymmetricSmooth}" />
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.SymmetricLinear}" />
                             </ComboBox>
-                        </DockPanel>
+                        </spaced:SpacedDockPanel>
                     </StackPanel>
                 </Border>
 </UserControl>

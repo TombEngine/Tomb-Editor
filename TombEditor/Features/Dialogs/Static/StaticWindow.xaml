@@ -70,14 +70,13 @@
             Grid.Row="3"
             Grid.IsSharedSizeScope="True"
             Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <Grid>
-                <Grid.ColumnDefinitions>
+            <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                <spaced:SpacedGrid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
                     <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+                </spaced:SpacedGrid.ColumnDefinitions>
                 <Label
                     Grid.Column="0"
-                    Margin="{StaticResource Metric_SmallThickness_Right}"
                     VerticalAlignment="Center"
                     Content="{tombLib:Localize Ocb}" />
                 <TextBox
@@ -88,16 +87,15 @@
                         <behaviors:FocusOnLoadBehavior />
                     </i:Interaction.Behaviors>
                 </TextBox>
-            </Grid>
+            </spaced:SpacedGrid>
 
-            <Grid Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
-                <Grid.ColumnDefinitions>
+            <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
+                <spaced:SpacedGrid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
                     <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+                </spaced:SpacedGrid.ColumnDefinitions>
                 <Label
                     Grid.Column="0"
-                    Margin="{StaticResource Metric_SmallThickness_Right}"
                     VerticalAlignment="Center"
                     Content="{tombLib:Localize Color}" />
                 <controls:ColorPickerButton
@@ -105,7 +103,7 @@
                     Height="24"
                     Command="{Binding PickColorCommand}"
                     SelectedColor="{Binding DisplayColor, Mode=TwoWay}" />
-            </Grid>
+            </spaced:SpacedGrid>
         </spaced:SpacedStackPanel>
 
         <spaced:SpacedStackPanel

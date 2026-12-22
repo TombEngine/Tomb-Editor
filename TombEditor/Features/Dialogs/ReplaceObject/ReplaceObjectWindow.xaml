@@ -35,7 +35,7 @@
 			Margin="{StaticResource Metric_MediumThickness}"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 			RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
-			RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto"
+			RowDefinitions="Auto,Auto,Auto,4,Auto,Auto,Auto,*,Auto"
 			ColumnDefinitions="*,Auto,Auto">
 			<Label
 				Grid.Row="0"
@@ -89,21 +89,21 @@
 					SelectedIndex="{Binding SelectedSearchTypeIndex, Mode=TwoWay}" />
 			</spaced:SpacedGrid>
 
+			<!--  Row 3 is empty: it sets the destination apart from the source.  -->
 			<Label
-				Grid.Row="3"
+				Grid.Row="4"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
-				Margin="0,8,0,0"
 				Content="{tombLib:Localize DestLabel}" />
 
 			<TextBox
 				x:Name="tbDest"
-				Grid.Row="4"
+				Grid.Row="5"
 				Grid.Column="0"
 				IsReadOnly="True"
 				Text="{Binding DestText}" />
 			<Border
-				Grid.Row="4"
+				Grid.Row="5"
 				Grid.Column="1"
 				Width="60"
 				Background="{Binding DestColor}"
@@ -115,7 +115,7 @@
 				</Border.InputBindings>
 			</Border>
 			<Button
-				Grid.Row="4"
+				Grid.Row="5"
 				Grid.Column="2"
 				Width="100"
 				Command="{Binding SelectDestCommand}"
@@ -124,7 +124,7 @@
 				KeyboardNavigation.TabIndex="2" />
 
 			<spaced:SpacedGrid
-				Grid.Row="5"
+				Grid.Row="6"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
 				ColumnDefinitions="Auto,*"
@@ -143,7 +143,7 @@
 			</spaced:SpacedGrid>
 
 			<spaced:SpacedGrid
-				Grid.Row="7"
+				Grid.Row="8"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
 				ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"

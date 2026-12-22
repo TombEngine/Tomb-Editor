@@ -51,14 +51,13 @@
             Grid.ColumnSpan="2"
             Grid.IsSharedSizeScope="True"
             Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <Grid>
-                <Grid.ColumnDefinitions>
+            <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                <spaced:SpacedGrid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
                     <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+                </spaced:SpacedGrid.ColumnDefinitions>
                 <Label
                     Grid.Column="0"
-                    Margin="{StaticResource Metric_SmallThickness_Right}"
                     VerticalAlignment="Center"
                     Content="{tombLib:Localize Ocb}" />
                 <TextBox
@@ -69,17 +68,16 @@
                     KeyboardNavigation.TabIndex="0"
                     PreviewTextInput="OcbTextBox_PreviewTextInput"
                     Text="{Binding OcbText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            </Grid>
+            </spaced:SpacedGrid>
 
-            <Grid Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
-                <Grid.ColumnDefinitions>
+            <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
+                <spaced:SpacedGrid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                </spaced:SpacedGrid.ColumnDefinitions>
                 <Label
                     Grid.Column="0"
-                    Margin="{StaticResource Metric_SmallThickness_Right}"
                     VerticalAlignment="Center"
                     Content="{tombLib:Localize Color}" />
                 <controls:ColorPickerButton
@@ -89,13 +87,12 @@
                     SelectedColor="{Binding DisplayColor, Mode=TwoWay}" />
                 <Button
                     Grid.Column="2"
-                    Margin="{StaticResource Metric_SmallThickness_Left}"
                     Command="{Binding ResetTintCommand}"
                     Style="{DynamicResource ButtonWithIconOnly}"
                     ToolTip="{tombLib:Localize ResetTint}">
                     <Image Source="{tomb:Icon General/undo}" />
                 </Button>
-            </Grid>
+            </spaced:SpacedGrid>
         </spaced:SpacedStackPanel>
 
         <spaced:SpacedStackPanel

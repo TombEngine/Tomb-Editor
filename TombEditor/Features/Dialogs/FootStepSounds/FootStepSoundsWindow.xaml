@@ -35,7 +35,7 @@
 
         <spaced:SpacedGrid
             Grid.Row="2"
-            ColumnDefinitions="*,Auto,Auto"
+            ColumnDefinitions="*,Auto"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <ComboBox
                 Grid.Column="0"
@@ -43,21 +43,23 @@
                 ItemsSource="{Binding SoundTypes}"
                 SelectedIndex="{Binding SelectedSoundIndex, Mode=TwoWay}" />
 
-            <Button
+            <spaced:SpacedStackPanel
                 Grid.Column="1"
-                Width="100"
-                Command="{Binding AssignSoundCommand}"
-                Content="{tombLib:Localize AssignSound}"
-                IsEnabled="{Binding CanAssign}" />
+                Orientation="Horizontal"
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                <Button
+                    Width="100"
+                    Command="{Binding AssignSoundCommand}"
+                    Content="{tombLib:Localize AssignSound}"
+                    IsEnabled="{Binding CanAssign}" />
 
-            <Button
-                Grid.Column="2"
-                Width="80"
-                Margin="{StaticResource Metric_SmallThickness_Left}"
-                Command="{Binding ConfirmCommand}"
-                Content="{tombLib:Localize ~Common.OK}"
-                IsCancel="True"
-                IsDefault="True" />
+                <Button
+                    Width="80"
+                    Command="{Binding ConfirmCommand}"
+                    Content="{tombLib:Localize ~Common.OK}"
+                    IsCancel="True"
+                    IsDefault="True" />
+            </spaced:SpacedStackPanel>
         </spaced:SpacedGrid>
     </spaced:SpacedGrid>
 </dialogs:DialogView>

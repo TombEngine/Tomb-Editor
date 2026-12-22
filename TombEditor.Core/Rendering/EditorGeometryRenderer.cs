@@ -108,6 +108,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         _device = device;
 
         // Reuse the gizmo shader: world-space Position + RGBA8 Color.
+        // Lines are depth-tested but write no depth, so the service icons drawn after them are not cut by them.
         var (vs, ps) = ShaderLibrary.Load("Gizmo");
         _pipeline = device.CreatePipeline(new PipelineDesc
         {
@@ -121,7 +122,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
             VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: Stride) },
             Topology               = PrimitiveTopology.LineList,
             Rasterizer             = new RasterizerState(CullMode.None),
-            DepthStencil           = DepthStencilState.Default,
+            DepthStencil           = DepthStencilState.DepthReadOnly,
             BlendStates            = new[] { BlendState.AlphaBlend },
             ColorAttachmentFormats = new[] { Format.B8G8R8A8_UNorm },
             DepthAttachmentFormat  = Format.D24_UNorm_S8_UInt,
@@ -231,7 +232,28 @@ internal sealed class EditorGeometryRenderer : IDisposable
         }
         _scratchCbuf[0] = _viewCb;
 
-        // Line pass - wireframe overlays.
+        // Solid pass first, then the wireframe over it, as the classic renderer drew volumes and flyby pyramids.
+        if (tn > 0 || pathCount > 0)
+        {
+            cl.SetPipeline(_triPipeline);
+            cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
+
+            if (tn > 0)
+            {
+                cl.UpdateBuffer(_triVb, 0, new ReadOnlySpan<byte>(_triCpu, 0, tn * Stride));
+                _scratchVbs[0] = new VertexBufferBinding(_triVb, 0);
+                cl.SetVertexBuffers(_scratchVbs);
+                cl.Draw(tn);
+            }
+
+            if (pathCount > 0)
+            {
+                _scratchVbs[0] = new VertexBufferBinding(_pathBuffer, 0);
+                cl.SetVertexBuffers(_scratchVbs);
+                cl.Draw(pathCount);
+            }
+        }
+
         if (n > 0)
         {
             cl.UpdateBuffer(_vb, 0, new ReadOnlySpan<byte>(_vbCpu, 0, n * Stride));
@@ -241,28 +263,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
             cl.SetVertexBuffers(_scratchVbs);
             cl.Draw(n);
         }
-
-        if (tn == 0 && pathCount == 0)
-            return;
-
-        cl.SetPipeline(_triPipeline);
-        cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
-
-        if (tn > 0)
-        {
-            cl.UpdateBuffer(_triVb, 0, new ReadOnlySpan<byte>(_triCpu, 0, tn * Stride));
-            _scratchVbs[0] = new VertexBufferBinding(_triVb, 0);
-            cl.SetVertexBuffers(_scratchVbs);
-            cl.Draw(tn);
-        }
-
-        if (pathCount > 0)
-        {
-            _scratchVbs[0] = new VertexBufferBinding(_pathBuffer, 0);
-            cl.SetVertexBuffers(_scratchVbs);
-            cl.Draw(pathCount);
-        }
     }
+
     public void Dispose()
     {
         if (_vb.IsValid)          _device.Destroy(_vb);
@@ -333,6 +335,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
         var highlighted = scene.Highlighted;
         uint selectionColor = PackRgba(scene.SelectionTint);
 
+        // Volumes show only the faces that look at the camera, so a box tints what is behind it once.
+        var eye = scene.Camera.GetPosition();
+
         foreach (var room in rooms)
         {
             if (room is null)
@@ -356,7 +361,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         var transform = box.RotationPositionMatrix;
                         var halfSize = box.Size * 0.5f;
                         EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
-                        EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected));
+                        EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected), eye);
                         break;
                     }
 
@@ -365,8 +370,10 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         bool selected = highlighted?.Contains(sphere) == true;
                         var center = room.WorldPos + sphere.Position;
                         float radius = sphere.Size * 0.5f;
-                        EmitWireSphere(lines, ref n, center, radius, VolumeWireColor(scene.VolumeColor, sphere.Enabled, selected));
-                        EmitSolidSphere(triangles, ref tn, center, radius, VolumeFillColor(scene.VolumeColor, sphere.Enabled, selected));
+                        // The classic renderer drew the sphere as the wireframe of its triangles: every edge twice at half opacity.
+                        uint wire = VolumeWireColor(scene.VolumeColor, sphere.Enabled, selected);
+                        EmitWireSphere(lines, ref n, center, radius, (wire & 0x00FFFFFFu) | 0xBF000000u);
+                        EmitSolidSphere(triangles, ref tn, center, radius, VolumeFillColor(scene.VolumeColor, sphere.Enabled, selected), eye);
                         break;
                     }
 
@@ -892,23 +899,35 @@ internal sealed class EditorGeometryRenderer : IDisposable
     // ============================================ triangle (solid) geometry
 
     // Solid translucent box (12 triangles) - winding is irrelevant, the
-    // triangle pass is CullNone.
+    // triangle pass is CullNone. With a viewer, only the faces that look at
+    // it are emitted, as back-face culling would keep them.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitSolidBox(Span<LineVertex> v, ref int n, Matrix4x4 m,
-                                     Vector3 he, uint color)
+                                     Vector3 he, uint color, Vector3? viewer = null)
     {
         Vector3 C(float x, float y, float z) =>
             Vector3.Transform(new Vector3(x * he.X, y * he.Y, z * he.Z), m);
 
         Vector3 c000 = C(-1, -1, -1), c100 = C(1, -1, -1), c110 = C(1, 1, -1), c010 = C(-1, 1, -1);
         Vector3 c001 = C(-1, -1, 1),  c101 = C(1, -1, 1),  c111 = C(1, 1, 1),  c011 = C(-1, 1, 1);
+        var centre = m.Translation;
 
-        Quad(v, ref n, c000, c100, c110, c010, color);  // -Z
-        Quad(v, ref n, c101, c001, c011, c111, color);  // +Z
-        Quad(v, ref n, c001, c000, c010, c011, color);  // -X
-        Quad(v, ref n, c100, c101, c111, c110, color);  // +X
-        Quad(v, ref n, c000, c001, c101, c100, color);  // -Y
-        Quad(v, ref n, c010, c110, c111, c011, color);  // +Y
+        void Face(Span<LineVertex> v, ref int n, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            var faceCentre = (a + b + c + d) * 0.25f;
+
+            if (viewer is { } eye && Vector3.Dot(faceCentre - centre, faceCentre - eye) >= 0.0f)
+                return;
+
+            Quad(v, ref n, a, b, c, d, color);
+        }
+
+        Face(v, ref n, c000, c100, c110, c010);  // -Z
+        Face(v, ref n, c101, c001, c011, c111);  // +Z
+        Face(v, ref n, c001, c000, c010, c011);  // -X
+        Face(v, ref n, c100, c101, c111, c110);  // +X
+        Face(v, ref n, c000, c001, c101, c100);  // -Y
+        Face(v, ref n, c010, c110, c111, c011);  // +Y
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -919,14 +938,22 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitTri(v, ref n, a, c, d, color);
     }
 
-    private static void EmitSolidSphere(Span<LineVertex> v, ref int n, Vector3 centre, float radius, uint color)
+    // Only the triangles that look at the viewer, as back-face culling would keep them.
+    private static void EmitSolidSphere(Span<LineVertex> v, ref int n, Vector3 centre, float radius, uint color, Vector3 viewer)
     {
         var triangles = UnitSphere.Range.Triangles;
 
         for (int i = 0; i < triangles.Length; i += 3)
         {
-            EmitTri(v, ref n, centre + triangles[i] * radius, centre + triangles[i + 1] * radius,
-                centre + triangles[i + 2] * radius, color);
+            var a = centre + triangles[i] * radius;
+            var b = centre + triangles[i + 1] * radius;
+            var c = centre + triangles[i + 2] * radius;
+            var triangleCentre = (a + b + c) * (1.0f / 3.0f);
+
+            if (Vector3.Dot(triangleCentre - centre, triangleCentre - viewer) >= 0.0f)
+                continue;
+
+            EmitTri(v, ref n, a, b, c, color);
         }
     }
     // Include cameras outside the visible rooms. Room traversal order breaks ties for duplicate numbers.

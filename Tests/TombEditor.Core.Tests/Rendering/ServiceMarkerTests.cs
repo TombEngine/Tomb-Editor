@@ -488,4 +488,54 @@ public sealed class ServiceMarkerTests
 
         AssertNoValidationErrors(device);
     }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void FlybyMarkersAreBlueUntilTheirSequenceIsSelected(bool useSprites)
+    {
+        const int size = 129;
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var marker = new FlybyCameraInstance { Position = room.GetLocalCenter(), Sequence = 3 };
+        room.AddObject(level, marker);
+        var eye = marker.WorldPosition - Vector3.UnitZ * 1000.0f;
+        var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(
+            2.0f * MathF.Atan(0.5f), 1.0f, 1.0f, 5000.0f);
+        var hue = MathC.GetRandomColorByIndex(marker.Sequence, 32, 0.7f);
+        Assert.IsTrue(hue.X > 0.1f || hue.Y > 0.1f, "The hue of the sequence must not be blue for this test.");
+
+        var device = CreateDevice();
+
+        using (device)
+        {
+            using var renderer = new ServiceObjectRenderer(device);
+            using var surface = new OffscreenSurface(device, size, size);
+
+            (int Red, int Green, int Blue) Sum(int selectedSequence)
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                    eye, null, Vector4.One, true, true, true, true, useSprites, false, Vector4.One, selectedFlybySequence: selectedSequence));
+                int red = 0, green = 0, blue = 0;
+
+                for (int i = 0; i < pixels.Length; i += 4)
+                {
+                    blue += pixels[i];
+                    green += pixels[i + 1];
+                    red += pixels[i + 2];
+                }
+
+                return (red, green, blue);
+            }
+
+            var other = Sum(marker.Sequence + 1);
+            Assert.IsTrue(other.Blue > 0);
+            Assert.AreEqual(0, other.Red + other.Green);
+
+            var own = Sum(marker.Sequence);
+            Assert.IsTrue(own.Red + own.Green > 0);
+        }
+
+        AssertNoValidationErrors(device);
+    }
 }

@@ -68,26 +68,28 @@
 
 			<spaced:SpacedGrid
 				Grid.Row="2"
-				ColumnDefinitions="*,Auto,Auto"
+				ColumnDefinitions="*,Auto"
 				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<CheckBox
 					Grid.Column="0"
 					VerticalAlignment="Center"
 					Content="{tombLib:Localize OnlySelectedRooms}"
 					IsChecked="{Binding OnlySelectedRooms, Mode=TwoWay}" />
-				<Button
+				<spaced:SpacedStackPanel
 					Grid.Column="1"
-					Width="80"
-					Command="{Binding RunSearchCommand}"
-					Content="{tombLib:Localize NewSearch}"
-					IsDefault="True" />
-				<Button
-					Grid.Column="2"
-					Width="80"
-					Margin="{StaticResource Metric_SmallThickness_Left}"
-					Command="{Binding CloseCommand}"
-					Content="{tombLib:Localize ~Common.Close}"
-					IsCancel="True" />
+					Orientation="Horizontal"
+					Spacing="{StaticResource Metric_MediumThicknessWidth}">
+					<Button
+						Width="80"
+						Command="{Binding RunSearchCommand}"
+						Content="{tombLib:Localize NewSearch}"
+						IsDefault="True" />
+					<Button
+						Width="80"
+						Command="{Binding CloseCommand}"
+						Content="{tombLib:Localize ~Common.Close}"
+						IsCancel="True" />
+				</spaced:SpacedStackPanel>
 			</spaced:SpacedGrid>
 		</spaced:SpacedGrid>
 	</DockPanel>
