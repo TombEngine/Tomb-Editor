@@ -37,6 +37,8 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
 
     public bool LaraAnswer { get; set; }
 
+    public bool ConversionAnswer { get; set; } = true;
+
     /// <summary>Gets or sets the answer to the dialog of a new wad; <see langword="null"/> cancels it.</summary>
     public TRVersion.Game? NewWadAnswer { get; set; }
 
@@ -56,7 +58,7 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
 
     public List<string> Requests { get; } = [];
 
-    /// <summary>Gets the texts that the user was told about a slot of a copy, in order.</summary>
+    /// <summary>Gets the texts that the user was told about a slot of a copy, or about what a conversion loses, in order.</summary>
     public List<string> Told { get; } = [];
 
     public List<IReadOnlyList<IWadObjectId>> Selected { get; } = [];
@@ -120,6 +122,14 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
         Count(nameof(AskReplaceOccupiedSlot));
 
         return ReplaceAnswers.Count == 0 ? MessageBoxOutcome.Cancel : ReplaceAnswers.Dequeue();
+    }
+
+    public bool ConfirmConversionLosses(string question)
+    {
+        Count(nameof(ConfirmConversionLosses));
+        Told.Add(question);
+
+        return ConversionAnswer;
     }
 
     public void TellSlotUnavailable(string message)

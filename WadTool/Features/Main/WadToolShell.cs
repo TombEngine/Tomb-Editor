@@ -474,11 +474,43 @@ public sealed class WadToolShell : IDisposable
     public void ConvertToTombEngine()
     {
         var destination = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
+
+        if (DescribeConversionLosses(destination) is { } losses && !_objectPrompts.ConfirmConversionLosses(losses))
+            return;
+
         var converted = WadEngineConversion.ToTombEngine(destination, _referenceWad.Path);
 
         // A wad without a file is read back as the destination when it is saved.
         if (SaveWad(converted, ask: true))
             _notifications.Notify("Destination wad was converted and saved to " + converted.FileName + ".", PopupType.Info);
+    }
+
+    // The question about what the converted wad does not hold any more, or null when it holds everything.
+    private static string? DescribeConversionLosses(Wad2 wad)
+    {
+        const int maxNames = 10;
+
+        var plan = WadEngineConversion.Plan(wad);
+        var losses = new List<string>();
+
+        void Add(string reason, IEnumerable<IWadObjectId> ids)
+        {
+            string[] names = [.. ids.Select(id => id.ToString(wad.GameVersion))];
+
+            if (names.Length > 0)
+                losses.Add(reason + ": " + string.Join(", ", names.Take(maxNames)) + (names.Length > maxNames ? " and " + (names.Length - maxNames) + " more" : string.Empty));
+        }
+
+        Add("No slot in Tomb Engine", plan.Where(static item => item.To is null).Select(static item => item.From));
+        Add("Another object takes the same slot", WadEngineConversion.FindOverwritten(plan));
+
+        if (wad.AnimatedTextureSets.Count > 0)
+            losses.Add("The animated texture sets (" + wad.AnimatedTextureSets.Count + ")");
+
+        if (!string.IsNullOrEmpty(wad.UserNotes))
+            losses.Add("The notes of the wad");
+
+        return losses.Count == 0 ? null : "The converted wad will not hold:\n\n" + string.Join("\n", losses) + "\n\nDo you want to convert it anyway?";
     }
 
     // Saves a wad to its file with the wad2 extension, or to a file that the user chooses, through the file service. Tells the user what failed.
