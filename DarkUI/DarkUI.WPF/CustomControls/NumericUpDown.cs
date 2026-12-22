@@ -290,7 +290,7 @@ public class NumericUpDown : Control
 
 			// Escape reverts an edit; with nothing to revert it reaches the dialog's cancel button.
 			case Key.Escape:
-				if (TextBox is not null && TryParseText(TextBox.Text, out var typed) && NormalizeValue(typed) == Value && TextBox.Text == FormatValue(Value))
+				if (TextBox is not null && TextBox.Text == FormatValue(Value))
 					break;
 
 				UpdateTextBoxText();
@@ -427,6 +427,10 @@ public class NumericUpDown : Control
 	{
 		if (TextBox is null)
 			return false;
+
+		// The text can show fewer digits than the value has. Text that nobody edited is not read back, so leaving the box or a second Enter never rounds the value.
+		if (TextBox.Text == FormatValue(Value))
+			return true;
 
 		if (TryParseText(TextBox.Text, out var value))
 		{

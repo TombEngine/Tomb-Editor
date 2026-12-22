@@ -41,6 +41,9 @@ public static class Program
     // The name of the single-instance mutex, which every version of the editor uses. The mutex is made after the relay check, so an agent's relay never takes it.
     private const string InstanceMutexName = "{84867F76-232B-442B-9B10-DC72C8288839}";
 
+    // A batch build writes a log of its own: TombIDE starts one for every build, and each would push the logs of the editor out of the few old ones that are kept.
+    private const string BatchLogFileName = "TombEditorBatchLog.txt";
+
     // A debug build checks the container when it is built (every service that is made by its constructor finds what the constructor takes) and when a service is resolved (no
     // state of a level session comes from the root of the container, where it would outlive its level).
 #if DEBUG
@@ -48,8 +51,6 @@ public static class Program
 #else
     private const bool ValidateServices = false;
 #endif
-
-    private static Mutex? s_instanceMutex;
 
     [DllImport("user32.dll")]
     private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
@@ -65,14 +66,17 @@ public static class Program
         if (AgentBridgeRelay.TryRun(args, AgentTools.TombEditor, SuiteUserData.AgentSettingsFile))
             return;
 
-        s_instanceMutex = new Mutex(true, InstanceMutexName);
-
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         string? startFile = GetStartFile(args);
         string? batchFile = BatchBuildCommand.FindListFile(args);
         bool doBatchCompile = batchFile is not null;
+
+        // A batch build has no window and takes no files, so it does not count as the running editor and never makes the mutex.
+        using Mutex? instanceMutex = doBatchCompile ? null : new Mutex(false, InstanceMutexName);
+        bool ownsInstance = instanceMutex is not null && SingleInstanceManagement.TryOwn(instanceMutex, TimeSpan.Zero);
+
         var batchReport = doBatchCompile ? BatchReport.ForStandardOutput() : null;
 
         // The standard output belongs to the report: the console log and the compiler's own console output go nowhere.
@@ -115,9 +119,19 @@ public static class Program
 
         ServiceLocator.Configure(provider);
 
-        if (settings.Get(GeneralSettings.AllowMultipleInstances) || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
+        bool runs = doBatchCompile || ownsInstance || settings.Get(GeneralSettings.AllowMultipleInstances);
+        bool answered = true;
+
+        if (!runs && instanceMutex is not null)
         {
-            using var log = new Logging(LogLevel.FromString(settings.Get(GeneralSettings.LogMinimumLevel)), settings.Get(GeneralSettings.LogWriteToFile), settings.Get(GeneralSettings.LogArchiveCount), initialEvents);
+            answered = SingleInstanceManagement.TryHandOver(instanceMutex, () => HandOver(startFile), TimeSpan.FromSeconds(10), out ownsInstance);
+            runs = ownsInstance;
+        }
+
+        if (runs)
+        {
+            using var log = new Logging(LogLevel.FromString(settings.Get(GeneralSettings.LogMinimumLevel)), settings.Get(GeneralSettings.LogWriteToFile), settings.Get(GeneralSettings.LogArchiveCount), initialEvents,
+                doBatchCompile ? BatchLogFileName : null);
             var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
             var messages = ServiceLocator.ResolveService<IMessageService>();
             ConfigureExceptionHandling(application, log, messages, batchReport);
@@ -146,20 +160,27 @@ public static class Program
             // The editor has stopped its watchers; the services end, the autosave among them, before the log says that the program exited.
             EndServices(provider);
         }
-        else if (startFile is not null)
+        else if (!answered)
         {
-            SingleInstanceManagement.Send(Process.GetCurrentProcess(), [".prj2"], startFile);
-        }
-        else
-        {
-            SingleInstanceManagement.Bump(Process.GetCurrentProcess());
+            MessageBox.Show("Tomb Editor is already running but does not answer.", "Tomb Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         // An update that Help, Check for Updates installs waits for this process to exit.
         SuiteUpdater.ApplyPendingUpdate();
 
+        if (ownsInstance)
+            instanceMutex?.ReleaseMutex();
+
         // The device manager's native foreground thread outlives the application dispatcher.
         Environment.Exit((int)exitCode);
+    }
+
+    // Gives the level to the running editor, or only brings that editor to the front.
+    private static bool HandOver(string? startFile)
+    {
+        using var current = Process.GetCurrentProcess();
+
+        return startFile is not null && SingleInstanceManagement.Send(current, [".prj2"], startFile) || SingleInstanceManagement.Bump(current);
     }
 
     // Runs an action on the thread of the application, later when the caller is on another thread, at once when there is no application yet or the caller is on its thread.
@@ -200,7 +221,7 @@ public static class Program
             initialEvents.Add(new LogEventInfo(LogLevel.Warn, nameof(TombEditorSettingsHost), "The settings folder could not be created: " + exception.Message));
         }
 
-        IReadOnlyList<string> legacyRecentFiles = [.. (Properties.Settings.Default.RecentProjects ?? []).Where(static file => !string.IsNullOrEmpty(file))];
+        IReadOnlyList<string> legacyRecentFiles = ReadLegacyRecentFiles(static () => Properties.Settings.Default.RecentProjects, initialEvents);
         var host = TombEditorSettingsHost.Start(files, LegacyThemeChoice.Resolve, post: PostToApplication, legacyRecentFiles: legacyRecentFiles);
 
         foreach (string problem in host.Import.Problems)
@@ -210,6 +231,21 @@ public static class Program
             initialEvents.Add(new LogEventInfo(LogLevel.Info, nameof(TombEditorSettingsHost), $"The old configuration \"{files.LegacyConfigurationFile}\" was imported: {host.Import.Imported} settings."));
 
         return host;
+    }
+
+    // A damaged user.config must not stop the program: the recent files are a convenience. The file is only read, so it stays as it is.
+    internal static IReadOnlyList<string> ReadLegacyRecentFiles(Func<IEnumerable<string>?> read, ICollection<LogEventInfo> initialEvents)
+    {
+        try
+        {
+            return [.. (read() ?? []).Where(static file => !string.IsNullOrEmpty(file))];
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            initialEvents.Add(new LogEventInfo(LogLevel.Warn, nameof(TombEditorSettingsHost), null, "The list of recent files of the earlier versions cannot be read.", null, exception));
+
+            return [];
+        }
     }
 
     // The settings are written behind the changes; what still waits is written before the program ends. A failure is logged, and the program ends with the values it had.
@@ -244,13 +280,15 @@ public static class Program
             if (batchReport is not null)
                 ExitBatch(batchReport, BatchExitCode.UnexpectedError, e.Exception.Message);
 
-            if (!messages.ShowConfirmation(e.Exception + Environment.NewLine + Environment.NewLine + "Continue running Tomb Editor?",
-                "Tomb Editor - unhandled exception", defaultValue: false))
-            {
+            if (AskToClose(messages, e.Exception))
                 Environment.Exit(1);
-            }
         };
     }
+
+    // Only a Yes ends the program. A box that closes without a choice answers No, and that must not throw away a level that is not saved.
+    internal static bool AskToClose(IMessageService messages, Exception exception)
+        => messages.ShowConfirmation(exception + Environment.NewLine + Environment.NewLine + "Do you want to close Tomb Editor? Changes that are not saved will be lost. No keeps it running.",
+            "Tomb Editor - unhandled exception", defaultValue: false);
 
     private static void ExitBatch(BatchReport batchReport, BatchExitCode code, string message)
     {

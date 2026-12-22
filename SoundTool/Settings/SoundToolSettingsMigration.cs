@@ -78,7 +78,7 @@ public static class SoundToolSettingsMigration
 
             LogMinLevel = configuration.Log_MinLevel.Name,
             LogWriteToFile = configuration.Log_WriteToFile,
-            LogArchiveCount = configuration.Log_ArchiveN,
+            LogArchiveCount = Logging.ArchiveCountFromEarlierVersion(configuration.Log_ArchiveN),
             RecentFiles = RecentFileList.FromNewestFirst(recentFiles, nowUtc ?? DateTime.UtcNow, SoundToolSettings.MaxRecentFiles)
         };
     }

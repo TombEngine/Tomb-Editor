@@ -60,6 +60,8 @@ public static class WadToolSettingsMigration
     {
         return WadToolSettingsMapper.FromConfiguration(configuration) with
         {
+            LogArchiveCount = Logging.ArchiveCountFromEarlierVersion(configuration.Log_ArchiveN),
+
             // The brightness of the earliest versions is a theme now: a dimmed Dark becomes Black (the rule of Configuration.MigrateLegacyBrightness, without changing the argument).
             ColorThemeId = LegacyThemeMigration.FromDarkBrightness(configuration.UI_ColorTheme, configuration.UI_FormColor_Brightness),
             RecentFiles = RecentFileList.FromNewestFirst(recentFiles, nowUtc ?? DateTime.UtcNow, WadToolSettings.MaxRecentFiles)

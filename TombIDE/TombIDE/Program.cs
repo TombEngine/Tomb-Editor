@@ -138,7 +138,7 @@ internal static class Program
 			options.ConfigDirectory is null ? null : configDirectory,
 			instanceName);
 
-		using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
+		using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: Logging.DefaultArchiveCount, initialEvents: []);
 
 		try
 		{

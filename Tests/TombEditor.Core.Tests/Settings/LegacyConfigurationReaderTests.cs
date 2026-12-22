@@ -90,6 +90,7 @@ public sealed class LegacyConfigurationReaderTests
         Assert.AreEqual("darkui.black", read[ThemeSettings.ColorTheme]);
         Assert.AreEqual("Info", read[GeneralSettings.LogMinimumLevel]);
         Assert.AreEqual(50, read[GeneralSettings.UndoDepth]);
+        Assert.IsFalse(read.ContainsKey(GeneralSettings.LogArchiveCount), "The 0 that the earlier versions wrote by default is no choice of the user.");
         Assert.AreEqual(true, read[ViewportSettings.ShowFps]);
         Assert.AreEqual(70.0f, read[ViewportSettings.FieldOfView]);
         Assert.IsFalse(read.ContainsKey(GeneralSettings.StepHeight), "A setting that the file does not have keeps its default.");

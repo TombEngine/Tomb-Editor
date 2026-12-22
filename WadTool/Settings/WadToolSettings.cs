@@ -38,7 +38,7 @@ public sealed record WadToolSettings
     public bool LogWriteToFile { get; init; } = true;
 
     /// <summary>Gets the number of old log files that are kept; zero keeps none.</summary>
-    public int LogArchiveCount { get; init; }
+    public int LogArchiveCount { get; init; } = Logging.DefaultArchiveCount;
 
     // Tool.
 
