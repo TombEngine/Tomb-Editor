@@ -140,7 +140,7 @@ public sealed record ApplyTextureArguments(
 /// <param name="UvMode">How the corners of the texture go to the corners of a face.</param>
 public sealed record ApplyFaceTexturesArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The faces to texture, at most 256; each must be a face that the room draws (sectors.get with faces lists the textured ones).")] IReadOnlyList<FaceAddress> Faces,
+    [property: Description("The faces to texture, at most 256; each must be a face that the room draws (sectors.get with faces lists the textured ones and tells which are drawn).")] IReadOnlyList<FaceAddress> Faces,
     [property: Description("The texture to put on every face; each face shows the whole texture.")] TextureChoice Texture,
     [property: Description("fit (the default): the texture is fitted to the shape of each face. raw: the corners of the texture go to the corners of the face as they are.")] TextureUvMode UvMode = TextureUvMode.Fit);
 

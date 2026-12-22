@@ -64,10 +64,10 @@ public static class RoomTextureCopy
 
                 foreach ((SectorFace face, TextureArea texture) in source.Sectors[x, z].GetFaceTextures().OrderBy(static pair => pair.Key))
                 {
-                    if (!IsDrawn(source, x, z, face))
+                    if (!source.IsFaceDrawn(x, z, face))
                         continue;
 
-                    if (IsDrawn(target, targetX, targetZ, face))
+                    if (target.IsFaceDrawn(targetX, targetZ, face))
                         writes.Add(new FaceTextureWrite(new SectorFaceIdentity(targetX, targetZ, face), texture));
                     else
                         skipped++;
@@ -102,20 +102,6 @@ public static class RoomTextureCopy
         }
 
         return changed;
-    }
-
-    // The second triangle of a floor or a ceiling counts as drawn when the first is drawn as a quad.
-    private static bool IsDrawn(Room room, int x, int z, SectorFace face)
-    {
-        if (room.IsFaceDefined(x, z, face))
-            return true;
-
-        return face switch
-        {
-            SectorFace.Floor_Triangle2 => room.GetFaceShape(x, z, SectorFace.Floor) == FaceShape.Quad,
-            SectorFace.Ceiling_Triangle2 => room.GetFaceShape(x, z, SectorFace.Ceiling) == FaceShape.Quad,
-            _ => false
-        };
     }
 
     private static void CheckInside(Room room, RectangleInt2 area, string parameter)

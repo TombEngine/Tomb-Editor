@@ -295,6 +295,36 @@ public class TexturingCommandTests
     }
 
     [TestMethod]
+    public void AFaceThatIsNotDrawnIsMarkedInTheSectors_AndTheRefusalNamesEveryOne()
+    {
+        (SectorsResult read, CommandRunResult refused, bool untouched) = WithFixture(static editor =>
+        {
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            TextureArea before = hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor);
+
+            // The step of a flat floor: the texture is stored, the face is gone.
+            hall.Sectors[2, 2].SetFaceTexture(SectorFace.Wall_PositiveX_QA, before);
+            hall.Sectors[2, 2].SetFaceTexture(SectorFace.Floor_Triangle2, before);
+
+            return (
+                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"faces\": true}", asAgent: true).ReadValue<SectorsResult>()!,
+                HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_QA\"}, {\"x\": 2, \"z\": 2, \"face\": \"floor\"}, {\"x\": 2, \"z\": 2, \"face\": \"wall_NegativeX_QA\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
+                before == hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor));
+        });
+
+        IReadOnlyList<FaceTexture> faces = read.Sectors.Single().Faces!;
+
+        Assert.IsFalse(faces.Single(static face => face.Face == SectorFace.Wall_PositiveX_QA).Drawn);
+        Assert.IsTrue(faces.Single(static face => face.Face == SectorFace.Floor).Drawn);
+        Assert.IsTrue(faces.Single(static face => face.Face == SectorFace.Floor_Triangle2).Drawn, "The second triangle of a flat floor is drawn with the first.");
+
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, refused.Message);
+        StringAssert.Contains(refused.Message, "Wall_PositiveX_QA");
+        StringAssert.Contains(refused.Message, "Wall_NegativeX_QA");
+        Assert.IsTrue(untouched);
+    }
+
+    [TestMethod]
     public void ABlendModeThatTheEngineLacks_AndAStaleFingerprint_AreRefused()
     {
         (CommandRunResult blend, CommandRunResult stale) = WithFixture(static editor => (

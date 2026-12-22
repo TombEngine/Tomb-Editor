@@ -347,13 +347,15 @@ public sealed record SplitHeights(
 /// <param name="Area">The rectangle of the texture that the face shows.</param>
 /// <param name="BlendMode">The blending mode.</param>
 /// <param name="DoubleSided">Whether the face is double-sided.</param>
+/// <param name="Drawn">Whether the room draws the face.</param>
 public sealed record FaceTexture(
     [property: Description("The face: floor and floor_Triangle2 (the two triangles of the floor), ceiling and ceiling_Triangle2, or a wall face named wall_<Side>_<Part>, where the side is PositiveZ (north), NegativeZ (south), PositiveX (east), NegativeX (west) or Diagonal, and the part is QA (the floor step), Floor2 to Floor9 (the extra floor splits), Middle (between the floor and the ceiling), WS (the ceiling step) or Ceiling2 to Ceiling9; for example wall_PositiveX_QA.")] SectorFace Face,
     [property: Description("The index of the texture in the level textures of textures.list, or null when the face is invisible or shows a texture that is not one of them.")] int? Texture,
     [property: Description("Whether the face is invisible (textured with the invisible texture).")] bool Invisible,
     [property: Description("The rectangle of the texture that the face shows, in pixels (the box around its texture coordinates); null for an invisible face.")] TextureRect? Area,
     [property: Description("The blending mode of the face: normal, alphaTest, additive, subtract and so on.")] BlendMode BlendMode,
-    [property: Description("Whether the face is drawn from both sides.")] bool DoubleSided);
+    [property: Description("Whether the face is drawn from both sides.")] bool DoubleSided,
+    [property: Description("Whether the room draws the face. False: the geometry has no such face now, for example since its step was levelled; the texture is only kept for the day the face comes back, and textures.apply-faces refuses the face.")] bool Drawn);
 
 /// <summary>A sector as <c>sectors.get</c> answers it.</summary>
 /// <param name="X">The column of the sector in the room.</param>
@@ -376,7 +378,7 @@ public sealed record SectorInfo(
     [property: Description("The extra ceiling splits of the sector (the parts ceiling2, ceiling3 and so on of geometry.raise), in that order; empty when it has none.")] IReadOnlyList<SplitHeights> ExtraCeilingSplits,
     [property: Description("The flags that are on: the flags that sectors.set-flag toggles, and the two death flags deathLava and deathElectricity that a loaded level can hold.")] IReadOnlyList<SectorFlag> Flags,
     [property: Description("Whether the floor is forced solid, which sectors.toggle-force-floor-solid toggles.")] bool ForceFloorSolid,
-    [property: Description("The faces of the sector that have a texture stored, in the order of the face ids; a face without a texture is left out. A face keeps its texture when the geometry stops drawing it (a wall step that was flattened, for example), so a listed face is not always drawn. Null unless faces was asked for.")] IReadOnlyList<FaceTexture>? Faces);
+    [property: Description("The faces of the sector that have a texture stored, in the order of the face ids; a face without a texture is left out. A face keeps its texture when the geometry stops drawing it (a wall step that was flattened, for example), so a listed face is not always drawn (see its drawn field). Null unless faces was asked for.")] IReadOnlyList<FaceTexture>? Faces);
 
 /// <summary>What <c>sectors.get</c> answers: the room, the rectangle that was read, its sectors by column, then by row, and the fingerprint of what was read.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

@@ -940,6 +940,17 @@ namespace TombLib.LevelData
             return RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face)).Count != 0;
         }
 
+        /// <summary>
+        /// Tells whether the room draws a face of a sector. The second triangle of a floor or a ceiling counts as drawn when the first is drawn as a quad.
+        /// </summary>
+        public bool IsFaceDrawn(int x, int z, SectorFace face)
+            => IsFaceDefined(x, z, face) || face switch
+            {
+                SectorFace.Floor_Triangle2 => GetFaceShape(x, z, SectorFace.Floor) == FaceShape.Quad,
+                SectorFace.Ceiling_Triangle2 => GetFaceShape(x, z, SectorFace.Ceiling) == FaceShape.Quad,
+                _ => false
+            };
+
         public float GetFaceHighestPoint(int x, int z, SectorFace face)
         {
             var range = RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face));

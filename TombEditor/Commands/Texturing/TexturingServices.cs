@@ -179,7 +179,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (arguments.Faces.Count == 0 || arguments.Faces.Count > MaxFaces)
             throw new CommandInvalidArgumentsException($"Give from 1 to {MaxFaces} faces; there are {arguments.Faces.Count}.");
 
-        SectorFaceIdentity[] faces = [.. arguments.Faces.Select(face => ToDrawnFace(arguments.Room, room, face)).Distinct().Order()];
+        SectorFaceIdentity[] faces = DrawnFaces(arguments.Room, room, arguments.Faces);
         TextureArea texture = TextureLookup.Resolve(Level.Settings, arguments.Texture);
         var options = new FaceTexturingOptions(arguments.UvMode == TextureUvMode.Fit, WarnAboutAttributes: false);
         var area = new RectangleInt2(
@@ -692,21 +692,22 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             _ => throw new CommandInvalidArgumentsException($"The wall side {side} is not positiveZ, negativeZ, positiveX, negativeX or diagonal.")
         };
 
-    private static SectorFaceIdentity ToDrawnFace(int slot, Room room, FaceAddress face)
+    // The faces of a call, each once and in order. The refusal names every face that the room does not draw, so one more call is enough.
+    private static SectorFaceIdentity[] DrawnFaces(int slot, Room room, IReadOnlyList<FaceAddress> faces)
     {
-        RoomSectors.EnsureInside(slot, room, face.X, face.Z);
+        foreach (FaceAddress face in faces)
+            RoomSectors.EnsureInside(slot, room, face.X, face.Z);
 
-        bool drawn = room.IsFaceDefined(face.X, face.Z, face.Face) || face.Face switch
-        {
-            SectorFace.Floor_Triangle2 => room.GetFaceShape(face.X, face.Z, SectorFace.Floor) == FaceShape.Quad,
-            SectorFace.Ceiling_Triangle2 => room.GetFaceShape(face.X, face.Z, SectorFace.Ceiling) == FaceShape.Quad,
-            _ => false
-        };
+        SectorFaceIdentity[] identities = [.. faces.Select(static face => new SectorFaceIdentity(face.X, face.Z, face.Face)).Distinct().Order()];
+        SectorFaceIdentity[] undrawn = [.. identities.Where(face => !room.IsFaceDrawn(face.Position.X, face.Position.Y, face.Face))];
 
-        if (!drawn)
-            throw new CommandInvalidArgumentsException($"Room {slot} does not draw the face {face.Face} of the sector ({face.X}, {face.Z}).");
+        if (undrawn.Length == 0)
+            return identities;
 
-        return new SectorFaceIdentity(face.X, face.Z, face.Face);
+        string listed = string.Join(", ", undrawn.Take(MaxListedFaces).Select(static face => $"{face.Face} of the sector ({face.Position.X}, {face.Position.Y})"));
+        string more = undrawn.Length > MaxListedFaces ? $" and {undrawn.Length - MaxListedFaces} more" : string.Empty;
+
+        throw new CommandInvalidArgumentsException($"Room {slot} does not draw these faces: {listed}{more}. Nothing was textured; leave them out.");
     }
 
     private static void CheckNotLoaded(LevelSettings settings, string[] paths)

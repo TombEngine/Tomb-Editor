@@ -118,7 +118,7 @@ public sealed class SectorServices : ISectorServices
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
-                sectors.Add(Describe(room.Sectors[x, z], x, z, version, textures));
+                sectors.Add(Describe(room, x, z, version, textures));
         }
 
         return new SectorsResult(arguments.Room, arguments.Area, sectors, QueryFingerprint.Of(sectors));
@@ -489,8 +489,11 @@ public sealed class SectorServices : ISectorServices
         };
 
     // The textures are the level textures when the faces were asked for, or null to leave the faces out.
-    private static SectorInfo Describe(Sector sector, int x, int z, TRVersion.Game version, List<LevelTexture>? textures)
-        => new(
+    private static SectorInfo Describe(Room room, int x, int z, TRVersion.Game version, List<LevelTexture>? textures)
+    {
+        Sector sector = room.Sectors[x, z];
+
+        return new SectorInfo(
             x,
             z,
             sector.Type,
@@ -500,7 +503,8 @@ public sealed class SectorServices : ISectorServices
             [.. sector.ExtraCeilingSplits.Select(Heights)],
             [.. Enum.GetValues<SectorFlag>().Where(flag => sector.HasFlag(MapFlag(flag, version).Flag))],
             sector.ForceFloorSolid,
-            textures is null ? null : Faces(sector, textures));
+            textures is null ? null : Faces(room, x, z, textures));
+    }
 
     private static SurfaceHeights Heights(SectorSurface surface)
     {
@@ -512,11 +516,11 @@ public sealed class SectorServices : ISectorServices
     private static SplitHeights Heights(SectorSplit split)
         => new(split.XnZn, split.XpZn, split.XpZp, split.XnZp);
 
-    private static List<FaceTexture> Faces(Sector sector, List<LevelTexture> textures)
+    private static List<FaceTexture> Faces(Room room, int x, int z, List<LevelTexture> textures)
     {
         var faces = new List<FaceTexture>();
 
-        foreach ((SectorFace face, TextureArea texture) in sector.GetFaceTextures().OrderBy(static pair => pair.Key))
+        foreach ((SectorFace face, TextureArea texture) in room.Sectors[x, z].GetFaceTextures().OrderBy(static pair => pair.Key))
         {
             if (texture == TextureArea.None)
                 continue;
@@ -524,7 +528,7 @@ public sealed class SectorServices : ISectorServices
             bool invisible = texture.TextureIsInvisible;
             int index = texture.Texture is LevelTexture levelTexture ? textures.FindIndex(candidate => ReferenceEquals(candidate, levelTexture)) : -1;
 
-            faces.Add(new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided));
+            faces.Add(new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided, room.IsFaceDrawn(x, z, face)));
         }
 
         return faces;
