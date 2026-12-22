@@ -79,7 +79,16 @@ public sealed class TextureAtlas : IDisposable
     // anisotropic footprint at oblique angles without wasting much atlas area.
     private const int Gutter = 4;
 
-    private readonly record struct TexRegion(Texture Texture, int X, int Y, int W, int H, bool Repeat = false);
+    private readonly record struct TexRegion(Texture Texture, int X, int Y, int W, int H, bool Repeat = false)
+    {
+        // A level texture compares by its path, and a save can rewrite the path while its region is a key here. So the object itself counts.
+        public bool Equals(TexRegion other)
+            => (X, Y, W, H, Repeat) == (other.X, other.Y, other.W, other.H, other.Repeat)
+                && (ReferenceEquals(Texture, other.Texture) || (Texture is not LevelTexture && Texture.Equals(other.Texture)));
+
+        public override int GetHashCode()
+            => HashCode.Combine(Texture is LevelTexture ? RuntimeHelpers.GetHashCode(Texture) : Texture.GetHashCode(), X, Y, W, H, Repeat);
+    }
 
     private readonly record struct PackJob(
         int Layer, VectorInt2 InnerOrigin, byte[] Src, int SrcStride, int SrcX, int SrcY, int W, int H,

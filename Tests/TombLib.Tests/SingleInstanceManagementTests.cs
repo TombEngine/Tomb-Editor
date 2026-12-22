@@ -118,7 +118,26 @@ public class SingleInstanceManagementTests
                 process.WaitForExit();
             }
 
-            Directory.Delete(folder, recursive: true);
+            DeleteWhenReleased(folder);
+        }
+    }
+
+    // Windows can hold the file of a program for a moment after the program ended.
+    private static void DeleteWhenReleased(string folder)
+    {
+        var elapsed = Stopwatch.StartNew();
+
+        while (true)
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && elapsed.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Thread.Sleep(50);
+            }
         }
     }
 
