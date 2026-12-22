@@ -38,6 +38,11 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **Another level file in the level settings** (typed or chosen there, not with Save as) leaves the other paths as they are, so files
   that are stored relative to the level are missing at the next open, and an existing file at a typed path is replaced without a
   question. `LevelFileMove` could run when the settings are applied. The owner decides.
+- **Autosaves of a damaged level.** After it is opened and edited, its autosaves push out the older whole backups after ten rounds. The
+  message about the damage does not say so (`AutoSaveBackups.DeleteOldest`).
+- **WadTool: a damaged reference project is reported at every start.** "Unload reference project" is greyed out then, because it needs a
+  loaded one. Loading another project ends it (`WadToolCommandContributor.cs`).
+- **A `.prj` handed to a running Tomb Editor.** The window comes to the front and the file is dropped without a message. Old.
 - **A running Tomb Editor or SoundTool with administrator rights.** A normal start beside it probably fails without a message, and a
   file that it hands over is blocked by Windows. Old; not tried yet (`Program.cs`, `SingleInstanceManagement`).
 - **"Import rooms" never places the rooms that the editor exported.** The export names a mesh `TeRoom_<slot>_<x>_<y>_<z>`
