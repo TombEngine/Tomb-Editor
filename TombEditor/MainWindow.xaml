@@ -45,13 +45,17 @@
             editor:EditorMenu.Command="<TagName>", which populates Header (FriendlyName) and
             InputGestureText (hotkey) at load via lookup into the CommandHandler registry.
         -->
-        <DockPanel x:Name="menuRow" DockPanel.Dock="Top">
+        <Border
+            BorderBrush="{DynamicResource Brush_Border_Subtle}"
+            BorderThickness="{StaticResource Metric_BorderThickness_Bottom}"
+            DockPanel.Dock="Top">
+        <DockPanel x:Name="menuRow">
         <!--  The indicator of a connected agent, with its Stop, at the right of the menu.  -->
         <agentBridge:AgentStatusIndicator
             x:Name="agentStatusIndicator"
             Margin="{StaticResource Metric_SmallThickness}"
             DockPanel.Dock="Right" />
-        <Menu x:Name="mainMenu">
+        <Menu x:Name="mainMenu" BorderThickness="0">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
                 <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
                 <MenuItem editor:EditorMenu.Command="OpenLevel" editor:EditorMenu.Icon="General/folder" />
@@ -300,6 +304,7 @@
             </MenuItem>
         </Menu>
         </DockPanel>
+        </Border>
 
         <!--  Bottom-most: status bar (selected room | selection area | selection size | autosave).
             Docked at the very bottom of the window.  -->
