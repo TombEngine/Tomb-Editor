@@ -15,6 +15,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Sounds;
+using TombLib.LevelData.LevelOptions;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -324,7 +325,6 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             OnPropertyChanged(nameof(IsNotTombEngine));
             OnPropertyChanged(nameof(IsTR4Native));
             OnPropertyChanged(nameof(IsTR5));
-            OnPropertyChanged(nameof(Supports16BitDithering));
             OnPropertyChanged(nameof(CanDither16BitTextures));
             OnPropertyChanged(nameof(SupportsFontAndSky));
             OnPropertyChanged(nameof(IsTRX));
@@ -399,11 +399,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public bool IsNotTombEngine => _settings.GameVersion != Game.TombEngine;
         public bool IsTR4Native => _settings.GameVersion.Native() == Game.TR4;
         public bool IsTR5 => _settings.GameVersion == Game.TR5;
-        public bool Supports16BitDithering => _settings.GameVersion.Supports16BitDithering();
-
-        /// <summary>Dithering is available for the games that support 16-bit textures and for the TRX games.</summary>
-        public bool CanDither16BitTextures => Supports16BitDithering || IsTRX;
-        public bool SupportsFontAndSky => _settings.GameVersion.SupportsFontAndSkySettings();
+        public bool CanDither16BitTextures => _settings.Engine.Options.IsUsed(LevelOption.Dither16BitTextures);
+        public bool SupportsFontAndSky => _settings.Engine.Options.IsUsed(LevelOption.FontAndSky);
         public bool IsTRX => _settings.GameVersion.IsTRX();
 
         // TRX tab.

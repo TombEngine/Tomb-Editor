@@ -32,6 +32,9 @@ public sealed record EngineSpec
     /// <summary>Gets what the textures can have.</summary>
     public required TextureRules Textures { get; init; }
 
+    /// <summary>Gets which options of the level settings do anything.</summary>
+    public required OptionRules Options { get; init; }
+
     /// <summary>Gives the spec of an engine.</summary>
     /// <param name="version">The engine.</param>
     /// <returns>The spec; the same object on every call.</returns>

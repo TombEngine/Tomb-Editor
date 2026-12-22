@@ -14,6 +14,7 @@ using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Sounds;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -92,7 +93,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             settings.GameVersion,
             paths,
             options,
-            LevelOptionSupport.UnusedIn(settings.GameVersion),
+            settings.Engine.Options.Unused,
             wads,
             moreWads,
             catalogs,
@@ -182,8 +183,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         Set("remapAnimatedTextures", arguments.RemapAnimatedTextures, settings.RemapAnimatedTextures, value => replacement.RemapAnimatedTextures = value);
         Set("rearrangeVerticalRooms", arguments.RearrangeVerticalRooms, settings.RearrangeVerticalRooms, value => replacement.RearrangeVerticalRooms = value);
 
-        if (arguments.TexturePadding is { } padding && (padding < 0 || padding > LevelOptionSupport.MaxTexturePadding))
-            throw new CommandInvalidArgumentsException($"The texture padding {padding} is out of range; give from 0 to {LevelOptionSupport.MaxTexturePadding} pixels.");
+        if (arguments.TexturePadding is { } padding && (padding < 0 || padding > OptionRules.MaxTexturePadding))
+            throw new CommandInvalidArgumentsException($"The texture padding {padding} is out of range; give from 0 to {OptionRules.MaxTexturePadding} pixels.");
 
         Set("texturePadding", arguments.TexturePadding, settings.TexturePadding, value => replacement.TexturePadding = value);
         Set("fastMode", arguments.FastMode, settings.FastMode, value => replacement.FastMode = value);
@@ -191,8 +192,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         if (arguments.CustomSampleRate is { } rate)
         {
-            if (rate != 0 && !LevelOptionSupport.SampleRates.Contains(rate))
-                throw new CommandInvalidArgumentsException($"The sample rate {rate} is not offered; give 0 or one of {string.Join(", ", LevelOptionSupport.SampleRates)}.");
+            if (rate != 0 && !OptionRules.SampleRates.Contains(rate))
+                throw new CommandInvalidArgumentsException($"The sample rate {rate} is not offered; give 0 or one of {string.Join(", ", OptionRules.SampleRates)}.");
 
             Set("customSampleRate", rate, settings.EnableCustomSampleRate ? settings.CustomSampleRate : 0, value =>
             {
@@ -649,7 +650,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             (LevelOption.TrxUseAlternateGroups, arguments.TrxUseAlternateGroups is not null, "trxUseAlternateGroups")
         ];
 
-        string[] unused = [.. given.Where(entry => entry.Given && !LevelOptionSupport.IsUsed(entry.Option, version)).Select(static entry => entry.Name)];
+        OptionRules rules = EngineSpec.Of(version).Options;
+        string[] unused = [.. given.Where(entry => entry.Given && !rules.IsUsed(entry.Option)).Select(static entry => entry.Name)];
 
         if (unused.Length > 0)
         {

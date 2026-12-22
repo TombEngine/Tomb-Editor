@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>What TR1X can do: everything of Tomb Raider, and the differences here.</summary>
@@ -30,6 +32,18 @@ internal static class Tr1X
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
             HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+        },
+
+        Options = Tr1.Spec.Options with
+        {
+            Used =
+            [
+                .. Tr1.Spec.Options.Used,
+                LevelOption.Dither16BitTextures,
+                LevelOption.TrxTextureBitDepth,
+                LevelOption.TrxConvertFlybysToCinematicFrames,
+                LevelOption.TrxUseAlternateGroups
+            ]
         }
     };
 }

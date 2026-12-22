@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>What Tomb Engine can do.</summary>
@@ -56,7 +58,17 @@ internal static class TombEngine
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom8,
             HasBumpMaps = true,
+            LevelFileHas16BitPages = false,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate]
+        },
+
+        Options = new()
+        {
+            Used =
+            [
+                LevelOption.CompressTextures,
+                LevelOption.FontAndSky
+            ]
         }
     };
 }

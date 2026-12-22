@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>What TR3X can do: everything of Tomb Raider III, and the differences here.</summary>
@@ -20,6 +22,17 @@ internal static class Tr3X
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
             HasMoveTimer = true,
             HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+        },
+
+        Options = Tr3.Spec.Options with
+        {
+            Used =
+            [
+                .. Tr3.Spec.Options.Used,
+                LevelOption.TrxTextureBitDepth,
+                LevelOption.TrxConvertFlybysToCinematicFrames,
+                LevelOption.TrxUseAlternateGroups
+            ]
         }
     };
 }

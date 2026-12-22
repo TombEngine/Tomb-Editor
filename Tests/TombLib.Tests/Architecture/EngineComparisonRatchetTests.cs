@@ -26,7 +26,7 @@ public sealed class EngineComparisonRatchetTests
         ["TombEditor"] = 109,
         ["TombEditor.Core"] = 18,
         ["TombLib.Compilers"] = 139,
-        ["TombLib.Data"] = 119,
+        ["TombLib.Data"] = 110,
         ["TombLib.Rendering"] = 2,
         ["TombLib.WPF"] = 2,
         ["WadTool"] = 27

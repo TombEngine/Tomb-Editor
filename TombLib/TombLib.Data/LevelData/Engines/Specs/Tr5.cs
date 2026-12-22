@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>What Tomb Raider Chronicles can do.</summary>
@@ -56,7 +58,23 @@ internal static class Tr5
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom2,
             HasBumpMaps = false,
+            LevelFileHas16BitPages = true,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
+        },
+
+        Options = new()
+        {
+            Used =
+            [
+                LevelOption.AggressiveTexturePacking,
+                LevelOption.AggressiveFloordataPacking,
+                LevelOption.RemapAnimatedTextures,
+                LevelOption.RearrangeVerticalRooms,
+                LevelOption.Dither16BitTextures,
+                LevelOption.FontAndSky,
+                LevelOption.Tr5LaraType,
+                LevelOption.Tr5WeatherType
+            ]
         }
     };
 }

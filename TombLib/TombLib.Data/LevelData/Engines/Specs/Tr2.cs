@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>What Tomb Raider II can do.</summary>
@@ -56,7 +58,20 @@ internal static class Tr2
             HasFootStepSounds = false,
             LastFootStepSound = TextureFootStep.Type.Custom2,
             HasBumpMaps = false,
+            LevelFileHas16BitPages = true,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames]
+        },
+
+        Options = new()
+        {
+            Used =
+            [
+                LevelOption.AggressiveTexturePacking,
+                LevelOption.AggressiveFloordataPacking,
+                LevelOption.RemapAnimatedTextures,
+                LevelOption.RearrangeVerticalRooms,
+                LevelOption.Dither16BitTextures
+            ]
         }
     };
 }

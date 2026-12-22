@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>What TRNG can do: everything of Tomb Raider: The Last Revelation, and the differences here.</summary>
@@ -24,6 +26,15 @@ internal static class Trng
         Textures = Tr4.Spec.Textures with
         {
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate, AnimatedTextureAnimationType.PFrames]
+        },
+
+        Options = Tr4.Spec.Options with
+        {
+            Used =
+            [
+                .. Tr4.Spec.Options.Used,
+                LevelOption.Room32BitLighting
+            ]
         }
     };
 }

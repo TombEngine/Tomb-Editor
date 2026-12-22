@@ -59,10 +59,10 @@ public partial class EngineRulesGoldenTests
     private static void AskAboutLevelOptions(EngineTable table)
     {
         table.Section("Options of a level");
-        table.AskEach("does the option do anything: {0}", Enum.GetValues<LevelOption>(), static (game, option) => LevelOptionSupport.IsUsed(option, game));
-        table.AskEach("is the option listed as unused: {0}", Enum.GetValues<LevelOption>(), static (game, option) => LevelOptionSupport.UnusedIn(game).Contains(option));
-        table.Ask("do 16-bit textures count, asked of the engine alone", static game => game.Supports16BitDithering());
-        table.Ask("can the font and the sky be chosen, asked of the engine alone", static game => game.SupportsFontAndSkySettings());
+        table.AskEach("does the option do anything: {0}", Enum.GetValues<LevelOption>(), static (game, option) => EngineSpec.Of(game).Options.IsUsed(option));
+        table.AskEach("is the option listed as unused: {0}", Enum.GetValues<LevelOption>(), static (game, option) => EngineSpec.Of(game).Options.Unused.Contains(option));
+        table.Ask("do 16-bit textures count, asked of the engine alone", static game => EngineSpec.Of(game).Textures.LevelFileHas16BitPages);
+        table.Ask("can the font and the sky be chosen, asked of the engine alone", static game => EngineSpec.Of(game).Options.IsUsed(LevelOption.FontAndSky));
         table.Ask("can the lens flare be set", static game => EngineSpec.Of(game).Rooms.HasLensFlareSwitch);
     }
 

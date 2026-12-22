@@ -61,12 +61,6 @@ namespace TombLib.LevelData
         public static bool UsesMainSfx(this Game ver)
             => ver is Game.TR2 or Game.TR3;
 
-        public static bool Supports16BitDithering(this Game ver)
-            => ver.Native() is > Game.TR1 and < Game.TombEngine;
-
-        public static bool SupportsFontAndSkySettings(this Game ver)
-            => ver.Native() >= Game.TR4;
-
         public static bool IsTRX(this Game ver)
             => ver == Game.TR1X || ver == Game.TR2X || ver == Game.TR3X;
     }

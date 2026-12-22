@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>What Tomb Raider: The Last Revelation can do.</summary>
@@ -56,7 +58,24 @@ internal static class Tr4
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom2,
             HasBumpMaps = true,
+            LevelFileHas16BitPages = true,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
+        },
+
+        Options = new()
+        {
+            Used =
+            [
+                LevelOption.QuickStart,
+                LevelOption.ExtraBlendingModes,
+                LevelOption.ExtraReverbPresets,
+                LevelOption.AggressiveTexturePacking,
+                LevelOption.AggressiveFloordataPacking,
+                LevelOption.RemapAnimatedTextures,
+                LevelOption.RearrangeVerticalRooms,
+                LevelOption.Dither16BitTextures,
+                LevelOption.FontAndSky
+            ]
         }
     };
 }

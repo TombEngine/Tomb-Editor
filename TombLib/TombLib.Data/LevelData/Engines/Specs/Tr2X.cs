@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>What TR2X can do: everything of Tomb Raider II, and the differences here.</summary>
@@ -28,6 +30,17 @@ internal static class Tr2X
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
             HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+        },
+
+        Options = Tr2.Spec.Options with
+        {
+            Used =
+            [
+                .. Tr2.Spec.Options.Used,
+                LevelOption.TrxTextureBitDepth,
+                LevelOption.TrxConvertFlybysToCinematicFrames,
+                LevelOption.TrxUseAlternateGroups
+            ]
         }
     };
 }
