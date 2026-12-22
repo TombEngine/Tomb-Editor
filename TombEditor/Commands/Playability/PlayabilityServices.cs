@@ -49,10 +49,13 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
 
         (IReadOnlyList<PlayEntry> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
 
+        PlayText? finishHint = report.Finishes.Count == 0 ? PlayabilityText.NoFinish(level.Settings.GameVersion) : null;
+
         var result = new PlayabilityResult(
             report.Start is { } start ? PlaceInfo.Of(start, reader.Slots) : null,
             report.Doors.All(static door => door.OpenedAt is not null) && report.Locks.All(static hole => hole.UsedAt is not null || hole.Problem == PlayProblem.NoTrigger),
             report.Finishes.Count == 0 ? null : report.Finishes.Any(static finish => finish.FiredAt is not null),
+            finishHint is null ? null : finishHint.Message + " " + finishHint.Suggestion,
             report.Steps,
             reader.Counts(),
             [.. report.Shortages.Take(MaxShortages).Select(Shortage)],
@@ -169,7 +172,12 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
 
         private PlayEntry Item(ItemReach item)
         {
-            (PlayProblem problem, PlayText? text) = item.ReachedAt is null ? Unreached(() => PlayabilityText.ItemNotReached(item, _game)) : (PlayProblem.None, null);
+            (PlayProblem problem, PlayText? text) = item switch
+            {
+                { ReachedAt: not null } => (PlayProblem.None, null),
+                { Missing: true } => (PlayProblem.Missing, PlayabilityText.Missing(item.Item, _game)),
+                _ => Unreached(() => PlayabilityText.ItemNotReached(item, _game))
+            };
 
             return Object(KindOf(item), item.Item, item.ReachedAt, problem, text) with { Item = item.Quest?.ToString() };
         }

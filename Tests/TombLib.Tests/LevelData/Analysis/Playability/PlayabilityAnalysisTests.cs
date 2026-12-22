@@ -70,7 +70,7 @@ public class PlayabilityAnalysisTests
         MoveableInstance door = level.Door();
         level.SwitchFor(door, level.West, 5, 3);
         level.Item("KEY_ITEM1", level.East, 4, 2);
-        level.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0) });
+        level.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
 
         PlayabilityReport report = PlayabilityAnalysis.Run(level.Level, maxPlaces: 2);
 
@@ -240,8 +240,8 @@ public class PlayabilityAnalysisTests
     {
         Doorway level = Doorway.Build();
         level.Door();
-        level.West.Add(new TriggerInstance(new RectangleInt2(3, 2, 3, 2)) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1) });
-        level.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0) });
+        level.West.Add(new TriggerInstance(new RectangleInt2(3, 2, 3, 2)) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1), Timer = new TriggerParameterUshort(0) });
+        level.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
 
         PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
 
@@ -330,6 +330,98 @@ public class PlayabilityAnalysisTests
             "A classic object is read through the Tomb Engine slot of its catalog.");
     }
 
+    [TestMethod]
+    public void TheCodeBitsOfASectorAreThoseOfItsSetupTrigger_SoTwoKeysOnOneSectorSetTheBitsOfTheFirst()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        MoveableInstance first = level.Place("KEY_HOLE1", level.West, 2, 3);
+        MoveableInstance second = level.Place("KEY_HOLE2", level.West, 2, 3);
+        level.Item("KEY_ITEM1", level.West, 3, 1);
+        level.Item("KEY_ITEM2", level.West, 4, 1);
+        level.TriggerFor(first, level.West, 2, 3, TriggerType.Key).CodeBits = 0b00111;
+        level.TriggerFor(second, level.West, 2, 3, TriggerType.Key).CodeBits = 0b11000;
+        TriggerInstance opener = level.TriggerFor(door, level.West, 2, 3);
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.IsNull(reach.OpenedAt, "The game sets only the bits of the first key trigger.");
+        Assert.AreEqual(PlayProblem.CodeBitsMissing, reach.Problem);
+
+        Trigger(level, first).CodeBits = AllBits;
+        opener.CodeBits = 0;
+
+        Assert.AreEqual(1, PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt, "The bits of the trigger of the door itself do not matter.");
+    }
+
+    [TestMethod]
+    public void AnAntitriggerThatIsNotTheSetupOfItsSectorOpensTheDoorAsTheSetupTriggerSays()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.West.Add(new TriggerInstance(new RectangleInt2(2, 1, 2, 1)) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1), Timer = new TriggerParameterUshort(0) });
+        level.TriggerFor(door, level.West, 2, 1, TriggerType.Antitrigger);
+
+        Assert.AreEqual(1, PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt, "The type of the sector is that of its first trigger.");
+    }
+
+    [TestMethod]
+    public void ADoorThatNoWadHasIsMissingAndNotOpen_AndTheDoorwayIsFree()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Place("DOOR_TYPE1", level.West, 6, 2, 270.0f, inWads: false);
+        level.SwitchFor(door, level.West, 2, 3);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        DoorReach reach = report.Doors.Single();
+        Assert.IsNull(reach.OpenedAt);
+        Assert.AreEqual(PlayProblem.Missing, reach.Problem);
+        Assert.AreEqual(0, RoomOf(report, level.East).FirstReachedAt, "The compiler leaves the door out, so nothing shuts the doorway.");
+        StringAssert.Contains(PlayabilityText.Of(reach, TRVersion.Game.TombEngine)?.Message, "in no loaded wad");
+        Assert.AreEqual(0, new PlayabilityCheck().Run(level.Level).Count(), "The check of missing objects reports it.");
+    }
+
+    [TestMethod]
+    public void ASwitchThatNoWadHasSetsNothingOff_AndAMissingKeyIsNeverPickedUp()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        MoveableInstance device = level.Place("SWITCH_TYPE1", level.West, 2, 3, inWads: false);
+        level.TriggerFor(device, level.West, 2, 3, TriggerType.Switch);
+        level.TriggerFor(door, level.West, 2, 3);
+        MoveableInstance key = level.Place("KEY_ITEM1", level.West, 3, 1, inWads: false);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(PlayProblem.DeviceMissing, report.Doors.Single().Problem);
+        Assert.IsNull(report.Doors.Single().OpenedAt);
+
+        ItemReach reach = report.Items.Single(item => item.Item == key);
+        Assert.IsTrue(reach.Missing);
+        Assert.IsNull(reach.ReachedAt);
+    }
+
+    [TestMethod]
+    public void ATriggerThatTheEngineDoesNotHaveOpensAndFinishesNothing()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        TriggerInstance opener = level.TriggerFor(door, level.West, 2, 1);
+        TriggerInstance finish = level.West.Add(new TriggerInstance(new RectangleInt2(3, 1, 3, 1)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
+
+        Assert.AreEqual(1, PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt);
+
+        opener.TriggerType = finish.TriggerType = TriggerType.ConditionNg;
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(PlayProblem.NoTrigger, report.Doors.Single().Problem, "Only the extended trigger set has conditions, so the compiler leaves the trigger out.");
+        Assert.AreEqual(0, report.Finishes.Count);
+    }
+
+    private static TriggerInstance Trigger(Doorway level, MoveableInstance target)
+        => level.Level.ExistingRooms.SelectMany(static room => room.Triggers).Single(trigger => trigger.Target == target);
+
     private static uint MoveableId(TRVersion.Game game, string name)
     {
         uint? id = TrCatalog.GetItemIndex(game, name, out bool isMoveable);
@@ -381,18 +473,23 @@ public class PlayabilityAnalysisTests
         public MoveableInstance Item(string name, RoomBuilder room, int x, int z)
             => Place(name, room, x, z);
 
-        public MoveableInstance Place(string name, RoomBuilder room, int x, int z, float rotation = 0.0f)
+        public MoveableInstance Place(string name, RoomBuilder room, int x, int z, float rotation = 0.0f, bool inWads = true)
         {
+            var id = new WadMoveableId(MoveableId(TRVersion.Game.TombEngine, name));
+
+            if (inWads)
+                InMemoryWad.AddMoveable(Level.Settings, id);
+
             return room.Add(new MoveableInstance
             {
-                WadObjectId = new WadMoveableId(MoveableId(TRVersion.Game.TombEngine, name)),
+                WadObjectId = id,
                 Position = new Vector3((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit),
                 RotationY = rotation
             });
         }
 
         public TriggerInstance TriggerFor(ObjectInstance target, RoomBuilder room, int x, int z, TriggerType type = TriggerType.Trigger)
-            => room.Add(new TriggerInstance(new RectangleInt2(x, z, x, z)) { TriggerType = type, TargetType = TriggerTargetType.Object, Target = (ITriggerParameter)target });
+            => room.Add(new TriggerInstance(new RectangleInt2(x, z, x, z)) { TriggerType = type, TargetType = TriggerTargetType.Object, Target = (ITriggerParameter)target, Timer = new TriggerParameterUshort(0) });
 
         // A switch on a sector: the switch trigger names the switch, and a plain trigger on the same sector names the door.
         public MoveableInstance SwitchFor(MoveableInstance door, RoomBuilder room, int x, int z)

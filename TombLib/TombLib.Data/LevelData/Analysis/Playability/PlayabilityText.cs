@@ -30,6 +30,27 @@ public static class PlayabilityText
         "Not judged: the check stopped at its limit of places before it followed the whole level, so it cannot tell whether Lara gets here.",
         null);
 
+    /// <summary>Tells that no trigger finishes the level, which is no fault while the level is being built.</summary>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The text.</returns>
+    public static PlayText NoFinish(TRVersion.Game game)
+    {
+        return new PlayText(
+            "No trigger finishes the level." + (game == TRVersion.Game.TombEngine ? " That is fine when a level script or an event ends it." : string.Empty),
+            "When the level is meant to be played to its end, add a trigger with the target type finishLevel where it ends.");
+    }
+
+    /// <summary>Tells that the game does not have an object that is placed in the level.</summary>
+    /// <param name="moveable">The object, which no loaded wad has.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The text.</returns>
+    public static PlayText Missing(MoveableInstance moveable, TRVersion.Game game)
+    {
+        return new PlayText(
+            NameOf(moveable, game) + " is in no loaded wad, so the game does not have it.",
+            "Load a wad that has the object, replace the object with one that the wads have, or delete it.");
+    }
+
     /// <summary>Tells why a door stays shut, or that the check does not judge it.</summary>
     /// <param name="door">The door, with a problem.</param>
     /// <param name="game">The game version of the level.</param>
@@ -40,6 +61,10 @@ public static class PlayabilityText
 
         return door.Problem switch
         {
+            PlayProblem.Missing => Missing(door.Door, game),
+            PlayProblem.DeviceMissing => new PlayText(
+                name + " stays shut: no loaded wad has the switch, hole or pickup that sets off its trigger, " + Openers(door.Openers, game) + ".",
+                "Load a wad that has the object that the trigger waits for, or replace that object with one that the wads have."),
             PlayProblem.NoTrigger => new PlayText(
                 name + " stays shut: no trigger names it" + (game == TRVersion.Game.TombEngine ? " (a volume or a level script may still open it)" : string.Empty) + ".",
                 "Add a trigger that names the door (a switch, a key trigger or a plain trigger), or remove the door if Lara is never meant to pass it."),
@@ -54,7 +79,8 @@ public static class PlayabilityText
                 "Move a " + door.Takes + " where Lara gets it before the hole. " + Limits),
             PlayProblem.CodeBitsMissing => new PlayText(
                 name + " stays shut: the triggers that Lara sets off do not set all five code bits of the door, " + Openers(door.Openers, game) + ".",
-                "Set all five code bits on the triggers that Lara reaches, or make the triggers with the missing bits reachable."),
+                "Set all five code bits on the triggers that Lara reaches, or make the triggers with the missing bits reachable. All triggers of a sector use the code bits of the one that sets it up: "
+                    + "the switch, key or pickup trigger, otherwise the oldest."),
             PlayProblem.NotJudged => Stopped,
             _ => null
         };
@@ -71,6 +97,7 @@ public static class PlayabilityText
 
         return hole.Problem switch
         {
+            PlayProblem.Missing => Missing(hole.Hole, game),
             PlayProblem.NoTrigger => new PlayText(
                 name + " has no key trigger, so using it does nothing" + (game == TRVersion.Game.TombEngine ? " unless a volume or a level script reacts to it" : string.Empty) + ".",
                 "Add a key trigger that names the hole on the sector where Lara uses it, with the triggers it should fire (the door it opens) on the same sector."),
@@ -108,6 +135,9 @@ public static class PlayabilityText
     public static PlayText ItemNotReached(ItemReach item, TRVersion.Game game)
     {
         string name = NameOf(item.Item, game);
+
+        if (item.Missing)
+            return Missing(item.Item, game);
 
         if (item.Place is null)
             return new PlayText($"The item {name} lies in a wall, where Lara cannot pick it up.", "Move it onto an open sector.");

@@ -5,6 +5,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Playability;
 using TombEditor.Tests.Characterization;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Playability;
 
@@ -72,6 +73,35 @@ public class PlayabilityQueryTests
         Assert.IsTrue(unreachedSectors.Entries.All(static entry => entry.Kind == PlayEntryKind.Sector && entry.Room == FixtureLevel.UpperSlot && !entry.Reached));
         Assert.AreNotEqual((unreachedSectors.Entries[0].X, unreachedSectors.Entries[0].Z), (nextPage.Entries[0].X, nextPage.Entries[0].Z), "The second page starts where the first ended.");
         Assert.AreNotEqual(unreachedSectors.Fingerprint, nextPage.Fingerprint);
+    }
+
+    [TestMethod]
+    public void ALevelThatNoTriggerFinishesGetsAHint_WhichGoesWithTheFirstFinishTrigger()
+    {
+        (PlayabilityResult without, PlayabilityResult with) = WithFixture(static editor =>
+        {
+            FixtureLevel.PlaceLara(editor.Level);
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+
+            foreach (TriggerInstance finish in hall.Triggers.Where(static trigger => trigger.TargetType == TriggerTargetType.FinishLevel).ToArray())
+                hall.RemoveObject(editor.Level, finish);
+
+            PlayabilityResult before = Run(editor, null);
+
+            hall.AddObject(editor.Level, new TriggerInstance(new RectangleInt2(7, 7, 7, 7))
+            {
+                TargetType = TriggerTargetType.FinishLevel,
+                Target = new TriggerParameterUshort(0),
+                Timer = new TriggerParameterUshort(0)
+            });
+
+            return (before, Run(editor, null));
+        });
+
+        Assert.IsNull(without.Finishable);
+        StringAssert.Contains(without.FinishHint, "No trigger finishes the level");
+        Assert.IsNotNull(with.Finishable);
+        Assert.IsNull(with.FinishHint);
     }
 
     [TestMethod]
