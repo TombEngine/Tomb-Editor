@@ -40,6 +40,35 @@ Agreed with the owner, in this order. They stay out of that pull request on purp
 
 The other wrong engine rules follow, see engine-corrections.md.
 
+### From the seventh Windows run
+
+The numbers are those of `docs/windows-report-7.md` on the branch `claude/windows-checks`. The white faces after the first save (34.1) are fixed
+in the pull request itself.
+
+New, or not compared with the build before:
+
+- **Sounds and state changes stay at their old frames** when the animation editor inserts, deletes, pastes or interpolates key frames (24.2).
+  The agent commands move both.
+- **Thin fonts are hard to read in the 3D view** (13.2). The default font is bold and is not affected.
+- **Main windows above 880 pixels lose height** when the pointer is on the 125 percent monitor at the start: Tomb Editor and WadTool (4.1, 5.1).
+- **Searching the list of rooms with Enter** stops at the second hit, and Escape then makes a room in an empty slot (10.2).
+- **"Launch Game" starts while the engine is being replaced** (29.3).
+- **`levels.removeScript` on TRNG** writes "EMPTY STRING SLOT 1" for "EMPTY STRING SLOT 01" (30.2).
+- **Ctrl+Up and Ctrl+Down do nothing** in the mesh tree of the skeleton editor (26.3).
+- **The top rows of a maximized document window** do not drag it (2.2).
+- Tests: `HorizontalEdgesOfHintedGlyphsLandOnPixelRows` expects one row too many for two sizes (33.1); some tests of the Scripting Studio and the
+  workbench fail now and then under load (7.1, 7.2, 33.2).
+
+Old:
+
+- **An undocked panel on the 125 percent monitor** comes back at a wrong place when the pointer is on the other one (3.2).
+- **The room box is empty** after the selected room is renamed or a level is opened (10.3).
+- **Static editor: a light picked in the list** cannot be edited at once (26.5).
+- **The main preview of WadTool shows no shades** and no lights of a static (27.2).
+- **A message box of TombIDE with only OK** does not close with Enter or Space (34.2).
+- The shipped `API.xml` of Tomb Engine uses the undefined type `RotationAxis` (34.3), and the list of animations has class names as accessible
+  names (34.4).
+
 ## Faults
 
 Wrong behavior that was found and not fixed. Paths are relative to the repository root.
