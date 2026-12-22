@@ -480,8 +480,8 @@ public sealed class WadToolShell : IDisposable
         if (DescribeConversionLosses(destination) is { } losses && !_objectPrompts.ConfirmConversionLosses(losses))
             return;
 
-        // The converted wad takes the place of the older one, whose changes would be gone with it.
-        if (!CanDiscardChanges())
+        // The converted wad takes the place of the older one, whose changes would be gone with it. A wad of an older format has no file to save to, which is no change of the user.
+        if (WadDocumentState.Of(_workspace.Destination).HasUnsavedChanges && !CanDiscardChanges())
             return;
 
         var converted = WadEngineConversion.ToTombEngine(_workspace.Destination.Wad, _referenceWad.Path);

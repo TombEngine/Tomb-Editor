@@ -60,7 +60,7 @@ public sealed class WadToolShellFileAndCopyTests
         var dialogs = new TestWadToolDialogs();
         using var scope = new ToolScope(dialogs: dialogs);
         var texture = WadFixture.GradientTexture(8, 8);
-        var older = new Wad2 { GameVersion = TRVersion.Game.TR1, UserNotes = "Notes", FileName = "older.wad2" };
+        var older = new Wad2 { GameVersion = TRVersion.Game.TR1, UserNotes = "Notes" };
 
         // The lion, the lioness and the panther share the slot of the lion, so only the last one arrives.
         foreach (uint id in new uint[] { 12, 13, 14, 60000 })
@@ -96,7 +96,7 @@ public sealed class WadToolShellFileAndCopyTests
     {
         var dialogs = new TestWadToolDialogs();
         using var scope = new ToolScope(dialogs: dialogs);
-        var older = new Wad2 { GameVersion = TRVersion.Game.TR1, FileName = "older.wad2" };
+        var older = new Wad2 { GameVersion = TRVersion.Game.TR1 };
         older.Moveables.Add(new WadMoveableId(14), WadFixture.BareMoveable(14, WadFixture.GradientTexture(8, 8)));
         scope.Wads.Destination = older;
         WadDocumentState.Of(scope.Workspace.Destination!).MarkSaved();
