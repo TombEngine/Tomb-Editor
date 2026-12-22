@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json;
 using Nickelony.Toolkit.Commands;
 using TombLib.Workbench.AgentBridge.Instances;
 
@@ -66,4 +67,17 @@ public sealed record AgentBridgeOptions
     /// yet, so a change of the mode applies to the next call. A query never asks the user, whatever it answers.
     /// </summary>
     public Func<CommandDescriptor, bool>? RunsWithoutAsking { get; init; }
+
+    /// <summary>
+    /// Gets the check whether the mode of the tool asks about nothing (<see cref="AgentToolSwitch.IsFullControl"/>), or <see langword="null"/> when no mode does. The bridge calls it only for a
+    /// call that asks although <see cref="RunsWithoutAsking"/> lets the command run (<see cref="AgentCallEffect.AsksInAuto"/>).
+    /// </summary>
+    public Func<bool>? IsFullControl { get; init; }
+
+    /// <summary>
+    /// Gets the function that tells what a call of an action would do now, from the command and its arguments, or <see langword="null"/> for none. It answers <see langword="null"/> for a
+    /// command that it does not know, and a description for every call of one that it does, with or without a text. It runs on the thread that runs the command handlers, before the user is
+    /// asked; when it throws, the call ends as refused.
+    /// </summary>
+    public Func<CommandDescriptor, JsonElement?, AgentCallEffect?>? DescribeCall { get; init; }
 }

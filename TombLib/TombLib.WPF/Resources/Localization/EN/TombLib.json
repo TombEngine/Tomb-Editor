@@ -237,8 +237,10 @@
             "Arguments": "Arguments: {0}",
             "Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking.",
             "BatchIntro": "An AI agent wants to run {1} commands in {0} as one change, which you can undo in one step.",
-            "BatchPreview": "It is a preview: the changes are taken back once the commands ran. A file that a command saves stays saved.",
+            "BatchPreview": "It is a preview: the changes are taken back once the commands ran.",
             "BatchTitle": "Change: {0}",
+            "BatchAsking": "These commands need your approval:",
+            "BatchOthers": "These commands run without a question:",
             "BatchCommand": "{0}. {1} ({2})",
             "BatchCommandWithArguments": "{0}. {1} ({2}): {3}",
             "BatchMore": "... and {0} more."

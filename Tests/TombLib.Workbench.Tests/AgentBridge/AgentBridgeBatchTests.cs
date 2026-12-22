@@ -2,6 +2,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nickelony.Toolkit.Commands;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace TombLib.Workbench.Tests.AgentBridge;
 
@@ -259,6 +260,37 @@ public class AgentBridgeBatchTests
         Assert.AreEqual(1, kit.RunsOf("edit.insert"));
         Assert.AreEqual(1, kit.RunsOf("build.run"), "On its own it runs, after its own question.");
     }
+
+    [TestMethod]
+    public async Task TheQuestionShowsTheCommandsThatNeedTheApprovalFirst_WhateverTheirPlaceAndNumber()
+    {
+        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { RunsWithoutAsking = static command => command.Id == "edit.insert" });
+        var steps = new List<string>();
+
+        AddHistory(kit, steps);
+        kit.Host.Start();
+
+        McpClient client = await kit.ConnectAsync();
+
+        await AgentBridgeTestKit.CallAsync(client, "run_batch", Batch([.. Enumerable.Repeat("edit.insert", 20), "build.run", "doc.read"]));
+        await AgentBridgeTestKit.CallAsync(client, "run_batch", Batch([.. Enumerable.Repeat("build.run", 30), "edit.insert"]));
+
+        AgentApprovalBatch hidden = kit.Prompt.Requests[0].Batch ?? throw new AssertFailedException("The question names the batch.");
+        AgentApprovalBatch many = kit.Prompt.Requests[1].Batch ?? throw new AssertFailedException("The question names the batch.");
+
+        CollectionAssert.AreEqual(new[] { 21 }, hidden.Commands.Where(static command => command.NeedsApproval).Select(static command => command.Position).ToArray(), "A query and an allowed edit need none.");
+        CollectionAssert.AreEqual(Enumerable.Range(1, 19).Prepend(21).ToArray(), hidden.PickListed(20).Select(static command => command.Position).ToArray());
+        CollectionAssert.AreEqual(Enumerable.Range(1, 30).ToArray(), many.PickListed(20).Select(static command => command.Position).ToArray(), "Not one of them is cut.");
+
+        string text = new AgentApprovalTexts().FormatMessage(kit.Prompt.Requests[0]);
+        int asking = text.IndexOf("21. Build (build.run)", StringComparison.Ordinal);
+
+        Assert.IsTrue(asking >= 0 && asking < text.IndexOf("1. Insert Text (edit.insert)", StringComparison.Ordinal), text);
+        StringAssert.Contains(text, "... and 2 more.");
+    }
+
+    private static string Batch(IEnumerable<string> ids)
+        => $$"""{"commands":[{{string.Join(',', ids.Select(static id => $$"""{"id":"{{id}}"}"""))}}]}""";
 
     private static void AddHistory(AgentBridgeTestKit kit, List<string> steps)
     {

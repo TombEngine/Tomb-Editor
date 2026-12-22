@@ -23,6 +23,7 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Features.Dialogs.Options;
 using WadTool.Features.Main;
@@ -285,6 +286,12 @@ public class WadToolAgentSwitchTests
             Assert.IsTrue(wad.Moveables.ContainsKey(new WadMoveableId(37)), "The removal was taken back.");
             Assert.AreEqual(1, host.History.UndoDescriptions.Count, "The batch that did not complete left no step.");
             Assert.IsFalse(host.History.CanRedo);
+
+            foreach (string id in WadToolAgentRules.CommandIds)
+            {
+                Assert.IsTrue(host.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
+                Assert.AreEqual(!WadToolAgentDefinition.CannotBeUndone.Contains(id), host.Host.CanRunInBatch(descriptor), id + ": a batch cannot hold what no undo step takes back.");
+            }
         });
     }
 
@@ -744,6 +751,19 @@ public class WadToolAgentSwitchTests
             StringAssert.Contains(text, "object.remove");
             StringAssert.Contains(text, "some client");
             StringAssert.Contains(text, "WadTool");
+
+            // A batch of twenty edits that run without a question, and behind them the one that the question is about.
+            AgentApprovalBatchCommand[] commands =
+            [
+                .. Enumerable.Range(1, 20).Select(static i => new AgentApprovalBatchCommand(i, "object.rename", "Rename", null, NeedsApproval: false)),
+                new AgentApprovalBatchCommand(21, "object.remove", "Remove objects", "{\"ids\":[1]}", NeedsApproval: true, EffectText: "It removes one object.")
+            ];
+
+            string batch = prompt.Texts.FormatMessage(new AgentApprovalRequest("object.remove", "Remove objects", null, "some client", null) { Batch = new AgentApprovalBatch(null, true, commands) });
+            int asking = batch.IndexOf("21. Remove objects (object.remove): {\"ids\":[1]}" + Environment.NewLine + "It removes one object.", StringComparison.Ordinal);
+
+            Assert.IsTrue(asking >= 0 && asking < batch.IndexOf("1. Rename (object.rename)", StringComparison.Ordinal), batch);
+            StringAssert.Contains(batch, "... and 1 more.");
         });
     }
 

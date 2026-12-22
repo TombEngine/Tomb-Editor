@@ -318,7 +318,8 @@ public static class TombEditorAgentRules
     /// steps, but they reload the objects or the sounds of the level, so a placed object or a selected sound can go missing; <c>resources.reload</c> reloads them too, from files that
     /// may have changed, and makes no undo step, since the content of a file before the reload is not part of the level. The compiles fill in what the level lacks (the default sound
     /// catalog and the sounds) as one undo step of the run. <c>levelSettings.edit</c> (the game version
-    /// included), <c>textures.load</c> and <c>importedGeometry.load</c> stay recommended: they reload no objects or sounds, and one undo takes each back.
+    /// included), <c>textures.load</c> and <c>importedGeometry.load</c> stay recommended: they reload no objects or sounds, and one undo takes each back. Auto still asks about an edit of
+    /// the settings that changes the game folder, the compiled level file or the game executable (<see cref="TombEditorAgentCallEffects"/>).
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [
@@ -334,7 +335,6 @@ public static class TombEditorAgentRules
         LevelBuildCommandIds.Play
     ];
 
-    /// <summary>
     /// <summary>
     /// Gets the ids of the listed actions whose effect no undo step takes back, so neither a batch nor a preview can hold one (<see cref="TombLib.Workbench.Commands.CommandHostOptions.CannotBeUndone"/>):
     /// the level files, the compile and the game, the reload of the resources from their files, and the commands that play the history itself.
@@ -356,6 +356,7 @@ public static class TombEditorAgentRules
         TombEditorUndoContributor.RedoId
     ];
 
+    /// <summary>
     /// Gets the ids of the commands that only Full control reaches: undo and redo of any step, the user's included. In the other modes an agent does not see them, and the list of
     /// what Auto allows does not show them.
     /// </summary>

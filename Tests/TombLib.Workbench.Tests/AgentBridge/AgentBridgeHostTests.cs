@@ -344,6 +344,85 @@ public class AgentBridgeHostTests
     }
 
     [TestMethod]
+    public async Task ACallThatChangesMoreThanItsCommandSaysAsksInAuto_AndTheQuestionNamesTheChange()
+    {
+        AgentCallEffect? effect = new(null);
+        bool isFullControl = false;
+
+        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions
+        {
+            RunsWithoutAsking = static _ => true,
+            IsFullControl = () => isFullControl,
+            DescribeCall = (command, _) => command.Id == "edit.insert" ? effect : null
+        });
+
+        kit.Host.Start();
+
+        McpClient client = await kit.ConnectAsync();
+
+        Assert.IsFalse(await IsRefusedAsync(client, "edit.insert"), "A call that changes nothing more runs as the mode says.");
+
+        effect = new("It changes the program.", AsksInAuto: true);
+
+        Assert.IsTrue(await IsRefusedAsync(client, "edit.insert"));
+        Assert.AreEqual("It changes the program.", kit.Prompt.Requests.Single().EffectText);
+        Assert.IsFalse(await IsRefusedAsync(client, "build.run"));
+
+        isFullControl = true;
+
+        Assert.IsFalse(await IsRefusedAsync(client, "edit.insert"), "Full control asks about nothing.");
+        Assert.AreEqual(1, kit.Prompt.Requests.Count);
+    }
+
+    [TestMethod]
+    public async Task AnApprovalForTheSessionOfADescribedCallEndsWhenTheCallWouldDoSomethingElse()
+    {
+        string program = "C:\\Game\\Tomb4.exe";
+
+        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions
+        {
+            DescribeCall = (command, _) => command.Id == "build.run" ? new AgentCallEffect(program) : null
+        });
+
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.AllowForSession);
+        kit.Host.Start();
+
+        McpClient client = await kit.ConnectAsync();
+
+        Assert.IsFalse(await IsRefusedAsync(client, "build.run"));
+        Assert.IsFalse(await IsRefusedAsync(client, "build.run"));
+        Assert.AreEqual(1, kit.Prompt.Requests.Count, "The same program is approved for the session.");
+
+        program = "C:\\Other\\Other.exe";
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.Deny);
+
+        Assert.IsTrue(await IsRefusedAsync(client, "build.run"));
+        Assert.AreEqual(program, kit.Prompt.Requests[1].EffectText, "Another program is another question.");
+    }
+
+    [TestMethod]
+    public async Task AnApprovalForTheSessionOfADescribedCallNeverCoversAnotherAgent()
+    {
+        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { DescribeCall = static (_, _) => new AgentCallEffect("The same file.") });
+
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.AllowForSession);
+        kit.Host.Start();
+
+        // Both clients call themselves the same.
+        McpClient first = await kit.ConnectAsync();
+        McpClient second = await kit.ConnectAsync();
+
+        Assert.IsFalse(await IsRefusedAsync(first, "build.run"));
+
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.Deny);
+
+        Assert.IsTrue(await IsRefusedAsync(second, "build.run"));
+    }
+
+    private static async Task<bool> IsRefusedAsync(McpClient client, string id)
+        => (await AgentBridgeTestKit.CallAsync(client, "run_command", $$"""{"id":"{{id}}"}""")).IsError ?? false;
+
+    [TestMethod]
     public async Task AllowAllForTheSessionAnswersEveryListedCommand_UntilAnAgentConnectsOrLeaves()
     {
         await using var kit = new AgentBridgeTestKit();

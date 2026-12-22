@@ -35,6 +35,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// reads on every call, so a change of the list applies at once. A command that is not listed is neither shown nor runnable, and the
 /// commands that control the bridge can never be listed. Interactive commands and presets are refused by the library.</description></item>
 /// <item><description>Unless the mode of the tool runs it without a question, the user is asked before the first run of each listed action in a session (<see cref="IAgentApprovalPrompt"/>).
+/// A call that the tool describes (<see cref="AgentBridgeOptions.DescribeCall"/>) shows what it would do now, such as the program that it starts, and an approval for the session covers that alone.
 /// The bridge does not start without a prompt. A missing answer, an exception and a refusal all end the call as refused. A query only reads, so it never asks: the
 /// switch that started the bridge and the rule are its approval. The mode of the tool (<see cref="AgentBridgeOptions.RunsWithoutAsking"/>) runs some or all listed actions
 /// without a question too, and the answer "allow all" of the prompt runs every listed action until an agent connects or leaves. Commands run on the UI thread, so the
@@ -75,18 +76,22 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
     private readonly HashSet<string> _allowAllClients = new(StringComparer.Ordinal);
 
+    // The calls of the commands that the tool describes (AgentBridgeOptions.DescribeCall) which the user allowed for the session, by what they did then. The library remembers an approval by the
+    // command alone, which would cover another program or another file later, so it never holds one of these.
+    private readonly HashSet<(string ClientName, string CommandId, string? Effect)> _allowedCalls = [];
+
     // The answer of the user to the question about a batch, which covers the other commands of the same batch; the library asks about each of them in turn.
     private readonly ConditionalWeakTable<CommandBatchRequest, BatchApproval> _batchApprovals = [];
+
+    // The first command of a call that no batch can hold. The library resolves every command of a batch through the rule in the flow of the call, before it asks the user and
+    // before the step of the batch opens, so both know of it by then. Each call has a flow of its own, so a call never sees the command of another.
+    private readonly AsyncLocal<CommandDescriptor?> _keptOutOfBatches = new();
 
     private AgentAllowRule _allowRule;
     private CommandMcpServer? _server;
     private CommandRunner? _runner;
     private Task _stopTask = Task.CompletedTask;
     private int _connectedAgents;
-    // The first command of a call that no batch can hold. The library resolves every command of a batch through the rule in the flow of the call, before it asks the user and
-    // before the step of the batch opens, so both know of it by then. Each call has a flow of its own, so a call never sees the command of another.
-    private readonly AsyncLocal<CommandDescriptor?> _keptOutOfBatches = new();
-
     private string? _activeCommandTitle;
     private string? _document;
     private bool _isDisposed;
@@ -314,7 +319,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.NoUiDispatcher);
 
             CommandRunner runner = _commands.CreateRunner(BeginAgentRun, BeginAgentBatch);
-            _allowAllClients.Clear();
+            ForgetApprovals();
 
             try
             {
@@ -371,7 +376,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             runner.CommandRunCompleted -= HandleAgentCommandRunCompleted;
 
         lock (_gate)
-            _allowAllClients.Clear();
+            ForgetApprovals();
 
         Volatile.Write(ref _connectedAgents, 0);
         Volatile.Write(ref _activeCommandTitle, null);
@@ -432,19 +437,19 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     }
 
     // Runs on the thread of the command handlers before the undo step of a batch of an agent opens, as the gate of a run does. The status shows the title of the batch, and
-    // the title of each command while it runs.
+    // the title of each command while it runs. A batch that holds a command that cannot be taken back is refused here, before the gate and before any of its commands runs.
     private IDisposable? BeginAgentBatch(string title)
     {
-        IDisposable? gate = _options.BeginBatch?.Invoke(title);
-
-        return BeginActivity(title, gate);
-    }
-
         if (_keptOutOfBatches.Value is { } command)
         {
             throw new AgentCallRefusedException(
                 $"'{command.Title ?? command.Id}' ({command.Id}) cannot be undone, so a batch or a preview cannot hold it. Run it on its own with run_command, and the other commands without it.");
         }
+
+        IDisposable? gate = _options.BeginBatch?.Invoke(title);
+
+        return BeginActivity(title, gate);
+    }
 
     private ActiveRun BeginActivity(string title, IDisposable? gate)
     {
@@ -476,12 +481,14 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         if (request.Batch is not null && _keptOutOfBatches.Value is not null)
             return CommandMcpApprovalDecision.AllowOnce;
 
-        if (DecideWithoutAsking(request.ClientName, request.Command) is { } decided)
+        AgentCallEffect? effect = _options.DescribeCall?.Invoke(request.Command, request.Arguments);
+
+        if (DecideWithoutAsking(request.ClientName, request.Command, effect) is { } decided)
             return decided;
 
         // The user answered for the whole batch when the library asked about an earlier command of it.
         if (request.Batch is { } batch && _batchApprovals.TryGetValue(batch, out BatchApproval? approval))
-            return approval.Decision;
+            return Remember(request, effect, approval.Decision);
 
         var question = new AgentApprovalRequest(
             request.Command.Id,
@@ -490,7 +497,8 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             request.ClientName,
             FormatArguments(request.Arguments))
         {
-            Batch = request.Batch is { } asked ? DescribeBatch(asked) : null
+            EffectText = effect?.Text,
+            Batch = request.Batch is { } asked ? DescribeBatch(asked, request.ClientName) : null
         };
 
         AgentApprovalDecision decision = await prompt.AskAsync(question, cancellationToken).ConfigureAwait(false);
@@ -517,34 +525,63 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         if (request.Batch is { } answered && answer is not CommandMcpApprovalDecision.Deny)
             _batchApprovals.AddOrUpdate(answered, new BatchApproval(answer));
 
-        return answer;
+        return Remember(request, effect, answer);
     }
 
-    // The commands of a batch as the question shows them: the title of each from the catalog, and a short part of its arguments.
-    private AgentApprovalBatch DescribeBatch(CommandBatchRequest batch)
+    // An approval for the session of a call that the tool describes is kept here, for this effect alone, and the library is told to allow the call once, so it asks here about the next one.
+    private CommandMcpApprovalDecision Remember(CommandMcpApprovalRequest request, AgentCallEffect? effect, CommandMcpApprovalDecision decision)
     {
-        AgentApprovalBatchCommand[] commands =
-        [
-            .. batch.Runs.Select(run => new AgentApprovalBatchCommand(
-                run.CommandId,
-                _commands.Catalog.TryGetDescriptor(run.CommandId, out CommandDescriptor? descriptor) ? descriptor.Title ?? run.CommandId : run.CommandId,
-                FormatArguments(run.Arguments, MaxBatchArgumentsTextLength)))
-        ];
+        if (effect is null || decision is not CommandMcpApprovalDecision.AllowForSession)
+            return decision;
 
-        return new AgentApprovalBatch(batch.Title, batch.Preview, commands);
+        lock (_gate)
+        {
+            // The request names the client by its own claim alone, so with another agent connected the approval could cover the calls of that one too; it then holds for this call only.
+            if (_server is not null && Volatile.Read(ref _connectedAgents) <= 1)
+                _allowedCalls.Add((request.ClientName, request.Command.Id, effect.Text));
+        }
+
+        return CommandMcpApprovalDecision.AllowOnce;
     }
 
-    // The answer that needs no question: "allow all" for the client, or the mode of the tool; null when the user is asked. Both allow once, not for the session, so
-    // the next call asks again once "allow all" has ended (an agent connected or left) or the user chose a mode that asks.
-    private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName, CommandDescriptor command)
+    // The commands of a batch as the question shows them: the title of each from the catalog, a short part of its arguments, what it would do now, and whether it is one that the user is asked about.
+    private AgentApprovalBatch DescribeBatch(CommandBatchRequest batch, string clientName)
+        => new(batch.Title, batch.Preview, [.. batch.Runs.Select((run, index) => DescribeBatchCommand(run, index + 1, clientName))]);
+
+    private AgentApprovalBatchCommand DescribeBatchCommand(CommandRunRequest run, int position, string clientName)
+    {
+        string? arguments = FormatArguments(run.Arguments, MaxBatchArgumentsTextLength);
+
+        if (!_commands.Catalog.TryGetDescriptor(run.CommandId, out CommandDescriptor? descriptor))
+            return new AgentApprovalBatchCommand(position, run.CommandId, run.CommandId, arguments, NeedsApproval: true);
+
+        AgentCallEffect? effect = descriptor.Kind is CommandKind.Query ? null : _options.DescribeCall?.Invoke(descriptor, run.Arguments);
+        bool needsApproval = descriptor.Kind is not CommandKind.Query && DecideWithoutAsking(clientName, descriptor, effect) is null;
+
+        return new AgentApprovalBatchCommand(position, run.CommandId, descriptor.Title ?? run.CommandId, arguments, needsApproval, effect?.Text);
+    }
+
+    // The answer that needs no question: "allow all" for the client, a call that the user allowed for the session, or the mode of the tool; null when the user is asked. All of them allow once,
+    // not for the session, so the next call asks again once the approval has ended (an agent connected or left), the call does something else or the user chose a mode that asks.
+    private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName, CommandDescriptor command, AgentCallEffect? effect)
     {
         lock (_gate)
         {
-            if (_allowAllClients.Contains(clientName))
+            if (_allowAllClients.Contains(clientName) || (effect is not null && _allowedCalls.Contains((clientName, command.Id, effect.Text))))
                 return CommandMcpApprovalDecision.AllowOnce;
         }
 
-        return _options.RunsWithoutAsking?.Invoke(command) is true ? CommandMcpApprovalDecision.AllowOnce : null;
+        if (_options.RunsWithoutAsking?.Invoke(command) is not true)
+            return null;
+
+        return effect is { AsksInAuto: true } && _options.IsFullControl?.Invoke() is not true ? null : CommandMcpApprovalDecision.AllowOnce;
+    }
+
+    // Called under the gate.
+    private void ForgetApprovals()
+    {
+        _allowAllClients.Clear();
+        _allowedCalls.Clear();
     }
 
     private void HandleAgentCommandRunCompleted(object? sender, CommandRunCompletedEventArgs e)
@@ -553,20 +590,22 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         AgentCommandRunCompleted?.Invoke(this, e);
     }
 
-    // "Allow all" holds for the agents that were there when the user chose it: an agent that comes or goes ends it, so a new client is asked as before.
+    // "Allow all" and the approvals of described calls hold for the agents that were there when the user chose them: an agent that comes or goes ends them, so a new client is asked as before.
     private void HandleAgentConnected(object? sender, AgentConnectedEventArgs e)
     {
         lock (_gate)
-            _allowAllClients.Clear();
+        {
+            ForgetApprovals();
+            Interlocked.Increment(ref _connectedAgents);
+        }
 
-        Interlocked.Increment(ref _connectedAgents);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void HandleAgentDisconnected(object? sender, AgentDisconnectedEventArgs e)
     {
         lock (_gate)
-            _allowAllClients.Clear();
+            ForgetApprovals();
 
         Interlocked.Decrement(ref _connectedAgents);
         StateChanged?.Invoke(this, EventArgs.Empty);

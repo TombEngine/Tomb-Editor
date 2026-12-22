@@ -58,6 +58,8 @@ public static class TombEditorAgentServiceCollectionExtensions
                 static () => ComponentDispatcher.IsThreadModal);
         });
 
+        services.AddSingleton(static provider => new TombEditorAgentCallEffects(provider.GetRequiredService<EditorAccessor>(), provider.GetRequiredService<ILocalizationService>()));
+
         // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the guard, which the
         // library does not know. The rule allows nothing until the controller reads the settings.
         services.AddSingleton(provider => CreateBridge(provider, bridgeName, agentSettingsFile));
@@ -86,9 +88,9 @@ public static class TombEditorAgentServiceCollectionExtensions
         services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
         services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
             provider.GetRequiredService<TombEditorAgentSession>(),
+            provider.GetRequiredService<EditorAccessor>(),
             provider.GetRequiredService<LevelAgentBackup>(),
             provider.GetRequiredService<INotificationService>(),
-            provider.GetRequiredService<EditorAccessor>(),
             provider.GetRequiredService<ILocalizationService>()));
 
         // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.
@@ -126,7 +128,9 @@ public static class TombEditorAgentServiceCollectionExtensions
                 // A query opens no undo group, so the gate never sees it: the file is read at every call of it, and of a command that only Full control reaches, which an agent
                 // must not see in another mode. The Toolkit has no per-call refusal hook, so a closed command shows up as NotFound, and the instructions say what that means.
                 IsOpenFor = agentSwitch.IsOpenBeforeGate,
-                RunsWithoutAsking = agentSwitch.RunsWithoutAsking
+                RunsWithoutAsking = agentSwitch.RunsWithoutAsking,
+                IsFullControl = agentSwitch.IsFullControl,
+                DescribeCall = provider.GetRequiredService<TombEditorAgentCallEffects>().Describe
             },
             provider.GetService<ILogger<AgentBridgeHost>>());
     }
