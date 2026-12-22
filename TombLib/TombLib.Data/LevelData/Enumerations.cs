@@ -68,12 +68,6 @@ namespace TombLib.LevelData
         public static bool SupportsFontAndSkySettings(this Game ver)
             => ver.Native() >= Game.TR4;
 
-        public static bool SupportsReverberation(this Game ver)
-            => ver >= Game.TR3;
-
-        public static bool SupportsLensflare(this Game ver)
-            => ver.Native() >= Game.TR4;
-
         public static bool SupportsClimbing(this Game ver)
             => ver != Game.TR1;
 

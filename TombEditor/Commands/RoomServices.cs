@@ -8,6 +8,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.RoomEnvironment;
 using TombLib.Utils;
@@ -376,18 +377,18 @@ public sealed class RoomServices : IRoomServices
         Room room = RoomLookup.Get(Level, arguments.Room);
         Editor editor = _editor.Current;
         RoomProperties properties = room.Properties;
-        TRVersion.Game version = editor.Level.Settings.GameVersion;
+        RoomRules rules = editor.Level.Settings.Engine.Rooms;
 
         // The flags that the game version does not have are refused with the words of the old toast.
         (bool Supported, string Feature, Action<bool> Set) flag = arguments.Flag switch
         {
             RoomFlag.Outside => (true, string.Empty, state => properties.FlagOutside = state),
             RoomFlag.Skybox => (true, string.Empty, state => properties.FlagHorizon = state),
-            RoomFlag.NoLensflare => (version.Native() >= TRVersion.Game.TR4, "NL flag", state => properties.FlagNoLensflare = state),
+            RoomFlag.NoLensflare => (rules.HasLensFlareSwitch, "NL flag", state => properties.FlagNoLensflare = state),
             RoomFlag.NoPathfinding => (true, string.Empty, state => properties.FlagExcludeFromPathFinding = state),
-            RoomFlag.Cold => (version >= TRVersion.Game.TR1X, "Cold flag", state => properties.FlagCold = state),
-            RoomFlag.NoCaustics => (version == TRVersion.Game.TombEngine, "No caustics", state => properties.FlagNoCaustics = state),
-            RoomFlag.Damage => (version >= TRVersion.Game.TR1X, "Damage flag", state => properties.FlagDamage = state),
+            RoomFlag.Cold => (rules.HasColdAndDamage, "Cold flag", state => properties.FlagCold = state),
+            RoomFlag.NoCaustics => (rules.HasCausticsSwitch, "No caustics", state => properties.FlagNoCaustics = state),
+            RoomFlag.Damage => (rules.HasColdAndDamage, "Damage flag", state => properties.FlagDamage = state),
             RoomFlag.Locked => (true, string.Empty, state => properties.Locked = state),
             RoomFlag.Hidden => (true, string.Empty, state => properties.Hidden = state),
             _ => throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} is not known.")
@@ -416,12 +417,11 @@ public sealed class RoomServices : IRoomServices
         Room room = RoomLookup.Get(Level, arguments.Room);
         RoomProperties properties = room.Properties;
         LevelSettings settings = Level.Settings;
-        TRVersion.Game version = settings.GameVersion;
         var changed = new List<string>();
 
         // Every value is checked before anything changes, so a refusal leaves the room as it was.
-        (RoomType type, int strength) = CheckType(arguments, properties, version);
-        CheckLighting(arguments, version);
+        (RoomType type, int strength) = CheckType(arguments, properties, settings);
+        CheckLighting(arguments, settings);
         CheckReverberation(arguments, settings);
         List<string>? tags = CheckTags(arguments);
 
@@ -455,10 +455,11 @@ public sealed class RoomServices : IRoomServices
     }
 
     // The room type and its strength that the edit gives the room; a new type starts at the weakest strength, as the room options panel sets it.
-    private static (RoomType Type, int Strength) CheckType(EditRoomArguments arguments, RoomProperties properties, TRVersion.Game version)
+    private static (RoomType Type, int Strength) CheckType(EditRoomArguments arguments, RoomProperties properties, LevelSettings settings)
     {
         RoomType type = arguments.Type ?? properties.Type;
-        IReadOnlyList<RoomType> types = RoomEnvironmentSupport.TypesOf(version);
+        TRVersion.Game version = settings.GameVersion;
+        IReadOnlyList<RoomType> types = settings.Engine.Rooms.Types;
 
         if (arguments.Type is { } newType && !types.Contains(newType))
         {
@@ -468,7 +469,7 @@ public sealed class RoomServices : IRoomServices
         }
 
         int strength = arguments.TypeStrength ?? (type == properties.Type ? properties.TypeStrength : 0);
-        int maxStrength = RoomEnvironmentSupport.MaxTypeStrength(type, version);
+        int maxStrength = settings.Engine.Rooms.MaxTypeStrength(type);
 
         if (arguments.TypeStrength is { } givenStrength && (givenStrength < 0 || givenStrength > maxStrength))
         {
@@ -481,16 +482,16 @@ public sealed class RoomServices : IRoomServices
     }
 
     // Checks the light effect, its strength and the light interpolation that the edit gives.
-    private static void CheckLighting(EditRoomArguments arguments, TRVersion.Game version)
+    private static void CheckLighting(EditRoomArguments arguments, LevelSettings settings)
     {
-        if ((arguments.Effect is not null || arguments.EffectStrength is not null) && !RoomEnvironmentSupport.HasLightEffect(version))
-            throw new CommandRefusedException($"The rooms of {version} have no light effect; it is from TR2 on.", PopupType.Info);
+        if ((arguments.Effect is not null || arguments.EffectStrength is not null) && !settings.Engine.Rooms.HasLightEffect)
+            throw new CommandRefusedException($"The rooms of {settings.GameVersion} have no light effect; it is from TR2 on.", PopupType.Info);
 
         if (arguments.Effect is { } effect && !Enum.IsDefined(effect))
             throw new CommandInvalidArgumentsException($"The light effect {effect} is not known.");
 
-        if (arguments.EffectStrength is { } effectStrength && (effectStrength < 0 || effectStrength > RoomEnvironmentSupport.MaxEffectStrength))
-            throw new CommandInvalidArgumentsException($"The strength {effectStrength} of the light effect is out of range; give from 0 to {RoomEnvironmentSupport.MaxEffectStrength}.");
+        if (arguments.EffectStrength is { } effectStrength && (effectStrength < 0 || effectStrength > RoomRules.MaxEffectStrength))
+            throw new CommandInvalidArgumentsException($"The strength {effectStrength} of the light effect is out of range; give from 0 to {RoomRules.MaxEffectStrength}.");
 
         if (arguments.LightInterpolation is { } interpolation && !Enum.IsDefined(interpolation))
             throw new CommandInvalidArgumentsException($"The light interpolation {interpolation} is not known.");
@@ -502,10 +503,10 @@ public sealed class RoomServices : IRoomServices
         if (arguments.Reverberation is not { } reverb)
             return;
 
-        if (!RoomEnvironmentSupport.HasReverb(settings.GameVersion))
+        if (!settings.Engine.Rooms.HasReverb)
             throw new CommandRefusedException($"The rooms of {settings.GameVersion} have no reverb; it is from TR3 on.", PopupType.Info);
 
-        int count = RoomEnvironmentSupport.ReverbCount(settings);
+        int count = settings.Engine.Rooms.ReverbCount(settings);
 
         if (reverb < 0 || reverb >= count)
             throw new CommandInvalidArgumentsException($"The reverb {reverb} is out of range; give from 0 to {count - 1} (rooms.get describes the numbers).");

@@ -1,0 +1,26 @@
+#nullable enable
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>What Tomb Raider: The Last Revelation can do.</summary>
+internal static class Tr4
+{
+    public static EngineSpec Spec { get; } = new()
+    {
+        Version = TRVersion.Game.TR4,
+
+        Rooms = new()
+        {
+            Types = [RoomType.Normal, RoomType.Water],
+            HasLightEffect = true,
+            HasReverb = true,
+            ReverbCount = static settings => (settings.GameEnableExtraReverbPresets ? StringEnums.ExtraReverberationTypes : StringEnums.ReverberationTypes).Count,
+            MaxFlipGroup = static _ => 14,
+            MaxFlipGroupInRoomPanel = 14,
+            HasSkyAndOutsideInRoomPanel = true,
+            HasLensFlareSwitch = true,
+            HasColdAndDamage = false,
+            HasCausticsSwitch = false
+        }
+    };
+}

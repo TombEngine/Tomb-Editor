@@ -4,11 +4,10 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Building;
-using TombLib.LevelData.FlipMaps;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.Lighting;
 using TombLib.LevelData.RoomEditing;
-using TombLib.LevelData.RoomEnvironment;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
@@ -65,23 +64,23 @@ public partial class EngineRulesGoldenTests
         table.AskEach("is the option listed as unused: {0}", Enum.GetValues<LevelOption>(), static (game, option) => LevelOptionSupport.UnusedIn(game).Contains(option));
         table.Ask("do 16-bit textures count, asked of the engine alone", static game => game.Supports16BitDithering());
         table.Ask("can the font and the sky be chosen, asked of the engine alone", static game => game.SupportsFontAndSkySettings());
-        table.Ask("can the lens flare be set", static game => game.SupportsLensflare());
+        table.Ask("can the lens flare be set", static game => EngineSpec.Of(game).Rooms.HasLensFlareSwitch);
     }
 
     private static void AskAboutRooms(EngineTable table)
     {
         table.Section("Rooms");
-        table.AskEach("offered as the type of a room: {0}", Enum.GetValues<RoomType>(), static (game, type) => RoomEnvironmentSupport.TypesOf(game).Contains(type));
-        table.AskEach("highest strength of the type of a room: {0}", Enum.GetValues<RoomType>(), static (game, type) => RoomEnvironmentSupport.MaxTypeStrength(type, game));
-        table.Ask("can a room have a light effect", static game => RoomEnvironmentSupport.HasLightEffect(game));
-        table.Ask("can a room have a reverb, asked of the room", static game => RoomEnvironmentSupport.HasReverb(game));
-        table.Ask("can a room have a reverb, asked of the engine", static game => game.SupportsReverberation());
-        table.Ask("how many reverbs are offered", static game => RoomEnvironmentSupport.ReverbCount(SettingsOf(game)));
+        table.AskEach("offered as the type of a room: {0}", Enum.GetValues<RoomType>(), static (game, type) => EngineSpec.Of(game).Rooms.Types.Contains(type));
+        table.AskEach("highest strength of the type of a room: {0}", Enum.GetValues<RoomType>(), static (game, type) => EngineSpec.Of(game).Rooms.MaxTypeStrength(type));
+        table.Ask("can a room have a light effect", static game => EngineSpec.Of(game).Rooms.HasLightEffect);
+        table.Ask("can a room have a reverb, asked of the room", static game => EngineSpec.Of(game).Rooms.HasReverb);
+        table.Ask("can a room have a reverb, asked of the engine", static game => EngineSpec.Of(game).Rooms.HasReverb);
+        table.Ask("how many reverbs are offered", static game => EngineSpec.Of(game).Rooms.ReverbCount(SettingsOf(game)));
         table.Ask("how many reverbs are offered, with the extra reverbs on",
-            static game => RoomEnvironmentSupport.ReverbCount(SettingsOf(game, static settings => settings.GameEnableExtraReverbPresets = true)));
-        table.Ask("highest flip group offered", static game => FlipGroupLimits.MaxGroup(SettingsOf(game, static settings => settings.TrxUseAlternateGroups = false)));
+            static game => EngineSpec.Of(game).Rooms.ReverbCount(SettingsOf(game, static settings => settings.GameEnableExtraReverbPresets = true)));
+        table.Ask("highest flip group offered", static game => EngineSpec.Of(game).Rooms.MaxFlipGroup(SettingsOf(game, static settings => settings.TrxUseAlternateGroups = false)));
         table.Ask("highest flip group offered, with the TRX flip groups on",
-            static game => FlipGroupLimits.MaxGroup(SettingsOf(game, static settings => settings.TrxUseAlternateGroups = true)));
+            static game => EngineSpec.Of(game).Rooms.MaxFlipGroup(SettingsOf(game, static settings => settings.TrxUseAlternateGroups = true)));
         table.Ask("is the ambient light only gray", static game => RoomAmbientLight.IsGrayOnly(game));
         table.Ask("ambient light that is kept of an orange one", static game => Invariant.V(RoomAmbientLight.ForVersion(new Vector3(1.0f, 0.5f, 0.25f), game)));
         table.Ask("largest size of a room, in sectors", static game => RoomResize.RecommendedDimensions(game));

@@ -1,0 +1,42 @@
+#nullable enable
+
+using System;
+using TombLib.LevelData.Engines.Specs;
+
+namespace TombLib.LevelData.Engines;
+
+/// <summary>
+/// What one engine can do, by topic. Code that depends on the engine asks its spec by the name of the question, and does not compare game versions.
+/// </summary>
+/// <remarks>
+/// Each engine has a file in <c>Specs/</c>. Every answer is <see langword="required"/>, so a new question does not compile until TR1 to TR5 and Tomb Engine have answered it; an engine that builds
+/// on another one names only what it does differently. An answer that depends on the options of the level takes the level settings.
+/// </remarks>
+public sealed record EngineSpec
+{
+    /// <summary>Gets the engine that this is the spec of.</summary>
+    public required TRVersion.Game Version { get; init; }
+
+    /// <summary>Gets what the rooms can have.</summary>
+    public required RoomRules Rooms { get; init; }
+
+    /// <summary>Gives the spec of an engine.</summary>
+    /// <param name="version">The engine.</param>
+    /// <returns>The spec; the same object on every call.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The value names no engine.</exception>
+    public static EngineSpec Of(TRVersion.Game version) => version switch
+    {
+        TRVersion.Game.TR1 => Tr1.Spec,
+        TRVersion.Game.TR2 => Tr2.Spec,
+        TRVersion.Game.TR3 => Tr3.Spec,
+        TRVersion.Game.TR4 => Tr4.Spec,
+        TRVersion.Game.TR5 => Tr5.Spec,
+        TRVersion.Game.TR1X => Tr1X.Spec,
+        TRVersion.Game.TR2X => Tr2X.Spec,
+        TRVersion.Game.TR3X => Tr3X.Spec,
+        TRVersion.Game.TRNG => Trng.Spec,
+        TRVersion.Game.TRNGCE => TrngCommunityEdition.Spec,
+        TRVersion.Game.TombEngine => TombEngine.Spec,
+        _ => throw new ArgumentOutOfRangeException(nameof(version), version, "No engine has this number.")
+    };
+}

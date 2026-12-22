@@ -1,0 +1,18 @@
+#nullable enable
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>What TRNG can do: everything of Tomb Raider: The Last Revelation, and the differences here.</summary>
+internal static class Trng
+{
+    public static EngineSpec Spec { get; } = Tr4.Spec with
+    {
+        Version = TRVersion.Game.TRNG,
+
+        Rooms = Tr4.Spec.Rooms with
+        {
+            Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand, RoomType.Rain, RoomType.Snow],
+            HasColdAndDamage = true
+        }
+    };
+}

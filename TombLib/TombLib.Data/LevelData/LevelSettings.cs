@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using ImportedGeometryUpdateInfo = System.Collections.Generic.KeyValuePair<TombLib.LevelData.ImportedGeometry, TombLib.LevelData.ImportedGeometryInfo>;
@@ -199,6 +200,11 @@ namespace TombLib.LevelData
 
         // Game version and version-specific settings
         public TRVersion.Game GameVersion { get; set; } = TRVersion.Game.TR4;
+
+        /// <summary>Gets what the engine of <see cref="GameVersion"/> can do.</summary>
+        public EngineSpec Engine
+            => EngineSpec.Of(GameVersion);
+
         public bool GameEnableQuickStartFeature { get; set; } = true;
         public bool? GameEnableExtraBlendingModes { get; set; } = null;
         public bool GameEnableExtraReverbPresets { get; set; } = false;

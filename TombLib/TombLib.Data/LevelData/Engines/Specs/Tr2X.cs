@@ -1,0 +1,20 @@
+#nullable enable
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>What TR2X can do: everything of Tomb Raider II, and the differences here.</summary>
+internal static class Tr2X
+{
+    public static EngineSpec Spec { get; } = Tr2.Spec with
+    {
+        Version = TRVersion.Game.TR2X,
+
+        Rooms = Tr2.Spec.Rooms with
+        {
+            Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
+            HasReverb = true,
+            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
+            HasColdAndDamage = true
+        }
+    };
+}

@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.RoomEnvironment;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -451,13 +452,11 @@ public partial class RoomOptionsViewModel : ObservableObject
         => _editor.EditorEventRaised -= EditorEventRaised;
 
     // The order of the options is the order of the indexes of SelectedRoomType: normal, water, quicksand, then the strengths of rain and of snow.
-    private IReadOnlyList<string> BuildRoomTypeOptions(TRVersion.Game version)
+    private IReadOnlyList<string> BuildRoomTypeOptions(IReadOnlyList<RoomType> types)
     {
-        IReadOnlyList<RoomType> types = RoomEnvironmentSupport.TypesOf(version);
-
         if (types.Contains(RoomType.Rain))
         {
-            int strengths = RoomEnvironmentSupport.MaxWeatherStrength + 1;
+            int strengths = RoomRules.MaxWeatherStrength + 1;
 
             return
             [
@@ -479,7 +478,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
         // Map room types to UI indices while hiding engine-specific unsupported values.
         // TombEngine expects rain and snow to be configured through triggers or script.
-        if (!RoomEnvironmentSupport.TypesOf(_editor.Level.Settings.GameVersion).Contains(room.Properties.Type))
+        if (!_editor.Level.Settings.Engine.Rooms.Types.Contains(room.Properties.Type))
             return -1;
 
         return room.Properties.Type switch
@@ -543,31 +542,28 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private void RefreshVersionSpecificState()
     {
-        var level = _editor.Level;
-        var version = level.Settings.GameVersion;
-        bool isTR1 = version.Native() == TRVersion.Game.TR1;
-        bool isTEN = version is TRVersion.Game.TombEngine;
-        bool isNgOrTEN = version.IsNG() || version is TRVersion.Game.TombEngine;
+        LevelSettings settings = _editor.Level.Settings;
+        RoomRules rules = settings.Engine.Rooms;
 
-        SupportsHorizon = !isTR1 || level.IsTRX;
-        SupportsFlagOutside = !isTR1 || level.IsTRX;
-        SupportsFlagCold = isNgOrTEN || level.IsTRX;
-        SupportsFlagDamage = isNgOrTEN || level.IsTRX;
-        SupportsNoLensflare = version.SupportsLensflare();
-        SupportsNoCaustics = isTEN;
-        SupportsReverb = RoomEnvironmentSupport.HasReverb(version);
-        SupportsLightEffect = RoomEnvironmentSupport.HasLightEffect(version);
-        SupportsLightEffectStrength = RoomEnvironmentSupport.HasLightEffect(version);
+        SupportsHorizon = rules.HasSkyAndOutsideInRoomPanel;
+        SupportsFlagOutside = rules.HasSkyAndOutsideInRoomPanel;
+        SupportsFlagCold = rules.HasColdAndDamage;
+        SupportsFlagDamage = rules.HasColdAndDamage;
+        SupportsNoLensflare = rules.HasLensFlareSwitch;
+        SupportsNoCaustics = rules.HasCausticsSwitch;
+        SupportsReverb = rules.HasReverb;
+        SupportsLightEffect = rules.HasLightEffect;
+        SupportsLightEffectStrength = rules.HasLightEffect;
 
-        _roomTypes = BuildRoomTypeOptions(version);
-        _reverbValues = BuildReverbValues(level.Settings);
-        _effects = LocalizeKeys(version is TRVersion.Game.TR2 ? TR2EffectKeys : DefaultEffectKeys);
+        _roomTypes = BuildRoomTypeOptions(rules.Types);
+        _reverbValues = BuildReverbValues(settings);
+        _effects = LocalizeKeys(settings.GameVersion is TRVersion.Game.TR2 ? TR2EffectKeys : DefaultEffectKeys);
         _portalShades = LocalizeKeys(PortalShadeKeys);
     }
 
     private IReadOnlyList<string> BuildReverbValues(LevelSettings settings)
     {
-        if (RoomEnvironmentSupport.ReverbCount(settings) == ReverbTypeKeys.Count)
+        if (settings.Engine.Rooms.ReverbCount(settings) == ReverbTypeKeys.Count)
             return LocalizeKeys(ReverbTypeKeys);
 
         IReadOnlyList<string> localizedExtraReverbs = LocalizeKeys(ExtraReverbTypeKeys);
@@ -589,7 +585,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private void RepopulateFlipMaps()
     {
-        int flipmapCount = _editor.Level.Settings.GameVersion is TRVersion.Game.TombEngine ? byte.MaxValue : 15;
+        int flipmapCount = _editor.Level.Settings.Engine.Rooms.MaxFlipGroupInRoomPanel + 1;
 
         _flipMaps =
         [

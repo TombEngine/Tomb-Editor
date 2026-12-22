@@ -1,0 +1,26 @@
+#nullable enable
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>What Tomb Raider II can do.</summary>
+internal static class Tr2
+{
+    public static EngineSpec Spec { get; } = new()
+    {
+        Version = TRVersion.Game.TR2,
+
+        Rooms = new()
+        {
+            Types = [RoomType.Normal, RoomType.Water],
+            HasLightEffect = true,
+            HasReverb = false,
+            ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
+            MaxFlipGroup = static _ => 14,
+            MaxFlipGroupInRoomPanel = 14,
+            HasSkyAndOutsideInRoomPanel = true,
+            HasLensFlareSwitch = false,
+            HasColdAndDamage = false,
+            HasCausticsSwitch = false
+        }
+    };
+}

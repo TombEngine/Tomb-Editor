@@ -1,0 +1,60 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace TombLib.LevelData.Engines;
+
+/// <summary>What the rooms of an engine can have: their types, flags, light effect, reverb and flip groups.</summary>
+public sealed record RoomRules
+{
+    /// <summary>The highest strength of the light effect of a room, in every engine that has one.</summary>
+    public const int MaxEffectStrength = 4;
+
+    /// <summary>The highest strength of a rain or snow room as it is stored; the room options panel shows it plus one, from 1 to 4.</summary>
+    public const int MaxWeatherStrength = 3;
+
+    /// <summary>Gets the types that a room can be given, in the order they are offered. An engine that sets rain and snow by triggers or the script does not list them.</summary>
+    public required IReadOnlyList<RoomType> Types { get; init; }
+
+    /// <summary>Gets a value indicating whether a room has a light effect with a strength.</summary>
+    public required bool HasLightEffect { get; init; }
+
+    /// <summary>Gets a value indicating whether a room has a reverb.</summary>
+    public required bool HasReverb { get; init; }
+
+    /// <summary>
+    /// Gets the number of reverbs that a room of a level can be given; a reverb is a number from 0 to one less. An engine without reverb still has a number here, so ask <see cref="HasReverb"/> first.
+    /// </summary>
+    public required Func<LevelSettings, int> ReverbCount { get; init; }
+
+    /// <summary>Gets the highest flip group that a command takes and lists for a level. The groups are numbered from 0.</summary>
+    public required Func<LevelSettings, int> MaxFlipGroup { get; init; }
+
+    /// <summary>
+    /// Gets the highest flip group that the room options panel offers. The panel does not look at <see cref="LevelSettings.TrxUseAlternateGroups"/>, so for a level with that option on it offers
+    /// more groups than <see cref="MaxFlipGroup"/>.
+    /// </summary>
+    public required int MaxFlipGroupInRoomPanel { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the room options panel offers the flags for the sky and for a room that is outside. Only the panel asks: the commands set both flags in every engine.
+    /// </summary>
+    public required bool HasSkyAndOutsideInRoomPanel { get; init; }
+
+    /// <summary>Gets a value indicating whether a room can turn the lens flare off.</summary>
+    public required bool HasLensFlareSwitch { get; init; }
+
+    /// <summary>Gets a value indicating whether a room can be cold and can hurt Lara.</summary>
+    public required bool HasColdAndDamage { get; init; }
+
+    /// <summary>Gets a value indicating whether a room can turn its caustics off.</summary>
+    public required bool HasCausticsSwitch { get; init; }
+
+    /// <summary>Gives the highest strength of a room of a type.</summary>
+    /// <param name="type">The room type.</param>
+    /// <returns><see cref="MaxWeatherStrength"/> for rain and snow where a room can be given them; 0 for every other type.</returns>
+    public int MaxTypeStrength(RoomType type)
+        => type is RoomType.Rain or RoomType.Snow && Types.Contains(type) ? MaxWeatherStrength : 0;
+}
