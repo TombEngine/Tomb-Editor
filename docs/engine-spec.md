@@ -15,13 +15,19 @@ if (engine.Rooms.HasLensFlareSwitch) ...
 int groups = engine.Rooms.MaxFlipGroup(level.Settings);
 ```
 
-- **One section for each topic:** rooms, sectors, lights, cameras, textures (with the kinds of animated textures), options, objects and
+- **One section for each topic:** rooms, sectors, Lara, lights, cameras, textures (with the kinds of animated textures), options, objects and
   limits. Triggers, sounds, wads and enemy zones follow; until then their code compares versions as before.
 - **One file for each engine.** The file of TR4 reads as a list of what TR4 can do. An engine that builds on another one names only its
   differences: TR1X from TR1, TRNG from TR4, TRNG CE from TRNG.
 - **Only questions that somebody asks.** An answer comes in with its first caller.
 - **Every answer is required.** TR1 to TR5 and TombEngine set each property (`required`), so a new question does not compile until it is
-  answered for all of them. A new engine, such as a TR4X, is one new file.
+  answered for all of them.
+- **A new engine, such as a TR4X, gets a file of its own** that says what it does differently. It also needs its number in `TRVersion.Game`, an
+  arm in `EngineSpec.Of` (`EngineSpecTests` fails without it), a place in `TRVersion.Native` and the groups (`IsNG`, `IsTRX`), the engine
+  catalogs, a compiler, and a look at the comparisons that `EngineComparisonRatchetTests` still counts.
+- **A number that names no engine** is an error of the code that asks (`EngineSpec.Of` throws). Only a file can hold one, from damage or from a
+  newer version of the suite. Code that reads such a number asks `EngineSpec.OfOrUnknown`, as `LevelSettings.Engine` does: the file opens
+  and can be given an engine (`UnknownEngine`). A `.prj2` with an unknown number of 1 or higher is refused with a message.
 - **An answer is a value, a list or a small rule.** Lists hold what a panel offers, such as the room types. Rules cover the few questions
   that need more, such as the slope that Lara slides on.
 
@@ -38,15 +44,17 @@ game flow file (`enforced_config`). Such a feature gets two answers, whether the
 first version holds today's answers only. Reading `enforced_config`, or a list of TRX features in the level settings, is a feature of its own and
 fits in without changing a caller, because such questions take the level settings from the start.
 
-For TRX the spec also tells "the engine has it" from "the classic level file can hold it". Climbing in TR1X exists, but travels in the
-file beside the level.
+The spec says what an engine can do, not what its level file holds. Climbing in TR1X exists, but the level file is that of TR1, and the climbable
+walls travel in the file beside it. So the code that writes the floor data asks for the engine whose file it writes (`TRVersion.Native`),
+not for the engine of the level.
 
 ## What stays where it is
 
 - The layout of a file stays in the reader, the writer or the compiler of that engine. It is no rule.
 - The choice of a compiler, a launcher or a script profile stays one `switch` at one place each.
 - The engines of TombIDE are data already.
-- Names and messages for the user stay with the window, or beside their topic when the agent commands give them too (`LightNotes`,
+- The spec has the name of an engine for a text (`Name`), and a message that says which engines can do something lists them from the specs
+  (`EngineNames`). Other names and messages for the user stay with the window, or beside their topic when the agent commands give them too (`LightNotes`,
   `FlybyFlagNames`). The spec holds the facts they are chosen by.
 
 ## Where two places disagree
@@ -55,6 +63,8 @@ Both answers are in the spec, and the name says who asks:
 
 - The commands and the room panel offer different flip groups: `Rooms.MaxFlipGroup` and `Rooms.MaxFlipGroupInRoomPanel`.
 - The room panel hides the sky and outside flags for TR1, and the commands set them for every engine: `Rooms.HasSkyAndOutsideInRoomPanel`.
+- Script IDs are shown, given to placed objects, given to pasted rooms and given on request in different engines: `Objects.ShowsScriptIds`,
+  `GivesNewObjectsScriptIds`, `GivesPastedRoomsScriptIds` and `GivesScriptIdsOnRequest`.
 
 ## How it is moved without a change of behavior
 
