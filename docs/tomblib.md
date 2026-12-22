@@ -89,6 +89,8 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
 ## Where new code goes
 
 - **Level and wad data, IO, and pure logic over them**: `TombLib.Data`, in the folder of what it works on.
+- **What an engine can do**: the spec of the engine, `LevelData/Engines/` of `TombLib.Data` ([engine-spec.md](engine-spec.md)). Ask
+  `LevelSettings.Engine`, and do not compare game versions.
 - **Pure analysis over the level model** (spatial queries, checks, estimates, text views): `LevelData/Analysis/` of
   `TombLib.Data`, one sub-folder per capability. It uses the level and wad model, the types, `MathC` and `Collision`; no
   renderer or compiler types, no `System.Drawing` beyond `Color` and `Point`, no NLog: problems go into the result, which
