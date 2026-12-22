@@ -86,17 +86,21 @@ public class JumpReachTests
     }
 
     [TestMethod]
-    [DataRow(-3, JumpOutcome.NeedsGrab)]
-    [DataRow(-4, JumpOutcome.NeedsGrab)]
-    [DataRow(1, JumpOutcome.CannotReach)]
-    public void ALowerTargetIsReachedUnderACeilingThatCutsOnlyTheFlightToTheEdgeShort(int riseClicks, JumpOutcome expected)
+    [DataRow(-3, JumpOutcome.NeedsGrab, false)]
+    [DataRow(-4, JumpOutcome.NeedsGrab, false)]
+    [DataRow(-12, JumpOutcome.NeedsGrab, true)]
+    [DataRow(1, JumpOutcome.CannotReach, false)]
+    public void ALowerTargetIsReachedUnderACeilingThatCutsOnlyTheFlightToTheEdgeShort(int riseClicks, JumpOutcome expected, bool hurts)
     {
         (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
-            .Floor(new RectangleInt2(TakeOffX + 1, Row, TakeOffX + 3, Row), -4096)
+            .Floor(new RectangleInt2(TakeOffX + 1, Row, TakeOffX + 3, Row), -8192)
             .Floor(new RectangleInt2(TakeOffX + 4, Row, 10, Row), riseClicks * 256)
             .Ceiling(new RectangleInt2(1, Row, 10, Row), 6 * 256));
 
-        Assert.AreEqual(expected, Judge(rules, corridor, 3).Outcome);
+        JumpResult jump = Judge(rules, corridor, 3);
+
+        Assert.AreEqual(expected, jump.Outcome);
+        Assert.AreEqual(hurts, jump.Hurts);
     }
 
     [TestMethod]

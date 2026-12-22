@@ -256,7 +256,7 @@ public static class JumpReach
         if (ceilings.CutShort(rise, grab: true, out cutShortAt) && ceilings.CutShort(rise, grab: false, out _))
             return Short(JumpObstacle.LowCeiling, cutShortAt);
 
-        return new JumpResult(takeOff, target, JumpOutcome.NeedsGrab, JumpObstacle.None, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, false, null);
+        return new JumpResult(takeOff, target, JumpOutcome.NeedsGrab, JumpObstacle.None, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, -rise > profile.SafeDropHeight, null);
 
         JumpResult Short(JumpObstacle obstacle, RoomCell? at = null)
             => new(takeOff, target, JumpOutcome.CannotReach, obstacle, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, false, at);
