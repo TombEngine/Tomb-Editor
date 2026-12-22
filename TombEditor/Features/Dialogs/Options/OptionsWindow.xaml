@@ -33,6 +33,7 @@
             <DockPanel Margin="0,3" IsEnabled="{Binding IsEnabled}">
                 <TextBlock
                     Width="260"
+                    TextWrapping="Wrap"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />
@@ -59,6 +60,7 @@
             <DockPanel Margin="0,3">
                 <TextBlock
                     Width="260"
+                    TextWrapping="Wrap"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />
@@ -70,6 +72,7 @@
             <DockPanel Margin="0,3">
                 <TextBlock
                     Width="260"
+                    TextWrapping="Wrap"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />
@@ -81,6 +84,7 @@
             <DockPanel Margin="0,3">
                 <TextBlock
                     Width="260"
+                    TextWrapping="Wrap"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />
@@ -98,6 +102,7 @@
             <DockPanel Margin="0,3">
                 <TextBlock
                     Width="260"
+                    TextWrapping="Wrap"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />
@@ -131,6 +136,7 @@
             <DockPanel Margin="0,3">
                 <TextBlock
                     Width="260"
+                    TextWrapping="Wrap"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />

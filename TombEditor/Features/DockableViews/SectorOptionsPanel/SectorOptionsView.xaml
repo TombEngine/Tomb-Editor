@@ -285,10 +285,10 @@
 			Grid.Row="1"
 			Grid.ColumnSpan="2"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<!--  The longer texts need a little more than a third of a panel at the smallest width.  -->
+			<!--  The longest text needs a little more than its third of a panel at the smallest width.  -->
 			<spaced:SpacedGrid.ColumnDefinitions>
-				<ColumnDefinition MinWidth="92" />
-				<ColumnDefinition MinWidth="96" />
+				<ColumnDefinition />
+				<ColumnDefinition MinWidth="94" />
 				<ColumnDefinition />
 			</spaced:SpacedGrid.ColumnDefinitions>
 			<Button

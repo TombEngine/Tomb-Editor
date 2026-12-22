@@ -61,9 +61,9 @@
         </spaced:SpacedStackPanel>
 
         <!--  Right column: editing controls  -->
+        <ScrollViewer DockPanel.Dock="Right" VerticalScrollBarVisibility="Auto">
         <spaced:SpacedStackPanel
             Width="260"
-            DockPanel.Dock="Right"
             Orientation="Vertical"
             Spacing="10">
             <spaced:SpacedStackPanel.Margin>
@@ -269,6 +269,7 @@
                     </StackPanel>
                 </GroupBox>
         </spaced:SpacedStackPanel>
+        </ScrollViewer>
 
         <!--  The 3D view is the PanelRenderingStaticEditor, hosted in renderingHost.  -->
         <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="1">

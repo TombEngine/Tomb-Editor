@@ -27,8 +27,8 @@ public sealed class DialogCatalog
             .Add<ComboPickerDialogViewModel, ComboPickerDialog>()
             .Add<ColorPickerViewModel, ColorPickerWindow>()
             .Add<GeometryIOSettingsWindowViewModel, GeometryIOSettingsWindow>()
-            .Add<MaterialEditorWindowViewModel, MaterialEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 537.0, MinHeight = 724.0 })
-            .Add<AnimatedTexturesWindowViewModel, AnimatedTexturesWindow>(new DialogOptions { CanResize = true, MinWidth = 760.0, MinHeight = 560.0 });
+            .Add<MaterialEditorWindowViewModel, MaterialEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 537.0, MinHeight = 480.0 })
+            .Add<AnimatedTexturesWindowViewModel, AnimatedTexturesWindow>(new DialogOptions { CanResize = true, MinWidth = 800.0, MinHeight = 560.0 });
     }
 
     /// <summary>Gets the locator that finds the view of a view model.</summary>

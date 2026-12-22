@@ -72,14 +72,14 @@ public class DialogServiceTests
             Assert.AreSame(options, catalog.OptionsFor(new TestDialog()));
             Assert.AreSame(DialogOptions.Default, catalog.OptionsFor(new OtherDialog()));
 
-            // The preset dialog could only be minimized, never resized, and the material editor kept its opening size as the smallest one.
+            // The preset dialog could only be minimized, never resized. The material editor opens higher than a small screen, so it can be made lower than that; its maps scroll then.
             Assert.IsFalse(catalog.OptionsFor(CreateUninitialized<GeometryIOSettingsWindowViewModel>()).CanResize);
 
             DialogOptions material = catalog.OptionsFor(CreateUninitialized<MaterialEditorWindowViewModel>());
 
             Assert.IsTrue(material.CanResize);
             Assert.AreEqual(537.0, material.MinWidth);
-            Assert.AreEqual(724.0, material.MinHeight);
+            Assert.AreEqual(480.0, material.MinHeight);
         });
     }
 

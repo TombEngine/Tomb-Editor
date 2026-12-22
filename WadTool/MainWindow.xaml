@@ -311,11 +311,11 @@
         <!--  Center: Destination tree | 3D preview | Source tree, a 26/48/26 split with grid splitters.  -->
         <Grid Margin="{StaticResource Metric_SmallThickness}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="26*" MinWidth="150" />
+                <ColumnDefinition Width="26*" MinWidth="190" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="48*" MinWidth="200" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="26*" MinWidth="150" />
+                <ColumnDefinition Width="26*" MinWidth="190" />
             </Grid.ColumnDefinitions>
 
             <!--  Destination wad  -->
