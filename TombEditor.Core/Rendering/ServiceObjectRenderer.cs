@@ -218,7 +218,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
                         bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true,
-                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480)
+                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480, int selectedFlybySequence = -1)
     {
         if (visibleRooms.IsEmpty)
             return default;
@@ -231,7 +231,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         _markers.Clear();
         int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, projection, useSprites, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
-                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor, out var selectedMarker);
+                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor, selectedFlybySequence, out var selectedMarker);
         int spriteN = 0;
         int selectedVertices = 0;
 
@@ -493,7 +493,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                                           HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
                                           bool showVolumes, Vector4 volumeColor, bool showOtherObjects, ReadOnlySpan<GhostBlockInstance> ghosts, Vector4 ghostColor,
-                                          out Marker selectedMarker)
+                                          int selectedFlybySequence, out Marker selectedMarker)
     {
         selectedMarker = default;
         int shadows = 0;
@@ -562,7 +562,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
                 uint tint = obj is VolumeInstance vol
                     ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
-                    : sel ? selRgba : ServiceObjectColor(obj);
+                    : sel ? selRgba : ServiceObjectColor(obj, selectedFlybySequence);
                 float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
                 outList.Add(new Marker(center, icon, tint, obj, distance, depth, outList.Count, hasShadow, sel));
 
@@ -578,7 +578,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // DrawSprites colour table - the icons themselves are mostly white/grey
     // detail so the tint determines the at-a-glance colour code.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static uint ServiceObjectColor(ObjectInstance obj)
+    private static uint ServiceObjectColor(ObjectInstance obj, int selectedFlybySequence)
     {
         switch (obj)
         {
@@ -596,10 +596,11 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
             case CameraInstance:        return Rgb(0.4f, 0.9f, 0.0f);
             case FlybyCameraInstance fb:
-                // Per-sequence hue, same scheme as the legacy
-                // GetRandomColorByIndex flyby colouring so two flybys of the
-                // same sequence share a colour.
+                // Blue, except the cameras of the selected sequence, which take the hue of their sequence like its pyramids and path.
                 {
+                    if (fb.Sequence != selectedFlybySequence)
+                        return Rgb(0.0f, 0.0f, 1.0f);
+
                     var c = TombLib.MathC.GetRandomColorByIndex(fb.Sequence, 32, 0.7f);
                     return Rgb(c.X, c.Y, c.Z);
                 }
