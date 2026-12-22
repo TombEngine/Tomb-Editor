@@ -525,24 +525,32 @@ internal sealed class FakeEngineUpdates : IEngineUpdateService
 	/// <summary>When set, the update throws it.</summary>
 	public Exception? Failure { get; set; }
 
+	/// <summary>When set, runs when the files are replaced, right before the update answers.</summary>
+	public Action? Replaced { get; set; }
+
 	/// <summary>The updates that were started, by project name.</summary>
 	public List<string> Updates { get; } = [];
+
+	/// <summary>What a read of the state waits for before it answers.</summary>
+	public Task StatusReady { get; set; } = Task.CompletedTask;
 
 	/// <summary>How many times the state of an engine was asked for.</summary>
 	public int StatusReads { get; private set; }
 
-	public Task<EngineUpdateStatus> GetStatusAsync(Project project, IEnginePackageSource source, CancellationToken cancellationToken = default)
+	public async Task<EngineUpdateStatus> GetStatusAsync(Project project, IEnginePackageSource source, CancellationToken cancellationToken = default)
 	{
 		StatusReads++;
 
-		return Task.FromResult(Status?.Invoke(project) ?? new EngineUpdateStatus(
+		await StatusReady;
+
+		return Status?.Invoke(project) ?? new EngineUpdateStatus(
 			project.Engine,
 			new InstalledVersionSource().ReadInstalled(project),
 			Latest: null,
 			project.Engine.Update is null ? EngineUpdateState.NotSupported : EngineUpdateState.PackageUnavailable,
 			BlockReason: null,
 			Package: null,
-			[]));
+			[]);
 	}
 
 	public Task<IReadOnlyList<UpdateBlocker>> CheckPreflightAsync(Project project, EngineUpdateStatus status, CancellationToken cancellationToken = default)
@@ -563,6 +571,8 @@ internal sealed class FakeEngineUpdates : IEngineUpdateService
 
 		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, 0.6));
 		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Finishing, 1.0));
+
+		Replaced?.Invoke();
 
 		return new EngineUpdateResult(status.Installed, status.Latest ?? status.Installed, Path.Combine(project.Root, "_UPDATE_BACKUP", "now"), status.ReplacedPaths, []);
 	}
@@ -731,6 +741,9 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What the scripts say about every level.</summary>
 	public LevelScriptStatus Status { get; set; } = new(true, false);
 
+	/// <summary>What they say after a level was removed from them, or <see langword="null"/> when a removal changes nothing.</summary>
+	public LevelScriptStatus? RemovalStatus { get; set; }
+
 	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("status " + levelName);
@@ -750,6 +763,18 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 		Calls.Add("rename " + oldName + " " + newName);
 
 		return Task.CompletedTask;
+	}
+
+	public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+	{
+		Calls.Add("remove " + levelName);
+
+		if (RemovalStatus is not { } status)
+			return Task.FromResult(false);
+
+		Status = status;
+
+		return Task.FromResult(true);
 	}
 
 	public Task AddPluginAsync(PluginScriptRequest plugin, CancellationToken cancellationToken = default)

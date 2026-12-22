@@ -142,7 +142,7 @@ internal sealed class TreeSearchBoxLink
 	// The text in the rename box of a row keeps the key: Control+F there is not a search.
 	private void HandlePreviewKeyDown(object sender, KeyEventArgs e)
 	{
-		if (!IsFindChord(e.Key, Keyboard.Modifiers) || e.OriginalSource is TextBoxBase)
+		if (!IsFindChord(e.Key, e.KeyboardDevice.Modifiers) || e.OriginalSource is TextBoxBase)
 			return;
 
 		FocusBox();

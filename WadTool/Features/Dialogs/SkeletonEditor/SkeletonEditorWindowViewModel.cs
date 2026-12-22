@@ -15,6 +15,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Wad.SkeletonEditing;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.ViewModels;
@@ -43,6 +44,9 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private Dictionary<WadMeshBoneNode, BoneTreeNode> _nodesDictionary = new();
     private WadMeshBoneNode? _lastBone;
     private bool _initializing = true;
+
+    // What the user can change, as it was when the editor opened.
+    private List<object?> _openedState = [];
 
     [ObservableProperty] private double _translationX;
     [ObservableProperty] private double _translationY;
@@ -114,7 +118,11 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         _initializing = false;
         UpdateUI();
+        _openedState = GetState();
     }
+
+    private List<object?> GetState()
+        => [_moveable.Skin, .. _bones.Select(static node => (object)(node.Bone, node.Bone.Name, node.Bone.OpCode, node.Bone.Translation, node.Bone.Mesh, node.Bone.Mesh.LightingType, node.Bone.Mesh.Hidden))];
 
     public void Detach()
     {
@@ -197,65 +205,22 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         RootNodes.Add(rootNode);
         _nodesDictionary.Add(_bones[0], rootNode);
 
-        var currentNode = rootNode;
-        var stack = new Stack<BoneTreeNode>();
+        var parents = SkeletonEdits.GetParents(_bones.ConvertAll(static node => node.Bone.OpCode));
 
         for (int j = 1; j < _bones.Count; j++)
         {
-            int linkX = (int)_bones[j].Bone.Translation.X;
-            int linkY = (int)_bones[j].Bone.Translation.Y;
-            int linkZ = (int)_bones[j].Bone.Translation.Z;
-
             var boneNode = _bones[j];
-            var newNode = new BoneTreeNode(_bones[j], GetBoneName(_bones[j]));
-            _nodesDictionary.Add(_bones[j], newNode);
+            var translation = boneNode.Bone.Translation;
+            var newNode = new BoneTreeNode(boneNode, GetBoneName(boneNode));
 
-            switch (_bones[j].Bone.OpCode)
-            {
-                case WadLinkOpcode.NotUseStack:
-                    boneNode.Bone.Translation = new Vector3(linkX, linkY, linkZ);
-                    currentNode.Children.Add(newNode);
-                    currentNode = newNode;
-                    break;
+            _nodesDictionary.Add(boneNode, newNode);
+            boneNode.Bone.Translation = new Vector3((int)translation.X, (int)translation.Y, (int)translation.Z);
 
-                case WadLinkOpcode.Pop:
-                    boneNode.Bone.Translation = new Vector3(linkX, linkY, linkZ);
-                    if (stack.Count > 0)
-                    {
-                        currentNode = stack.Pop();
-                        currentNode.Children.Add(newNode);
-                        currentNode = newNode;
-                    }
-                    else
-                    {
-                        RootNodes.Add(newNode);
-                        currentNode = newNode;
-                    }
-                    break;
-
-                case WadLinkOpcode.Push:
-                    stack.Push(currentNode);
-                    boneNode.Bone.Translation = new Vector3(linkX, linkY, linkZ);
-                    currentNode.Children.Add(newNode);
-                    currentNode = newNode;
-                    break;
-
-                case WadLinkOpcode.Read:
-                    boneNode.Bone.Translation = new Vector3(linkX, linkY, linkZ);
-                    if (stack.Count > 0)
-                    {
-                        var bone = stack.Pop();
-                        bone.Children.Add(newNode);
-                        currentNode = newNode;
-                        stack.Push(bone);
-                    }
-                    else
-                    {
-                        RootNodes.Add(newNode);
-                        currentNode = newNode;
-                    }
-                    break;
-            }
+            // A bone whose link finds no parent is a root of its own, which the save warns about.
+            if (parents[j] is { } parent)
+                _nodesDictionary[_bones[parent]].Children.Add(newNode);
+            else
+                RootNodes.Add(newNode);
         }
 
         if (RootNodes.Count > 0)
@@ -386,12 +351,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (oldIndex <= 0)
             return;
 
-        (_bones[oldIndex], _bones[oldIndex - 1]) = (_bones[oldIndex - 1], _bones[oldIndex]);
-
-        foreach (var animation in _moveable.Animations)
-            foreach (var kf in animation.KeyFrames)
-                (kf.Angles[oldIndex], kf.Angles[oldIndex - 1]) = (kf.Angles[oldIndex - 1], kf.Angles[oldIndex]);
-
+        SkeletonEdits.Swap(_bones, oldIndex, oldIndex - 1, _moveable.Animations);
         ReloadAfterChange(_bones[oldIndex - 1], updateModel: false);
     }
 
@@ -405,12 +365,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (oldIndex == _bones.Count - 1 || oldIndex < 0)
             return;
 
-        (_bones[oldIndex], _bones[oldIndex + 1]) = (_bones[oldIndex + 1], _bones[oldIndex]);
-
-        foreach (var animation in _moveable.Animations)
-            foreach (var kf in animation.KeyFrames)
-                (kf.Angles[oldIndex], kf.Angles[oldIndex + 1]) = (kf.Angles[oldIndex + 1], kf.Angles[oldIndex]);
-
+        SkeletonEdits.Swap(_bones, oldIndex, oldIndex + 1, _moveable.Animations);
         ReloadAfterChange(_bones[oldIndex + 1], updateModel: false);
     }
 
@@ -424,15 +379,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (index < 0 && _bones.Count > 0)
             return;
 
-        _bones.Insert(index + 1, node);
-
-        if (_bones.Count == 1 && index == -1)
-            index = 0;
-
-        foreach (var animation in _moveable.Animations)
-            foreach (var kf in animation.KeyFrames)
-                kf.Angles.Insert(index, new WadKeyFrameRotation());
-
+        SkeletonEdits.Insert(_bones, index + 1, node, _moveable.Animations);
         ReloadAfterChange(node, updateModel: true);
     }
 
@@ -478,11 +425,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (index < 0)
             return;
 
-        _bones.RemoveAt(index);
-
-        foreach (var animation in _moveable.Animations)
-            foreach (var kf in animation.KeyFrames)
-                kf.Angles.RemoveAt(index);
+        SkeletonEdits.Remove(_bones, index, _moveable.Animations);
 
         // Select the previous bone so the panel never keeps pointing at the deleted one.
         var neighbor = _bones.Count == 0 ? null : _bones[Math.Max(index - 1, 0)];
@@ -679,7 +622,29 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void Cancel() => RequestClose(false);
+    private void Cancel()
+    {
+        // Like closing the window, cancel asks what to do with unsaved changes.
+        if (CanClose())
+            RequestClose(DialogResult == true);
+    }
+
+    /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
+    public override bool CanClose()
+    {
+        if (DialogResult == true || GetState().SequenceEqual(_openedState))
+            return true;
+
+        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"],
+            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No) || (answer == MessageBoxOutcome.Yes && !SaveChanges()))
+            return false;
+
+        RecordResult(answer == MessageBoxOutcome.Yes);
+
+        return true;
+    }
 
     private bool SaveChanges()
     {
@@ -687,13 +652,13 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         int numPush = _bones.Count(b => b.Bone.OpCode == WadLinkOpcode.Push);
 
         // More PUSH than POP is fine; the opposite leaks into previous moveables in the list.
-        if (numPop > numPush)
-            return UserDialogs.Show(Owner, "Your mesh tree is unbalanced, you have added more POP than PUSH.",
-                "Error", MessageBoxButtons.OKCancel, MessageBoxIcon.Error) == MessageBoxOutcome.OK;
+        string? problem = numPop > numPush ? "you have added more POP than PUSH" : RootNodes.Count > 1 ? "you must have a single bone as root" : null;
 
-        if (RootNodes.Count > 1)
-            return UserDialogs.Show(Owner, "Your mesh tree is unbalanced, you must have a single bone as root.",
-                "Error", MessageBoxButtons.OKCancel, MessageBoxIcon.Error) == MessageBoxOutcome.OK;
+        if (problem is not null && UserDialogs.Show(Owner, "Your mesh tree is unbalanced, " + problem + ".\nDo you want to save it anyway?",
+                "Warning", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != MessageBoxOutcome.OK)
+        {
+            return false;
+        }
 
         _moveable.Bones.Clear();
         foreach (var bone in _bones)

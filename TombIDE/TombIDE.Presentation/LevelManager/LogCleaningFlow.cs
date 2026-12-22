@@ -39,6 +39,9 @@ public sealed class LogCleaningFlow
 	/// <returns>A task that ends when the status bar says what was done.</returns>
 	public async Task RunAsync()
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		LogItems items;
 
 		try
@@ -63,7 +66,7 @@ public sealed class LogCleaningFlow
 
 		string message = _text.Format(items.Count == 1 ? "TombIDE.Shell.LevelManager.Logs.ConfirmOne" : "TombIDE.Shell.LevelManager.Logs.Confirm", items.Count);
 
-		if (!await _services.Prompts.ConfirmAsync(_text["TombIDE.Shell.LevelManager.Logs.Title"], message, _text["TombIDE.Shell.LevelManager.Logs.ConfirmButton"], _text["TombIDE.Shell.LevelManager.Logs.CancelButton"]))
+		if (!await _services.Prompts.ConfirmAsync(_text["TombIDE.Shell.LevelManager.Logs.Title"], message, _text["TombIDE.Shell.LevelManager.Logs.ConfirmButton"], _text["TombIDE.Shell.LevelManager.Logs.CancelButton"]) || RefuseWhileBusy())
 			return;
 
 		LogCleaningResult result;
@@ -81,4 +84,8 @@ public sealed class LogCleaningFlow
 			? _text.Format(result.Removed == 1 ? "TombIDE.Shell.LevelManager.Logs.DoneOne" : "TombIDE.Shell.LevelManager.Logs.Done", result.Removed)
 			: _text.Format("TombIDE.Shell.LevelManager.Logs.DonePartly", result.Removed, result.Failed));
 	}
+
+	// An operation without a page (an engine update of an agent) works in the folders that this changes too.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _text);
 }

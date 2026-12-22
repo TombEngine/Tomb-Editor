@@ -9,6 +9,7 @@
        agent bridge shares its agent with the other tools. -->
   <ItemGroup>
     <Compile Include="..\Shared\AgentRelayClient.cs" Link="Shared\AgentRelayClient.cs" />
+    <Compile Include="..\Shared\AgentStatusChecks.cs" Link="Shared\AgentStatusChecks.cs" />
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\Characterization\Invariant.cs" Link="Shared\Characterization\Invariant.cs" />
@@ -18,6 +19,9 @@
     <Compile Include="..\Shared\DarkUiTestApplication.cs" Link="Shared\DarkUiTestApplication.cs" />
     <Compile Include="..\Shared\FactoryCycleGuard.cs" Link="Shared\FactoryCycleGuard.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
+    <Compile Include="..\Shared\LayoutFit.cs" Link="Shared\LayoutFit.cs" />
+    <Compile Include="..\Shared\SmallestSizeKit.cs" Link="Shared\SmallestSizeKit.cs" />
+    <Compile Include="..\Shared\ShownContent.cs" Link="Shared\ShownContent.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\QueuedSynchronizationContext.cs" Link="Shared\QueuedSynchronizationContext.cs" />
     <Compile Include="..\Shared\StaUiThread.cs" Link="Shared\StaUiThread.cs" />

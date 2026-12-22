@@ -65,6 +65,27 @@ public static class WadToolCommandIds
     public const string TextureReplace = "texture.replace";
     public const string TextureExport = "texture.export";
 
+    // Skeletons, the parts of a mesh and the lights of a static without their editors, for agents.
+    public const string SkeletonSetBones = "skeleton.setBones";
+    public const string SkeletonAddBone = "skeleton.addBone";
+    public const string SkeletonRemoveBone = "skeleton.removeBone";
+    public const string SkeletonMoveBone = "skeleton.moveBone";
+    public const string StaticSetLights = "static.setLights";
+    public const string MeshGetFaces = "mesh.getFaces";
+    public const string MeshGetVertices = "mesh.getVertices";
+    public const string MeshSetFaces = "mesh.setFaces";
+    public const string MeshSetVertices = "mesh.setVertices";
+    public const string MeshSetProperties = "mesh.setProperties";
+
+    // What belongs to a wad as a whole, without a dialog, for agents.
+    public const string WadConvertToTombEngine = "wad.convertToTombEngine";
+    public const string AnimatedSetsList = "animatedSets.list";
+    public const string AnimatedSetsAdd = "animatedSets.add";
+    public const string AnimatedSetsEdit = "animatedSets.edit";
+    public const string AnimatedSetsRemove = "animatedSets.remove";
+    public const string ReferenceSounds = "reference.sounds";
+    public const string ReferenceOpen = "reference.open";
+
     // Animations without the animation editor, for agents.
     public const string AnimationAdd = "animation.add";
     public const string AnimationDelete = "animation.delete";
@@ -78,9 +99,24 @@ public static class WadToolCommandIds
     public const string SpriteRemove = "sprite.remove";
     public const string SpriteAlign = "sprite.align";
 
+    // Key frames and the tools of the animation editor without the editor, for agents.
+    public const string AnimationGetFrames = "animation.getFrames";
+    public const string AnimationSetFrames = "animation.setFrames";
+    public const string AnimationInsertFrames = "animation.insertFrames";
+    public const string AnimationDeleteFrames = "animation.deleteFrames";
+    public const string AnimationInterpolateFrames = "animation.interpolateFrames";
+    public const string AnimationResample = "animation.resample";
+    public const string AnimationMirror = "animation.mirror";
+    public const string AnimationReverse = "animation.reverse";
+    public const string AnimationSplit = "animation.split";
+    public const string AnimationFix = "animation.fix";
+    public const string AnimationSetBoundingBoxes = "animation.setBoundingBoxes";
+
     // Animations from files without the animation editor, for agents.
     public const string AnimationFileList = "animationFile.list";
     public const string AnimationImport = "animation.import";
+    public const string AnimationImportBatch = "animation.importBatch";
+    public const string AnimationExport = "animation.export";
 
     // Tools and help.
     public const string ToolsAnimatedTextures = "tools.animatedTextures";

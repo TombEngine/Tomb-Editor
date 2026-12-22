@@ -1,6 +1,5 @@
 ﻿#nullable enable
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -13,8 +12,7 @@ using TombLib.Utils;
 
 namespace TombEditor
 {
-    [Serializable]
-    public class SectorsClipboardData
+    public class SectorsClipboardData : IClipboardData<SectorsClipboardData>
     {
         private readonly byte[] _data;
 
@@ -96,6 +94,30 @@ namespace TombEditor
 
                 _data = ms.ToArray();
             }
+        }
+
+        private SectorsClipboardData(int width, int height, byte[] data)
+        {
+            Width = width;
+            Height = height;
+            _data = data;
+        }
+
+        /// <inheritdoc/>
+        public static SectorsClipboardData Read(BinaryReader reader)
+        {
+            int width = reader.ReadInt32();
+            int height = reader.ReadInt32();
+
+            return new SectorsClipboardData(width, height, ClipboardHelper.ReadByteArray(reader));
+        }
+
+        /// <inheritdoc/>
+        public void Write(BinaryWriter writer)
+        {
+            writer.Write(Width);
+            writer.Write(Height);
+            ClipboardHelper.WriteByteArray(writer, _data);
         }
 
         public Sector[,] GetSectors()

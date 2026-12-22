@@ -538,8 +538,13 @@ public class TombEditorAgentRulesTests
         return (before ?? throw new InvalidOperationException("The run did not start."), after ?? throw new InvalidOperationException("The run did not end."), result ?? throw new InvalidOperationException("The run gave no answer."), cameraResets);
     }
 
+    /// <summary>Lists the ids of every action that an agent can reach in any mode; the other listed ids are queries, which change nothing.</summary>
+    /// <returns>The ids.</returns>
+    internal static IEnumerable<string> ReachableActions()
+        => TombEditorAgentRules.CommandIds.Concat(TombEditorAgentRules.FullControlOnly).Where(static id => !s_queries.Contains(id));
+
     // One run of each core of the list that completes on the fixture, from the tables that the groups run their cores by.
-    private static Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Runs()
+    internal static Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Runs()
     {
         var runs = new Dictionary<string, (Characterization.Selection, Func<Editor, FixtureHandles, string?>)>(StringComparer.Ordinal);
 

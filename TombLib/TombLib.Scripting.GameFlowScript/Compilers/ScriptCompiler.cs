@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.Subprocess;
 using System;
 using System.IO;
+using System.Threading;
 using TombLib.Scripting.IO;
 
 namespace TombLib.Scripting.GameFlowScript.Compilers;
@@ -37,7 +38,8 @@ public static class ScriptCompiler
 		bool pause,
 		GameFlowCompilerPaths compilerPaths,
 		IProcessRunner processRunner,
-		ILogger? logger = null)
+		ILogger? logger = null,
+		CancellationToken cancellationToken = default)
 	{
 		return RunCompileWorkflow(
 			inputDirectory,
@@ -48,7 +50,8 @@ public static class ScriptCompiler
 			"gameFlow.exe",
 			pause,
 			processRunner,
-			logger);
+			logger,
+			cancellationToken);
 	}
 
 	/// <summary>
@@ -70,7 +73,8 @@ public static class ScriptCompiler
 		bool pause,
 		GameFlowCompilerPaths compilerPaths,
 		IProcessRunner processRunner,
-		ILogger? logger = null)
+		ILogger? logger = null,
+		CancellationToken cancellationToken = default)
 	{
 		return RunCompileWorkflow(
 			inputDirectory,
@@ -81,7 +85,8 @@ public static class ScriptCompiler
 			"TRGameFlow.exe",
 			pause,
 			processRunner,
-			logger);
+			logger,
+			cancellationToken);
 	}
 
 	/// <summary>
@@ -133,6 +138,7 @@ public static class ScriptCompiler
 	/// <param name="pause">Whether the compiler batch should pause when it finishes.</param>
 	/// <param name="processRunner">The process runner used to start the compiler batch.</param>
 	/// <param name="logger">The logger for a compiler that cannot start, or <see langword="null"/> to log nothing.</param>
+	/// <param name="cancellationToken">A token that ends the compiler, its window included.</param>
 	/// <returns><c>true</c> when the compiled data file was produced and copied; otherwise, <c>false</c>.</returns>
 	internal static bool RunCompileWorkflow(
 		string inputDirectory,
@@ -143,7 +149,8 @@ public static class ScriptCompiler
 		string keptExecutableName,
 		bool pause,
 		IProcessRunner processRunner,
-		ILogger? logger = null)
+		ILogger? logger = null,
+		CancellationToken cancellationToken = default)
 	{
 		ScriptDirectoryCopier.CopyScriptDirectory(inputDirectory, gameflowDirectory, clearTarget: false);
 
@@ -164,7 +171,7 @@ public static class ScriptCompiler
 
 		try
 		{
-			ProcessRunResult result = processRunner.Run(request);
+			ProcessRunResult result = processRunner.Run(request, cancellationToken);
 
 			if (result.Outcome == ProcessRunOutcome.StartFailed)
 			{

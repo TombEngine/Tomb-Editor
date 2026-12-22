@@ -11,7 +11,7 @@ namespace TombEditor.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What has to happen once per session (a backup copy of the level before an agent changes it, for example) subscribes to <see cref="Started"/>. The events are raised on the UI thread, in
+/// What has to happen once per session (the journal of the steps of an agent, for example) subscribes to <see cref="Started"/>. The events are raised on the UI thread, in
 /// the order of the changes of the bridge: the bridge reports a connection on its own thread, and the session posts it to the UI thread, where the commands of the agent run as well.
 /// </para>
 /// <para>

@@ -156,8 +156,10 @@ namespace TombLib.LevelData.Compilers
                     throw new NotImplementedException("The selected game engine is not supported yet");
             }
 
+            cancelToken.ThrowIfCancellationRequested();
+
             // Needed to make decision about backup (delete or restore)
-            _compiledSuccessfully = !cancelToken.IsCancellationRequested;
+            _compiledSuccessfully = true;
 
             _progressReporter.ReportInfo("\nOutput file: " + _finalDest);
 
@@ -322,6 +324,8 @@ namespace TombLib.LevelData.Compilers
             _aiObjectsTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
 
             bool laraPlaced = false;
+
+            MissingStatics.Report(_level.Settings, _sortedRooms.Where(room => room != null), _progressReporter);
 
             foreach (var room in _sortedRooms.Where(room => room != null))
                 foreach (var instance in room.Objects.OfType<MoveableInstance>())

@@ -152,6 +152,8 @@ internal sealed class SurfaceRig : IDisposable
 
         if (_previousProvider is not null)
             ServiceLocator.Configure(_previousProvider);
+        else
+            typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current))?.SetValue(null, null); // Configure takes no null, and a later test must not find the disposed container.
 
         Editor.Instance = _previousEditor;
 

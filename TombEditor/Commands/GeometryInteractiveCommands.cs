@@ -109,7 +109,7 @@ internal static class GeometryInteractiveCommands
         table.Add("ResetGeometry", "Reset all geometry", CommandType.Geometry, Reset);
     }
 
-    /// <summary>Raises or lowers the selected sectors, or the selected object when a spatial object is the last selection.</summary>
+    /// <summary>Raises or lowers the selected sectors, or the selected object (or every selected ghost block) when a spatial object is the last selection.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="part">The surface; a highlighted split of the editor replaces the main surface.</param>
     /// <param name="clicks">The number of clicks of the step height; negative lowers.</param>
@@ -382,10 +382,18 @@ internal static class GeometryInteractiveCommands
         {
             EditorActions.MoveObjectRelative(instance, new Vector3(0, amount, 0), new Vector3(), true);
         }
-        else if (editor.SelectedObject is GhostBlockInstance ghostBlock)
+        else if (editor.SelectedObject is GhostBlockInstance)
         {
-            ghostBlock.Move(amount, part == SectorVerticalPart.QA);
-            editor.RoomSectorPropertiesChange(editor.SelectedRoom);
+            // No group holds ghost blocks, so several of them are selected beside each other.
+            GhostBlockInstance[] ghostBlocks = [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>()];
+
+            editor.UndoManager.Push([.. ghostBlocks.Select(ghostBlock => new TransformGhostBlockUndoInstance(editor.UndoManager, ghostBlock))]);
+
+            foreach (GhostBlockInstance ghostBlock in ghostBlocks)
+                ghostBlock.Move(amount, part == SectorVerticalPart.QA);
+
+            foreach (Room room in ghostBlocks.Select(static ghostBlock => ghostBlock.Room).Distinct())
+                editor.RoomSectorPropertiesChange(room);
         }
     }
 }

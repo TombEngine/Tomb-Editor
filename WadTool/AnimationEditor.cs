@@ -150,35 +150,10 @@ namespace WadTool
         public WadAnimation GetSavedAnimation(AnimationNode animation)
         {
             var wadAnim = animation.WadAnimation.Clone();
-            var directxAnim = animation.DirectXAnimation;
 
             // I need only to convert DX keyframes to Wad2 keyframes
             wadAnim.KeyFrames.Clear();
-            foreach (var directxKeyframe in directxAnim.KeyFrames)
-            {
-                var keyframe = new WadKeyFrame();
-
-                // Create the new bounding box
-                keyframe.BoundingBox = new TombLib.BoundingBox(directxKeyframe.BoundingBox.Minimum,
-                                                               directxKeyframe.BoundingBox.Maximum);
-
-                // For now we take the first translation as offset
-                keyframe.Offset = new System.Numerics.Vector3(directxKeyframe.Translations[0].X,
-                                                              directxKeyframe.Translations[0].Y,
-                                                              directxKeyframe.Translations[0].Z);
-
-                // Convert angles from radians to degrees and save them
-                foreach (var rot in directxKeyframe.Rotations)
-                {
-                    var angle = new WadKeyFrameRotation();
-                    angle.Rotations = new System.Numerics.Vector3(rot.X * 180.0f / (float)Math.PI,
-                                                                  rot.Y * 180.0f / (float)Math.PI,
-                                                                  rot.Z * 180.0f / (float)Math.PI);
-                    keyframe.Angles.Add(angle);
-                }
-
-                wadAnim.KeyFrames.Add(keyframe);
-            }
+            wadAnim.KeyFrames.AddRange(animation.DirectXAnimation.KeyFrames.Select(static keyFrame => keyFrame.ToWad()));
 
             return wadAnim;
         }

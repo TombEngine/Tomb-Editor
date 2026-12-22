@@ -13,7 +13,7 @@
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
 	WindowWidth="320"
-	WindowHeight="450"
+	WindowHeight="500"
 	darkUI:WindowOptions.ShowMinMaxButtons="False">
 
 	<spaced:SpacedGrid
@@ -51,12 +51,12 @@
 			Orientation="Horizontal"
 			Spacing="{StaticResource Metric_MediumThicknessWidth}">
 			<Button
-				Width="{StaticResource Metric_StandardButtonWidth}"
+				Width="80"
 				Command="{Binding ApplyCommand}"
 				Content="{tombLib:Localize Apply}"
 				IsDefault="True" />
 			<Button
-				Width="{StaticResource Metric_StandardButtonWidth}"
+				Width="80"
 				Command="{Binding CloseCommand}"
 				Content="{tombLib:Localize ~Common.Close}"
 				IsCancel="True" />

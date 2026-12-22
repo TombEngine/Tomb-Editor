@@ -380,6 +380,10 @@ namespace TombLib.LevelData.IO
                     return string.Empty;
                 }
 
+                // The new files hold only what was read, so they open without a warning of their own.
+                if (level.HasDamagedData)
+                    progressReporter.ReportWarn("Parts of this project are damaged and could not be read. They will be missing from the converted project.");
+
                 // Now convert resources to new format
                 List<ReferencedWad> newWads = new List<ReferencedWad>();
                 Dictionary<uint, uint> remappedSlots = new Dictionary<uint, uint>();
@@ -393,6 +397,9 @@ namespace TombLib.LevelData.IO
                     cancelToken.ThrowIfCancellationRequested();
                     Wad2 wad = wadRef.Wad;
                     Wad2 newWad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+
+                    if (wad.HasDamagedData)
+                        progressReporter.ReportWarn("Parts of the wad '" + wad.FileName + "' are damaged and could not be read. They will be missing from the converted wad.");
 
                     // Get base remap object which is ANIMATING33 (first animating which doesn't exist in any legacy engines)
                     bool isMoveable;

@@ -2,6 +2,8 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData.Analysis.Checks;
@@ -16,7 +18,7 @@ public class LevelChecksTests
     [TestMethod]
     public void ALevelWithoutLaraIsAnErrorOfTheLevel_AndTheReachabilityCheckThenFindsNothing()
     {
-        Level level = Connected(out _, out _).Build();
+        Level level = FaceTextures.Fill(Connected(out _, out _).Build());
 
         IReadOnlyList<LevelFinding> findings = LevelChecks.Run(level);
 
@@ -25,6 +27,30 @@ public class LevelChecksTests
         Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
         Assert.IsNull(finding.Room, "No Lara concerns the level, not a room.");
         Assert.IsNull(finding.Sector);
+    }
+
+    [TestMethod]
+    public void AFaceWithoutATextureIsListedBeforeTheSeams()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder room = builder.AddRoom("Steps", 6, 3);
+        room.Floor(new RectangleInt2(2, 1, 2, 1), 512);
+        Level level = FaceTextures.Fill(builder.Build());
+        room.Room.Sectors[4, 1].SetFaceTexture(SectorFace.Floor, TextureArea.None);
+
+        string[] checks = [.. LevelChecks.Run(level).Select(static finding => finding.Check).Distinct()];
+
+        CollectionAssert.AreEqual(new[] { LaraCheck.CheckId, UntexturedCheck.CheckId, SeamLevelCheck.CheckId }, checks);
+    }
+
+    [TestMethod]
+    public void TheErrorsOfEveryCheckAreListedBeforeTheWarnings()
+    {
+        Level level = new LevelBuilder(TRVersion.Game.TR4).Level;
+
+        IReadOnlyList<LevelFinding> findings = LevelChecks.Run(level, [new FixedCheck("first", LevelFindingSeverity.Warning, LevelFindingSeverity.Error), new FixedCheck("second", LevelFindingSeverity.Error)]);
+
+        CollectionAssert.AreEqual(new[] { "first 1", "second 0", "first 0" }, findings.Select(static finding => finding.Message).ToArray());
     }
 
     [TestMethod]
@@ -48,7 +74,7 @@ public class LevelChecksTests
         InMemoryWad.AddLara(builder.Level.Settings);
         PlaceLara(first, 2, 3);
 
-        Assert.AreEqual(0, LevelChecks.Run(builder.Build()).Count, "One Lara, in the wads, in rooms joined by a portal that the editor made.");
+        Assert.AreEqual(0, LevelChecks.Run(FaceTextures.Fill(builder.Build())).Count, "One Lara, in the wads, in textured rooms joined by a portal that the editor made.");
 
         PlaceLara(second, 4, 1);
         LevelFinding[] findings = [.. new LaraCheck().Run(builder.Build())];
@@ -202,4 +228,15 @@ public class LevelChecksTests
 
     private static void PlaceLara(RoomBuilder room, int x, int z)
         => room.Add(new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = new Vector3((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit) });
+
+    // A check whose findings have the given severities.
+    private sealed class FixedCheck(string id, params LevelFindingSeverity[] severities) : ILevelCheck
+    {
+        public string Id => id;
+
+        public string Description => id;
+
+        public IEnumerable<LevelFinding> Run(Level level)
+            => severities.Select((severity, index) => new LevelFinding(id, severity, null, null, $"{id} {index}", null));
+    }
 }

@@ -1,5 +1,3 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 using System.Numerics;
 using TombEditor.Rendering;
 using TombLib.LevelData;
@@ -17,6 +15,45 @@ namespace TombEditor.Tests.Rendering;
 #endif
 public sealed class TextureAtlasTests
 {
+    [TestMethod]
+    public void ALevelTextureKeepsItsPlaceWhenTheFirstSaveRewritesItsPath()
+    {
+        const int side = 64;
+        string folder = Path.Combine(Path.GetTempPath(), "te-atlas");
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        string path = level.Settings.MakeRelative(Path.Combine(folder, "page.png"), VariableType.LevelDirectory);
+        var texture = new LoadedLevelTexture(level.Settings, path, ImageC.CreateNew(side, side));
+        level.Settings.Textures.Add(texture);
+
+        room.Sectors[2, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
+        {
+            Texture = texture,
+            TexCoord0 = Vector2.Zero,
+            TexCoord1 = new Vector2(side, 0),
+            TexCoord2 = new Vector2(side, side),
+            TexCoord3 = new Vector2(0, side)
+        });
+
+        room.BuildGeometry();
+        using var device = CreateDevice();
+        using var atlas = new TextureAtlas(device, level, 1024);
+        Vector2 Map() => atlas.MapFace(texture, Vector2.Zero, new Vector2(side)).Map(Vector2.One);
+        var before = Map();
+        Assert.AreNotEqual(atlas.WhitePixelUv, before);
+
+        LevelFileMove.Apply(level.Settings, Path.Combine(folder, "level.prj2"));
+        Assert.AreNotEqual(path, texture.GetPath());
+        Assert.AreEqual(before, Map());
+    }
+
+    // Reading a picture file needs Windows, so the test hands over the picture.
+    private sealed class LoadedLevelTexture : LevelTexture
+    {
+        public LoadedLevelTexture(LevelSettings settings, string path, ImageC image) : base(settings, path)
+            => Image = image;
+    }
+
     [TestMethod]
     public void PaintingFullPagesPreservesExistingLayersAndRescalesOversizedRegions()
     {
@@ -215,10 +252,10 @@ public sealed class TextureAtlasTests
             var mapped = atlas.MapFace(texture, Vector2.Zero, new Vector2(64, 64));
             var origin = mapped.Map(Vector2.Zero) * 1024.0f;
             atlas.Dump(directory.FullName);
-            using var layer = Image.Load<Rgba32>(Path.Combine(directory.FullName, $"LevelAtlas{mapped.Layer}.png"));
-            var expected = new Rgba32(23, 150, 77);
-            Assert.AreEqual(expected, layer[(int)origin.X + 32, (int)origin.Y + 32]);
-            Assert.AreEqual(expected, layer[(int)origin.X - 1, (int)origin.Y - 1]);
+            var layer = ImageC.FromFile(Path.Combine(directory.FullName, $"LevelAtlas{mapped.Layer}.png"));
+            var expected = new ColorC(23, 150, 77);
+            Assert.AreEqual(expected, layer.GetPixel((int)origin.X + 32, (int)origin.Y + 32));
+            Assert.AreEqual(expected, layer.GetPixel((int)origin.X - 1, (int)origin.Y - 1));
             Assert.AreEqual(atlas.LayerCount, directory.GetFiles("*.png").Length);
         }
         finally

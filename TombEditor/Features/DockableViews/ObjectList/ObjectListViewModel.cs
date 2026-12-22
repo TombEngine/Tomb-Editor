@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Windows.Input;
+using TombEditor.Selection;
 using TombLib.LevelData;
 using TombLib.WPF;
 
@@ -27,6 +27,15 @@ public sealed class ObjectEntry : ObservableObject
     public void RefreshText() => SetProperty(ref _text, Instance.ToShortString(), nameof(Text));
 }
 
+/// <summary>
+/// The rows of the object list panel: the objects of the selected room and its ghost blocks. The selected rows and the selection of the editor are the same thing (<see cref="ISelectionService.Objects"/>):
+/// several rows select what picking their objects in the 3D view selects, so every command of the menus and the keys acts on all of them, and a group picked in the 3D view selects its rows.
+/// </summary>
+/// <remarks>
+/// What the user selects in the list replaces the selection of the editor, also the members of a group that are in another room and so have no row. Rows whose objects cannot be in a group (ghost
+/// blocks) are selected beside the others: the delete takes them too, a move or a copy leaves them out. With nothing but ghost blocks selected, the raise and lower keys reshape all of them,
+/// and a copy or a cut takes a single one and refuses several.
+/// </remarks>
 public partial class ObjectListViewModel : ObservableObject
 {
     private readonly Editor _editor;
@@ -35,43 +44,41 @@ public partial class ObjectListViewModel : ObservableObject
 
     public ObservableCollection<ObjectEntry> Objects { get; } = new();
 
-    private ObjectEntry? _selectedItem;
-    public ObjectEntry? SelectedItem
+    private IReadOnlyList<ObjectEntry> _selectedItems = [];
+
+    /// <summary>Gets the selected rows, in the order in which their objects were selected. The view shows them, and tells what the user selects through <see cref="SelectRows"/>.</summary>
+    public IReadOnlyList<ObjectEntry> SelectedItems
     {
-        get => _selectedItem;
-        set
+        get => _selectedItems;
+        private set
         {
-            if (!SetProperty(ref _selectedItem, value))
+            if (value.SequenceEqual(_selectedItems))
                 return;
 
-            ((RelayCommand)EditObjectCommand).NotifyCanExecuteChanged();
+            SetProperty(ref _selectedItems, value);
+            EditObjectCommand.NotifyCanExecuteChanged();
             DeleteObjectsCommand.NotifyCanExecuteChanged();
-
-            if (_suppressEditorSync)
-                return;
-
-            // Don't push back to Editor when a group is selected (group selection in the
-            // viewport must not collapse to a single instance).
-            if (_editor.SelectedObject is ObjectGroup)
-                return;
-
-            if (value?.Instance is { } instance)
-                _editor.SelectedObject = instance;
         }
     }
 
-    public ICommand EditObjectCommand { get; }
-    public IRelayCommand<IList<object>> DeleteObjectsCommand { get; }
+    /// <summary>Gets the command that opens the properties of the object of the selected row; several rows have none in common.</summary>
+    public IRelayCommand EditObjectCommand { get; }
+
+    /// <summary>Gets the command that deletes what is selected, as the Delete key does.</summary>
+    public IRelayCommand DeleteObjectsCommand { get; }
+
+    private ISelectionService Selection => _editor.UndoManager.Selection;
 
     public ObjectListViewModel(Editor editor)
     {
         _editor = editor;
         _editor.EditorEventRaised += OnEditorEventRaised;
 
-        EditObjectCommand = new RelayCommand(EditSelected, () => SelectedItem is not null);
-        DeleteObjectsCommand = new RelayCommand<IList<object>>(DeleteSelection, items => items is { Count: > 0 });
+        EditObjectCommand = new RelayCommand(EditSelected, () => SelectedItems.Count == 1);
+        DeleteObjectsCommand = new RelayCommand(DeleteSelection, () => SelectedItems.Count > 0);
 
         RebuildList();
+        SyncSelection();
     }
 
     public void Cleanup()
@@ -80,6 +87,19 @@ public partial class ObjectListViewModel : ObservableObject
             return;
         _disposed = true;
         _editor.EditorEventRaised -= OnEditorEventRaised;
+    }
+
+    /// <summary>
+    /// Selects the objects of the rows that the user selected. The rows that the list loses because their objects left it are no choice of the user and change nothing in the editor.
+    /// </summary>
+    /// <param name="rows">The rows, in the order in which they were selected.</param>
+    public void SelectRows(IReadOnlyList<ObjectEntry> rows)
+    {
+        if (_suppressEditorSync)
+            return;
+
+        SelectedItems = rows;
+        Selection.SelectObjects([.. rows.Select(static row => row.Instance)]);
     }
 
     private void OnEditorEventRaised(IEditorEvent obj)
@@ -93,8 +113,21 @@ public partial class ObjectListViewModel : ObservableObject
 
         if (obj is Editor.ObjectChangedEvent e)
         {
-            if (e.Room != _editor.SelectedRoom)
+            // Portals and triggers are objects of the room too, but have no row here.
+            if (e.Room != _editor.SelectedRoom || e.Object is not (PositionBasedObjectInstance or GhostBlockInstance))
                 return;
+
+            // A group changes as one, for example when it is moved, and its members have rows of their own.
+            if (e.Object is ObjectGroup group)
+            {
+                foreach (ObjectEntry row in Objects)
+                {
+                    if (row.Instance is PositionBasedObjectInstance instance && group.Contains(instance))
+                        row.RefreshText();
+                }
+
+                return;
+            }
 
             _suppressEditorSync = true;
             try
@@ -121,7 +154,6 @@ public partial class ObjectListViewModel : ObservableObject
                         else
                         {
                             RebuildList();
-                            SyncSelection();
                         }
                         break;
                 }
@@ -130,6 +162,9 @@ public partial class ObjectListViewModel : ObservableObject
             {
                 _suppressEditorSync = false;
             }
+
+            // A row that left is not selected any more, and an object can be selected before its row is there.
+            SyncSelection();
             return;
         }
 
@@ -159,38 +194,31 @@ public partial class ObjectListViewModel : ObservableObject
         }
     }
 
+    // Shows what is selected in the editor. An object of another room has no row.
     private void SyncSelection()
     {
-        _suppressEditorSync = true;
-        try
+        var selected = Selection.GetSingleObjects();
+
+        if (selected.Count == 0)
         {
-            if (_editor.SelectedObject is (PositionBasedObjectInstance or GhostBlockInstance) &&
-                _editor.SelectedObject.Room == _editor.SelectedRoom)
-                SelectedItem = Objects.FirstOrDefault(o => o.Instance == _editor.SelectedObject);
-            else
-                SelectedItem = null;
+            SelectedItems = [];
+            return;
         }
-        finally
-        {
-            _suppressEditorSync = false;
-        }
+
+        var rows = new Dictionary<ObjectInstance, ObjectEntry>();
+
+        foreach (ObjectEntry row in Objects)
+            rows.TryAdd(row.Instance, row);
+
+        SelectedItems = [.. selected.Select(rows.GetValueOrDefault).OfType<ObjectEntry>()];
     }
 
     private void EditSelected()
     {
-        if (SelectedItem?.Instance is { } instance)
+        if (SelectedItems is [{ Instance: { } instance }])
             EditorActions.EditObject(instance, WPFUtils.GetWindowOwner());
     }
 
-    private void DeleteSelection(IList<object>? items)
-    {
-        if (items is null || items.Count == 0)
-            return;
-
-        var instances = items.OfType<ObjectEntry>().Select(o => o.Instance).ToList();
-        if (instances.Count == 0)
-            return;
-
-        EditorActions.DeleteObjects(instances, WPFUtils.GetWindowOwner());
-    }
+    private void DeleteSelection()
+        => EditorActions.DeleteObjects(Selection.Objects, WPFUtils.GetWindowOwner());
 }

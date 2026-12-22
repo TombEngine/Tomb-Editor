@@ -102,7 +102,7 @@ public static class CommandCatalog
                 if (commandAttribute is not null)
                 {
                     CommandObj command = CommandHandler.GetCommand(commandAttribute.Value);
-                    string label = command.Type == CommandType.Windows ? command.Name.Replace("Show", string.Empty, StringComparison.Ordinal).SplitCamelcase() : command.FriendlyName;
+                    string label = command.Type == CommandType.Windows ? EditorSurfaceBindings.GetPanelName(command.Name) : command.FriendlyName;
 
                     entries.Add($"{string.Join(" > ", path)} > {label} [{command.Name}]");
                 }

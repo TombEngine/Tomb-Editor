@@ -185,7 +185,7 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Loads a wad file into a role without asking about the wad it replaces: a load that fails or that the user cancels is told and changes nothing.</summary>
     /// <param name="area">The role.</param>
     /// <param name="path">The file: a wad2, a legacy wad or a level of the classic games.</param>
-    /// <remarks>A legacy wad asks for the files it misses while it loads; a wad2 of a newer version of WadTool loads with a warning that data was lost.</remarks>
+    /// <remarks>A legacy wad asks for the files it misses while it loads; a wad2 of a newer version of WadTool loads with a warning that data was lost, and so does a wad2 that is damaged.</remarks>
     public void Load(WadArea area, string path)
     {
         Wad2 wad;
@@ -196,6 +196,8 @@ public sealed class WadToolShell : IDisposable
 
             if (wad.HasUnknownData)
                 _notifications.Notify("Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool.", PopupType.Warning);
+            else if (wad.HasDamagedData)
+                _notifications.Notify("Parts of this wad2 are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file.", PopupType.Warning);
         }
         catch (OperationCanceledException)
         {
@@ -243,6 +245,25 @@ public sealed class WadToolShell : IDisposable
 
         if (!string.IsNullOrEmpty(path))
             _referenceLevel.Load(path);
+    }
+
+    /// <summary>
+    /// Loads the reference level of the last run again, when its file is still there. A file that cannot be read, for example a damaged one, is reported and stays remembered, so the program starts
+    /// without it.
+    /// </summary>
+    public void LoadRememberedReference()
+    {
+        try
+        {
+            _referenceLevel.LoadRememberedProject();
+        }
+        catch (Exception exception)
+        {
+            string path = _settings.Configuration.Tool_ReferenceProject;
+
+            s_logger.Warn(exception, "Unable to load the remembered reference project '" + path + "'.");
+            _notifications.Notify("Loading the reference project '" + Path.GetFileName(path) + "' failed!\n" + exception.Message, PopupType.Error);
+        }
     }
 
     /// <summary>Unloads the reference level, so the next start loads none.</summary>
@@ -451,15 +472,51 @@ public sealed class WadToolShell : IDisposable
         return [.. plan.Items.Select(static item => item.To)];
     }
 
-    /// <summary>Converts the destination wad to the newer engine format, saves it under a name that the user chooses and opens it.</summary>
+    /// <summary>Converts the destination wad to the newer engine format, saves it under a name that the user chooses and opens it, after the user decided what happens to the unsaved changes of the older one.</summary>
     public void ConvertToTombEngine()
     {
         var destination = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
-        var converted = WadEngineConversion.ToTombEngine(destination, _referenceWad.Path);
+
+        if (DescribeConversionLosses(destination) is { } losses && !_objectPrompts.ConfirmConversionLosses(losses))
+            return;
+
+        // The converted wad takes the place of the older one, whose changes would be gone with it. A wad of an older format has no file to save to, which is no change of the user.
+        if (WadDocumentState.Of(_workspace.Destination).HasUnsavedChanges && !CanDiscardChanges())
+            return;
+
+        var converted = WadEngineConversion.ToTombEngine(_workspace.Destination.Wad, _referenceWad.Path);
 
         // A wad without a file is read back as the destination when it is saved.
         if (SaveWad(converted, ask: true))
             _notifications.Notify("Destination wad was converted and saved to " + converted.FileName + ".", PopupType.Info);
+    }
+
+    // The question about what the converted wad does not hold any more, or null when it holds everything.
+    private static string? DescribeConversionLosses(Wad2 wad)
+    {
+        const int maxNames = 10;
+
+        var plan = WadEngineConversion.Plan(wad);
+        var losses = new List<string>();
+
+        void Add(string reason, IEnumerable<IWadObjectId> ids)
+        {
+            string[] names = [.. ids.Select(id => id.ToString(wad.GameVersion))];
+
+            if (names.Length > 0)
+                losses.Add(reason + ": " + string.Join(", ", names.Take(maxNames)) + (names.Length > maxNames ? " and " + (names.Length - maxNames) + " more" : string.Empty));
+        }
+
+        Add("No slot in Tomb Engine", plan.Where(static item => item.To is null).Select(static item => item.From));
+        Add("Another object takes the same slot", WadEngineConversion.FindOverwritten(plan));
+
+        if (wad.AnimatedTextureSets.Count > 0)
+            losses.Add("The animated texture sets (" + wad.AnimatedTextureSets.Count + ")");
+
+        if (!string.IsNullOrEmpty(wad.UserNotes))
+            losses.Add("The notes of the wad");
+
+        return losses.Count == 0 ? null : "The converted wad will not hold:\n\n" + string.Join("\n", losses) + "\n\nDo you want to convert it anyway?";
     }
 
     // Saves a wad to its file with the wad2 extension, or to a file that the user chooses, through the file service. Tells the user what failed.

@@ -44,12 +44,6 @@ public sealed class EngineStatusTracker
 		_text = text;
 	}
 
-	/// <summary>Gets the packages that an update of this tracker uses, which the Update Engine page hands to the update service.</summary>
-	public IEnginePackageSource Source => _source;
-
-	/// <summary>Gets the update service.</summary>
-	public IEngineUpdateService Updates => _updates;
-
 	/// <summary>
 	/// Gets the state of the engine of a project, made when it is first asked for.
 	/// </summary>

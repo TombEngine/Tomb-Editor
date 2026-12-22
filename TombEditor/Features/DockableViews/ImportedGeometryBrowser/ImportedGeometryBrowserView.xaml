@@ -9,6 +9,8 @@
     xmlns:preview="clr-namespace:TombEditor.Features.DockableViews.ResourcePreview"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    MinWidth="200"
+    MinHeight="130"
     d:DesignHeight="250"
     d:DesignWidth="285"
     Background="{DynamicResource Brush_Surface}"

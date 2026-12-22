@@ -17,7 +17,7 @@
 
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
-        ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+        ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowDefinitions="Auto,Auto,Auto,Auto"
         ColumnDefinitions="Auto,*,*,*">

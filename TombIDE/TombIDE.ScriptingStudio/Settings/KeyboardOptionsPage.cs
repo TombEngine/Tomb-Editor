@@ -70,6 +70,9 @@ internal sealed class KeyboardOptionsPage : IOptionsResettablePage
 	}
 
 	/// <inheritdoc/>
+	public bool FillsPage => true;
+
+	/// <inheritdoc/>
 	public FrameworkElement CreateContent(OptionsViewModel owner)
 	{
 		_ = owner;

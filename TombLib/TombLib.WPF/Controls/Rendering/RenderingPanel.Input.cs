@@ -165,6 +165,12 @@ public partial class RenderingPanel
             case 0x0005:
                 OnResize(EventArgs.Empty);
                 break;
+            case 0x0046:
+                IntPtr result = base.WndProc(hwnd, message, wParam, lParam, ref handled);
+
+                PlaceInView(lParam);
+
+                return result;
             case 0x0014:
                 handled = true;
                 return new IntPtr(1);

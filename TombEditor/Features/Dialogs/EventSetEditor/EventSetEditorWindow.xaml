@@ -79,6 +79,7 @@
                 </spaced:SpacedStackPanel>
                 <controls:AlternatingTreeView
                     x:Name="setsTree"
+                    Style="{DynamicResource {x:Type TreeView}}"
                     AllowDrop="True"
                     DragOver="SetsTree_DragOver"
                     Drop="SetsTree_Drop"
@@ -156,8 +157,8 @@
                     </ComboBox>
                 </Grid>
 
-                <!--  Volume options  -->
-                <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Visibility="{Binding ShowVolumeOptions, Converter={StaticResource BoolToVis}}">
+                <!--  Activators  -->
+                <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Visibility="{Binding ShowActivators, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <TextBlock VerticalAlignment="Center" Text="{tombLib:Localize Activators}" />
@@ -176,6 +177,7 @@
                         <Button
                             Command="{Binding NodeEditor.FindNodeCommand}"
                             DockPanel.Dock="Right"
+                            Style="{DynamicResource ButtonWithIconOnly}"
                             ToolTip="{tombLib:Localize ~TombEditor.NodeEditor.FindTooltip}"
                             Visibility="{Binding IsNodeEditorShown, Converter={StaticResource BoolToVis}}">
                             <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
@@ -200,13 +202,10 @@
                         Visibility="{Binding DataContext.IsNodeEditorShown, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}, Converter={StaticResource BoolToVis}}" />
 
                     <!--  Level script mode  -->
-                    <Border
+                    <local:LevelScriptView
                         Grid.Row="1"
-                        BorderBrush="{DynamicResource Brush_Border}"
-                        BorderThickness="1"
-                        Visibility="{Binding IsLevelScriptMode, Converter={StaticResource BoolToVis}}">
-                        <local:LevelScriptView DataContext="{Binding LevelScript}" />
-                    </Border>
+                        DataContext="{Binding LevelScript}"
+                        Visibility="{Binding DataContext.IsLevelScriptMode, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}, Converter={StaticResource BoolToVis}}" />
                 </Grid>
             </DockPanel>
         </Grid>

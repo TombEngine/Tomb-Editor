@@ -22,7 +22,7 @@ internal static class WpfContextMenuHelper
 {
     /// <summary>
     /// Build a <see cref="MenuItem"/> with the supplied header, optional
-    /// icon path (e.g. <c>"General/clipboard"</c>), click handler,
+    /// icon path (e.g. <c>"General/paste"</c>), click handler,
     /// enabled and checked flags.
     /// </summary>
     public static MenuItem Item(string header, string? iconPath, Action onClick,

@@ -25,11 +25,14 @@ public static class ProjectAgentDefinition
 		"This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; "
 		+ "with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the "
 		+ "settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level "
-		+ "Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. Build the levels with levels.build and the script with project.buildScript, start the game "
+		+ "Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. levels.addScript and levels.removeScript write and remove the script entry of a level. "
+		+ "levels.openInTombEditor opens a level in Tomb Editor and names the running editor, whose own server (tombeditor) then edits the level. Build the levels with levels.build and the script with project.buildScript, start the game "
 		+ "with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon "
 		+ "and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the "
-		+ "splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. Files are changed at once and are not undone with Undo. The scripts are edited "
-		+ "through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user "
+		+ "splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. projects.import makes a project of a game folder "
+		+ "that has none (read projects.getImportPlan first), project.setFolder changes the folders of a project, project.updateEngine updates its engine with a backup (project.getEngineStatus tells whether there is an update), "
+		+ "and project.publish writes the release archive (project.getPublishPlan lists what it will hold). Files are changed at once and are not undone with Undo. The scripts are edited "
+		+ "through the other bridge of TombIDE (the server tombide, TombIDE.exe --mcp-relay), not this one: a project needs both. A command that is not listed does not exist for you, and depending on the mode the user "
 		+ "chose, an edit may first ask the user, who can refuse it.";
 
 	/// <summary>Gets the ids of every command that an agent can reach, in the order of the AI agents page.</summary>
@@ -37,7 +40,10 @@ public static class ProjectAgentDefinition
 	[
 		AgentCommandIds.ListProjects,
 		AgentCommandIds.ListProjectTemplates,
+		AgentCommandIds.GetImportPlan,
 		AgentCommandIds.GetProject,
+		AgentCommandIds.GetEngineStatus,
+		AgentCommandIds.GetPublishPlan,
 		AgentCommandIds.ListLevels,
 		AgentCommandIds.GetLevelScript,
 		AgentCommandIds.ListPlugins,
@@ -47,20 +53,27 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.OpenProject,
 		AgentCommandIds.CloseProject,
 		AgentCommandIds.CreateProject,
+		AgentCommandIds.ImportProject,
 		AgentCommandIds.RenameProject,
+		AgentCommandIds.SetProjectFolder,
+		AgentCommandIds.UpdateProjectEngine,
+		AgentCommandIds.PublishProject,
 		AgentCommandIds.CreateLevel,
 		AgentCommandIds.ImportLevel,
 		AgentCommandIds.AddLevelScript,
+		AgentCommandIds.RemoveLevelScript,
 		AgentCommandIds.RenameLevel,
 		AgentCommandIds.MoveLevel,
 		AgentCommandIds.SetLevelStartupFile,
 		AgentCommandIds.DeleteLevel,
+		AgentCommandIds.OpenLevelInTombEditor,
 		AgentCommandIds.InstallPlugin,
 		AgentCommandIds.UninstallPlugin,
 		AgentCommandIds.BuildLevels,
 		AgentCommandIds.BuildProjectScript,
 		AgentCommandIds.StartGame,
 		AgentCommandIds.StopGame,
+		AgentCommandIds.DeleteGameLogs,
 		AgentCommandIds.RenameLauncher,
 		AgentCommandIds.ChangeGameIcon,
 		AgentCommandIds.ChangeSplash,
@@ -69,26 +82,33 @@ public static class ProjectAgentDefinition
 	];
 
 	/// <summary>
-	/// Gets the ids of the listed actions that Auto asks about: they write, move or remove files (a new project, a rename, levels, their order and the .prj2 file they open, script entries, plugins, the builds, which save
-	/// pending work first, and the launcher, its icon, its splash screen and the in-game pictures) or start and stop the game.
+	/// Gets the ids of the listed actions that Auto asks about: they write, move or remove files (a new or imported project, a rename, its folders, its engine, its release archive, levels, their order and the .prj2 file they open, script entries, plugins, the logs, the builds, which save
+	/// pending work first, and the launcher, its icon, its splash screen and the in-game pictures) start and stop the game, or open a level in Tomb Editor, whose running window it may replace the level of.
 	/// </summary>
 	public static IReadOnlyList<string> OffByDefault { get; } =
 	[
 		AgentCommandIds.CreateProject,
+		AgentCommandIds.ImportProject,
 		AgentCommandIds.RenameProject,
+		AgentCommandIds.SetProjectFolder,
+		AgentCommandIds.UpdateProjectEngine,
+		AgentCommandIds.PublishProject,
 		AgentCommandIds.CreateLevel,
 		AgentCommandIds.ImportLevel,
 		AgentCommandIds.AddLevelScript,
+		AgentCommandIds.RemoveLevelScript,
 		AgentCommandIds.RenameLevel,
 		AgentCommandIds.MoveLevel,
 		AgentCommandIds.SetLevelStartupFile,
 		AgentCommandIds.DeleteLevel,
+		AgentCommandIds.OpenLevelInTombEditor,
 		AgentCommandIds.InstallPlugin,
 		AgentCommandIds.UninstallPlugin,
 		AgentCommandIds.BuildLevels,
 		AgentCommandIds.BuildProjectScript,
 		AgentCommandIds.StartGame,
 		AgentCommandIds.StopGame,
+		AgentCommandIds.DeleteGameLogs,
 		AgentCommandIds.RenameLauncher,
 		AgentCommandIds.ChangeGameIcon,
 		AgentCommandIds.ChangeSplash,

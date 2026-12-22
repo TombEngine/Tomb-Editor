@@ -291,6 +291,68 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    public void SampleFoldersAreAddedAndRemovedInOneStep_AndAFolderThatIsMissingOrUnknownIsRefused()
+    {
+        string folder = Directory.CreateTempSubdirectory("te-samples-").FullName;
+
+        try
+        {
+            WithRig(rig =>
+            {
+                int before = rig.Run(LevelSetupCommandIds.Get).ReadValue<LevelSettingsResult>()!.SampleFolders.Count;
+                int steps = rig.UndoSteps;
+
+                EditLevelSettingsResult added = rig.Run(LevelSetupCommandIds.Edit, Json(new { addSampleFolders = new[] { folder } })).ReadValue<EditLevelSettingsResult>()!;
+
+                CollectionAssert.AreEqual(new[] { "sampleFolders" }, added.Changed.ToArray());
+                Assert.AreEqual(before + 1, added.Settings.SampleFolders.Count);
+                Assert.AreEqual(folder, Path.TrimEndingDirectorySeparator(added.Settings.SampleFolders[^1].Resolved!));
+                CollectionAssert.Contains(rig.Editor.Level.Settings.GetRecursiveListOfSoundPaths(), rig.Editor.Level.Settings.MakeAbsolute(rig.Editor.Level.Settings.WadSoundPaths[^1].Path), "The compiler looks there.");
+                Assert.AreEqual(steps + 1, rig.UndoSteps);
+
+                EditLevelSettingsResult again = rig.Run(LevelSetupCommandIds.Edit, Json(new { addSampleFolders = new[] { folder } })).ReadValue<EditLevelSettingsResult>()!;
+
+                Assert.AreEqual(0, again.Changed.Count, "The level has the folder already.");
+                Assert.AreEqual(1, again.Notes.Count, "The answer says why nothing changed.");
+                Assert.AreEqual(steps + 1, rig.UndoSteps);
+
+                foreach (object bad in new object[] { new { addSampleFolders = new[] { Path.Combine(folder, "missing") } }, new { removeSampleFolders = new[] { Path.Combine(folder, "missing") } }, new { addSampleFolders = new[] { " " } } })
+                    Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(LevelSetupCommandIds.Edit, Json(bad)).Outcome);
+
+                EditLevelSettingsResult removed = rig.Run(LevelSetupCommandIds.Edit, Json(new { removeSampleFolders = new[] { folder } })).ReadValue<EditLevelSettingsResult>()!;
+
+                Assert.AreEqual(before, removed.Settings.SampleFolders.Count);
+                Assert.AreEqual(steps + 2, rig.UndoSteps);
+
+                // In a saved level the default list has the same folder below the level folder under a variable; only the entry that is named goes.
+                rig.Editor.Level.Settings.LevelFilePath = Path.Combine(folder, "samples.prj2");
+
+                string named = Path.Combine("Sound", "Samples");
+                string[] stored = [.. removed.Settings.SampleFolders.Select(static path => path.Stored!)];
+
+                CollectionAssert.Contains(stored, named);
+                Assert.IsTrue(
+                    rig.Editor.Level.Settings.WadSoundPaths.Any(path => path.Path != named && rig.Editor.Level.Settings.MakeAbsolute(path.Path) == Path.Combine(folder, named)),
+                    "Another entry leads to that folder.");
+
+                EditLevelSettingsResult one = rig.Run(LevelSetupCommandIds.Edit, Json(new { removeSampleFolders = new[] { named } })).ReadValue<EditLevelSettingsResult>()!;
+
+                CollectionAssert.AreEqual(stored.Where(path => path != named).ToArray(), one.Settings.SampleFolders.Select(static path => path.Stored).ToArray());
+
+                // The full path that is listed names an entry too, also one that depends on the current folder.
+                PathValue listed = one.Settings.SampleFolders.First(static path => path.Stored is { } text && !text.StartsWith("$(", StringComparison.Ordinal) && !Path.IsPathFullyQualified(text));
+                EditLevelSettingsResult byFullPath = rig.Run(LevelSetupCommandIds.Edit, Json(new { removeSampleFolders = new[] { listed.Resolved } })).ReadValue<EditLevelSettingsResult>()!;
+
+                Assert.IsFalse(byFullPath.Settings.SampleFolders.Any(path => path.Resolved == listed.Resolved));
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void TheSoundListNamesEachSoundWithItsCatalog_AndTheSelectedSoundsThatNoCatalogHolds()
     {
         WithRig(rig =>

@@ -2,7 +2,6 @@
     x:Class="TombEditor.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:avalonDock="https://github.com/Dirkster99/AvalonDock"
     xmlns:darkDock="clr-namespace:DarkUI.WPF.AvalonDock;assembly=DarkUI.WPF"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -45,13 +44,12 @@
             editor:EditorMenu.Command="<TagName>", which populates Header (FriendlyName) and
             InputGestureText (hotkey) at load via lookup into the CommandHandler registry.
         -->
-        <DockPanel x:Name="menuRow" DockPanel.Dock="Top">
-        <!--  The indicator of a connected agent, with its Stop, at the right of the menu.  -->
-        <agentBridge:AgentStatusIndicator
-            x:Name="agentStatusIndicator"
-            Margin="{StaticResource Metric_SmallThickness}"
-            DockPanel.Dock="Right" />
-        <Menu x:Name="mainMenu">
+        <Border
+            BorderBrush="{DynamicResource Brush_Border_Subtle}"
+            BorderThickness="{StaticResource Metric_BorderThickness_Bottom}"
+            DockPanel.Dock="Top">
+        <DockPanel x:Name="menuRow">
+        <Menu x:Name="mainMenu" BorderThickness="0">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
                 <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
                 <MenuItem editor:EditorMenu.Command="OpenLevel" editor:EditorMenu.Icon="General/folder" />
@@ -76,7 +74,7 @@
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="Cut" />
                 <MenuItem editor:EditorMenu.Command="Copy" editor:EditorMenu.Icon="General/copy" />
-                <MenuItem editor:EditorMenu.Command="Paste" editor:EditorMenu.Icon="General/clipboard" />
+                <MenuItem editor:EditorMenu.Command="Paste" editor:EditorMenu.Icon="General/paste" />
                 <MenuItem editor:EditorMenu.Command="StampObject" editor:EditorMenu.Icon="Actions/rubber_stamp" />
                 <MenuItem editor:EditorMenu.Command="Delete" />
                 <MenuItem editor:EditorMenu.Command="SelectAll" />
@@ -105,8 +103,8 @@
 
             <MenuItem Header="Rooms">
                 <MenuItem Header="New room">
-                    <MenuItem editor:EditorMenu.Command="NewRoomUp" />
-                    <MenuItem editor:EditorMenu.Command="NewRoomDown" />
+                    <MenuItem editor:EditorMenu.Command="NewRoomUp" editor:EditorMenu.Icon="Actions/NewRoomUp" />
+                    <MenuItem editor:EditorMenu.Command="NewRoomDown" editor:EditorMenu.Icon="Actions/NewRoomDown" />
                     <MenuItem editor:EditorMenu.Command="NewRoomLeft" />
                     <MenuItem editor:EditorMenu.Command="NewRoomRight" />
                     <MenuItem editor:EditorMenu.Command="NewRoomFront" />
@@ -170,7 +168,7 @@
                 <MenuItem editor:EditorMenu.Command="AddBoxVolume" editor:EditorMenu.Icon="Objects/volume-box" />
                 <MenuItem editor:EditorMenu.Command="AddSphereVolume" editor:EditorMenu.Icon="Objects/volume-sphere" />
                 <Separator />
-                <MenuItem Header="Delete...">
+                <MenuItem Header="Delete">
                     <MenuItem editor:EditorMenu.Command="DeleteAllLights" />
                     <MenuItem editor:EditorMenu.Command="DeleteAllObjects" />
                     <MenuItem editor:EditorMenu.Command="DeleteAllTriggers" />
@@ -207,7 +205,7 @@
                 <MenuItem editor:EditorMenu.Command="ClearAllTexturesInLevel" />
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="SearchTextures" editor:EditorMenu.Icon="General/search" />
-                <MenuItem editor:EditorMenu.Command="EditAnimationRanges" editor:EditorMenu.Icon="Texture/anim_ranges" />
+                <MenuItem editor:EditorMenu.Command="EditAnimationRanges" editor:EditorMenu.Icon="Misc/animations" />
             </MenuItem>
 
             <MenuItem Header="Transform">
@@ -290,7 +288,7 @@
             </MenuItem>
 
             <MenuItem Header="Help">
-                <MenuItem Header="Check for Updates..." Click="CheckForUpdatesMenu_Click" />
+                <MenuItem Header="Check for updates..." Click="CheckForUpdatesMenu_Click" />
                 <Separator />
                 <MenuItem Header="About Tomb Editor..." Click="AboutMenu_Click">
                     <MenuItem.Icon>
@@ -300,8 +298,9 @@
             </MenuItem>
         </Menu>
         </DockPanel>
+        </Border>
 
-        <!--  Bottom-most: status bar (selected room | selection area | selection size | autosave).
+        <!--  Bottom-most: status bar (selected room | selection area | selection size | agent status | autosave).
             Docked at the very bottom of the window.  -->
         <statusBar:StatusBarView x:Name="statusBarView" DockPanel.Dock="Bottom" />
 
@@ -328,7 +327,7 @@
 
                     <!--  Left column  -->
                     <avalonDock:LayoutAnchorablePaneGroup DockWidth="286" Orientation="Vertical">
-                        <avalonDock:LayoutAnchorablePane DockHeight="281*" DockMinHeight="200">
+                        <avalonDock:LayoutAnchorablePane DockHeight="281*">
                             <avalonDock:LayoutAnchorable
                                 ContentId="sectorOptions"
                                 CanClose="False"
@@ -337,7 +336,7 @@
                                 <sectorOptionsPanel:SectorOptionsView x:Name="sectorOptionsView" />
                             </avalonDock:LayoutAnchorable>
                         </avalonDock:LayoutAnchorablePane>
-                        <avalonDock:LayoutAnchorablePane DockHeight="258*" DockMinHeight="200">
+                        <avalonDock:LayoutAnchorablePane DockHeight="258*">
                             <avalonDock:LayoutAnchorable
                                 ContentId="rooms"
                                 CanClose="False"
@@ -384,13 +383,6 @@
                                 IconSource="{tomb:Icon Actions/DrawObjects}"
                                 Title="Objects in Room">
                                 <objectList:ObjectListView x:Name="objectListView" />
-                            </avalonDock:LayoutAnchorable>
-                            <avalonDock:LayoutAnchorable
-                                ContentId="itemProperties"
-                                CanClose="False"
-                                IconSource="{tomb:Icon General/edit}"
-                                Title="Item Properties">
-                                <itemPropertiesPanel:ItemPropertiesView x:Name="itemPropertiesView" />
                             </avalonDock:LayoutAnchorable>
                         </avalonDock:LayoutAnchorablePane>
                     </avalonDock:LayoutAnchorablePaneGroup>
@@ -495,8 +487,16 @@
                                 ContentId="texturePanel"
                                 CanClose="False"
                                 IconSource="{tomb:Icon Actions/TextureMode}"
+                                IsSelected="True"
                                 Title="Texturing">
                                 <texturePanel:TexturePanelView x:Name="texturePanelView" />
+                            </avalonDock:LayoutAnchorable>
+                            <avalonDock:LayoutAnchorable
+                                ContentId="itemProperties"
+                                CanClose="False"
+                                IconSource="{tomb:Icon General/edit}"
+                                Title="Item Properties">
+                                <itemPropertiesPanel:ItemPropertiesView x:Name="itemPropertiesView" />
                             </avalonDock:LayoutAnchorable>
                         </avalonDock:LayoutAnchorablePane>
                     </avalonDock:LayoutAnchorablePaneGroup>

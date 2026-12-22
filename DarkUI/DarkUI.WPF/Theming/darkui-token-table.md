@@ -127,7 +127,7 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 102 |
 | `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F2F2F2 | #121212 | #989898 | 16 |
-| `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 32 |
+| `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 33 |
 | `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 7 |
 | `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #EAF2F7 | #121A25 | #FFFFFF | 2 |
 | `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
@@ -154,7 +154,7 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 | `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 91 |
 | `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #646464 | #8C8C8C | #303030 | 45 |
 | `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 15 |
-| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 14 |
+| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 15 |
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 9 |
 | `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 2 |
 | `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #000080 | 3 |
@@ -289,7 +289,7 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 | `Color_StatusBar_Background` | surface | `Color_Surface` | `statusBar.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #080808 | #989898 | 1 |
 | `Color_StatusBar_Text` | text | - | `statusBar.foreground` | `@Color_Text` | #DCDCDC | #3B3B3B | #FFFFFF | #000000 | 1 |
 | `Color_StatusBar_Border` | border | - | `statusBar.border` | `@Color_StatusBar_Background` | #4F5355 | #D4D4D4 | #262626 | #000000 | 1 |
-| `Color_StatusBar_Item_Overlay_Hover` | overlay | - | `statusBarItem.hoverBackground` | `transparent(@Color_StatusBar_Text, 0.15)` | #1FFFFFFF | #111F1F1F | #1FFFFFFF | #4DFFFFFF | 2 |
+| `Color_StatusBar_Item_Overlay_Hover` | overlay | - | `statusBarItem.hoverBackground` | `transparent(@Color_StatusBar_Text, 0.15)` | #1FFFFFFF | #111F1F1F | #1FFFFFFF | #4DFFFFFF | 3 |
 
 ### Window and Classic bevel
 

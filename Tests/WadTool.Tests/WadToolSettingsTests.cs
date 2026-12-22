@@ -209,6 +209,10 @@ public class WadToolSettingsTests
     }
 
     [TestMethod]
+    public void TheZeroThatTheEarlierVersionsWroteForTheOldLogs_IsTheNewDefault()
+        => Assert.AreEqual(3, WadToolSettingsMigration.FromLegacy(new Configuration { Log_ArchiveN = 0 }, null).LogArchiveCount);
+
+    [TestMethod]
     public void TheMigrationOfAFreshInstallIsTheDefaults_AndKeepsAtMostTenRecentFiles()
     {
         var settings = WadToolSettingsMigration.FromLegacy(new Configuration(), null);
@@ -476,6 +480,23 @@ public class WadToolSettingsTests
         Assert.AreEqual(new WadToolWindowPlacement(null, null, 1055, 707, false), current.Windows["FormMeshEditor"], "A place needs both coordinates, and a missing size is the default of the window.");
         Assert.AreEqual(new WadToolWindowPlacement(Width: 1200, Height: 700), current.Windows["FormMain"], "A null entry is the default of its window.");
         CollectionAssert.AreEquivalent(WadToolWindowPlacement.DefaultKeys.ToArray(), current.Windows.Keys.ToArray(), "Every window has an entry.");
+    }
+
+    [TestMethod]
+    public void TheCountOfLogsThatAnEarlierBuildStoredIsNoChoiceOfTheUser()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 1, \"logArchiveCount\": 0 }");
+
+        var store = WadToolSettingsStore.Open(file, static () => new WadToolSettings());
+
+        Assert.AreEqual(3, store.Current.LogArchiveCount);
+
+        store.Update(static settings => settings with { LogArchiveCount = 0 });
+
+        Assert.AreEqual(0, WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.LogArchiveCount, "A 0 that is set now stays.");
     }
 
     [TestMethod]

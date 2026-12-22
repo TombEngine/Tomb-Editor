@@ -1,7 +1,9 @@
+#nullable enable
+
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
-using System.IO;
+using SkiaSharp;
 
 namespace TombLib.Rendering.Graphics.Text;
 
@@ -45,44 +47,19 @@ internal sealed class DeviceFontMetrics
         }
     }
 
-    /// <summary>Metrics of a font without device tables.</summary>
-    public static DeviceFontMetrics Empty { get; } = new([], null, 0, []);
-
-    /// <summary>Loads the tables of a .ttf or .otf file; a collection or an unreadable file gives <see cref="Empty"/>.</summary>
-    public static DeviceFontMetrics Load(string? path)
+    /// <summary>Loads the tables of a typeface.</summary>
+    public static DeviceFontMetrics Load(SKTypeface typeface)
     {
-        if (string.IsNullOrEmpty(path))
-            return Empty;
+        byte[]? hdmx = ReadTable(typeface, 0x68646D78); // 'hdmx'
+        int hdmxRecordSize = hdmx is { Length: >= 8 } ? BinaryPrimitives.ReadInt32BigEndian(hdmx.AsSpan(4)) : 0;
 
-        try
-        {
-            using var stream = File.OpenRead(path);
-            var header = new byte[12];
+        if (hdmxRecordSize <= 2)
+            hdmx = null;
 
-            if (stream.Read(header) != header.Length || BinaryPrimitives.ReadUInt32BigEndian(header) == 0x74746366) // 'ttcf'
-                return Empty;
-
-            int tableCount = BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(4));
-            var directory = new byte[tableCount * 16];
-
-            if (stream.Read(directory) != directory.Length)
-                return Empty;
-
-            byte[]? vdmx = ReadTable(stream, directory, 0x56444D58); // 'VDMX'
-            byte[]? hdmx = ReadTable(stream, directory, 0x68646D78); // 'hdmx'
-            int hdmxRecordSize = hdmx is { Length: >= 8 } ? BinaryPrimitives.ReadInt32BigEndian(hdmx.AsSpan(4)) : 0;
-
-            if (hdmxRecordSize <= 2)
-                hdmx = null;
-
-            byte[]? kern = ReadTable(stream, directory, 0x6B65726E); // 'kern'
-
-            return new DeviceFontMetrics(ParseVdmx(vdmx), hdmx, hdmxRecordSize, ParseKerning(kern));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return Empty;
-        }
+        return new DeviceFontMetrics(
+            ParseVdmx(ReadTable(typeface, 0x56444D58)), // 'VDMX'
+            hdmx, hdmxRecordSize,
+            ParseKerning(ReadTable(typeface, 0x6B65726E))); // 'kern'
     }
 
     /// <summary>
@@ -122,16 +99,9 @@ internal sealed class DeviceFontMetrics
         return true;
     }
 
-    /// <summary>Gets the kerning of a glyph pair in font units, when the font has a kern table.</summary>
-    public bool TryGetKerning(int left, int right, out int value)
-    {
-        bool found = _kerning.TryGetValue((uint)left << 16 | (uint)right, out short kerning);
-        value = kerning;
-        return found;
-    }
-
-    /// <summary>True when the font has a kern table, which then replaces the layout kerning.</summary>
-    public bool HasKerningTable => _kerning.Count > 0;
+    /// <summary>Gets the kerning of a glyph pair in font units, or zero when the font has none for it.</summary>
+    public int GetKerning(ushort left, ushort right)
+        => _kerning.GetValueOrDefault((uint)left << 16 | right);
 
     private static Dictionary<uint, short> ParseKerning(byte[]? table)
     {
@@ -177,26 +147,8 @@ internal sealed class DeviceFontMetrics
         return pairs;
     }
 
-    private static byte[]? ReadTable(Stream stream, byte[] directory, uint tag)
-    {
-        for (int i = 0; i < directory.Length; i += 16)
-        {
-            if (BinaryPrimitives.ReadUInt32BigEndian(directory.AsSpan(i)) != tag)
-                continue;
-
-            long offset = BinaryPrimitives.ReadUInt32BigEndian(directory.AsSpan(i + 8));
-            int length = (int)Math.Min(BinaryPrimitives.ReadUInt32BigEndian(directory.AsSpan(i + 12)), 1 << 24);
-
-            if (offset + length > stream.Length)
-                return null;
-
-            var table = new byte[length];
-            stream.Position = offset;
-            return stream.Read(table) == length ? table : null;
-        }
-
-        return null;
-    }
+    private static byte[]? ReadTable(SKTypeface typeface, uint tag)
+        => typeface.TryGetTableData(tag, out byte[] table) ? table : null;
 
     private static VerticalEntry[] ParseVdmx(byte[]? table)
     {

@@ -1130,6 +1130,32 @@ public sealed class LevelViewportTests
         });
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SafeModeIsStoredOnlyWhenDrawingRanOutOfMemory(bool outOfMemory)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            using var panel = new FailingPanel(rig);
+
+            panel.Fail(outOfMemory ? new InsufficientMemoryException() : new InvalidOperationException("The device was lost."));
+
+            Assert.AreEqual(outOfMemory, rig.Editor.Settings.Get(ViewportSettings.SafeMode));
+        });
+    }
+
+    private sealed class FailingPanel(SurfaceRig rig) : LevelPanel(
+        rig.Provider.GetRequiredService<ILevelSessionHost>(),
+        rig.Provider.GetRequiredService<IViewportService>(),
+        rig.Provider.GetRequiredService<ISectorColoring>(),
+        rig.Provider.GetRequiredService<CameraRequests>())
+    {
+        public void Fail(Exception exception)
+            => ReportRenderingError(exception);
+    }
+
     private static void WithViewport(Action<SurfaceRig, LevelPanel, Window> verify)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

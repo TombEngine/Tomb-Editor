@@ -87,28 +87,44 @@ public class LevelBuildCommandTests
     [TestMethod]
     public void TheChecksFindTheMissingLara_ThenLaraMissingFromTheWadsAndTheIslandThatNoPortalJoins_FilteredAndPaged()
     {
-        var (noLara, withLara, island, errorsOnly, portalsOnly, firstPage, unknown) = WithFixture(static editor =>
+        // Every check but the two of objects and triggers, which find a lot in the fixture: it has no wad and a trigger of every kind.
+        const string Checks = "\"checks\": [\"lara\", \"portals\", \"reachability\", \"untextured\", \"playability\", \"seams\"]";
+
+        var (untextured, everything, noLara, withLara, island, errorsOnly, portalsOnly, firstPage, unknown) = WithFixture(static editor =>
         {
-            LevelCheckResult noLaraResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}");
+            LevelCheckResult untexturedResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"untextured\"]}");
+
+            FaceTextures.Fill(editor.Level);
+
+            LevelCheckResult everythingResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}");
+            LevelCheckResult noLaraResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + "}");
 
             Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
             hall.AddObject(editor.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
 
             return (
+                untexturedResult,
+                everythingResult,
                 noLaraResult,
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}"),
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"room\": " + FixtureLevel.IslandSlot + "}"),
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"severity\": \"error\"}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + "}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + ", \"room\": " + FixtureLevel.IslandSlot + "}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + ", \"severity\": \"error\"}"),
                 Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"portals\"]}"),
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"limit\": 1}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + ", \"limit\": 1}"),
                 HostRuns.Run(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"nothing\"]}", asAgent: true));
         });
+
+        // Most faces of the fixture have no texture; with one on every face the check is quiet, as the other results show.
+        Assert.IsTrue(untextured.Total > 0);
+        Assert.IsTrue(untextured.Findings.All(static finding => finding is { Check: UntexturedCheck.CheckId, Severity: LevelFindingSeverity.Warning, Room: not null }));
 
         // The fixture's hall has a step beside a wall that splits the wall's edge, so the seams check finds it there and in the flip room of the hall: two warnings after the others.
         LevelFindingEntry start = noLara.Findings.Single(static finding => finding.Check != SeamLevelCheck.CheckId);
         Assert.AreEqual(2, noLara.Findings.Count(static finding => finding.Check == SeamLevelCheck.CheckId));
         Assert.AreEqual((LaraCheck.CheckId, LevelFindingSeverity.Error, (int?)null), (start.Check, start.Severity, start.Room), "No Lara concerns the level as a whole.");
-        CollectionAssert.AreEqual(LevelChecks.All.Select(static check => check.Id).ToArray(), noLara.Checks.Select(static check => check.Id).ToArray(), "Every check ran.");
+        CollectionAssert.AreEqual(LevelChecks.All.Select(static check => check.Id).ToArray(), everything.Checks.Select(static check => check.Id).ToArray(), "Every check ran.");
+        Assert.AreEqual((MissingObjectCheck.CheckId, LevelFindingSeverity.Error, (int?)FixtureLevel.IslandSlot),
+            everything.Findings.Where(static finding => finding.Check == MissingObjectCheck.CheckId).Select(static finding => (finding.Check, finding.Severity, finding.Room)).Last(), "No wad has the static of the island.");
 
         Assert.AreEqual(5, withLara.Total);
         LevelFindingEntry lara = withLara.Findings[0];
@@ -118,7 +134,7 @@ public class LevelBuildCommandTests
         Assert.IsNull(cutOff.X);
         Assert.IsFalse(string.IsNullOrEmpty(cutOff.RoomName));
 
-        LevelFindingEntry upper = withLara.Findings[4];
+        LevelFindingEntry upper = withLara.Findings[2];
         Assert.AreEqual((PlayabilityCheck.CheckId, LevelFindingSeverity.Warning, (int?)FixtureLevel.UpperSlot), (upper.Check, upper.Severity, upper.Room),
             "A ceiling portal joins the water of the upper room to the hall, but Lara does not get up into it.");
 

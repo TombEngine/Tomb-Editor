@@ -33,7 +33,14 @@ namespace TombLib.LevelData.IO
         public static Level LoadFromPrj2(string filename, IProgressReporter progressReporter,CancellationToken cancelToken, Settings loadSettings)
         {
             using (var fileStream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read))
-                return LoadFromPrj2(filename, fileStream, progressReporter,cancelToken, loadSettings);
+            {
+                // Nothing can write the file while it is open here.
+                LevelFileStamp file = LevelFileStamp.Read(filename);
+                Level level = LoadFromPrj2(filename, fileStream, progressReporter,cancelToken, loadSettings);
+
+                level.KnownFile = file;
+                return level;
+            }
         }
         public static Level LoadFromPrj2(string filename, Stream stream, IProgressReporter progressReporter, CancellationToken cancelToken, Settings loadSettings)
         {
@@ -57,6 +64,7 @@ namespace TombLib.LevelData.IO
                 });
 
                 level.Settings.HasUnknownData = chunkIO.UnknownChunksFound;
+                level.HasDamagedData = chunkIO.DamagedChunksFound;
 
                 if (level.IsTombEngine)
                     level.Settings.RemapAnimatedTextures = false;
@@ -126,8 +134,8 @@ namespace TombLib.LevelData.IO
                         }
                         catch (Exception exc)
                         {
+                            // The object keeps its other data and comes back without this link.
                             logger.Error(exc, "An exception was raised while trying to perform room link action.");
-                            return loadedObjects;
                         }
 
                     // Link rooms
@@ -141,8 +149,8 @@ namespace TombLib.LevelData.IO
                         }
                         catch (Exception exc)
                         {
+                            // The object keeps its other data and comes back without this link.
                             logger.Error(exc, "An exception was raised while trying to perform room link action.");
-                            return loadedObjects;
                         }
                 }
 

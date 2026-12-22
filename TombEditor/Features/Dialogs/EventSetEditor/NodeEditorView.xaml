@@ -287,36 +287,43 @@
             <!--  Node actions (operate on the last selected node).  -->
             <Button
                 Command="{Binding LinkSelectedCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize LinkTooltip}">
                 <Image Width="16" Height="16" Source="{tomb:Icon Actions/Merge}" />
             </Button>
             <Button
                 Command="{Binding RenameSelectedCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize RenameTooltip}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/edit}" />
             </Button>
             <Button
                 Command="{Binding ColorSelectedCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize ColourTooltip}">
                 <Image Width="16" Height="16" Source="{tomb:Icon Actions/TextureMode}" />
             </Button>
             <Button
                 Command="{Binding LockSelectedCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize LockTooltip}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/Lock}" />
             </Button>
             <Button
                 Command="{Binding DeleteSelectedNodeCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize DeleteTooltip}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/trash}" />
             </Button>
             <Button
                 Command="{Binding ClearNodesCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize ClearTooltip}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/close}" />
             </Button>
             <Button
                 Command="{Binding ExportCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize ExportTooltip}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/copy}" />
             </Button>

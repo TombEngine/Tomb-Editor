@@ -86,7 +86,9 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Sidebar.** One tile for each mode of the project in front: Levels, Script, VS Code (only for an engine whose scripts open in a code editor, from
   engine data), Plugins (only for an engine with plugins) and Game; then user shortcuts to the suite's programs (Tomb Editor, WadTool, SoundTool and others,
   reorderable, kept in `IdeSettings.json`), and FLEP for an engine that has it.
-- **Status bar.** The message, the number of open projects, and the engine and its installed version, which opens the engine update page.
+- **Status bar.** The message, the agents that are connected, the number of open projects, and the engine and its installed version, which opens the engine
+  update page. The bridge of the shell and the bridge of every running studio add their status to one list (`AgentStatusList`), which the bar shows with the
+  indicator that every tool uses; a studio takes its status out when its project closes. The status bar of the studio does not show agents.
 - **Pages.** A mode page or sub-page is a `ShellPageViewModel` with an `ISessionPageFactory`; sub-pages have the heading with Back and a breadcrumb.
   Dialogs are Toolkit dialog view models registered in `ShellDialogs`; texts come from `Localizer` keys under `TombIDE.*` in `TombIDE.json`
   (`LocalizationKeyTests` check every key of the code and the views).
@@ -144,6 +146,15 @@ the two comes last (`DeferredStudioMount`).
   front; `projects.open` and `projects.create` bring the project they open to the front, as opening one in the UI does. A command refuses while the project has
   unsaved work or a page is busy instead of asking. Levels are built through the Output pane of the Level Manager, queued with the user's builds; the script
   is built by the project's own studio (`project.buildScript`), so a named project can be built whichever studio serves the scripts bridge.
+  A command and the page of the same operation share one implementation: the archive path and the content of a release (`PublishArchivePath`, `PublishPlan`),
+  the engine state and update (`SessionEngineStatus`), the change of a folder (`ProjectFolderService.Plan`, `ProjectSessionViewModel.ChangeFolderAsync`) and the
+  start of Tomb Editor for a level (`LevelEditorLauncher`). An operation that runs without a page holds the project with `ProjectSessionViewModel.BeginOperation`:
+  the project cannot be closed or renamed under it, and an action of a page that writes into the project asks `RefuseWhileBusy` first (again after a dialog),
+  so that no level build, plugin, level, launcher or picture changes until it ends. The studio asks through its shell link before it builds the script
+  (`IScriptingStudioShellLink.RefuseBuild`, answered by the session through `SessionBusyRequest`), also while a page runs an operation. Not covered: a script
+  build that runs already when an operation starts, and a game that the user starts by hand meanwhile.
+  `levels.openInTombEditor` finds the editor window that has the level through the list of running instances (`AgentInstanceLookup`) and names it for the
+  `tombeditor` entry of the agent; it reads the agent switch of Tomb Editor and never changes it.
 
 ## The studio in TombIDE
 

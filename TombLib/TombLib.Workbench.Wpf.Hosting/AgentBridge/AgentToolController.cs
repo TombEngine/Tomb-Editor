@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -355,10 +357,14 @@ public sealed partial class AgentToolController : IDisposable
         if (request.ArgumentsText is { } arguments)
             _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.Arguments", arguments));
 
+        if (request.EffectText is { } effect)
+            _ = text.AppendLine(effect);
+
         return text.AppendLine().Append(_text.Format("~TombLib.Agent.Approval.Claim", request.ClientName)).ToString();
     }
 
-    // One question covers every command of a batch, so it lists them in the order they run, each with a short part of its arguments, and counts those past the limit.
+    // One question covers every command of a batch: it lists those that it is asked for first, each with its place in the batch and a short part of its arguments, then the others, and counts
+    // those past the limit.
     private string FormatBatchApproval(AgentApprovalRequest request, AgentApprovalBatch batch)
     {
         var text = new StringBuilder();
@@ -373,18 +379,30 @@ public sealed partial class AgentToolController : IDisposable
         if (!string.IsNullOrWhiteSpace(batch.Title))
             _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.BatchTitle", batch.Title));
 
-        for (int i = 0; i < batch.Commands.Count && i < AgentApprovalTexts.MaxListedBatchCommands; i++)
-        {
-            AgentApprovalBatchCommand command = batch.Commands[i];
+        IReadOnlyList<AgentApprovalBatchCommand> listed = batch.PickListed(AgentApprovalTexts.MaxListedBatchCommands);
 
-            _ = text.AppendLine(command.ArgumentsText is { } arguments
-                ? _text.Format("~TombLib.Agent.Approval.BatchCommandWithArguments", i + 1, command.Title, command.CommandId, arguments)
-                : _text.Format("~TombLib.Agent.Approval.BatchCommand", i + 1, command.Title, command.CommandId));
-        }
+        AppendBatchCommands(text, "~TombLib.Agent.Approval.BatchAsking", listed.Where(static command => command.NeedsApproval));
+        AppendBatchCommands(text, "~TombLib.Agent.Approval.BatchOthers", listed.Where(static command => !command.NeedsApproval));
 
-        if (batch.Commands.Count > AgentApprovalTexts.MaxListedBatchCommands)
-            _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.BatchMore", batch.Commands.Count - AgentApprovalTexts.MaxListedBatchCommands));
+        if (batch.Commands.Count > listed.Count)
+            _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.BatchMore", batch.Commands.Count - listed.Count));
 
         return text.AppendLine().Append(_text.Format("~TombLib.Agent.Approval.Claim", request.ClientName)).ToString();
+    }
+
+    private void AppendBatchCommands(StringBuilder text, string headingKey, IEnumerable<AgentApprovalBatchCommand> commands)
+    {
+        foreach ((int index, AgentApprovalBatchCommand command) in commands.Index())
+        {
+            if (index == 0)
+                _ = text.AppendLine(_text[headingKey]);
+
+            _ = text.AppendLine(command.ArgumentsText is { } arguments
+                ? _text.Format("~TombLib.Agent.Approval.BatchCommandWithArguments", command.Position, command.Title, command.CommandId, arguments)
+                : _text.Format("~TombLib.Agent.Approval.BatchCommand", command.Position, command.Title, command.CommandId));
+
+            if (command.EffectText is { } effect)
+                _ = text.AppendLine(effect);
+        }
     }
 }

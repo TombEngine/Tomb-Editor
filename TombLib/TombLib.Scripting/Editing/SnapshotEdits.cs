@@ -90,6 +90,54 @@ public static class SnapshotEdits
 	}
 
 	/// <summary>
+	/// Creates the edit that deletes whole lines, their line breaks included, so no empty line is left where they were.
+	/// </summary>
+	/// <param name="snapshot">The text the lines refer to.</param>
+	/// <param name="firstLineNumber">The number of the first line, from <c>1</c>.</param>
+	/// <param name="lastLineNumber">The number of the last line.</param>
+	/// <returns>The edit. Lines at the end of the text take the line break above them, because the last line has none of its own.</returns>
+	public static TextEdit DeleteLines(ITextSnapshot snapshot, int firstLineNumber, int lastLineNumber)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(firstLineNumber, 1);
+		ArgumentOutOfRangeException.ThrowIfLessThan(lastLineNumber, firstLineNumber);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(lastLineNumber, snapshot.LineCount);
+
+		if (lastLineNumber < snapshot.LineCount)
+			return new TextEdit(new TextPositionRange(new TextPosition(firstLineNumber - 1, 0), new TextPosition(lastLineNumber, 0)), string.Empty);
+
+		TextPosition start = firstLineNumber > 1
+			? new TextPosition(firstLineNumber - 2, snapshot.GetLineByNumber(firstLineNumber - 1).Length)
+			: new TextPosition(0, 0);
+
+		return new TextEdit(new TextPositionRange(start, new TextPosition(lastLineNumber - 1, snapshot.GetLineByNumber(lastLineNumber).Length)), string.Empty);
+	}
+
+	/// <summary>
+	/// Creates the edit that deletes a block of lines with one of the blank lines that set it off from its neighbors: the one above it, or the one below it when there is none above. It takes back a
+	/// block that was appended on lines of its own.
+	/// </summary>
+	/// <param name="snapshot">The text the lines refer to.</param>
+	/// <param name="firstLineNumber">The number of the first line of the block, from <c>1</c>.</param>
+	/// <param name="lastLineNumber">The number of its last line.</param>
+	/// <returns>The edit.</returns>
+	public static TextEdit DeleteBlock(ITextSnapshot snapshot, int firstLineNumber, int lastLineNumber)
+	{
+		if (firstLineNumber > 1 && IsBlank(snapshot, firstLineNumber - 1))
+			return DeleteLines(snapshot, firstLineNumber - 1, lastLineNumber);
+
+		return lastLineNumber < snapshot.LineCount && IsBlank(snapshot, lastLineNumber + 1)
+			? DeleteLines(snapshot, firstLineNumber, lastLineNumber + 1)
+			: DeleteLines(snapshot, firstLineNumber, lastLineNumber);
+	}
+
+	private static bool IsBlank(ITextSnapshot snapshot, int lineNumber)
+	{
+		ITextLine line = snapshot.GetLineByNumber(lineNumber);
+
+		return string.IsNullOrWhiteSpace(snapshot.GetText(line.Offset, line.Length));
+	}
+
+	/// <summary>
 	/// Wraps one text edit of a file in a workspace edit.
 	/// </summary>
 	/// <param name="documentUri">The file the edit applies to.</param>

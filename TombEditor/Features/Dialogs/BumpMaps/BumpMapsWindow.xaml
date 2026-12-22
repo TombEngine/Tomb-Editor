@@ -22,18 +22,16 @@
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowDefinitions="Auto,*,Auto,Auto">
         <DockPanel Grid.Row="0">
-<Button Style="{DynamicResource ButtonWithIconOnly}" Width="23" Margin="2,0,0,0" Command="{x:Static tombLib:ComboSearch.OpenCommand}" CommandParameter="{Binding ElementName=textureCombo}" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
+<Button Style="{DynamicResource ButtonWithIconOnly}" Width="24" Margin="4,0,0,0" Command="{x:Static tombLib:ComboSearch.OpenCommand}" CommandParameter="{Binding ElementName=textureCombo}" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
 <controls:SearchableComboBox
             x:Name="textureCombo"
             ItemsSource="{Binding Textures}"
-            KeyboardNavigation.TabIndex="21"
             SelectedItem="{Binding SelectedTexture, Mode=TwoWay}" />
 </DockPanel>
 
         <local:BumpMapsTextureMapView
             x:Name="mapView"
-            Grid.Row="1"
-            KeyboardNavigation.TabIndex="0" />
+            Grid.Row="1" />
 
         <spaced:SpacedGrid
             Grid.Row="2"
@@ -46,11 +44,11 @@
                 Content="{tombLib:Localize UseCustomFile}"
                 IsChecked="{Binding IsCustomMapped, Mode=OneWay}"
                 IsEnabled="{Binding HasSelectedTexture}"
-                IsHitTestVisible="True"
-                KeyboardNavigation.TabIndex="1" />
+                IsHitTestVisible="True" />
             <TextBlock
                 Grid.Column="1"
                 VerticalAlignment="Center"
+                Cursor="Hand"
                 MouseLeftButtonUp="CustomPathText_MouseLeftButtonUp"
                 Text="{Binding CustomPathText}"
                 TextTrimming="CharacterEllipsis" />
@@ -58,32 +56,32 @@
 
         <spaced:SpacedGrid
             Grid.Row="3"
-            ColumnDefinitions="*,Auto,Auto"
+            ColumnDefinitions="*,Auto"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <ComboBox
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 IsEnabled="{Binding IsAssignEnabled}"
-                KeyboardNavigation.TabIndex="2"
                 ItemsSource="{Binding Levels}"
                 SelectedItem="{Binding SelectedLevel, Mode=TwoWay}" />
 
-            <Button
+            <spaced:SpacedStackPanel
                 Grid.Column="1"
-                Width="120"
-                Command="{Binding AssignBumpMapCommand}"
-                Content="{tombLib:Localize AssignBumpmap}"
-                IsEnabled="{Binding IsAssignEnabled}"
-                KeyboardNavigation.TabIndex="3" />
+                Orientation="Horizontal"
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                <Button
+                    Width="120"
+                    Command="{Binding AssignBumpMapCommand}"
+                    Content="{tombLib:Localize AssignBumpmap}"
+                    IsEnabled="{Binding IsAssignEnabled}" />
 
-            <Button
-                Grid.Column="2"
-                Width="80"
-                Command="{Binding ConfirmCommand}"
-                Content="{tombLib:Localize ~Common.OK}"
-                IsCancel="True"
-                IsDefault="True"
-                KeyboardNavigation.TabIndex="4" />
+                <Button
+                    Width="80"
+                    Command="{Binding ConfirmCommand}"
+                    Content="{tombLib:Localize ~Common.OK}"
+                    IsCancel="True"
+                    IsDefault="True" />
+            </spaced:SpacedStackPanel>
         </spaced:SpacedGrid>
     </spaced:SpacedGrid>
 </dialogs:DialogView>

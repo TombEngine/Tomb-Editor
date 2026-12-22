@@ -54,6 +54,8 @@ public class RulesCommandTests
             Assert.AreEqual(rules.DefaultMovement, rules.Movement);
             Assert.IsTrue(rules.Moves.Crawl);
             Assert.IsNotNull(rules.Movement.CrawlHeight);
+            Assert.AreEqual(1, rules.HeightGrain, "TombEngine collides at any height.");
+            Assert.AreEqual((954, 1824), (rules.Jumps.Up.Rise, rules.Jumps.Up.ClearCeiling));
             Assert.IsNull(rules.Limits.RoomSize, "TombEngine has no room size limit.");
             Assert.AreEqual(Level.MaxNumberOfRooms, rules.Limits.RoomCount);
             Assert.AreEqual(rules.Fingerprint, rig.Read<RulesAnswer>(RulesCommandIds.Get).Fingerprint, "An unchanged level reads the same.");
@@ -64,6 +66,7 @@ public class RulesCommandTests
             RulesAnswer rules = rig.Read<RulesAnswer>(RulesCommandIds.Get);
 
             Assert.IsFalse(rules.Moves.Crawl);
+            Assert.AreEqual(256, rules.HeightGrain, "The classic engines collide at whole clicks.");
             Assert.IsNull(rules.Movement.CrawlHeight, "TR2 has no crawling.");
             Assert.AreEqual(32, rules.Limits.RoomSize);
             Assert.AreEqual(256, rules.Limits.MoveableCount);

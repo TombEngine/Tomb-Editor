@@ -81,9 +81,12 @@ public static class StudioServiceCollectionExtensions
 			studio.AddSingleton<IFileTypesService>(new SuiteFileTypesService());
 			// The page "AI agents" of the Options window lists the commands of the bridge of the projects too, which the shell serves; it is asked for when a studio opens its Options.
 			studio.AddSingleton(_ => provider.GetService<HostAgentTools>() ?? HostAgentTools.None);
+			// The status bar of the window shows the agents of every studio.
+			studio.AddSingleton(_ => provider.GetRequiredService<AgentStatusList>());
 			_ = studio.AddStudioLogging();
 		}));
 
+		services.AddSingleton<AgentStatusList>();
 		services.AddSingleton<StudioFocus>();
 		services.AddSingleton<ISessionStudioFactory, SessionStudioFactory>();
 

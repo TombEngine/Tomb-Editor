@@ -88,8 +88,8 @@ internal static class ObjectInteractiveCommands
         table.Add("EditObjectTransform", "Edit object transform", CommandType.Objects, editObjectTransform);
         table.Add("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, AddGhostBlocksToSelection);
         table.Add("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => EditorActions.SetStaticMeshesColorToRoomAmbientLight());
-        table.Add("SetStaticMeshesColor", "Set room static meshes color", CommandType.Objects, args => EditorActions.SetStaticMeshesColor(args.Window));
-        table.Add("MakeQuickItemGroup", "Make quick itemgroup", CommandType.Objects, MakeQuickItemGroup);
+        table.Add("SetStaticMeshesColor", "Set room static meshes color...", CommandType.Objects, args => EditorActions.SetStaticMeshesColor(args.Window));
+        table.Add("MakeQuickItemGroup", "Make quick itemgroup...", CommandType.Objects, MakeQuickItemGroup);
         table.Add("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors));
         table.Add("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, CopyStatistics);
         table.Add("MoveObjectLeftPrecise", "Move object left (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(-8, 0, 0)));
@@ -325,13 +325,13 @@ internal static class ObjectInteractiveCommands
         args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
     }
 
-    /// <summary>Deletes the selected object, or, in the 2D map with no object selected, the selected rooms, each after its confirmation.</summary>
+    /// <summary>Deletes every selected object in one undo step, or, in the 2D map with no object selected, the selected rooms, each after its confirmation.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void Delete(CommandArgs args)
     {
         if (DeleteCommandTarget.IsSelectedObject(args.Editor.Mode, args.Editor.SelectedObject, args.Editor.SelectedRoom))
         {
-            EditorActions.DeleteObject(args.Editor.SelectedObject, args.Window);
+            EditorActions.DeleteObjects(args.Editor.UndoManager.Selection.Objects, args.Window);
             return;
         }
 

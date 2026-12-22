@@ -6,6 +6,7 @@ thumbs.db
 *.VC.db
 *.suo
 obj/
+*_wpftmp.csproj
 bin/
 .vs/
 packages/

@@ -451,7 +451,7 @@
     "GroupBox.SectionFlat/Text.padding": "2,2,2,2",
     "GroupBox.SectionFlat/Text.slot": "200x100",
     "GroupBox/Empty.border": "1,1,1,1",
-    "GroupBox/Empty.content": "10,0 0x0",
+    "GroupBox/Empty.content": "0,0 0x0",
     "GroupBox/Empty.desired": "60x34",
     "GroupBox/Empty.padding": "4,4,4,4",
     "GroupBox/Empty.slot": "200x100",

@@ -17,10 +17,12 @@
   <!-- The view tests give their own application the DarkUI.WPF templates, metrics and palette through one helper. The end-to-end tests of the agent bridge share their agent and their approval prompt with the other tools. -->
   <ItemGroup>
     <Compile Include="../Shared/AgentRelayClient.cs" Link="Shared/AgentRelayClient.cs" />
+    <Compile Include="../Shared/AgentStatusChecks.cs" Link="Shared/AgentStatusChecks.cs" />
     <Compile Include="../Shared/RecordingAgentPrompt.cs" Link="Shared/RecordingAgentPrompt.cs" />
     <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />
     <Compile Include="../Shared/RecordingShellWindow.cs" Link="Shared/RecordingShellWindow.cs" />
     <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
+    <Compile Include="../Shared/FaceTextures.cs" Link="Shared/FaceTextures.cs" />
     <Compile Include="../Shared/FactoryCycleGuard.cs" Link="Shared/FactoryCycleGuard.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />
@@ -41,6 +43,9 @@
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
     <Compile Include="../Shared/ClassicFloorData.cs" Link="Shared/ClassicFloorData.cs" />
     <Compile Include="../Shared/IsolatedSuiteUserData.cs" Link="Shared/IsolatedSuiteUserData.cs" />
+    <Compile Include="../Shared/LayoutFit.cs" Link="Shared/LayoutFit.cs" />
+    <Compile Include="../Shared/SmallestSizeKit.cs" Link="Shared/SmallestSizeKit.cs" />
+    <Compile Include="../Shared/ShownContent.cs" Link="Shared/ShownContent.cs" />
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
     <Compile Include="../Shared/AgentWalkthrough.cs" Link="Shared/AgentWalkthrough.cs" />
     <Compile Include="../Shared/JsonSchemaCheck.cs" Link="Shared/JsonSchemaCheck.cs" />

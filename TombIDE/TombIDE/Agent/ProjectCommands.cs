@@ -275,16 +275,25 @@ internal sealed class ProjectCommands(
 
 		s_logger.Info("An agent created the project {0} in {1}.", name, created.Project.Root);
 
-		return await OpenCoreAsync(created.Project.FilePath, cancellationToken).ConfigureAwait(true);
+		// The folder is made: a cancellation that comes now does not hide the answer.
+		return await OpenAsync(shell, created.Project.FilePath, CancellationToken.None).ConfigureAwait(true);
 	}
 
 	private static string? OptionalPath(string? path, string argument)
 		=> string.IsNullOrWhiteSpace(path) ? null : AgentProjects.RequireFullPath(path, argument);
 
 	private Task<ProjectInfo> OpenAsync(OpenProjectArguments arguments, CommandContext context, CancellationToken cancellationToken)
-		=> OpenCoreAsync(AgentProjects.RequireFullPath(arguments.ProjectFile, "projectFile"), cancellationToken);
+		=> OpenAsync(shell, AgentProjects.RequireFullPath(arguments.ProjectFile, "projectFile"), cancellationToken);
 
-	private async Task<ProjectInfo> OpenCoreAsync(string projectFile, CancellationToken cancellationToken)
+	/// <summary>
+	/// Opens a project file and brings the project to the front, as one that the user opens does, and waits until it has opened.
+	/// </summary>
+	/// <param name="shell">The shell.</param>
+	/// <param name="projectFile">The full path of the project file.</param>
+	/// <param name="cancellationToken">A token that cancels the wait.</param>
+	/// <returns>The project in full.</returns>
+	/// <exception cref="CommandUnavailableException">The project could not be opened.</exception>
+	public static async Task<ProjectInfo> OpenAsync(ShellViewModel shell, string projectFile, CancellationToken cancellationToken)
 	{
 		// The shell tells the user nothing in a box: the agent gets the reason.
 		ShellOpenOutcome outcome = await shell.OpenProjectAsync(projectFile, reportProblems: false, cancellationToken).ConfigureAwait(true);

@@ -213,7 +213,7 @@ public sealed class ImportLevelPageViewModel : LevelFormViewModelBase
 
 	private async Task ImportAsync()
 	{
-		if (!CanSubmit)
+		if (!CanSubmit || Session.RefuseWhileBusy(Services.Status, Text))
 			return;
 
 		ScriptChoice script = Script.GetChoice();

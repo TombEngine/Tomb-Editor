@@ -5,16 +5,17 @@
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons">
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    MinWidth="260"
+    MinHeight="92">
 
     <UserControl.Resources>
         <ResourceDictionary Source="PanelStyles.xaml" />
     </UserControl.Resources>
-<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <Border Padding="2">
                     <StackPanel>
 
-                                                <spaced:SpacedGrid Margin="0,6,0,0" ColumnSpacing="4" ColumnDefinitions="28,Auto,*,Auto,*,Auto,*">
+                                                <spaced:SpacedGrid Margin="0,2,0,0" ColumnSpacing="4" ColumnDefinitions="38,10,*,10,*,10,*">
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Rot}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Y" />
                             <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LoopValues="True" Value="{Binding RotationY, Mode=TwoWay}" />
@@ -23,7 +24,7 @@
                             <TextBlock Grid.Column="5" VerticalAlignment="Center" Style="{StaticResource Val}" Text="R" />
                             <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LoopValues="True" Value="{Binding RotationZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
-                        <spaced:SpacedGrid Margin="0,4,0,0" ColumnSpacing="4" ColumnDefinitions="28,Auto,*,Auto,*,Auto,*">
+                        <spaced:SpacedGrid Margin="0,4,0,0" ColumnSpacing="4" ColumnDefinitions="38,10,*,10,*,10,*">
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Pos}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Val}" Text="X" />
                             <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" Value="{Binding TranslationX, Mode=TwoWay}" />
@@ -32,12 +33,12 @@
                             <TextBlock Grid.Column="5" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Z" />
                             <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" Value="{Binding TranslationZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
-                    <DockPanel Margin="0,6,0,0">
+                    <spaced:SpacedDockPanel Margin="0,6,0,0" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                             <TextBlock Width="38" VerticalAlignment="Center" DockPanel.Dock="Left" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Mode}" />
                             <Image
                                 Width="75"
                                 Height="21"
-                                Margin="6,0,0,0"
+                                Margin="2,0,0,0"
                                 DockPanel.Dock="Right"
                                 RenderOptions.BitmapScalingMode="NearestNeighbor">
                                 <Image.Style>
@@ -75,8 +76,7 @@
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.SymmetricSmooth}" />
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.SymmetricLinear}" />
                             </ComboBox>
-                        </DockPanel>
+                        </spaced:SpacedDockPanel>
                     </StackPanel>
                 </Border>
-</ScrollViewer>
 </UserControl>

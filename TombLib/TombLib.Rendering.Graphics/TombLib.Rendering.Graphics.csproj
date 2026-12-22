@@ -5,7 +5,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="2.1.6" />
+    <!-- Reads the installed fonts and draws their glyphs for the text of the 3D views (Text/GlyphAtlas.cs). -->
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+    <InternalsVisibleTo Include="TombLib.Rendering.Graphics.Tests" />
     <Compile Remove="Backends/**/*.cs" />
     <ShaderSource Include="Shaders/*.hlsl" />
   </ItemGroup>

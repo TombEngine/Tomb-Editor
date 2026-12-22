@@ -74,7 +74,11 @@ internal sealed class AgentCheckCommand(
 	public void Dispose()
 		=> _registration?.Dispose();
 
-	private CommandDescriptor CreateCommand()
+	/// <summary>
+	/// Creates the command; it reads none of the services, so the command reference makes it without a studio.
+	/// </summary>
+	/// <returns>The command.</returns>
+	internal CommandDescriptor CreateCommand()
 		=> CommandDescriptor
 			.Create<CheckScriptArguments, CheckScriptResult>(AgentCommandIds.CheckScript, CommandKind.Query, CheckAsync)
 			.WithTitle("Check the Script")

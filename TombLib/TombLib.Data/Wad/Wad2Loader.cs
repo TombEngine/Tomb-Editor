@@ -107,6 +107,7 @@ namespace TombLib.Wad
                 throw new NotImplementedException("Loaded wad2 version is deprecated and not supported. Please use version 1.3.15 or earlier.");
 
             wad.HasUnknownData = chunkIO.UnknownChunksFound;
+            wad.HasDamagedData = chunkIO.DamagedChunksFound;
             return wad;
         }
 

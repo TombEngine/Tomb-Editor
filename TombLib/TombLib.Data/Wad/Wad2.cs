@@ -33,6 +33,11 @@ namespace TombLib.Wad
         public string UserNotes { get; set; } = string.Empty;
         public bool HasUnknownData { get; set; } = false;
 
+        /// <summary>
+        /// Whether parts of the file that this wad was read from could not be read. They are missing from the wad, so a save over the file loses them for good.
+        /// </summary>
+        public bool HasDamagedData { get; set; }
+
         public WadSounds Sounds { get; set; }
 
         public Wad2()
@@ -113,7 +118,7 @@ namespace TombLib.Wad
 
         public WadStaticId GetFirstFreeStaticMesh()
         {
-            for (int i = 0; i < Statics.Count; i++)
+            for (int i = 0; i <= Statics.Count; i++)
                 if (!Statics.ContainsKey(new WadStaticId((uint)i)))
                     return new WadStaticId((uint)i);
             return new WadStaticId();

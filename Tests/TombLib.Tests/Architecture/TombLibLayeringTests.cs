@@ -155,7 +155,7 @@ public class TombLibLayeringTests
 
         Assert.AreEqual(0, violations.Length,
             "SkiaSharp calls a native library, so reading level and wad files must not need it: only the image layer in TombLib uses it, and its "
-            + "decoders reach the libraries below through ImageDecoders.Add." + FormatList(violations));
+            + "decoders and encoders reach the libraries below through ImageDecoders.Add and ImageEncoders.Add." + FormatList(violations));
     }
 
     [TestMethod]

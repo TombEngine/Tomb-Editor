@@ -21,7 +21,7 @@ namespace WadTool.Agent;
 /// composed without the window, so it is made wherever .NET runs.
 /// </summary>
 /// <remarks>
-/// The catalog holds the two contributors of <see cref="WadToolServiceCollectionExtensions.AddWadToolCommandContributors"/> that declare every command that
+/// The catalog holds the contributors of <see cref="WadToolServiceCollectionExtensions.AddWadToolCommandContributors"/> that declare every command that
 /// <see cref="WadToolAgentRules"/> lists, over a workspace with no wad and settings in memory; the undo commands, which no agent reaches, are left out. No command of it
 /// runs: the dialogs refuse every call (<see cref="DescribeOnlyService"/>). A listed command that the catalog lacks fails <see cref="Create"/>.
 /// </remarks>

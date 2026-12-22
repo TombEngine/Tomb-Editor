@@ -68,6 +68,9 @@ public static class AgentCommandIds
 	/// <summary>Renames or moves a file of the script folder as one undo step.</summary>
 	public const string RenameFile = "files.rename";
 
+	/// <summary>Moves a file of the script folder into the recycle bin.</summary>
+	public const string DeleteFile = "files.delete";
+
 	/// <summary>Waits for the checks of the script to catch up and reads their problems.</summary>
 	public const string CheckScript = "script.check";
 
@@ -107,6 +110,27 @@ public static class AgentCommandIds
 	/// <summary>Renames an open project.</summary>
 	public const string RenameProject = "project.rename";
 
+	/// <summary>Reads what an import of a game folder as a project would use and do.</summary>
+	public const string GetImportPlan = "projects.getImportPlan";
+
+	/// <summary>Imports a game folder as a project and opens it.</summary>
+	public const string ImportProject = "projects.import";
+
+	/// <summary>Changes the script, levels or plugins folder of an open project.</summary>
+	public const string SetProjectFolder = "project.setFolder";
+
+	/// <summary>Reads where the engine of a project stands against the latest package.</summary>
+	public const string GetEngineStatus = "project.getEngineStatus";
+
+	/// <summary>Updates the engine of a project, or applies the same version again.</summary>
+	public const string UpdateProjectEngine = "project.updateEngine";
+
+	/// <summary>Reads what the release archive of a project would contain.</summary>
+	public const string GetPublishPlan = "project.getPublishPlan";
+
+	/// <summary>Writes the release archive of a project.</summary>
+	public const string PublishProject = "project.publish";
+
 	/// <summary>Lists the levels of an open project.</summary>
 	public const string ListLevels = "levels.list";
 
@@ -121,6 +145,12 @@ public static class AgentCommandIds
 
 	/// <summary>Adds the script entry and the string of a level.</summary>
 	public const string AddLevelScript = "levels.addScript";
+
+	/// <summary>Removes the script entry and the string of a level.</summary>
+	public const string RemoveLevelScript = "levels.removeScript";
+
+	/// <summary>Opens a level in Tomb Editor and finds the agent bridge of that window.</summary>
+	public const string OpenLevelInTombEditor = "levels.openInTombEditor";
 
 	/// <summary>Removes a level from the list of a project and sends its folder to the recycle bin.</summary>
 	public const string DeleteLevel = "levels.delete";
@@ -157,6 +187,9 @@ public static class AgentCommandIds
 
 	/// <summary>Reads the log of the game.</summary>
 	public const string ReadGameLog = "game.readLog";
+
+	/// <summary>Moves the logs and error dumps of the game into the recycle bin.</summary>
+	public const string DeleteGameLogs = "game.deleteLogs";
 
 	/// <summary>Renames the launcher of a project.</summary>
 	public const string RenameLauncher = "game.renameLauncher";

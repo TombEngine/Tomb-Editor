@@ -103,11 +103,11 @@ public static class GeneralSettings
 
     public static SettingDescriptor<bool> LogWriteToFile { get; } = Flag(
         "log.writeToFile", Logging, true,
-        "Enable logging", "Writes the log to a file in the folder of the program. Applies at the next start.");
+        "Enable logging", "Writes the log to a file in the folder of your user data. Applies at the next start.");
 
     public static SettingDescriptor<int> LogArchiveCount { get; } = Whole(
-        "log.archiveCount", Logging, 0, 0, 100,
-        "Number of daily log files in history", "How many log files of earlier days are kept. Applies at the next start.", validMaximum: int.MaxValue);
+        "log.archiveCount", Logging, TombLib.Utils.Logging.DefaultArchiveCount, 0, 100,
+        "Number of old log files to keep", "How many logs of earlier starts are kept. Applies at the next start.", validMaximum: int.MaxValue);
 
     /// <summary>
     /// Gets every setting of the page, in its order.

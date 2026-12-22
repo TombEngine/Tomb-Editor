@@ -4,10 +4,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Numerics;
 using TestSupport;
+using TombLib;
 using TombLib.Wad;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.StaticEditor;
 using WadTool.Services;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests;
 
@@ -16,6 +18,9 @@ namespace WadTool.Tests;
 [DoNotParallelize]
 public class WadToolStaticEditorTests
 {
+    private static readonly BoundingBox s_inGameOrder = new(new Vector3(-128, 768, -64), new Vector3(128, 0, 64));
+    private static readonly BoundingBox s_upsideDown = new(new Vector3(-128, 0, -64), new Vector3(128, 768, 64));
+
     [TestMethod]
     public void CancelLeavesTheLightsOfTheObjectAsTheyWere()
     {
@@ -107,6 +112,167 @@ public class WadToolStaticEditorTests
             {
                 editor.Detach();
             }
+        });
+    }
+
+    [TestMethod]
+    public void TheFieldsShowTheLowestAndTheHighestValue_AndABoxTypedInThatOrderHasItsTopInTheMinimum()
+    {
+        WithBoxes(s_inGameOrder, s_inGameOrder, (editor, saved) =>
+        {
+            Assert.AreEqual((0.0, 768.0), (editor.ColBoxMinY, editor.ColBoxMaxY));
+            Assert.AreEqual((0.0, 768.0), (editor.VisBoxMinY, editor.VisBoxMaxY));
+
+            editor.ColBoxMinY = 256;
+            editor.ColBoxMaxY = 1024;
+            editor.VisBoxMaxX = 512;
+            editor.CommitToWad();
+
+            Assert.AreEqual(new BoundingBox(new Vector3(-128, 1024, -64), new Vector3(128, 256, 64)), saved().CollisionBox);
+            Assert.AreEqual(new BoundingBox(new Vector3(-128, 768, -64), new Vector3(512, 0, 64)), saved().VisibilityBox);
+        });
+    }
+
+    [TestMethod]
+    public void AMinimumTypedAboveTheMaximumStaysAsTypedUntilTheEditorIsAccepted_OnEveryAxis()
+    {
+        WithBoxes(s_inGameOrder, s_inGameOrder, (editor, saved) =>
+        {
+            editor.ColBoxMinY = 2048;
+            editor.ColBoxMinX = 300;
+            editor.VisBoxMaxZ = -500;
+
+            Assert.AreEqual((2048.0, 768.0), (editor.ColBoxMinY, editor.ColBoxMaxY), "The user may be about to type the other field.");
+            Assert.IsFalse(editor.IsCollisionBoxUpsideDown, "What is typed is put in order, so there is nothing to warn about.");
+
+            editor.CommitToWad();
+
+            Assert.AreEqual(new BoundingBox(new Vector3(128, 2048, -64), new Vector3(300, 768, 64)), saved().CollisionBox);
+            Assert.AreEqual(new BoundingBox(new Vector3(-128, 768, -500), new Vector3(128, 0, -64)), saved().VisibilityBox);
+        });
+    }
+
+    [TestMethod]
+    public void ACalculatedBoxIsInOrder_AndAClearedOneIsEmpty_WithoutAWarning()
+    {
+        WithBoxes(s_upsideDown, s_upsideDown, (editor, saved) =>
+        {
+            editor.CalculateCollisionBoxCommand.Execute(null);
+            editor.ClearVisibilityBoxCommand.Execute(null);
+
+            Assert.AreEqual((false, false), (editor.IsCollisionBoxUpsideDown, editor.IsVisibilityBoxUpsideDown));
+
+            BoundingBox expected = editor.WorkingStatic.Mesh.CalculateBoundingBox(Matrix4x4.Identity);
+            editor.CommitToWad();
+
+            Assert.AreEqual(expected, saved().CollisionBox);
+            Assert.IsTrue(saved().CollisionBox.Minimum.Y > saved().CollisionBox.Maximum.Y);
+            Assert.AreEqual(new BoundingBox(), saved().VisibilityBox);
+        });
+    }
+
+    [TestMethod]
+    public void ABoxStoredUpsideDownIsShownWithAWarning_AndStaysAsItIsWhenSomethingElseIsEdited()
+    {
+        WithBoxes(s_upsideDown, s_inGameOrder, (editor, saved) =>
+        {
+            Assert.AreEqual((true, false), (editor.IsCollisionBoxUpsideDown, editor.IsVisibilityBoxUpsideDown));
+            Assert.AreEqual((0.0, 768.0), (editor.ColBoxMinY, editor.ColBoxMaxY), "The fields show the lowest value first here too.");
+
+            bool shatter = !editor.Shatter;
+            editor.Shatter = shatter;
+            editor.VisBoxMinX = -300;
+            editor.CommitToWad();
+
+            Assert.AreEqual(s_upsideDown, saved().CollisionBox);
+            Assert.AreEqual(shatter, saved().Shatter);
+        });
+    }
+
+    [TestMethod]
+    public void TheButtonOrAnEditOfItsFieldsPutsABoxThatIsStoredUpsideDownInOrder()
+    {
+        WithBoxes(s_upsideDown, s_upsideDown, (editor, saved) =>
+        {
+            editor.FixCollisionBoxCommand.Execute(null);
+            editor.VisBoxMaxY = 800;
+
+            Assert.AreEqual((false, false), (editor.IsCollisionBoxUpsideDown, editor.IsVisibilityBoxUpsideDown));
+
+            editor.CommitToWad();
+
+            Assert.AreEqual(s_inGameOrder, saved().CollisionBox);
+            Assert.AreEqual(new BoundingBox(new Vector3(-128, 800, -64), new Vector3(128, 0, 64)), saved().VisibilityBox);
+        });
+    }
+
+    [TestMethod]
+    public void CancelLeavesAFixedAndATypedBoxOutOfTheWad()
+    {
+        WithBoxes(s_upsideDown, s_inGameOrder, (editor, saved) =>
+        {
+            editor.FixCollisionBoxCommand.Execute(null);
+            editor.VisBoxMinY = 5000;
+
+            using var answer = new MessageBoxAnswer("No");
+            editor.CancelCommand.Execute(null);
+
+            StringAssert.Contains(answer.Text, "unsaved changes");
+            Assert.AreEqual(false, editor.DialogResult);
+            Assert.AreEqual((s_upsideDown, s_inGameOrder), (saved().CollisionBox, saved().VisibilityBox));
+        });
+    }
+
+    [TestMethod]
+    public void ClosingWithAnEditSavesWhenTheUserSaysYes_AndStaysOpenOnCancel()
+    {
+        WithBoxes(s_inGameOrder, s_inGameOrder, (editor, saved) =>
+        {
+            Edit(editor.WorkingStatic);
+
+            using (new MessageBoxAnswer("Cancel"))
+                Assert.IsFalse(editor.CanClose());
+
+            Assert.IsNull(editor.DialogResult);
+            Assert.AreEqual(0.5f, saved().Lights[0].Intensity);
+
+            using (new MessageBoxAnswer("Yes"))
+                Assert.IsTrue(editor.CanClose());
+
+            Assert.AreEqual(true, editor.DialogResult);
+            Assert.AreEqual(0.9f, saved().Lights[0].Intensity);
+        });
+    }
+
+    [TestMethod]
+    public void ClosingWithoutAnEdit_OrWithOneThatWasTakenBack_AsksNothing()
+    {
+        WithBoxes(s_inGameOrder, s_inGameOrder, (editor, _) =>
+        {
+            editor.ColBoxMinY = 256;
+            editor.ColBoxMinY = 0;
+
+            // A box would stay open and wait for an answer; Cancel would keep the editor open.
+            using var answer = new MessageBoxAnswer("Cancel");
+
+            Assert.IsTrue(editor.CanClose());
+            Assert.IsNull(answer.Text);
+        });
+    }
+
+    // The editor over a static with the two boxes, and the static of the wad.
+    private static void WithBoxes(BoundingBox collision, BoundingBox visibility, Action<StaticEditorWindowViewModel, Func<WadStatic>> body)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var (wad, original) = Arrange(host);
+            original.CollisionBox = collision;
+            original.VisibilityBox = visibility;
+            var editor = NewEditor(host, original);
+            editor.LoadFields();
+
+            body(editor, () => wad.Statics[original.Id]);
         });
     }
 

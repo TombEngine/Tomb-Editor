@@ -140,14 +140,15 @@ public partial class MainViewModel : ObservableObject
         if (filename is null)
             return;
 
-        Run(() => TryLoad(filename));
+        Run(() => Load(filename));
     }
 
     /// <summary>Opens a catalog without asking the user: the work of Open with a path and without its question.</summary>
     /// <param name="filename">The full path of an XML catalog, a legacy TXT catalog or a compiled SFX file.</param>
     /// <param name="discardUnsavedChanges">Whether the unsaved changes of the catalog may be dropped.</param>
     /// <exception cref="ArgumentException">The file has an extension that is not a catalog, or it is not a valid catalog.</exception>
-    /// <exception cref="InvalidOperationException">The catalog has unsaved changes and <paramref name="discardUnsavedChanges"/> is <see langword="false"/>, or the file could not be read.</exception>
+    /// <exception cref="InvalidOperationException">The catalog has unsaved changes and <paramref name="discardUnsavedChanges"/> is <see langword="false"/>, or the content of the file is not a sound catalog.</exception>
+    /// <exception cref="IOException">The file could not be read, for example because another program has locked it.</exception>
     public void OpenFile(string filename, bool discardUnsavedChanges)
     {
         if (!s_catalogExtensions.Contains(Path.GetExtension(filename), StringComparer.OrdinalIgnoreCase))
@@ -155,8 +156,7 @@ public partial class MainViewModel : ObservableObject
 
         RequireCanReplace(discardUnsavedChanges);
 
-        if (!TryLoad(filename))
-            throw new InvalidOperationException("The file could not be read as a sound catalog: \"" + filename + "\".");
+        Load(filename);
     }
 
     public void Save() => SaveArchive(_currentArchive);
@@ -192,11 +192,9 @@ public partial class MainViewModel : ObservableObject
     }
 
     // The catalog changes only once the file is read, so a file that cannot be read leaves it as it was.
-    private bool TryLoad(string filename)
+    private void Load(string filename)
     {
         var archive = WadSounds.ReadFromFile(filename);
-        if (archive is null)
-            return false;
 
         ClearSounds();
         foreach (var sound in archive.SoundInfos.OrderBy(sound => sound.Id))
@@ -211,8 +209,6 @@ public partial class MainViewModel : ObservableObject
             AddRecent(filename);
 
         RefreshState();
-
-        return true;
     }
 
     private void Clear()

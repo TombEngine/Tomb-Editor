@@ -55,6 +55,81 @@ public sealed class WadToolShellFileAndCopyTests
     }
 
     [TestMethod]
+    public void AConversionNamesWhatIsLostBeforeItSaves_AndCancelingChangesNothing()
+    {
+        var dialogs = new TestWadToolDialogs();
+        using var scope = new ToolScope(dialogs: dialogs);
+        var texture = WadFixture.GradientTexture(8, 8);
+        var older = new Wad2 { GameVersion = TRVersion.Game.TR1, UserNotes = "Notes" };
+
+        // The lion, the lioness and the panther share the slot of the lion, so only the last one arrives.
+        foreach (uint id in new uint[] { 12, 13, 14, 60000 })
+            older.Moveables.Add(new WadMoveableId(id), WadFixture.BareMoveable(id, texture));
+
+        scope.Wads.Destination = older;
+        WadDocumentState.Of(scope.Workspace.Destination!).MarkSaved();
+        dialogs.ConversionAnswer = false;
+
+        scope.Shell.ConvertToTombEngine();
+
+        CollectionAssert.AreEqual(new[] { nameof(IWadObjectPrompts.ConfirmConversionLosses) }, dialogs.Requests, "No file is asked for.");
+        Assert.AreSame(older, scope.Wads.Destination);
+
+        string question = dialogs.Told.Single();
+
+        foreach (uint lost in new uint[] { 12, 13, 60000 })
+            StringAssert.Contains(question, new WadMoveableId(lost).ToString(TRVersion.Game.TR1));
+
+        Assert.IsFalse(question.Contains(new WadMoveableId(14).ToString(TRVersion.Game.TR1), StringComparison.Ordinal), question);
+        StringAssert.Contains(question, "notes");
+
+        dialogs.ConversionAnswer = true;
+        dialogs.Requests.Clear();
+
+        scope.Shell.ConvertToTombEngine();
+
+        CollectionAssert.AreEqual(new[] { nameof(IWadObjectPrompts.ConfirmConversionLosses), nameof(IWadFilePrompts.PickWadToSave) }, dialogs.Requests);
+    }
+
+    [TestMethod]
+    public void AConversionThatLosesNothingAsksNoQuestion()
+    {
+        var dialogs = new TestWadToolDialogs();
+        using var scope = new ToolScope(dialogs: dialogs);
+        var older = new Wad2 { GameVersion = TRVersion.Game.TR1 };
+        older.Moveables.Add(new WadMoveableId(14), WadFixture.BareMoveable(14, WadFixture.GradientTexture(8, 8)));
+        scope.Wads.Destination = older;
+        WadDocumentState.Of(scope.Workspace.Destination!).MarkSaved();
+
+        scope.Shell.ConvertToTombEngine();
+
+        CollectionAssert.AreEqual(new[] { nameof(IWadFilePrompts.PickWadToSave) }, dialogs.Requests);
+    }
+
+    [TestMethod]
+    public void AConversionOfAWadWithUnsavedChangesAsksAboutThem_AndCancelKeepsTheWad()
+    {
+        var dialogs = new TestWadToolDialogs { SaveAnswer = MessageBoxOutcome.Cancel };
+        using var scope = new ToolScope(dialogs: dialogs);
+        var older = new Wad2 { GameVersion = TRVersion.Game.TR1 };
+        older.Moveables.Add(new WadMoveableId(14), WadFixture.BareMoveable(14, WadFixture.GradientTexture(8, 8)));
+        scope.Wads.Destination = older;
+        WadDocumentState.Of(scope.Workspace.Destination!).MarkUnsaved();
+
+        scope.Shell.ConvertToTombEngine();
+
+        CollectionAssert.AreEqual(new[] { nameof(IWadFilePrompts.AskToSaveChanges) }, dialogs.Requests, "No file is asked for.");
+        Assert.AreSame(older, scope.Wads.Destination);
+
+        dialogs.SaveAnswer = MessageBoxOutcome.No;
+        dialogs.Requests.Clear();
+
+        scope.Shell.ConvertToTombEngine();
+
+        CollectionAssert.AreEqual(new[] { nameof(IWadFilePrompts.AskToSaveChanges), nameof(IWadFilePrompts.PickWadToSave) }, dialogs.Requests);
+    }
+
+    [TestMethod]
     public void TheWadThatTheProgramStartsWithStaysUnsaved_AndANewWadIsSaved()
     {
         using var scope = new ToolScope();

@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Commands;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using TombEditor.Composition;
 using TombEditor.Settings;
@@ -32,12 +33,19 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// <summary>The warning of a level of a newer version of the editor, whose unknown data was dropped on load.</summary>
     public const string NewerVersionWarning = "This project was created in newer version of Tomb Editor.\nSome data was lost. Project is in read-only mode.";
 
+    /// <summary>The warning of a level whose file is damaged, so that parts of it were left out on load.</summary>
+    public const string DamagedWarning = "Parts of this project are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file.";
+
     /// <summary>Why a level of the old sound system cannot be opened.</summary>
     public const string IncompatibleMessage = "This project is not compatible with this Tomb Editor version.\nUse version 1.3.15 or earlier and re-save this project in it.";
 
     private const string UnsavedChangesMessage =
         "The level has unsaved changes that the command would drop. Ask the user whether to save them with level.save first or to lose them, "
         + "and run the command again with discardUnsavedChanges only after the user agreed to lose them.";
+
+    private const string ChangedFileMessage =
+        " was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes. Ask the user: save the level to another file with path, "
+        + "or run the command again with replaceChangedFile only after the user agreed to lose what is in the file.";
 
     private const string FileDescription = "level file";
 
@@ -85,7 +93,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     }
 
     /// <inheritdoc />
-    public void Save(string? path, bool overwrite)
+    public void Save(string? path, bool overwrite, bool replaceChangedFile)
     {
         RequireSavable();
 
@@ -103,6 +111,9 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
             if (!AgentFilePaths.AreSameFile(target, ownFile))
                 AgentFilePaths.RequireFreeOrOverwrite(target, overwrite);
         }
+
+        if (!replaceChangedFile && AgentFilePaths.AreSameFile(target, ownFile))
+            RequireUnchanged(target);
 
         WriteTo(target);
     }
@@ -129,7 +140,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="path">The full path of the file that it was read from.</param>
-    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only. Empty when there are none.</returns>
+    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, and a level with a damaged file misses the parts that could not be read. Empty when there are none.</returns>
     public IReadOnlyList<string> Install(Level level, string path)
     {
         Editor current = Current;
@@ -143,7 +154,10 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         GC.Collect(); // Clean up memory
         current.HasUnsavedChanges = false;
 
-        return level.Settings.HasUnknownData ? [NewerVersionWarning] : [];
+        if (level.Settings.HasUnknownData)
+            return [NewerVersionWarning];
+
+        return level.HasDamagedData ? [DamagedWarning] : [];
     }
 
     /// <summary>
@@ -169,13 +183,27 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         Editor current = Current;
         Level level = current.Level;
 
-        Prj2Writer.SaveToPrj2(path, level);
+        bool isOtherFile = level.Settings.LevelFilePath != path;
+
+        // Before the level is written: the file must find the wads, the textures and the other files from its own folder.
+        LevelFileMove move = LevelFileMove.Apply(level.Settings, path);
+
+        try
+        {
+            Prj2Writer.SaveToPrj2(path, level);
+        }
+        catch
+        {
+            move.Revert();
+            throw;
+        }
+
+        level.KnownFile = LevelFileStamp.Read(path);
         GC.Collect();
 
-        if (level.Settings.LevelFilePath != path)
+        if (isOtherFile)
         {
             recent.Add(path);
-            level.Settings.LevelFilePath = path;
             current.LevelFileNameChange();
         }
 
@@ -189,6 +217,17 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
 
         if (!discardUnsavedChanges && current.HasUnsavedChanges && !current.Level.Settings.HasUnknownData)
             throw new CommandRefusedException(UnsavedChangesMessage, PopupType.Warning);
+    }
+
+    // A file that is gone holds nothing that a save could replace.
+    private void RequireUnchanged(string file)
+    {
+        LevelFileStamp? known = Current.Level.KnownFile;
+
+        if (!File.Exists(file) || (known is not null && AgentFilePaths.AreSameFile(known.Path, file) && known == LevelFileStamp.Read(known.Path)))
+            return;
+
+        throw new CommandRefusedException("The file \"" + file + "\"" + ChangedFileMessage, PopupType.Warning);
     }
 
     // An agent's level.open cannot be cancelled and holds the UI thread for the whole load: the level-file commands are synchronous, and the loader is not safe off the UI thread

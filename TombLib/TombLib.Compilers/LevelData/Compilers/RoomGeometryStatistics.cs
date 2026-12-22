@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -119,28 +120,10 @@ public static class RoomGeometryStatistics
                         Attributes = 0
                     };
 
-                    // HACK: Find a vertex with same coordinates and merge with it.
-                    // This is needed to overcome disjointed vertices bug buried deep in geometry importer AND assimp's own
-                    // strange behavior which splits imported geometry based on materials.
-                    // We still preserve sharp edges if explicitly specified by flag though.
+                    if (geometry.LightingModel == ImportedGeometryLightingModel.VertexColors)
+                        (trVertex.Lighting1, trVertex.Lighting2) = LevelCompilerClassicTR.PackLightColor(vertex.Color * geometry.Color, room.Level.Settings);
 
-                    int existingIndex;
-                    if (geometry.SharpEdges)
-                    {
-                        existingIndex = roomVertices.Count;
-                        roomVertices.Add(trVertex);
-                    }
-                    else
-                    {
-                        existingIndex = roomVertices.IndexOf(v => v.Position == trVertex.Position && v.Color == trVertex.Color);
-                        if (existingIndex == -1)
-                        {
-                            existingIndex = roomVertices.Count;
-                            roomVertices.Add(trVertex);
-                        }
-                    }
-
-                    indexList.Add(existingIndex);
+                    indexList.Add(ImportedGeometryVertices.GetOrAdd(geometry, trVertex, roomVertices));
                     currentMeshIndexCount++;
                 }
 

@@ -219,6 +219,30 @@ public class SoundToolFileCommandTests
         });
     }
 
+    [TestMethod]
+    public void ATextCatalogThatAnotherProgramHasLocked_IsNotOpened_AndTheUserIsToldWhy()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            string catalog = Path.Combine(_folder, "sounds.txt");
+
+            File.WriteAllText(catalog, "LARA_NO: lara_no VOL90\n");
+            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(5, "DOOR"));
+
+            using (new FileStream(catalog, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.AreNotEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.CatalogOpen, new OpenCatalogFileArguments(catalog, DiscardUnsavedChanges: true)).Outcome);
+
+                // The question about the unsaved changes is answered with No.
+                Run(host, SoundToolCommandIds.FileOpen, new OpenCatalogArguments(catalog));
+            }
+
+            Assert.AreEqual(1, host.Messages.Errors.Count, "The user is told that the file could not be opened.");
+            Assert.AreEqual("DOOR", host.ViewModel.Sounds.Single().Name, "The catalog stays as it was.");
+        });
+    }
+
     private static string Wave(string folder, string name)
     {
         string path = Path.Combine(folder, name);

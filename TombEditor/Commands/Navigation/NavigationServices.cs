@@ -7,6 +7,7 @@ using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Navigation;
+using TombEditor.Selection;
 using TombEditor.Services;
 using TombLib;
 using TombLib.LevelData;
@@ -88,13 +89,15 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
         IReadOnlyList<ObjectSummary>? group = null;
         int moreGrouped = 0;
 
-        if (selection.SelectedObject is ObjectGroup objectGroup)
+        IReadOnlyList<ObjectInstance> selectedObjects = current.UndoManager.Selection.GetSingleObjects();
+
+        if (selectedObjects.Count > 1)
         {
-            ObjectSummary[] grouped = [.. objectGroup.Select(instance => book.Find(instance)?.Summary).OfType<ObjectSummary>().OrderBy(static summary => summary.Room).ThenBy(static summary => summary.Index)];
+            ObjectSummary[] grouped = [.. selectedObjects.Select(instance => book.Find(instance)?.Summary).OfType<ObjectSummary>().OrderBy(static summary => summary.Room).ThenBy(static summary => summary.Index)];
 
             (group, moreGrouped) = AnswerPage.Take(grouped, 0, AnswerPage.MaxLimit);
         }
-        else if (selection.SelectedObject is { } instance)
+        else if (selectedObjects is [{ } instance])
         {
             selected = book.Find(instance);
         }

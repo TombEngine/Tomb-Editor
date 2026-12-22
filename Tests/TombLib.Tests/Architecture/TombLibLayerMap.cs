@@ -31,6 +31,7 @@ internal static class TombLibLayerMap
         // The image decoders that read in managed code sit with the image buffer; those that call a native library form the image layer on top.
         ("Imaging/", TargetLibrary.Core),
         ("Imaging/SkiaImageDecoder.cs", TargetLibrary.TombLib),
+        ("Imaging/SkiaJpegEncoder.cs", TargetLibrary.TombLib),
 
         // The cameras, the spline, the material data and the triangles grouped by material sit with the renderer but need no device; imported
         // geometry and the geometry formats hold materials and submeshes as plain data.

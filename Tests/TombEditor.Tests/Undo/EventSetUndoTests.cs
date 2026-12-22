@@ -1,4 +1,8 @@
 using System.Numerics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
@@ -255,6 +259,188 @@ public class EventSetUndoTests
     }
 
     [TestMethod]
+    public void AFolderRowLeavesTheSetOfTheVolumeAlone_AndUnassignTakesIt()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var inFolder = AddVolumeSet(editor, "In folder");
+        var used = AddVolumeSet(editor, "Used");
+        var volume = AddVolume(editor, used);
+
+        inFolder.Folder = "Folder";
+
+        var viewModel = new EventSetEditorWindowViewModel(editor, false, volume);
+
+        viewModel.SelectedNode = viewModel.TreeRoots.First(node => node.IsFolder);
+
+        Assert.IsNull(viewModel.SelectedSet);
+        Assert.AreSame(used, volume.EventSet);
+
+        viewModel.SelectedSet = used;
+        Assert.IsTrue(viewModel.UnassignSetCommand.CanExecute(null));
+        viewModel.UnassignSetCommand.Execute(null);
+
+        Assert.IsNull(viewModel.SelectedSet);
+        Assert.IsNull(volume.EventSet);
+
+        viewModel.SelectedSet = inFolder;
+
+        Assert.AreSame(inFolder, volume.EventSet);
+        Close(viewModel, accept: true);
+    }
+
+    [TestMethod]
+    public void AVolumeThatIsSelectedLaterShowsItsOptions_AndKeepsItsOwnSet()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var set = AddVolumeSet(editor, "Only");
+        var withSet = AddVolume(editor, set);
+        var withoutSet = AddVolume(editor, null);
+        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        List<string?> changed = [];
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.IsTrue(viewModel.ShowActivators);
+        Assert.IsFalse(viewModel.ShowVolumeOptions);
+
+        editor.SelectedObject = withSet;
+
+        Assert.IsTrue(viewModel.ShowVolumeOptions);
+        CollectionAssert.Contains(changed, nameof(viewModel.ShowVolumeOptions));
+        Assert.AreSame(set, viewModel.SelectedSet);
+
+        editor.SelectedObject = withoutSet;
+
+        Assert.IsNull(viewModel.SelectedSet);
+        Assert.IsNull(withoutSet.EventSet);
+
+        viewModel.SelectedSet = set;
+
+        Assert.AreSame(set, withoutSet.EventSet);
+        Close(viewModel, accept: true);
+    }
+
+    [TestMethod]
+    public void CancelGivesEveryVolumeItsSetAndItsOptionsBack_AlsoOneThatWasSelectedLater()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var set = AddVolumeSet(editor, "Only");
+        var untouched = AddVolume(editor, set);
+        var edited = AddVolume(editor, null);
+
+        untouched.DetectInAdjacentRooms = true;
+
+        string before = EventSetFingerprint.Of(editor.Level);
+        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+
+        editor.SelectedObject = edited;
+        viewModel.SelectedSet = set;
+        viewModel.EnableVolume = false;
+        editor.SelectedObject = untouched;
+        Close(viewModel, accept: false);
+
+        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
+        Assert.IsTrue(untouched.Enabled);
+        Assert.IsTrue(untouched.DetectInAdjacentRooms);
+        Assert.AreSame(set, untouched.EventSet);
+        Assert.IsTrue(edited.Enabled);
+        Assert.IsNull(edited.EventSet);
+    }
+
+    [TestMethod]
+    public void CancelOfTheGlobalEventSetsLeavesTheVolumesAlone()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        AddGlobalSet(editor, "Global");
+        var volume = AddVolume(editor, null);
+        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+
+        // The volume event sets are open beside it.
+        var set = AddVolumeSet(editor, "Added meanwhile");
+        volume.EventSet = set;
+        Close(viewModel, accept: false);
+
+        Assert.AreSame(set, volume.EventSet);
+        CollectionAssert.Contains(editor.Level.Settings.VolumeEventSets, set);
+    }
+
+    [TestMethod]
+    public void RemovingTheSelectedRowOfTheTreeViewLeavesTheSetOfTheVolumeAlone() => StaUiThread.Run(() =>
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        AddVolumeSet(editor, "First row");
+        var used = AddVolumeSet(editor, "Used");
+        var inFolder = AddVolumeSet(editor, "In folder");
+        var volume = AddVolume(editor, used);
+
+        inFolder.Folder = "Folder";
+
+        var viewModel = new EventSetEditorWindowViewModel(editor, false, volume);
+        var tree = CreateTreeView(viewModel);
+
+        editor.Level.Settings.VolumeEventSets.Remove(inFolder);
+        SelectRow(tree, viewModel.TreeRoots.First(node => node.IsFolder));
+        viewModel.TreeRoots.First(node => node.IsFolder).Children.Clear();
+
+        // An empty folder is deleted without a question.
+        viewModel.DeleteSetCommand.Execute(null);
+
+        Assert.AreSame(used, volume.EventSet);
+        Assert.AreSame(used, viewModel.SelectedSet);
+        Assert.AreSame(used, ((SetTreeNode)tree.SelectedItem).Set);
+
+        var folder = SetTreeNode.Folder("Target");
+        viewModel.TreeRoots.Add(folder);
+        tree.UpdateLayout();
+
+        viewModel.MoveNode(viewModel.TreeRoots.First(node => node.Set == used), folder);
+
+        Assert.AreSame(used, volume.EventSet);
+        Assert.AreSame(used, viewModel.SelectedSet);
+        Assert.AreEqual("Target", used.Folder);
+
+        Close(viewModel, accept: true);
+    });
+
+    // The tree view of the window: its first row takes the selection when the selected row goes.
+    private static TreeView CreateTreeView(EventSetEditorWindowViewModel viewModel)
+    {
+        var rowStyle = new Style(typeof(TreeViewItem));
+        rowStyle.Setters.Add(new Setter(Control.TemplateProperty, CreateItemsTemplate(typeof(TreeViewItem))));
+        rowStyle.Setters.Add(new Setter(TreeViewItem.IsExpandedProperty, new Binding(nameof(SetTreeNode.IsExpanded)) { Mode = BindingMode.TwoWay }));
+        rowStyle.Setters.Add(new Setter(TreeViewItem.IsSelectedProperty, new Binding(nameof(SetTreeNode.IsSelected)) { Mode = BindingMode.TwoWay }));
+
+        var tree = new TreeView
+        {
+            Template = CreateItemsTemplate(typeof(TreeView)),
+            ItemsSource = viewModel.TreeRoots,
+            ItemContainerStyle = rowStyle,
+            ItemTemplate = new HierarchicalDataTemplate { ItemsSource = new Binding(nameof(SetTreeNode.Children)) }
+        };
+
+        tree.SelectedItemChanged += (_, e) => viewModel.SelectedNode = e.NewValue as SetTreeNode;
+        tree.Measure(new Size(300, 300));
+        tree.Arrange(new Rect(0, 0, 300, 300));
+        tree.UpdateLayout();
+
+        return tree;
+    }
+
+    // The test process has no theme, so the controls get a template that only makes the rows.
+    private static ControlTemplate CreateItemsTemplate(Type control)
+        => new(control) { VisualTree = new FrameworkElementFactory(typeof(ItemsPresenter)) };
+
+    private static void SelectRow(TreeView tree, SetTreeNode node)
+    {
+        ((TreeViewItem)tree.ItemContainerGenerator.ContainerFromItem(node)).IsSelected = true;
+        tree.UpdateLayout();
+    }
+
+    [TestMethod]
     public void ASessionWithoutChangesPushesNothing()
     {
         using var scope = new DialogServiceScope();
@@ -331,7 +517,7 @@ public class EventSetUndoTests
 
         EditorActions.DeleteEventSet(second);
 
-        // Cancel replaces the lists with copies, so the instances of the older entry are no longer the live ones.
+        // Cancel puts the sets of the session back into the same lists, which the older entry refers to.
         var viewModel = new EventSetEditorWindowViewModel(editor, false);
 
         viewModel.SelectedSet = first;
@@ -340,7 +526,6 @@ public class EventSetUndoTests
 
         editor.UndoManager.Undo();
 
-        // Cancel replaced the list, so read it again.
         Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
         CollectionAssert.AreEqual(new[] { first, second }, editor.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
         Assert.AreSame(second, volume.EventSet);

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Spatial;
 using TombLib.WPF.Services.Abstract;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 
@@ -122,6 +123,20 @@ public partial class PlayerMovementViewModel : ObservableObject
         set => Change(Profile with { JumpGrabRise = Units(value) });
     }
 
+    /// <summary>
+    /// Gets how high Lara jumps and which ceilings she hits, as her animations give it (<see cref="LaraJump"/>): numbers to read, not settings.
+    /// </summary>
+    public string JumpHeights
+    {
+        get
+        {
+            LaraJump up = LaraJump.Up;
+            LaraJump forward = LaraJump.Running;
+
+            return _text.Format("JumpHeights", Clicks(up.Rise), (up.Rise + LaraJump.ReachHeightUp) / Level.FullClickHeight, Clicks(up.ClearCeiling), Clicks(forward.Rise), Clicks(forward.ClearCeiling));
+        }
+    }
+
     /// <summary>Gets whether the engine of the game version has crawling; the crawl row is off without it.</summary>
     public bool CanCrawl
         => MovementProfile.Default.ForGame(_settings.GameVersion).CanCrawl;
@@ -166,6 +181,9 @@ public partial class PlayerMovementViewModel : ObservableObject
 
     private static int Units(double value)
         => (int)Math.Round(value);
+
+    private static string Clicks(int units)
+        => (units / (double)Level.FullClickHeight).ToString("0.0");
 
     // Every row is told, so the reset and a value that the number box rounded both show what the settings hold.
     private void Change(MovementProfile profile)

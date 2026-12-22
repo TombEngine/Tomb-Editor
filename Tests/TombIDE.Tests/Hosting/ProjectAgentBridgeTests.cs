@@ -34,11 +34,15 @@ public class ProjectAgentBridgeTests
 
 		// Making the descriptors reads none of the services; the host checks that each one is well formed.
 		_ = host.Register(new ProjectCommands(null!, null!, null!, null!, null!, null!, null!, null!));
-		_ = host.Register(new LevelCommands(null!, null!, null!, null!, null!));
-		_ = host.Register(new PluginCommands(null!, null!));
+		_ = host.Register(new LevelCommands(null!, null!, null!, null!, null!, null!));
+		_ = host.Register(new PluginCommands(null!, null!, null!));
 		_ = host.Register(new PlayCommands(null!, null!, null!, null!, null!, null!, null!, TimeProvider.System));
 		_ = host.Register(new BrandingCommands(null!, DescribeOnlyService.For<ILauncherRenamer>(), DescribeOnlyService.For<ILauncherIconService>(), DescribeOnlyService.For<IImageSlotStore>(), DescribeOnlyService.For<ISplashSettingsStore>()));
 		_ = host.Register(new GameImageCommands(null!, DescribeOnlyService.For<IImageSlotStore>()));
+		_ = host.Register(new ProjectSetupCommands(null!, null!, null!, null!, null!));
+		_ = host.Register(new EngineCommands(null!, null!, null!, null!, null!));
+		_ = host.Register(new PublishCommands(null!, null!, null!, null!));
+		_ = host.Register(new LevelEditorCommands(null!, null!, null!));
 
 		string[] ids = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
 

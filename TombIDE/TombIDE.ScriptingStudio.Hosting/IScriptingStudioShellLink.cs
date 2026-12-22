@@ -27,6 +27,13 @@ public interface IScriptingStudioShellLink
 	/// </summary>
 	/// <param name="place">The place.</param>
 	void ReportPlace(StudioPlace place);
+
+	/// <summary>
+	/// Asks the host whether a build of the script may start. The host refuses it while an operation of its own works in the folders of the project (a release is packed, the engine is replaced), because
+	/// a build writes into the same folders, and tells the user what runs.
+	/// </summary>
+	/// <returns><see langword="null"/> when the build may start; otherwise, what the host told the user.</returns>
+	string? RefuseBuild();
 }
 
 /// <summary>

@@ -15,6 +15,7 @@ namespace TombEditor.Selection;
 public sealed class SelectionService : ISelectionService, IDisposable
 {
     private static readonly IReadOnlyList<Room> s_noRooms = Array.Empty<Room>();
+    private static readonly IReadOnlyList<ObjectInstance> s_noObjects = Array.Empty<ObjectInstance>();
 
     private readonly IMessenger _messenger;
     private readonly Level _level;
@@ -48,6 +49,17 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
     /// <inheritdoc/>
     public ObjectInstance? Object => Volatile.Read(ref _state).Object;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<ObjectInstance> Objects
+    {
+        get
+        {
+            State state = Volatile.Read(ref _state);
+
+            return state.Object is { } selected ? [selected, .. state.UngroupedObjects] : s_noObjects;
+        }
+    }
 
     /// <inheritdoc/>
     public SectorSelection Sectors => Volatile.Read(ref _state).Sectors;
@@ -103,37 +115,49 @@ public sealed class SelectionService : ISelectionService, IDisposable
         if (instance is { Room: null })
             throw new ArgumentException("The object to be selected is not inside a room.", nameof(instance));
 
-        if (_isDisposed)
-            return;
+        PickObject(instance, s_noObjects);
+    }
 
-        State previous = _state;
-        LastSelectionType lastKind = instance is ISpatial ? LastSelectionType.SpatialObject : previous.LastKind;
+    /// <inheritdoc/>
+    public void SelectObjects(IReadOnlyList<ObjectInstance> instances)
+    {
+        if (instances.Any(static instance => instance is ObjectGroup or { Room: null }))
+            throw new ArgumentException("An object to be selected is a group or is not inside a room.", nameof(instances));
 
-        if (ReferenceEquals(instance, previous.Object) && lastKind == previous.LastKind)
-            return;
+        PositionBasedObjectInstance[] positioned = [.. instances.OfType<PositionBasedObjectInstance>().Distinct()];
+        ObjectInstance[] ungrouped = [.. instances.Where(static instance => instance is not PositionBasedObjectInstance).Distinct()];
 
-        Volatile.Write(ref _state, previous with { Object = instance, LastKind = lastKind });
-
-        if (!ReferenceEquals(instance, previous.Object))
-            _messenger.Send(new ObjectSelectionChangedMessage(previous.Object, instance));
+        if (positioned.Length > 0)
+            PickObject(Combine(positioned), ungrouped);
+        else
+            PickObject(ungrouped.FirstOrDefault(), [.. ungrouped.Skip(1)]);
     }
 
     /// <inheritdoc/>
     public void Forget(ObjectInstance removed)
     {
-        ObjectInstance? selected = _state.Object;
+        State state = _state;
+        ObjectInstance? selected = state.Object;
 
-        if (ReferenceEquals(removed, selected))
+        if (state.UngroupedObjects.Contains(removed))
         {
-            SelectObject(null);
+            ReplaceObject(selected, [.. state.UngroupedObjects.Where(instance => !ReferenceEquals(instance, removed))], state.LastKind);
         }
-        else if (selected is ObjectGroup group && removed is ItemInstance item && !_isDisposed)
+        else if (ReferenceEquals(removed, selected))
         {
-            // Only an item leaves a group here. A group that holds a removed object of another kind keeps it; the deletion that removes such an object clears the selection itself.
-            group.Remove(item);
+            SelectUngroupedObjects();
+        }
+        else if (selected is ObjectGroup group && removed is PositionBasedObjectInstance member && group.Contains(member) && !_isDisposed)
+        {
+            group.Remove(member);
 
-            if (!group.Any())
-                SelectObject(null);
+            // A deletion of several objects can take all of them out of their rooms before it announces the first one, so only a member that is still in a room can be selected.
+            PositionBasedObjectInstance[] left = [.. group.Where(static instance => instance.Room is not null)];
+
+            if (left.Length == 0)
+                SelectUngroupedObjects();
+            else if (left.Length == 1)
+                ReplaceObject(left[0], state.UngroupedObjects, state.LastKind);
         }
     }
 
@@ -190,6 +214,43 @@ public sealed class SelectionService : ISelectionService, IDisposable
     public void Dispose()
         => _isDisposed = true;
 
+    // Selects the objects that are left when the object that they were selected with is gone.
+    private void SelectUngroupedObjects()
+        => ReplaceObject(_state.UngroupedObjects.FirstOrDefault(), [.. _state.UngroupedObjects.Skip(1)], _state.LastKind);
+
+    // Selects objects that were picked: a spatial one becomes the target of the next raise.
+    private void PickObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped)
+        => ReplaceObject(instance, ungrouped, instance is ISpatial ? LastSelectionType.SpatialObject : _state.LastKind);
+
+    private void ReplaceObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped, LastSelectionType lastKind)
+    {
+        if (_isDisposed)
+            return;
+
+        State previous = _state;
+        bool isSameSelection = ReferenceEquals(instance, previous.Object) && ungrouped.SequenceEqual(previous.UngroupedObjects);
+
+        if (isSameSelection && lastKind == previous.LastKind)
+            return;
+
+        Volatile.Write(ref _state, previous with { Object = instance, UngroupedObjects = ungrouped, LastKind = lastKind });
+
+        if (!isSameSelection)
+            _messenger.Send(new ObjectSelectionChangedMessage(previous.Object, instance));
+    }
+
+    // One object stands for itself, several are one group. A selected group of the same objects is kept with its root and its turn, so selecting the same objects again is no change.
+    private PositionBasedObjectInstance Combine(PositionBasedObjectInstance[] instances)
+    {
+        if (instances.Length == 1)
+            return instances[0];
+
+        if (_state.Object is ObjectGroup group && group.Count() == instances.Length && instances.All(group.Contains))
+            return group;
+
+        return new ObjectGroup(instances);
+    }
+
     // The settings of the level keep the selected room, so that the level opens with it the next time.
     private void KeepStartRoom(IReadOnlyList<Room> rooms)
     {
@@ -212,10 +273,11 @@ public sealed class SelectionService : ISelectionService, IDisposable
         IReadOnlyList<Room> Rooms,
         int PreviousRoomIndex,
         ObjectInstance? Object,
+        IReadOnlyList<ObjectInstance> UngroupedObjects,
         SectorSelection Sectors,
         SectorSelection HighlightedSectors,
         LastSelectionType LastKind)
     {
-        public static State Initial { get; } = new(s_noRooms, 0, null, SectorSelection.None, SectorSelection.None, LastSelectionType.None);
+        public static State Initial { get; } = new(s_noRooms, 0, null, s_noObjects, SectorSelection.None, SectorSelection.None, LastSelectionType.None);
     }
 }

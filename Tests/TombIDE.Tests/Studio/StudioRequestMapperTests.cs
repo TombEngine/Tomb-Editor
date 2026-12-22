@@ -50,15 +50,16 @@ public class StudioRequestMapperTests
 	}
 
 	[TestMethod]
-	public async Task ARenameAndAPluginsChangedNotice_ReachTheStudio()
+	public async Task ARename_ARemoval_AndAPluginsChangedNotice_ReachTheStudio()
 	{
 		var studio = new RecordingStudioRequests();
 		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
 		await mapper.RenameLevelAsync("Temple", "Palace");
+		Assert.IsTrue(await mapper.RemoveLevelAsync("Palace"));
 		await mapper.PluginsChangedAsync();
 
-		CollectionAssert.AreEqual(new[] { "rename Temple Palace", "plugins changed" }, studio.Calls);
+		CollectionAssert.AreEqual(new[] { "rename Temple Palace", "remove Palace", "plugins changed" }, studio.Calls);
 	}
 
 	[TestMethod]
@@ -247,6 +248,14 @@ public class StudioRequestMapperTests
 			Called($"rename {oldName} {newName}");
 
 			return Task.CompletedTask;
+		}
+
+		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
+		{
+			LastToken = cancellationToken;
+			Called("remove " + levelName);
+
+			return Task.FromResult(true);
 		}
 
 		public Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.Triggers;
 
 namespace TombLib.LevelData.Analysis.Playability;
 
@@ -18,7 +19,11 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// opened, round after round, until nothing more opens. The type of the trigger that sets up a sector decides how it fires (<c>M_TestSectorTrigger</c> in TRX
 /// <c>game/rooms/floor_data.c</c>): a switch, key or pickup trigger waits for its object, which is the target of that trigger, and fires the other triggers of the sector; a plain
 /// trigger, a pad and the triggers of a stance fire when she gets there; anti triggers and dummies open nothing. A heavy trigger fires for an object such as an enemy or a pushed
-/// block, which the check does not follow, so it is taken to fire when Lara reaches it.
+/// block, which the check does not follow, so it is taken to fire when Lara reaches it. The code bits of a sector are those of the trigger that sets it up, too.
+/// </para>
+/// <para>
+/// The check plays the level that the compiler writes: a trigger that the engine of the level does not have is left out, and an object that no loaded wad has is not in the game, so it is
+/// never reached, opened or used, shuts no doorway, and no trigger that waits for it fires.
 /// </para>
 /// <para>
 /// The check reads the level with every flip map off, as the spatial queries do: rooms that are flip rooms, and their triggers and objects, are not followed. Monkey swings, ropes,
@@ -143,7 +148,7 @@ public sealed class PlayabilityAnalysis
 
             foreach (ItemState item in _items.Values)
             {
-                if (item.ReachedAt is null && item.Visible && item.Place is { } place && ReachedBy(place, step))
+                if (item.ReachedAt is null && !item.Missing && item.Visible && item.Place is { } place && ReachedBy(place, step))
                 {
                     item.ReachedAt = step;
                     changed = true;
@@ -176,7 +181,7 @@ public sealed class PlayabilityAnalysis
         if (spot.Place is not { } place || !ReachedBy(place, step))
             return false;
 
-        if (spot.Type is TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy)
+        if (!OpensThings(spot) || (spot.Device is { } device && IsMissing(device)))
             return false;
 
         if (spot.Type == TriggerType.Key && spot.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest)
@@ -184,6 +189,12 @@ public sealed class PlayabilityAnalysis
 
         return true;
     }
+
+    private static bool OpensThings(Spot spot)
+        => spot.Type is not (TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy);
+
+    private bool IsMissing(MoveableInstance moveable)
+        => MissingObjects.IsMissing(moveable, _level.Settings);
 
     private bool Holds(QuestItem item)
     {
@@ -206,10 +217,10 @@ public sealed class PlayabilityAnalysis
             if (_items.TryGetValue(target, out ItemState? item))
                 item.Visible = true;
 
-            if (!_doors.TryGetValue(target, out DoorState? door) || door.OpenedAt is not null)
+            if (!_doors.TryGetValue(target, out DoorState? door) || door.Missing || door.OpenedAt is not null)
                 continue;
 
-            door.Bits |= (byte)(action.CodeBits & AllCodeBits);
+            door.Bits |= (byte)(spot.Setup.CodeBits & AllCodeBits);
 
             if (door.Bits != AllCodeBits)
                 continue;
@@ -302,7 +313,7 @@ public sealed class PlayabilityAnalysis
                 switch (role)
                 {
                     case PlayRole.Pickup or PlayRole.KeyItem or PlayRole.PuzzleItem:
-                        _items[moveable] = new ItemState(moveable, role, QuestItem.Of(_game, moveable.WadObjectId.TypeId), PlaceOf(moveable), !moveable.Invisible);
+                        _items[moveable] = new ItemState(moveable, role, QuestItem.Of(_game, moveable.WadObjectId.TypeId), PlaceOf(moveable), !moveable.Invisible, IsMissing(moveable));
                         break;
 
                     case PlayRole.Door or PlayRole.InteractiveDoor:
@@ -315,14 +326,19 @@ public sealed class PlayabilityAnalysis
 
     private void AddDoor(MoveableInstance moveable, PlayRole role)
     {
-        bool startsOpen = (moveable.CodeBits & AllCodeBits) == AllCodeBits;
-        var door = new DoorState(moveable, role, startsOpen, (byte)(moveable.CodeBits & AllCodeBits));
+        bool missing = IsMissing(moveable);
+        bool startsOpen = !missing && (moveable.CodeBits & AllCodeBits) == AllCodeBits;
+        var door = new DoorState(moveable, role, startsOpen, (byte)(moveable.CodeBits & AllCodeBits), missing);
+
+        _doors[moveable] = door;
+
+        // The game does not have the door, so nothing stands in the doorway.
+        if (missing)
+            return;
 
         // A door that starts open, or that Lara opens herself, never stands in her way.
         if (startsOpen || role == PlayRole.InteractiveDoor)
             door.OpenedAt = 0;
-
-        _doors[moveable] = door;
 
         if (door.OpenedAt is not null)
             return;
@@ -349,18 +365,14 @@ public sealed class PlayabilityAnalysis
     private void AddSpot(Room room, int x, int z)
     {
         Sector sector = room.Sectors[x, z];
-        List<TriggerInstance> triggers = [.. sector.Triggers];
+        SectorTriggerChain chain = SectorTriggerChain.Of(_level.Settings, sector);
 
-        // The compilers write the triggers of a sector in this order, the one that sets the sector up first (FloorData.BuildFloorDataForSector).
-        TriggerInstance.SortTriggerList(ref triggers);
-
-        TriggerInstance setup = triggers[0];
-        MoveableInstance? device = setup.TriggerType is TriggerType.Switch or TriggerType.Key or TriggerType.Pickup && setup.TargetType == TriggerTargetType.Object
-            ? setup.Target as MoveableInstance
-            : null;
+        if (chain.Setup is not { } setup)
+            return;
 
         // A switch, key or pickup trigger spends its target on the object it waits for; alone it has nothing to fire, and the compilers leave it out.
-        IReadOnlyList<TriggerInstance> actions = device is null ? triggers : [.. triggers.Skip(1)];
+        MoveableInstance? device = chain.WaitsForObject ? setup.Target as MoveableInstance : null;
+        IReadOnlyList<TriggerInstance> actions = [.. chain.Actions];
         RoomCell? place = null;
 
         if (sector.WallPortal is null && !sector.IsFullWall)
@@ -374,7 +386,7 @@ public sealed class PlayabilityAnalysis
         var spot = new Spot(new VectorInt2(x, z), place, setup, device, actions);
         _spots.Add(spot);
 
-        foreach (TriggerInstance trigger in triggers)
+        foreach (TriggerInstance trigger in chain.Triggers)
         {
             if (!_spotsOfTrigger.TryGetValue(trigger, out List<Spot>? spots))
                 _spotsOfTrigger[trigger] = spots = [];
@@ -484,6 +496,9 @@ public sealed class PlayabilityAnalysis
     {
         List<OpenerReach> openers = [.. OpenersNaming(door.Door)];
 
+        if (door.Missing)
+            return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.Missing, null);
+
         if (door.OpenedAt is not null)
             return new DoorReach(door.Door, door.Role, door.StartsOpen, openers, door.OpenedAt, PlayProblem.None, null);
 
@@ -496,12 +511,15 @@ public sealed class PlayabilityAnalysis
         if (openers.Any(static opener => opener.FiredAt is not null))
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.CodeBitsMissing, null);
 
+        if (openers.Any(opener => opener.ReachedSectors > 0 && opener.Device is { } device && IsMissing(device)))
+            return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.DeviceMissing, null);
+
         // A trigger that Lara reaches but that does not fire waits for a key or puzzle item that she lacks.
         OpenerReach? waiting = openers.FirstOrDefault(static opener => opener.ReachedSectors > 0 && opener.Type == TriggerType.Key);
 
         if (waiting?.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest)
         {
-            bool placed = CountOf(quest.Taken, _items.Values.Select(static item => item.Quest)) > 0;
+            bool placed = CountOf(quest.Taken, _items.Values.Where(static item => !item.Missing).Select(static item => item.Quest)) > 0;
 
             return new DoorReach(door.Door, door.Role, false, openers, null, placed ? PlayProblem.ItemNotReached : PlayProblem.ItemMissing, quest.Taken);
         }
@@ -517,10 +535,7 @@ public sealed class PlayabilityAnalysis
             if (trigger.TargetType != TriggerTargetType.Object || !ReferenceEquals(trigger.Target, target))
                 continue;
 
-            if (trigger.TriggerType is TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy)
-                continue;
-
-            Spot[] acting = [.. spots.Where(spot => spot.Actions.Contains(trigger))];
+            Spot[] acting = [.. spots.Where(spot => OpensThings(spot) && spot.Actions.Contains(trigger))];
 
             if (acting.Length > 0)
                 yield return Opener(trigger, acting);
@@ -562,14 +577,16 @@ public sealed class PlayabilityAnalysis
         // The key triggers of the hole: its sectors, grouped by the trigger that sets them up and names the hole.
         List<OpenerReach> openers = [.. spots.GroupBy(static spot => spot.Setup).Select(group => Opener(group.Key, [.. group]))];
 
-        List<ItemReach> taken = takes is null ? [] : [.. items.Where(item => item.Quest is { } held && held.Taken == takes)];
+        List<ItemReach> taken = takes is null ? [] : [.. items.Where(item => !item.Missing && item.Quest is { } held && held.Taken == takes)];
         int?[] fired = [.. openers.Select(static opener => opener.FiredAt).Where(static at => at is not null)];
         int? usedAt = fired.Length > 0 ? fired.Min() : null;
 
         PlayProblem problem;
 
         // A hole that the catalogs pair with no item fires once Lara gets to its trigger, which says nothing about whether she holds what it takes.
-        if (openers.Count == 0)
+        if (IsMissing(hole))
+            problem = PlayProblem.Missing;
+        else if (openers.Count == 0)
             problem = PlayProblem.NoTrigger;
         else if (takes is null && usedAt is not null)
             problem = PlayProblem.NotJudged;
@@ -609,10 +626,10 @@ public sealed class PlayabilityAnalysis
     // The items that more holes with key triggers take than the level has: a hole spends the item it takes.
     private static IEnumerable<ItemShortage> Shortages(List<LockReach> locks, List<ItemReach> items)
     {
-        foreach (IGrouping<QuestItem, LockReach> holes in locks.Where(static hole => hole.Takes is not null && hole.Openers.Count > 0).GroupBy(static hole => hole.Takes!))
+        foreach (IGrouping<QuestItem, LockReach> holes in locks.Where(static hole => hole.Problem != PlayProblem.Missing && hole.Takes is not null && hole.Openers.Count > 0).GroupBy(static hole => hole.Takes!))
         {
             QuestItem item = holes.Key;
-            int count = CountOf(item, items.Select(static reach => reach.Quest));
+            int count = CountOf(item, items.Where(static reach => !reach.Missing).Select(static reach => reach.Quest));
             int needed = holes.Count();
 
             if (count > 0 && count < needed)
@@ -650,13 +667,15 @@ public sealed class PlayabilityAnalysis
         public int? FiredAt { get; set; }
     }
 
-    private sealed class DoorState(MoveableInstance door, PlayRole role, bool startsOpen, byte bits)
+    private sealed class DoorState(MoveableInstance door, PlayRole role, bool startsOpen, byte bits, bool missing)
     {
         public MoveableInstance Door { get; } = door;
 
         public PlayRole Role { get; } = role;
 
         public bool StartsOpen { get; } = startsOpen;
+
+        public bool Missing { get; } = missing;
 
         public byte Bits { get; set; } = bits;
 
@@ -665,8 +684,10 @@ public sealed class PlayabilityAnalysis
         public List<RoomCell> Waiting { get; } = [];
     }
 
-    private sealed class ItemState(MoveableInstance item, PlayRole role, QuestItem? quest, RoomCell? place, bool visible)
+    private sealed class ItemState(MoveableInstance item, PlayRole role, QuestItem? quest, RoomCell? place, bool visible, bool missing)
     {
+        public bool Missing { get; } = missing;
+
         public bool StartsHidden { get; } = !visible;
 
         public QuestItem? Quest { get; } = quest;
@@ -678,6 +699,6 @@ public sealed class PlayabilityAnalysis
         public int? ReachedAt { get; set; }
 
         public ItemReach ToReach()
-            => new(item, role, Quest, Place, StartsHidden, ReachedAt);
+            => new(item, role, Quest, Place, StartsHidden, ReachedAt, Missing);
     }
 }

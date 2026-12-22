@@ -181,7 +181,7 @@ internal sealed partial class ScriptCatalogView : UserControl
 	private void HandleCategoryKeyDown(object sender, KeyEventArgs e)
 	{
 		// Ctrl+PageUp and Ctrl+PageDown cycle the categories, whatever control of the pane has the focus.
-		if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.PageUp or Key.PageDown)
+		if (e.KeyboardDevice.Modifiers == ModifierKeys.Control && e.Key is Key.PageUp or Key.PageDown)
 		{
 			_viewModel.MoveCategory(e.Key == Key.PageDown ? 1 : -1);
 			e.Handled = true;

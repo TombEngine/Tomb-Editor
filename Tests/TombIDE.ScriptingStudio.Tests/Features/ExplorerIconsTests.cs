@@ -26,7 +26,7 @@ public class ExplorerIconsTests
 	[TestMethod]
 	[DataRow("folder", @"C:\Script\Inc", "General/folder")]
 	[DataRow("file", @"C:\Script\Script.txt", "Actions/generic_text")]
-	[DataRow("file", @"C:\Script\Level.LUA", "Actions/TEN_lua")]
+	[DataRow("file", @"C:\Script\Level.LUA", "Actions/TEN")]
 	[DataRow("file", @"C:\Script\gameflow.json5", "Misc/xml")]
 	[DataRow("file", @"C:\Script\Readme", "Misc/file")]
 	public void EachKindOfFile_GetsItsIcon(string iconKey, string path, string expected)
@@ -55,7 +55,7 @@ public class ExplorerIconsTests
 		Assert.AreEqual("Misc/file", ExplorerIcons.PickNewItem(null).Path);
 		Assert.AreEqual("Misc/file", ExplorerIcons.PickNewItem(File(string.Empty)).Path, "Nothing is typed yet: the default icon of a file.");
 		Assert.AreEqual("Misc/file", ExplorerIcons.PickNewItem(File("level")).Path);
-		Assert.AreEqual("Actions/TEN_lua", ExplorerIcons.PickNewItem(File("level.lua")).Path, "The extension brings the icon of the engine script.");
+		Assert.AreEqual("Actions/TEN", ExplorerIcons.PickNewItem(File("level.lua")).Path, "The extension brings the icon of the engine script.");
 		Assert.AreEqual("Actions/generic_text", ExplorerIcons.PickNewItem(File("notes.TXT")).Path);
 		Assert.AreEqual("Misc/xml", ExplorerIcons.PickNewItem(File("data.json")).Path);
 		Assert.AreEqual("Misc/file", ExplorerIcons.PickNewItem(File("level.")).Path, "A trailing dot is no extension.");
@@ -91,7 +91,7 @@ public class ExplorerIconsTests
 			Assert.IsTrue(await explorer.BeginCreateAsync(isFolder: false), "The name of a new file is asked inline.");
 
 			ImageSource file = IconSources.Load(new IconId("Misc", "file"));
-			ImageSource lua = IconSources.Load(new IconId("Actions", "TEN_lua"));
+			ImageSource lua = IconSources.Load(new IconId("Actions", "TEN"));
 			ImageSource text = IconSources.Load(new IconId("Actions", "generic_text"));
 			ImageSource folder = IconSources.Load(new IconId("General", "folder"));
 

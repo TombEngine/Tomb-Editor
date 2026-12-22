@@ -23,8 +23,9 @@ internal static class WadAnimationDetails
     /// <param name="area">The wad, by name.</param>
     /// <param name="moveable">The moveable.</param>
     /// <param name="index">The index of the animation.</param>
+    /// <param name="reference">The reference level, whose sound catalogs the sounds of the animation are looked up in, or <see langword="null"/> when none is loaded.</param>
     /// <returns>The answer.</returns>
-    public static AnimationDetails Describe(Wad2 wad, WadArea area, WadMoveable moveable, int index)
+    public static AnimationDetails Describe(Wad2 wad, WadArea area, WadMoveable moveable, int index, Level? reference)
     {
         WadAnimationEdits.RequireIndex(moveable, index);
 
@@ -37,7 +38,22 @@ internal static class WadAnimationDetails
             WadAnimationEdits.Fingerprint(moveable),
             WadAnswers.DescribeAnimation(wad, moveable, index),
             [.. animation.StateChanges.SelectMany(change => change.Dispatches.Select(dispatch => DescribeDispatch(wad, moveable, change.StateId, dispatch, isTombEngine)))],
-            [.. animation.AnimCommands.Select(static (command, position) => DescribeCommand(command, position))]);
+            [.. animation.AnimCommands.Select(static (command, position) => DescribeCommand(command, position))],
+            WarnAboutSounds(animation, reference));
+    }
+
+    // The ids are those of the level that the wad goes into, which the reference level stands for. One without a loaded catalog knows no sound, so it says nothing about them.
+    private static IReadOnlyList<string> WarnAboutSounds(WadAnimation animation, Level? reference)
+    {
+        if (reference is null || !reference.Settings.SoundCatalogs.Any(static catalog => catalog is { LoadException: null, Sounds: not null }))
+            return [];
+
+        var known = reference.Settings.GlobalSoundMap.Select(static sound => sound.Id).ToHashSet();
+
+        return [.. animation.AnimCommands
+            .Select(static (command, position) => DescribeCommand(command, position))
+            .Where(command => command.SoundId is { } sound && !known.Contains(sound))
+            .Select(static command => "Command " + command.Index + " plays the sound " + command.SoundId + ", which no sound catalog of the reference level holds; reference.sounds lists the sounds that it has.")];
     }
 
     /// <summary>Reads the state changes of the arguments.</summary>

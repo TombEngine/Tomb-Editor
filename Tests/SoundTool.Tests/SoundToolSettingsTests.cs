@@ -74,7 +74,7 @@ public class SoundToolSettingsTests
             Window_FormMain_Maximized = true,
             Log_MinLevel = NLog.LogLevel.Warn,
             Log_WriteToFile = false,
-            Log_ArchiveN = 3
+            Log_ArchiveN = 5
         };
 
         var settings = SoundToolSettingsMigration.FromLegacy(legacy, [@"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml"]);
@@ -88,7 +88,7 @@ public class SoundToolSettingsTests
         Assert.AreEqual(new SoundToolWindowPlacement(40, 60, 1000, 700, true), settings.Window);
         Assert.AreEqual("Warn", settings.LogMinLevel);
         Assert.IsFalse(settings.LogWriteToFile);
-        Assert.AreEqual(3, settings.LogArchiveCount);
+        Assert.AreEqual(5, settings.LogArchiveCount);
         CollectionAssert.AreEqual(new[] { @"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml" }, RecentFileList.NewestFirst(settings.RecentFiles).ToArray());
     }
 
@@ -106,6 +106,10 @@ public class SoundToolSettingsTests
 
         Assert.AreEqual(10, SoundToolSettingsMigration.FromLegacy(new Configuration(), many).RecentFiles.Count);
     }
+
+    [TestMethod]
+    public void TheZeroThatTheEarlierVersionsWroteForTheOldLogs_IsTheNewDefault()
+        => Assert.AreEqual(3, SoundToolSettingsMigration.FromLegacy(new Configuration { Log_ArchiveN = 0 }, null).LogArchiveCount);
 
     [TestMethod]
     [DataRow("60", null, "darkui.black")]
@@ -204,6 +208,23 @@ public class SoundToolSettingsTests
         Assert.AreEqual(0, store.Current.LogArchiveCount);
         Assert.AreEqual(14, store.Current.RecentFiles.Count, "The store leaves the list as it is, so the file holds what the merge removes later; the list that is shown is folded and capped.");
         Assert.AreEqual(10, RecentFileList.NewestFirst(store.Current.RecentFiles).Count, "At most ten, and no file twice.");
+    }
+
+    [TestMethod]
+    public void TheCountOfLogsThatAnEarlierBuildStoredIsNoChoiceOfTheUser()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 1, \"logArchiveCount\": 0 }");
+
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        Assert.AreEqual(3, store.Current.LogArchiveCount);
+
+        store.Update(static settings => settings with { LogArchiveCount = 0 });
+
+        Assert.AreEqual(0, SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.LogArchiveCount, "A 0 that is set now stays.");
     }
 
     [TestMethod]

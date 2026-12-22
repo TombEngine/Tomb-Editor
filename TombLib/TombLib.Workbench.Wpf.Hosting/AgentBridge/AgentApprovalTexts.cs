@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using TombLib.Workbench.AgentBridge;
 
@@ -9,7 +11,10 @@ namespace TombLib.Workbench.Wpf.AgentBridge;
 /// </summary>
 public sealed record AgentApprovalTexts
 {
-    /// <summary>The most commands of a batch that the question lists; it counts the rest.</summary>
+    /// <summary>
+    /// The number of commands of a batch at which the question stops listing those that run without a question and counts the rest. The commands that need the approval are always listed
+    /// (<see cref="AgentApprovalBatch.PickListed"/>).
+    /// </summary>
     public const int MaxListedBatchCommands = 20;
 
     /// <summary>Gets the title of the question.</summary>
@@ -47,13 +52,16 @@ public sealed record AgentApprovalTexts
         if (request.ArgumentsText is { } arguments)
             text.Append("Arguments: ").AppendLine(arguments);
 
+        if (request.EffectText is { } effect)
+            text.AppendLine(effect);
+
         text.AppendLine();
         text.Append("The client calls itself \"").Append(request.ClientName).AppendLine("\". That name is its own claim and no proof of who is asking.");
 
         return text.ToString();
     }
 
-    // One question covers every command of a batch, so it lists them in the order they run and counts those past the limit.
+    // One question covers every command of a batch: it lists those that it is asked for first, each with its place in the batch, then the others, and counts those past the limit.
     private static string FormatEnglishBatch(AgentApprovalRequest request, AgentApprovalBatch batch)
     {
         var text = new StringBuilder();
@@ -61,31 +69,43 @@ public sealed record AgentApprovalTexts
         text.Append("An AI agent wants to run ").Append(batch.Commands.Count).AppendLine(" commands in this application as one change, which you can undo in one step.");
 
         if (batch.IsPreview)
-            text.AppendLine("It is a preview: the changes are taken back once the commands ran. A file that a command saves stays saved.");
+            text.AppendLine("It is a preview: the changes are taken back once the commands ran.");
 
         text.AppendLine();
 
         if (!string.IsNullOrWhiteSpace(batch.Title))
             text.Append("Change: ").AppendLine(batch.Title);
 
-        for (int i = 0; i < batch.Commands.Count && i < MaxListedBatchCommands; i++)
-        {
-            AgentApprovalBatchCommand command = batch.Commands[i];
+        IReadOnlyList<AgentApprovalBatchCommand> listed = batch.PickListed(MaxListedBatchCommands);
 
-            text.Append(i + 1).Append(". ").Append(command.Title).Append(" (").Append(command.CommandId).Append(')');
+        AppendCommands("These commands need your approval:", listed.Where(static command => command.NeedsApproval));
+        AppendCommands("These commands run without a question:", listed.Where(static command => !command.NeedsApproval));
 
-            if (command.ArgumentsText is { } arguments)
-                text.Append(": ").Append(arguments);
-
-            text.AppendLine();
-        }
-
-        if (batch.Commands.Count > MaxListedBatchCommands)
-            text.Append("... and ").Append(batch.Commands.Count - MaxListedBatchCommands).AppendLine(" more.");
+        if (batch.Commands.Count > listed.Count)
+            text.Append("... and ").Append(batch.Commands.Count - listed.Count).AppendLine(" more.");
 
         text.AppendLine();
         text.Append("The client calls itself \"").Append(request.ClientName).AppendLine("\". That name is its own claim and no proof of who is asking.");
 
         return text.ToString();
+
+        void AppendCommands(string heading, IEnumerable<AgentApprovalBatchCommand> commands)
+        {
+            foreach ((int index, AgentApprovalBatchCommand command) in commands.Index())
+            {
+                if (index == 0)
+                    text.AppendLine(heading);
+
+                text.Append(command.Position).Append(". ").Append(command.Title).Append(" (").Append(command.CommandId).Append(')');
+
+                if (command.ArgumentsText is { } arguments)
+                    text.Append(": ").Append(arguments);
+
+                text.AppendLine();
+
+                if (command.EffectText is { } effect)
+                    text.AppendLine(effect);
+            }
+        }
     }
 }

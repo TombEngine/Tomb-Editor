@@ -146,9 +146,11 @@ namespace TombLib.LevelData.Compilers.TombEngine
             cancelToken.ThrowIfCancellationRequested();
 
             CopyNodeScripts();
-            
+
+            cancelToken.ThrowIfCancellationRequested();
+
             // Needed to make decision about backup (delete or restore)
-            _compiledSuccessfully = !cancelToken.IsCancellationRequested;
+            _compiledSuccessfully = true;
 
             _progressReporter.ReportInfo("\nOutput file: " + _finalDest);
 
@@ -262,7 +264,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     Speed = entry.Speed,
                     Sequence = entry.Sequence,
                     Index = entry.Number,
-                    Flags = entry.Flags,
+                    // A flyby camera with bit 15 set does not work in TombEngine.
+                    Flags = (ushort)(entry.Flags & 0x7FFF),
                     DirectionX = entry.Target.X,
                     DirectionY = entry.Target.Y,
                     DirectionZ = entry.Target.Z,
@@ -299,6 +302,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
             _aiObjectsTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
 
             bool laraPlaced = false;
+
+            MissingStatics.Report(_level.Settings, _level.ExistingRooms, _progressReporter);
 
             foreach (Room room in _level.ExistingRooms)
                 foreach (var instance in room.Objects.OfType<MoveableInstance>())

@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.NG;
+using TombLib.LevelData.Triggers;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.Objects;
@@ -21,18 +21,37 @@ internal static class SectorTriggers
     /// <param name="progressReporter">Takes the warning.</param>
     public static List<TriggerInstance> Of(LevelSettings settings, Room room, Sector sector, VectorInt2 position, IProgressReporter progressReporter)
     {
-        var triggers = sector.Triggers.Where(t => NgParameterInfo.TriggerIsValid(settings, t)).ToList();
+        SectorTriggerChain chain = SectorTriggerChain.Of(settings, sector);
 
-        if (triggers.Count == 1 && triggers[0].TriggerType is TriggerType.Key or TriggerType.Switch or TriggerType.Pickup)
+        if (chain.WaitsForObject && !chain.Actions.Any())
         {
-            progressReporter.ReportWarn("Key, switch or pickup trigger in room " + room + " at sector (" + position.X + "," + position.Y +
-                                        ") has no additional actions and will be ignored.");
+            ReportNoActions(room, position, progressReporter);
             return [];
         }
 
-        if (triggers.Count > 1)
-            TriggerInstance.SortTriggerList(ref triggers);
+        return [.. chain.Triggers];
+    }
 
-        return triggers;
+    /// <summary>Warns about a key, switch or pickup trigger that has nothing to set off, so it is left out.</summary>
+    /// <param name="room">The room of the sector.</param>
+    /// <param name="position">The position of the sector in the room.</param>
+    /// <param name="progressReporter">Takes the warning.</param>
+    public static void ReportNoActions(Room room, VectorInt2 position, IProgressReporter progressReporter)
+    {
+        progressReporter.ReportWarn("Key, switch or pickup trigger in room " + room + " at sector (" + position.X + "," + position.Y +
+                                    ") has no additional actions and will be ignored.");
+    }
+
+    /// <summary>Warns once about each trigger that <see cref="Of"/> leaves out of its sectors, because the engine of the level does not have it.</summary>
+    /// <param name="settings">The level settings.</param>
+    /// <param name="rooms">The rooms in the order of the level file.</param>
+    /// <param name="progressReporter">Takes the warnings.</param>
+    public static void ReportUnsupported(LevelSettings settings, IEnumerable<Room> rooms, IProgressReporter progressReporter)
+    {
+        foreach (TriggerInstance trigger in rooms.SelectMany(static room => room.Triggers).Where(trigger => !TriggerSlots.IsValid(settings, trigger)))
+        {
+            progressReporter.ReportWarn("Trigger '" + trigger + "' at sector (" + trigger.Area.X0 + "," + trigger.Area.Y0 +
+                                        ") was not included in the level because its type, target or values are not supported by " + settings.GameVersion + ".");
+        }
     }
 }

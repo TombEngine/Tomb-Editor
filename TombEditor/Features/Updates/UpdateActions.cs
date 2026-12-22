@@ -19,7 +19,7 @@ namespace TombEditor.Features.Updates;
 /// </summary>
 public static class UpdateActions
 {
-    private const string Caption = "Check for Updates";
+    private const string Caption = "Check for updates";
 
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 

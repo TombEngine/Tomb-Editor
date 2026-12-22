@@ -50,7 +50,7 @@
             <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Animations}">
                 <MenuItem Command="{Binding AddAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.NewAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon General/plus_math}" /></MenuItem.Icon></MenuItem>
                 <MenuItem Command="{Binding DeleteAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.DeleteAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon General/trash}" /></MenuItem.Icon></MenuItem>
-                <MenuItem Command="{Binding SplitAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon Actions/Split_WadTool}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding SplitAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon Toolbox/PortalDigger}" /></MenuItem.Icon></MenuItem>
                 <Separator />
                 <MenuItem Command="{Binding CutAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Cut}"><MenuItem.Icon><Image Source="{tomb:Icon Actions/cut}" /></MenuItem.Icon></MenuItem>
                 <MenuItem Command="{Binding CopyAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Copy}"><MenuItem.Icon><Image Source="{tomb:Icon General/copy}" /></MenuItem.Icon></MenuItem>
@@ -120,13 +120,13 @@
                 Background="{DynamicResource Brush_Surface_Header}"
                 DockPanel.Dock="Top">
                 <DockPanel LastChildFill="True">
-                    <spaced:SpacedStackPanel
+                    <spaced:SpacedWrapPanel
                         DockPanel.Dock="Left"
-                        Orientation="Horizontal"
-                        Spacing="2">
+                        ItemSpacing="2"
+                        LineSpacing="2">
                         <Button Style="{StaticResource TbBtn}" Command="{Binding SaveCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.SaveAllChanges}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Save}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Undo}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Redo}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.UndoCtrlZ}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.RedoCtrlY}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ResetCameraCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ResetCamera}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/target}" /></Button>
                         <Separator Style="{StaticResource TbSep}" />
                         <TextBlock Style="{StaticResource TbLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Anims}" />
@@ -137,15 +137,15 @@
                         <Button Style="{StaticResource TbBtn}" Command="{Binding CopyAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.CopyAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/copy}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding PasteAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.PasteAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ReplaceAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ReplaceAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste-new}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding SplitAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/Split_WadTool}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding SplitAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Toolbox/PortalDigger}" /></Button>
                         <Separator Style="{StaticResource TbSep}" />
                         <TextBlock Style="{StaticResource TbLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Frames2}" />
                         <Button Style="{StaticResource TbBtn}" Command="{Binding AddFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddFrame}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding DeleteFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.DeleteFrames}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding DeleteFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.DeleteFramesDel}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding CutFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.CutFrames}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/cut}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding CopyFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.CopyFrames}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/copy}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding PasteFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.PasteFrames}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste}" /></Button>
-                        </spaced:SpacedStackPanel>
+                        </spaced:SpacedWrapPanel>
                     
                 </DockPanel>
             </Border>
@@ -168,17 +168,17 @@
 <avalonDock:LayoutPanel Orientation="Vertical">
 <avalonDock:LayoutPanel Orientation="Horizontal">
 <avalonDock:LayoutAnchorablePaneGroup DockWidth="280" Orientation="Vertical">
-<avalonDock:LayoutAnchorablePane DockHeight="300*" DockMinHeight="100">
+<avalonDock:LayoutAnchorablePane DockHeight="300*">
 <avalonDock:LayoutAnchorable ContentId="animationList" CanClose="False" IconSource="{tomb:Icon General/filter}" Title="Animation List">
         <dock:AnimationListPanel x:Name="animationListPanel" />
 </avalonDock:LayoutAnchorable>
 </avalonDock:LayoutAnchorablePane>
-<avalonDock:LayoutAnchorablePane DockHeight="205*" DockMinHeight="190">
+<avalonDock:LayoutAnchorablePane DockHeight="205*">
 <avalonDock:LayoutAnchorable ContentId="currentAnimation" CanClose="False" IconSource="{tomb:Icon General/edit}" Title="Current Animation">
         <dock:CurrentAnimationPanel x:Name="currentAnimationPanel" />
 </avalonDock:LayoutAnchorable>
 </avalonDock:LayoutAnchorablePane>
-<avalonDock:LayoutAnchorablePane DockHeight="200*" DockMinHeight="140">
+<avalonDock:LayoutAnchorablePane DockHeight="200*">
 <avalonDock:LayoutAnchorable ContentId="animationBlending" CanClose="False" IconSource="{tomb:Icon Actions/interpolate}" Title="Animation Blending">
         <dock:AnimationBlendingPanel x:Name="blendingPanel" />
 </avalonDock:LayoutAnchorable>
@@ -194,29 +194,29 @@
 </avalonDock:LayoutDocumentPane>
 </avalonDock:LayoutDocumentPaneGroup>
 <avalonDock:LayoutAnchorablePaneGroup DockWidth="280" Orientation="Vertical">
-<avalonDock:LayoutAnchorablePane DockHeight="200*" DockMinHeight="90">
+<avalonDock:LayoutAnchorablePane DockHeight="200*">
 <avalonDock:LayoutAnchorable ContentId="skeleton" CanClose="False" IconSource="{tomb:Icon General/box}" Title="Skeleton">
         <dock:SkeletonPanel />
 </avalonDock:LayoutAnchorable>
 </avalonDock:LayoutAnchorablePane>
-<avalonDock:LayoutAnchorablePane DockHeight="170*" DockMinHeight="120">
+<avalonDock:LayoutAnchorablePane DockHeight="170*">
 <avalonDock:LayoutAnchorable ContentId="transform" CanClose="False" IconSource="{tomb:Icon General/target}" Title="Transform">
         <dock:TransformPanel />
 </avalonDock:LayoutAnchorable>
 </avalonDock:LayoutAnchorablePane>
-<avalonDock:LayoutAnchorablePane DockHeight="50*" DockMinHeight="50">
+<avalonDock:LayoutAnchorablePane DockHeight="50*">
 <avalonDock:LayoutAnchorable ContentId="rootMotion" CanClose="False" IconSource="{tomb:Icon General/options}" Title="Root Motion">
         <dock:RootMotionPanel />
 </avalonDock:LayoutAnchorable>
 </avalonDock:LayoutAnchorablePane>
-<avalonDock:LayoutAnchorablePane DockHeight="230*" DockMinHeight="190">
+<avalonDock:LayoutAnchorablePane DockHeight="230*">
 <avalonDock:LayoutAnchorable ContentId="boundingBox" CanClose="False" IconSource="{tomb:Icon General/box}" Title="Bounding Box">
         <dock:BoundingBoxPanel />
 </avalonDock:LayoutAnchorable>
 </avalonDock:LayoutAnchorablePane>
 </avalonDock:LayoutAnchorablePaneGroup>
 </avalonDock:LayoutPanel>
-<avalonDock:LayoutAnchorablePane DockHeight="84" DockMinHeight="84">
+<avalonDock:LayoutAnchorablePane DockHeight="84">
 <avalonDock:LayoutAnchorable ContentId="timeline" CanClose="False" IconSource="{tomb:Icon Actions/play}" Title="Timeline">
         <dock:TimelinePanel x:Name="timelinePanel" />
 </avalonDock:LayoutAnchorable>

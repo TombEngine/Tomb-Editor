@@ -544,27 +544,32 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheCoresThatPushNoUndoStepAreListedWithTheirReason()
+    public void TheRenameAndTheScriptIdOfAnAgentAreUndoSteps_AndThoseOfTheUserMakeNone()
     {
-        // Legacy parity: the old commands pushed no undo step either. An agent change that cannot be undone is a decision, so each one is named here.
-        (string Name, string Reason, Func<ObjectsRig, (string Id, string? Arguments)> Build)[] noUndo =
-        [
-            ("rename", "RenameObject never recorded the name; the step is not part of the undo history of the editor.", rig => (ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_main" }, name = "door_side" }))),
-            ("assign script id", "AssignAndClipboardScriptId never recorded the id; the id is not part of the undo history of the editor.", rig => (ObjectsCommandIds.AssignScriptId, Json(new { target = Address(rig.List(0), rig.List(0).Objects.First(item => item.Kind == "sink").Index, rig.List(0).Fingerprint) })))
-        ];
-
-        foreach ((string name, string reason, Func<ObjectsRig, (string Id, string? Arguments)> build) in noUndo)
+        // The user never had an undo step for either, so Ctrl+Z of the user keeps taking back the step before them; a batch of an agent has to take both back.
+        WithRig(rig =>
         {
-            WithRig(rig =>
-            {
-                (string id, string? arguments) = build(rig);
-                int stepsBefore = rig.UndoSteps;
+            ObjectServices objects = ObjectServices.For(rig.Editor);
+            PositionAndScriptBasedObjectInstance door = rig.Editor.Level.GetAllObjects().OfType<PositionAndScriptBasedObjectInstance>().Single(static item => item.LuaName == "door_main");
 
-                rig.Run(id, arguments).AssertCompleted(name);
+            objects.Rename(door, "door_side");
 
-                Assert.AreEqual(stepsBefore, rig.UndoSteps, name + ": no undo step. " + reason);
-            });
-        }
+            Assert.AreEqual("door_side", door.LuaName);
+            Assert.AreEqual(0, rig.UndoSteps, "The rename of the user is no step.");
+
+            objects.AssignScriptId(rig.Handles.Sink);
+
+            Assert.IsNotNull(rig.Handles.Sink.ScriptId);
+            Assert.AreEqual(0, rig.UndoSteps, "The script id of the user is no step.");
+
+            rig.Run(ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_side" }, name = "door_side" })).AssertCompleted();
+
+            Assert.AreEqual(0, rig.UndoSteps, "A rename to the name that the object has changes nothing.");
+
+            rig.Run(ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_side" }, name = "door_main" })).AssertCompleted();
+
+            Assert.AreEqual(1, rig.UndoSteps, "The rename of an agent is a step.");
+        });
     }
 
     [TestMethod]
@@ -879,6 +884,9 @@ public class ObjectsCommandTests
         yield return ("replace", rig => (ObjectsCommandIds.Replace, Json(new { kind = "moveable", from = 10, to = 20 })));
         yield return ("edit ghost block corners", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Ghost), floorCorners = new { xnZn = 256, xpZp = -256 }, ceilingCorners = new { xpZn = -512 } })));
         yield return ("set lua properties", rig => (ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Speed", value = "8" } } })));
+        yield return ("rename", rig => (ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_main" }, name = "door_side" })));
+        yield return ("assign script id", rig => (ObjectsCommandIds.AssignScriptId, Json(new { target = Target(rig.Editor, rig.Handles.Sink) })));
+        yield return ("add flyby camera between two others", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 1, kind = "flybyCamera", after = Target(rig.Editor, rig.Handles.FlybyFirst) })));
         yield return ("edit portal reflections", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), mirror = true, reflectLara = false, reflectLights = false })));
     }
 

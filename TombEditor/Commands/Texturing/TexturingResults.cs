@@ -2,8 +2,10 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using TombEditor.Commands.LevelInfo;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.Utils;
 
 namespace TombEditor.Commands.Texturing;
@@ -17,6 +19,8 @@ namespace TombEditor.Commands.Texturing;
 /// <param name="MoreChanged">The changed faces that are not listed.</param>
 /// <param name="RoomSetToOutside">Whether the room was switched to an outside room.</param>
 /// <param name="Fingerprint">The fingerprint of the face textures of the area.</param>
+/// <param name="AlikeTriangles">The first floors and ceilings whose two triangles are not alike and got the same texture.</param>
+/// <param name="MoreAlikeTriangles">The number of them that are not listed.</param>
 public sealed record TexturingResult(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors that the command worked on, in the coordinates of the room.")] SectorRect Area,
@@ -25,7 +29,22 @@ public sealed record TexturingResult(
     [property: Description("The faces whose texture changed, at most 64; read their textures back with sectors.get and faces: true.")] IReadOnlyList<FaceAddress> Changed,
     [property: Description("The number of changed faces that are not listed in changed.")] int MoreChanged,
     [property: Description("Whether the room was switched to an outside room (a skybox) because a face became invisible, as the settings of the user ask.")] bool RoomSetToOutside,
-    [property: Description("The fingerprint of the textures of every face of the area after the change.")] string Fingerprint);
+    [property: Description("The fingerprint of the textures of every face of the area after the change.")] string Fingerprint,
+    [property: Description("Only for textures.apply: the floors and ceilings whose two triangles got the same texture although they are not alike, at most 32: first the ones where one triangle is a portal, such as a water surface, and the other is solid, then triangular steps, then a flat triangle beside a slope. Look at each: the edge of a pool and the top of a step mostly want a texture of their own (apply again with opening or half). Left out when there are none.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<AlikeTriangles>? AlikeTriangles = null,
+    [property: Description("The number of such floors and ceilings that are not listed.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    int MoreAlikeTriangles = 0);
+
+/// <summary>A floor or a ceiling whose two triangles are not alike and got the same texture.</summary>
+/// <param name="X">The X of the sector.</param>
+/// <param name="Z">The Z of the sector.</param>
+/// <param name="Triangles">The triangles.</param>
+public sealed record AlikeTriangles(
+    [property: Description("The X of the sector, in sectors from the corner of the room.")] int X,
+    [property: Description("The Z of the sector, in sectors from the corner of the room.")] int Z,
+    [property: Description("The two triangles and how they differ, as sectors.get gives them; their faces tell the floor from the ceiling.")] SurfaceTriangles Triangles);
 
 /// <summary>What <c>textures.copy-room</c> answers.</summary>
 /// <param name="SourceRoom">The slot of the source room.</param>

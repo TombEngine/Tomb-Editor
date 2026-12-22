@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Wad;
@@ -13,6 +12,7 @@ using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Operations;
+using WadTool.Services;
 using WadTool.Sessions;
 
 namespace WadTool.Commands;
@@ -39,18 +39,21 @@ public sealed class WadContentCommandContributor : ICommandContributor
     private readonly IWadWorkspace _workspace;
     private readonly WadFileService _files;
     private readonly WadContentService _content;
+    private readonly IReferenceLevelService _referenceLevel;
     private readonly ILocalizationService _text;
 
     /// <summary>Initializes a new instance of the <see cref="WadContentCommandContributor"/> class.</summary>
     /// <param name="workspace">The open wads, which the answers describe.</param>
     /// <param name="files">Creates, opens and saves the wads.</param>
     /// <param name="content">Changes the objects of the destination wad and exports their meshes and textures.</param>
+    /// <param name="referenceLevel">The reference level, whose sound catalogs the sounds of the animations are looked up in.</param>
     /// <param name="text">The texts of the titles, categories and descriptions.</param>
-    public WadContentCommandContributor(IWadWorkspace workspace, WadFileService files, WadContentService content, ILocalizationService text)
+    public WadContentCommandContributor(IWadWorkspace workspace, WadFileService files, WadContentService content, IReferenceLevelService referenceLevel, ILocalizationService text)
     {
         _workspace = workspace;
         _files = files;
         _content = content;
+        _referenceLevel = referenceLevel;
         _text = text;
     }
 
@@ -455,7 +458,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
     }
 
     private AnimationDetails DescribeAnimationDetails(WadArea area, IWadObjectId id, int index)
-        => WadAnimationDetails.Describe(_content.RequireWad(area), area, _content.RequireMoveable(area, id), index);
+        => WadAnimationDetails.Describe(_content.RequireWad(area), area, _content.RequireMoveable(area, id), index, _referenceLevel.Level);
 
     private SpriteList DescribeSprites(WadArea area, IWadObjectId id)
     {
@@ -474,22 +477,8 @@ public sealed class WadContentCommandContributor : ICommandContributor
         => new(WadObjectIdArgument.From(id), id.ToString(wad.GameVersion));
 
     private CommandDescriptor Query<TArguments, TResult>(string id, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-        => Create(id, CommandKind.Query, titleKey, categoryKey, run);
+        => WadAnswers.CreateCommand(_text, id, CommandKind.Query, titleKey, categoryKey, run);
 
     private CommandDescriptor Action<TArguments, TResult>(string id, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-        => Create(id, CommandKind.Action, titleKey, categoryKey, run);
-
-    private CommandDescriptor Create<TArguments, TResult>(string id, CommandKind kind, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-    {
-        return CommandDescriptor.Create<TArguments, TResult>(
-                id,
-                kind,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => run(arguments))))
-            .WithTitle(Text(titleKey))
-            .WithCategory(Text(categoryKey))
-            .WithDescription(Text(titleKey + "Description"));
-    }
-
-    private string Text(string key)
-        => _text["~WadToolCommands." + key];
+        => WadAnswers.CreateCommand(_text, id, CommandKind.Action, titleKey, categoryKey, run);
 }

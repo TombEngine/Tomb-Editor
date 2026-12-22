@@ -38,11 +38,16 @@ namespace TombLib.GeometryIO.Exporters
                 PostProcessPreset.TargetRealTimeFast ^
                 PostProcessSteps.Triangulate);
 
+            bool isExported = false;
+
             switch (_exporter)
             {
                 case Exporter.Collada:
                     {
-                        context.ExportFile(scene, filename, "collada");
+                        isExported = context.ExportFile(scene, filename, "collada");
+
+                        if (!isExported)
+                            break;
 
                         // Open up exported collada file and fix all texture filenames to relative
                         XDocument exported = XDocument.Load(filename);
@@ -58,16 +63,20 @@ namespace TombLib.GeometryIO.Exporters
                     break;
 
                 case Exporter.GLTF2:
-                    context.ExportFile(scene, filename, "gltf2");
+                    isExported = context.ExportFile(scene, filename, "gltf2");
                     break;
 
                 case Exporter.X3d:
-                    context.ExportFile(scene, filename, "x3d");
+                    isExported = context.ExportFile(scene, filename, "x3d");
                     break;
             }
 
             File.Delete(tempFile);
             File.Delete(tempMtlFile);
+
+            // The other exporters throw as well when the file is read-only or in use.
+            if (!isExported)
+                throw new IOException("The file could not be written.");
 
             return true;
         }

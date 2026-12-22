@@ -325,7 +325,7 @@ namespace TombLib.LevelData.Compilers.Util
         {
             public ParentAnimatedTexture Clone()
             {
-                var result = new ParentAnimatedTexture(Origin);
+                var result = new ParentAnimatedTexture(Origin) { ShowsPart = ShowsPart };
                 result.CompiledAnimation = new List<ParentTextureArea>();
 
                 foreach (var parent in CompiledAnimation)
@@ -345,6 +345,11 @@ namespace TombLib.LevelData.Compilers.Util
             object ICloneable.Clone() => Clone();
 
             public AnimatedTextureSet Origin;
+
+            // Whether the frames are cut to a part (AnimatedTexturePart). Only a face that shows that part of a frame
+            // takes it; a face that shows the same pixels as an ordinary texture stays still.
+            public bool ShowsPart;
+
             public List<ParentTextureArea> CompiledAnimation = new List<ParentTextureArea>();
 
             public ParentAnimatedTexture(AnimatedTextureSet origin)
@@ -635,6 +640,9 @@ namespace TombLib.LevelData.Compilers.Util
             if (_actualAnimTextures.Count > 0)
                 foreach (var actualTex in _actualAnimTextures)
                 {
+                    if (actualTex.ShowsPart)
+                        continue;
+
                     // If current animation set is UVRotate set and UVRotate hack is needed, pass the texture as quad
                     var toQuad     = actualTex.Origin.IsUvRotate && uvRotateHack;
                     var asTriangle = toQuad ? false : isForTriangle;
@@ -664,8 +672,37 @@ namespace TombLib.LevelData.Compilers.Util
                     }
                 }
 
+            // The group texturing tools spread a frame over several faces, so look for a frame of which the texture is a part
+            if (isForRoom && AnimatedTexturePart.Find(_level.Settings.AnimatedTextureSets, texture, isForTriangle, _animTextureLookupMargin) is { } part)
+                return AddAnimatedTexturePart(part, isForTriangle);
+
             // No animated textures identified, add texture as ordinary one
             return AddTexture(texture, _parentTextures, isForRoom, isForTriangle, topmostAndUnpadded);
+        }
+
+        // Gets the texture info of a part of an animation frame, from the animation of that part which another face already
+        // made or else from a new one.
+
+        private Result AddAnimatedTexturePart(AnimatedTexturePart part, bool isForTriangle)
+        {
+            foreach (var actualTex in _actualAnimTextures)
+            {
+                if (actualTex.ShowsPart && actualTex.Origin == part.Origin && FindIn(actualTex) is { } existing)
+                    return existing;
+            }
+
+            var reference = new ParentAnimatedTexture(part.Origin) { ShowsPart = true };
+            var frames = part.CutFrames(isForTriangle);
+
+            for (int index = 0; index < frames.Count; index++)
+                AddTexture(frames[index], reference.CompiledAnimation, true, isForTriangle, animFrameIndex: index, makeCanonical: false);
+
+            GenerateAnimTexture(reference, part.Shown, true, isForTriangle);
+
+            return FindIn(_actualAnimTextures[^1]) ?? throw new InvalidOperationException("The part of an animation frame is not in the animation made from it.");
+
+            Result? FindIn(ParentAnimatedTexture animation)
+                => GetTexInfo(part.Shown, animation.CompiledAnimation, true, isForTriangle, false, lookupMargin: AnimatedTexturePart.LookupMargin);
         }
 
         // Internal AddTexture variation which is capable of adding texture to various ParentTextureArea lists
@@ -1078,8 +1115,8 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void PrepareAnimatedTextures()
         {
-            // Put UVRotate sequences first
-            _actualAnimTextures = _actualAnimTextures.OrderBy(item => !item.Origin.IsUvRotate).ToList();
+            // Put UVRotate sequences first and the parts of frames last, because TRNG has settings for the first sequences only
+            _actualAnimTextures = _actualAnimTextures.OrderBy(item => !item.Origin.IsUvRotate).ThenBy(item => item.ShowsPart).ToList();
 
             // Build index table
             _animTextureIndices = new List<List<ushort>>();

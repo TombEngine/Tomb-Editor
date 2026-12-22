@@ -78,7 +78,7 @@ public class AgentSessionBackupTests
 
         for (int i = 0; i < 4; i++)
         {
-            written.Add(backups.Write(Document, static target => File.WriteAllText(target, "level")));
+            written.Add(backups.Write(Document, target => File.WriteAllText(target, "level " + i)));
             _clock.Advance(TimeSpan.FromMinutes(1.0));
         }
 
@@ -91,6 +91,32 @@ public class AgentSessionBackupTests
     }
 
     [TestMethod]
+    public void ABackupThatEqualsTheNewestOneIsNotKept_SoItPushesNoOlderOneOut()
+    {
+        AgentSessionBackup backups = Create(keep: 2);
+        string good = backups.Write(Document, static target => File.WriteAllText(target, "good"));
+
+        _clock.Advance(TimeSpan.FromMinutes(1.0));
+
+        string newest = backups.Write(Document, static target => File.WriteAllText(target, "gone"));
+
+        for (int i = 0; i < 6; i++)
+        {
+            _clock.Advance(TimeSpan.FromMinutes(1.0));
+
+            Assert.AreEqual(newest, backups.Write(Document, static target => File.WriteAllText(target, "gone")), "The backup that is there stands for the new one.");
+        }
+
+        CollectionAssert.AreEqual(new[] { newest, good }, backups.List(Document).ToArray());
+
+        _clock.Advance(TimeSpan.FromMinutes(1.0));
+
+        string again = backups.Write(Document, static target => File.WriteAllText(target, "good"));
+
+        CollectionAssert.AreEqual(new[] { again, newest }, backups.List(Document).ToArray(), "Only the newest one is compared: the last state is always the newest backup.");
+    }
+
+    [TestMethod]
     public void AClockSetBack_NeverRemovesTheBackupJustWritten()
     {
         AgentSessionBackup backups = Create(keep: 3);
@@ -98,7 +124,7 @@ public class AgentSessionBackupTests
 
         for (int i = 0; i < 4; i++)
         {
-            later.Add(backups.Write(Document, static target => File.WriteAllText(target, "level")));
+            later.Add(backups.Write(Document, target => File.WriteAllText(target, "level " + i)));
             _clock.Advance(TimeSpan.FromMinutes(1.0));
         }
 

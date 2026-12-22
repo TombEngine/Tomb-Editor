@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
 
@@ -31,7 +32,7 @@ internal static class SyntheticKeyEvents
     /// <returns>The event, with <see cref="Keyboard.PreviewKeyDownEvent"/> as its routed event.</returns>
     public static KeyEventArgs KeyDown(PresentationSource source, Key key, ModifierKeys modifiers = ModifierKeys.None, bool isRepeat = false, bool altGr = false, bool isDeadKey = false)
     {
-        var device = new SyntheticKeyboardDevice(GetHeldKeys(modifiers, altGr));
+        KeyboardDevice device = SyntheticKeyboardDevice.Create(GetHeldKeys(modifiers, altGr));
         var e = new KeyEventArgs(device, source, Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
 
         // A key pressed with Alt is a system key, which WPF reports as Key.System with the real key in SystemKey.
@@ -77,9 +78,27 @@ internal static class SyntheticKeyEvents
         target.Invoke(e, arguments.Length == 0 ? null : arguments);
     }
 
-    private sealed class SyntheticKeyboardDevice(HashSet<Key> heldKeys) : KeyboardDevice(InputManager.Current)
+    private sealed class SyntheticKeyboardDevice : KeyboardDevice
     {
+        private HashSet<Key> _heldKeys = [];
+
+        private SyntheticKeyboardDevice()
+            : base(InputManager.Current)
+        { }
+
+        /// <summary>
+        /// Makes a device that only answers which keys are held. The constructor of <see cref="KeyboardDevice"/> does not run: it would subscribe the device to the input of the thread for the
+        /// rest of the process, where it would take part in the focus and the keys of every later test.
+        /// </summary>
+        public static SyntheticKeyboardDevice Create(HashSet<Key> heldKeys)
+        {
+            var device = (SyntheticKeyboardDevice)RuntimeHelpers.GetUninitializedObject(typeof(SyntheticKeyboardDevice));
+            device._heldKeys = heldKeys;
+
+            return device;
+        }
+
         protected override KeyStates GetKeyStatesFromSystem(Key key)
-            => heldKeys.Contains(key) ? KeyStates.Down : KeyStates.None;
+            => _heldKeys.Contains(key) ? KeyStates.Down : KeyStates.None;
     }
 }

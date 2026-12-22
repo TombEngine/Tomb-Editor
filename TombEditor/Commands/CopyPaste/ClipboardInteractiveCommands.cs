@@ -1,6 +1,5 @@
 #nullable enable
 
-using System;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
@@ -21,12 +20,13 @@ internal static class ClipboardInteractiveCommands
 {
     /// <summary>
     /// Copies the selection, then deletes it: the selected rooms in the 2D map, the selected object when it can be copied, or else the geometry of the selected sectors, which goes back to a
-    /// flat floor and ceiling.
+    /// flat floor and ceiling. What the copy refuses is not deleted.
     /// </summary>
     /// <param name="args">The arguments of the command.</param>
     public static void Cut(CommandArgs args)
     {
-        CommandHandler.GetCommand("Copy").Execute.Invoke(args);
+        if (!TryCopy(args))
+            return;
 
         if (args.Editor.Mode == EditorMode.Map2D)
         {
@@ -47,25 +47,15 @@ internal static class ClipboardInteractiveCommands
                 SurfaceHeightEdits.Flatten(room, region, null, true, true);
                 EditorActions.SmartBuildGeometry(room, region.Bounds);
             }
-            else if (args.Editor.SelectedObject != null && args.Editor.SelectedObject is ICopyable)
+            else if (args.Editor.SelectedObject != null)
                 EditorActions.DeleteObject(args.Editor.SelectedObject);
         }
     }
 
-    /// <summary>Copies the selected rooms in the 2D map, or the selected object, or else the selected sectors.</summary>
+    /// <summary>Copies the selected rooms in the 2D map, or the selected object, or else the selected sectors. Several ghost blocks are refused with a message.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void Copy(CommandArgs args)
-    {
-        if (args.Editor.Mode != EditorMode.Map2D)
-        {
-            if (args.Editor.SelectedObject != null)
-                EditorActions.TryCopyObject(args.Editor.SelectedObject, args.Window);
-            else if (args.Editor.SelectedSectors.Valid)
-                EditorActions.TryCopySectors(args.Editor.SelectedSectors, args.Window);
-        }
-        else
-            Clipboard.SetDataObject(new RoomClipboardData(args.Editor), true);
-    }
+        => TryCopy(args);
 
     /// <summary>
     /// Pastes the clipboard: rooms in the 2D map; in the other modes an object (a trigger over the selected sectors, a positioned object with the placement of the mouse), or else sectors
@@ -76,9 +66,9 @@ internal static class ClipboardInteractiveCommands
     {
         if (args.Editor.Mode != EditorMode.Map2D)
         {
-            if (Holds(typeof(ObjectClipboardData)))
+            if (ClipboardHelper.Contains<ObjectClipboardData>())
             {
-                var data = Clipboard.GetDataObject()?.GetData(typeof(ObjectClipboardData)) as ObjectClipboardData;
+                var data = ClipboardHelper.Get<ObjectClipboardData>();
                 if (data == null)
                     args.Editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
                 else
@@ -100,9 +90,9 @@ internal static class ClipboardInteractiveCommands
                     }
                 }
             }
-            else if (args.Editor.SelectedSectors.Valid && Holds(typeof(SectorsClipboardData)))
+            else if (args.Editor.SelectedSectors.Valid && ClipboardHelper.Contains<SectorsClipboardData>())
             {
-                var data = Clipboard.GetDataObject()?.GetData(typeof(SectorsClipboardData)) as SectorsClipboardData;
+                var data = ClipboardHelper.Get<SectorsClipboardData>();
                 if (data == null)
                     args.Editor.SendMessage("Clipboard contains no sector data.", PopupType.Error);
                 else
@@ -111,7 +101,7 @@ internal static class ClipboardInteractiveCommands
         }
         else
         {
-            var roomClipboardData = Clipboard.GetDataObject()?.GetData(typeof(RoomClipboardData)) as RoomClipboardData;
+            var roomClipboardData = ClipboardHelper.Get<RoomClipboardData>();
             if (roomClipboardData == null)
                 args.Editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
             else
@@ -119,7 +109,28 @@ internal static class ClipboardInteractiveCommands
         }
     }
 
-    // The clipboard format of a copied object or of copied sectors is the full name of its type, which a type that is not generic always has.
-    private static bool Holds(Type type)
-        => Clipboard.ContainsData(type.FullName!);
+    // Copies the selection and tells whether the clipboard holds it. This is the one check of both commands: Cut deletes only what was copied.
+    private static bool TryCopy(CommandArgs args)
+    {
+        if (args.Editor.Mode == EditorMode.Map2D)
+        {
+            ClipboardHelper.Copy(new RoomClipboardData(args.Editor));
+            return true;
+        }
+
+        if (HasSeveralGhostBlocks(args.Editor))
+        {
+            args.Editor.SendMessage("Several ghost blocks cannot be copied or cut at once. \nSelect one of them.", PopupType.Info);
+            return false;
+        }
+
+        if (args.Editor.SelectedObject != null)
+            return EditorActions.TryCopyObject(args.Editor.SelectedObject, args.Window);
+
+        return args.Editor.SelectedSectors.Valid && EditorActions.TryCopySectors(args.Editor.SelectedSectors, args.Window);
+    }
+
+    // No group holds ghost blocks, so the selected object is only the first of several and a copy would leave the others behind.
+    private static bool HasSeveralGhostBlocks(Editor editor)
+        => editor.SelectedObject is GhostBlockInstance && editor.UndoManager.Selection.Objects.Count > 1;
 }

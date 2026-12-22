@@ -10,18 +10,17 @@ using Nickelony.Toolkit.Undo.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
+using System.Linq;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
-using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Agent;
 using WadTool.Commands;
@@ -118,7 +117,7 @@ public static class WadToolServiceCollectionExtensions
 
     /// <summary>
     /// Registers the messenger, the workspace with the session of each open wad and the state of each wad, the editor sessions with the undo stack of each editor, the
-    /// configuration, the notifications of the main window, the reference level, the history of a wad, the operations that the commands run and the two contributors of the wad
+    /// configuration, the notifications of the main window, the reference level, the history of a wad, the operations that the commands run and the contributors of the wad
     /// commands.
     /// </summary>
     /// <param name="services">The service collection, which holds the settings session, the dialogs and prompts, the launcher of the editors, the run activity of the user and the language service.</param>
@@ -164,12 +163,17 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<WadToolShell>();
         services.AddSingleton<WadFileService>();
         services.AddSingleton<WadContentService>();
+        services.AddSingleton<WadAnimationService>();
+        services.AddSingleton<WadMeshService>();
 
         // One contributor serves the commands and the keys: two registrations would follow the messenger twice.
         services.AddSingleton<WadToolCommandContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<ICommandContributor, WadContentCommandContributor>();
+        services.AddSingleton<ICommandContributor, WadAnimationCommandContributor>();
+        services.AddSingleton<ICommandContributor, WadMeshCommandContributor>();
+        services.AddSingleton<ICommandContributor, WadLibraryCommandContributor>();
 
         return services;
     }
@@ -246,33 +250,11 @@ public static class WadToolServiceCollectionExtensions
                 provider.GetService<ILogger<AgentBridgeHost>>());
         });
 
-        services.AddSingleton<AgentBridgeUserRequest>();
-        services.AddSingleton(static provider => new AgentToolController(
-            provider.GetRequiredService<AgentBridgeHost>(),
-            provider.GetRequiredService<SuiteAgentSettingsStore>(),
-            provider.GetRequiredService<AgentToolSwitch>(),
-            provider.GetRequiredService<IAgentApprovalPrompt>(),
-            provider.GetRequiredService<ILocalizationService>(),
-            provider.GetRequiredService<IUiDispatcher>(),
-            provider.GetRequiredService<AgentBridgeUserRequest>(),
-            provider.GetRequiredService<IMessageBoxService>(),
-            provider.GetService<ILogger<AgentToolController>>()));
+        services.AddAgentToolController();
 
         // The dialogs open the agent settings, but the bridge needs the command host, whose contributors need the dialogs: they get the bridge when Options opens,
         // since a factory cycle is not detected by the container and hangs the start.
         services.AddSingleton<Func<AgentToolController>>(static provider => () => provider.GetRequiredService<AgentToolController>());
-
-        // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.
-        services.AddSingleton(static provider => new AgentSwitchViewModel(
-            provider.GetRequiredService<AgentToolController>(),
-            provider.GetRequiredService<AgentBridgeUserRequest>(),
-            provider.GetRequiredService<IMessageBoxService>(),
-            new LocalizationService(),
-            provider.GetRequiredService<IUiDispatcher>()));
-        services.AddSingleton(static provider => new AgentStatusViewModel(
-            provider.GetRequiredService<AgentToolController>(),
-            new LocalizationService(),
-            provider.GetRequiredService<IUiDispatcher>()));
     }
 
     // The file is read when the store is first needed.
@@ -289,6 +271,7 @@ public static class WadToolServiceCollectionExtensions
         => new()
         {
             Dispatcher = provider.GetService<IUiDispatcher>(),
+            CannotBeUndone = static id => WadToolAgentDefinition.CannotBeUndone.Contains(id),
             ReportFault = static exception => s_logger.Error(exception, "A command or a surface of WadTool failed.")
         };
 }

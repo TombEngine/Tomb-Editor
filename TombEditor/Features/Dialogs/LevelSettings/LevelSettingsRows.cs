@@ -131,7 +131,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         }
 
         public bool IsValid => Wad.LoadException == null
-            && !(Wad.Wad != null && (Wad.Wad.GameVersion.Native() != _settings.GameVersion.Native() || Wad.Wad.HasUnknownData));
+            && !(Wad.Wad != null && (Wad.Wad.GameVersion.Native() != _settings.GameVersion.Native() || Wad.Wad.HasUnknownData || Wad.Wad.HasDamagedData));
 
         /// <summary>Gets whether the wad is loaded and can be shown in the preview window.</summary>
         public bool CanPreview => Wad.LoadException == null && Wad.Wad != null;
@@ -144,6 +144,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
                     return LevelSettingsStrings.Get("StatusVersionMismatch");
                 if (Wad.Wad != null && Wad.Wad.HasUnknownData)
                     return LevelSettingsStrings.Get("StatusUnknownData");
+                if (Wad.Wad != null && Wad.Wad.HasDamagedData)
+                    return LevelSettingsStrings.Get("StatusDamagedData");
                 if (Wad.LoadException == null)
                     return LevelSettingsStrings.Get("StatusLoaded");
                 return Wad.LoadException.Message + " (" + Wad.LoadException.GetType().Name + ")";

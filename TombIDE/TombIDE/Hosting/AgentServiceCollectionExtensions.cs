@@ -1,22 +1,21 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
 using TombIDE.Agent;
 using TombIDE.Core.Launching;
+using TombIDE.Core.LevelManager;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Composition;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
-using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.AgentBridge;
-using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Wpf.DependencyInjection;
 
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The agent bridge of the shell: the commands of the projects, the levels, the plugins, the builds, the game and its launcher in the command host of the shell, the bridge that serves them to an agent
+/// The agent bridge of the shell: the commands of the projects, the levels, the plugins, the builds, the engine, the release archive, the game and its launcher in the command host of the shell, the bridge that serves them to an agent
 /// (<c>TombIDE.exe --mcp-relay projects</c>), and the controller that runs it as the agent settings of the suite say.
 /// </summary>
 public static class AgentServiceCollectionExtensions
@@ -34,6 +33,13 @@ public static class AgentServiceCollectionExtensions
 	public static IServiceCollection AddTombIdeAgent(this IServiceCollection services)
 	{
 		services.AddSingleton<IGameStopper, GameStopper>();
+		services.AddSingleton<LevelEditorLauncher>();
+		services.AddSingleton(static provider =>
+		{
+			SuiteAgentSettingsStore settings = provider.GetRequiredService<StudioContainers>().AgentSettings;
+
+			return new AgentInstanceLookup(AgentInstanceRegistry.BesideSettingsFile(settings.FilePath), settings.ReadSwitch, provider.GetRequiredService<TimeProvider>());
+		});
 
 		services.AddCommandContributor<ProjectCommands>();
 		services.AddCommandContributor<LevelCommands>();
@@ -41,6 +47,10 @@ public static class AgentServiceCollectionExtensions
 		services.AddCommandContributor<PlayCommands>();
 		services.AddCommandContributor<BrandingCommands>();
 		services.AddCommandContributor<GameImageCommands>();
+		services.AddCommandContributor<ProjectSetupCommands>();
+		services.AddCommandContributor<EngineCommands>();
+		services.AddCommandContributor<PublishCommands>();
+		services.AddCommandContributor<LevelEditorCommands>();
 
 		// The store of the agent settings is the one that every studio shares, so the Options window of a studio and this bridge never write each other's changes away.
 		// The permissions are read from the catalog of the shell when the controller starts, after the agent commands have registered.
@@ -64,17 +74,9 @@ public static class AgentServiceCollectionExtensions
 				};
 			});
 
-		services.AddSingleton<AgentBridgeUserRequest>();
-		services.AddSingleton(static provider => new AgentToolController(
-			provider.GetRequiredService<AgentBridgeHost>(),
-			provider.GetRequiredService<StudioContainers>().AgentSettings,
-			provider.GetRequiredService<AgentToolSwitch>(),
-			provider.GetRequiredService<IAgentApprovalPrompt>(),
-			provider.GetRequiredService<ILocalizationService>(),
-			provider.GetRequiredService<IUiDispatcher>(),
-			provider.GetRequiredService<AgentBridgeUserRequest>(),
-			provider.GetRequiredService<IMessageBoxService>(),
-			provider.GetService<ILogger<AgentToolController>>()));
+		// The controller takes the shared store; the container ends it with the studios, and ending it twice does nothing.
+		services.AddSingleton(static provider => provider.GetRequiredService<StudioContainers>().AgentSettings);
+		services.AddAgentToolController();
 		services.AddSingleton<ProjectAgentController>();
 
 		// The AI agents page of every studio lists the commands of this bridge beside those of the studio.

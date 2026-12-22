@@ -8,14 +8,19 @@
         xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
         xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
         xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF" Background="{DynamicResource Brush_Surface}"
-        WindowWidth="524">
+        WindowWidth="524" WindowHeight="440">
     <dialogs:DialogView.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
     </dialogs:DialogView.Resources>
 
     <spaced:SpacedGrid Margin="8" ColumnSpacing="8" RowSpacing="8" RowDefinitions="*,Auto" ColumnDefinitions="192,*">
         <!--  Pages  -->
-        <ListBox x:Name="Pages" Grid.Row="0" Grid.Column="0" SelectedIndex="{Binding SelectedPageIndex}">
+        <ListBox x:Name="Pages" Grid.Row="0" Grid.Column="0" SelectedIndex="{Binding SelectedPageIndex}" AlternationCount="1" Background="{DynamicResource Brush_Surface_Sunken}">
+            <ListBox.ItemContainerStyle>
+                <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="{StaticResource Metric_Padding_SmallByMedium}" />
+                </Style>
+            </ListBox.ItemContainerStyle>
             <ListBoxItem Content="{tomb:Localize General}" />
             <ListBoxItem Content="{tomb:Localize FileTypes}" />
             <ListBoxItem Content="{tomb:Localize Agents}" Visibility="{Binding HasAgents, Converter={StaticResource BoolToVisConverter}}" />
@@ -79,7 +84,7 @@
         <!--  Buttons  -->
         <DockPanel Grid.Row="1" Grid.ColumnSpan="2">
             <!--  The page of the file types has nothing to reset.  -->
-            <Button DockPanel.Dock="Left" Content="{tomb:Localize SetPageToDefault}" Command="{Binding ResetPageCommand}" Width="200">
+            <Button DockPanel.Dock="Left" Content="{tomb:Localize SetPageToDefault}" Command="{Binding ResetPageCommand}" MinWidth="120">
                 <Button.Style>
                     <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
                         <Style.Triggers>

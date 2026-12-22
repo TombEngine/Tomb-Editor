@@ -120,7 +120,7 @@ internal sealed record LevelChangeResult(
 	[property: Description("The new level, as levels.list lists it.")] LevelInfo Level,
 	[property: Description("What the scripts hold about the level after the command.")] LevelScriptResult Script,
 	[property: Description("Why the level was not registered in the scripts when that was asked for, or nothing.")] string? ScriptProblem,
-	[property: Description("The .prj2 files whose game settings could not be set to those of the project, with the reason; the level is there anyway.")] IReadOnlyList<string> GameSettingsFailures,
+	[property: Description("The .prj2 files whose game settings could not be set to those of the project, with the reason and, for a copy, the wads, textures and other files that it does not find from its new folder; the level is there anyway.")] IReadOnlyList<string> GameSettingsFailures,
 	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);
 
 /// <summary>The arguments of <c>levels.rename</c>.</summary>
@@ -192,3 +192,10 @@ internal sealed record LevelDeleteResult(
 	[property: Description("The full path of the folder of the level.")] string Folder,
 	[property: Description("Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched.")] bool FolderRecycled,
 	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);
+
+/// <summary>The arguments of <c>levels.removeScript</c>.</summary>
+/// <param name="Level">The name of the level.</param>
+/// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
+internal sealed record RemoveLevelScriptArguments(
+	[property: Description("The name of the level as the scripts have it. A level that is no longer in the project is named the same way.")] string Level,
+	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);

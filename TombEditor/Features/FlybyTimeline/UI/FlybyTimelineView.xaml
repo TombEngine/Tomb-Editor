@@ -8,6 +8,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    MinWidth="360"
+    MinHeight="58"
     d:DesignHeight="80"
     d:DesignWidth="700"
     Background="{DynamicResource Brush_Surface}"
@@ -52,7 +54,7 @@
                     IsEnabled="{Binding HasSequenceSelected}"
                     Style="{StaticResource ButtonWithIconOnly}"
                     ToolTip="{tombLib:Localize RemoveSequenceTooltip}">
-                    <Image Source="{tomb:Icon General/close}" />
+                    <Image Source="{tomb:Icon General/trash}" />
                 </Button>
             </spaced:SpacedStackPanel>
         </spaced:SpacedGrid>
@@ -69,6 +71,10 @@
             VerticalAlignment="Center"
             Orientation="Horizontal">
             <Button
+                Width="30"
+                Height="30"
+                MinWidth="30"
+                Padding="0"
                 Command="{Binding TogglePlayStopCommand}"
                 IsEnabled="{Binding HasSequenceSelected}"
                 Style="{StaticResource ButtonFlatLargeIconOnly}"
@@ -77,11 +83,15 @@
             </Button>
 
             <Button
+                Width="30"
+                Height="30"
+                MinWidth="30"
+                Padding="0"
                 Command="{Binding AddCameraCommand}"
                 IsEnabled="{Binding HasSequenceSelected}"
                 Style="{StaticResource ButtonFlatLargeIconOnly}"
                 ToolTip="{tombLib:Localize AddCameraTooltip}">
-                <Image Source="{tomb:Icon General/plus_math}" />
+                <Image Source="{tomb:Icon Objects/movie_projector}" />
             </Button>
         </StackPanel>
     </spaced:SpacedGrid>

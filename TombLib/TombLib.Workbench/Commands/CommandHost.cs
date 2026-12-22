@@ -186,6 +186,17 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     public bool CanRun(string commandId)
         => Runner.CanRun(commandId);
 
+    /// <summary>
+    /// Tells whether a batch can hold a command: it only reads, or its undo step takes back what it changed (<see cref="CommandHostOptions.CannotBeUndone"/>).
+    /// </summary>
+    /// <param name="descriptor">The command.</param>
+    /// <returns><see langword="false"/> when a batch that is taken back would leave the effect of the command behind.</returns>
+    /// <remarks>
+    /// A batch that reaches such a command stops there and takes back the commands before it. A surface that knows the commands of a batch in advance asks here, so nothing runs at all.
+    /// </remarks>
+    public bool CanRunInBatch(CommandDescriptor descriptor)
+        => descriptor.Kind is CommandKind.Query || _options.CannotBeUndone?.Invoke(descriptor.Id) is not true;
+
     /// <summary>Starts a command with no arguments and returns, as a key press or a menu click does.</summary>
     /// <param name="commandId">The id of the command.</param>
     /// <remarks><see cref="CommandRunCompleted"/> reports how the run ended.</remarks>
@@ -286,6 +297,10 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 
     private IDisposable? OpenUndoGroups(CommandDescriptor descriptor)
     {
+        // The groups would hold nothing of what the command does, so the batch is told that it keeps no undo step.
+        if (_isInBatch.Value && !CanRunInBatch(descriptor))
+            return null;
+
         Func<CommandDescriptor, IDisposable?>[] sources = _undoSnapshot;
 
         if (sources.Length == 0)

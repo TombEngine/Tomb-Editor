@@ -12,11 +12,11 @@ door open is in [Several agents (later)](#several-agents-later).
 
 | Tool | Bridge | What an agent can do today |
 |---|---|---|
-| TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window, or written at once (each one undo step); create, rename, list and read files (`files.read`, with the unsaved text of an open tab); check the script; read the TombEngine Lua API reference |
-| TombIDE (projects) | starts from the options | a second bridge of TombIDE (`tombide-projects`, `TombIDE.exe --mcp-relay projects`), with or without an open project: list, open, close, create and rename projects (`projects.list`, `projects.listTemplates`, `project.get`, `projects.open`, `projects.close`, `projects.create`, `project.rename`); list, create and import levels and add their scripts (`levels.list`, `levels.getScript`, `levels.create`, `levels.import`, `levels.addScript`); rename, move and delete levels as the Level Manager does (`levels.rename`, `levels.move`, `levels.delete`, the folder of a deleted level goes to the recycle bin) and choose the `.prj2` file that a level opens and builds (`levels.setStartupFile`); list, install and uninstall plugins (`plugins.list`, `plugins.install`, `plugins.uninstall`); build the levels and the script (`levels.build`, `project.buildScript`); start and stop the game and read its log (`game.start`, `game.stop`, `game.readLog`); rename the launcher, change its icon or add the sizes that it lacks, and set or remove its splash picture as the Game page does (`game.renameLauncher`, `game.changeIcon`, `game.changeSplash`); read and change the bars, colors, accent and time of the splash screen (`game.getSplash`, `game.setSplashSettings`); list the in-game pictures of the engine and set a picture with the fixes of the page, Use Blank or Reset to default, or set and remove the version of a picture for a shape of screen (`game.listImages`, `game.setImage`). Its files are written at once and are not undone |
+| TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window, or written at once (each one undo step); create, rename, list and read files (`files.read`, with the unsaved text of an open tab) and send one to the recycle bin (`files.delete`; Auto asks first); check the script; read the TombEngine Lua API reference |
+| TombIDE (projects) | starts from the options | a second bridge of TombIDE (`tombide-projects`, `TombIDE.exe --mcp-relay projects`), with or without an open project: list, open, close, create and rename projects (`projects.list`, `projects.listTemplates`, `project.get`, `projects.open`, `projects.close`, `projects.create`, `project.rename`); import a game folder as a project and change the script, levels or plugins folder of a project (`projects.getImportPlan`, `projects.import`, `project.setFolder`); read the state of the engine against the latest package and update it or apply it again, with the backup of the Update Engine page (`project.getEngineStatus`, `project.updateEngine`); plan and write the release archive (`project.getPublishPlan`, `project.publish`); list, create and import levels and add or remove their scripts (`levels.list`, `levels.getScript`, `levels.create`, `levels.import`, `levels.addScript`, `levels.removeScript`); rename, move and delete levels as the Level Manager does (`levels.rename`, `levels.move`, `levels.delete`, the folder of a deleted level goes to the recycle bin) and choose the `.prj2` file that a level opens and builds (`levels.setStartupFile`); open a level in Tomb Editor and name the window for the bridge of that editor (`levels.openInTombEditor`); list, install and uninstall plugins (`plugins.list`, `plugins.install`, `plugins.uninstall`); build the levels and the script (`levels.build`, `project.buildScript`); start and stop the game and read its log or send the logs to the recycle bin (`game.start`, `game.stop`, `game.readLog`, `game.deleteLogs`); rename the launcher, change its icon or add the sizes that it lacks, and set or remove its splash picture as the Game page does (`game.renameLauncher`, `game.changeIcon`, `game.changeSplash`); read and change the bars, colors, accent and time of the splash screen (`game.getSplash`, `game.setSplashSettings`); list the in-game pictures of the engine and set a picture with the fixes of the page, Use Blank or Reset to default, or set and remove the version of a picture for a shape of screen (`game.listImages`, `game.setImage`). Its files are written at once and are not undone |
 | SoundTool | starts from the options | list the sounds of the catalog (`catalog.list`); create, select, read, edit and remove sounds by id (`sound.create`, `sound.select`, `sound.get`, `sound.edit`, `sound.setSamples`, `sound.assignId`, `sound.remove`, `sound.reset`), with a fingerprint in their answers; include sounds in MAIN.SFX or leave them out (`sound.setIncluded`, `sound.includeAll`, `sound.excludeAll`); delete the samples that the user selected (`sample.delete`); play and stop a sound; clear the recent files and unload the reference project; create, open and save catalogs by full path (`catalog.new`, `catalog.open`, `catalog.save`, `catalog.saveAs`), open a reference project (`reference.open`), build the MAIN.SFX of TR2 and TR3 (`sfx.build`) and unpack one into samples (`sfx.extract`); create a sound with its sample files and add sample files to a sound by full path, as Browse does (`sound.create` with `sampleFiles`, `sample.addFiles`) |
-| WadTool | starts from the options | new, open and save wads; list, read, create, copy and remove objects; import statics and meshes, replace and export textures, the settings of an object; list, add, delete and edit animations, read and replace their state changes and animation commands (`animation.get`, `animation.setStateChanges`, `animation.setCommands`), and import them from FBX, DAE, XML or TRW files (a file's animations listed first); list, add, replace and remove the sprites of a sprite sequence from image files, with the alignment of the sprite editor (`sprites.list`, `sprite.add`, `sprite.replace`, `sprite.remove`), and recalculate their alignment (`sprite.align`); two lighting and two UV conversions, consolidate textures; check a wad against its game version before it is saved (`wad.validate`) |
-| Tomb Editor | starts from the options (same modes) | level files (new, open, save, with a backup of the level when a session starts); level, room, sector and object queries; rooms, sectors, geometry and objects; spatial queries (what is at a point, headroom, room connections, routes, jumps, line of sight); text maps and sections of a room; what the wads offer to place; texturing (faces by rule, copy, level textures, animated sets) with tile pictures; lights, ambient, sun and relight; `view.focus`; `view.selection`, what the user has selected; `edit.undo-own` of its own newest steps (a `run_batch` is one step); `edit.session-summary`, the steps that agents made in this session, what each changed and whether it is still applied; `edit.undo` and `edit.redo` only in Full control. Level data: triggers (`triggers.options`, `triggers.add`, `triggers.edit`), volumes and event sets (`volumes.add`, `volumes.edit`, `eventSets.add`, `eventSets.edit`, `eventSets.remove`), flip maps (`flipMaps.list`, `flipMaps.add-room`, `flipMaps.remove-room`, `flipMaps.set-group`), cameras, flybys and sinks (`cameras.edit`, `flybys.list`, `flybys.add`, `flybys.edit`, `sinks.edit`), imported geometry (`importedGeometry.list`, `importedGeometry.load`, `importedGeometry.remove`, `importedGeometry.add`, `importedGeometry.edit`), level settings, wads and sound catalogs (`levelSettings.get`, `levelSettings.edit`, `wads.add`, `wads.remove`, `soundCatalogs.add`, `soundCatalogs.remove`, `sounds.list`, and `resources.reload`, which reads the wads, sound catalogs and textures again; Auto asks first). Compile and check: `level.compile`, `level.compile-log`, `level.check` (checks lara, portals, reachability, seams and playability), and `level.play` (compile and start the game, as Build and play; Auto asks first, and the agent cannot watch the game). The values of the property windows: `rooms.edit` (room type and strength, light effect and strength, light interpolation, reverb, tags), `objects.edit` (moveable, static mesh with its TRNG flags by name, sound source, room sprite, memo, portal values with the reflections of a TEN mirror, and the corners of a ghost block), `rooms.resize` (the Resize room window), the Lua properties of moveables and statics (`objects.get-lua-properties`, `objects.set-lua-properties`), and the footstep sounds and bump levels of texture squares (`textures.set-footstep`, `textures.set-bump`). Copies and bulk changes: `objects.duplicate` (an object with all its properties into several sectors), `objects.replace` (Search and replace objects by item id), `textures.replace` (Remap texture). The play-through from Lara's start through doors, switches, keys and puzzles, with secrets, the finish and what stays shut: `level.playability`. Movement and engine limits, the movement limits a level setting with a Gameplay page: `rules.get`, `rules.set-movement`, `rules.reset-movement`. Assistants: light estimates and dark or flat rooms (`lights.levels`, `lights.check`), texture tiles and texturing that breaks at edges (`textures.tiles`, `textures.check`), T-junctions (`seams.list`, and the Draw seam cracks toggle of the 3D view). Building: `build.corridor`, `build.connect-rooms`, `build.door`, `build.stairs`, `build.slope`, `build.pit`, `build.ledge`, and rooms from a text blueprint (`rooms.build`). Enemy pathfinding without a compile, from the generator of the compiler: where each kind of enemy can walk, its zones as a layer of the text map, and whether it reaches Lara or another place (`pathfinding.summary`, `pathfinding.map`, `pathfinding.sector`, `pathfinding.reach`). A look at the level as an image, from its own offscreen camera: `view.look`. The [level-building guide](level-building-guide.md) with the movement limits of the level filled in: `rules.guide` |
+| WadTool | starts from the options | new, open and save wads; list, read, create, copy and remove objects; import statics and meshes, replace and export textures, the settings of an object; change the skeleton of a moveable with the rotations of its animations (`skeleton.setBones`, `skeleton.addBone`, `skeleton.removeBone`, `skeleton.moveBone`); page through the faces and vertices of a mesh and set their texture, attributes, shade, effects and weights (`mesh.getFaces`, `mesh.setFaces`, `mesh.getVertices`, `mesh.setVertices`), its hidden flag, sphere and normals (`mesh.setProperties`), and the lights of a static (`static.setLights`); list, add, edit and remove animated texture sets (`animatedSets.list`, `animatedSets.add`, `animatedSets.edit`, `animatedSets.remove`); convert the wad to Tomb Engine (`wad.convertToTombEngine`); load a reference level and list its sounds, which the animation commands are checked against (`reference.open`, `reference.sounds`); list, add, delete and edit animations, read and replace their state changes and animation commands (`animation.get`, `animation.setStateChanges`, `animation.setCommands`), import them from FBX, DAE, XML or TRW files (a file's animations listed first), and export them as XML files or import a folder of them (`animation.export`, `animation.importBatch`); read and edit key frames (`animation.getFrames`, `animation.setFrames`, `animation.insertFrames`, `animation.deleteFrames`, `animation.interpolateFrames`), run the tools of the animation editor (`animation.resample`, `animation.mirror`, `animation.reverse`, `animation.split`, `animation.fix`) and calculate bounding boxes (`animation.setBoundingBoxes`); list, add, replace and remove the sprites of a sprite sequence from image files, with the alignment of the sprite editor (`sprites.list`, `sprite.add`, `sprite.replace`, `sprite.remove`), and recalculate their alignment (`sprite.align`); two lighting and two UV conversions, consolidate textures; check a wad against its game version before it is saved (`wad.validate`) |
+| Tomb Editor | starts from the options (same modes) | level files (new, open, save, with a backup of each level before the first action of an agent on it); level, room, sector and object queries; rooms, sectors, geometry and objects; spatial queries (what is at a point, headroom, room connections, routes, jumps, line of sight); text maps and sections of a room; what the wads offer to place; texturing (faces by rule, copy, level textures, animated sets) with tile pictures; lights, ambient, sun and relight; `view.focus`; `view.selection`, what the user has selected; `edit.undo-own` of its own newest steps (a `run_batch` is one step); `edit.session-summary`, the steps that agents made in this session, what each changed and whether it is still applied; `edit.undo` and `edit.redo` only in Full control. Level data: triggers (`triggers.options`, `triggers.add`, `triggers.edit`), volumes and event sets (`volumes.add`, `volumes.edit`, `eventSets.add`, `eventSets.edit`, `eventSets.remove`), flip maps (`flipMaps.list`, `flipMaps.add-room`, `flipMaps.remove-room`, `flipMaps.set-group`), cameras, flybys and sinks (`cameras.edit`, `flybys.list`, `flybys.add`, `flybys.edit`, `sinks.edit`), imported geometry (`importedGeometry.list`, `importedGeometry.load`, `importedGeometry.remove`, `importedGeometry.add`, `importedGeometry.edit`), level settings, wads and sound catalogs (`levelSettings.get`, `levelSettings.edit`, `wads.add`, `wads.remove`, `soundCatalogs.add`, `soundCatalogs.remove`, `sounds.list`, and `resources.reload`, which reads the wads, sound catalogs and textures again; Auto asks first). Compile and check: `level.compile`, `level.compile-log`, `level.check` (checks lara, portals, reachability, seams, untextured faces and playability), and `level.play` (compile and start the game, as Build and play; Auto asks first, and the agent cannot watch the game). The values of the property windows: `rooms.edit` (room type and strength, light effect and strength, light interpolation, reverb, tags), `objects.edit` (moveable, static mesh with its TRNG flags by name, sound source, room sprite, memo, portal values with the reflections of a TEN mirror, and the corners of a ghost block), `rooms.resize` (the Resize room window), the Lua properties of moveables and statics (`objects.get-lua-properties`, `objects.set-lua-properties`), and the footstep sounds and bump levels of texture squares (`textures.set-footstep`, `textures.set-bump`). Copies and bulk changes: `objects.duplicate` (an object with all its properties into several sectors), `objects.replace` (Search and replace objects by item id), `textures.replace` (Remap texture). The play-through from Lara's start through doors, switches, keys and puzzles, with secrets, the finish and what stays shut: `level.playability`. Movement and engine limits, the movement limits a level setting with a Gameplay page: `rules.get`, `rules.set-movement`, `rules.reset-movement`. Assistants: light estimates and dark or flat rooms (`lights.levels`, `lights.check`), texture tiles and texturing that breaks at edges (`textures.tiles`, `textures.check`), T-junctions (`seams.list`, and the Draw seam cracks toggle of the 3D view). Building: `build.corridor`, `build.connect-rooms`, `build.door`, `build.stairs`, `build.slope`, `build.pit`, `build.ledge`, and rooms from a text blueprint (`rooms.build`). Enemy pathfinding without a compile, from the generator of the compiler: where each kind of enemy can walk, its zones as a layer of the text map, and whether it reaches Lara or another place (`pathfinding.summary`, `pathfinding.map`, `pathfinding.sector`, `pathfinding.reach`). A look at the level as an image, from its own offscreen camera: `view.look`. The [level-building guide](level-building-guide.md) with the movement limits of the level filled in: `rules.guide` |
 
 The bridge itself is shared: `TombLib/TombLib.Workbench/AgentBridge` serves the command catalog of a tool over a named pipe
 of the current user (no network port), off by default, with an explicit allow-list and an approval prompt. Each running
@@ -25,7 +25,8 @@ the suite settings file; the relay that an MCP client starts lists the running t
 connects to the window the agent picks (`select_instance`), or by itself to the only one. In Tomb Editor, WadTool and
 SoundTool the bridge also offers `run_batch` (IDEKit 1.0.0-preview.83.13): several listed commands run as one undo step
 that is kept whole or taken back, with one approval question that lists them, and `preview` runs them, answers and takes
-them back. TombIDE offers no batch, since its command hosts have no undo source.
+them back; a batch that holds a command that cannot be undone, such as a save, is refused before any of it runs. TombIDE
+offers no batch, since its command hosts have no undo source.
 
 [Connect an agent](connect-an-agent.md) tells a user how to turn a bridge on and set up an agent, and the command
 references in [`agents`](agents), which `Tools/AgentReference` generates from the catalogs, list what each tool offers.
@@ -66,6 +67,20 @@ play-tests a small level only through agent commands, with tests that check ever
 - **Engine support stated.** A command or argument that the level's engine does not support (volumes before
   TombEngine, fog bulbs before TR4) refuses with an answer that says so, not a vague failure.
 
+### What stays with the user
+
+Commands of the menus that no agent command repeats, on purpose:
+
+- the toggles of the 3D view and its camera (an agent has `view.focus` and `view.look`), the windows and panels, the
+  options and the keyboard layout, starting the other tools and closing the editor;
+- modes, tools and everything that only changes the selection, bookmarks included;
+- cut, copy and paste (an agent has `objects.duplicate` and `rooms.duplicate`), the import of `.prj` files, the
+  conversion of a level to TombEngine, and the export and import of rooms;
+- the bulk deletes (`DeleteAllObjects`, `DeleteAllTriggers`, `DeleteMissingObjects`): an agent deletes one object at a
+  time.
+
+A window that sets values has an edit command instead, which refuses what the window would clamp or not offer.
+
 ### Turning it on
 
 - **One switch, then a mode.** Every tool shows the same settings control, with the same layout and words; each
@@ -103,6 +118,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   `EnableWindowsTargeting`) and add the smallest switch that lets a Linux session compile everything. Done:
   `dotnet build` of the solution succeeds on Linux with the switch, and Windows builds are unchanged; the new renderer
   ships precompiled SPIR-V shaders, so no shader compiler is needed. Tests that start WPF still need Windows (CI).
+  How to build and test there is in [linux-builds.md](linux-builds.md).
 - **AG-01. Agent settings and auto mode** (`TombLib/TombLib.Workbench*`, `TombLib.WPF`, each tool's options). The suite
   settings file, master switch per tool, recommended permissions, auto mode, the status indicator with Stop, the
   allow-all choice in the prompt, the TombIDE AI agents page, and one Copy agent setup for the suite.
@@ -118,9 +134,11 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 
 - **AG-09. Level files.** New, open, save and save as for `.prj2` levels, through the editor's own paths (the same
   checks for unsaved work as WadTool's `file.*` commands: refuse to replace unsaved work unless told, and the
-  description tells the agent to ask the user first). When an agent session starts, the editor saves a backup copy
-  of the level next to it, so no agent session can lose the user's work. If the backup cannot be written, the user
-  gets a warning and the agent carries on: its edits stay undoable, so blocking it would only confuse (owner decision).
+  description tells the agent to ask the user first). Before the first action of an agent on a level, the editor saves
+  a backup copy of the level next to it, so no agent session can lose the user's work; each level that is opened in a
+  session gets its own, connecting alone writes none, and a copy equal to the newest is skipped. If the backup cannot
+  be written, the user gets a warning and the agent carries on: its edits stay undoable, so blocking it would only
+  confuse (owner decision).
 - **AG-04. Agent modes.** Turn AG-01's master switch, auto mode check box and the prompt's allow-all choice into
   exactly the control of "Turning it on" (the switch, then Auto, Ask before every edit or Full control, with
   Advanced folded), built once in `TombLib.Workbench.Wpf.Hosting` from AG-01's shared options view and hosted by every
@@ -172,21 +190,22 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   opacity and mirror of a portal, read back by `objects.get`), `objects.duplicate`, `objects.replace` (the replace of
   Search and replace objects, shared with its window), `level.play` (Build and play, off by default in Auto) and
   `textures.replace` (Remap texture, its logic shared with its window). The audit of the property windows and
-  panels, with the gaps left and their sizes, is in `NOTES-AG-GAPS.md`.
+  panels found every value covered; what is not exposed on purpose is under
+  [What stays with the user](#what-stays-with-the-user).
 - **AG-GAPS-2. The command gaps of Tomb Editor that were left.** Done: the corner offsets of a ghost block, the
   reflection flags of a TEN portal (one undo step with the mirror) and the TRNG flags of a static mesh by name
   (`ngFlags`, beside the raw `ocb`) in `objects.edit`, read back by `objects.get`; `rooms.resize` (the Resize room
   window, its rules shared through `RoomResize` of TombLib.Data); `objects.get-lua-properties` and
   `objects.set-lua-properties` (the item properties panel, with the property catalog and its value types);
   `textures.set-footstep` and `textures.set-bump` (the Texture sounds and Bump maps windows, as undo steps of the level
-  settings), read back by `textures.get-tile-maps`. Node-by-node editing of event sets stays out. `NOTES-AG-GAPS-2.md` has what is left.
+  settings), read back by `textures.get-tile-maps`. Node-by-node editing of event sets stays out.
 - **AG-GAPS-4. Sounds, reloads, the selection and the compile.** Done: `sounds.list` (the sounds of the loaded
   catalogs with their catalog, whether each is selected and its samples, and the selected sounds that no catalog
   holds; the rows of the sound list of the level settings window, shared through `LevelSounds` of TombLib.Data),
   `resources.reload` (Reload all wads, sound catalogs and textures without their dialogs, off by default in Auto; it
   lists the files that did not load), `view.selection` (the selected room, sectors, object or group of the user, in
   the shapes that the commands take). What `level.compile` and `level.play` fill in the level settings before the
-  compile is now one undo step. `NOTES-AG-GAPS-4.md` has what is left.
+  compile is now one undo step.
 - **AG-GAPS-5. The agent gaps of WadTool and TombIDE.** Done: `wad.validate` (WadTool), which checks the destination
   or the source wad against its game version and lists each problem with its severity, object and place: slots that the
   catalog lacks, broken animation links, end frames and state changes (the rules of the Animation Fixer, now shared with
@@ -196,7 +215,18 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   WadTool (`CommandNames`; `wad.new` no longer takes a number, a list or an engine variant as its game version);
   `files.read` (Scripting Studio), a page of a script file with the unsaved text of an open tab, without opening one;
   `levels.setStartupFile` (projects), the `.prj2` file that a level opens and builds, as the level details choose it,
-  off by default in Auto. `NOTES-AG-GAPS-5.md` has what is left.
+  off by default in Auto.
+- **AG-GAPS-6. The commands of TombIDE that were left.** Done (projects): `project.getPublishPlan` and `project.publish`,
+  `project.getEngineStatus` and `project.updateEngine`, `game.deleteLogs`, `levels.removeScript`,
+  `levels.openInTombEditor`, `projects.getImportPlan` and `projects.import`, `project.setFolder`; Scripting Studio:
+  `files.delete`. Every action of them is off by default in Auto. They run the operations of the pages: the project is
+  busy while one runs (it cannot be closed, and the pages refuse whatever writes into it), and an
+  operation that a page would ask about is an argument or a refusal. A removed script entry is only what the
+  integration of the engine is sure of; the answer reads the status back. Both bridges of TombIDE have a generated
+  reference. `project.publish` takes the README and the path, which is all that the page offers: neither chooses files.
+  Left out: starting Tomb Editor with its agents switched on, because that switch belongs to the user.
+
+What is left of all these items is in [open-work.md](open-work.md#agent-commands).
 
 ### Helpers that make an agent good at levels
 
@@ -227,7 +257,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   query `rules.guide`, with the movement limits of the level filled in, so every MCP client gets it, not only one
   vendor's skill format; the text lives in [level-building-guide.md](level-building-guide.md). The Toolkit server
   answers tools only; serving the guide as an MCP resource or prompt as well waits for the library proposal in
-  `NOTES-AG-24.md`. It covers lighting craft too: most rooms get a subtle sun light for
+  [open-work.md](open-work.md#commands-and-mcp). It covers lighting craft too: most rooms get a subtle sun light for
   depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be
   dark get none; in TR1 and TR2 a sun light is baked into the rooms but lights no moveable (the compiler drops it from
   their lights). No engine limits sun lights per room (read in the TRX and TombEngine sources); the guide says to
@@ -278,15 +308,20 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   run the script checks. For TombEngine levels the server also offers the TombEngine Lua API
   reference that `LuaApiBuilder` generates, as the queries `api.list`, `api.read` and `api.search`, so an agent writes
   level scripts against the real API. Serving it as an MCP resource as well waits for the library proposal in
-  `NOTES-AG-32.md`.
+  [open-work.md](open-work.md#commands-and-mcp).
 
 ### WadTool and SoundTool
 
 - **AG-40. WadTool coverage.** Open, save and create wads; import, export, copy and rename objects between wads;
   importing statics and bone meshes from model files, replacing and exporting textures, the per-object settings,
-  animation listing (AG-23 can measure jump distances from Lara's animations) and the properties of animations. No
-  fine editing (bone posing, skeleton edits, vertex editing, key frames): that is Blender's job, through its own MCP
-  server or by hand.
+  animation listing (AG-23 can measure jump distances from Lara's animations) and the properties of animations. Key
+  frames came later, with the tools of the animation editor that are plain calculations: every number of an animation is
+  read and written exactly, and the edits are shared with the editor (`KeyFrameEdits`, `AnimationFrameLinks`,
+  `AnimationSplit` and `WadAnimationFixer` of TombLib.Data). The skeleton, the faces and the vertex data of a mesh, the
+  lights of a static, the animated textures, the conversion to Tomb Engine and the reference level followed, over the
+  same shared classes as the editors (`SkeletonEdits`, `MeshFaceEdits`, `MeshVertexEdits`, `StaticLighting` and
+  `AnimatedTextureLimits` of TombLib.Data). Posing by hand and moving vertices stay the job of the editor or of
+  Blender, through its own MCP server.
 - **AG-42. WadTool animation import.** Import an animation into a moveable from a model file (FBX, DAE and the other
   formats the editor reads, choosing the animation in the file by index or name instead of in a dialog), from the
   editor's XML or from TRW, as a new animation or in place of one, with the bone count checked. With AG-40 this covers
@@ -299,14 +334,10 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 
 - **AG-50. End-to-end tests** per tool over the real pipe: list the commands, run a query, run an edit, undo it.
 - **AG-51. Generated reference.** A command reference per tool generated from the catalog (ids, descriptions,
-  arguments, answers) and a "Connect an agent" guide in `docs/`. Tomb Editor, WadTool, SoundTool and the projects
-  bridge of TombIDE have theirs; what remains:
-  - The Scripting Studio bridge (`tombide`) has no reference. Its commands are registered by the studio of an open
-    project, over the document session, the Problems list, the build service and the dispatcher of the window, and its
-    editor commands come from CodeKit's `EditorCommandFactory`, which needs an `EditorContextService`. Its reference
-    needs each studio contributor to make its descriptors without a running studio, and the editor commands to be
-    described without a context.
-  - The Tomb Editor reference shows answer fields with no description (`rooms`, `room`, `triggersRemoved` and others),
+  arguments, answers) and a "Connect an agent" guide in `docs/`. Tomb Editor, WadTool, SoundTool and both
+  bridges of TombIDE have theirs; what remains:
+  - The references of Tomb Editor (`rooms`, `room`, `triggersRemoved` and others) and of the Scripting Studio (mostly the
+    `editor.*` commands of CodeKit) show answer fields with no description,
     against the "Described for the model" rule: describe them in the answer records of the commands and regenerate.
   - `ProjectAgentReference` passes no shell to the TombIDE project contributors, which take the concrete
     `ShellViewModel` and read it only when a command runs; a narrow interface of the shell would let a describe-only
@@ -324,7 +355,7 @@ their command. No conflict checks, claims or per-agent undo are built now.
 - **AG-62. Session summary.** A query that answers what the agent changed in this session, grouped by undo step,
   for the user to review. Tomb Editor has it (`edit.session-summary`; the id cannot start with `agent.`, which the
   bridge keeps for its own switches). WadTool and SoundTool wait for entry notifications of the Toolkit undo history
-  (the library proposal in `NOTES-AG-62.md`); the journal in `TombLib.Workbench` is ready for them.
+  (the library proposal in [open-work.md](open-work.md#undo)); the journal in `TombLib.Workbench` is ready for them.
 
 ## Not now
 
@@ -345,4 +376,4 @@ Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpe
 Editor queries and commands they build on: AG-24 needs AG-23, AG-25 needs AG-13, AG-26 needs AG-12 and AG-16, AG-28 needs AG-13 and AG-29. AG-50
 to AG-52 close each tool's work, with AG-62.
 
-The waves, the session prompt and the rules for cloud sessions are in [work-plan.md](work-plan.md).
+The rules for cloud sessions are in [work-plan.md](work-plan.md).

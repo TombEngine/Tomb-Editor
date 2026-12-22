@@ -61,6 +61,39 @@ public sealed class AutoSaveBackupsTests
             => (dateFirst ? date + "_" + levelName : levelName + "_" + date) + AutoSaveBackups.Extension;
     }
 
+    [TestMethod]
+    [DataRow(true, "Palace", "Lost Palace")]
+    [DataRow(false, "Cave", "Cave 2")]
+    public void TheBackupsOfALevelWhoseNameHoldsTheNameOfTheLevelAreKept(bool dateFirst, string levelName, string otherName)
+    {
+        using var folder = new TemporaryFolder();
+        Level level = LevelIn(folder.Path, levelName + ".prj2");
+        var options = new AutoSaveOptions(dateFirst, " ", "yyyy-MM-dd HH-mm", true, 1);
+
+        foreach (string name in new[] { Name(otherName, "2025-01-01 10-00"), Name(otherName, "2025-01-02 10-00"), Name(levelName, "2025-01-03 10-00") })
+            File.WriteAllText(folder.Combine(name), name);
+
+        AutoSaveBackups.Write(level, folder.Combine("Untitled"), options, s_time);
+
+        string[] expected = [Name(otherName, "2025-01-01 10-00"), Name(otherName, "2025-01-02 10-00"), Name(levelName, "2026-12-21 10-15")];
+
+        CollectionAssert.AreEquivalent(expected, Directory.GetFiles(folder.Path).Select(Path.GetFileName).ToArray());
+
+        string Name(string level, string date)
+            => (dateFirst ? date + " " + level : level + " " + date) + AutoSaveBackups.Extension;
+    }
+
+    [TestMethod]
+    public void TheBackupThatWasJustWrittenIsKept_WhenNoneAreToBeKept()
+    {
+        using var folder = new TemporaryFolder();
+        Level level = LevelIn(folder.Path, "MyLevel.prj2");
+
+        string fileName = AutoSaveBackups.Write(level, folder.Combine("Untitled"), Options(dateFirst: true, cleanup: true, maxCount: 0), s_time);
+
+        Assert.IsTrue(File.Exists(fileName));
+    }
+
     private static AutoSaveOptions Options(bool dateFirst, bool cleanup, int maxCount = 10)
         => new(dateFirst, "_", "yyyyMMdd-HHmmss", cleanup, maxCount);
 

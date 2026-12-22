@@ -3,6 +3,7 @@
 using NLog;
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -56,6 +57,12 @@ public sealed class EditorLevelBuilder : IBatchLevelBuilder
 
         if (level.Settings.HasUnknownData)
             progress.ReportWarn("This project was created in a newer version of Tomb Editor. Some data was lost.");
+
+        if (level.HasDamagedData)
+            progress.ReportWarn("Parts of this project are damaged and could not be read. They are missing from the compiled level.");
+
+        foreach (var wad in level.Settings.Wads.Where(static wad => wad.Wad?.HasDamagedData ?? false))
+            progress.ReportWarn("Parts of the wad '" + wad.Path + "' are damaged and could not be read. They are missing from the compiled level.");
 
         _editor.Level = level;
 

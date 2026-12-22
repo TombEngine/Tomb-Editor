@@ -10,6 +10,7 @@ using TombEditor.Composition;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -45,16 +46,11 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     /// <summary>The most files that <c>textures.load</c> takes.</summary>
     public const int MaxLoadedFiles = 16;
 
-    /// <summary>The most frames of an animated texture set.</summary>
-    public const int MaxFrames = 256;
-
-    /// <summary>The most times that a frame is repeated.</summary>
-    public const int MaxRepeat = 255;
-
     /// <summary>The most squares of 64 pixels that <c>textures.get-tile-maps</c> reads, those of a texture of 2048 by 2048 pixels.</summary>
     public const int MaxReadSquares = 1024;
 
     private const int MaxSheetCell = 128;
+    private const int MaxAlikeTriangles = 32;
 
     private static readonly Direction[] s_wallDirections = [Direction.PositiveZ, Direction.NegativeZ, Direction.PositiveX, Direction.NegativeX, Direction.Diagonal];
 
@@ -157,12 +153,12 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         IReadOnlyList<SectorFaceIdentity> faces = FaceSelector.Select(room, area, rule);
 
         if (arguments.Alignment == TextureAlignment.PerFace)
-            return Texture(arguments.Room, room, area, faces, texture, options);
+            return WithAlikeTriangles(Texture(arguments.Room, room, area, faces, texture, options), room, faces);
 
         SectorFaceIdentity[] surfaces = [.. faces.Where(static face => !face.Face.IsWall())];
         int walls = stretchWalls ? CountStretchedWalls(room, area) : 0;
 
-        return Texture(arguments.Room, room, area, surfaces.Length + walls, texture, () =>
+        TexturingResult result = Texture(arguments.Room, room, area, surfaces.Length + walls, texture, () =>
         {
             foreach (SectorFaceIdentity face in surfaces)
                 ApplyStretched(room, area, face, texture, options);
@@ -175,6 +171,8 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             foreach (Direction direction in s_wallDirections)
                 Faces.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
         });
+
+        return WithAlikeTriangles(result, room, surfaces);
     }
 
     /// <inheritdoc />
@@ -185,7 +183,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (arguments.Faces.Count == 0 || arguments.Faces.Count > MaxFaces)
             throw new CommandInvalidArgumentsException($"Give from 1 to {MaxFaces} faces; there are {arguments.Faces.Count}.");
 
-        SectorFaceIdentity[] faces = [.. arguments.Faces.Select(face => ToDrawnFace(arguments.Room, room, face)).Distinct().Order()];
+        SectorFaceIdentity[] faces = DrawnFaces(arguments.Room, room, arguments.Faces);
         TextureArea texture = TextureLookup.Resolve(Level.Settings, arguments.Texture);
         var options = new FaceTexturingOptions(arguments.UvMode == TextureUvMode.Fit, WarnAboutAttributes: false);
         var area = new RectangleInt2(
@@ -632,6 +630,33 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         return new TexturingResult(slot, SectorRect.From(area), matched, changed.Count, listed, more, !wasOutside && room.Properties.FlagHorizon, after.Fingerprint(Level.Settings));
     }
 
+    // Adds the floors and the ceilings that took the texture on both triangles although the triangles are not alike. Where the room draws both as one square, its first face alone counts.
+    private static TexturingResult WithAlikeTriangles(TexturingResult result, Room room, IReadOnlyList<SectorFaceIdentity> faces)
+    {
+        var taken = faces.ToHashSet();
+        var alike = new List<AlikeTriangles>();
+
+        foreach (SectorFaceIdentity face in faces.Where(static face => face.Face is SectorFace.Floor or SectorFace.Ceiling))
+        {
+            (int x, int z) = (face.Position.X, face.Position.Y);
+
+            if (SurfaceTriangles.Of(room, x, z, face.Face == SectorFace.Floor) is not { Difference: not (TriangleDifference.None or TriangleDifference.Wall) } triangles)
+                continue;
+
+            if (triangles.IsOneFace || taken.Contains(new SectorFaceIdentity(x, z, triangles.Second.Face)))
+                alike.Add(new AlikeTriangles(x, z, triangles));
+        }
+
+        if (alike.Count == 0)
+            return result;
+
+        return result with
+        {
+            AlikeTriangles = [.. alike.OrderBy(static sector => sector.Triangles.Difference).Take(MaxAlikeTriangles)],
+            MoreAlikeTriangles = Math.Max(0, alike.Count - MaxAlikeTriangles)
+        };
+    }
+
     // Textures a floor or ceiling face with its part of the texture, as the Group tool does.
     private void ApplyStretched(Room room, RectangleInt2 area, SectorFaceIdentity face, TextureArea texture, FaceTexturingOptions options)
     {
@@ -665,7 +690,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (surfaces.HasFlag(FaceSurfaces.Wall) && (parts == WallParts.None || sides == WallSides.None))
             throw new CommandInvalidArgumentsException("wallParts and wallSides must name at least one part and one side, or be left out for all.");
 
-        return new FaceRule(surfaces, faces.Slope, parts, sides);
+        return new FaceRule(surfaces, faces.Slope, parts, sides, faces.Opening, faces.Half);
     }
 
     private static FaceSurfaces ToSurfaces(TextureSurface surface)
@@ -698,21 +723,22 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             _ => throw new CommandInvalidArgumentsException($"The wall side {side} is not positiveZ, negativeZ, positiveX, negativeX or diagonal.")
         };
 
-    private static SectorFaceIdentity ToDrawnFace(int slot, Room room, FaceAddress face)
+    // The faces of a call, each once and in order. The refusal names every face that the room does not draw, so one more call is enough.
+    private static SectorFaceIdentity[] DrawnFaces(int slot, Room room, IReadOnlyList<FaceAddress> faces)
     {
-        RoomSectors.EnsureInside(slot, room, face.X, face.Z);
+        foreach (FaceAddress face in faces)
+            RoomSectors.EnsureInside(slot, room, face.X, face.Z);
 
-        bool drawn = room.IsFaceDefined(face.X, face.Z, face.Face) || face.Face switch
-        {
-            SectorFace.Floor_Triangle2 => room.GetFaceShape(face.X, face.Z, SectorFace.Floor) == FaceShape.Quad,
-            SectorFace.Ceiling_Triangle2 => room.GetFaceShape(face.X, face.Z, SectorFace.Ceiling) == FaceShape.Quad,
-            _ => false
-        };
+        SectorFaceIdentity[] identities = [.. faces.Select(static face => new SectorFaceIdentity(face.X, face.Z, face.Face)).Distinct().Order()];
+        SectorFaceIdentity[] undrawn = [.. identities.Where(face => !room.IsFaceDrawn(face.Position.X, face.Position.Y, face.Face))];
 
-        if (!drawn)
-            throw new CommandInvalidArgumentsException($"Room {slot} does not draw the face {face.Face} of the sector ({face.X}, {face.Z}).");
+        if (undrawn.Length == 0)
+            return identities;
 
-        return new SectorFaceIdentity(face.X, face.Z, face.Face);
+        string listed = string.Join(", ", undrawn.Take(MaxListedFaces).Select(static face => $"{face.Face} of the sector ({face.Position.X}, {face.Position.Y})"));
+        string more = undrawn.Length > MaxListedFaces ? $" and {undrawn.Length - MaxListedFaces} more" : string.Empty;
+
+        throw new CommandInvalidArgumentsException($"Room {slot} does not draw these faces: {listed}{more}. Nothing was textured; leave them out.");
     }
 
     private static void CheckNotLoaded(LevelSettings settings, string[] paths)
@@ -751,28 +777,20 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
     private static void CheckType(LevelSettings settings, AnimatedTextureAnimationType type)
     {
-        IReadOnlyList<AnimatedTextureAnimationType> supported = AnimatedTextureTypes.Supported(settings.GameVersion);
-
-        if (!supported.Contains(type))
-        {
-            throw new CommandRefusedException(
-                $"The engine of the level ({settings.GameVersion}) does not play animated sets of the kind {type}; it plays {string.Join(", ", supported)}.",
-                PopupType.Warning);
-        }
+        if (AnimatedTextureLimits.DescribeUnsupported(settings.GameVersion, type) is { } reason)
+            throw new CommandRefusedException($"The engine of the level ({settings.GameVersion}) {reason}", PopupType.Warning);
     }
 
     private static List<AnimatedTextureFrame> ToFrames(LevelSettings settings, IReadOnlyList<AnimatedFrameChoice> frames)
     {
-        if (frames.Count == 0 || frames.Count > MaxFrames)
-            throw new CommandInvalidArgumentsException($"Give from 1 to {MaxFrames} frames; there are {frames.Count}.");
+        Require(() => AnimatedTextureLimits.RequireFrameCount(frames.Count));
 
         return [.. frames.Select(frame => ToFrame(settings, frame))];
     }
 
     private static AnimatedTextureFrame ToFrame(LevelSettings settings, AnimatedFrameChoice frame)
     {
-        if (frame.Repeat is < 1 or > MaxRepeat)
-            throw new CommandInvalidArgumentsException($"The repeat {frame.Repeat} of a frame is not from 1 to {MaxRepeat}.");
+        Require(() => AnimatedTextureLimits.RequireRepeat(frame.Repeat));
 
         LevelTexture texture = TextureLookup.GetLoaded(settings, frame.Texture);
         TextureArea area = TextureAreas.FromRectangle(texture, TextureLookup.GetPixels(texture, frame.Texture, frame.Tile, frame.TileSize, frame.Area), 0, false, BlendMode.Normal, false);
@@ -789,37 +807,18 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     }
 
     private static void SetSpeeds(AnimatedTextureSet set, float? fps, int? uvRotate, float? tenDirection, float? tenSpeed)
+        => Require(() => AnimatedTextureLimits.SetSpeeds(set, fps, uvRotate, tenDirection, tenSpeed));
+
+    // The limits are shared with the program that edits the sets of a wad, so they do not know the exceptions of the commands.
+    private static void Require(Action check)
     {
-        if (fps is { } framesPerSecond)
+        try
         {
-            if (framesPerSecond is <= 0.0f or > 120.0f || float.IsNaN(framesPerSecond))
-                throw new CommandInvalidArgumentsException($"The speed {framesPerSecond} is not above 0 and at most 120 frames per second.");
-
-            set.Fps = framesPerSecond;
+            check();
         }
-
-        if (uvRotate is { } rotate)
+        catch (ArgumentException exception)
         {
-            if (rotate is < -64 or > 64)
-                throw new CommandInvalidArgumentsException($"The UV rotation speed {rotate} is not from -64 to 64.");
-
-            set.UvRotate = rotate;
-        }
-
-        if (tenDirection is { } direction)
-        {
-            if (direction is < -360.0f or > 360.0f || float.IsNaN(direction))
-                throw new CommandInvalidArgumentsException($"The UV rotation direction {direction} is not from -360 to 360 degrees.");
-
-            set.TenUvRotateDirection = direction;
-        }
-
-        if (tenSpeed is { } speed)
-        {
-            if (speed is < 0.0f or > 120.0f || float.IsNaN(speed))
-                throw new CommandInvalidArgumentsException($"The UV rotation speed {speed} is not from 0 to 120.");
-
-            set.TenUvRotateSpeed = speed;
+            throw new CommandInvalidArgumentsException(exception.Message, exception);
         }
     }
 

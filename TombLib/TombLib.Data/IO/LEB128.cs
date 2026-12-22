@@ -52,7 +52,7 @@ namespace TombLib.IO
         {
             sbyte length = 1;
             value >>= 6;
-            while (value > 0)
+            while (value != 0 && value != -1)
             {
                 value >>= 7;
                 length += 1;

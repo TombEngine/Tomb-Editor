@@ -316,7 +316,7 @@ namespace TombLib.LevelData.Compilers
             // Now save current offset and calculate the size of the geometry
             var offset2 = writer.BaseStream.Position;
             // ReSharper disable once SuggestVarOrType_BuiltInTypes
-            ushort roomGeometrySize = (ushort)((offset2 - offset - 4) / 2);
+            uint roomGeometrySize = (uint)((offset2 - offset - 4) / 2);
 
             // Save the size of the geometry
             writer.BaseStream.Seek(offset, SeekOrigin.Begin);
@@ -404,7 +404,7 @@ namespace TombLib.LevelData.Compilers
             // Now save current offset and calculate the size of the geometry
             var offset2 = writer.BaseStream.Position;
             // ReSharper disable once SuggestVarOrType_BuiltInTypes
-            ushort roomGeometrySize = (ushort)((offset2 - offset - 4) / 2);
+            uint roomGeometrySize = (uint)((offset2 - offset - 4) / 2);
 
             // Save the size of the geometry
             writer.BaseStream.Seek(offset, SeekOrigin.Begin);
@@ -487,7 +487,7 @@ namespace TombLib.LevelData.Compilers
             // Now save current offset and calculate the size of the geometry
             var offset2 = writer.BaseStream.Position;
             // ReSharper disable once SuggestVarOrType_BuiltInTypes
-            ushort roomGeometrySize = (ushort)((offset2 - offset - 4) / 2);
+            uint roomGeometrySize = (uint)((offset2 - offset - 4) / 2);
 
             // Save the size of the geometry
             writer.BaseStream.Seek(offset, SeekOrigin.Begin);
@@ -587,7 +587,7 @@ namespace TombLib.LevelData.Compilers
             // Now save current offset and calculate the size of the geometry
             var offset2 = writer.BaseStream.Position;
             // ReSharper disable once SuggestVarOrType_BuiltInTypes
-            ushort roomGeometrySize = (ushort)((offset2 - offset - 4) / 2);
+            uint roomGeometrySize = (uint)((offset2 - offset - 4) / 2);
 
             // Save the size of the geometry
             writer.BaseStream.Seek(offset, SeekOrigin.Begin);

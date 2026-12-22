@@ -25,7 +25,7 @@
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
-        RowDefinitions="*,Auto,Auto"
+        RowDefinitions="*,Auto"
         ColumnDefinitions="*,Auto">
         <GroupBox
             Grid.Row="0"
@@ -126,32 +126,31 @@
                 Content="{Binding AllowOversizedText}"
                 IsChecked="{Binding AllowOversizedRooms, Mode=TwoWay}" />
         </StackPanel>
-        <TextBlock
-            Grid.Row="1"
-            Grid.Column="0"
-            Grid.ColumnSpan="2"
-            Foreground="{DynamicResource Brush_Text_Warning}"
-            Text="{Binding OversizedWarning}"
-            TextWrapping="Wrap"
-            Visibility="{Binding IsOversized, Converter={StaticResource BoolToVis}}" />
-
         <spaced:SpacedStackPanel
-            Grid.Row="2"
-            Grid.Column="0"
+            Grid.Row="1"
             Grid.ColumnSpan="2"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
             Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <Button
-                Width="80"
-                Command="{Binding ConfirmCommand}"
-                Content="{tombLib:Localize ~Common.OK}"
-                IsDefault="True" />
-            <Button
-                Width="80"
-                Command="{Binding CancelCommand}"
-                Content="{tombLib:Localize ~Common.Cancel}"
-                IsCancel="True" />
+            <TextBlock
+                Foreground="{DynamicResource Brush_Text_Warning}"
+                Text="{Binding OversizedWarning}"
+                TextWrapping="Wrap"
+                Visibility="{Binding IsOversized, Converter={StaticResource BoolToVis}}" />
+
+            <spaced:SpacedStackPanel
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                <Button
+                    Width="80"
+                    Command="{Binding ConfirmCommand}"
+                    Content="{tombLib:Localize ~Common.OK}"
+                    IsDefault="True" />
+                <Button
+                    Width="80"
+                    Command="{Binding CancelCommand}"
+                    Content="{tombLib:Localize ~Common.Cancel}"
+                    IsCancel="True" />
+            </spaced:SpacedStackPanel>
         </spaced:SpacedStackPanel>
     </spaced:SpacedGrid>
 </dialogs:DialogView>

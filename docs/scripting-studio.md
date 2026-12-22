@@ -52,7 +52,7 @@ Two separate concepts:
 | ten | Lua | none | Tomb Engine |
 
 An **engine script integration** (`IEngineScriptIntegration`) turns a level request into edits of the script files: the status of a level,
-registering a level, renaming it, and engine-specific extras (TRNG plugin entries and strings, behind an optional interface). It never opens
+registering a level, renaming it, removing its entry (only what surely belongs to it), and engine-specific extras (TRNG plugin entries and strings, behind an optional interface). It never opens
 a window; it works whether the target file is open or closed.
 
 A **builder** (`IScriptBuilder`) takes a build request and reports output lines and `ScriptProblem`s; the registry creates the one a profile
@@ -92,7 +92,7 @@ WadTool and SoundTool use the same catalog, router and palette; they do not use 
   mnemonics, with descriptions).
 - `Building`: the build service and build on save. Only an explicit save by the user builds; an autosave or an automation save never does, bursts
   coalesce into one build, a running build is canceled by the next one, and a builder that cannot build on save (NG Center, external compilers) builds nothing.
-- `Automation`: `ScriptRequestRouter` answers the requests of the host (register a level, rename a level, add a plugin entry or string, plugins
+- `Automation`: `ScriptRequestRouter` answers the requests of the host (register a level, rename a level, remove a level, add a plugin entry or string, plugins
   changed) through the integration of the project's profile; an engine without the integration makes a request a logged no-op.
 - `State`: `ProjectStateService` is the one owner of the `.tide` folder of a project. Machine-local state goes under `.tide\state`, which is hidden
   and ignored by a `.gitignore` written once; shareable settings are `.tide\settings.json`. State writes are queued and coalesced off the UI
@@ -105,9 +105,10 @@ WadTool and SoundTool use the same catalog, router and palette; they do not use 
   reviewed change model; `Copy Agent Setup` puts the configuration for an agent on the clipboard, and `--mcp-relay` of the executable relays a
   standard-input agent to the pipe of the project it picks from the running instances (by itself when one project is open). An agent may also write without a review (`editor.applyChange`, `files.write`, `files.create`, `files.rename`):
   each write is one undo step of the studio named after the command, the written files open in tabs without the focus and are saved, except a
-  document with unsaved text of the user, which the change joins unsaved. `script.check` waits until the language analysis has caught up with the
+  document with unsaved text of the user, which the change joins unsaved. `files.delete` sends a file to the recycle bin through the file operations of the
+  Explorer, refuses what the Explorer asks about, and is no undo step. `script.check` waits until the language analysis has caught up with the
   open files and answers the problems. `api.list`, `api.read` and `api.search` serve the library folders that the languages read (for TombEngine,
-  the Lua API stubs in `.API`) as the API reference.
+  the Lua API stubs in `.API`) as the API reference. `StudioAgentReference` describes the commands without a studio for `docs/agents/tombide-commands.md`.
 
 Startup and stop work is a list of steps run stage by stage (`StudioStage`), so the stage, not the order of registration, says whether a step needs
 the window, the language modules or the restored tabs. The same holds for the menu order.
@@ -128,6 +129,8 @@ view models use `IUiDispatcher`, the neutral editor layout and the command catal
   `ScriptBuildReport`, for a host that builds without the user (the agent bridge of the shell);
 - **shares** its quick pick and navigation history with `AttachShell`, so the studio adds its modes (files, commands, symbols, go to line, open editors,
   Script Catalog, tab size) to the host's palette and shows no palette of its own, and its back and forward use the host's history;
+- **refuses builds** through the same link (`RefuseBuild`) while it works in the folders of the project itself: the Build command, a build on save and
+  the agent's `build.start` then write nothing, and the host tells the user why;
 - listens to `ExitRequested` and `ExternalContentChanged`.
 
 The studio reads the project model only at one boundary (the host's `IScriptingStudioProjectSource` adapter and the workspace factory).

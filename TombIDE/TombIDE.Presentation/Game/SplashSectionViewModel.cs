@@ -242,11 +242,18 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		await _inFlight;
 	}
 
+	// An operation without a page (an engine update of an agent) works in the folders that this changes too.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _text);
+
 	private bool CanLivePreview()
 		=> _busy.IsIdle && HasLauncher && Picture.HasPicture && _services.Launcher.EvaluateSplashPreview(_session.Session.Project).Status == SplashPreviewStatus.Ready;
 
 	private async Task LivePreviewAsync()
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		// The launcher reads the file: what the user changed a moment ago has to be in it. A write that failed shows the notice, and the preview would show the old file.
 		int failedBefore = _failedSaves;
 
@@ -275,7 +282,8 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 
 		SplashSettings next = change(_settings).Clamped();
 
-		if (next == _settings)
+		// A change that is refused is put back in the controls, as one that changes nothing is.
+		if (next == _settings || RefuseWhileBusy())
 		{
 			ApplySettingsToViewModels();
 
@@ -399,7 +407,7 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	{
 		SplashSettings before = _settings;
 
-		if (before == SplashSettings.Default || !CanEditSettings)
+		if (before == SplashSettings.Default || !CanEditSettings || RefuseWhileBusy())
 			return;
 
 		_settings = SplashSettings.Default;

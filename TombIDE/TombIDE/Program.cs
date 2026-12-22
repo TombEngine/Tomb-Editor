@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.SingleInstance;
 using NLog;
@@ -139,7 +138,7 @@ internal static class Program
 			options.ConfigDirectory is null ? null : configDirectory,
 			instanceName);
 
-		using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
+		using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: Logging.DefaultArchiveCount, initialEvents: []);
 
 		try
 		{
@@ -177,12 +176,7 @@ internal static class Program
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
 		ServiceCollection services = ShellApplication.Initialize(themeOptions, ShellDialogs.Register);
 
-		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there. The commands of an agent use the services of both.
-		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment).AddTombIdeAgent();
-
-		_ = services.Replace(ServiceDescriptor.Singleton<IIdeSettingsStore>(settings));
-
-		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+		ServiceProvider provider = services.AddTombIde(environment, settings).BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 		AppThemeService themes = provider.GetRequiredService<AppThemeService>();
 
 		try

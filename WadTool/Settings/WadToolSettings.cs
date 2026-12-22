@@ -2,6 +2,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using TombLib.Utils;
 
 namespace WadTool.Settings;
@@ -38,7 +39,9 @@ public sealed record WadToolSettings
     public bool LogWriteToFile { get; init; } = true;
 
     /// <summary>Gets the number of old log files that are kept; zero keeps none.</summary>
-    public int LogArchiveCount { get; init; }
+    /// <remarks>The name in the file is new: under the old one, every file holds the 0 that was the default, which nobody chose.</remarks>
+    [JsonPropertyName("oldLogCount")]
+    public int LogArchiveCount { get; init; } = Logging.DefaultArchiveCount;
 
     // Tool.
 

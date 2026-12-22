@@ -9,7 +9,8 @@ namespace TombLib.Scripting.Building;
 /// IDE that works inside one folder: the build copies the script folder of the project to <c>TIDE\NGC\VGE\Script</c>, NG Center reads the plugin scripts that lie next to it, and the compiler
 /// log and the compiled files are read from the same folder afterwards. A host that has several projects open at once can start two builds at once, and so can two processes of one installation
 /// (an earlier TombIDE release and this one can run side by side, and this one runs once for each configuration folder); they would clear each other's copy and read each other's log. The deploy of the
-/// Plugin Manager writes the plugin scripts of its project into the same folder, so it takes the turn too.
+/// Plugin Manager writes the plugin scripts of its project into the same folder, so it takes the turn too. The GameFlow compilers work the same way in <c>TIDE\GFL</c> and <c>TIDE\GF3</c>, and
+/// their builds take the turn on that folder.
 /// </summary>
 /// <remarks>
 /// The turn is a <see cref="CrossProcessGate"/> of the Toolkit, a named mutex of the Windows session named after the folder, so it holds across processes, and a process that is killed
@@ -24,7 +25,7 @@ public static class NgCenterGate
 	/// <summary>
 	/// Waits for the build or the deploy that works in the folder now, in this process or in another one, and takes the turn.
 	/// </summary>
-	/// <param name="ngCenterFolder">The folder of NG Center.</param>
+	/// <param name="ngCenterFolder">The folder of NG Center, or of a GameFlow compiler.</param>
 	/// <param name="cancellationToken">A token that cancels the wait.</param>
 	/// <returns>The turn, which the thread that took it disposes when its work in the folder is done.</returns>
 	/// <exception cref="OperationCanceledException">The wait was canceled.</exception>

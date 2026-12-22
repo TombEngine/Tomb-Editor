@@ -1,6 +1,7 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using TombLib.LuaProperties;
@@ -252,8 +253,16 @@ public partial class LuaPropertyRowViewModel : ObservableObject
     /// </summary>
     public string EffectiveDefault { get; }
 
-    public LuaPropertyRowViewModel(LuaPropertyDefinition definition, string? initialBoxedValue = null, string? globalDefault = null)
+    private readonly Action<string> _copyText;
+
+    /// <param name="definition">The definition of the property.</param>
+    /// <param name="initialBoxedValue">The current Lua value, or <see langword="null"/> for the effective default.</param>
+    /// <param name="globalDefault">The global (wad2) default, or <see langword="null"/> when there is none.</param>
+    /// <param name="copyText">Puts text on the clipboard, or <see langword="null"/> for the clipboard of the user.</param>
+    public LuaPropertyRowViewModel(LuaPropertyDefinition definition, string? initialBoxedValue = null, string? globalDefault = null, Action<string>? copyText = null)
     {
+        _copyText = copyText ?? ClipboardText.SetTextOrLog;
+
         Definition = definition;
         EffectiveDefault = definition.GetEffectiveDefault(globalDefault);
         _boxedValue = initialBoxedValue ?? EffectiveDefault;
@@ -266,6 +275,13 @@ public partial class LuaPropertyRowViewModel : ObservableObject
     {
         BoxedValue = EffectiveDefault;
     }
+
+    /// <summary>
+    /// Copies the name that Lua scripts use for the property to the clipboard.
+    /// </summary>
+    [RelayCommand]
+    private void CopyInternalName()
+        => _copyText(Definition.InternalName);
 
     /// <summary>
     /// Returns true if the current value differs from the effective default.

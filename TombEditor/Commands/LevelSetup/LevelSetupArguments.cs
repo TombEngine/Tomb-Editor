@@ -42,6 +42,8 @@ namespace TombEditor.Commands.LevelSetup;
 /// <param name="AutoAssignSoundsIfNoSelection">Whether the compiler picks the sounds when none are selected.</param>
 /// <param name="SelectSounds">The sounds to select.</param>
 /// <param name="DeselectSounds">The sounds to deselect.</param>
+/// <param name="AddSampleFolders">The sample folders to add.</param>
+/// <param name="RemoveSampleFolders">The sample folders to remove.</param>
 public sealed record EditLevelSettingsArguments(
     [property: Description("The game version, with the names that level.summary answers as its engine: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that the descriptions call TRNG) or tombEngine. The extension of the compiled level file follows it, as in the level settings window; the wads stay as they are.")] TRVersion.Game? Engine = null,
     [property: Description("The folder of the game; it may use the variables of the level settings window such as $(EditorDirectory).")] string? GameDirectory = null,
@@ -76,7 +78,9 @@ public sealed record EditLevelSettingsArguments(
     [property: Description("Whether the level uses the flip groups of TRX, which allow groups 0 to 9 only (TRX).")] bool? TrxUseAlternateGroups = null,
     [property: Description("Whether the compiler picks the sounds that the level uses when none are selected.")] bool? AutoAssignSoundsIfNoSelection = null,
     [property: Description("The ids of sounds of the sound catalogs to select, so the compiler includes them.")] IReadOnlyList<int>? SelectSounds = null,
-    [property: Description("The ids of sounds to deselect.")] IReadOnlyList<int>? DeselectSounds = null);
+    [property: Description("The ids of sounds to deselect.")] IReadOnlyList<int>? DeselectSounds = null,
+    [property: Description("Folders to add after the sound sample folders of the level, in which the compiler looks for the samples of the sounds, subfolders included. Each must exist: a full path, a path relative to the folder of the level, or one that starts with a variable of the level settings window such as $(GameDirectory).")] IReadOnlyList<string>? AddSampleFolders = null,
+    [property: Description("Sound sample folders to remove, as levelSettings.get lists them (the stored or the full path).")] IReadOnlyList<string>? RemoveSampleFolders = null);
 
 /// <summary>The arguments of <c>wads.add</c>.</summary>
 /// <param name="Paths">The wad files.</param>

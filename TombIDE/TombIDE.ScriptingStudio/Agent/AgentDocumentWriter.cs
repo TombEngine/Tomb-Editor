@@ -5,6 +5,7 @@ using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
+using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextFiles;
 using System;
@@ -14,6 +15,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Explorer;
 using TombLib.Scripting;
 using TombLib.Scripting.Editing;
 
@@ -21,7 +23,7 @@ namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
 /// Writes the files of the script folder for an agent without a review: a change of the text, a new file and a rename, each as one undo step of the studio that is named after the
-/// command, and answers what changed.
+/// command, and answers what changed; and a delete, which goes to the recycle bin.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -34,7 +36,7 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// never writes the work of the user. Undo takes the whole step back, the file included.
 /// </para>
 /// </remarks>
-internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAccess access, ScriptWorkspace workspace, ILogger<AgentDocumentWriter> logger)
+internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAccess access, ScriptWorkspace workspace, ExplorerFileOperations explorer, ILogger<AgentDocumentWriter> logger)
 {
 	/// <summary>The most characters (UTF-16 units) that a document may have before or after a write; about 2 MB, as for a reviewed change.</summary>
 	public const int MaxCharactersPerDocument = AgentChangeReview.MaxCharactersPerDocument;
@@ -228,6 +230,40 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 		CreateFolderOf(newFilePath);
 
 		await ApplyAsync(new WorkspaceEdit([new RenameFile(uri, DocumentUri.FromLocalPath(newFilePath))]), undoName, saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Sends a file to the recycle bin, as the File Explorer deletes one: its tabs close and its bookmarks go. No undo step of the studio brings it back, the recycle bin does.
+	/// </summary>
+	/// <param name="filePath">The full path of the file, from <see cref="Resolve"/>.</param>
+	/// <param name="cancellationToken">A token that cancels the delete.</param>
+	/// <returns>A task that completes when the file is in the recycle bin.</returns>
+	/// <exception cref="CommandUnavailableException">
+	/// The file is missing, is a file the engine needs, is read-only or has unsaved text, its drive has no recycle bin, or the delete failed.
+	/// </exception>
+	public async Task RecycleAsync(string filePath, CancellationToken cancellationToken)
+	{
+		RefuseIfHidden(filePath);
+
+		if (!File.Exists(filePath))
+			throw new CommandUnavailableException($"{Relative(filePath)} is not a file. List the files with files.list; a folder is not deleted.");
+
+		if (explorer.FindRequiredFiles([filePath]).Count > 0)
+			throw new CommandUnavailableException($"The engine needs {Relative(filePath)}, so an agent does not delete it. Ask the user.");
+
+		if (documents.IsReadOnlyPath(filePath))
+			throw new CommandUnavailableException($"{Relative(filePath)} is in a library folder of the language, which is read-only.");
+
+		if (documents.IsModified(DocumentUri.FromLocalPath(filePath)))
+			throw new CommandUnavailableException($"{Relative(filePath)} has unsaved text. Ask the user to save or revert it first.");
+
+		if (!explorer.CanRecycle(filePath))
+			throw new CommandUnavailableException($"The drive of {Relative(filePath)} has no recycle bin, so the file would be gone for good. Ask the user to delete it.");
+
+		FileOperationResult result = await explorer.RecycleAsync(filePath, cancellationToken).ConfigureAwait(true);
+
+		if (result.Outcome != FileOperationOutcome.Completed)
+			throw new CommandUnavailableException($"{Relative(filePath)} was not deleted: {result.Message ?? explorer.Messages.OperationIncomplete}");
 	}
 
 	/// <summary>

@@ -33,6 +33,23 @@ public sealed class ProjectFolderService
 		=> _documents = documents;
 
 	/// <summary>
+	/// Plans a change of a folder of a project to a folder that exists, by the rules of that folder.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="kind">Which folder changes.</param>
+	/// <param name="newFolder">The new folder.</param>
+	/// <returns>The change.</returns>
+	/// <exception cref="ProjectChangeException">The project cannot have the folder; <see cref="ProjectChangeException.Problem"/> says why.</exception>
+	public ProjectFolderChange Plan(Project project, ProjectFolderKind kind, string newFolder)
+		=> kind switch
+		{
+			ProjectFolderKind.Script => PlanScriptFolder(project, newFolder),
+			ProjectFolderKind.Levels => PlanLevelsFolder(project, newFolder),
+			ProjectFolderKind.Plugins => PlanPluginsFolder(project, newFolder),
+			_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a folder of a project.")
+		};
+
+	/// <summary>
 	/// Plans a change of the script folder of an engine whose script folder the user chooses. The new folder has to have the main script of the engine and the file of the default
 	/// language of the project.
 	/// </summary>

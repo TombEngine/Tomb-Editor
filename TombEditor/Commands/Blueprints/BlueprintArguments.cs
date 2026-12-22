@@ -14,6 +14,7 @@ namespace TombEditor.Commands.Blueprints;
 /// <param name="Name">The name of a new room.</param>
 /// <param name="Slot">The slot of a new room.</param>
 /// <param name="PortalRooms">The rooms that new portals lead to, where more than one room could be connected.</param>
+/// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
 public sealed record BuildRoomArguments(
     [property: Description("The blueprint: the plan, floor and ceiling grids of rooms.map as text, one or more of them. Each grid starts with a line that names it (plan, floor or ceiling), then its rows as rooms.map answers them: the row z\\x with the x of each column, then one row per z from the highest down, each starting with its z. Cells are separated by spaces. Example: \"plan\\nz\\\\x 0 1 2 3\\n2 # # # #\\n1 # . . #\\n0 # # # #\\nfloor\\nz\\\\x 0 1 2 3\\n2 # # # #\\n1 # 0 0>2 #\\n0 # # # #\".")] string Blueprint,
     [property: Description("The slot of the room to reshape; without it a new room is built from the blueprint. The labels of the blueprint are the sectors of this room: a blueprint inside the room reshapes those sectors, and one that covers the whole room and reaches beyond it grows the room to its size.")] int? Room = null,
@@ -22,7 +23,8 @@ public sealed record BuildRoomArguments(
     [property: Description("Only for a new room: the z of its first row (z 0 of the blueprint) in world sectors; 0 without it.")] int? Z = null,
     [property: Description("Only for a new room: its name; without it Room and the slot.")] string? Name = null,
     [property: Description("Only for a new room: the free slot to put it in; without it the first free slot.")] int? Slot = null,
-    [property: Description("The room that a new portal leads to, by the letter that marks the portal in the blueprint; needed only when more than one room could be connected there, and the refusal then names them.")] IReadOnlyList<BlueprintPortalRoom>? PortalRooms = null);
+    [property: Description("The room that a new portal leads to, by the letter that marks the portal in the blueprint; needed only when more than one room could be connected there, and the refusal then names them.")] IReadOnlyList<BlueprintPortalRoom>? PortalRooms = null,
+    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
 
 /// <summary>The room that a new portal of a blueprint leads to.</summary>
 /// <param name="Letter">The letter that marks the portal in the blueprint.</param>

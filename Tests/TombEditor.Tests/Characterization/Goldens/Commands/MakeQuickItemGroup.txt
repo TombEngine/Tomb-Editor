@@ -1,5 +1,5 @@
 command: MakeQuickItemGroup
-friendly name: Make quick itemgroup
+friendly name: Make quick itemgroup...
 type: Objects
 case: (primary)
 selection: object-Door: fixture=TombEngine mode=Geometry rooms=[] sectors=none object=Door texture=Normal

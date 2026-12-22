@@ -1,3 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
+using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
@@ -26,6 +29,18 @@ internal static class UndoTestSupport
     /// </summary>
     public static Editor CreateEditor(ISettings settings, TRVersion.Game version = TRVersion.Game.TombEngine)
         => new(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(version));
+
+    /// <summary>
+    /// Builds an editor and gives the host of its level, for a class that takes the level from there.
+    /// </summary>
+    public static Editor CreateEditor(out ILevelSessionHost sessions)
+    {
+        ISettings settings = TestSettings.Create();
+        ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+        sessions = services.GetRequiredService<ILevelSessionHost>();
+        return new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(TRVersion.Game.TombEngine), EditorServices.From(services));
+    }
 
     /// <summary>
     /// Adds a room under the first room of the level, joins them with a floor portal and selects the portal.

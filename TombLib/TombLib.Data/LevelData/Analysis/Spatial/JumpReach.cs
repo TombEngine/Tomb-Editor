@@ -31,7 +31,7 @@ public enum JumpObstacle
     /// <summary>A floor between the take-off and the target is higher than the take-off.</summary>
     Obstacle,
 
-    /// <summary>A ceiling over the take-off, the gap or the target is too low for the jump or for Lara on the target.</summary>
+    /// <summary>A ceiling over the take-off, the gap or the target is too low: Lara has no room there, or she hits it as she rises and falls short.</summary>
     LowCeiling,
 
     /// <summary>The gap is longer than Lara clears even with a grab.</summary>
@@ -57,7 +57,7 @@ public enum JumpObstacle
 /// <param name="Rise">How much higher the floor (or the water surface) of the target is than the take-off, in world units.</param>
 /// <param name="RiseMargin">How much higher the target could be, in world units, for the same outcome (for <see cref="JumpOutcome.CannotReach"/>, compared with the highest grab).</param>
 /// <param name="Hurts">Whether the landing is a longer fall than Lara takes without harm.</param>
-/// <param name="BlockedAt">The sector where a wall, an obstacle or a low ceiling stops the jump, or <see langword="null"/>.</param>
+/// <param name="BlockedAt">The sector where a wall, an obstacle or a low ceiling stops the jump or cuts it short, or <see langword="null"/>.</param>
 public sealed record JumpResult(
     RoomCell TakeOff,
     RoomCell? Target,
@@ -82,8 +82,12 @@ public sealed record JumpResult(
 /// sectors in between must be open at the height of the take-off, with no floor above it and room for Lara to stand above it.
 /// </para>
 /// <para>
-/// The limits are rules of thumb: the exact reach comes from the animations of Lara in the wad, and a target lower than the take-off is reached a little
-/// further than the rule says. A running jump also needs a run-up, which is not checked.
+/// Under a ceiling that Lara hits as she rises (<see cref="LaraJump.Hits"/>), the jump must also get across by the flight of
+/// <see cref="LaraJump.Running"/>, frame by frame: the ceiling cuts it short.
+/// </para>
+/// <para>
+/// The limits are rules of thumb: the exact reach comes from the animations of Lara in the wad (<see cref="LaraJump"/> has the numbers of the wad of the editor), and a
+/// target lower than the take-off is reached a little further than the rule says. A running jump also needs a run-up, which is not checked.
 /// </para>
 /// </remarks>
 public static class JumpReach
@@ -117,8 +121,12 @@ public static class JumpReach
         if (takeOff.IsWater)
             return blocked.By(JumpObstacle.InWater, null);
 
-        if (rules.HeightsAt(takeOff, new(exitU, exitV)).Ceiling - takeOffFloor < profile.Headroom)
+        float takeOffCeiling = rules.HeightsAt(takeOff, new(exitU, exitV)).Ceiling;
+
+        if (takeOffCeiling - takeOffFloor < profile.Headroom)
             return blocked.By(JumpObstacle.LowCeiling, takeOff);
+
+        var ceilings = new JumpCeilings(takeOff, delta, gap, takeOffFloor, takeOffCeiling);
 
         IReadOnlyList<Direction> path = Path(delta);
         LevelSpace space = rules.Space;
@@ -134,7 +142,7 @@ public static class JumpReach
                 return blocked.By(JumpObstacle.Wall, from);
 
             if (index == path.Count - 1)
-                return Land(rules, takeOff, space.Settle(space.Locate(next, entryU, entryV, flight) ?? next), gap, takeOffFloor, frontFloor, entryU, entryV);
+                return Land(rules, takeOff, space.Settle(space.Locate(next, entryU, entryV, flight) ?? next), ceilings, takeOffFloor, frontFloor, entryU, entryV);
 
             if (space.Locate(next, 0.5f, 0.5f, flight) is not { } open)
             {
@@ -148,6 +156,7 @@ public static class JumpReach
             if (column.Ceiling < takeOffFloor + profile.Headroom)
                 return blocked.By(JumpObstacle.LowCeiling, open);
 
+            ceilings.Add(open, column.Ceiling);
             frontFloor = column.Floor;
             current = open;
         }
@@ -192,32 +201,43 @@ public static class JumpReach
         return steps;
     }
 
-    private static JumpResult Land(MovementRules rules, RoomCell takeOff, RoomCell target, float gap, float takeOffFloor, float frontFloor, float u, float v)
+    private static JumpResult Land(MovementRules rules, RoomCell takeOff, RoomCell target, JumpCeilings ceilings, float takeOffFloor, float frontFloor, float u, float v)
     {
         MovementProfile profile = rules.Profile;
+        float gap = ceilings.Gap;
 
         if (target.IsWater)
         {
             // A jump into water ends in the water wherever it comes down, so the longest gap with a grab is the reach.
             float surfaceRise = target.CeilingAt(u, v) - takeOffFloor;
-            bool reaches = gap <= profile.GrabGap && surfaceRise <= profile.JumpLandingRise;
-            JumpObstacle obstacle = reaches ? JumpObstacle.None : gap > profile.GrabGap ? JumpObstacle.TooFar : JumpObstacle.TooHigh;
+            RoomCell? low = null;
 
-            return new JumpResult(takeOff, target, reaches ? JumpOutcome.Lands : JumpOutcome.CannotReach, obstacle, gap, profile.GrabGap - gap, surfaceRise,
-                profile.JumpLandingRise - surfaceRise, false, null);
+            JumpObstacle obstacle = gap > profile.GrabGap ? JumpObstacle.TooFar
+                : surfaceRise > profile.JumpLandingRise ? JumpObstacle.TooHigh
+                : ceilings.CutShort(surfaceRise, grab: false, out low) ? JumpObstacle.LowCeiling
+                : JumpObstacle.None;
+
+            return new JumpResult(takeOff, target, obstacle == JumpObstacle.None ? JumpOutcome.Lands : JumpOutcome.CannotReach, obstacle, gap, profile.GrabGap - gap, surfaceRise,
+                profile.JumpLandingRise - surfaceRise, false, low);
         }
 
         (float floor, float ceiling) = rules.HeightsAt(target, new(u, v));
         float rise = floor - takeOffFloor;
         float targetRoom = rules.Clearance(target);
+        RoomCell? cutShortAt = null;
+
+        ceilings.Add(target, ceiling);
 
         if (gap <= profile.LandingGap && rise <= profile.JumpLandingRise)
         {
             if (targetRoom < profile.Headroom)
                 return Short(JumpObstacle.LowCeiling);
 
-            return new JumpResult(takeOff, target, JumpOutcome.Lands, JumpObstacle.None, gap, profile.LandingGap - gap, rise, profile.JumpLandingRise - rise,
-                -rise > profile.SafeDropHeight, null);
+            if (!ceilings.CutShort(rise, grab: false, out cutShortAt))
+            {
+                return new JumpResult(takeOff, target, JumpOutcome.Lands, JumpObstacle.None, gap, profile.LandingGap - gap, rise, profile.JumpLandingRise - rise,
+                    -rise > profile.SafeDropHeight, null);
+            }
         }
 
         if (gap > profile.GrabGap)
@@ -227,15 +247,19 @@ public static class JumpReach
             return Short(JumpObstacle.TooHigh);
 
         if (frontFloor >= floor - profile.StepHeight)
-            return Short(JumpObstacle.NoEdge);
+            return Short(cutShortAt is null ? JumpObstacle.NoEdge : JumpObstacle.LowCeiling, cutShortAt);
 
         if (ceiling - floor < profile.LeastHeight || targetRoom < profile.LeastHeight)
             return Short(JumpObstacle.LowCeiling);
 
-        return new JumpResult(takeOff, target, JumpOutcome.NeedsGrab, JumpObstacle.None, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, false, null);
+        // A lower target is reached by the shorter flight too: she falls onto it without a grab.
+        if (ceilings.CutShort(rise, grab: true, out cutShortAt) && ceilings.CutShort(rise, grab: false, out _))
+            return Short(JumpObstacle.LowCeiling, cutShortAt);
 
-        JumpResult Short(JumpObstacle obstacle)
-            => new(takeOff, target, JumpOutcome.CannotReach, obstacle, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, false, null);
+        return new JumpResult(takeOff, target, JumpOutcome.NeedsGrab, JumpObstacle.None, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, -rise > profile.SafeDropHeight, null);
+
+        JumpResult Short(JumpObstacle obstacle, RoomCell? at = null)
+            => new(takeOff, target, JumpOutcome.CannotReach, obstacle, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, false, at);
     }
 
     // The answer of a jump that ends before its target.
@@ -243,5 +267,64 @@ public static class JumpReach
     {
         public JumpResult By(JumpObstacle obstacle, RoomCell? at)
             => new(TakeOff, null, JumpOutcome.CannotReach, obstacle, Gap, Profile.GrabGap - Gap, 0.0f, 0.0f, false, at);
+    }
+
+    // The ceilings over the line of a jump, from the take-off to the target, by the offset of each sector from the take-off.
+    private sealed class JumpCeilings
+    {
+        private readonly VectorInt2 _start;
+        private readonly VectorInt2 _delta;
+        private readonly float _takeOffFloor;
+        private readonly float _exit;
+        private readonly float _length;
+        private readonly Dictionary<VectorInt2, float> _ceilings = [];
+        private RoomCell _lowest;
+        private float _lowestCeiling;
+
+        public JumpCeilings(RoomCell takeOff, VectorInt2 delta, float gap, float takeOffFloor, float takeOffCeiling)
+        {
+            _start = takeOff.WorldSector;
+            _delta = delta;
+            _takeOffFloor = takeOffFloor;
+            _exit = 0.5f / Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y));
+            _length = MathF.Sqrt(delta.X * delta.X + delta.Y * delta.Y) * Level.SectorSizeUnit;
+            _lowest = takeOff;
+            _lowestCeiling = float.MaxValue;
+            Gap = gap;
+
+            Add(takeOff, takeOffCeiling);
+        }
+
+        public float Gap { get; }
+
+        public void Add(RoomCell cell, float ceiling)
+        {
+            _ceilings[cell.WorldSector - _start] = ceiling - _takeOffFloor;
+
+            if (ceiling - _takeOffFloor >= _lowestCeiling)
+                return;
+
+            _lowest = cell;
+            _lowestCeiling = ceiling - _takeOffFloor;
+        }
+
+        // Whether Lara hits a ceiling as she rises and so falls short of the target, and the sector of the lowest one.
+        public bool CutShort(float rise, bool grab, out RoomCell? at)
+        {
+            LaraJump jump = LaraJump.Running;
+            bool cutShort = jump.Hits(_lowestCeiling, grab) && !jump.Crosses(Gap, (int)MathF.Ceiling(rise), grab, HeightAt);
+
+            at = cutShort ? _lowest : null;
+            return cutShort;
+        }
+
+        // The ceiling above the take-off at a distance from the edge she leaves. Past the sectors of the jump nothing is in the way.
+        private int HeightAt(float distance)
+        {
+            float part = _exit + distance / _length;
+            var offset = new VectorInt2((int)MathF.Floor(0.5f + _delta.X * part), (int)MathF.Floor(0.5f + _delta.Y * part));
+
+            return _ceilings.TryGetValue(offset, out float ceiling) ? (int)ceiling : int.MaxValue;
+        }
     }
 }

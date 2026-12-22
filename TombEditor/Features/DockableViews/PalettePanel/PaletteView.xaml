@@ -8,6 +8,8 @@
     xmlns:local="clr-namespace:TombEditor.Features.DockableViews.PalettePanel"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    MinWidth="160"
+    MinHeight="90"
     d:DesignHeight="120"
     d:DesignWidth="645"
     Background="{DynamicResource Brush_Surface}"

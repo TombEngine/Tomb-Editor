@@ -17,6 +17,12 @@ public enum PlayProblem
     /// <summary>No trigger opens the door, or no key trigger names the hole, so it never does anything.</summary>
     NoTrigger,
 
+    /// <summary>No loaded wad has the object, so the game does not have it.</summary>
+    Missing,
+
+    /// <summary>The switch, hole or pickup that the trigger of the door waits for is in no loaded wad, so the game does not have it and Lara cannot set off the trigger.</summary>
+    DeviceMissing,
+
     /// <summary>Lara reaches no sector of the triggers that open it: the switch, the hole or the trigger is out of her reach.</summary>
     TriggerNotReached,
 
@@ -26,7 +32,7 @@ public enum PlayProblem
     /// <summary>The level has the item, but Lara does not reach it before the hole: it lies where she cannot get, or behind what it opens.</summary>
     ItemNotReached,
 
-    /// <summary>Triggers that Lara sets off open the door only in part: together they do not set all five code bits.</summary>
+    /// <summary>Triggers that Lara sets off open the door only in part: the triggers that set up their sectors do not set all five code bits together.</summary>
     CodeBitsMissing,
 
     /// <summary>
@@ -72,7 +78,8 @@ public sealed record LockReach(MoveableInstance Hole, PlayRole Role, QuestItem? 
 /// <param name="Place">The place where it lies, or <see langword="null"/> when it is in a wall.</param>
 /// <param name="StartsHidden">Whether it is invisible at the start, so a trigger has to show it before Lara can pick it up.</param>
 /// <param name="ReachedAt">The step at which Lara gets it, or <see langword="null"/> when she does not.</param>
-public sealed record ItemReach(MoveableInstance Item, PlayRole Role, QuestItem? Quest, RoomCell? Place, bool StartsHidden, int? ReachedAt);
+/// <param name="Missing">Whether no loaded wad has it, so the game does not have it and Lara never gets it.</param>
+public sealed record ItemReach(MoveableInstance Item, PlayRole Role, QuestItem? Quest, RoomCell? Place, bool StartsHidden, int? ReachedAt, bool Missing);
 
 /// <summary>A trigger that finds a secret or finishes the level, and whether Lara sets it off.</summary>
 /// <param name="Trigger">The trigger.</param>

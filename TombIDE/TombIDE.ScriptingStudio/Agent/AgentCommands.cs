@@ -55,7 +55,7 @@ internal sealed class AgentCommands(
 	IUiDispatcher dispatcher,
 	ILogger<AgentCommands> logger) : IStudioStartupStep, IDisposable
 {
-	internal const int MaxSearchResults = 200;
+	internal const int MaxSearchResults = AgentCommandDescriptors.MaxSearchResults;
 
 	private readonly Dictionary<ScriptEditorView, EditorContextDocument> _contextDocuments = [];
 
@@ -79,7 +79,7 @@ internal sealed class AgentCommands(
 
 		Synchronize();
 
-		_registration = host.Register("studio.agent", CreateCommands());
+		_registration = host.Register("studio.agent", CreateCommands(_context));
 
 		return Task.CompletedTask;
 	}
@@ -101,7 +101,7 @@ internal sealed class AgentCommands(
 		_contextDiagnostics?.Dispose();
 	}
 
-	private List<CommandDescriptor> CreateCommands()
+	private IReadOnlyList<CommandDescriptor> CreateCommands(EditorContextService context)
 	{
 		var hooks = new EditorCommandHooks
 		{
@@ -113,15 +113,7 @@ internal sealed class AgentCommands(
 			ReviewChangeAsync = (request, cancellationToken) => review.ReviewAsync(request, ReadTextAsync, cancellationToken)
 		};
 
-		List<CommandDescriptor> commands =
-		[
-			.. EditorCommandFactory.CreateCommands(_context!, hooks, documents.IdentityPolicy, new EditorCommandOptions { WorkspaceRootFolderPaths = [Path.GetFullPath(workspace.ScriptFolder)], AdditionalDocumentSchemes = [] })
-		];
-
-		commands.Add(CreateBuildCommand());
-		commands.Add(CreateFindCommand());
-
-		return commands;
+		return AgentCommandDescriptors.Create(context, hooks, documents.IdentityPolicy, Path.GetFullPath(workspace.ScriptFolder), BuildAsync, FindInFilesAsync);
 	}
 
 	// One document stands for each file, so a split that shows a file twice lists it once; the active view stands for its file when it is one of the two.
@@ -319,34 +311,25 @@ internal sealed class AgentCommands(
 	private IReadOnlyList<ProblemEntry> CollectProblems()
 		=> problems.GetDistinctEntries();
 
-	private CommandDescriptor CreateBuildCommand()
-		=> CommandDescriptor
-			.Create<string>(AgentCommandIds.Build, CommandKind.Action, async (_, cancellationToken) =>
-			{
-				if (!build.HasBuilders)
-					throw new CommandUnavailableException("The engine of this project has no script build.");
+	private async Task<string> BuildAsync(CommandContext context, CancellationToken cancellationToken)
+	{
+		if (!build.HasBuilders)
+			throw new CommandUnavailableException("The engine of this project has no script build.");
 
-				BuildOutcome? outcome = await build.BuildAsync(cancellationToken).ConfigureAwait(true);
+		if (build.GetRefusal() is { } refusal)
+			throw new CommandUnavailableException(refusal);
 
-				if (outcome is null)
-					throw new CommandUnavailableException("The build did not run.");
+		BuildOutcome? outcome = await build.BuildAsync(cancellationToken).ConfigureAwait(true);
 
-				int errors = outcome.Problems.Count(static problem => problem.Severity == DiagnosticSeverity.Error);
+		if (outcome is null)
+			throw new CommandUnavailableException("The build did not run.");
 
-				return outcome.Succeeded
-					? $"Build succeeded in {outcome.Duration.TotalSeconds:0.0} s with {outcome.Problems.Count} problem(s). Read them with editor.getWorkspaceDiagnostics."
-					: $"Build failed with {errors} error(s) and {outcome.Problems.Count - errors} other problem(s). Read them with editor.getWorkspaceDiagnostics.";
-			})
-			.WithTitle("Build the Script")
-			.WithCategory("Build")
-			.WithDescription("Builds the script of the project the way the Build command of the user does: every modified document is saved first, then the compiler runs. The answer says whether it succeeded; the problems are in editor.getWorkspaceDiagnostics.");
+		int errors = outcome.Problems.Count(static problem => problem.Severity == DiagnosticSeverity.Error);
 
-	private CommandDescriptor CreateFindCommand()
-		=> CommandDescriptor
-			.Create<FindInFilesArguments, FindInFilesResult>(AgentCommandIds.FindInFiles, CommandKind.Query, FindInFilesAsync)
-			.WithTitle("Find in Files")
-			.WithCategory("Search")
-			.WithDescription($"Searches the files of the script folder for a text or a regular expression, the unsaved text of open documents included, and lists the matches with their file, line and character (zero-based). At most {MaxSearchResults} matches are returned; narrow the search with include globs when it says there are more.");
+		return outcome.Succeeded
+			? $"Build succeeded in {outcome.Duration.TotalSeconds:0.0} s with {outcome.Problems.Count} problem(s). Read them with editor.getWorkspaceDiagnostics."
+			: $"Build failed with {errors} error(s) and {outcome.Problems.Count - errors} other problem(s). Read them with editor.getWorkspaceDiagnostics.";
+	}
 
 	private async Task<FindInFilesResult> FindInFilesAsync(FindInFilesArguments arguments, CommandContext context, CancellationToken cancellationToken)
 	{

@@ -17,8 +17,8 @@ using TombLib.Wad.Catalog;
 namespace WadTool.Operations;
 
 /// <summary>The properties of a static that a command changes; a <see langword="null"/> member keeps the value.</summary>
-/// <param name="VisibilityBox">The visibility box.</param>
-/// <param name="CollisionBox">The collision box.</param>
+/// <param name="VisibilityBox">The visibility box, whose minimum holds the top as the static editor makes it.</param>
+/// <param name="CollisionBox">The collision box, in the same order.</param>
 /// <param name="FitVisibilityBoxToMesh">Whether the visibility box becomes the bounds of the mesh.</param>
 /// <param name="FitCollisionBoxToMesh">Whether the collision box becomes the bounds of the mesh.</param>
 /// <param name="AmbientLight">The ambient light, from 0 to 255.</param>
@@ -81,6 +81,27 @@ internal static class WadObjectEdits
             ShatterSoundID = wadStatic.ShatterSoundID,
             LuaProperties = wadStatic.LuaProperties.Clone()
         };
+    }
+
+    /// <summary>Makes a new instance of a bone that shares the mesh of the original.</summary>
+    /// <param name="bone">The bone.</param>
+    /// <returns>The copy.</returns>
+    public static WadBone CopyBone(WadBone bone)
+    {
+        // WadBone.Clone would copy the mesh too.
+        var copy = new WadBone
+        {
+            Name = bone.Name,
+            Mesh = bone.Mesh,
+            Translation = bone.Translation,
+            AbsoluteTranslation = bone.AbsoluteTranslation,
+            Parent = bone.Parent,
+            OpCode = bone.OpCode
+        };
+
+        copy.Children.AddRange(bone.Children);
+
+        return copy;
     }
 
     /// <summary>Puts a new instance into the slot of an object.</summary>
@@ -212,8 +233,8 @@ internal static class WadObjectEdits
         if (changes.CollisionBox is not null && changes.FitCollisionBoxToMesh)
             throw new ArgumentException("Give the collision box or fit it to the mesh, not both.");
 
-        RequireOrdered(changes.VisibilityBox, "visibility box");
-        RequireOrdered(changes.CollisionBox, "collision box");
+        RequireOrdered(changes.VisibilityBox, wadStatic.VisibilityBox, "visibility box");
+        RequireOrdered(changes.CollisionBox, wadStatic.CollisionBox, "collision box");
 
         if (changes.AmbientLight is { } ambient && ambient is < 0 or > 255)
             throw new ArgumentException("The ambient light is from 0 to 255, not " + ambient + ".");
@@ -224,7 +245,7 @@ internal static class WadObjectEdits
         if ((changes.FitVisibilityBoxToMesh || changes.FitCollisionBoxToMesh) && wadStatic.Mesh.VertexPositions.Count == 0)
             throw new ArgumentException("The mesh of the static has no vertices, so a box cannot fit it.");
 
-        var meshBounds = wadStatic.Mesh.CalculateBoundingBox();
+        var meshBounds = BoxAround(wadStatic.Mesh);
         var copy = CopyStatic(wadStatic);
 
         copy.VisibilityBox = changes.FitVisibilityBoxToMesh ? meshBounds : changes.VisibilityBox ?? copy.VisibilityBox;
@@ -241,6 +262,12 @@ internal static class WadObjectEdits
 
         return same ? null : copy;
     }
+
+    /// <summary>Gets the box of a static that lies around its mesh, as the static editor calculates it: its minimum holds the top.</summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <returns>The box.</returns>
+    public static BoundingBox BoxAround(WadMesh mesh)
+        => mesh.CalculateBoundingBox(Matrix4x4.Identity);
 
     /// <summary>Makes a copy of an object with another mesh: the mesh of a static, or the mesh of a bone of a moveable.</summary>
     /// <param name="wadObject">The moveable or the static.</param>
@@ -262,7 +289,7 @@ internal static class WadObjectEdits
 
                 if (fitBoxes)
                 {
-                    var bounds = mesh.CalculateBoundingBox();
+                    var bounds = BoxAround(mesh);
                     staticCopy.VisibilityBox = bounds;
                     staticCopy.CollisionBox = bounds;
                 }
@@ -271,25 +298,13 @@ internal static class WadObjectEdits
 
             case WadMoveable moveable:
                 int index = RequireBone(moveable, bone);
-                var source = moveable.Bones[index];
 
                 // A mesh exported from a moveable by Tomb Editor carries the offset of its bone in its name; the skeleton editor takes it out of the vertices the same way.
                 RemoveExportedOffset(mesh);
 
-                var newBone = new WadBone
-                {
-                    Name = source.Name,
-                    Mesh = mesh,
-                    Translation = source.Translation,
-                    AbsoluteTranslation = source.AbsoluteTranslation,
-                    Parent = source.Parent,
-                    OpCode = source.OpCode
-                };
-
-                newBone.Children.AddRange(source.Children);
-
                 var moveableCopy = CopyMoveable(moveable);
-                moveableCopy.Bones[index] = newBone;
+                moveableCopy.Bones[index] = CopyBone(moveable.Bones[index]);
+                moveableCopy.Bones[index].Mesh = mesh;
 
                 return moveableCopy;
 
@@ -383,8 +398,7 @@ internal static class WadObjectEdits
     /// <exception cref="ArgumentException">The image is larger than the mesh editor allows, or smaller than an area that a polygon uses.</exception>
     public static void RequireReplacementFits(IWadObject wadObject, WadTexture texture, ImageC image)
     {
-        if (image.Width > MaxTextureSize || image.Height > MaxTextureSize)
-            throw new ArgumentException("The image is " + image.Width + " by " + image.Height + " pixels; a texture is at most " + MaxTextureSize + " by " + MaxTextureSize + ".");
+        WadTextureFiles.RequireSize(image);
 
         foreach (var poly in GetMeshes(wadObject).SelectMany(static mesh => mesh.Polys).Where(poly => ReferenceEquals(poly.Texture.Texture, texture)))
         {
@@ -429,7 +443,12 @@ internal static class WadObjectEdits
     public static string Fingerprint(string text)
         => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)), 0, 8);
 
-    private static int RequireBone(WadMoveable moveable, int? bone)
+    /// <summary>Checks the index of a bone of a moveable.</summary>
+    /// <param name="moveable">The moveable.</param>
+    /// <param name="bone">The index.</param>
+    /// <returns>The index.</returns>
+    /// <exception cref="ArgumentException">There is no index, or no such bone.</exception>
+    public static int RequireBone(WadMoveable moveable, int? bone)
     {
         if (bone is not { } index)
             throw new ArgumentException("A moveable has a mesh per bone: give the bone, as object.get lists the bones.");
@@ -461,12 +480,13 @@ internal static class WadObjectEdits
             mesh.VertexPositions[i] -= offset;
     }
 
-    private static void RequireOrdered(BoundingBox? box, string what)
+    // The minimum of a box in a wad holds the top, which is the larger Y. A box that the static has already may be in any order.
+    private static void RequireOrdered(BoundingBox? box, BoundingBox current, string what)
     {
-        if (box is not { } value)
+        if (box is not { } value || value == current)
             return;
 
-        if (value.Minimum.X > value.Maximum.X || value.Minimum.Y > value.Maximum.Y || value.Minimum.Z > value.Maximum.Z)
+        if (value.Minimum.X > value.Maximum.X || StaticBox.IsUpsideDown(value) || value.Minimum.Z > value.Maximum.Z)
             throw new ArgumentException("The " + what + " has a minimum that is larger than its maximum.");
     }
 

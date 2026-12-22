@@ -12,6 +12,7 @@ using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Sounds;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
@@ -96,6 +97,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             moreWads,
             catalogs,
             moreCatalogs,
+            [.. settings.WadSoundPaths.Select(folder => PathOf(folder.Path))],
             settings.SelectedSounds.Count,
             settings.Textures.Count,
             settings.ImportedGeometries.Count,
@@ -210,6 +212,9 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         ChangeSounds(replacement, arguments.SelectSounds, arguments.DeselectSounds, changed, notes);
 
+        if (ChangeSampleFolders(replacement, arguments.AddSampleFolders ?? [], arguments.RemoveSampleFolders ?? [], notes))
+            changed.Add("sampleFolders");
+
         if (changed.Count > 0)
         {
             CommandResources.EnsureNoChangePending(Current);
@@ -269,6 +274,9 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         if (wads.Any(static wad => wad.Wad?.HasUnknownData ?? false))
             notes.Add("A wad2 is of a newer version than the editor; some of its data was lost.");
+
+        if (wads.Any(static wad => wad.Wad?.HasDamagedData ?? false))
+            notes.Add("Parts of a wad2 are damaged and could not be read.");
 
         LevelSettings replacement = settings.Clone();
 
@@ -452,7 +460,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
     {
         LevelSettings settings = Level.Settings;
 
-        return Level.ExistingRooms.SelectMany(static room => room.Objects).Count(instance => instance is ItemInstance && ObjectList.IsMissing(instance, settings));
+        return Level.ExistingRooms.SelectMany(static room => room.Objects).Count(instance => instance is ItemInstance && MissingObjects.IsMissing(instance, settings));
     }
 
     private static bool Matches(LevelSound sound, SoundListArguments arguments)
@@ -521,6 +529,74 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         foreach (int id in catalog.Sounds.SoundInfos.Select(static sound => sound.Id).Where(id => !settings.SelectedSounds.Contains(id)))
             settings.SelectedSounds.Add(id);
+    }
+
+    private static bool ChangeSampleFolders(LevelSettings replacement, IReadOnlyList<string> add, IReadOnlyList<string> remove, List<string> notes)
+    {
+        foreach (string folder in remove)
+        {
+            // The stored text names one entry; the default list has other entries that can lead to the same folder, and those stay.
+            if (replacement.WadSoundPaths.RemoveAll(path => path.Path == folder) > 0)
+                continue;
+
+            string? full = FullFolderOf(folder);
+
+            // A full path also names the entries that depend on the current folder, because levelSettings.get lists them with the path they have now.
+            bool isListedPath = Path.IsPathFullyQualified(folder);
+
+            if (full is null || replacement.WadSoundPaths.RemoveAll(path => isListedPath ? ResolvesTo(path, full) : LeadsTo(path, full)) == 0)
+                throw new CommandInvalidArgumentsException($"'{folder}' is no sound sample folder of the level; levelSettings.get lists them.");
+        }
+
+        bool changed = remove.Count > 0;
+
+        foreach (string folder in add)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+                throw new CommandInvalidArgumentsException("A sound sample folder is empty.");
+
+            bool isVariable = folder.StartsWith("$(", StringComparison.Ordinal);
+            string? full = isVariable ? replacement.MakeAbsolute(folder) : FullFolderOf(folder);
+
+            if (full is null)
+                throw new CommandInvalidArgumentsException($"The folder '{folder}' cannot be resolved; give a full path, or save the level first and give a path relative to its folder.");
+
+            if (!Directory.Exists(full))
+                throw new CommandInvalidArgumentsException($"No folder is at '{full}'.");
+
+            if (replacement.WadSoundPaths.Any(path => LeadsTo(path, full)))
+            {
+                notes.Add($"'{folder}' is a sound sample folder of the level already.");
+                continue;
+            }
+
+            replacement.WadSoundPaths.Add(new WadSoundPath(isVariable ? folder : replacement.MakeRelative(full, VariableType.LevelDirectory)));
+            changed = true;
+        }
+
+        return changed;
+
+        // The full path of a folder that is given as a full path or relative to a saved level; a path that depends on the current drive or folder of the editor has none.
+        string? FullFolderOf(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+                return null;
+
+            if (Path.IsPathFullyQualified(folder))
+                return Path.GetFullPath(folder);
+
+            return Path.IsPathRooted(folder) || Path.GetDirectoryName(replacement.LevelFilePath) is not { Length: > 0 } levelFolder
+                ? null
+                : Path.GetFullPath(Path.Combine(levelFolder, folder));
+        }
+
+        // A stored path that is neither full nor starts with a variable depends on the current folder of the program that compiles, so it leads to no certain folder.
+        bool LeadsTo(WadSoundPath stored, string folder)
+            => (Path.IsPathFullyQualified(stored.Path) || stored.Path.StartsWith("$(", StringComparison.Ordinal)) && ResolvesTo(stored, folder);
+
+        bool ResolvesTo(WadSoundPath stored, string folder)
+            => replacement.MakeAbsolute(stored.Path) is { Length: > 0 } resolved
+                && string.Equals(Path.TrimEndingDirectorySeparator(resolved), Path.TrimEndingDirectorySeparator(folder), StringComparison.OrdinalIgnoreCase);
     }
 
     private static void ChangeSounds(LevelSettings replacement, IReadOnlyList<int>? select, IReadOnlyList<int>? deselect, List<string> changed, List<string> notes)

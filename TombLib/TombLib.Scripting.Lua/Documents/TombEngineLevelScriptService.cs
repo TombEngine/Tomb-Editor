@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Nickelony.CodeKit.Text;
 using TombLib.Scripting.Lua.Parsing;
@@ -17,6 +19,12 @@ public sealed partial class TombEngineLevelScriptService
 	private static partial Regex GetAddLevelRegex();
 
 	private static readonly Regex LanguageEntryRegex = GetLanguageEntryRegex();
+
+	// The backslash and the quote are escaped in the string of a name.
+	[GeneratedRegex(@"\\(.)", RegexOptions.Compiled)]
+	private static partial Regex GetEscapeRegex();
+
+	private static readonly Regex EscapeRegex = GetEscapeRegex();
 	private static readonly Regex AddLevelRegex = GetAddLevelRegex();
 
 	/// <summary>
@@ -36,26 +44,38 @@ public sealed partial class TombEngineLevelScriptService
 		return ContainsAddLevelRegistration(scriptDocument, levelKey);
 	}
 
+	/// <summary>
+	/// Finds the Lua name of a level: the key of its entry in the strings table, which the flow script uses for the variable of the level too.
+	/// </summary>
+	/// <param name="languageDocument">The Tomb Engine language strings document.</param>
+	/// <param name="levelName">The display name of the level.</param>
+	/// <returns>The key, or <see langword="null"/> when no entry has the name.</returns>
 	private static string? TryResolveLevelKey(ITextSnapshot languageDocument, string levelName)
-	{
-		string? matchedKey = null;
+		=> FindLevelKeys(languageDocument, levelName).FirstOrDefault();
 
-		bool found = ScanForMatch(
+	/// <summary>
+	/// Finds the key of every entry of the strings table that has a name.
+	/// </summary>
+	/// <param name="languageDocument">The Tomb Engine language strings document.</param>
+	/// <param name="levelName">The display name of the level.</param>
+	/// <returns>The keys, in the order of the table.</returns>
+	internal static IReadOnlyList<string> FindLevelKeys(ITextSnapshot languageDocument, string levelName)
+	{
+		var keys = new List<string>();
+
+		_ = ScanForMatch(
 			languageDocument,
 			lineText =>
 			{
 				Match match = LanguageEntryRegex.Match(LuaLineParser.StripLineComment(lineText));
 
-				if (match.Success && string.Equals(match.Groups["name"].Value, levelName, StringComparison.Ordinal))
-				{
-					matchedKey = match.Groups["key"].Value;
-					return true;
-				}
+				if (match.Success && string.Equals(EscapeRegex.Replace(match.Groups["name"].Value, "$1"), levelName, StringComparison.Ordinal))
+					keys.Add(match.Groups["key"].Value);
 
 				return false;
 			});
 
-		return found ? matchedKey : null;
+		return keys;
 	}
 
 	private static bool ContainsAddLevelRegistration(ITextSnapshot scriptDocument, string levelKey)

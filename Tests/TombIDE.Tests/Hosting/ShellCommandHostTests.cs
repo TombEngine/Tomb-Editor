@@ -1,9 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Localization;
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Hosting;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Shell;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.AgentBridge.Reference;
 using TombLib.Workbench.Commands;
 
@@ -33,6 +38,18 @@ public class ShellCommandHostTests
 
 			if (serviceType == typeof(NewProjectOptions))
 				return new NewProjectOptions(string.Empty);
+
+			if (serviceType == typeof(ProjectFolderService))
+				return new ProjectFolderService(parts.Documents);
+
+			if (serviceType == typeof(EngineStatusTracker))
+				return parts.EngineStatus;
+
+			if (serviceType == typeof(LevelEditorLauncher))
+				return new LevelEditorLauncher(parts.LevelServices.Tools, parts.Starter);
+
+			if (serviceType == typeof(AgentInstanceLookup))
+				return new AgentInstanceLookup(new AgentInstanceRegistry(Path.Combine(parts.Workspace.Root, AgentInstanceRegistry.FolderName)), static _ => AgentSwitchState.Off, TimeProvider.System);
 
 			if (serviceType.IsClass && typeof(ICommandContributor).IsAssignableFrom(serviceType))
 				return ActivatorUtilities.CreateInstance(this, serviceType);

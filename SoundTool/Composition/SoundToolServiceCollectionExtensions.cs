@@ -14,18 +14,17 @@ using SoundTool.Services;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
+using System.Linq;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
-using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Composition;
@@ -164,33 +163,11 @@ public static class SoundToolServiceCollectionExtensions
                 };
             });
 
-        services.AddSingleton<AgentBridgeUserRequest>();
-        services.AddSingleton(static provider => new AgentToolController(
-            provider.GetRequiredService<AgentBridgeHost>(),
-            provider.GetRequiredService<SuiteAgentSettingsStore>(),
-            provider.GetRequiredService<AgentToolSwitch>(),
-            provider.GetRequiredService<IAgentApprovalPrompt>(),
-            provider.GetRequiredService<ILocalizationService>(),
-            provider.GetRequiredService<IUiDispatcher>(),
-            provider.GetRequiredService<AgentBridgeUserRequest>(),
-            provider.GetRequiredService<IMessageBoxService>(),
-            provider.GetService<ILogger<AgentToolController>>()));
+        services.AddAgentToolController();
 
         // The dialogs open the agent settings, but the bridge needs the command host, whose contributors need the dialogs: they get the bridge when Options opens,
         // since a factory cycle is not detected by the container and hangs the start.
         services.AddSingleton<Func<AgentToolController>>(static provider => () => provider.GetRequiredService<AgentToolController>());
-
-        // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.
-        services.AddSingleton(static provider => new AgentSwitchViewModel(
-            provider.GetRequiredService<AgentToolController>(),
-            provider.GetRequiredService<AgentBridgeUserRequest>(),
-            provider.GetRequiredService<IMessageBoxService>(),
-            new LocalizationService(),
-            provider.GetRequiredService<IUiDispatcher>()));
-        services.AddSingleton(static provider => new AgentStatusViewModel(
-            provider.GetRequiredService<AgentToolController>(),
-            new LocalizationService(),
-            provider.GetRequiredService<IUiDispatcher>()));
     }
 
     // The file is read when the store is first needed.
@@ -207,6 +184,7 @@ public static class SoundToolServiceCollectionExtensions
         => new()
         {
             Dispatcher = provider.GetService<IUiDispatcher>(),
+            CannotBeUndone = static id => SoundToolAgentDefinition.CannotBeUndone.Contains(id),
             ReportFault = static exception => s_logger.Error(exception, "A command or a surface of SoundTool failed.")
         };
 }

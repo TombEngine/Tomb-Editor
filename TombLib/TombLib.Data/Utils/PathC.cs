@@ -60,7 +60,7 @@ namespace TombLib.Utils
                     {
                         var basePath = levelPathComponents.Take(levelPathComponents.GetLength(0) - levelPathUntil);
                         var filePath = filePathComponents.Skip(filePathComponents.GetLength(0) - filePathAfter);
-                        string filepathSuggestion = string.Join(Path.DirectorySeparatorChar.ToString(), basePath.Union(filePath));
+                        string filepathSuggestion = string.Join(Path.DirectorySeparatorChar.ToString(), basePath.Concat(filePath));
                         if (File.Exists(filepathSuggestion))
                             return filepathSuggestion;
                     }
