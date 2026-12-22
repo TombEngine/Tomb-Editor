@@ -17,6 +17,9 @@ public sealed record TextureRules
     /// </summary>
     public required TextureFootStep.Type LastFootStepSound { get; init; }
 
+    /// <summary>Gets a value indicating whether a level has a texture of extra sprites of its own, beside the font and the sky (<see cref="LevelSettings.Tr5ExtraSpritesFilePath"/>).</summary>
+    public required bool HasExtraSprites { get; init; }
+
     /// <summary>Gets a value indicating whether the squares of a texture have bump mapping levels.</summary>
     public required bool HasBumpMaps { get; init; }
 

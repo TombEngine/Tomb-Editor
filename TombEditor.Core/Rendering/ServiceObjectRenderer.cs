@@ -497,7 +497,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     {
         selectedMarker = default;
         int shadows = 0;
-        bool supportsShadows = level.Settings.GameVersion == TRVersion.Game.TombEngine;
+        bool supportsShadows = level.Settings.Engine.Lights.DynamicShadowCasters.Count > 0;
         uint selRgba = PackRgba(selectionTint);
 
         if (!ghosts.IsEmpty)

@@ -54,7 +54,7 @@ public partial class EngineAnswersTests
         }
 
         table.Ask("menu: Add flyby camera", engine => PlacedBy(bench.Open(engine), "AddFlybyCamera"));
-        table.Ask("flyby window: the depth of field is shown", engine => new FlybyCameraWindowViewModel(bench.Open(engine).Handles.FlybyFirst, bench.Editor).IsTombEngine);
+        table.Ask("flyby window: the depth of field is shown", engine => new FlybyCameraWindowViewModel(bench.Open(engine).Handles.FlybyFirst, bench.Editor).HasDepthOfField);
         table.Ask("flyby window: the texts of the flags", engine => new FlybyCameraWindowViewModel(bench.Open(engine).Handles.FlybyFirst, bench.Editor).Flags.Select(static flag => flag.Label));
 
         foreach (int flag in new[] { 1, 4, 12, 13 })

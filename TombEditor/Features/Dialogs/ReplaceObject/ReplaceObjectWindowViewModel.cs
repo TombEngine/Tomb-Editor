@@ -204,7 +204,7 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
             case MoveableInstance m:
                 result += $" ({m.SecondaryAttribDesc}: {m.Ocb})";
                 break;
-            case StaticInstance s when _editor.Level.IsNG:
+            case StaticInstance s when _editor.Level.Settings.Engine.Objects.HasStaticOcb:
                 result += $" ({s.SecondaryAttribDesc}: {s.Ocb})";
                 break;
             case SinkInstance snk:
@@ -270,14 +270,14 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
             || _source is SinkInstance
             || _source is SpriteInstance
             || _source is SoundSourceInstance
-            || (_source is StaticInstance && !_editor.Level.Settings.GameVersion.IsNG()));
+            || (_source is StaticInstance && !_editor.Level.Settings.Engine.Objects.HasStaticOcb));
 
         IsReplaceTypeEnabled = !(_source is null
             || _source is SinkInstance
             || _source is SpriteInstance
             || _source is SoundSourceInstance
             || _source is LightInstance
-            || (_source is StaticInstance && !_editor.Level.Settings.GameVersion.IsNG()));
+            || (_source is StaticInstance && !_editor.Level.Settings.Engine.Objects.HasStaticOcb));
 
         if (_source is LightInstance srcLight)
         {

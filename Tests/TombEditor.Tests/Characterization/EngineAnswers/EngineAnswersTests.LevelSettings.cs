@@ -27,6 +27,10 @@ public partial class EngineAnswersTests
     private static readonly DependencyProperty[] s_valueProperties =
         [ToggleButton.IsCheckedProperty, TextBox.TextProperty, Selector.SelectedItemProperty, Selector.SelectedValueProperty, Selector.SelectedIndexProperty];
 
+    // One answer for controls that are shown together.
+    private static object Same(params bool[] shown)
+        => shown.Distinct().Count() == 1 ? shown[0] : string.Join(" ", shown);
+
     private static void AskAboutLevelSettings(EngineTable table, EngineBench bench)
     {
         table.Section("Level settings");
@@ -35,14 +39,15 @@ public partial class EngineAnswersTests
             => table.Ask("level settings window: " + question, OfLevelSettingsWindow(bench, read, change));
 
         Window("the engines to choose from", static window => window.GameVersions);
-        Window("the plugins and the 32-bit lighting of TRNG", static window => window.IsNG);
-        Window("the Lua script and the compression of textures", static window => window.IsTombEngine);
-        Window("the packing of textures, the remap and the order of the rooms", static window => window.IsNotTombEngine);
-        Window("quick start, extra blending modes and extra reverbs", static window => window.IsTR4Native);
-        Window("the outfit of Lara and the weather of TR5", static window => window.IsTR5);
+        Window("the plugins and the 32-bit lighting of TRNG", static window => Same(window.IsNG, window.SupportsRoom32BitLighting));
+        Window("the Lua script and the compression of textures", static window => Same(window.IsTombEngine, window.SupportsTextureCompression));
+        Window("the packing of textures, the remap and the order of the rooms", static window => Same(window.SupportsAggressiveTexturePacking, window.SupportsAggressiveFloordataPacking,
+            window.SupportsAnimatedTextureRemap, window.SupportsVerticalRoomOrder));
+        Window("quick start, extra blending modes and extra reverbs", static window => Same(window.SupportsQuickStart, window.SupportsExtraBlendingModes, window.SupportsExtraReverbPresets));
+        Window("the outfit of Lara and the weather of TR5", static window => Same(window.SupportsTr5LaraAndWeather, window.HasExtraSprites));
         Window("dithering of textures", static window => window.CanDither16BitTextures);
         Window("textures of the font and the sky", static window => window.SupportsFontAndSky);
-        Window("the page of TRX", static window => window.IsTRX);
+        Window("the page of TRX", static window => window.SupportsTrxOptions);
         Window("the samples come from MAIN.SFX", static window => window.UsesMainSfx);
         Window("the folders of the samples", static window => window.SupportsSamplePaths);
         Window("the text above the sound catalogs", static window => window.CatalogsPrompt);

@@ -75,8 +75,7 @@ namespace TombLib.NG
                 yield return TriggerTargetType.FlipEffect;
                 yield return TriggerTargetType.Secret;
 
-                if (levelSettings.GameVersion.Native() >= TRVersion.Game.TR4
-                    || (levelSettings.GameVersion.IsTRX() && !levelSettings.TrxConvertFlybysToCinematicFrames))
+                if (levelSettings.Engine.Cameras.HasFlybys(levelSettings))
                     yield return TriggerTargetType.FlyByCamera;
                 if (levelSettings.GameVersion.IsNG())
                 {

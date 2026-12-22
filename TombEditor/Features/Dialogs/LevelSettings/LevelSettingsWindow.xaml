@@ -243,17 +243,17 @@
                         <CheckBox Margin="21,3"
                       Content="{tombLib:Localize ShowExtraBlendingModes}"
                       IsChecked="{Binding GameEnableExtraBlendingModes, Mode=TwoWay}"
-                      Visibility="{Binding IsTR4Native, Converter={StaticResource BoolToVis}}" />
+                      Visibility="{Binding SupportsExtraBlendingModes, Converter={StaticResource BoolToVis}}" />
                         
                         <CheckBox Margin="21,3"
                       Content="{tombLib:Localize ShowFlepReverbPresets}"
                       IsChecked="{Binding GameEnableExtraReverbPresets, Mode=TwoWay}"
-                      Visibility="{Binding IsTR4Native, Converter={StaticResource BoolToVis}}" />
+                      Visibility="{Binding SupportsExtraReverbPresets, Converter={StaticResource BoolToVis}}" />
 
                         <CheckBox Margin="21,3"
                       Content="{tombLib:Localize EnableQuickStartFeature}"
                       IsChecked="{Binding GameEnableQuickStartFeature, Mode=TwoWay}"
-                      Visibility="{Binding IsTR4Native, Converter={StaticResource BoolToVis}}" />
+                      Visibility="{Binding SupportsQuickStart, Converter={StaticResource BoolToVis}}" />
 
                     </StackPanel>
                 </ScrollViewer>
@@ -469,7 +469,7 @@
                         <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize FontTextureLabel}" />
                         <ContentPresenter Content="{Binding Font}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
 
-                        <StackPanel Visibility="{Binding IsTR5, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Visibility="{Binding HasExtraSprites, Converter={StaticResource BoolToVis}}">
                             <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize Tr5SpritesTextureLabel}" />
                             <ContentPresenter Content="{Binding Tr5Sprites}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
                         </StackPanel>
@@ -700,7 +700,7 @@
             </TabItem>
 
             <!--  TRX -->
-            <TabItem Header="{tombLib:Localize TabTrx}" Visibility="{Binding IsTRX, Converter={StaticResource BoolToVis}}">
+            <TabItem Header="{tombLib:Localize TabTrx}" Visibility="{Binding SupportsTrxOptions, Converter={StaticResource BoolToVis}}">
                 <ScrollViewer Margin="6" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <spaced:SpacedDockPanel Margin="0,3" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -898,7 +898,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize AggressiveTexturePacking}"
                             IsChecked="{Binding AgressiveTexturePacking}"
-                            IsEnabled="{Binding IsNotTombEngine}"
+                            IsEnabled="{Binding SupportsAggressiveTexturePacking}"
                             ToolTip="{tombLib:Localize AggressiveTexturePackingTooltip}"
                         />
 
@@ -906,7 +906,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize AggressiveFloordataPacking}"
                             IsChecked="{Binding AgressiveFloordataPacking, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNotTombEngine}"
+                            IsEnabled="{Binding SupportsAggressiveFloordataPacking}"
                             ToolTip="{tombLib:Localize AggressiveFloordataPackingTooltip}"
                         />
 
@@ -914,7 +914,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize Room32BitLighting}"
                             IsChecked="{Binding Room32BitLighting, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNG}"
+                            IsEnabled="{Binding SupportsRoom32BitLighting}"
                             ToolTip="{tombLib:Localize Room32BitLightingTooltip}"
                         />
 
@@ -930,7 +930,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize CompressTextures}"
                             IsChecked="{Binding CompressTextures, Mode=TwoWay}"
-                            IsEnabled="{Binding IsTombEngine}"
+                            IsEnabled="{Binding SupportsTextureCompression}"
                             ToolTip="{tombLib:Localize CompressTexturesTooltip}"
                         />                        
 
@@ -938,7 +938,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize RemapAnimatedTextures}"
                             IsChecked="{Binding RemapAnimatedTextures, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNotTombEngine}"
+                            IsEnabled="{Binding SupportsAnimatedTextureRemap}"
                             ToolTip="{tombLib:Localize RemapAnimatedTexturesTooltip}"
                         />
 
@@ -946,7 +946,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize RearrangeVerticalRooms}"
                             IsChecked="{Binding RearrangeVerticalRooms, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNotTombEngine}"
+                            IsEnabled="{Binding SupportsVerticalRoomOrder}"
                             ToolTip="{tombLib:Localize RearrangeVerticalRoomsTooltip}"
                         />
 
@@ -985,7 +985,7 @@
                             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
                             RowDefinitions="Auto,Auto"
                             RowSpacing="6"
-                            Visibility="{Binding IsTR5, Converter={StaticResource BoolToVis}}">
+                            Visibility="{Binding SupportsTr5LaraAndWeather, Converter={StaticResource BoolToVis}}">
                             <Label VerticalAlignment="Center" Content="{tombLib:Localize LaraTypeLabel}" />
                             <ComboBox Grid.Column="1" ItemsSource="{Binding Tr5LaraTypes}" SelectedItem="{Binding Tr5LaraType, Mode=TwoWay}" />
                             <Label Grid.Row="1" VerticalAlignment="Center" Content="{tombLib:Localize Tr5WeatherLabel}" />

@@ -222,25 +222,25 @@ public sealed class InteractiveCommandStates
         Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedRoom?.Alternated ?? false, s_roomEvents, "ToggleFlipMap");
 
         Add(RuleKind.ToolbarEnabled, static editor => editor.Level?.IsTombEngine ?? false, s_versionEvents, "AddBoxVolume", "AddSphereVolume");
-        Add(RuleKind.ToolbarEnabled, static editor => editor.Level is { } level && level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, s_versionEvents, "AddSprite");
+        Add(RuleKind.ToolbarEnabled, static editor => editor.Level?.Settings.Engine.Objects.HasRoomSprites ?? false, s_versionEvents, "AddSprite");
 
-        // The buttons of the portal: they act on the selected portal, and the mirror only exists in levels of the new engine.
+        // The buttons of the portal: they act on the selected portal, and the mirror only exists where the engine has one.
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs)
         {
             if (spec.PortalOpacity is not null)
                 Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedObject is PortalInstance, s_portalEvents, spec.Command);
 
             if (spec.PortalEffect is not null)
-                Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedObject is PortalInstance && (editor.Level?.IsTombEngine ?? false), [.. s_portalEvents, .. s_versionEvents], spec.Command);
+                Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedObject is PortalInstance && (editor.Level?.Settings.Engine.Objects.HasPortalMirror ?? false), [.. s_portalEvents, .. s_versionEvents], spec.Command);
         }
     }
 
     private void AddVisibilityRules()
     {
-        Add(RuleKind.Visible, static editor => editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, s_versionEvents, "AddSprite");
+        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasRoomSprites, s_versionEvents, "AddSprite");
         Add(RuleKind.Visible, static editor => editor.Level.IsNG, s_versionEvents, "MakeQuickItemGroup");
         Add(RuleKind.Visible, static editor => editor.Level.IsTombEngine, s_versionEvents, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
-        Add(RuleKind.Visible, static editor => editor.Level.IsTombEngine || editor.Level.IsTRX, s_versionEvents, "GenerateObjectNames");
+        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasMoveableLuaNames, s_versionEvents, "GenerateObjectNames");
         Add(RuleKind.Visible, static editor => ShowsStepHeight(editor), s_versionEvents, "IncreaseStepHeight", "DecreaseStepHeight");
     }
 

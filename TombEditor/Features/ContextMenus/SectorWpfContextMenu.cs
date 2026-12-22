@@ -42,7 +42,7 @@ internal static class SectorWpfContextMenu
         menu.Items.Add(Item("Add camera", "Objects/Camera",
             () => EditorActions.PlaceObject(targetRoom, targetSector, new CameraInstance())));
 
-        if (editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
+        if (editor.Level.Settings.Engine.Objects.HasRoomSprites)
             menu.Items.Add(Item("Add room sprite", "Objects/Sprite",
                 () => EditorActions.PlaceObject(targetRoom, targetSector, new SpriteInstance())));
 

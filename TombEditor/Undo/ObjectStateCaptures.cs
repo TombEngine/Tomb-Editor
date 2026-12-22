@@ -167,7 +167,7 @@ public static class ObjectStateCaptures
         };
     }
 
-    /// <summary>Captures the OCB, the tint and, in a Tomb Engine level, the scale of a static mesh.</summary>
+    /// <summary>Captures the OCB, the tint and, where it is a value of its own, the scale of a static mesh.</summary>
     /// <param name="staticMesh">The static mesh.</param>
     /// <returns>The capture.</returns>
     public static Func<Action> Static(StaticInstance staticMesh)
@@ -177,8 +177,8 @@ public static class ObjectStateCaptures
             short ocb = staticMesh.Ocb;
             Vector3 color = staticMesh.Color;
 
-            // The scale reads the OCB flags outside Tomb Engine, so it is written back only where it is a value of its own.
-            float? scale = staticMesh.Room?.Level?.IsTombEngine == true ? staticMesh.Scale : null;
+            // The scale can come from the OCB flags, so it is written back only where it is a value of its own.
+            float? scale = staticMesh.Room?.Level?.Settings.Engine.Objects.HasStaticScale == true ? staticMesh.Scale : null;
 
             return () =>
             {

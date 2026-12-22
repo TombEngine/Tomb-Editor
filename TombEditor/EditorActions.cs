@@ -667,7 +667,7 @@ namespace TombEditor
                 return;
             }
 
-            if (!VersionCheck(_editor.Level.IsTombEngine || _editor.Level.IsTRX, "Object name"))
+            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasMoveableLuaNames, "Object name"))
                 return;
 
             if (instance is not PositionAndScriptBasedObjectInstance luaInstance || !luaInstance.SupportsLuaName())
@@ -710,12 +710,12 @@ namespace TombEditor
             }
             else if (instance is StaticInstance)
             {
-                // Use static editing dialog only for NG levels for now (bypass it if Ctrl/Alt key is pressed)
-                if (instance.CanBeColored() && (!_editor.Level.IsNG || KeyboardState.ModifierKeys.HasFlag(Keys.Control)))
+                // Use static editing dialog only for levels whose statics have an OCB for now (bypass it if Ctrl/Alt key is pressed)
+                if (instance.CanBeColored() && (!_editor.Level.Settings.Engine.Objects.HasStaticOcb || KeyboardState.ModifierKeys.HasFlag(Keys.Control)))
                 {
                     EditColor(owner, (StaticInstance)instance);
                 }
-                else if (_editor.Level.IsNG)
+                else if (_editor.Level.Settings.Engine.Objects.HasStaticOcb)
                 {
                     var staticViewModel = new StaticWindowViewModel((StaticInstance)instance);
 
@@ -746,7 +746,7 @@ namespace TombEditor
             }
             else if (instance is SpriteInstance spriteInstance)
             {
-                if (!VersionCheck(_editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, "Room sprite"))
+                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasRoomSprites, "Room sprite"))
                     return;
 
                 var spriteViewModel = new TombEditor.Features.Dialogs.Sprite.SpriteWindowViewModel(spriteInstance);
@@ -834,7 +834,7 @@ namespace TombEditor
             }
             else if (instance is PortalInstance portalInstance)
             {
-                if (!VersionCheck(_editor.Level.IsTombEngine, "Portal properties"))
+                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasPortalMirror, "Portal properties"))
                     return;
 
                 var portalViewModel = new PortalWindowViewModel(portalInstance, _editor.UndoManager);
@@ -1252,7 +1252,7 @@ namespace TombEditor
         // Batch-optimized version that allocates script IDs in bulk.
         public static void AllocateScriptIds(IEnumerable<PositionBasedObjectInstance> instances)
         {
-            if (_editor.Level.IsTombEngine || _editor.Level.IsTRX)
+            if (_editor.Level.Settings.Engine.Objects.HasMoveableLuaNames)
             {
                 var existingNames = _editor.Level.GetAllLuaNames();
                 foreach (var instance in instances)
@@ -1286,7 +1286,7 @@ namespace TombEditor
 
         public static void PlaceLight(LightType type)
         {
-            var color = (type == LightType.FogBulb && _editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR4) ?
+            var color = (type == LightType.FogBulb && !_editor.Level.Settings.Engine.Lights.HasFogBulbColor) ?
                 Vector3.One : (Vector3)_editor.LastUsedPaletteColor * 2.0f;
 
             _editor.Action = new EditorActionPlace(false, (l, r) => new LightInstance(type) { Color = color });
@@ -2600,7 +2600,7 @@ namespace TombEditor
                 light =>
                 {
                     // Prompt user that real intensity is now used to define fog bulb intensity
-                    if (_editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR4 && light.Type == LightType.FogBulb)
+                    if (!_editor.Level.Settings.Engine.Lights.HasFogBulbColor && light.Type == LightType.FogBulb)
                     {
                         _editor.SendMessage("To edit fog bulb intensity, use 'Intensity' field.", PopupType.Info);
                         return light.Color;
@@ -3417,7 +3417,7 @@ namespace TombEditor
 
         public static void ToggleClassicPortalMirror(IWindowOwner owner)
         {
-            if (!VersionCheck(_editor.Level.IsTombEngine, "Classic mirror effect"))
+            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasPortalMirror, "Classic mirror effect"))
                 return;
 
             var portal = _editor.SelectedObject as PortalInstance;

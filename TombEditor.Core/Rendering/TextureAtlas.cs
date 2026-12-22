@@ -174,7 +174,7 @@ public sealed class TextureAtlas : IDisposable
             }
 
         if (level.Settings != null &&
-            level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
+            level.Settings.Engine.Objects.HasRoomSprites)
         {
             SpriteSequences = level.Settings.WadGetAllSpriteSequences();
 
