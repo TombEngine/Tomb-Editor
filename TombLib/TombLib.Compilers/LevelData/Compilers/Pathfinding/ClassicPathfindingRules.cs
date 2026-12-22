@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using TombLib.LevelData.Engines;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Compilers.Pathfinding;
@@ -18,10 +19,12 @@ internal sealed class ClassicPathfindingRules : PathfindingRules
     public ClassicPathfindingRules(TRVersion.Game version)
     {
         _version = version.Native();
-        BoxLimit = TrCatalog.GetLimit(version, Limit.BoxLimit);
+
+        var engine = EngineSpec.OfOrUnknown(version);
+        BoxLimit = engine.LimitOf(Limit.BoxLimit);
 
         // The generator stops two overlaps short of the engine limit; the level marks a box without overlaps with the last overlap index.
-        OverlapLimit = TrCatalog.GetLimit(version, Limit.OverlapLimit) - 2;
+        OverlapLimit = engine.LimitOf(Limit.OverlapLimit) - 2;
     }
 
     public override int ZoneCount => Enum.GetValues<ClassicZone>().Length;

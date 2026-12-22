@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using TombLib.LevelData.Compilers.Objects;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -62,9 +63,11 @@ namespace TombLib.LevelData.Compilers
         {
             _scriptingIdsTable = level.GlobalScriptingIdsTable.Clone();
 
+            EngineSpec engine = level.Settings.Engine;
+
             _limits = new Dictionary<Limit, int>();
             foreach (Limit limit in Enum.GetValues(typeof(Limit)))
-                _limits.Add(limit, TrCatalog.GetLimit(level.Settings.GameVersion, limit));
+                _limits.Add(limit, engine.LimitOf(limit));
         }
 
         public override CompilerStatistics CompileLevel(CancellationToken cancelToken)
