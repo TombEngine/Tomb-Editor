@@ -13,6 +13,7 @@ Not repeated here:
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
 - the open findings of the review of the agent interface: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
+- the findings of the review of the whole suite in December 2026, sorted and with their state: [review](review/README.md);
 - what testers should know about this branch: [change-list.md](change-list.md);
 - the changes to the windows that the design team still looks at: [interface-suggestions.md](interface-suggestions.md);
 - the comparison of the old WinForms windows with the new ones, which needs Windows: [ui-comparison.md](ui-comparison.md);
