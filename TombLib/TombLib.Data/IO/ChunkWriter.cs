@@ -103,9 +103,31 @@ namespace TombLib.IO
                 // Update chunk size
                 long newPosition = _chunkWriter._writer.Position;
                 long chunkSize = newPosition - _previousPosition;
+
+                if (LEB128.GetLength(_chunkWriter._writer, chunkSize) > _previousPosition - _chunkSizePosition)
+                {
+                    RewriteWithLongerSize(chunkSize);
+                    return;
+                }
+
                 _chunkWriter._writer.Position = _chunkSizePosition;
                 LEB128.Write(_chunkWriter._writer, chunkSize, _maximumSize);
                 _chunkWriter._writer.Position = newPosition;
+            }
+
+            // A long name can make a chunk larger than its caller expected. The bytes that were reserved for the size are too few then, so the content moves back to make room for more of them.
+            private void RewriteWithLongerSize(long chunkSize)
+            {
+                BinaryWriterFast writer = _chunkWriter._writer;
+                writer.Flush();
+
+                byte[] content = new byte[chunkSize];
+                writer.BaseStream.Position = _previousPosition;
+                writer.BaseStream.ReadExactly(content);
+
+                writer.Position = _chunkSizePosition;
+                LEB128.Write(writer, chunkSize);
+                writer.Write(content);
             }
         }
 
