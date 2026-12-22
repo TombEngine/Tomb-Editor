@@ -8,6 +8,9 @@
     <Compile Include="../Shared/RenderingTestDevice.cs" Link="Shared/RenderingTestDevice.cs" />
     <ProjectReference Include="../../TombEditor.Core/TombEditor.Core.csproj" />
     <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics.Vulkan/TombLib.Rendering.Graphics.Vulkan.csproj" />
+    <Compile Include="../Shared/Characterization/CatalogSetup.cs" Link="Shared/CatalogSetup.cs" />
+    <Compile Include="../Shared/Characterization/EngineTable.cs" Link="Shared/EngineTable.cs" />
+    <Compile Include="../Shared/Characterization/Golden.cs" Link="Shared/Golden.cs" />
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />
     <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />
