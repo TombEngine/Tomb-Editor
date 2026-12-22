@@ -45,13 +45,7 @@ public sealed class LevelLookRendererTests
         }
 
         uint At(LookPicture picture, Vector3 world)
-        {
-            Vector4 clip = Vector4.Transform(new Vector4(world, 1.0f), camera.GetViewProjection(picture.Image.Width, picture.Image.Height));
-            int x = (int)((clip.X / clip.W * 0.5f + 0.5f) * picture.Image.Width);
-            int y = (int)((0.5f - clip.Y / clip.W * 0.5f) * picture.Image.Height);
-
-            return BitConverter.ToUInt32(picture.Image.ToByteArray(), (y * picture.Image.Width + x) * 4);
-        }
+            => PixelAt(picture, camera, world);
 
         Vector3 westMiddle = (west.WorldPos + west.GetLocalCenter()) with { Y = 0.0f };
         Vector3 eastMiddle = (east.WorldPos + east.GetLocalCenter()) with { Y = 0.0f };
@@ -107,6 +101,57 @@ public sealed class LevelLookRendererTests
         Assert.AreEqual(Green, Middle(east));
         Assert.AreEqual(Red, Middle(west), "A look leaves nothing behind that the next look draws.");
         AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    public void TheTextureViewsDrawUntexturedFacesAsTheGeometryView_AndInvisibleFacesAsTheirGridOutline()
+    {
+        var level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        var room = new Room(level, 6, 6, Vector3.One, "Untextured");
+
+        level.Rooms[0] = room;
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, TextureArea.Invisible);
+        room.Sectors[4, 3].SetFaceTexture(SectorFace.Floor, TextureArea.Invisible);
+        room.BuildGeometry();
+
+        var scheme = new ColorScheme { Color3DBackground = new Vector4(0.0f, 0.0f, 1.0f, 1.0f), ColorFloor = new Vector4(1.0f, 0.0f, 0.0f, 1.0f) };
+        var coloring = new SectorColoringInfo(scheme);
+        Vector3 SectorPoint(float x, float z) => new(x * Level.SectorSizeUnit, 0.0f, z * Level.SectorSizeUnit);
+        LookCamera camera = LookCamera.Create(SectorPoint(3.5f, 3.5f), 0.0f, 90.0f, 3000.0f, 50.0f);
+        using var device = CreateDevice();
+        var renderer = new LevelLookRenderer(device);
+
+        LookPicture Look(LookShading shading)
+            => renderer.Render(new LookRequest(level, camera, 128, 128, new LookOptions(Shading: shading, Rooms: LookRoomScope.Room, Horizon: false)) { Room = room, Coloring = coloring });
+
+        LookPicture geometry = Look(LookShading.Geometry);
+        uint untextured = PixelAt(geometry, camera, SectorPoint(2.5f, 3.5f));
+
+        Assert.AreEqual(0xFF000000u | Red, untextured, "The geometry view draws the floor in its sector color.");
+
+        foreach (LookShading shading in new[] { LookShading.Textured, LookShading.Lit })
+        {
+            LookPicture look = Look(shading);
+
+            Assert.AreEqual(untextured, PixelAt(look, camera, SectorPoint(2.5f, 3.5f)), $"{shading}: an untextured face shows its sector color.");
+            Assert.AreEqual(0xFF0000FFu, PixelAt(look, camera, SectorPoint(3.5f, 3.5f)), $"{shading}: an invisible face shows what is behind it.");
+            Assert.AreEqual(0xFF000000u, PixelAt(look, camera, SectorPoint(4.0f, 3.5f)), $"{shading}: the grid outline of an invisible face.");
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    private static uint PixelAt(LookPicture picture, LookCamera camera, Vector3 world)
+    {
+        Vector4 clip = Vector4.Transform(new Vector4(world, 1.0f), camera.GetViewProjection(picture.Image.Width, picture.Image.Height));
+        int x = (int)((clip.X / clip.W * 0.5f + 0.5f) * picture.Image.Width);
+        int y = (int)((0.5f - clip.Y / clip.W * 0.5f) * picture.Image.Height);
+
+        return BitConverter.ToUInt32(picture.Image.ToByteArray(), (y * picture.Image.Width + x) * 4);
     }
 
     // Two rooms of 6 by 6 sectors with 2 sectors between them: the west one has a red floor, the east one a green floor.

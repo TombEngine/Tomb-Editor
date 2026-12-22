@@ -85,6 +85,13 @@ public sealed class LevelRenderer : IDisposable
     private const int SplitHalfArrowStart = 28;
     private const int ArrowTileCount = SplitHalfArrowStart + 2 * 4 * 2 * 2;
 
+    // Codes above the real blend modes mark the faces that the texture views draw without a texture, in the
+    // RoomGeometry shader: untextured faces in their sector colors, with or without an overlay picture, and
+    // invisible faces as their grid outline alone.
+    private const uint SectorOverlayFaceCode = 13u;
+    private const uint SectorColorFaceCode = 14u;
+    private const uint InvisibleFaceCode = 15u;
+
     [InlineArray(ArrowTileCount)]
     private struct ArrowTable
     {
@@ -161,7 +168,8 @@ public sealed class LevelRenderer : IDisposable
     private static ushort PackUNorm16(float v) =>
         (ushort)Math.Clamp((int)(v * 65535f + 0.5f), 0, 65535);
 
-    private readonly record struct RoomMesh(BufferHandle Vb, int VertexCount, int OpaqueVertexCount);
+    // SectorColored marks a mesh that bakes the sector colors and overlays, which the color settings change.
+    private readonly record struct RoomMesh(BufferHandle Vb, int VertexCount, int OpaqueVertexCount, bool SectorColored);
 
     private readonly List<(RoomMesh Mesh, int FirstInstance)> _transparentRooms = [];
 
@@ -725,12 +733,12 @@ public sealed class LevelRenderer : IDisposable
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
     }
 
-    // Only the geometry view bakes the color scheme and sector overlays into vertices.
+    // The geometry view, and the untextured faces of the texture views, bake the color scheme and sector overlays into vertices.
     internal void InvalidateSectorColors()
     {
         foreach (var (key, mesh) in _roomMeshes)
         {
-            if (key.Kind != RenderScene.RoomDrawKind.Geometry)
+            if (!mesh.SectorColored)
                 continue;
 
             _roomMeshes.Remove(key);
@@ -775,24 +783,24 @@ public sealed class LevelRenderer : IDisposable
         int triCount = geom.VertexPositions.Count / 3;
 
         if (triCount == 0 || _atlas is null)
-            return new RoomMesh(default, 0, 0);
+            return new RoomMesh(default, 0, 0, false);
 
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
 
         // Reserve both draw ranges in one upload, preserving triangle order in each.
         int opaqueCount = 0;
         int transparentCount = 0;
+        bool sectorColored = !textured;
 
         for (int i = 0; i < triCount; i++)
         {
             var texture = geom.TriangleTextureAreas[i];
 
-            if (textured && texture.TextureIsInvisible)
-                continue;
-
             int count = DrawsBackFace(texture, textured) ? 6 : 3;
 
-            if (textured && texture.BlendMode >= BlendMode.Additive)
+            sectorColored |= texture.Texture is null;
+
+            if (IsTransparent(texture, textured))
                 transparentCount += count;
             else
                 opaqueCount += count;
@@ -801,7 +809,7 @@ public sealed class LevelRenderer : IDisposable
         int vertexCount = opaqueCount + transparentCount;
 
         if (vertexCount == 0)
-            return new RoomMesh(default, 0, 0);
+            return new RoomMesh(default, 0, 0, false);
 
         var buffer = ArrayPool<RoomVertex>.Shared.Rent(vertexCount);
 
@@ -818,7 +826,7 @@ public sealed class LevelRenderer : IDisposable
                     bindFlags: BufferBindFlags.Vertex,
                     debugName: "Room:" + (room.Name ?? "?")),
                 bytes);
-            return new RoomMesh(vb, vertexCount, opaqueCount);
+            return new RoomMesh(vb, vertexCount, opaqueCount, sectorColored);
         }
         finally
         {
@@ -829,6 +837,10 @@ public sealed class LevelRenderer : IDisposable
     // Double-sided is a texture attribute, so the untextured geometry view shows only the front of every face.
     private static bool DrawsBackFace(in TextureArea texture, bool textured)
         => textured && texture.DoubleSided;
+
+    // Faces without a texture draw in the opaque range, which writes depth for their grid outline.
+    private static bool IsTransparent(in TextureArea texture, bool textured)
+        => textured && !texture.TextureIsInvisible && texture.BlendMode >= BlendMode.Additive;
 
     private void FillRoomVertices(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind,
         TextureAtlas atlas, Span<RoomVertex> verts, int opaqueCount)
@@ -850,9 +862,6 @@ public sealed class LevelRenderer : IDisposable
         {
             var ta = geom.TriangleTextureAreas[i];
 
-            if (textured && ta.TextureIsInvisible)
-                continue;
-
             SectorFaceIdentity faceId = geom.TriangleSectorInfo[i];
             Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
             Vector2 eu1 = geom.VertexEditorUVs[i * 3 + 1];
@@ -862,8 +871,9 @@ public sealed class LevelRenderer : IDisposable
             Vector2 uv0, uv1, uv2;
             uint    layer = (uint)atlas.WhitePixelLayer;
             uint alphaByte;
+            float scale = colorScale;
 
-            if (textured)
+            if (textured && !ta.TextureIsInvisible)
             {
                 // The high bits name the half that the face draws, for a selection of halves (SelectionMask.FaceHalfCode).
                 alphaByte = Math.Min((uint)ta.BlendMode, 15u) | (SelectionMask.FaceHalfCode(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 4);
@@ -905,6 +915,12 @@ public sealed class LevelRenderer : IDisposable
                     c0 = c1 = c2 = Vector3.One;
                 }
             }
+            else if (textured && ta.Texture is not null)
+            {
+                alphaByte = InvisibleFaceCode | (SelectionMask.FaceHalfCode(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 4);
+                c0 = c1 = c2 = Vector3.Zero;
+                uv0 = uv1 = uv2 = atlas.WhitePixelUv;
+            }
             else
             {
                 // A quad contributes two adjacent triangles with identical sector attributes.
@@ -912,7 +928,18 @@ public sealed class LevelRenderer : IDisposable
                     faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
 
                 var res = faceTexture;
-                alphaByte = ((uint)ArrowIndex(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 2) | (res.Dimmed ? 2u : 0u);
+
+                if (textured)
+                {
+                    uint code = res.SectorTexture == SectorTexture.None ? SectorColorFaceCode : SectorOverlayFaceCode;
+                    alphaByte = code | (SelectionMask.FaceHalfCode(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 4);
+                    scale = 255.0f;
+                }
+                else
+                {
+                    alphaByte = ((uint)ArrowIndex(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 2) | (res.Dimmed ? 2u : 0u);
+                }
+
                 var color = res.SectorTexture == SectorTexture.None ? res.Color : res.Overlay;
                 c0 = c1 = c2 = new Vector3(color.X, color.Y, color.Z) * (res.Dimmed ? 0.7f : 1.0f);
 
@@ -923,7 +950,9 @@ public sealed class LevelRenderer : IDisposable
                     var (_,       ov2) = atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu2));
                     uv0 = ov0; uv1 = ov1; uv2 = ov2;
                     layer   = (uint)ovLayer;
-                    alphaByte |= 1u;
+
+                    if (!textured)
+                        alphaByte |= 1u;
                 }
                 else
                 {
@@ -934,14 +963,14 @@ public sealed class LevelRenderer : IDisposable
             // Keep the 28-byte vertex layout. Each face carries its sector even on shared edges.
             layer |= (uint)faceId.Position.X << 8 | (uint)faceId.Position.Y << 20;
 
-            if (textured && ta.Texture is not null)
+            if (textured)
                 layer |= 0x80u;
 
-            ref int next = ref (textured && ta.BlendMode >= BlendMode.Additive ? ref nextTransparent : ref nextOpaque);
+            ref int next = ref (IsTransparent(ta, textured) ? ref nextTransparent : ref nextOpaque);
             verts[next++] = new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 0] + wp,
-                ColorRgba8 = PackColor(c0, alphaByte, colorScale),
+                ColorRgba8 = PackColor(c0, alphaByte, scale),
                 UvU        = PackUNorm16(uv0.X),
                 UvV        = PackUNorm16(uv0.Y),
                 GridUvU    = (Half)eu0.X,
@@ -951,7 +980,7 @@ public sealed class LevelRenderer : IDisposable
             verts[next++] = new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 1] + wp,
-                ColorRgba8 = PackColor(c1, alphaByte, colorScale),
+                ColorRgba8 = PackColor(c1, alphaByte, scale),
                 UvU        = PackUNorm16(uv1.X),
                 UvV        = PackUNorm16(uv1.Y),
                 GridUvU    = (Half)eu1.X,
@@ -961,7 +990,7 @@ public sealed class LevelRenderer : IDisposable
             verts[next++] = new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 2] + wp,
-                ColorRgba8 = PackColor(c2, alphaByte, colorScale),
+                ColorRgba8 = PackColor(c2, alphaByte, scale),
                 UvU        = PackUNorm16(uv2.X),
                 UvV        = PackUNorm16(uv2.Y),
                 GridUvU    = (Half)eu2.X,

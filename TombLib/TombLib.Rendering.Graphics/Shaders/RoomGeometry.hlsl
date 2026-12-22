@@ -60,6 +60,13 @@ VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
 // moves the half whole, so it shows the plain tile 0 of the whole face.
 VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t8);
 
+// Blend mode codes of the faces that the texture views draw without a texture (LevelRenderer):
+// untextured faces in their sector colors, with or without an overlay picture, and invisible
+// faces as their grid outline alone.
+static const uint SectorOverlayFace = 13u;
+static const uint SectorColorFace = 14u;
+static const uint InvisibleFace = 15u;
+
 struct VsIn
 {
     VK_LOCATION(0) float3 PositionWS : POSITION;
@@ -157,8 +164,10 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.PositionCS    = mul(ViewProjection, float4(input.PositionWS, 1.0));
     o.Color         = input.Color;
 
-    // Apply game-specific precision before interpolation.
-    if (RoomLightMode >= 0)
+    uint flags = (uint)(input.Color.a * 255.0 + 0.5);
+
+    // Apply game-specific precision before interpolation. Faces in their sector colors are not lit.
+    if (RoomLightMode >= 0 && (flags & 15u) < SectorOverlayFace)
     {
         float3 light = input.Color.rgb * 2.0;
         if (RoomLightMode == 1)
@@ -174,8 +183,6 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.WorldPosition = input.PositionWS;
     o.Layer = input.Layer & 63u;
     o.Arrow = 0u;
-
-    uint flags = (uint)(input.Color.a * 255.0 + 0.5);
 
     if (GridEnabled >= 0.5)
         o.Color.a = flags & 1u;
@@ -244,6 +251,19 @@ float FitArrow(uint3 arrow, float2 gridUv, inout float2 uv)
     return fit == 2u && (any(inSquare < 0.0) || any(inSquare > 1.0)) ? 0.0 : 1.0;
 }
 
+// The color of a face in the geometry view: its sector color, with the overlay picture added to it,
+// or taken away from a bright color, when overlay is 1.
+float4 SectorColor(float3 color, float4 picture, float overlay)
+{
+    float  bright     = dot(color * color, float3(0.299, 0.587, 0.114));
+    float3 addRgb     = saturate(color + picture.rgb);
+    float3 subRgb     = saturate(color - picture.rgb);
+    float3 overlayRgb = bright > 0.64 ? subRgb : addRgb;
+    float3 regularRgb = picture.rgb * color;
+
+    return float4(lerp(regularRgb, overlayRgb, overlay), lerp(picture.a, 1.0, overlay));
+}
+
 float4 ps_main(VsOut input) : SV_Target
 {
     float2 uv = input.Uv;
@@ -257,6 +277,7 @@ float4 ps_main(VsOut input) : SV_Target
     sampled.rgb *= arrowCoverage;
 
     float4 outColor;
+    bool sectorFace = false;
 
     // GridEnabled is a uniform (cbuffer value), so this split is NOT a
     // divergent branch — every fragment of the draw takes the same side.
@@ -271,7 +292,15 @@ float4 ps_main(VsOut input) : SV_Target
         float  texA      = sampled.a;
 
         outColor = float4(rgb * texA, texA);
-        if (blendMode >= 2u)
+        sectorFace = blendMode >= SectorOverlayFace;
+
+        if (sectorFace)
+        {
+            // The white lighting view keeps the overlay pictures. The atlas has no mipmaps, so level 0 is the same texel.
+            float4 picture = LightingAndOutline.x < 0.5 ? sampled : Atlas.SampleLevel(AtlasSamp, float3(uv, (float)(input.Layer & 63u)), 0.0);
+            outColor = blendMode == InvisibleFace ? 0.0 : SectorColor(input.Color.rgb, picture, blendMode == SectorOverlayFace ? 1.0 : 0.0);
+        }
+        else if (blendMode >= 2u)
         {
             // Zero alpha with premultiplied blending adds the source to the destination.
             outColor.a = 0.0;
@@ -311,16 +340,7 @@ float4 ps_main(VsOut input) : SV_Target
         // ---- Geometry mode: sector classification colour + overlay sprites + grid.
         // Branchless overlay/regular composite — an if/else here becomes a
         // divergent SPIR-V branch that breaks the grid pass' derivatives.
-        float  bright     = dot(input.Color.rgb * input.Color.rgb, float3(0.299, 0.587, 0.114));
-        float3 addRgb     = saturate(input.Color.rgb + sampled.rgb);
-        float3 subRgb     = saturate(input.Color.rgb - sampled.rgb);
-        float3 overlayRgb = bright > 0.64 ? subRgb : addRgb;
-        float3 regularRgb = sampled.rgb * input.Color.rgb;
-
-        float  ovMask   = step(0.5, input.Color.a);
-        float3 finalRgb = lerp(regularRgb, overlayRgb, ovMask);
-        float  finalA   = lerp(sampled.a,  1.0,        ovMask);
-        outColor = float4(finalRgb, finalA);
+        outColor = SectorColor(input.Color.rgb, sampled, step(0.5, input.Color.a));
     }
 
     bool selected = (input.Layer & 128u) != 0;
@@ -334,7 +354,7 @@ float4 ps_main(VsOut input) : SV_Target
     if ((input.Layer & 64u) != 0)
         outColor.rgb = saturate(outColor.rgb + 0.2);
 
-    if (GridEnabled >= 0.5 || selected)
+    if (GridEnabled >= 0.5 || selected || sectorFace)
     {        float2 absUV = abs(input.GridUv);
 
         // Perspective-corrected width: 10 (default) * 1024 / clip-w - 0.5.
