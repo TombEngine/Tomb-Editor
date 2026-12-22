@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Commands;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using TombEditor.Composition;
 using TombEditor.Settings;
@@ -38,6 +39,10 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     private const string UnsavedChangesMessage =
         "The level has unsaved changes that the command would drop. Ask the user whether to save them with level.save first or to lose them, "
         + "and run the command again with discardUnsavedChanges only after the user agreed to lose them.";
+
+    private const string ChangedFileMessage =
+        " was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes. Ask the user: save the level to another file with path, "
+        + "or run the command again with replaceChangedFile only after the user agreed to lose what is in the file.";
 
     private const string FileDescription = "level file";
 
@@ -85,7 +90,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     }
 
     /// <inheritdoc />
-    public void Save(string? path, bool overwrite)
+    public void Save(string? path, bool overwrite, bool replaceChangedFile)
     {
         RequireSavable();
 
@@ -103,6 +108,9 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
             if (!AgentFilePaths.AreSameFile(target, ownFile))
                 AgentFilePaths.RequireFreeOrOverwrite(target, overwrite);
         }
+
+        if (!replaceChangedFile && AgentFilePaths.AreSameFile(target, ownFile))
+            RequireUnchanged(target);
 
         WriteTo(target);
     }
@@ -169,13 +177,27 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         Editor current = Current;
         Level level = current.Level;
 
-        Prj2Writer.SaveToPrj2(path, level);
+        bool isOtherFile = level.Settings.LevelFilePath != path;
+
+        // Before the level is written: the file must find the wads, the textures and the other files from its own folder.
+        LevelFileMove move = LevelFileMove.Apply(level.Settings, path);
+
+        try
+        {
+            Prj2Writer.SaveToPrj2(path, level);
+        }
+        catch
+        {
+            move.Revert();
+            throw;
+        }
+
+        level.KnownFile = LevelFileStamp.Read(path);
         GC.Collect();
 
-        if (level.Settings.LevelFilePath != path)
+        if (isOtherFile)
         {
             recent.Add(path);
-            level.Settings.LevelFilePath = path;
             current.LevelFileNameChange();
         }
 
@@ -189,6 +211,17 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
 
         if (!discardUnsavedChanges && current.HasUnsavedChanges && !current.Level.Settings.HasUnknownData)
             throw new CommandRefusedException(UnsavedChangesMessage, PopupType.Warning);
+    }
+
+    // A file that is gone holds nothing that a save could replace.
+    private void RequireUnchanged(string file)
+    {
+        LevelFileStamp? known = Current.Level.KnownFile;
+
+        if (!File.Exists(file) || (known is not null && AgentFilePaths.AreSameFile(known.Path, file) && known == LevelFileStamp.Read(known.Path)))
+            return;
+
+        throw new CommandRefusedException("The file \"" + file + "\"" + ChangedFileMessage, PopupType.Warning);
     }
 
     // An agent's level.open cannot be cancelled and holds the UI thread for the whole load: the level-file commands are synchronous, and the loader is not safe off the UI thread

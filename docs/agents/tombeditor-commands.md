@@ -682,6 +682,7 @@ Saves the level to its own file, or with a full path to another .prj2 file, whic
 |---|---|---|---|---|
 | `path` | string or null | no |  | The full path of the .prj2 file to write (save as): the level takes it as its file. Without it the level is saved to its own file; a level that was never saved needs a path. |
 | `overwrite` | boolean | no | `false` | Whether to replace an existing file that is not the file of the level. Without it such a file refuses the command. |
+| `replaceChangedFile` | boolean | no | `false` | Whether to replace the file of the level although something else (the user in another program, another agent or a restored backup) wrote it since the level was opened or saved. Without it such a file refuses the command. Ask the user first: what the file holds is lost. |
 
 **Answer**
 

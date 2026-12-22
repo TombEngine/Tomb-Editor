@@ -36,8 +36,8 @@ TombIDE. If a command changes, this page fails its tests until it is brought up 
 
 In Auto mode, the mode most users run agents in, four calls of Tomb Editor ask the user first because they replace the
 level or load or write files: `level.new`, `wads.add`, `level.save` and `level.compile`. In the play test, TombIDE asks
-before `levels.import`, `levels.build`, `game.start` and `game.stop`, which write files or start and stop the game.
-Every other call runs without a prompt.
+before `levels.import`, `levels.openInTombEditor`, `levels.build`, `game.start` and `game.stop`, which
+write files, open the level in the editor or start and stop the game. Every other call runs without a prompt.
 
 Every call of Tomb Editor that edits the level, `wads.add` among them, is one undo step named after its command
 ("Agent: " and the title of the command), so the user can take the work back step by step. `level.new` starts a new
@@ -58,6 +58,17 @@ and says so: the agent asks the user whether to save it (`level.save`) or to los
 
 ```json answer
 {"level": {"engine": "tombEngine", "rooms": 1, "laraRoom": null}}
+```
+
+The level gets its file before anything is loaded into it, so the wad and the texture are stored relative to the folder
+of the level, and the user finds the work in a file from the start.
+
+```json run_command asks
+{"id": "level.save", "arguments": {"path": "<level folder>/FirstLevel.prj2"}}
+```
+
+```json answer
+{"level": {"unsavedChanges": false, "rooms": 1, "laraRoom": null}}
 ```
 
 ## Load the wad and find what to place
@@ -365,8 +376,11 @@ user is asked about it first, since it decides which file a compile overwrites.
 {"changed": ["gameDirectory", "gameLevelFilePath"]}
 ```
 
+`level.save` without a path writes the file of the level. When something else wrote that file since the level was opened
+or saved, it refuses and says so, and the agent asks the user what to do.
+
 ```json run_command asks
-{"id": "level.save", "arguments": {"path": "<level folder>/FirstLevel.prj2"}}
+{"id": "level.save"}
 ```
 
 ```json answer
@@ -429,16 +443,24 @@ TombIDE builds and starts the game of a project, through its own MCP server for 
 projects`), with a TombIDE project of the Tomb Engine open. These calls go to that server, not to Tomb Editor; it has
 the same tools, so `game.readLog`, a query, goes to `query_command` and the others to `run_command`. No test runs
 them, since they need TombIDE, the engine and a project, but a test checks that each is a command of that server with
-arguments it takes and that the four calls that Auto mode asks about are the ones marked in the source of this page.
+arguments it takes and that the calls that Auto mode asks about are the ones marked in the source of this page.
 
 `levels.import` copies the level into the levels folder of the project, sets its game settings to those of the
-project and adds it to the scripts. `levels.build` compiles it into the game, `game.start` starts the game, and
-`game.readLog` reads the end of the log the engine writes, where a script error or a crash shows. `game.stop` ends the
-play test.
+project and adds it to the scripts. The project has a copy now, and Tomb Editor still has the original open: a change
+of the original is not in the game. So the agent opens the copy with `levels.openInTombEditor` before it goes on, gives
+the id that the answer names (`instance`) to the tool `select_instance` of the Tomb Editor server, and edits the copy.
 
 ```json run_command projects asks
 {"id": "levels.import", "arguments": {"prj2File": "<level folder>/FirstLevel.prj2", "name": "First Level"}}
 ```
+
+```json run_command projects asks
+{"id": "levels.openInTombEditor", "arguments": {"level": "First Level"}}
+```
+
+`levels.build` compiles the saved file of the level into the game: after every change of the level, `level.save` of the
+Tomb Editor server comes first. `game.start` starts the game, and `game.readLog` reads the end of the log the engine
+writes, where a script error or a crash shows. `game.stop` ends the play test.
 
 ```json run_command projects asks
 {"id": "levels.build", "arguments": {"level": "First Level"}}

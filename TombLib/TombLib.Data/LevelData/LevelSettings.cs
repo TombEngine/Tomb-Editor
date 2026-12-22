@@ -1,5 +1,6 @@
 ﻿using NLog;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -134,6 +135,9 @@ namespace TombLib.LevelData
         // Identify if current level was loaded from prj2 with unknown chunks, possibly
         // indicating that data loss occured.
         public bool HasUnknownData { get; set; } = false;
+
+        // The full paths that MakeRelative gave while the level had no file, with the folder that they are relative to once it has one. The copies of the settings share them.
+        private readonly ConcurrentDictionary<string, VariableType> _fullPathsForMissingLevelFile = new(StringComparer.OrdinalIgnoreCase);
 
         // Last used room
         public int LastSelectedRoom { get; set; } = 0;
@@ -490,7 +494,9 @@ namespace TombLib.LevelData
             {
                 if (string.IsNullOrEmpty(LevelFilePath))
                 {
-                    return Path.GetFullPath(path);
+                    string fullPath = Path.GetFullPath(path);
+                    _fullPathsForMissingLevelFile[fullPath] = baseDirType;
+                    return fullPath;
                 }
 
                 switch (baseDirType)
@@ -515,6 +521,10 @@ namespace TombLib.LevelData
                 return path;
             }
         }
+
+        // Tells whether MakeRelative gave this full path only because the level had no file yet.
+        internal bool WasMadeFullForMissingLevelFile(string path, out VariableType baseDirType)
+            => _fullPathsForMissingLevelFile.TryGetValue(path, out baseDirType);
 
         public string GetPluginsDirectory()
         {

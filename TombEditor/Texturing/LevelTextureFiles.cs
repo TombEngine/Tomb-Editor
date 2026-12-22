@@ -245,7 +245,7 @@ public sealed class LevelTextureFiles
             texture.Image.SaveToFile(pngFilePath);
 
             _editor.SendMessage("TGA texture map was converted to PNG without errors and saved at \"" + pngFilePath + "\".", PopupType.Info);
-            texture.SetPath(Settings, pngFilePath);
+            texture.SetPath(Settings, Settings.MakeRelative(pngFilePath, VariableType.LevelDirectory));
         }
 
         _editor.LoadedTexturesChange();

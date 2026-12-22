@@ -23,6 +23,11 @@ namespace TombLib.LevelData
         public LevelSettings Settings { get; private set; } = new LevelSettings();
         public ScriptIdTable<IHasScriptID> GlobalScriptingIdsTable { get; } = new ScriptIdTable<IHasScriptID>();
 
+        /// <summary>
+        /// The level file as it was when this level was read from it or saved to it last, or null when neither happened. Backups do not count.
+        /// </summary>
+        public LevelFileStamp KnownFile { get; set; }
+
         public List<Room> ExistingRooms => Rooms.Where(r => r != null).ToList();
         public List<Room> VerticallyConnectedRooms => ExistingRooms.Where(r => r.Portals.Any(p => p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)).ToList();
 

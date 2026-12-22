@@ -16,7 +16,7 @@ namespace TombLib.LevelData
         public class UniqueIDType { }
         public UniqueIDType UniqueID { get; private set; } = new UniqueIDType();
 
-        public string Path { get; private set; }
+        public string Path { get; internal set; }
         public WadSounds Sounds { get; private set; }
 
         public ReferencedSoundCatalog()
@@ -76,6 +76,15 @@ namespace TombLib.LevelData
         public void Assign(ReferencedSoundCatalog other)
         {
             Path = other.Path;
+            Sounds = other.Sounds;
+            LoadException = other.LoadException;
+        }
+
+        /// <summary>
+        /// Takes over what a copy of this object read from the file, and keeps the path.
+        /// </summary>
+        public void AssignContent(ReferencedSoundCatalog other)
+        {
             Sounds = other.Sounds;
             LoadException = other.LoadException;
         }

@@ -14,7 +14,7 @@ namespace TombLib.LevelData
         public class UniqueIDType { }
         public UniqueIDType UniqueID { get; private set; } = new UniqueIDType();
 
-        public string Path { get; private set; }
+        public string Path { get; internal set; }
         public Wad2 Wad { get; private set; }
 
         public ReferencedWad()
@@ -71,6 +71,15 @@ namespace TombLib.LevelData
         public void Assign(ReferencedWad other)
         {
             Path = other.Path;
+            Wad = other.Wad;
+            LoadException = other.LoadException;
+        }
+
+        /// <summary>
+        /// Takes over what a copy of this object read from the file, and keeps the path.
+        /// </summary>
+        public void AssignContent(ReferencedWad other)
+        {
             Wad = other.Wad;
             LoadException = other.LoadException;
         }

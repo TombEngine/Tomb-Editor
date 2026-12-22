@@ -622,7 +622,7 @@ Tells whether the scripts of a project have the entry of a level and its string 
 
 **Create Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Creates a level as the New Level page does: a folder of the levels folder named after the level, a .prj2 file from the template of the engine (with the game settings of the project), and the entry of the project file; with addToScript, the script entry and the string of the level are added too. A failed creation removes what it made. Open the .prj2 file in Tomb Editor to build the rooms.
+Creates a level as the New Level page does: a folder of the levels folder named after the level, a .prj2 file from the template of the engine (with the game settings of the project), and the entry of the project file; with addToScript, the script entry and the string of the level are added too. A failed creation removes what it made. Open the level in Tomb Editor with levels.openInTombEditor to build the rooms.
 
 **Arguments**
 
@@ -657,7 +657,7 @@ Creates a level as the New Level page does: a folder of the levels folder named 
 | `script.stringDefined` | boolean | Whether the language file has the name of the level (for an engine whose levels have one). |
 | `script.canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
 | `scriptProblem` | string or null | Why the level was not registered in the scripts when that was asked for, or nothing. |
-| `gameSettingsFailures` | array of string | The .prj2 files whose game settings could not be set to those of the project, with the reason; the level is there anyway. |
+| `gameSettingsFailures` | array of string | The .prj2 files whose game settings could not be set to those of the project, with the reason and, for a copy, the wads, textures and other files that it does not find from its new folder; the level is there anyway. |
 | `fingerprint` | string | The fingerprint of the project file after the change. |
 
 ### `levels.import`
@@ -703,7 +703,7 @@ Imports a level from a .prj2 file as the Import Level page does: copied into a n
 | `script.stringDefined` | boolean | Whether the language file has the name of the level (for an engine whose levels have one). |
 | `script.canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
 | `scriptProblem` | string or null | Why the level was not registered in the scripts when that was asked for, or nothing. |
-| `gameSettingsFailures` | array of string | The .prj2 files whose game settings could not be set to those of the project, with the reason; the level is there anyway. |
+| `gameSettingsFailures` | array of string | The .prj2 files whose game settings could not be set to those of the project, with the reason and, for a copy, the wads, textures and other files that it does not find from its new folder; the level is there anyway. |
 | `fingerprint` | string | The fingerprint of the project file after the change. |
 
 ### `levels.addScript`
@@ -1123,7 +1123,7 @@ Lists the in-game pictures of a project that the In-game pictures section of the
 
 **Start Game**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Starts the game of a project, as Launch Game does: the launcher of the project (or the engine executable), with the debug argument of the engine when it has one. A game that runs already is not started again (status AlreadyRunning). An engine that reads a compiled script needs one first: build the script with project.buildScript. Build the levels with levels.build before, so the game plays what was changed. Read what the game writes with game.readLog and stop it with game.stop.
+Starts the game of a project, as Launch Game does: the launcher of the project (or the engine executable), with the debug argument of the engine when it has one. A game that runs already is not started again (status AlreadyRunning). An engine that reads a compiled script needs one first: build the script with project.buildScript. The game plays the levels as they were built last: after a change, run level.save of the tombeditor server, then levels.build, before it starts. Read what the game writes with game.readLog and stop it with game.stop.
 
 **Arguments**
 
@@ -1363,7 +1363,7 @@ Sets an in-game picture of a project from a file, writes its blank (Use Blank), 
 
 **Build Levels**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Builds one level, or every level of a project, with Tomb Editor in its batch mode, as Re-build Level and Re-build All Levels do: the .prj2 file that each level opens is compiled into the level file that the game reads. The build is queued behind a build that runs and shows in the Output pane of the Level Manager, where the user can cancel it. The answer comes when it ended: the outcome, and for each level its status, the compiled file, the reason of a failure and the warnings. A level takes from seconds to minutes.
+Builds one level, or every level of a project, with Tomb Editor in its batch mode, as Re-build Level and Re-build All Levels do: the .prj2 file that each level opens is compiled into the level file that the game reads. The saved file is built, so changes that are unsaved in Tomb Editor are not in it: run level.save of the tombeditor server first. The build is queued behind a build that runs and shows in the Output pane of the Level Manager, where the user can cancel it. The answer comes when it ended: the outcome, and for each level its status, the compiled file, the reason of a failure and the warnings. A level takes from seconds to minutes.
 
 **Arguments**
 

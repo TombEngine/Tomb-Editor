@@ -120,7 +120,7 @@ internal sealed record LevelChangeResult(
 	[property: Description("The new level, as levels.list lists it.")] LevelInfo Level,
 	[property: Description("What the scripts hold about the level after the command.")] LevelScriptResult Script,
 	[property: Description("Why the level was not registered in the scripts when that was asked for, or nothing.")] string? ScriptProblem,
-	[property: Description("The .prj2 files whose game settings could not be set to those of the project, with the reason; the level is there anyway.")] IReadOnlyList<string> GameSettingsFailures,
+	[property: Description("The .prj2 files whose game settings could not be set to those of the project, with the reason and, for a copy, the wads, textures and other files that it does not find from its new folder; the level is there anyway.")] IReadOnlyList<string> GameSettingsFailures,
 	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);
 
 /// <summary>The arguments of <c>levels.rename</c>.</summary>
