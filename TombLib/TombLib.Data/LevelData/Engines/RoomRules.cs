@@ -21,6 +21,14 @@ public sealed record RoomRules
     /// <summary>Gets a value indicating whether a room has a light effect with a strength.</summary>
     public required bool HasLightEffect { get; init; }
 
+    /// <summary>Gets a value indicating whether the engine makes the vertices of a water room glow by itself. A level then holds no glow for a water room that has the default light effect.</summary>
+    public required bool GlowsWaterItself { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether each vertex of a room can move and glow by itself, so that a static mesh that is merged into the room keeps the effects of its own vertices.
+    /// </summary>
+    public required bool HasVertexEffects { get; init; }
+
     /// <summary>Gets a value indicating whether a room has a reverb.</summary>
     public required bool HasReverb { get; init; }
 

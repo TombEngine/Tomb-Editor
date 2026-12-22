@@ -38,8 +38,7 @@ internal sealed class ClassicRoomGeometryRules : RoomGeometryRules<tr_room_verte
         trVertex.IsOnPortal = false;
         trVertex.Normal = new Vector3(0, 0, 0);
 
-        // Ignore this for TRNG and TR4
-        if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
+        if (ClassicFileFormat.Of(room.Level.Settings.GameVersion).HasColorInRoomVertices)
         {
             trVertex.Color = LevelCompilerClassicTR.PackColorTo32Bit(color);
         }

@@ -16,6 +16,8 @@ internal static class TombEngine
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasLightEffect = true,
+            GlowsWaterItself = false,
+            HasVertexEffects = true,
             HasReverb = true,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             MaxFlipGroup = static _ => 254,

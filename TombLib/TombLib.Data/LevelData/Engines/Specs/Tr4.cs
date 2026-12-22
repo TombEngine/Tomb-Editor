@@ -16,6 +16,8 @@ internal static class Tr4
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = true,
+            GlowsWaterItself = false,
+            HasVertexEffects = true,
             HasReverb = true,
             ReverbCount = static settings => (settings.GameEnableExtraReverbPresets ? StringEnums.ExtraReverberationTypes : StringEnums.ReverberationTypes).Count,
             MaxFlipGroup = static _ => 14,

@@ -27,7 +27,7 @@ namespace TombLib.LevelData.Compilers
 
             // The bits of an overlap as TRX reads them (BOX_END_BIT, BOX_OVERLAP_JUMP and BOX_OVERLAP_MONKEY in pathing/box.c): the engines
             // read the jump and monkey bits from TR4 on, where they leave eleven bits for the box number.
-            bool overlapFlags = _level.Settings.GameVersion.Native() >= TRVersion.Game.TR4;
+            bool overlapFlags = _format.HasOverlapFlags;
             _overlaps = pathfinding.Overlaps.Select(overlap => (ushort)(overlap.Box
                 | (overlapFlags && overlap.Jump ? 0x0800 : 0)
                 | (overlapFlags && overlap.Monkey ? 0x2000 : 0)
@@ -75,7 +75,7 @@ namespace TombLib.LevelData.Compilers
         // from bits 4 to 14 and takes 0x7FF as no box (Level_Section_ReadRooms in level/sections/rooms.c).
         private void WriteSectorBoxes(PathfindingData pathfinding)
         {
-            bool withSound = _level.Settings.GameVersion.Native() >= TRVersion.Game.TR3;
+            bool withSound = _format.SharesBoxWithFootStepSound;
             int noBox = withSound ? 0x7FF : 0xFFFF;
 
             foreach (Room room in pathfinding.Rooms)

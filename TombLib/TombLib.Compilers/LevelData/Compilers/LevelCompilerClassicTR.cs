@@ -250,7 +250,7 @@ namespace TombLib.LevelData.Compilers
                 EnginePosition position = EnginePosition.Of(instance);
 
                 ushort boxIndex;
-                if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3)
+                if (_format.SharesBoxWithFootStepSound)
                     boxIndex = (ushort)((tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex & 0x7FF0) >> 4);
                 else
                     boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
