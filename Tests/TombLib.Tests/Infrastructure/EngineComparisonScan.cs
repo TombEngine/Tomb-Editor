@@ -14,9 +14,9 @@ namespace TombLib.Tests.Infrastructure;
 /// <remarks>
 /// <para>
 /// The sources are read as syntax. A place is a comparison or an <c>is</c> test that names an engine (<c>TRVersion.Game.TR4</c>), takes <c>Native()</c> or asks for the spec of an engine by name;
-/// a <c>case</c> or an arm of a <c>switch</c> that names an engine; a call of <c>Equals</c>, <c>CompareTo</c> or <c>Contains</c> on or with an engine or a list of engines; an entry of a table
-/// whose key is an engine; and a use of <c>IsNG</c>, <c>IsTRX</c>, <c>IsTombEngine</c> or <c>UsesMainSfx</c> on something. An engine that is only named, such as the default of a setting or the
-/// argument of another call, is no comparison, and neither is a test whether two versions are the same.
+/// a <c>case</c> or an arm of a <c>switch</c> that names an engine; a call of <c>Equals</c>, <c>CompareTo</c>, <c>Contains</c>, <c>ContainsKey</c> or <c>IndexOf</c> on or with an engine
+/// or a list of engines; an entry of a table whose key is an engine; and a use of <c>IsNG</c>, <c>IsTRX</c>, <c>IsTombEngine</c> or <c>UsesMainSfx</c> on something. An engine that is only
+/// named, such as the default of a setting or the argument of another call, is no comparison, and neither is a test whether two versions are the same.
 /// </para>
 /// <para>
 /// Not found are an engine behind a constant, a variable or a field, an engine without the name of its enumeration (<c>using static</c>, an alias with another name), a version that is cast to a
@@ -28,7 +28,9 @@ internal static class EngineComparisonScan
     private static readonly HashSet<string> s_engines = [.. Enum.GetNames<TRVersion.Game>()];
     private static readonly HashSet<string> s_groups = [nameof(TRVersion.IsNG), nameof(TRVersion.IsTRX), nameof(Level.IsTombEngine), nameof(TRVersion.UsesMainSfx)];
     private static readonly HashSet<string> s_native = [nameof(TRVersion.Native)];
-    private static readonly HashSet<string> s_comparingMethods = [nameof(Equals), nameof(IComparable.CompareTo), nameof(Enumerable.Contains)];
+    private static readonly HashSet<string> s_comparingMethods =
+        [nameof(Equals), nameof(IComparable.CompareTo), nameof(Enumerable.Contains), nameof(Dictionary<int, int>.ContainsKey), nameof(Array.IndexOf)];
+
     private static readonly HashSet<string> s_specGetters = [nameof(EngineSpec.Of), nameof(EngineSpec.OfOrUnknown)];
     private static readonly CSharpParseOptions s_debugBuild = CSharpParseOptions.Default.WithPreprocessorSymbols("DEBUG");
 
@@ -47,6 +49,7 @@ internal static class EngineComparisonScan
                 MemberBindingExpressionSyntax binding when s_groups.Contains(binding.Name.Identifier.ValueText) => binding,
                 MemberAccessExpressionSyntax access when NamesAnEngine(access) => ComparisonAround(access),
                 InvocationExpressionSyntax call when CallsNative(call) => ComparisonAround(call),
+                BinaryExpressionSyntax test when IsTestForAnEngine(test) => test,
                 SubpatternSyntax { NameColon.Name.Identifier.ValueText: { } member } subpattern when s_groups.Contains(member) => subpattern,
                 _ => null
             };
@@ -116,6 +119,14 @@ internal static class EngineComparisonScan
         return type == nameof(TRVersion.Game) && s_engines.Contains(access.Name.Identifier.ValueText);
     }
 
+    // Without a pattern word, "version is TRVersion.Game.TR4" is read as a test for a type, so the engine is a qualified name there and not a member access.
+    private static bool IsTestForAnEngine(BinaryExpressionSyntax test)
+        => test.IsKind(SyntaxKind.IsExpression) && (NamesAnEngineAsAType(test.Right) || test.Left is InvocationExpressionSyntax call && CallsNative(call));
+
+    private static bool NamesAnEngineAsAType(ExpressionSyntax type)
+        => type is QualifiedNameSyntax { Right.Identifier.ValueText: { } engine } name && s_engines.Contains(engine)
+            && (name.Left is QualifiedNameSyntax qualified ? qualified.Right : name.Left as SimpleNameSyntax)?.Identifier.ValueText == nameof(TRVersion.Game);
+
     private static bool CallsNative(InvocationExpressionSyntax call)
         => IsMethod(call, s_native);
 
@@ -170,6 +181,7 @@ internal static class EngineComparisonScan
         {
             MemberAccessExpressionSyntax access => names.Contains(access.Name.Identifier.ValueText),
             MemberBindingExpressionSyntax binding => names.Contains(binding.Name.Identifier.ValueText),
+            SimpleNameSyntax name => names.Contains(name.Identifier.ValueText),
             _ => false
         };
 
