@@ -138,6 +138,32 @@ public class LevelCommandsTests
 		Assert.IsNull(session.Session.Project.ListLevels().Single(static level => level.Name == "Salt Cellar").StartupFile);
 	}
 
+	[TestMethod]
+	public async Task TheScriptEntryOfALevelIsRemovedThroughTheStudio_AlsoForALevelThatIsGone_AndARemovalWithoutEffectIsAFailure()
+	{
+		_ = await _parts.OpenAsync("Verdant Temple");
+
+		_scripts.Status = new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false);
+
+		Assert.AreEqual(CommandRunOutcome.Unavailable, (await RunAsync(AgentCommandIds.RemoveLevelScript, new RemoveLevelScriptArguments("Moss Garden"))).Outcome, "There is nothing to remove.");
+
+		_scripts.Status = new LevelScriptStatus(ScriptEntryDefined: true, StringDefined: true);
+
+		CommandRunResult stuck = await RunAsync(AgentCommandIds.RemoveLevelScript, new RemoveLevelScriptArguments("moss garden"));
+
+		Assert.AreEqual(CommandRunOutcome.Unavailable, stuck.Outcome);
+		StringAssert.Contains(stuck.Message, "Nothing was removed");
+		CollectionAssert.Contains(_scripts.Calls, "remove Moss Garden", "The scripts have the exact name of the level.");
+
+		_scripts.RemovalStatus = new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: true);
+
+		LevelScriptResult removed = Read<LevelScriptResult>(await RunAsync(AgentCommandIds.RemoveLevelScript, new RemoveLevelScriptArguments("Deleted Level")));
+
+		Assert.IsFalse(removed.ScriptEntryDefined);
+		Assert.IsTrue(removed.StringDefined, "What is left is told.");
+		CollectionAssert.Contains(_scripts.Calls, "remove Deleted Level");
+	}
+
 	private Task<CommandRunResult> RunAsync<TArguments>(string id, TArguments arguments)
 		=> _host.RunAsync(CommandRunRequest.Create(id, arguments));
 

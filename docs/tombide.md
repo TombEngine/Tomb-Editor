@@ -144,6 +144,12 @@ the two comes last (`DeferredStudioMount`).
   front; `projects.open` and `projects.create` bring the project they open to the front, as opening one in the UI does. A command refuses while the project has
   unsaved work or a page is busy instead of asking. Levels are built through the Output pane of the Level Manager, queued with the user's builds; the script
   is built by the project's own studio (`project.buildScript`), so a named project can be built whichever studio serves the scripts bridge.
+  A command and the page of the same operation share one implementation: the archive path and the content of a release (`PublishArchivePath`, `PublishPlan`),
+  the engine state and update (`SessionEngineStatus`), the change of a folder (`ProjectFolderService.Plan`, `ProjectSessionViewModel.ChangeFolderAsync`) and the
+  start of Tomb Editor for a level (`LevelEditorLauncher`). An operation that runs without a page holds the project with `ProjectSessionViewModel.BeginOperation`:
+  the project cannot be closed under it, and the pages refuse to build, publish, update or change a folder until it ends.
+  `levels.openInTombEditor` finds the editor window that has the level through the list of running instances (`AgentInstanceLookup`) and names it for the
+  `tombeditor` entry of the agent; it reads the agent switch of Tomb Editor and never changes it.
 
 ## The studio in TombIDE
 

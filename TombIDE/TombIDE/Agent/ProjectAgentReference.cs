@@ -1,17 +1,24 @@
+using Nickelony.Toolkit.Localization;
 using System;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
-using TombIDE.Core.Game;
 using TombIDE.Core.EngineUpdate;
+using TombIDE.Core.Game;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
+using TombIDE.Core.Processes;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
+using TombIDE.Core.Publish;
 using TombIDE.Core.Recents;
+using TombIDE.Core.Settings;
+using TombIDE.Core.Utilities;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Shell;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.AgentBridge.Reference;
 using TombLib.Workbench.Commands;
 using TombLib.WPF;
@@ -23,7 +30,7 @@ namespace TombIDE.Agent;
 /// that is composed without the window, so it is made wherever .NET runs.
 /// </summary>
 /// <remarks>
-/// The catalog holds the five contributors of <see cref="Hosting.AgentServiceCollectionExtensions.AddTombIdeAgent"/>, which declare every command that
+/// The catalog holds the contributors of <see cref="Hosting.AgentServiceCollectionExtensions.AddTombIdeAgent"/>, which declare every command that
 /// <see cref="ProjectAgentDefinition"/> lists. No command of it runs: the services refuse every call (<see cref="DescribeOnlyService"/>), and the shell is missing. A listed
 /// command that the catalog lacks fails <see cref="Create"/>.
 /// </remarks>
@@ -39,8 +46,10 @@ public static class ProjectAgentReference
 		using var host = new CommandHost();
 
 		// The contributors keep the shell to run their commands and read nothing of it while they make the descriptors, and no command of the reference runs, so the
-		// shell, which cannot be made without the window of TombIDE, is missing.
+		// shell, which cannot be made without the window of TombIDE, is missing, and so is the tracker of the engines, which starts its first check of them.
 		ShellViewModel shell = null!;
+		EngineStatusTracker engines = null!;
+		Localizer text = AppLocalization.CreateEnglish().Localizer;
 
 		_ = host.Register(new ProjectCommands(
 			shell,
@@ -64,8 +73,17 @@ public static class ProjectAgentReference
 			DescribeOnlyService.For<IGameLogReader>(),
 			DescribeOnlyService.For<IGameProcessProbe>(),
 			DescribeOnlyService.For<IShellStatus>(),
-			AppLocalization.CreateEnglish().Localizer,
+			text,
 			TimeProvider.System));
+
+		_ = host.Register(new ProjectSetupCommands(shell, DescribeOnlyService.For<IProjectImporter>(), new ProjectFolderService(), DescribeOnlyService.For<IShellStatus>(), text));
+		_ = host.Register(new EngineCommands(shell, engines, DescribeOnlyService.For<ILogCleaner>(), DescribeOnlyService.For<IShellStatus>(), text));
+		_ = host.Register(new PublishCommands(shell, DescribeOnlyService.For<IPublishService>(), DescribeOnlyService.For<IShellStatus>(), text));
+
+		_ = host.Register(new LevelEditorCommands(
+			shell,
+			new LevelEditorLauncher(new SuiteTools([]), DescribeOnlyService.For<IProgramStarter>()),
+			new AgentInstanceLookup(new AgentInstanceRegistry(AgentInstanceRegistry.FolderName), static _ => AgentSwitchState.Off, TimeProvider.System)));
 
 		return new AgentToolReference(AgentTools.TombIdeProjects, ProjectAgentDefinition.Instructions, ProjectAgentDefinition.CreatePermissions(host), [.. host.Catalog.Descriptors])
 			.RequireEvery(ProjectAgentDefinition.CommandIds);
