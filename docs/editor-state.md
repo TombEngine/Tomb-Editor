@@ -176,7 +176,7 @@ public interface ISelectionService
     void SelectStartRoom();                  // the level's LastSelectedRoom, else its first room
     void SelectObject(ObjectInstance? instance);   // a spatial object becomes LastKind even if equal (parity)
     void SelectObjects(IReadOnlyList<ObjectInstance> instances); // the selection of several rows of the object list
-    void Forget(ObjectInstance removed);     // a removed object leaves the selection (and an item a group)
+    void Forget(ObjectInstance removed);     // a removed object leaves the selection (and a member its group)
     void NoteObjectSelected();               // a spatial object picked without selecting it
     void SelectSectors(SectorSelection selection); // LastKind = Sector when not None, even if equal (parity)
     void ClearSectors();

@@ -147,10 +147,9 @@ public sealed class SelectionService : ISelectionService, IDisposable
         {
             SelectUngroupedObjects();
         }
-        else if (selected is ObjectGroup group && removed is ItemInstance item && !_isDisposed)
+        else if (selected is ObjectGroup group && removed is PositionBasedObjectInstance member && !_isDisposed)
         {
-            // Only an item leaves a group here. A group that holds a removed object of another kind keeps it; the deletion that removes such an object clears the selection itself.
-            group.Remove(item);
+            group.Remove(member);
 
             if (!group.Any())
                 SelectUngroupedObjects();

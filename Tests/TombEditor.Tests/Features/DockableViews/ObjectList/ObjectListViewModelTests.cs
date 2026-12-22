@@ -2,6 +2,7 @@ using System.Numerics;
 using TombEditor.Commands;
 using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Selection;
+using TombEditor.Settings;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -123,6 +124,30 @@ public class ObjectListViewModelTests
 
         CollectionAssert.AreEqual(new ObjectInstance[] { ghost }, Selected(list));
         CollectionAssert.AreEqual(new ObjectInstance[] { ghost }, scenario.Editor.UndoManager.Selection.GetSingleObjects().ToArray());
+    }
+
+    [TestMethod]
+    public void AMemberThatIsDeletedOnItsOwnLeavesTheSelection_AndTheNextDeleteTakesTheRestInOneUndoStep()
+    {
+        using var scenario = new RoomStructureScenario();
+        var otherLight = new LightInstance(LightType.Point) { Position = new Vector3(7168.0f, 512.0f, 7168.0f) };
+        scenario.Room1.AddObject(scenario.Level, otherLight);
+        _ = scenario.Editor.Settings.SetAsync(InterfaceSettings.WarnBeforeDeletingObjects, false).Result;
+        var list = new ObjectListViewModel(scenario.Editor);
+
+        list.SelectRows(Rows(list, scenario.Light, otherLight, scenario.Camera));
+
+        // The context menu of the 3D view deletes the clicked object alone.
+        EditorActions.DeleteObject(scenario.Light);
+        scenario.Editor.UndoManager.ClearAll();
+
+        CollectionAssert.AreEquivalent(new ObjectInstance[] { otherLight, scenario.Camera }, Selected(list));
+        CollectionAssert.AreEquivalent(new ObjectInstance[] { otherLight, scenario.Camera }, scenario.Editor.UndoManager.Selection.GetSingleObjects().ToArray());
+
+        scenario.AssertRoundTrip(() => list.DeleteObjectsCommand.Execute(null));
+
+        Assert.AreEqual(0, scenario.Room1.Objects.Count);
+        Assert.IsNull(scenario.Editor.SelectedObject);
     }
 
     [TestMethod]

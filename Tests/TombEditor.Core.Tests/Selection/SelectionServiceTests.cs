@@ -186,7 +186,7 @@ public sealed class SelectionServiceTests
     }
 
     [TestMethod]
-    public void ARemovedItemLeavesTheSelectedGroup_WhichIsDeselectedWhenItIsEmpty_AndOtherMembersStay()
+    public void ARemovedObjectLeavesTheSelectedGroup_WhichIsDeselectedWhenItIsEmpty()
     {
         using var rig = new Rig();
         MoveableInstance first = rig.AddMoveable();
@@ -196,20 +196,17 @@ public sealed class SelectionServiceTests
         List<ObjectSelectionChangedMessage> changes = rig.Record<ObjectSelectionChangedMessage>();
 
         rig.Selection.SelectObject(group);
-        rig.Selection.Forget(first);
         rig.Selection.Forget(sink);
+        rig.Selection.Forget(first);
 
         Assert.AreSame(group, rig.Selection.Object);
-        CollectionAssert.AreEquivalent(new PositionBasedObjectInstance[] { second, sink }, group.ToArray());
+        CollectionAssert.AreEqual(new PositionBasedObjectInstance[] { second }, group.ToArray());
+        Assert.AreSame(second, group.RootObject);
 
-        var items = new ObjectGroup([first, second]);
-
-        rig.Selection.SelectObject(items);
-        rig.Selection.Forget(first);
         rig.Selection.Forget(second);
 
         Assert.IsNull(rig.Selection.Object);
-        Assert.AreEqual(3, changes.Count);
+        Assert.AreEqual(2, changes.Count, "The group was selected and deselected; it stays selected while it has a member.");
     }
 
     [TestMethod]

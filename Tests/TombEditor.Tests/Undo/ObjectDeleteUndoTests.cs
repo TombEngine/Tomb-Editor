@@ -295,7 +295,7 @@ public class ObjectDeleteUndoTests
     }
 
     [TestMethod]
-    public void RedoClearsAGroupThatHoldsADeletedLightAndRebuildsTheLighting()
+    public void RedoPrunesADeletedLightFromTheSelectedGroupAndRebuildsTheLighting()
     {
         using var scenario = new RoomStructureScenario();
         var (_, second) = AddStatics(scenario);
@@ -310,7 +310,7 @@ public class ObjectDeleteUndoTests
         scenario.Editor.UndoManager.Redo();
 
         Assert.IsNull(scenario.Light.Room);
-        Assert.IsNull(scenario.Editor.SelectedObject, "The editor does not drop a light from a group, so the whole selection is cleared.");
+        Assert.IsTrue(scenario.Editor.SelectedObject is ObjectGroup group && group.Single() == second, "The group should keep the other member.");
         Assert.AreEqual(1, events.OfType<Editor.RoomLightingChangedEvent>().Count(changed => changed.Room == scenario.Room1), "The lighting of the room is rebuilt once.");
     }
 
