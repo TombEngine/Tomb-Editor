@@ -24,11 +24,10 @@ public static class SoundToolAgentDefinition
         + "Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
 
     /// <summary>
-    /// Gets the ids of the actions that change what Undo cannot take back, so Auto asks about them: replacing the catalog (which ends its history), saving it (to its own file or to
-    /// another one), writing MAIN.SFX or samples, clearing the list of recent files, and loading or unloading the reference project. Every other command that the rule lets through
-    /// is recommended.
+    /// Gets the ids of the actions that change what Undo cannot take back, so neither a batch nor a preview can hold one (<see cref="CommandHostOptions.CannotBeUndone"/>): replacing the catalog
+    /// (which ends its history), saving it (to its own file or to another one), writing MAIN.SFX or samples, clearing the list of recent files, and loading or unloading the reference project.
     /// </summary>
-    public static IReadOnlyList<string> OffByDefault { get; } =
+    public static IReadOnlyList<string> CannotBeUndone { get; } =
     [
         SoundToolCommandIds.FileClearRecent,
         SoundToolCommandIds.CatalogNew,
@@ -40,6 +39,9 @@ public static class SoundToolAgentDefinition
         SoundToolCommandIds.SfxBuild,
         SoundToolCommandIds.SfxExtract
     ];
+
+    /// <summary>Gets the ids of the actions that Auto asks about: those that cannot be undone. Every other command that the rule lets through is recommended.</summary>
+    public static IReadOnlyList<string> OffByDefault => CannotBeUndone;
 
     /// <summary>
     /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program, in the order of the catalog.

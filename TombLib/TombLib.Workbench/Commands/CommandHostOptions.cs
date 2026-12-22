@@ -42,4 +42,11 @@ public sealed record CommandHostOptions
     /// by the order of the rows. A command that no row names has no menu, and one that declares a menu of its own is refused.
     /// </summary>
     public CommandMenuLayout? MenuLayout { get; init; }
+
+    /// <summary>
+    /// Gets the table of the actions whose effect no undo step takes back, or <see langword="null"/> for none: it answers <see langword="true"/> for the id of such a command (one that saves a file, replaces
+    /// the document or plays the history). A batch is kept whole or taken back whole, so none can hold such a command (<see cref="CommandHost.CanRunInBatch"/>).
+    /// </summary>
+    /// <remarks>The table is about batches alone: a run of its own opens its undo groups as every command does, because it can fill in a part of the document that has an undo step.</remarks>
+    public Func<string, bool>? CannotBeUndone { get; init; }
 }

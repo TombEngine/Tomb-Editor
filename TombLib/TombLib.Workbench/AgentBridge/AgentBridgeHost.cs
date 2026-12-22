@@ -83,6 +83,10 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     private CommandRunner? _runner;
     private Task _stopTask = Task.CompletedTask;
     private int _connectedAgents;
+    // The first command of a call that no batch can hold. The library resolves every command of a batch through the rule in the flow of the call, before it asks the user and
+    // before the step of the batch opens, so both know of it by then. Each call has a flow of its own, so a call never sees the command of another.
+    private readonly AsyncLocal<CommandDescriptor?> _keptOutOfBatches = new();
+
     private string? _activeCommandTitle;
     private string? _document;
     private bool _isDisposed;
@@ -408,7 +412,15 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
     // Runs on a bridge thread, once for each listed command and each call, so it reads no UI state.
     private bool IsExposed(CommandDescriptor command)
-        => AllowRule.Allows(command) && (_options.IsOpenFor?.Invoke(command) ?? true);
+    {
+        if (!AllowRule.Allows(command) || _options.IsOpenFor?.Invoke(command) is false)
+            return false;
+
+        if (!_commands.CanRunInBatch(command))
+            _keptOutOfBatches.Value ??= command;
+
+        return true;
+    }
 
     // Runs on the thread of the command handlers before the undo groups of an action of an agent open: the gate of the application first, then the record of the action that
     // the status of an agent shows. A gate that refuses throws, and nothing is recorded.
@@ -427,6 +439,12 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
         return BeginActivity(title, gate);
     }
+
+        if (_keptOutOfBatches.Value is { } command)
+        {
+            throw new AgentCallRefusedException(
+                $"'{command.Title ?? command.Id}' ({command.Id}) cannot be undone, so a batch or a preview cannot hold it. Run it on its own with run_command, and the other commands without it.");
+        }
 
     private ActiveRun BeginActivity(string title, IDisposable? gate)
     {
@@ -452,6 +470,10 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
         // A query only reads: the switch that started the bridge and the rule that lists it are its approval. Allowing it once keeps every call subject to the rule.
         if (request.Command.Kind is CommandKind.Query)
+            return CommandMcpApprovalDecision.AllowOnce;
+
+        // The batch is refused before any of its commands runs (BeginAgentBatch), so the user is not asked about it.
+        if (request.Batch is not null && _keptOutOfBatches.Value is not null)
             return CommandMcpApprovalDecision.AllowOnce;
 
         if (DecideWithoutAsking(request.ClientName, request.Command) is { } decided)

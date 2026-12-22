@@ -10,6 +10,7 @@ using Nickelony.Toolkit.Undo.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
+using System.Linq;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
@@ -294,6 +295,7 @@ public static class WadToolServiceCollectionExtensions
         => new()
         {
             Dispatcher = provider.GetService<IUiDispatcher>(),
+            CannotBeUndone = static id => WadToolAgentDefinition.CannotBeUndone.Contains(id),
             ReportFault = static exception => s_logger.Error(exception, "A command or a surface of WadTool failed.")
         };
 }

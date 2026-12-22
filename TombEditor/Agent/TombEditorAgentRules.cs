@@ -335,6 +335,27 @@ public static class TombEditorAgentRules
     ];
 
     /// <summary>
+    /// <summary>
+    /// Gets the ids of the listed actions whose effect no undo step takes back, so neither a batch nor a preview can hold one (<see cref="TombLib.Workbench.Commands.CommandHostOptions.CannotBeUndone"/>):
+    /// the level files, the compile and the game, the reload of the resources from their files, and the commands that play the history itself.
+    /// </summary>
+    /// <remarks>
+    /// <c>lights.relight</c> and <c>view.focus</c> make no undo step either, but they change no level data, so a batch that is taken back leaves the level as it was. A test runs every other
+    /// listed action in a preview and compares the level before and after it.
+    /// </remarks>
+    public static IReadOnlyList<string> CannotBeUndone { get; } =
+    [
+        LevelFileCommandIds.New,
+        LevelFileCommandIds.Open,
+        LevelFileCommandIds.Save,
+        LevelSetupCommandIds.ReloadResources,
+        LevelBuildCommandIds.Compile,
+        LevelBuildCommandIds.Play,
+        TombEditorUndoContributor.AgentUndoId,
+        TombEditorUndoContributor.UndoId,
+        TombEditorUndoContributor.RedoId
+    ];
+
     /// Gets the ids of the commands that only Full control reaches: undo and redo of any step, the user's included. In the other modes an agent does not see them, and the list of
     /// what Auto allows does not show them.
     /// </summary>

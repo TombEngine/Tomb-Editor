@@ -14,6 +14,7 @@ using SoundTool.Services;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
+using System.Linq;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
@@ -207,6 +208,7 @@ public static class SoundToolServiceCollectionExtensions
         => new()
         {
             Dispatcher = provider.GetService<IUiDispatcher>(),
+            CannotBeUndone = static id => SoundToolAgentDefinition.CannotBeUndone.Contains(id),
             ReportFault = static exception => s_logger.Error(exception, "A command or a surface of SoundTool failed.")
         };
 }

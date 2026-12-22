@@ -163,6 +163,43 @@ public class CommandHostBatchTests
         CollectionAssert.AreEqual(new[] { "open gate edit.undo", "undo", "close gate edit.undo" }, steps, "On its own, the undo runs under its gate as before.");
     }
 
+    [TestMethod]
+    public async Task ACommandThatCannotBeUndoneIsRefusedInABatch_ThoughAHistoryOpensAGroupForIt_AndRunsInItsGroupOnItsOwn()
+    {
+        using var host = new CommandHost(new CommandHostOptions { CannotBeUndone = static id => id == "file.save" });
+        var steps = new List<string>();
+
+        // A save can fill in a part of the document, so its run opens a group as every run does.
+        host.AddUndoGroupSource(descriptor => new Group(steps, descriptor.Id));
+        host.AddBatchUndoSource(title => new Step(steps, "documents", title));
+        host.Register("edit", [Action("edit.format", () => steps.Add("format")), Action("file.save", () => steps.Add("save"))]);
+
+        CommandRunner runner = host.CreateRunner();
+        CommandBatchResult batch = await runner.RunBatchAsync(Batch("Tidy", "edit.format", "file.save"));
+
+        Assert.AreEqual(CommandRunOutcome.Unavailable, batch.Outcome, batch.Message);
+        Assert.AreEqual(1, batch.FailedRunIndex);
+        Assert.AreEqual(CommandBatchRevertOutcome.Reverted, batch.Revert);
+        CollectionAssert.DoesNotContain(steps, "save", "Nothing would take the file back.");
+
+        steps.Clear();
+
+        Assert.AreEqual(CommandRunOutcome.Completed, (await runner.RunAsync(new CommandRunRequest("file.save"))).Outcome);
+        CollectionAssert.AreEqual(new[] { "open file.save", "save", "close file.save" }, steps);
+    }
+
+    [TestMethod]
+    public void ABatchCanHoldAQueryAndEveryActionThatTheTableDoesNotName()
+    {
+        using var host = new CommandHost(new CommandHostOptions { CannotBeUndone = static id => id is "file.save" or "file.read" });
+        using var plain = new CommandHost();
+
+        Assert.IsFalse(host.CanRunInBatch(Action("file.save", static () => { })));
+        Assert.IsTrue(host.CanRunInBatch(Action("edit.format", static () => { })));
+        Assert.IsTrue(host.CanRunInBatch(CommandDescriptor.Create("file.read", CommandKind.Query, static (_, _) => Task.FromResult("text"))), "A query changes nothing.");
+        Assert.IsTrue(plain.CanRunInBatch(Action("file.save", static () => { })), "A host without the table names no command.");
+    }
+
     private static CommandBatchRequest Batch(string title, params string[] ids)
         => new([.. ids.Select(static id => new CommandRunRequest(id))]) { Title = title };
 

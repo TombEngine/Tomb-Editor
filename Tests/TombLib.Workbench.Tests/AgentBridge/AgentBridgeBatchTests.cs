@@ -204,6 +204,62 @@ public class AgentBridgeBatchTests
         Assert.IsNull(kit.Host.ActiveCommandTitle);
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ABatchWithACommandThatCannotBeUndoneIsRefusedBeforeAnyCommandRuns_WithoutAQuestion(bool preview)
+    {
+        var titles = new List<string>();
+
+        await using var kit = new AgentBridgeTestKit(
+            options: new AgentBridgeOptions
+            {
+                BeginBatch = title =>
+                {
+                    titles.Add(title);
+
+                    return null;
+                }
+            },
+            cannotBeUndone: static id => id == "build.run");
+
+        var steps = new List<string>();
+
+        AddHistory(kit, steps);
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.AllowOnce);
+        kit.Host.Start();
+
+        McpClient client = await kit.ConnectAsync();
+
+        // A list of the commands that names the build does not count for the batches after it.
+        await AgentBridgeTestKit.CallAsync(client, "list_commands");
+
+        CallToolResult result = await AgentBridgeTestKit.CallAsync(
+            client,
+            "run_batch",
+            $$"""{"preview":{{(preview ? "true" : "false")}},"commands":[{"id":"edit.insert"},{"id":"build.run"}]}""");
+
+        string text = AgentBridgeTestKit.TextOf(result);
+
+        Assert.IsTrue(result.IsError ?? false, text);
+        StringAssert.Contains(text, "no command ran");
+        StringAssert.Contains(text, "'Build' (build.run) cannot be undone");
+        StringAssert.Contains(text, "Run it on its own with run_command");
+        Assert.AreEqual(0, kit.RunsOf("edit.insert"), "The command before it did not run either.");
+        Assert.AreEqual(0, kit.RunsOf("build.run"));
+        Assert.AreEqual(0, steps.Count, "No step opened, so nothing had to be taken back.");
+        Assert.AreEqual(0, titles.Count, "The gate of the application saw no batch.");
+        Assert.AreEqual(0, kit.Prompt.Requests.Count, "The user is not asked about a batch that cannot run.");
+
+        CallToolResult without = await AgentBridgeTestKit.CallAsync(client, "run_batch", """{"commands":[{"id":"edit.insert"}]}""");
+        CallToolResult alone = await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"build.run"}""");
+
+        Assert.IsFalse(without.IsError ?? false, AgentBridgeTestKit.TextOf(without));
+        Assert.IsFalse(alone.IsError ?? false, AgentBridgeTestKit.TextOf(alone));
+        Assert.AreEqual(1, kit.RunsOf("edit.insert"));
+        Assert.AreEqual(1, kit.RunsOf("build.run"), "On its own it runs, after its own question.");
+    }
+
     private static void AddHistory(AgentBridgeTestKit kit, List<string> steps)
     {
         kit.Commands.AddUndoGroupSource(descriptor => new Recorder(steps, descriptor.Id));
