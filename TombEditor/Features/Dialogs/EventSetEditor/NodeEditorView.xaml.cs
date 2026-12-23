@@ -268,6 +268,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             e.Handled = true;
         }
 
+        // The wheel over a node is for the control under the mouse. What no control took, such as a wheel over the function list, ends here, or it
+        // would reach the scroll viewer around the canvas and move the graph.
+        private void Canvas_MouseWheel(object sender, MouseWheelEventArgs e)
+            => e.Handled = true;
+
         private void ZoomAtCursor(MouseWheelEventArgs e)
         {
             e.Handled = true;

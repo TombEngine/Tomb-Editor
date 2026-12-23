@@ -74,6 +74,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private void ShowInfo(string message)
             => _popup.Show(editorPanel, PopupAlignment.BottomRight, message, string.Empty, PopupType.Info);
 
+        // The list takes only what the editor beside it does not need, whatever width was kept from a larger window. The width that the user chose
+        // stays as it is, so the list has it again once the window is large enough.
+        private void ContentPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+            => listColumn.MaxWidth = Math.Max(contentPanel.ActualWidth - splitterColumn.Width.Value - editorColumn.MinWidth, listColumn.MinWidth);
+
         private void Splitter_DragCompleted(object sender, DragCompletedEventArgs e)
             => _ = Editor.Instance.Settings.SetAsync(UiStateSettings.EventSetEditorSplitterDistance, (int)Math.Round(listColumn.ActualWidth));
 

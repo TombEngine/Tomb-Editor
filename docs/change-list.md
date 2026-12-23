@@ -110,6 +110,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | looks different | The grid of the node editor was bright and its lines two pixels thick | It is only just visible, with thin lines, as in the classic editor. This holds for every theme |
 | fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
 | fix | Shift had no larger step for the vector values of a node | It has |
+| fix | A blue frame lay around the whole node editor after a key was pressed, on top of the edges of its buttons. The texture map, the flyby timeline and the frame bar of the animation editor had it too | The frame is gone, as in the classic editor |
+| fix | The node editor and its buttons were cut off when the list of the event sets was wide, also when that width came from a larger window or from the classic editor | The list leaves the node editor the room that all its controls need, and has its width again in a larger window |
+| fix | The mouse wheel over a list, a check box or a text in a node scrolled the graph | It is for the control under the mouse: a list goes to its next or previous entry, as numbers did already. Over a control that does not use the wheel nothing moves |
 | fix | Level settings: textures, object files, imported geometry, sound catalogs and sample paths could be added, but not deleted or moved. Delete in the imported geometry window did nothing either | The buttons and the Delete key work, on all selected rows |
 | fix | The answers of the question before an imported geometry is deleted were reversed: Yes kept the model, and No or closing the question deleted it | Only Yes deletes it |
 | fix | A double click on a model in the window of an imported geometry did nothing | It assigns the model, as the text of the window says and as in the classic editor |

@@ -22,7 +22,11 @@
         <local:EventTypeDisplayConverter x:Key="EventTypeDisplay" />
     </UserControl.Resources>
 
-    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
+    <DockPanel
+        x:Name="contentPanel"
+        Margin="{StaticResource Metric_MediumThickness}"
+        LastChildFill="True"
+        SizeChanged="ContentPanel_SizeChanged">
 
         <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0" ColumnDefinitions="Auto,*">
             <spaced:SpacedStackPanel
@@ -47,8 +51,8 @@
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="listColumn" Width="240" MinWidth="180" />
-                <ColumnDefinition Width="6" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="splitterColumn" Width="6" />
+                <ColumnDefinition x:Name="editorColumn" Width="*" MinWidth="590" />
             </Grid.ColumnDefinitions>
 
             <!--  Event set list  -->

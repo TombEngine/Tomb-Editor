@@ -88,6 +88,7 @@ public class AnimationTrackBar : FrameworkElement
 
         // The slider takes the keyboard focus when the pointer enters it, so the frame keys work right after editing a field.
         Focusable = true;
+        FocusVisualStyle = null;
 
         _highlightTimer.Tick += HighlightTimer_Tick;
     }

@@ -87,6 +87,7 @@ public abstract class TextureMapBase : Control
     protected TextureMapBase()
     {
         Focusable = true;
+        FocusVisualStyle = null;
         ClipToBounds = true;
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
