@@ -5,6 +5,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using TombEditor.Commands.LevelFiles;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
@@ -54,6 +55,9 @@ public sealed class EditorLevelBuilder : IBatchLevelBuilder
 
         if (level.Settings.SoundSystem != SoundSystem.Xml)
             return BatchLevelResult.Failed(BatchFailure.UnsupportedProject, "This project is not compatible with this Tomb Editor version. Open and save it in version 1.3.15 or earlier first.");
+
+        if (LevelFileServices.GetIncompatibility(level) is { } reason)
+            return BatchLevelResult.Failed(BatchFailure.UnsupportedProject, reason);
 
         if (level.Settings.HasUnknownData)
             progress.ReportWarn("This project was created in a newer version of Tomb Editor. Some data was lost.");

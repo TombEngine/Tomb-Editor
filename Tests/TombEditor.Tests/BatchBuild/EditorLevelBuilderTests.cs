@@ -1,6 +1,7 @@
 using System.IO;
 using TestSupport;
 using TombEditor.BatchBuild;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -65,6 +66,22 @@ public class EditorLevelBuilderTests
         Assert.IsNull(result.OutputPath);
         StringAssert.Contains(result.Message, "wad");
         Assert.IsFalse(messages.Any(message => message.Contains("Compiler", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [TestMethod]
+    public void ALevelProjectOfAGameVersionThatNobodyKnows_IsUnsupportedProject()
+    {
+        string file = Path.Combine(_folder, "newer.prj2");
+        var level = Level.CreateSimpleLevel();
+
+        level.Settings.GameVersion = (TRVersion.Game)19;
+        Prj2Writer.SaveToPrj2(file, level);
+
+        BatchLevelResult result = Build(file, out _);
+
+        Assert.AreEqual(BatchLevelStatus.Failed, result.Status);
+        Assert.AreEqual(BatchFailure.UnsupportedProject, result.Failure);
+        Assert.AreEqual(LevelFileServices.UnknownGameVersionMessage((TRVersion.Game)19), result.Message);
     }
 
     [TestMethod]

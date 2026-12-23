@@ -511,7 +511,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             return;
         }
 
-        if (incoming == replacement.GameVersion.Native())
+        // The number of a damaged wad, or of one from a newer version, names no engine. A level saved with it could not be opened again.
+        if (incoming == replacement.GameVersion.Native() || !Enum.IsDefined(incoming))
             return;
 
         // A TR4 wad cannot be told apart from a wad of an NG engine, so the default NG engine of the editor wins over TR4.

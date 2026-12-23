@@ -3004,7 +3004,7 @@ namespace TombEditor
             var incomingVersion = wads.First().GameVersion.Native();
             var message = "Loaded wad" + (wads.Count() > 1 ? "s " : " ");
             if (wads.All(w => w.GameVersion.Native() == incomingVersion) &&
-                incomingVersion != settings.GameVersion.Native())
+                incomingVersion != settings.GameVersion.Native() && Enum.IsDefined(incomingVersion)) // A level of an engine that nobody knows could not be opened again.
             {
                 // HACK: We can't tell the difference between TR4 and NG wads for sure. Hence, if incoming
                 // version is TR4 and default game version is an NG engine, we force incoming version as that engine.
