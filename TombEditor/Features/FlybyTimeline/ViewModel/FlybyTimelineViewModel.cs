@@ -91,9 +91,9 @@ public partial class FlybyTimelineViewModel : ObservableObject
     public bool IsPreviewActive => _editor.CameraPreviewMode != CameraPreviewType.None;
 
     /// <summary>
-    /// Gets whether TombEngine smooth pause behavior should be used.
+    /// Gets whether a flyby slows down before a pause and speeds up behind it.
     /// </summary>
-    private bool UseSmoothPause => FlybyConstants.UseSmoothPause(_editor.Level?.Settings.GameVersion);
+    private bool UseSmoothPause => FlybyConstants.UseSmoothPause(_editor.Level);
 
     // Camera properties for the selected camera.
     /// <summary>

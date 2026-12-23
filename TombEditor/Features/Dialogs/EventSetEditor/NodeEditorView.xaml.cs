@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,6 +12,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using DarkUI.WPF;
 using DarkUI.WPF.Extensions;
+using TombLib.LevelData.VisualScripting;
 using TombLib.WPF;
 using TombLib.WPF.Input;
 
@@ -24,9 +26,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     {
         private const double WheelScrollFactor = 0.04;
         private const double ContextMenuDragThreshold = 4.0;
-        private const double GridLineOpacity = 0.25;
+        private const double GridLineOpacity = 0.08;
 
         private readonly RubberBandSelection _rubberBand;
+        private readonly WheelStepCollector _zoomSteps = new();
         private Vector _dragTotal;
 
         // Link drag started from a node grip.
@@ -93,8 +96,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         /// <summary>
-        /// Draws the canvas with the lowest surface of the palette and the grid lines one cell apart, over the grid area only. A line is the strong border color at a quarter
-        /// of its strength over the canvas: a step of the canvas color itself does not separate from it on every theme (Light and Black), the border color does.
+        /// Draws the canvas with the lowest surface of the palette and the grid lines one cell apart, over the grid area only. The grid is a background that is only just
+        /// visible: a line is the strong border color, which stands apart from the canvas on every theme, at a small part of its strength.
         /// </summary>
         /// <param name="step">The distance of two grid lines.</param>
         internal void UpdateGridBrush(double step)
@@ -104,13 +107,23 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             var drawing = new GeometryDrawing
             {
-                Geometry = new RectangleGeometry(new Rect(0.0, 0.0, step, step)),
+                // The left and the top edge of a cell; the next cells draw the other two, so no line is drawn twice.
+                Geometry = new GeometryGroup
+                {
+                    Children =
+                    {
+                        new LineGeometry(new Point(0.5, 0.0), new Point(0.5, step)),
+                        new LineGeometry(new Point(1.0, 0.5), new Point(step, 0.5))
+                    }
+                },
                 Pen = ThemeTokens.Pen("Color_Border_Strong", 1.0, GridLineOpacity, this)
             };
 
             var brush = new DrawingBrush(drawing)
             {
                 TileMode = TileMode.Tile,
+                Viewbox = new Rect(0.0, 0.0, step, step),
+                ViewboxUnits = BrushMappingMode.Absolute,
                 Viewport = new Rect(0.0, 0.0, step, step),
                 ViewportUnits = BrushMappingMode.Absolute
             };
@@ -256,13 +269,17 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             e.Handled = true;
         }
 
+        // The wheel over a node is for the control under the mouse. What no control took, such as a wheel over the function list, ends here, or it
+        // would reach the scroll viewer around the canvas and move the graph.
+        private void Canvas_MouseWheel(object sender, MouseWheelEventArgs e)
+            => e.Handled = true;
+
         private void ZoomAtCursor(MouseWheelEventArgs e)
         {
             e.Handled = true;
 
             double oldScale = zoomTransform.ScaleX;
-            double factor = e.Delta > 0 ? 1.1 : 1.0 / 1.1;
-            double newScale = Math.Clamp(oldScale * factor, 0.3, 2.0);
+            double newScale = Math.Clamp(oldScale * Math.Pow(1.1, _zoomSteps.Collect(e.Delta)), 0.3, 2.0);
             if (newScale == oldScale)
                 return;
 
@@ -284,22 +301,22 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Lets the host window route its keys here, so that they work window-wide (N, A, C, L, Ctrl+A, Esc ...).</summary>
         public bool TryHandleWindowKey(KeyEventArgs e)
         {
-            if (ViewModel is null || KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject))
+            var source = e.OriginalSource as DependencyObject;
+
+            // Shortcuts must not fire while a node argument or the call counter is being edited.
+            if (ViewModel is null || KeyboardInput.IsEditingText(source))
                 return false;
 
+            // Alt+key arrives as Key.System with the real key in SystemKey.
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
-            return NodeEditorKeyMap.TryHandle(ViewModel, key, Keyboard.Modifiers);
+            var modifiers = e.KeyboardDevice.Modifiers;
+
+            return !KeyboardInput.IsListKey(source, key, modifiers) && NodeEditorKeyMap.TryHandle(ViewModel, key, modifiers);
         }
 
         private void OnKeyDown(object sender, KeyEventArgs e)
         {
-            // Shortcuts must not fire while a node argument or the call counter is being edited.
-            if (ViewModel is null || KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject))
-                return;
-
-            // Alt+key arrives as Key.System with the real key in SystemKey.
-            var key = e.Key == Key.System ? e.SystemKey : e.Key;
-            if (NodeEditorKeyMap.TryHandle(ViewModel, key, Keyboard.Modifiers))
+            if (TryHandleWindowKey(e))
                 e.Handled = true;
         }
 
@@ -403,15 +420,21 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (ViewModel is not { } viewModel)
                 return;
 
-            // The searchable function list opens at the cursor; the chosen function becomes a node there.
+            ShowFunctionList(viewModel.Functions, position,
+                function => viewModel.AddNodeAtPositionCommand.Execute(new NodeEditorViewModel.AddNodeRequest(function, position.X, position.Y)));
+        }
+
+        /// <summary>Opens the searchable function list at a place of the canvas and hands over the function that the user chooses.</summary>
+        private void ShowFunctionList(IEnumerable<NodeFunction> functions, Point position, Action<NodeFunction> choose)
+        {
             var deviceCursor = rootCanvas.PointToScreen(position);
             var screenPosition = PresentationSource.FromVisual(rootCanvas)?.CompositionTarget?.TransformFromDevice.Transform(deviceCursor) ?? deviceCursor;
-            var list = new FunctionListWindow(viewModel.Functions, screenPosition);
+            var list = new FunctionListWindow(functions, screenPosition);
 
             list.Closed += (_, _) =>
             {
                 if (list.ChosenFunction is { } function)
-                    viewModel.AddNodeAtPositionCommand.Execute(new NodeEditorViewModel.AddNodeRequest(function, position.X, position.Y));
+                    choose(function);
             };
 
             // Opened after the right button is released, otherwise that same click deactivates the list at once.
@@ -466,26 +489,20 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }));
         }
 
-        /// <summary>Right-click on a node opens the searchable function list of that node.</summary>
+        /// <summary>Right-click anywhere on a node opens the searchable function list, and the chosen function becomes the one of that node.</summary>
         private void Node_PreviewMouseRightUp(object sender, MouseButtonEventArgs e)
         {
-            if (sender is not DependencyObject root)
+            if (sender is not FrameworkElement { DataContext: NodeViewModel { IsEditable: true, AvailableFunctions.Count: > 0 } node })
                 return;
 
-            var combos = root.FindVisualDescendants<DarkUI.WPF.CustomControls.SearchableComboBox>();
-            var combo = combos.FirstOrDefault(candidate => candidate.Name == "functionCombo");
-
-            if (combo is null || !combo.IsEnabled)
+            // A text box that is being edited keeps its own menu (cut, copy, paste).
+            if ((e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<TextBoxBase>() is { IsKeyboardFocused: true })
                 return;
 
-            // Only the function selector itself opens the list; other controls keep their own context menus.
-            if (!(e.OriginalSource as DependencyObject).IsDescendantOf(combo))
-                return;
-
-            // Opened after the right button is released, otherwise the popup is dismissed by that same click.
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => TombLib.WPF.ComboSearch.OpenCommand.Execute(combo)));
             e.Handled = true;
+            ShowFunctionList(node.AvailableFunctions, e.GetPosition(rootCanvas), function => node.SelectedFunction = function);
         }
+
         private void Node_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             if (sender is FrameworkElement element && element.DataContext is NodeViewModel node)

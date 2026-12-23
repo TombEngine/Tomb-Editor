@@ -262,6 +262,41 @@ public class ProblemsFilterTests
 	});
 
 	[TestMethod]
+	public void TheSelectedRow_IsSelectedAgain_WhenTheFiltersShowIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		ProblemsViewModel viewModel = await FillAsync(studio);
+		var window = new Window { Content = new ProblemsView(viewModel), Width = 600, Height = 240, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		try
+		{
+			window.Show();
+			WpfTestHost.Flush();
+
+			ProblemRow chosen = viewModel.Rows.Single(static row => row.Message == "warning in the script");
+
+			viewModel.SelectedRow = chosen;
+			viewModel.SearchText = "script";
+			Assert.AreEqual(chosen, viewModel.SelectedRow);
+
+			viewModel.SearchText = "include";
+			Assert.IsNull(viewModel.SelectedRow, "The search hides the row.");
+
+			viewModel.SearchText = string.Empty;
+			viewModel.ShowWarnings = false;
+			viewModel.ShowWarnings = true;
+			WpfTestHost.Flush();
+			Assert.AreEqual(chosen, viewModel.SelectedRow);
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+	});
+
+	[TestMethod]
 	public void ACountOfTheStatusBar_OpensTheListLimitedToThatKind() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();

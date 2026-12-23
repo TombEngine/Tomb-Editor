@@ -13,6 +13,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF.Input;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 
@@ -47,6 +48,11 @@ public partial class MainWindow : Window
         // Like the WinForms list, sounds are shown sorted by id.
         SoundList.Items.SortDescriptions.Add(new SortDescription(nameof(SoundInfoViewModel.Id), ListSortDirection.Ascending));
         SoundList.Columns[0].SortDirection = ListSortDirection.Ascending;
+        viewModel.GetShownSounds = () => SoundList.Items.OfType<SoundInfoViewModel>();
+
+        viewModel.ApplySearch = SearchField.ApplySearchText;
+        viewModel.CommitInput = TypedNumber.Commit;
+        TypedNumber.CommitWithoutKeyboard(this);
 
         RestorePlacement();
         Closing += WindowClosing;
@@ -55,9 +61,11 @@ public partial class MainWindow : Window
         PreviewGotKeyboardFocus += (_, _) => _viewModel.EndEditRun();
 
         SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WindowMessage);
-        viewModel.PropertyChanged += (_, e) => {
-            if (e.PropertyName == nameof(MainViewModel.SelectedSound) && viewModel.SelectedSound is not null)
-                SoundList.ScrollIntoView(viewModel.SelectedSound);
+        viewModel.ShownSounds.Filtered += SelectOtherSoundsAgain;
+        viewModel.ShownSounds.PropertyChanged += (_, _) =>
+        {
+            if (viewModel.ShownSounds.SelectedItem is { } sound)
+                SoundList.ScrollIntoView(sound);
         };
     }
 
@@ -76,8 +84,28 @@ public partial class MainWindow : Window
     /// <summary>Gets the indicator that shows a connected agent and stops it.</summary>
     public AgentStatusViewModel AgentStatus { get; }
 
-    private void SoundsSelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        _viewModel.SelectedSounds = [.. ((DataGrid)sender).SelectedItems.OfType<SoundInfoViewModel>()];
+    // A row that the search hides leaves the selection of the grid, but not the one of the user.
+    private void SoundsSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_viewModel.ShownSounds.IsFiltering)
+            _viewModel.SelectedSounds = [.. ((DataGrid)sender).SelectedItems.OfType<SoundInfoViewModel>()];
+    }
+
+    private void SelectOtherSoundsAgain()
+    {
+        // While the search hides the sound whose values the window shows, the grid shows no selection: a click on a row must choose that row.
+        if (_viewModel.ShownSounds.SelectedItem is null)
+        {
+            SoundList.UnselectAll();
+            return;
+        }
+
+        foreach (SoundInfoViewModel sound in _viewModel.SelectedSounds.Where(_viewModel.ShownSounds.IsShown))
+        {
+            if (!SoundList.SelectedItems.Contains(sound))
+                _ = SoundList.SelectedItems.Add(sound);
+        }
+    }
 
     private void SamplesSelectionChanged(object sender, SelectionChangedEventArgs e) =>
         _viewModel.SelectedSamples = [.. ((DataGrid)sender).SelectedItems.OfType<SampleViewModel>()];

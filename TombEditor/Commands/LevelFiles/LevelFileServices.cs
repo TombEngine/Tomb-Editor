@@ -39,6 +39,12 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// <summary>Why a level of the old sound system cannot be opened.</summary>
     public const string IncompatibleMessage = "This project is not compatible with this Tomb Editor version.\nUse version 1.3.15 or earlier and re-save this project in it.";
 
+    /// <summary>The refusal of a project whose game version is a number that names no engine.</summary>
+    /// <param name="version">The number.</param>
+    /// <returns>The message.</returns>
+    public static string UnknownGameVersionMessage(TRVersion.Game version)
+        => $"This project is for a game version that this Tomb Editor version does not know (number {(long)version}).\nUse newest Tomb Editor version to open this project.";
+
     private const string UnsavedChangesMessage =
         "The level has unsaved changes that the command would drop. Ask the user whether to save them with level.save first or to lose them, "
         + "and run the command again with discardUnsavedChanges only after the user agreed to lose them.";
@@ -67,8 +73,16 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// </summary>
     /// <param name="level">The level.</param>
     /// <returns>The reason, or <see langword="null"/> when the level can be opened.</returns>
+    /// <remarks>A number of 0 or below, which only a damaged file holds, is no reason: the level opens, and the user gives it a game version in the level settings.</remarks>
     public static string? GetIncompatibility(Level level)
-        => level.Settings.SoundSystem != SoundSystem.Xml ? IncompatibleMessage : null;
+    {
+        if (level.Settings.SoundSystem != SoundSystem.Xml)
+            return IncompatibleMessage;
+
+        TRVersion.Game version = level.Settings.GameVersion;
+
+        return version > 0 && !Enum.IsDefined(version) ? UnknownGameVersionMessage(version) : null;
+    }
 
     /// <inheritdoc />
     public void CreateNew(TRVersion.Game? gameVersion, bool discardUnsavedChanges)

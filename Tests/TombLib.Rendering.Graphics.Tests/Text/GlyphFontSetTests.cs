@@ -1,4 +1,5 @@
 using SkiaSharp;
+using System.Globalization;
 using TombLib.Rendering.Graphics.Text;
 
 namespace TombLib.Rendering.Graphics.Tests.Text;
@@ -7,6 +8,9 @@ namespace TombLib.Rendering.Graphics.Tests.Text;
 public class GlyphFontSetTests
 {
     private static readonly OverlayFont s_style = new(null, 40.0f, false);
+
+    private static readonly string[] s_eastAsianFamilies =
+        ["Microsoft YaHei", "MS Gothic", "SimSun", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "WenQuanYi Zen Hei"];
 
     [TestMethod]
     [DataRow(false)]
@@ -119,9 +123,8 @@ public class GlyphFontSetTests
     public void ACharacterThatTheFontLacksComesFromAnotherFont()
     {
         const int Ideograph = 0x4E2D, Noncharacter = 0x10FFFF;
-        string[] families = ["Microsoft YaHei", "MS Gothic", "SimSun", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "WenQuanYi Zen Hei"];
 
-        if (!families.Any(family => HasGlyph(family, Ideograph)))
+        if (!s_eastAsianFamilies.Any(static family => HasGlyph(family, Ideograph)))
             Assert.Inconclusive("No font with Chinese characters is installed.");
 
         using GlyphFontSet fonts = Create(s_style);
@@ -132,6 +135,50 @@ public class GlyphFontSetTests
         Assert.AreEqual(0, primaryGlyph);
         Assert.AreNotEqual(missing?.ToSvgPathData(), ideograph.ToSvgPathData());
     }
+
+    // Dense characters fill in at the size of the letters.
+    [TestMethod]
+    [DataRow(16.0f)]
+    [DataRow(24.0f)]
+    [DataRow(32.0f)]
+    public void AnEastAsianCharacterIsLargerThanALetter_AndStaysInItsLine(float size)
+    {
+        const char Ideograph = '\u9A5A';
+        using GlyphFontSet fonts = Create(s_style with { PixelSize = size, Bold = true });
+
+        if (!s_eastAsianFamilies.Any(static family => HasGlyph(family, Ideograph)))
+            Assert.Inconclusive("No font with East Asian characters is installed.");
+
+        SKRect ideograph = GetBounds(fonts, Ideograph), capital = GetBounds(fonts, 'H');
+
+        Assert.IsTrue(ideograph.Height > capital.Height * 1.2f, $"{ideograph.Height} against {capital.Height}");
+        Assert.IsTrue(ideograph.Height <= fonts.LineSpacing, $"{ideograph.Height} in a line of {fonts.LineSpacing}");
+        Assert.IsTrue(ideograph.Top >= -fonts.Ascent - 1.0f, $"The top is {ideograph.Top}, and the ascent is {fonts.Ascent}.");
+    }
+
+    [TestMethod]
+    public void ASmallEastAsianCharacterIsBold_EvenWhereTheLettersAreNot()
+    {
+        const char Ideograph = '\u6C34';
+        using GlyphFontSet regular = Create(s_style with { PixelSize = 16.0f }), bold = Create(s_style with { PixelSize = 16.0f, Bold = true });
+        using GlyphFontSet largeRegular = Create(s_style), largeBold = Create(s_style with { Bold = true });
+
+        if (GetPath(largeRegular, Ideograph) == GetPath(largeBold, Ideograph))
+            Assert.Inconclusive("No font with bold East Asian characters is installed.");
+
+        Assert.AreEqual(GetPath(bold, Ideograph), GetPath(regular, Ideograph));
+        Assert.AreNotEqual(GetPath(bold, 'H'), GetPath(regular, 'H'));
+    }
+
+    [TestMethod]
+    [DataRow("ja-JP", "Yu Gothic UI")]
+    [DataRow("ko-KR", "Malgun Gothic")]
+    [DataRow("zh-TW", "Microsoft JhengHei")]
+    [DataRow("zh-CN", null)]
+    [DataRow("pl-PL", null)]
+    [DataRow("", null)]
+    public void TheFontsOfTheLanguageOfTheSystemGoFirst(string culture, string? expected)
+        => Assert.AreEqual(expected, GlyphFontSet.GetLanguageFallbacks(CultureInfo.GetCultureInfo(culture)).FirstOrDefault());
 
     // SkiaSharp hands every caller the same typeface objects, so closing one 3D view must not take the font from another.
     [TestMethod]
@@ -156,6 +203,12 @@ public class GlyphFontSetTests
     {
         using GlyphFont? font = GlyphFont.Find(family, bold: false);
         return font is not null && font.FindGlyph(codepoint) != 0;
+    }
+
+    private static string? GetPath(GlyphFontSet fonts, char character)
+    {
+        using SKPath? outline = fonts.GetOutline(character, out _, out _);
+        return outline?.ToSvgPathData();
     }
 
     private static SKRect GetBounds(GlyphFontSet fonts, char character)

@@ -82,7 +82,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                     var realBlendMode = texture.BlendMode;
                     if (texture.BlendMode == BlendMode.Normal)
-                        realBlendMode = texture.Texture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
+                        realBlendMode = texture.Texture.Image.HasAlpha(_level.Settings.Engine.Textures.HasAlphaBlending, texture.GetRect());
 					
 					var textureAbsolutePath = ((WadTexture)texture.Texture).AbsolutePath;
                     int materialIndex = -1;

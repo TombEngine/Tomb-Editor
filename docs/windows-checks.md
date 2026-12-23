@@ -434,6 +434,8 @@ Run at a display scale of 125 percent, then once at 100 percent.
 - Options dialog: same look and pages; change a value on every page (including a view color and a color preset),
   Apply and OK apply at once; Page defaults resets the page; a restart keeps the values; the JSON holds only the
   values that differ from the defaults.
+- 2D map colors (Options, View colors): with **Match the theme** the open map follows a change of the theme at once; **Classic
+  (light)** is the white map in every theme; the preset Dark and a 2D background of your own stay readable in both.
 - Window places: move and resize the main window and several dialogs (Search, Level settings, Options, Material
   editor, Event set editor); close and reopen them and restart: each opens where it was.
 - Layouts: switch, save as, delete and restore layouts; toolbox positions, Statistics and the flyby timeline follow
@@ -532,7 +534,7 @@ Run at a display scale of 125 percent, then once at 100 percent.
   Duplicate rooms (Ctrl+Shift+Alt+U), Crop room (Ctrl+Shift+Alt+O), Split room (Ctrl+Shift+Alt+S), Merge rooms
   horizontally, Delete rooms (Ctrl+Shift+Alt+D, in the 3D view and in the 2D map), Move rooms (Alt+arrows,
   Alt+PageUp, Alt+PageDown, and the 4-click moves), Transform rooms (Ctrl+F1 to Ctrl+F4), Select rooms (sky, water,
-  outside, quicksand, connected Ctrl+Shift+Alt+C, by tags), Export rooms, Import rooms, Apply room properties;
+  outside, quicksand, connected Ctrl+Shift+Alt+C, by tags), Export rooms, Import rooms (in the command search only), Apply room properties;
   Ctrl+Tab selects the previous room.
 - The room options panel: add, delete, duplicate, crop, split, lock, hide, move up and down, rename, previous room and
   the ambient light button (the color picker edits live, Cancel restores, one Ctrl+Z after OK).
@@ -1451,3 +1453,96 @@ The fixes of the final review ([review](review/README.md)):
     `Installer/Velopack/VELOPACK.md`. Leave it out and say so if there is none.
 
 26. All test projects once. The tests that fail on Linux only are in `Tools/CloudSession/linux-test-baseline.txt`; here they pass.
+
+## Run 9: the engine rules, the search in lists and what the rewrite had lost
+
+[change-list.md](change-list.md) says what is new; "Different on purpose" there is no fault. These points need a real mouse,
+keyboard or monitor, or a real game; the rest is covered by tests. Points 1 to 6 first.
+
+Trigger window (the rules of the older engines did not change; compare with the classic editor when in doubt):
+
+1. Select ONE switch, key hole, puzzle hole and bridge, then add a trigger: the type starts as Switch, Key, Key and Dummy.
+2. TRNG level: flipeffect 371 and its Timer list open quickly, scroll with the wheel and the bar, and keep their width. Flipeffect 54,
+   then 78: pick a timer, OK, open it again: the same value.
+3. Type in a closed list: the search starts with the first letter, also with a dead key or an input method. Enter steps through the
+   matches and does not press OK. Escape leaves the search, a second Escape closes the window. After Cancel nothing has changed.
+   The same in the list of rooms: Enter goes on after the second match, and Escape makes no room in an empty slot.
+4. A level with your own `.trg` plugins: their triggers are in the lists, and the script text is as in the classic editor.
+
+Levels:
+
+5. Compile and play one level for each engine that you have. Compile an old TR5 level with packed samples.
+6. TombIDE, a TR2 or TR3 project: build the script. The game has the new script although the compiler window still waits for a key.
+
+Tomb Editor:
+
+7. Level settings, every list: Delete button and key, Up, Down, typing in cells with Tab, Enter and Escape; the preview and the tooltips.
+   The same typing in one list of WadTool, SoundTool and TombIDE. 100, 125 and 150 percent.
+8. Event sets: drag sets and folders (a line shows the place), right click on a node opens the function list, choose one.
+9. Fast right clicks on a sector with several triggers: each click selects the next one, its name stays visible.
+10. Scroll bars of the texture panel, footstep sounds, bump maps, texture remap and animated textures: drag, double click, and a selection
+    that is dragged past the edge. Dark and light theme.
+11. Animated textures and bump maps: change something, close, close the level: it asks about saving. With Cancel it does not.
+12. Load a wad while another panel is in front: that panel stays, the object brush and the key for "Add item" work at once.
+13. A sprite in TR1 or TR2 whose sequence is missing: its marker is visible and can be selected.
+14. Color picker, material editor and animated textures open where they were closed. Start once with the settings of the old version:
+    one message about changed keys.
+
+WadTool, SoundTool and TombIDE:
+
+15. Skeleton editor: type a position without Enter, then right click another bone, or press Ctrl+Up: the number goes to the first bone.
+    The same with the timeline (wheel), a shortcut and a click into another window.
+16. Animation editor: change a command and press OK in the editor: it is saved. The same with X: it asks. State list: open, search, pick.
+17. Sprite editor: drag sprites to another place; the marker shows where. Mesh editor: pick a vertex, type its number.
+18. Object lists: Shift+click over a closed group selects no hidden objects, and the question before Delete names the count.
+19. The toolbars of the mesh and animation editor: the separators are thin lines with even gaps (`ToolBarSeparatorTests` fails under Wine).
+20. TombIDE: a resource file opens with the programs of the side bar, with their icons.
+
+21. All test projects once. `SkeletonEditorWindowTests.ControlAndAnArrowKeyMoveTheBone_FromTheTreeAndFromANumberBox` lost the keyboard focus
+    twice in about twenty runs under Wine: note it if it fails here.
+
+## Run 10: the search box, the 2D map and the fixes of run 9
+
+Only what changed after the commit of run 9, and all test projects. [change-list.md](change-list.md) says what is new; "Different on
+purpose" there is no fault. These points need a real mouse, keyboard or monitor. Points 1 to 4 first.
+
+Fixed after run 9:
+
+1. Level settings, imported geometry: Delete asks. Yes deletes the model; No, Escape and the X of the question keep it.
+2. Animation editor: type a number, save, type another one without Enter, close: it asks. Save and open again: the last number is there. Undo
+   goes back one number at a time.
+3. Blend curve of WadTool: drag both handles into every corner. They stay whole and can be taken again.
+
+The search box:
+
+4. In each tool, one list with a search and one drop-down list: type, wait, clear with the cross and with Escape. Enter only filters. Down goes
+   into the list with a visible mark, and the arrow keys go on from there. The selected row is selected again after clearing.
+   - Tomb Editor: keyboard layout, sound source, function list of a node, sounds in the level settings, Options, content browser.
+   - WadTool: animation list, slot window. SoundTool: the list of sounds. TombIDE: start page, project switcher, script catalog, problems.
+5. These three go to the next match with Enter: mesh editor, search of the event sets, object tree of WadTool.
+6. Delete: in the search box of the keyboard layout it edits the text. In SoundTool and in the animation list it takes only rows that are
+   shown.
+7. The list of flipeffects in a TRNG level and the list of rooms in a large level: typing stays quick, the drop-down keeps its size and place
+   on both monitors.
+
+Tomb Editor:
+
+8. 2D map, with **Match the theme** and with **Classic (light)** (Options, View colors), in a dark and a light theme: rooms, holes, numbers and
+   the depth bar can be read. Change the theme while the map is open: it follows at once. The preset Dark and a 2D background of your own.
+9. 2D map at 100, 125 and 150 percent, zoomed far out and in: sharp outlines with closed corners. Moving and zooming in a large level stays
+   smooth.
+10. Node editor, at 100, 125 and 150 percent: drag the list of event sets as wide as it goes and make the window small: nothing is cut off.
+11. Node editor, wheel and touchpad: over a list and a number of a node it changes the value, over the empty canvas it moves the graph,
+    with Ctrl it zooms. No blue frame after a key, there and in the texture map, the flyby timeline and the bar of the animation editor.
+12. 3D view: names in Japanese, Chinese, Korean and Cyrillic, small and large font size.
+13. Icons at 100 and 150 percent, dark and light theme: search and close in the boxes, the notice bars, and the commands in the command
+    palette of Tomb Editor.
+
+Tests:
+
+14. All test projects once. Look at these: `PrimitiveSizeTests`, `EngineAnswersTests` of Tomb Editor and SoundTool (Tomb Editor three times),
+    and `SoundSourceWindowTests.DownInTheSearchGoesToTheFirstMatch`, which lost the keyboard focus once under Wine.
+15. Only to measure: `EngineTriggerWindowTests.TheTriggerWindowOfTheEngines_StaysAsItIs` takes 19 minutes in the build on GitHub and about one
+    minute under Wine. Run it alone and note the time. Then record its first two minutes with `dotnet-trace` (profile
+    `dotnet-sampled-thread-time`) and put the 40 most expensive functions into the report, with and without the ones that they call.
+    Note the memory and processor use of the test after 1, 3 and 6 minutes, and whether the virus scanner is busy.

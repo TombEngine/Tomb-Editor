@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using TombLib.LevelData.Compilers.Objects;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -57,21 +58,29 @@ namespace TombLib.LevelData.Compilers
         // Collected game limits
         private Dictionary<Limit, int> _limits;
 
+        // What the level file can hold, and how it holds it. What TRX adds to its game is not in the file.
+        private readonly EngineSpec _fileEngine;
+        private readonly ClassicFileFormat _format;
+
         public LevelCompilerClassicTR(Level level, string dest, IProgressReporter progressReporter)
             : base(level, dest, progressReporter)
         {
             _scriptingIdsTable = level.GlobalScriptingIdsTable.Clone();
 
+            EngineSpec engine = level.Settings.Engine;
+            _fileEngine = engine.LevelFileEngine;
+            _format = ClassicFileFormat.Of(engine.Version);
+
             _limits = new Dictionary<Limit, int>();
             foreach (Limit limit in Enum.GetValues(typeof(Limit)))
-                _limits.Add(limit, TrCatalog.GetLimit(level.Settings.GameVersion, limit));
+                _limits.Add(limit, engine.LimitOf(limit));
         }
 
         public override CompilerStatistics CompileLevel(CancellationToken cancelToken)
         {
             string ngVersion = null;
 
-            if (_level.IsNG)
+            if (_format.IsTrng)
             {
                 ngVersion = NgHeaderVersion.Fixed(_level.Settings.GameVersion) ?? DetectTRNGVersion();
                 _supportsTRNGPlugins = NgHeaderVersion.SupportsPlugins(new Version(ngVersion));
@@ -128,33 +137,7 @@ namespace TombLib.LevelData.Compilers
             _progressReporter.ReportInfo("\nWriting level file...\n");
 
             //Write the level
-            switch (_level.Settings.GameVersion)
-            {
-                case TRVersion.Game.TR1:
-                     WriteLevelTr1();
-                     break;
-                case TRVersion.Game.TR2:
-                     WriteLevelTr2();
-                     break;
-                 case TRVersion.Game.TR3:
-                     WriteLevelTr3();
-                     break;
-                case TRVersion.Game.TR4:
-                    WriteLevelTr4();
-                    break;
-                case TRVersion.Game.TRNG:
-                case TRVersion.Game.TRNGCE:
-                    WriteLevelTr4(ngVersion);
-                    break;
-                case TRVersion.Game.TR5:
-                    WriteLevelTr5();
-                    break;
-                case TRVersion.Game.TR1X or TRVersion.Game.TR2X or TRVersion.Game.TR3X:
-                    WriteLevelTrx();
-                    break;
-                default:
-                    throw new NotImplementedException("The selected game engine is not supported yet");
-            }
+            WriteLevel(ngVersion);
 
             cancelToken.ThrowIfCancellationRequested();
 
@@ -241,7 +224,7 @@ namespace TombLib.LevelData.Compilers
                 EnginePosition position = EnginePosition.Of(instance);
 
                 ushort boxIndex;
-                if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3)
+                if (_format.SharesBoxWithFootStepSound)
                     boxIndex = (ushort)((tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex & 0x7FF0) >> 4);
                 else
                     boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
@@ -316,8 +299,6 @@ namespace TombLib.LevelData.Compilers
 
         private void PrepareItems()
         {
-            bool isNewTR = _level.Settings.GameVersion.Native() > TRVersion.Game.TR3;
-
             ReportProgress(42, "Building items table");
 
             _moveablesTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
@@ -353,8 +334,8 @@ namespace TombLib.LevelData.Compilers
                     double angle = Math.Round(instance.RotationY * (65536.0 / 360.0));
                     ushort angleInt = unchecked((ushort)Math.Max(0, Math.Min(ushort.MaxValue, angle)));
 
-                    // Split AI objects and normal objects (only for TR4+)
-                    if (isNewTR && TrCatalog.IsMoveableAI(_level.Settings.GameVersion, wadMoveable.Id.TypeId))
+                    // Split AI objects and normal objects where the engine has a list for them
+                    if (_fileEngine.Objects.HasAiObjects && TrCatalog.IsMoveableAI(_level.Settings.GameVersion, wadMoveable.Id.TypeId))
                     {
                         _aiItems.Add(new tr_ai_item
                         {
@@ -376,7 +357,7 @@ namespace TombLib.LevelData.Compilers
                         var instanceColor = instance.Color;
 
                         // HACK: in TR3+, moveables have RGB components swapped to BGR
-                        if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR2)
+                        if (_format.SwapsMoveableColor)
                             instanceColor = new Vector3(instance.Color.Z, instance.Color.Y, instance.Color.X);
 
                         // HACK: original tom2pc/winroomedit compiler forced tint to be reset to 1.0f in case
@@ -399,7 +380,7 @@ namespace TombLib.LevelData.Compilers
                             Room = (short)_roomRemapping[instance.Room],
                             Angle = angleInt,
                             Intensity1 = color,
-                            Ocb = isNewTR ? instance.Ocb : unchecked((short)color),
+                            Ocb = _fileEngine.Objects.HasMoveableOcb ? instance.Ocb : unchecked((short)color),
                             Flags = unchecked((ushort)flags)
                         });
                         _moveablesTable.Add(instance, _moveablesTable.Count);
@@ -407,7 +388,7 @@ namespace TombLib.LevelData.Compilers
                 }
 
             // Sort AI objects and put all LARA_START_POS objects (last AI object by ID) in front
-            if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR3)
+            if (_fileEngine.Objects.HasAiObjects)
             {
                 _aiItems = _aiItems.OrderByDescending(item => item.ObjectID).ThenBy(item => item.OCB).ToList();
                 ReportProgress(45, "    Number of AI objects: " + _aiItems.Count);
@@ -446,7 +427,8 @@ namespace TombLib.LevelData.Compilers
         {
             var result = new List<tr_cinematicFrame>();
 
-            if (_level.IsTRX && !_level.Settings.TrxConvertFlybysToCinematicFrames)
+            // The flybys that the file cannot hold travel beside it.
+            if (_level.Settings.Engine.Cameras.HasFlybys(_level.Settings) && !_fileEngine.Cameras.HasFlybys(_level.Settings))
                 return result;
 
             var allObjects = _level.GetAllObjects().OfType<PositionBasedObjectInstance>().ToList();

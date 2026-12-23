@@ -45,6 +45,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.TombEngine;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -378,19 +379,18 @@ namespace TombEditor
             if (objectList.First() is MoveableInstance &&
                 _editor.Settings.Get(Settings.InterfaceSettings.AutoFillTriggerTypesForSwitchAndKey))
             {
-                objectList = objectList.OrderByDescending(o =>
-                {
-                    if (o is not MoveableInstance moveable
-                        || TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) is not { } triggerType)
-                    {
-                        return false;
-                    }
+                var typedObjects = objectList
+                    .Select(o => (Object: o, Type: o is MoveableInstance moveable ? TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) : null))
+                    .ToList();
 
-                    // Also set trigger type along the way of sorting.
+                // The first of these objects becomes the root object, so it also gives the trigger type.
+                if (typedObjects.FirstOrDefault(typed => typed.Type is not null).Type is { } triggerType)
+                {
                     trigger.TriggerType = triggerType;
                     useDefaultTypeForBatchTriggers = true;
-                    return true;
-                }).ToList();
+                }
+
+                objectList = typedObjects.OrderByDescending(typed => typed.Type is not null).Select(typed => typed.Object).ToList();
             }
 
             // Get root object from now-sorted object list.
@@ -417,12 +417,12 @@ namespace TombEditor
                 trigger.TargetType = TriggerTargetType.Sink;
                 trigger.Target = firstObject;
             }
-            else if (firstObject is VolumeInstance volume && volume.EventSet != null && _editor.Level.IsTombEngine)
+            else if (firstObject is VolumeInstance volume && volume.EventSet != null && _editor.Level.Settings.Engine.Objects.HasVolumes)
             {
                 trigger.TargetType = TriggerTargetType.VolumeEvent;
                 trigger.Target = new TriggerParameterString(volume.EventSet.Name);
             }
-            else if (firstObject is StaticInstance && _editor.Level.IsNG)
+            else if (firstObject is StaticInstance && _editor.Level.Settings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended)
             {
                 trigger.TargetType = TriggerTargetType.FlipEffect;
                 trigger.Target = new TriggerParameterUshort(160);
@@ -471,7 +471,7 @@ namespace TombEditor
 
         public static void AddBoxVolumeInSelectedArea(IWindowOwner owner)
         {
-            if (!VersionCheck(_editor.Level.IsTombEngine, "Volume"))
+            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
                 return;
 
             if (!CheckForRoomAndSectorSelection(owner))
@@ -667,7 +667,7 @@ namespace TombEditor
                 return;
             }
 
-            if (!VersionCheck(_editor.Level.IsTombEngine || _editor.Level.IsTRX, "Object name"))
+            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasLuaNames, "Object name"))
                 return;
 
             if (instance is not PositionAndScriptBasedObjectInstance luaInstance || !luaInstance.SupportsLuaName())
@@ -710,12 +710,12 @@ namespace TombEditor
             }
             else if (instance is StaticInstance)
             {
-                // Use static editing dialog only for NG levels for now (bypass it if Ctrl/Alt key is pressed)
-                if (instance.CanBeColored() && (!_editor.Level.IsNG || KeyboardState.ModifierKeys.HasFlag(Keys.Control)))
+                // Use static editing dialog only for levels whose statics have an OCB for now (bypass it if Ctrl/Alt key is pressed)
+                if (instance.CanBeColored() && (!_editor.Level.Settings.Engine.Objects.HasStaticOcb || KeyboardState.ModifierKeys.HasFlag(Keys.Control)))
                 {
                     EditColor(owner, (StaticInstance)instance);
                 }
-                else if (_editor.Level.IsNG)
+                else if (_editor.Level.Settings.Engine.Objects.HasStaticOcb)
                 {
                     var staticViewModel = new StaticWindowViewModel((StaticInstance)instance);
 
@@ -746,7 +746,7 @@ namespace TombEditor
             }
             else if (instance is SpriteInstance spriteInstance)
             {
-                if (!VersionCheck(_editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, "Room sprite"))
+                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasRoomSprites, "Room sprite"))
                     return;
 
                 var spriteViewModel = new TombEditor.Features.Dialogs.Sprite.SpriteWindowViewModel(spriteInstance);
@@ -816,7 +816,7 @@ namespace TombEditor
             }
             else if (instance is VolumeInstance)
             {
-                if (!VersionCheck(_editor.Level.IsTombEngine, "Trigger volume"))
+                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasVolumes, "Trigger volume"))
                     return;
 
                 EditEventSets(owner, false, (VolumeInstance)instance);
@@ -834,7 +834,7 @@ namespace TombEditor
             }
             else if (instance is PortalInstance portalInstance)
             {
-                if (!VersionCheck(_editor.Level.IsTombEngine, "Portal properties"))
+                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasPortalMirror, "Portal properties"))
                     return;
 
                 var portalViewModel = new PortalWindowViewModel(portalInstance, _editor.UndoManager);
@@ -1181,7 +1181,7 @@ namespace TombEditor
                                     break;
 
                                 case TextureSearchType.Broken:
-                                    float maxTexCoordSpan = _editor.Level?.IsTombEngine == true ? 1024.0f : 256.0f;
+                                    float maxTexCoordSpan = _editor.Level?.Settings.Engine.Textures.MaxFaceSpan ?? TextureRules.ClassicFaceSpan;
 
                                     if (tex.AreTriangleCoordsOutOfBounds(maxTexCoordSpan) || tex.AreQuadCoordsOutOfBounds(maxTexCoordSpan))
                                         result.Add(entry);
@@ -1232,7 +1232,7 @@ namespace TombEditor
         private static void AllocateScriptIds(PositionBasedObjectInstance instance)
         {
             if (instance is IHasScriptID &&
-                (_editor.Level.Settings.GameVersion == TRVersion.Game.TR4 || _editor.Level.IsNG))
+                _editor.Level.Settings.Engine.Objects.GivesNewObjectsScriptIds)
             {
                 var si = instance as IHasScriptID;
                 if (si.ScriptId == null)
@@ -1252,7 +1252,7 @@ namespace TombEditor
         // Batch-optimized version that allocates script IDs in bulk.
         public static void AllocateScriptIds(IEnumerable<PositionBasedObjectInstance> instances)
         {
-            if (_editor.Level.IsTombEngine || _editor.Level.IsTRX)
+            if (_editor.Level.Settings.Engine.Objects.HasLuaNames)
             {
                 var existingNames = _editor.Level.GetAllLuaNames();
                 foreach (var instance in instances)
@@ -1267,7 +1267,7 @@ namespace TombEditor
 
         private static void AllocateScriptIdsWithCache(PositionBasedObjectInstance instance, HashSet<string> luaNameCache)
         {
-            if (instance is IHasScriptID && (_editor.Level.Settings.GameVersion == TRVersion.Game.TR4 || _editor.Level.IsNG))
+            if (instance is IHasScriptID && _editor.Level.Settings.Engine.Objects.GivesNewObjectsScriptIds)
             {
                 var si = instance as IHasScriptID;
                 if (si.ScriptId == null)
@@ -1286,7 +1286,7 @@ namespace TombEditor
 
         public static void PlaceLight(LightType type)
         {
-            var color = (type == LightType.FogBulb && _editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR4) ?
+            var color = (type == LightType.FogBulb && !_editor.Level.Settings.Engine.Lights.HasFogBulbColor) ?
                 Vector3.One : (Vector3)_editor.LastUsedPaletteColor * 2.0f;
 
             _editor.Action = new EditorActionPlace(false, (l, r) => new LightInstance(type) { Color = color });
@@ -2099,7 +2099,7 @@ namespace TombEditor
                 maxSectorPos = VectorInt2.Max(maxSectorPos, position);
             }
             VectorInt2 size = maxSectorPos - minSectorPos + new VectorInt2(2, 2);
-            int maxSize = TrCatalog.GetLimit(_editor.Level.Settings.GameVersion, Limit.RoomDimensions);
+            int maxSize = _editor.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
             if (size.X >= maxSize || size.Y >= maxSize)
                 if (!confirmOversize(size, maxSize))
                     return null;
@@ -2600,7 +2600,7 @@ namespace TombEditor
                 light =>
                 {
                     // Prompt user that real intensity is now used to define fog bulb intensity
-                    if (_editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR4 && light.Type == LightType.FogBulb)
+                    if (!_editor.Level.Settings.Engine.Lights.HasFogBulbColor && light.Type == LightType.FogBulb)
                     {
                         _editor.SendMessage("To edit fog bulb intensity, use 'Intensity' field.", PopupType.Info);
                         return light.Color;
@@ -3004,7 +3004,7 @@ namespace TombEditor
             var incomingVersion = wads.First().GameVersion.Native();
             var message = "Loaded wad" + (wads.Count() > 1 ? "s " : " ");
             if (wads.All(w => w.GameVersion.Native() == incomingVersion) &&
-                incomingVersion != settings.GameVersion.Native())
+                incomingVersion != settings.GameVersion.Native() && Enum.IsDefined(incomingVersion)) // A level of an engine that nobody knows could not be opened again.
             {
                 // HACK: We can't tell the difference between TR4 and NG wads for sure. Hence, if incoming
                 // version is TR4 and default game version is an NG engine, we force incoming version as that engine.
@@ -3417,7 +3417,7 @@ namespace TombEditor
 
         public static void ToggleClassicPortalMirror(IWindowOwner owner)
         {
-            if (!VersionCheck(_editor.Level.IsTombEngine, "Classic mirror effect"))
+            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasPortalMirror, "Classic mirror effect"))
                 return;
 
             var portal = _editor.SelectedObject as PortalInstance;
@@ -3858,7 +3858,7 @@ namespace TombEditor
 
         public static void MakeQuickItemGroup(IWindowOwner owner)
         {
-            if (!_editor.Level.Settings.GameVersion.IsNG())
+            if (!_editor.Level.Settings.Engine.Objects.HasItemGroups)
             {
                 _editor.SendMessage("Itemgroup is a feature of TRNG and TRNG Community Edition only.", PopupType.Info);
                 return;
@@ -3908,28 +3908,10 @@ namespace TombEditor
 
         public static bool AutoLoadSamplePath(LevelSettings settings)
         {
-            if (settings.GameVersion.UsesMainSfx())
+            if (settings.Engine.Files.SampleFolder is not { } folder)
                 return false;
 
-            var samplePath = AppContext.BaseDirectory + "\\Assets\\Samples\\";
-
-            switch (settings.GameVersion.Native())
-            {
-                case TRVersion.Game.TR1:
-                    samplePath = samplePath + "TR1";
-                    break;
-
-                case TRVersion.Game.TR4:
-                    samplePath = samplePath + "TR4";
-                    break;
-
-                case TRVersion.Game.TR5:
-                    samplePath = samplePath + "TR5";
-                    break;
-
-                default:
-                    return false;
-            }
+            var samplePath = AppContext.BaseDirectory + "\\Assets\\Samples\\" + folder;
 
             if (!settings.AllSoundSamplesAvailable && Directory.Exists(samplePath))
                 settings.WadSoundPaths.Add(new WadSoundPath(settings.MakeRelative(samplePath, VariableType.EditorDirectory)));
@@ -4011,7 +3993,7 @@ namespace TombEditor
 
         public static void AssignTriggerSounds(LevelSettings settings)
         {
-            bool isTR4 = _editor.Level.Settings.GameVersion.Native() == TRVersion.Game.TR4;
+            bool hasFloodSound = _editor.Level.Settings.Engine.Triggers.HasFloodSound;
 
             foreach (var room in _editor.Level.Rooms)
                 if (room != null)
@@ -4025,7 +4007,7 @@ namespace TombEditor
                             switch (feNum)
                             {
                                 case 2: // FLOOD_FX, broken in TR5 onwards
-                                    if (isTR4) foundId = 238;
+                                    if (hasFloodSound) foundId = 238;
                                     break;
 
                                 case 3: // LARA_BUBBLES

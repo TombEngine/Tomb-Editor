@@ -15,6 +15,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Sounds;
+using TombLib.LevelData.LevelOptions;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -39,6 +40,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private readonly IDialogService _dialogService;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
+
+        /// <summary>Gets the settings that the window edits, a copy of the ones of the level.</summary>
+        public LevelSettingsData Settings => _settings;
 
         public IReadOnlyList<Game> GameVersions { get; } = AllVersions.ToList();
         public IReadOnlyList<PathVariableRow> PathVariables { get; }
@@ -102,6 +106,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             SoundCatalogs.CollectionChanged += (_, _) => OnSoundSourcesChanged();
             SampleRows.CollectionChanged += (_, _) => OnSoundSourcesChanged();
 
+            ShownSoundInfos = new FilteredSelection<SoundInfoRow>(SoundInfos, row => LevelSounds.HasName(row.Name, SoundFilter), () => _markedSoundInfo, row => _markedSoundInfo = row);
             PopulateSoundInfoList();
             _editor.EditorEventRaised += OnEditorEvent;
         }
@@ -182,6 +187,20 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [NotifyCanExecuteChangedFor(nameof(MoveSampleDownCommand))]
         private IList? _selectedSamples;
 
+        // The row that a list shows as selected. The commands that add rows select the last new one, so it comes into view.
+
+        [ObservableProperty]
+        private TextureRow? _selectedTexture;
+
+        [ObservableProperty]
+        private WadRow? _selectedWad;
+
+        [ObservableProperty]
+        private SoundCatalogRow? _selectedSoundCatalog;
+
+        [ObservableProperty]
+        private SampleRow? _selectedSample;
+
         public bool HasSelectedTexture => SelectedTextures is { Count: > 0 };
         public bool HasSelectedWad => SelectedWads is { Count: > 0 };
         public bool HasSelectedSoundCatalog => SelectedSoundCatalogs is { Count: > 0 };
@@ -192,12 +211,22 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             var paths = LevelFileDialog.BrowseFiles(Owner, _settings, _settings.LevelFilePath, _localizationService["BrowseTexturesTitle"], ImageC.FileExtensions, VariableType.LevelDirectory).ToList();
 
+            AddTextureFiles(paths);
+        }
+
+        /// <summary>Loads image files and adds them as level textures.</summary>
+        /// <param name="paths">The paths, which may hold variables of the level.</param>
+        internal void AddTextureFiles(IReadOnlyList<string> paths)
+        {
             // Textures are loaded concurrently.
             var textures = new LevelTexture[paths.Count];
             Parallel.For(0, paths.Count, i => textures[i] = new LevelTexture(_settings, paths[i]));
 
             foreach (var texture in textures)
                 Textures.Add(new TextureRow(_settings, texture));
+
+            if (textures.Length > 0)
+                SelectedTexture = Textures[^1];
         }
 
         [RelayCommand(CanExecute = nameof(HasSelectedTexture))] private void DeleteTexture() => SelectionListOperations.Remove(Textures, SelectedTextures);
@@ -209,6 +238,13 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             var paths = LevelFileDialog.BrowseFiles(Owner, _settings, _settings.LevelFilePath, _localizationService["BrowseWadsTitle"], Wad2.FileExtensions, VariableType.LevelDirectory).ToList();
 
+            await AddWadFilesAsync(paths);
+        }
+
+        /// <summary>Loads object files and adds them, with the sound catalogs that belong to them.</summary>
+        /// <param name="paths">The paths, which may hold variables of the level.</param>
+        internal async Task AddWadFilesAsync(IReadOnlyList<string> paths)
+        {
             if (paths.Count == 0)
                 return;
 
@@ -224,6 +260,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
             foreach (var wad in loaded.Wads)
                 WadRows.Add(new WadRow(_settings, wad));
+
+            if (loaded.Wads.Count > 0)
+                SelectedWad = WadRows[^1];
 
             // Autoswitch game version if necessary.
             if (EditorActions.AutoswitchGameVersion(_settings, loaded.Wads.Select(wad => wad.Wad)))
@@ -272,6 +311,13 @@ namespace TombEditor.Features.Dialogs.LevelSettings
                 .Where(path => SoundCatalogs.All(catalog => catalog.Path != path))
                 .ToList();
 
+            await AddSoundCatalogFilesAsync(paths);
+        }
+
+        /// <summary>Loads sound catalogs and adds them.</summary>
+        /// <param name="paths">The paths, which may hold variables of the level.</param>
+        internal async Task AddSoundCatalogFilesAsync(IReadOnlyList<string> paths)
+        {
             if (paths.Count == 0)
                 return;
 
@@ -282,6 +328,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
             foreach (var catalog in catalogs)
                 SoundCatalogs.Add(CreateSoundCatalogRow(catalog));
+
+            SelectedSoundCatalog = SoundCatalogs[^1];
         }
 
         [RelayCommand(CanExecute = nameof(HasSelectedSoundCatalog))] private void DeleteSoundCatalog() => SelectionListOperations.Remove(SoundCatalogs, SelectedSoundCatalogs);
@@ -293,7 +341,15 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             string? result = LevelFileDialog.BrowseFolder(Owner, _settings, _settings.LevelFilePath, _localizationService["BrowseNewSoundFolderTitle"], VariableType.LevelDirectory);
             if (result != null)
-                SampleRows.Add(new SampleRow(_settings, new WadSoundPath(result)));
+                AddSampleFolder(result);
+        }
+
+        /// <summary>Adds a folder of sounds.</summary>
+        /// <param name="path">The path, which may hold variables of the level.</param>
+        internal void AddSampleFolder(string path)
+        {
+            SampleRows.Add(new SampleRow(_settings, new WadSoundPath(path)));
+            SelectedSample = SampleRows[^1];
         }
 
         [RelayCommand(CanExecute = nameof(HasSelectedSample))] private void DeleteSample() => SelectionListOperations.Remove(SampleRows, SelectedSamples);
@@ -319,15 +375,24 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             OnPropertyChanged(nameof(GameVersion));
             OnPropertyChanged(nameof(GameLevelFilePath));
-            OnPropertyChanged(nameof(IsNG));
-            OnPropertyChanged(nameof(IsTombEngine));
-            OnPropertyChanged(nameof(IsNotTombEngine));
-            OnPropertyChanged(nameof(IsTR4Native));
-            OnPropertyChanged(nameof(IsTR5));
-            OnPropertyChanged(nameof(Supports16BitDithering));
+            OnPropertyChanged(nameof(HasScriptDirectory));
+            OnPropertyChanged(nameof(HasLuaScript));
+            OnPropertyChanged(nameof(HasSoundAreas));
+            OnPropertyChanged(nameof(SupportsExtraBlendingModes));
+            OnPropertyChanged(nameof(SupportsExtraReverbPresets));
+            OnPropertyChanged(nameof(SupportsQuickStart));
+            OnPropertyChanged(nameof(SupportsAggressiveTexturePacking));
+            OnPropertyChanged(nameof(SupportsAggressiveFloordataPacking));
+            OnPropertyChanged(nameof(SupportsRoom32BitLighting));
             OnPropertyChanged(nameof(CanDither16BitTextures));
-            OnPropertyChanged(nameof(SupportsFontAndSky));
-            OnPropertyChanged(nameof(IsTRX));
+            OnPropertyChanged(nameof(SupportsTextureCompression));
+            OnPropertyChanged(nameof(SupportsAnimatedTextureRemap));
+            OnPropertyChanged(nameof(SupportsVerticalRoomOrder));
+            OnPropertyChanged(nameof(HasFontTexture));
+            OnPropertyChanged(nameof(HasSkyTexture));
+            OnPropertyChanged(nameof(SupportsTr5LaraAndWeather));
+            OnPropertyChanged(nameof(SupportsTrxOptions));
+            OnPropertyChanged(nameof(HasExtraSprites));
             OnPropertyChanged(nameof(UsesMainSfx));
             OnPropertyChanged(nameof(SupportsSamplePaths));
             OnPropertyChanged(nameof(CatalogsPrompt));
@@ -337,7 +402,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             PopulateSoundInfoList();
         }
 
-        public bool UsesMainSfx => _settings.GameVersion.UsesMainSfx();
+        public bool UsesMainSfx => _settings.Engine.Sounds.HasMainSfx;
         public bool SupportsSamplePaths => !UsesMainSfx;
         public string CatalogsPrompt => _localizationService["CatalogsPromptBase"] + "\n" + _localizationService[UsesMainSfx ? "CatalogsPromptMainSfx" : "CatalogsPromptNew"];
         public string SamplesPrompt => _localizationService[UsesMainSfx ? "SamplesPromptMainSfx" : "SamplesPromptNew"];
@@ -394,17 +459,30 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         // Version-dependent visibility.
 
-        public bool IsNG => _settings.GameVersion.IsNG();
-        public bool IsTombEngine => _settings.GameVersion == Game.TombEngine;
-        public bool IsNotTombEngine => _settings.GameVersion != Game.TombEngine;
-        public bool IsTR4Native => _settings.GameVersion.Native() == Game.TR4;
-        public bool IsTR5 => _settings.GameVersion == Game.TR5;
-        public bool Supports16BitDithering => _settings.GameVersion.Supports16BitDithering();
+        public bool HasScriptDirectory => _settings.Engine.Files.HasScriptDirectory;
+        public bool HasLuaScript => _settings.Engine.Files.HasLuaScript;
+        public bool HasSoundAreas => _settings.Engine.Sounds.HasAreas;
 
-        /// <summary>Dithering is available for the games that support 16-bit textures and for the TRX games.</summary>
-        public bool CanDither16BitTextures => Supports16BitDithering || IsTRX;
-        public bool SupportsFontAndSky => _settings.GameVersion.SupportsFontAndSkySettings();
-        public bool IsTRX => _settings.GameVersion.IsTRX();
+        // The options that the engine uses; the window hides or turns off the others.
+
+        public bool SupportsExtraBlendingModes => IsUsed(LevelOption.ExtraBlendingModes);
+        public bool SupportsExtraReverbPresets => IsUsed(LevelOption.ExtraReverbPresets);
+        public bool SupportsQuickStart => IsUsed(LevelOption.QuickStart);
+        public bool SupportsAggressiveTexturePacking => IsUsed(LevelOption.AggressiveTexturePacking);
+        public bool SupportsAggressiveFloordataPacking => IsUsed(LevelOption.AggressiveFloordataPacking);
+        public bool SupportsRoom32BitLighting => IsUsed(LevelOption.Room32BitLighting);
+        public bool CanDither16BitTextures => IsUsed(LevelOption.Dither16BitTextures);
+        public bool SupportsTextureCompression => IsUsed(LevelOption.CompressTextures);
+        public bool SupportsAnimatedTextureRemap => IsUsed(LevelOption.RemapAnimatedTextures);
+        public bool SupportsVerticalRoomOrder => IsUsed(LevelOption.RearrangeVerticalRooms);
+        public bool HasFontTexture => _settings.Engine.Textures.HasFontTexture;
+        public bool HasSkyTexture => _settings.Engine.Textures.HasSkyTexture;
+        public bool SupportsTr5LaraAndWeather => IsUsed(LevelOption.Tr5LaraType) || IsUsed(LevelOption.Tr5WeatherType);
+        public bool SupportsTrxOptions => IsUsed(LevelOption.TrxTextureBitDepth) || IsUsed(LevelOption.TrxConvertFlybysToCinematicFrames) || IsUsed(LevelOption.TrxUseAlternateGroups);
+        public bool HasExtraSprites => _settings.Engine.Textures.HasExtraSprites;
+
+        private bool IsUsed(LevelOption option)
+            => _settings.Engine.Options.IsUsed(option);
 
         // TRX tab.
 
@@ -579,10 +657,13 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [NotifyCanExecuteChangedFor(nameof(DeleteImportedGeometryCommand))]
         private IList? _selectedImportedGeometries;
 
+        [ObservableProperty] private ImportedGeometryRow? _selectedImportedGeometry;
+
         public bool HasSelectedImportedGeometry => SelectedImportedGeometries is { Count: > 0 };
 
         [RelayCommand]
-        private Task AddImportedGeometryAsync() => _importedGeometryEditor.AddAsync(this);
+        private async Task AddImportedGeometryAsync()
+            => SelectedImportedGeometry = await _importedGeometryEditor.AddAsync(this) ?? SelectedImportedGeometry;
 
         [RelayCommand(CanExecute = nameof(HasSelectedImportedGeometry))]
         private void DeleteImportedGeometry() => _importedGeometryEditor.Delete(SelectedImportedGeometries);
@@ -591,10 +672,22 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         public ObservableCollection<SoundInfoRow> SoundInfos { get; } = new();
 
+        /// <summary>Gets the sounds whose names hold the filter text, for the list. The filter changes neither the selected sounds of the level nor the marked row.</summary>
+        public FilteredSelection<SoundInfoRow> ShownSoundInfos { get; }
+
+        private SoundInfoRow? _markedSoundInfo;
         private string _soundFilter = string.Empty;
 
-        /// <summary>Gets or sets the filter text; it is applied by <see cref="ApplySoundFilterCommand"/> only.</summary>
-        public string SoundFilter { get => _soundFilter; set => SetProperty(ref _soundFilter, value); }
+        /// <summary>Gets or sets the filter text of the sound list.</summary>
+        public string SoundFilter
+        {
+            get => _soundFilter;
+            set
+            {
+                if (SetProperty(ref _soundFilter, value))
+                    ShownSoundInfos.Refresh();
+            }
+        }
 
         /// <summary>Gets the totals shown below the sound list; missing sounds are only mentioned when there are any.</summary>
         public string SoundStatistics
@@ -610,7 +703,6 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         public bool HasMissingSounds => _settings.SelectedAndMissingSounds.Count > 0;
 
-        [RelayCommand] private void ApplySoundFilter() => PopulateSoundInfoList();
         [RelayCommand] private void AssignFromWads() { EditorActions.AssignWadSounds(_settings); PopulateSoundInfoList(); }
         [RelayCommand] private void AssignFromSoundSources() { EditorActions.AssignSoundSourcesSounds(_settings); PopulateSoundInfoList(); }
         [RelayCommand] private void AssignHardcodedSounds() { EditorActions.AssignHardcodedSounds(_settings); PopulateSoundInfoList(); }
@@ -661,7 +753,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             SoundInfos.Clear();
             var paths = _settings.GetRecursiveListOfSoundPaths();
 
-            foreach (LevelSound sound in LevelSounds.Of(_settings, SoundFilter))
+            foreach (LevelSound sound in LevelSounds.Of(_settings))
             {
                 string area = GetNgDescription(sound.Id, out int originalId);
 
@@ -684,7 +776,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private string GetNgDescription(int id, out int originalId)
         {
             originalId = id;
-            if (!_settings.GameVersion.IsNG())
+            if (!HasSoundAreas)
                 return string.Empty;
 
             if (id < 370) { originalId = id; return "TR4"; }

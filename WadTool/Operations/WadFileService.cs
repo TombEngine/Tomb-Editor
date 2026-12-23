@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
@@ -75,7 +76,7 @@ public sealed class WadFileService
     {
         var older = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
 
-        if (older.GameVersion == TRVersion.Game.TombEngine)
+        if (EngineSpec.OfOrUnknown(older.GameVersion).Wads.HasTombEngineSlots)
             throw new InvalidOperationException("The destination wad is a Tomb Engine wad already.");
 
         RequireCanReplaceDestination(discardUnsavedChanges);

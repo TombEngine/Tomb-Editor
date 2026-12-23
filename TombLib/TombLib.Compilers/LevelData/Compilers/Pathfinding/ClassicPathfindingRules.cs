@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using TombLib.LevelData.Engines;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Compilers.Pathfinding;
@@ -11,17 +12,18 @@ namespace TombLib.LevelData.Compilers.Pathfinding;
 /// </summary>
 internal sealed class ClassicPathfindingRules : PathfindingRules
 {
-    private readonly TRVersion.Game _version;
+    private readonly EnemyRules _enemies;
 
     /// <summary>Creates the rules of a classic game version.</summary>
     /// <param name="version">The game version.</param>
     public ClassicPathfindingRules(TRVersion.Game version)
     {
-        _version = version.Native();
-        BoxLimit = TrCatalog.GetLimit(version, Limit.BoxLimit);
+        var engine = EngineSpec.OfOrUnknown(version);
+        _enemies = engine.Enemies;
+        BoxLimit = engine.LimitOf(Limit.BoxLimit);
 
         // The generator stops two overlaps short of the engine limit; the level marks a box without overlaps with the last overlap index.
-        OverlapLimit = TrCatalog.GetLimit(version, Limit.OverlapLimit) - 2;
+        OverlapLimit = engine.LimitOf(Limit.OverlapLimit) - 2;
     }
 
     public override int ZoneCount => Enum.GetValues<ClassicZone>().Length;
@@ -41,14 +43,14 @@ internal sealed class ClassicPathfindingRules : PathfindingRules
 
     internal override int OverlapLimit { get; }
 
-    internal override bool SupportsMonkeySwings => _version >= TRVersion.Game.TR3;
+    internal override bool SupportsMonkeySwings => _enemies.UsesMonkeySwings;
 
-    internal override bool SupportsJumps => _version >= TRVersion.Game.TR4;
+    internal override bool SupportsJumps => _enemies.UsesJumps;
 
     // Before TR3 a steep floor makes a slope box; from TR3 on it is left out of the boxes when it is dry and under no shallow surface.
     internal override SteepFloor OnSteepFloor(bool underwater, bool waterRoom)
     {
-        if (_version < TRVersion.Game.TR3)
+        if (_enemies.HasSlopeBoxes)
             return SteepFloor.Slope;
 
         return underwater && !waterRoom ? SteepFloor.NoFloor : SteepFloor.Walkable;

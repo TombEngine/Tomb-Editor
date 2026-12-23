@@ -11,6 +11,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.IO;
 using TombLib.LevelData.Compilers.TexturePacking;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -254,7 +255,7 @@ namespace TombLib.LevelData.Compilers.Util
             // NOTE: This function is only used to check if bumpmap is possible, DO NOT use it to check ACTUAL bumpmap level!
             public BumpMappingLevel BumpLevel(TRVersion.Game version)
             {
-                if (Texture is LevelTexture && version.Native() > TRVersion.Game.TR3)
+                if (Texture is LevelTexture && EngineSpec.OfOrUnknown(version).Textures.GetsBumpMaps)
                 {
                     var tex = Texture as LevelTexture;
                     if (!String.IsNullOrEmpty(tex.BumpPath))
@@ -382,6 +383,8 @@ namespace TombLib.LevelData.Compilers.Util
                 BlendMode = child.BlendMode;
                 BumpLevel = parent.BumpLevel(version);
                 IsForRoom = parent.IsForRoom;
+                ClassicFileFormat format = ClassicFileFormat.Of(version);
+
                 IsForTriangle = child.IsForTriangle;
                 Tile = parent.Page;
                 UVAdjustmentFlag = (ushort)TextureExtensions.GetTextureShapeType(child.RelCoord, IsForTriangle);
@@ -394,7 +397,7 @@ namespace TombLib.LevelData.Compilers.Util
                                             child.RelCoord[i].Y + (float)(parent.PositionInPage.Y + parent.Padding.Top));
                     
                     // If padding exists, apply half-pixel blow-up as countermeasure for hardcoded TR4-5 AdjustUV mapping correction.
-                    if (version.Native() >= TRVersion.Game.TR4)
+                    if (format.CompensatesTextureAdjustment)
                         coords[i] -= IsForTriangle ? TextureExtensions.CompensationTris[UVAdjustmentFlag, i] :
                                                      TextureExtensions.CompensationQuads[UVAdjustmentFlag, i];
                 }
@@ -404,7 +407,7 @@ namespace TombLib.LevelData.Compilers.Util
                 // in TR3, so bypass it for such cases. This remains the case in TR3X - offer an
                 // alternative in the future via the injector.
 
-                if (version.Native() == TRVersion.Game.TR3)
+                if (format.HasHalfPixelTextureCorners)
                 {
                     for (int i = 0; i < child.RelCoord.Length; i++)
                         coords[i] -= new Vector2(0.5f);
@@ -631,7 +634,7 @@ namespace TombLib.LevelData.Compilers.Util
 
             // UVRotate hack is needed for TR4-5, because we couldn't figure real Core's UVRotate approach. 
             // For TombEngine, hopefully no such hack will be needed.
-            var uvRotateHack = _level.Settings.GameVersion.Native() > TRVersion.Game.TR3;
+            var uvRotateHack = _level.Settings.Engine.Textures.Plays(AnimatedTextureAnimationType.UVRotate);
 
             // If UVRotate hack is needed and texture is triangle, prepare a quad substitute reference for animation lookup.
             var refQuad = uvRotateHack && isForTriangle ? texture.RestoreQuadWithRotation() : texture;
@@ -750,7 +753,9 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void SortOutAlpha(TRVersion.Game version, List<ParentTextureArea> parentList)
         {
-            Parallel.For(0, parentList.Count, i => TextureAlpha.Resolve(parentList[i].Texture, parentList[i].Area, parentList[i].Children, version));
+            bool hasAlphaBlending = EngineSpec.OfOrUnknown(version).Textures.HasAlphaBlending;
+
+            Parallel.For(0, parentList.Count, i => TextureAlpha.Resolve(parentList[i].Texture, parentList[i].Area, parentList[i].Children, hasAlphaBlending));
         }
 
         // Generates list of dummy lookup animated textures.
@@ -1149,6 +1154,9 @@ namespace TombLib.LevelData.Compilers.Util
 
         public void WriteTextureInfos(BinaryWriterEx writer, Level level)
         {
+            ClassicFileFormat format = ClassicFileFormat.Of(level.Settings.GameVersion);
+            ushort highestBlendMode = level.Settings.Engine.Textures.HighestCompiledBlendMode is BlendMode highest ? (ushort)highest : ushort.MaxValue;
+
             writer.Write((int)_objectTextures.Count);
             for (int i = 0; i < _objectTextures.Count; i++)
             {
@@ -1156,24 +1164,17 @@ namespace TombLib.LevelData.Compilers.Util
 
                 // Tile and flags
                 ushort tile = (ushort)texture.Tile;
-                if (texture.IsForTriangle && level.Settings.GameVersion.Native() > TRVersion.Game.TR3) tile |= 0x8000;
+                if (texture.IsForTriangle && format.HasDetailedTextureInfos) tile |= 0x8000;
 
-                // Blend mode
-                ushort attribute = (ushort)texture.BlendMode;
-
-                // Clamp blend modes according to game version
-                if (level.Settings.GameVersion <= TRVersion.Game.TR2 && attribute > 1)
-                    attribute = 1;
-                if ((level.Settings.GameVersion == TRVersion.Game.TR3 || level.Settings.GameVersion == TRVersion.Game.TR5
-                    || level.Settings.GameVersion.IsTRX()) && attribute > 2)
-                    attribute = 2;
+                // Blend mode, up to the highest one that the engine has
+                ushort attribute = Math.Min((ushort)texture.BlendMode, highestBlendMode);
 
                 // Now write the texture
                 writer.Write(attribute);
                 writer.Write(tile);
 
                 // New flags from >= TR4
-                if (level.Settings.GameVersion.Native() >= TRVersion.Game.TR4)
+                if (format.HasDetailedTextureInfos)
                 {
                     // Built-in TR4-5 mapping correction is not used. Dummy mapping type is used
                     // together with compensation coordinate distortion.
@@ -1202,7 +1203,7 @@ namespace TombLib.LevelData.Compilers.Util
                     }
                 }
 
-                if (level.Settings.GameVersion.Native() >= TRVersion.Game.TR4)
+                if (format.HasDetailedTextureInfos)
                 {
                     var rect = texture.GetRect();
                     writer.Write((int)0);
@@ -1211,7 +1212,7 @@ namespace TombLib.LevelData.Compilers.Util
                     writer.Write(rect.Height - 1);
                 }
 
-                if (level.Settings.GameVersion == TRVersion.Game.TR5)
+                if (format.HasWordAfterTextureInfos)
                     writer.Write((ushort)0);
             }
         }

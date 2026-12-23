@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
 namespace TombLib.NG
@@ -12,85 +13,17 @@ namespace TombLib.NG
     public static class NgParameterInfo
     {
         public static IEnumerable<TriggerType> GetTriggerTypeRange(LevelSettings levelSettings)
-        {
-            yield return TriggerType.Trigger;
-            yield return TriggerType.Pad;
-            yield return TriggerType.Switch;
-            yield return TriggerType.Key;
-            yield return TriggerType.Pickup;
-            yield return TriggerType.Heavy;
-            yield return TriggerType.Antipad;
-            yield return TriggerType.Combat;
-            yield return TriggerType.Dummy;
-            yield return TriggerType.Antitrigger;
-
-            if (levelSettings.GameVersion >= TRVersion.Game.TR4)
-            {
-                yield return TriggerType.HeavySwitch;
-                yield return TriggerType.HeavyAntitrigger;
-            }
-
-            if (levelSettings.GameVersion.IsNG())
-                yield return TriggerType.ConditionNg;
-            else
-            {
-                if (levelSettings.GameVersion >= TRVersion.Game.TR4)
-                    yield return TriggerType.Monkey;
-
-                if (levelSettings.GameVersion == TRVersion.Game.TR5)
-                    yield return TriggerType.Skeleton;
-
-                if (levelSettings.GameVersion is TRVersion.Game.TR5 or TRVersion.Game.TombEngine)
-                {
-                    yield return TriggerType.TightRope;
-                    yield return TriggerType.Crawl;
-                    yield return TriggerType.Climb;
-                }
-
-                if (levelSettings.GameVersion.IsTRX())
-                {
-                    yield return TriggerType.Crawl;
-                    yield return TriggerType.Climb;
-                }
-            }
-        }
+            => levelSettings.Engine.Triggers.Types;
 
         public static IEnumerable<TriggerTargetType> GetTargetTypeRange(LevelSettings levelSettings, TriggerType triggerType)
         {
             if (triggerType == TriggerType.ConditionNg)
-            {
-                yield return TriggerTargetType.ParameterNg;
-            }
-            else
-            {
-                yield return TriggerTargetType.Object;
-                yield return TriggerTargetType.Camera;
-                yield return TriggerTargetType.Sink;
-                yield return TriggerTargetType.FlipMap;
-                yield return TriggerTargetType.FlipOn;
-                yield return TriggerTargetType.FlipOff;
-                yield return TriggerTargetType.Target;
-                yield return TriggerTargetType.FinishLevel;
-                yield return TriggerTargetType.PlayAudio;
-                yield return TriggerTargetType.FlipEffect;
-                yield return TriggerTargetType.Secret;
+                return [TriggerTargetType.ParameterNg];
 
-                if (levelSettings.GameVersion.Native() >= TRVersion.Game.TR4
-                    || (levelSettings.GameVersion.IsTRX() && !levelSettings.TrxConvertFlybysToCinematicFrames))
-                    yield return TriggerTargetType.FlyByCamera;
-                if (levelSettings.GameVersion.IsNG())
-                {
-                    yield return TriggerTargetType.ActionNg;
-                    yield return TriggerTargetType.FmvNg;
-                    yield return TriggerTargetType.TimerfieldNg;
-                }
+            EngineSpec engine = levelSettings.Engine;
+            bool hasFlybys = engine.Cameras.HasFlybys(levelSettings);
 
-                if (levelSettings.GameVersion == TRVersion.Game.TombEngine)
-                {
-                    yield return TriggerTargetType.VolumeEvent;
-                    yield return TriggerTargetType.GlobalEvent;
-                }
-            }
+            return engine.Triggers.TargetTypes.Where(targetType => targetType != TriggerTargetType.FlyByCamera || hasFlybys);
         }
 
         public static NgParameterRange ToParameterRange(this IEnumerable @this)
@@ -143,14 +76,14 @@ namespace TombLib.NG
                             return new NgParameterRange(NgParameterKind.FlybyCamerasInLevel);
 
                         case TriggerTargetType.FlipEffect:
-                            if (levelSettings.GameVersion.IsNG())
+                            if (levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended)
                             {
                                 if (isTombNextGeneration)
                                     return new NgParameterRange(NgCatalog.Instance.FlipEffectTrigger.MainList.DicSelect(e => (TriggerParameterUshort)e.Value));
                                 else
                                     return trgFile.GetTriggerFieldSection(TriggerField.FlipEffect);
                             }
-                            else if (levelSettings.GameVersion == TRVersion.Game.TR4)
+                            else if (levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.Tr4)
                                 return new NgParameterRange(NgCatalog.Instance.FlipEffectTrigger.MainList
                                     .DicWhere(entry => entry.Value.Name.Contains("OldFlip"))
                                     .DicSelect(e => (TriggerParameterUshort)e.Value));
@@ -173,13 +106,13 @@ namespace TombLib.NG
                             return NgCatalog.Instance.TimerFieldTrigger;
 
                         case TriggerTargetType.VolumeEvent:
-                            if (levelSettings.GameVersion == TRVersion.Game.TombEngine)
+                            if (levelSettings.Engine.Triggers.TargetTypes.Contains(targetType))
                                 return new NgParameterRange(NgParameterKind.VolumeEventSets);
                             else
                                 return new NgParameterRange(NgParameterKind.AnyNumber);
 
                         case TriggerTargetType.GlobalEvent:
-                            if (levelSettings.GameVersion == TRVersion.Game.TombEngine)
+                            if (levelSettings.Engine.Triggers.TargetTypes.Contains(targetType))
                                 return new NgParameterRange(NgParameterKind.GlobalEventSets);
                             else
                                 return new NgParameterRange(NgParameterKind.AnyNumber);
@@ -212,7 +145,7 @@ namespace TombLib.NG
                             if (target is not TriggerParameterUshort)
                                 return new NgParameterRange(NgParameterKind.Empty);
 
-                            if (levelSettings.GameVersion.Native() != TRVersion.Game.TR4)
+                            if (levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.AnyNumber)
                                 return new NgParameterRange(NgParameterKind.AnyNumber);
 
                             if (isTombNextGeneration)
@@ -250,7 +183,7 @@ namespace TombLib.NG
         {
             isButtons = false;
 
-            if (!levelSettings.GameVersion.IsNG())
+            if (!levelSettings.Engine.Triggers.HasExtraValue)
                 return new NgParameterRange(NgParameterKind.Empty);
 
             string trgFilePath = TryGetTRGFilePath(levelSettings, plugin);
@@ -627,6 +560,12 @@ namespace TombLib.NG
 
             return result;
         }
+
+        /// <summary>Tells whether the script has a line for triggers of this kind: conditions, flip effects and actions.</summary>
+        /// <param name="trigger">The trigger; its fields may still be invalid.</param>
+        /// <returns><see langword="false"/> when <see cref="ExportToScriptTrigger"/> throws <see cref="ExceptionScriptNotSupported"/>.</returns>
+        public static bool IsScriptTrigger(TriggerInstance trigger)
+            => trigger.TriggerType == TriggerType.ConditionNg || trigger.TargetType is TriggerTargetType.FlipEffect or TriggerTargetType.ActionNg;
 
         public static string ExportToScriptTrigger(Level level, TriggerInstance trigger, int? animCommandNumber, bool withComment = false)
         {

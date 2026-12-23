@@ -145,53 +145,55 @@
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize DofMode}"
-                Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding HasDepthOfField, Converter={StaticResource BoolToVis}}" />
             <ComboBox
                 Grid.Row="8"
                 Grid.Column="1"
                 DisplayMemberPath="DisplayName"
                 ItemsSource="{Binding DofModes}"
                 SelectedItem="{Binding SelectedDofMode, Mode=TwoWay}"
-                Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding HasDepthOfField, Converter={StaticResource BoolToVis}}" />
 
             <Label
                 Grid.Row="9"
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize DofDistance}"
-                Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding HasDepthOfField, Converter={StaticResource BoolToVis}}" />
             <controls:NumericUpDown
                 Grid.Row="9"
                 Grid.Column="1"
                 FormatString="F2" DecimalPlaces="2"
                 Increment="128"
+                LargeIncrement="128"
                 Maximum="1000000"
                 Minimum="0"
                 Value="{Binding DofDistance, Mode=TwoWay}"
-                Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding HasDepthOfField, Converter={StaticResource BoolToVis}}" />
 
             <Label
                 Grid.Row="10"
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize DofRange}"
-                Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding HasDepthOfField, Converter={StaticResource BoolToVis}}" />
             <controls:NumericUpDown
                 Grid.Row="10"
                 Grid.Column="1"
                 FormatString="F2" DecimalPlaces="2"
                 Increment="128"
+                LargeIncrement="128"
                 Maximum="1000000"
                 Minimum="0"
                 Value="{Binding DofRange, Mode=TwoWay}"
-                Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding HasDepthOfField, Converter={StaticResource BoolToVis}}" />
 
             <Label
                 Grid.Row="11"
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize DofStrength}"
-                Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding HasDepthOfField, Converter={StaticResource BoolToVis}}" />
             <controls:NumericUpDown
                 Grid.Row="11"
                 Grid.Column="1"
@@ -200,7 +202,7 @@
                 Maximum="1"
                 Minimum="0"
                 LargeIncrement="0.1" Value="{Binding DofStrength, Mode=TwoWay}"
-                Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding HasDepthOfField, Converter={StaticResource BoolToVis}}" />
         </spaced:SpacedGrid>
 
         <spaced:SpacedGrid

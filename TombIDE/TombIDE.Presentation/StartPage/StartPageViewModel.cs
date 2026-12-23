@@ -50,6 +50,10 @@ public sealed class StartPageViewModel : ObservableObject
 	private ShellViewModel? _shell;
 	private IReadOnlyList<ShellTileViewModel> _tiles = [];
 	private StartPageProjectRow? _selected;
+
+	// The project that the user chose, also while the search hides it.
+	private string _chosenFile = string.Empty;
+	private bool _isApplying;
 	private string _searchText = string.Empty;
 	private int _refreshes;
 	private string[] _snapshot = [];
@@ -99,12 +103,18 @@ public sealed class StartPageViewModel : ObservableObject
 	/// <summary>Gets the rows of the list, in order: the groups with their headings.</summary>
 	public ReadOnlyObservableCollection<StartPageListItem> Items { get; }
 
-	/// <summary>Gets or sets the selected project; a heading cannot be selected.</summary>
+	/// <summary>
+	/// Gets or sets the selected project; a heading cannot be selected. It is <see langword="null"/> while a search hides the project that was chosen, and that project again once the list shows it.
+	/// </summary>
 	public StartPageProjectRow? SelectedProject
 	{
 		get => _selected;
 		set
 		{
+			// The list drops its selection while its rows are built again.
+			if (!_isApplying)
+				_chosenFile = value?.ProjectFile ?? string.Empty;
+
 			if (!SetProperty(ref _selected, value))
 				return;
 
@@ -124,14 +134,9 @@ public sealed class StartPageViewModel : ObservableObject
 			if (!SetProperty(ref _searchText, value))
 				return;
 
-			OnPropertyChanged(nameof(HasSearchText));
-
 			_ = RefreshAsync();
 		}
 	}
-
-	/// <summary>Gets a value indicating whether the search box holds text.</summary>
-	public bool HasSearchText => _searchText.Length > 0;
 
 	/// <summary>Gets a value indicating whether the list is empty and nothing was ever opened: the page shows the first-run empty state, with no list and no search box.</summary>
 	public bool IsFirstRun => !_hasProjects;
@@ -319,7 +324,6 @@ public sealed class StartPageViewModel : ObservableObject
 
 	private void Apply(StartPageProjectRow[] open, List<StartPageProjectRow> recent, string filter)
 	{
-		string selectedFile = _selected?.ProjectFile ?? string.Empty;
 		DateTimeOffset now = _clock.GetLocalNow();
 
 		_totalCount = open.Length + recent.Count;
@@ -349,13 +353,18 @@ public sealed class StartPageViewModel : ObservableObject
 			items.AddRange(group);
 		}
 
+		_isApplying = true;
 		_items.Clear();
 
 		foreach (StartPageListItem item in items)
 			_items.Add(item);
 
-		SelectedProject = items.OfType<StartPageProjectRow>().FirstOrDefault(row => string.Equals(row.ProjectFile, selectedFile, StringComparison.OrdinalIgnoreCase))
-			?? items.OfType<StartPageProjectRow>().FirstOrDefault();
+		SelectedProject = items.OfType<StartPageProjectRow>().FirstOrDefault(row => string.Equals(row.ProjectFile, _chosenFile, StringComparison.OrdinalIgnoreCase));
+		_isApplying = false;
+
+		// A search chooses nothing by itself: Open Selected Project would open a project that the user did not choose.
+		if (SelectedProject is null && filter.Length == 0)
+			SelectedProject = items.OfType<StartPageProjectRow>().FirstOrDefault();
 
 		OnPropertyChanged(nameof(HeadingContext));
 		OnPropertyChanged(nameof(HasProjects));

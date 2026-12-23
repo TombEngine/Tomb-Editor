@@ -7,6 +7,7 @@ using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -106,6 +107,14 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Re-reads the call counter after the other event-editor mode changed it.</summary>
         public void RefreshCallCounter() => OnPropertyChanged(nameof(CallCounter));
 
+        /// <summary>Reads the lists of the arguments of every node again after the level changed.</summary>
+        public void RefreshArgumentLists()
+        {
+            // A node that got another function in its open list still shows the arguments of the old one until it is rebuilt.
+            foreach (var argument in Nodes.Where(node => !_changedInOpenList.Contains(node)).SelectMany(static node => node.Arguments))
+                argument.RefreshItems();
+        }
+
         private void Rebuild()
         {
             // The view-models are recreated, so the selection is carried over by model node.
@@ -116,6 +125,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 link.Detach();
             Links.Clear();
             Nodes.Clear();
+            _changedInOpenList.Clear();
 
             var map = new Dictionary<TriggerNode, NodeViewModel>(ReferenceEqualityComparer.Instance);
             foreach (var node in TriggerNode.LinearizeNodes(_event.Nodes))
@@ -143,6 +153,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             SetSelection(Nodes.Where(n => previouslySelected.Contains(n.Node)));
         }
 
+        // The nodes that got another function while their function list is open.
+        private readonly HashSet<NodeViewModel> _changedInOpenList = [];
+
         /// <summary>Replaces the function of a node (chosen in the node's combo) and resets its arguments to the defaults.</summary>
         private void OnNodeFunctionChangeRequested(NodeViewModel nodeViewModel, NodeFunction function)
         {
@@ -150,9 +163,25 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             nodeViewModel.Node.Arguments.Clear();
             nodeViewModel.Node.FixArguments(function);
 
-            // Rebuilding inside the combo's own selection change would dispose the combo, so defer it.
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(Rebuild));
+            // Rebuilding makes a new combo. Its list stays open while a search goes through the functions, so the new arguments show when it closes.
+            if (!nodeViewModel.IsFunctionListOpen)
+                RebuildLater();
+            else if (_changedInOpenList.Add(nodeViewModel))
+                nodeViewModel.PropertyChanged += OnFunctionListClosed;
         }
+
+        private void OnFunctionListClosed(object? sender, PropertyChangedEventArgs e)
+        {
+            if (sender is not NodeViewModel nodeViewModel || e.PropertyName != nameof(NodeViewModel.IsFunctionListOpen))
+                return;
+
+            nodeViewModel.PropertyChanged -= OnFunctionListClosed;
+            RebuildLater();
+        }
+
+        // Rebuilding inside the combo's own selection change would dispose the combo, so it is deferred.
+        private void RebuildLater()
+            => System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(Rebuild));
 
         private void SyncRootsAndRebuild(IEnumerable<TriggerNode>? knownNodes = null)
         {
@@ -221,6 +250,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 return;
 
             int argumentIndex = function.Arguments.FindIndex(a => a.Type == neededType);
+
+            // The object may be newer than the lists, or have got another name since; the node would take the first entry instead of it.
+            _provider.Invalidate();
+
             CreateNode(false, function, false, false, canvasPosition, node =>
             {
                 if (argumentIndex < node.Arguments.Count)

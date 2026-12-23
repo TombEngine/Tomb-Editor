@@ -94,8 +94,10 @@ public static class Program
 
         // The keys of the XML configuration move to the file of the key bindings once. From here on that file is the only store of the keys: nothing reads or writes
         // UI_Hotkeys any more, and the XML stays as it is, so that an older version finds its keys.
+        var lostKeys = new List<LostHotkey>();
+
         if (!doBatchCompile)
-            HotkeyMigrationStartup.RunWhenMissing(legacyConfigurationFile, TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
+            HotkeyMigrationStartup.RunWhenMissing(legacyConfigurationFile, TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents, lostKeys);
 
         // A combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
@@ -111,7 +113,11 @@ public static class Program
             new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) },
             EditorDialogCatalog.Register,
             NickelonyThemeBridge.EnsureRegistered);
-        services.AddTombEditorDialogServices(() => ViewColorScheme.Read(settings), scheme => _ = ViewColorScheme.SaveCustomColors(settings, scheme.CustomColors));
+        services.AddTombEditorDialogServices(
+            () => ViewColorScheme.Read(settings),
+            scheme => _ = ViewColorScheme.SaveCustomColors(settings, scheme.CustomColors),
+            new SettingsWindowPlacementStore(settings));
+
         services.AddSingleton(settingsHost);
         services.AddTombEditor();
 
@@ -152,7 +158,7 @@ public static class Program
                 }
                 else
                 {
-                    RunEditor(application, editor, startFile, log, messages);
+                    RunEditor(application, editor, startFile, log, messages, lostKeys);
                     FlushSettings(settingsHost);
                 }
             }
@@ -327,7 +333,7 @@ public static class Program
         }
     }
 
-    private static void RunEditor(Application application, Editor editor, string? startFile, Logging log, IMessageService messages)
+    private static void RunEditor(Application application, Editor editor, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
     {
         try
         {
@@ -345,6 +351,7 @@ public static class Program
                 if (ServiceLocator.Current is { } services)
                     TombEditorAgentStartup.Start(services, mainWindow);
 
+                HotkeyMigrationStartup.ShowLostKeys(lostKeys, messages);
                 OpenStartupLevel(mainWindow, editor, startFile);
             };
             application.Run(mainWindow);

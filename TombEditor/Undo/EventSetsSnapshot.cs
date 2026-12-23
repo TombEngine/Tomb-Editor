@@ -43,10 +43,9 @@ public sealed class EventSetsSnapshot
         => new(level.Settings, level.GetAllObjects().OfType<VolumeInstance>());
 
     /// <summary>
-    /// Returns whether another snapshot describes the same state: the same instances with equal contents, and the same event set,
-    /// enabled state and adjacent room detection per volume. The order of the sets, the collapsed folders, the last used event of a set
-    /// and the pan position of an event are view state of the editor. A restore brings them back, but they do not count as a change.
-    /// A drag that only reorders the sets is view state on purpose: it changes no content and no folder.
+    /// Returns whether another snapshot describes the same state: the same instances in the same order with equal contents, and the same
+    /// event set, enabled state and adjacent room detection per volume. The collapsed folders, the last used event of a set and the pan
+    /// position of an event are view state of the editor. A restore brings them back, but they do not count as a change.
     /// </summary>
     public bool IsSameAs(EventSetsSnapshot other)
     {
@@ -113,14 +112,8 @@ public sealed class EventSetsSnapshot
         => sets.Any(item => ReferenceEquals(item, set));
 
     private static bool SetsAreSame(List<SetState> first, List<SetState> second)
-    {
-        if (first.Count != second.Count)
-            return false;
-
-        var secondStates = second.ToDictionary(state => state.Instance, ReferenceEqualityComparer.Instance);
-
-        return first.All(state => secondStates.TryGetValue(state.Instance, out var secondState) && state.Description == secondState.Description);
-    }
+        => first.Count == second.Count &&
+           first.Zip(second).All(pair => ReferenceEquals(pair.First.Instance, pair.Second.Instance) && pair.First.Description == pair.Second.Description);
 
     private bool VolumesAreSame(EventSetsSnapshot other)
     {

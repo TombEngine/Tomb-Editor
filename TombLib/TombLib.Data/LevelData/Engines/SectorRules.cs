@@ -1,0 +1,43 @@
+#nullable enable
+
+using TombLib.LevelData.SectorEnums;
+
+namespace TombLib.LevelData.Engines;
+
+/// <summary>What the sectors of an engine can have, and how its collision holds them.</summary>
+public sealed record SectorRules
+{
+    /// <summary>Gets a value indicating whether walls can be made climbable.</summary>
+    public required bool HasClimbing { get; init; }
+
+    /// <summary>Gets a value indicating whether a ceiling can be a monkey swing.</summary>
+    public required bool HasMonkeySwing { get; init; }
+
+    /// <summary>Gets a value indicating whether a sector has the flag <see cref="SectorFlags.Beetle"/>, which steers the minecart in TR3 and marks a checkpoint of the mechanical beetle from TR4 on.</summary>
+    public required bool HasBeetle { get; init; }
+
+    /// <summary>Gets a value indicating whether a sector has the flag <see cref="SectorFlags.TriggerTriggerer"/>, which steers the minecart in TR3 and marks a trigger triggerer from TR4 on.</summary>
+    public required bool HasTriggerTriggerer { get; init; }
+
+    /// <summary>Gets a value indicating whether the flags <see cref="SectorFlags.Beetle"/> and <see cref="SectorFlags.TriggerTriggerer"/> steer the minecart: one turns it right, the other left, and both stop it.</summary>
+    public required bool HasMineCart { get; init; }
+
+    /// <summary>Gets a value indicating whether the flag <see cref="SectorFlags.Beetle"/> is for the mechanical beetle and <see cref="SectorFlags.TriggerTriggerer"/> makes a trigger wait for its triggerer.</summary>
+    public required bool HasMechanicalBeetle { get; init; }
+
+    /// <summary>Gets a value indicating whether the floor data can hold a floor or a ceiling as two triangles. An engine without them gets one slope for the whole surface.</summary>
+    public required bool HasTriangles { get; init; }
+
+    /// <summary>Gets the rule by which the 3D view shows the direction that Lara slides in on a slope.</summary>
+    public required Sector.SlopeCalculationMode SlideRule { get; init; }
+
+    /// <summary>
+    /// Gets the unit, in world units, that the heights of floors and ceilings are whole multiples of in the collision: a click where the floor data holds heights in clicks (the level compiler
+    /// rounds every height to one), and 1 where any height counts.
+    /// </summary>
+    public required int HeightGrain { get; init; }
+
+    /// <summary>Gets a value indicating whether a height can be finer than a click (<see cref="HeightGrain"/>), so that the editor always offers the smaller steps.</summary>
+    public bool HasFineHeights
+        => HeightGrain < Level.FullClickHeight;
+}

@@ -15,7 +15,7 @@ namespace TestSupport;
 /// </summary>
 /// <remarks>
 /// <see cref="KeyEventArgs"/> has no public way to set the repeat flag, the system key or the dead key, so the helper calls the internal methods of WPF that the keyboard device calls (the
-/// key bindings of the Toolkit test their key events the same way). It is the one place of the tests that reaches into WPF; a change of those methods fails the test that uses them with
+/// key bindings of the Toolkit test their key events the same way). It is the one place of the tests that makes key events this way; a change of those methods fails the test that uses them with
 /// a message that names the method.
 /// </remarks>
 internal static class SyntheticKeyEvents
@@ -46,6 +46,29 @@ internal static class SyntheticKeyEvents
             Invoke(e, "SetRepeat", true);
 
         return e;
+    }
+
+    /// <summary>
+    /// Presses a key on an element: the preview goes through its window, and the key down follows when nothing handled the preview.
+    /// </summary>
+    /// <param name="target">The element that has the keyboard focus in the test; it is in a window.</param>
+    /// <param name="key">The key of the press.</param>
+    /// <param name="modifiers">The modifiers that the keyboard device reports as held.</param>
+    /// <returns><see langword="true"/> when something handled the key.</returns>
+    public static bool Press(UIElement target, Key key, ModifierKeys modifiers = ModifierKeys.None)
+    {
+        PresentationSource source = PresentationSource.FromVisual(target) ?? throw new InvalidOperationException("The element is in no window.");
+        KeyEventArgs e = KeyDown(source, key, modifiers);
+
+        target.RaiseEvent(e);
+
+        if (!e.Handled)
+        {
+            e.RoutedEvent = Keyboard.KeyDownEvent;
+            target.RaiseEvent(e);
+        }
+
+        return e.Handled;
     }
 
     private static HashSet<Key> GetHeldKeys(ModifierKeys modifiers, bool altGr)

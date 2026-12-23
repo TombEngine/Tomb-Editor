@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -90,7 +91,7 @@ public static class PlaceableCategories
         if (Named(TrCatalog.GetStaticCategory(version, staticMesh.Id.TypeId)) is { } named)
             return named;
 
-        bool shatters = TrCatalog.IsStaticShatterable(version, staticMesh.Id.TypeId) || (version == TRVersion.Game.TombEngine && staticMesh.Shatter);
+        bool shatters = TrCatalog.IsStaticShatterable(version, staticMesh.Id.TypeId) || (EngineSpec.OfOrUnknown(version).Wads.HasShatterOnStatics && staticMesh.Shatter);
 
         return shatters ? PlaceableCategory.Shatterable : PlaceableCategory.Other;
     }
@@ -103,7 +104,7 @@ public static class PlaceableCategories
     {
         TRVersion.Game native = version.Native();
 
-        if (native == TRVersion.Game.TombEngine || TombEngineSlotId(native, id) is not { } slot)
+        if (EngineSpec.OfOrUnknown(native).Wads.HasTombEngineSlots || TombEngineSlotId(native, id) is not { } slot)
             return null;
 
         return TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, slot);
@@ -117,7 +118,7 @@ public static class PlaceableCategories
     {
         TRVersion.Game native = version.Native();
 
-        if (native == TRVersion.Game.TombEngine || TrCatalog.GetSpriteSequenceTombEngineSlot(native, id) is not { } slot)
+        if (EngineSpec.OfOrUnknown(native).Wads.HasTombEngineSlots || TrCatalog.GetSpriteSequenceTombEngineSlot(native, id) is not { } slot)
             return null;
 
         return TrCatalog.GetSpriteSequenceName(TRVersion.Game.TombEngine, slot);
@@ -189,7 +190,7 @@ public static class PlaceableCategories
 
     private static uint? TombEngineSlotId(TRVersion.Game native, uint id)
     {
-        if (native == TRVersion.Game.TombEngine)
+        if (EngineSpec.OfOrUnknown(native).Wads.HasTombEngineSlots)
             return id;
 
         var slots = TrCatalog.GetMoveableTombEngineSlots(native, id);

@@ -97,9 +97,14 @@ public class WindowCaptionButtonTests
         {
             using var host = new CaptionHost();
 
-            var glyph = host.Part<Panel>("iconRestore");
+            var glyph = host.Part<Control>("iconRestore");
+
+            glyph.Visibility = Visibility.Visible;
+            ElementKit.Settle();
+            host.Window.UpdateLayout();
+
             var shapes = ElementKit.Descendants(glyph).OfType<Shape>().ToList();
-            Color glyphColor = ElementKit.ColorOf(host.Part<Shape>("iconMaximize").Stroke);
+            Color glyphColor = ElementKit.ColorOf(ElementKit.FindRequired<Rectangle>(host.Part<Control>("iconMaximize")).Stroke);
 
             Assert.IsTrue(shapes.Count >= 2, "The front window and the visible edges of the back one.");
 
@@ -331,10 +336,20 @@ public class WindowCaptionButtonTests
         Assert.AreEqual(background, ElementKit.ColorOf(host.Part<Grid>("titleBar").Background), state + ": the bar.");
         Assert.AreEqual(foreground, ElementKit.ColorOf(host.Part<TextBlock>("titleText").Foreground), state + ": the title.");
 
-        var shapes = new List<Shape> { host.Part<Shape>("iconMaximize") };
+        var shapes = new List<Shape>();
 
         shapes.AddRange(ElementKit.Descendants(host.Button("btnMinimize")).OfType<Shape>());
-        shapes.AddRange(ElementKit.Descendants(host.Part<Panel>("iconRestore")).OfType<Shape>());
+
+        foreach (string name in new[] { "iconMaximize", "iconRestore" })
+        {
+            var icon = host.Part<Control>(name);
+
+            icon.Visibility = Visibility.Visible;
+            host.Window.UpdateLayout();
+            ElementKit.Settle();
+            shapes.AddRange(ElementKit.Descendants(icon).OfType<Shape>());
+        }
+
         shapes.AddRange(ElementKit.Descendants(host.Button("btnClose")).OfType<Shape>());
 
         Assert.IsTrue(shapes.Count >= 6, "The glyphs of the three buttons.");

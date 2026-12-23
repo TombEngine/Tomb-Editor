@@ -3,6 +3,8 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using TombEditor.Commands.Objects;
+using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 
 namespace TombEditor.Commands.Lights;
 
@@ -13,7 +15,15 @@ namespace TombEditor.Commands.Lights;
 public sealed record LightGameSupport(
     [property: Description("Whether the light is baked into the vertex colors of the rooms when its static setting is on (every type but the fog bulb, in every game version).")] bool BakedIntoRooms,
     [property: Description("Whether the game gets the light for its moveables when its dynamic setting is on: point lights in every version, sun lights from TR3, spot, shadow and fog bulb lights from TR4, never an effect light.")] bool LightsMoveables,
-    [property: Description("What the game version ignores or changes for this light, in plain words; empty when nothing.")] IReadOnlyList<string> Notes);
+    [property: Description("What the game version ignores or changes for this light, in plain words; empty when nothing.")] IReadOnlyList<string> Notes)
+{
+    /// <summary>Describes what a light of a type does in a level.</summary>
+    /// <param name="type">The type of the light.</param>
+    /// <param name="settings">The settings of the level.</param>
+    /// <returns>The description.</returns>
+    internal static LightGameSupport Of(LightType type, LevelSettings settings)
+        => new(LightTypeTraits.IsBaked(type), settings.Engine.Lights.LightsMoveables(type), LightNotes.For(type, settings.GameVersion));
+}
 
 /// <summary>What <c>lights.add</c>, <c>lights.move</c> and <c>lights.edit</c> answer: the light after the change.</summary>
 /// <param name="Light">The light with its address and settings.</param>

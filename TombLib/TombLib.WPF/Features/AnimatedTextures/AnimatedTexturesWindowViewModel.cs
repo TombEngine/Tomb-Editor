@@ -3,12 +3,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF.Controls;
@@ -50,6 +52,9 @@ namespace TombLib.WPF.Features.AnimatedTextures
     [NotifyCanExecuteChangedFor(nameof(UpdateFrameCommand), nameof(ShowSelectedFrameCommand))]
     private AnimatedTextureFrameViewModel? _selectedFrame;
 
+        /// <summary>Gets or sets every selected row of the frame grid (see <see cref="DataGridSelection"/>).</summary>
+        [ObservableProperty] private IList? _selectedFrames;
+
         /// <summary>Raised when the view should show a text prompt (see <see cref="TextInputRequest"/>).</summary>
         public event EventHandler<TextInputRequest>? InputRequested;
 
@@ -64,7 +69,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             _sets = context.AnimatedTextureSets;
 
             ProceduralPresets = BuildProceduralPresets();
-            AnimationTypes = AnimatedTextureTypes.Supported(_version);
+            AnimationTypes = EngineSpec.OfOrUnknown(_version).Textures.AnimatedTextureKinds;
             InitNgOptions();
             InitPreview();
 
@@ -318,14 +323,20 @@ namespace TombLib.WPF.Features.AnimatedTextures
         private void UpdateFrame()
         {
             var source = GetSelectedFrame();
-            if (source == null || SelectedFrame == null)
+            if (source == null)
                 return;
 
-            SelectedFrame.Texture = source.Texture;
-            SelectedFrame.TexCoord0 = source.TexCoord0;
-            SelectedFrame.TexCoord1 = source.TexCoord1;
-            SelectedFrame.TexCoord2 = source.TexCoord2;
-            SelectedFrame.TexCoord3 = source.TexCoord3;
+            foreach (int index in GetSelectedIndices())
+            {
+                var frame = Frames[index];
+
+                frame.Texture = source.Texture;
+                frame.TexCoord0 = source.TexCoord0;
+                frame.TexCoord1 = source.TexCoord1;
+                frame.TexCoord2 = source.TexCoord2;
+                frame.TexCoord3 = source.TexCoord3;
+            }
+
             _textureMap.InvalidateVisual(); // The set outlines on the atlas follow the frame.
             _context.OnAnimatedTexturesChanged?.Invoke();
         }
@@ -333,28 +344,52 @@ namespace TombLib.WPF.Features.AnimatedTextures
         [RelayCommand]
         private void DeleteFrame()
         {
-            if (SelectedFrame == null)
+            var indices = GetSelectedIndices();
+
+            if (indices.Count == 0)
                 return;
 
-            int index = Frames.IndexOf(SelectedFrame);
-            Frames.Remove(SelectedFrame);
-            SelectedFrame = Frames.Count > 0 ? Frames[Math.Min(index, Frames.Count - 1)] : null;
+            for (int i = indices.Count - 1; i >= 0; i--)
+                Frames.RemoveAt(indices[i]);
+
+            SelectedFrame = Frames.Count > 0 ? Frames[Math.Min(indices[0], Frames.Count - 1)] : null;
+        }
+
+        // The places of the selected frames from top to bottom.
+        private List<int> GetSelectedIndices()
+        {
+            var selection = SelectedFrames is { Count: > 0 } rows ? rows.OfType<AnimatedTextureFrameViewModel>() : SelectedFrame is { } row ? [row] : [];
+
+            return [.. selection.Select(Frames.IndexOf).Where(index => index >= 0).Order()];
         }
 
         [RelayCommand]
         private void MoveFrameUp()
         {
-            int index = SelectedFrame == null ? -1 : Frames.IndexOf(SelectedFrame);
-            if (index > 0)
-                Frames.Move(index, index - 1);
+            int firstFree = 0;
+
+            // Frames that already stand at the top stay there, the others keep their order.
+            foreach (int index in GetSelectedIndices())
+            {
+                if (index > firstFree)
+                    Frames.Move(index, index - 1);
+
+                firstFree++;
+            }
         }
 
         [RelayCommand]
         private void MoveFrameDown()
         {
-            int index = SelectedFrame == null ? -1 : Frames.IndexOf(SelectedFrame);
-            if (index >= 0 && index < Frames.Count - 1)
-                Frames.Move(index, index + 1);
+            int lastFree = Frames.Count - 1;
+
+            foreach (int index in Enumerable.Reverse(GetSelectedIndices()))
+            {
+                if (index < lastFree)
+                    Frames.Move(index, index + 1);
+
+                lastFree--;
+            }
         }
 
         public bool HasSelectedFrame => SelectedFrame is not null;

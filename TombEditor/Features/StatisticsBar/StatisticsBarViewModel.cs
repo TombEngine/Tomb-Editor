@@ -144,7 +144,7 @@ public partial class StatisticsBarViewModel : ObservableObject
         void AddWarning(string message)
             => warning = warning.Length == 0 ? message : warning + "\n" + message;
 
-        int Limit(Limit limit) => TrCatalog.GetLimit(settings.GameVersion, limit);
+        int Limit(Limit limit) => settings.Engine.LimitOf(limit);
 
         // Rooms
 

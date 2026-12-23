@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows;
 using System.Windows.Automation;
@@ -70,7 +71,8 @@ public class FindInFilesViewLayoutTests
 				Assert.AreEqual(Right(view.FindBox), Right(exclude), 0.51, $"{palette}: and so does the exclude box.");
 				Assert.IsTrue(Right(include) < Right(exclude), $"{palette}: the include box is left of the exclude box.");
 
-				Path[] glyphs = [.. Descendants<Path>(view).Where(static path => path.Width == 16.0)];
+				// The search icon and the clear mark in the template of the find box are icons of DarkUI, with the line width of DarkUI.
+				Path[] glyphs = [.. Descendants<Path>(view).Where(static path => path.Width == 16.0 && path.TemplatedParent is not SearchBox)];
 
 				Assert.IsTrue(glyphs.Length >= 4, "Three toggles and the replace button.");
 

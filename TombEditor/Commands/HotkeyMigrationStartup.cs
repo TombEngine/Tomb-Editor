@@ -8,10 +8,13 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
 using TombLib.Workbench.Keys;
+using TombLib.WPF;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands;
 
@@ -38,6 +41,9 @@ internal static class HotkeyMigrationStartup
 {
     private const string LoggerName = "TombEditor.HotkeyMigration";
 
+    // A message box does not scroll.
+    private const int MaxListedKeys = 20;
+
     // The start of the program waits on the UI thread for the turn on the file. A second instance that migrates at the same moment holds it for a few milliseconds, and a folder that refuses the lock file
     // (a read-only user-data folder) is retried until this deadline, so it is short: a turn that is not ours by then is a migration that the next start does again.
     private static readonly TimeSpan s_turnTimeout = TimeSpan.FromSeconds(1);
@@ -50,8 +56,15 @@ internal static class HotkeyMigrationStartup
     /// <param name="layout">The keyboard layout of this machine.</param>
     /// <param name="names">The names that this machine gives to keys (<see cref="Hotkey.FriendlyKeyNameTable"/>).</param>
     /// <param name="log">Receives the log lines; the logging of the program is not set up yet when this runs.</param>
+    /// <param name="lostKeys">Receives the keys that a command lost, only when the file was written, so the user is told once.</param>
     /// <returns><see langword="true"/> when the file of the key bindings was written.</returns>
-    public static bool RunWhenMissing(string configurationFile, string keyBindingsFile, KeyboardLayout layout, IReadOnlyDictionary<Keys, string> names, ICollection<LogEventInfo> log)
+    public static bool RunWhenMissing(
+        string configurationFile,
+        string keyBindingsFile,
+        KeyboardLayout layout,
+        IReadOnlyDictionary<Keys, string> names,
+        ICollection<LogEventInfo> log,
+        ICollection<LostHotkey>? lostKeys = null)
     {
         if (File.Exists(keyBindingsFile) || !File.Exists(configurationFile))
             return false;
@@ -87,6 +100,9 @@ internal static class HotkeyMigrationStartup
 
             log.Add(new LogEventInfo(LogLevel.Info, LoggerName, $"{result.Overrides.Count} customized hotkeys were migrated to \"{keyBindingsFile}\"."));
 
+            foreach (LostHotkey lost in result.LostKeys)
+                lostKeys?.Add(lost);
+
             return true;
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -96,6 +112,30 @@ internal static class HotkeyMigrationStartup
 
             return false;
         }
+    }
+
+    /// <summary>
+    /// Tells the user which keys changed their meaning, when there are any.
+    /// </summary>
+    /// <param name="lostKeys">The keys that a command lost.</param>
+    /// <param name="messages">Shows the message.</param>
+    public static void ShowLostKeys(IReadOnlyCollection<LostHotkey> lostKeys, IMessageService messages)
+    {
+        if (lostKeys.Count == 0)
+            return;
+
+        AppLocalization texts = AppLocalization.Instance;
+
+        IEnumerable<string> lines = lostKeys.Take(MaxListedKeys).Select(lost => lost.Owner is { } owner
+            ? string.Format(texts["TombEditor.HotkeyMigration.SharedKey"], lost.Key, owner.FriendlyName, lost.Command.FriendlyName)
+            : string.Format(texts["TombEditor.HotkeyMigration.UnusableKey"], lost.Key, lost.Command.FriendlyName));
+
+        if (lostKeys.Count > MaxListedKeys)
+            lines = lines.Append(string.Format(texts["TombEditor.HotkeyMigration.MoreKeys"], lostKeys.Count - MaxListedKeys));
+
+        messages.ShowInformation(
+            string.Format(texts["TombEditor.HotkeyMigration.Message"], string.Join(Environment.NewLine, lines)),
+            texts["TombEditor.HotkeyMigration.Title"]);
     }
 
     /// <summary>

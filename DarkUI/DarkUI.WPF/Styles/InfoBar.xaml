@@ -11,7 +11,7 @@
 		The notice of a page (DarkUI.WPF InfoBar): a 1 px highlight frame, a 16 px glyph, 8 px to the text. The glyph, the first line of the text and the actions share one 24 px band
 		(the text has a fixed 16 px line height and 4 px above and below it), so the glyph is centered on the first line, and the 8 4 8 4 padding leaves 8 px between the frame and the glyph above, below and
 		at the left. Under the band: the content (rows of problems, 6 px under the text) and the footer over a hairline (12 px), both in the text column (24 px in: the glyph and its gap), with 8 px under them.
-		The glyph is drawn on the pixel grid: a ring of 14 px, centered on the middle of the 16 px square (the stroke covers whole pixels), and a mark of 2 px strokes around the same middle.
+		The glyph of a severity is a filled sign in the 16 px square (SeverityInfoGlyph and the others of Dictionaries/PathDefinitions.xaml).
 	-->
 	<Style TargetType="{x:Type controls:InfoBar}">
 		<!--  Layout  -->
@@ -60,26 +60,14 @@
 											Height="16"
 											RenderOptions.BitmapScalingMode="HighQuality"
 											Source="{TemplateBinding Icon}" />
-										<Canvas
+										<Path
 											x:Name="Glyph"
 											Width="16"
 											Height="16"
+											Data="{DynamicResource SeverityInfoGlyph}"
+											Fill="{DynamicResource Brush_Text_Info}"
 											SnapsToDevicePixels="False"
-											Visibility="Collapsed">
-											<Ellipse
-												x:Name="GlyphRing"
-												Canvas.Left="1"
-												Canvas.Top="1"
-												Width="14"
-												Height="14"
-												Stroke="{DynamicResource Brush_Text_Info}"
-												StrokeThickness="1" />
-											<Path
-												x:Name="GlyphMark"
-												Data="M8,4 L8,6 M8,7 L8,12"
-												Stroke="{DynamicResource Brush_Text_Info}"
-												StrokeThickness="2" />
-										</Canvas>
+											Visibility="Collapsed" />
 									</Grid>
 
 									<StackPanel Margin="0,4">
@@ -136,11 +124,9 @@
 								Style="{DynamicResource {x:Static ToolBar.ButtonStyleKey}}"
 								Visibility="Collapsed">
 								<Path
-									Width="8"
-									Height="8"
 									Data="{DynamicResource CloseMark}"
 									Stroke="{DynamicResource Brush_Text}"
-									StrokeThickness="1.2" />
+									Style="{DynamicResource LineIcon}" />
 							</Button>
 						</Grid>
 					</Border>
@@ -170,28 +156,18 @@
 							<Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed" />
 							<Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
 						</Trigger>
-						<!--  The glyph takes the text color of its severity  -->
+						<!--  The sign of the severity, in its text color  -->
 						<Trigger Property="Severity" Value="Success">
-							<Setter TargetName="GlyphMark" Property="Data" Value="M5,8 L7,10 L11,6" />
-							<Setter TargetName="GlyphMark" Property="StrokeEndLineCap" Value="Round" />
-							<Setter TargetName="GlyphMark" Property="StrokeLineJoin" Value="Round" />
-							<Setter TargetName="GlyphMark" Property="StrokeStartLineCap" Value="Round" />
-							<Setter TargetName="GlyphMark" Property="StrokeThickness" Value="1.5" />
-							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Status_Success_Border}" />
-							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Status_Success_Border}" />
+							<Setter TargetName="Glyph" Property="Data" Value="{DynamicResource SeveritySuccessGlyph}" />
+							<Setter TargetName="Glyph" Property="Fill" Value="{DynamicResource Brush_Status_Success_Border}" />
 						</Trigger>
 						<Trigger Property="Severity" Value="Warning">
-							<Setter TargetName="GlyphMark" Property="Data" Value="M8,4 L8,9 M8,10 L8,12" />
-							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Text_Warning}" />
-							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Text_Warning}" />
+							<Setter TargetName="Glyph" Property="Data" Value="{DynamicResource SeverityWarningGlyph}" />
+							<Setter TargetName="Glyph" Property="Fill" Value="{DynamicResource Brush_Text_Warning}" />
 						</Trigger>
 						<Trigger Property="Severity" Value="Error">
-							<Setter TargetName="GlyphMark" Property="Data" Value="M5,5 L11,11 M11,5 L5,11" />
-							<Setter TargetName="GlyphMark" Property="StrokeEndLineCap" Value="Round" />
-							<Setter TargetName="GlyphMark" Property="StrokeStartLineCap" Value="Round" />
-							<Setter TargetName="GlyphMark" Property="StrokeThickness" Value="1.5" />
-							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Text_Error}" />
-							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Text_Error}" />
+							<Setter TargetName="Glyph" Property="Data" Value="{DynamicResource SeverityErrorGlyph}" />
+							<Setter TargetName="Glyph" Property="Fill" Value="{DynamicResource Brush_Text_Error}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

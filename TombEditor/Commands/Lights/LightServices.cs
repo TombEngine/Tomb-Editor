@@ -121,7 +121,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
 
         RoomAmbientEntry[] entries = [.. rooms.Select(room => new RoomAmbientEntry(Slot(room), ToColor(room.Properties.AmbientLight), changing.Contains(room)))];
 
-        return new RoomAmbientResult(entries, RoomAmbientLight.IsGrayOnly(Version), rooms.Any(static room => room.PendingRelight));
+        return new RoomAmbientResult(entries, !Level.Settings.Engine.Lights.HasColor, rooms.Any(static room => room.PendingRelight));
     }
 
     /// <inheritdoc />
@@ -157,7 +157,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         var book = new ObjectAddressBook(Level);
         RoomSunEntry[] answer = [.. entries.Select(entry => new RoomSunEntry(Slot(entry.Room), entry.Added, EntryOf(book, entry.Sun), entry.Changed))];
 
-        return new RoomSunResult(answer, SupportOf(LightType.Sun), rooms.Any(static room => room.PendingRelight));
+        return new RoomSunResult(answer, LightGameSupport.Of(LightType.Sun, Level.Settings), rooms.Any(static room => room.PendingRelight));
     }
 
     /// <inheritdoc />
@@ -234,14 +234,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         => RoomLookup.GetSlot(Level, room);
 
     private LightResult Describe(LightInstance light, IReadOnlyList<string> changed)
-        => new(EntryOf(new ObjectAddressBook(Level), light), changed, SupportOf(light.Type), RoomOf(light).PendingRelight);
-
-    private LightGameSupport SupportOf(LightType type)
-    {
-        LightEngineSupport support = LightEngineSupport.For(type, Version);
-
-        return new LightGameSupport(support.BakedIntoRooms, support.LightsMoveables, support.Notes);
-    }
+        => new(EntryOf(new ObjectAddressBook(Level), light), changed, LightGameSupport.Of(light.Type, Level.Settings), RoomOf(light).PendingRelight);
 
     private static LightEntry EntryOf(ObjectAddressBook book, LightInstance light)
     {

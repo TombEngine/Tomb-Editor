@@ -9,12 +9,14 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LuaProperties;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
@@ -231,6 +233,51 @@ public class TombLibWpfViewTests
     }
 
     [TestMethod]
+    public void TheWheelOverAnEntryOfThePropertyGrid_StepsByOneNotch()
+    {
+        StaUiThread.Run(() =>
+        {
+            var viewModel = new LuaPropertyGridViewModel();
+
+            viewModel.Load(
+                [new LuaPropertyDefinition { DisplayName = "Kind", InternalName = "kind", Type = LuaPropertyType.Enum, EnumValues = ["A", "B", "C"] }],
+                container: null);
+
+            bool requiresFocus = WheelBehavior.RequireFocus;
+            var grid = new LuaPropertyGridControl { ViewModel = viewModel };
+            var window = Host(grid);
+
+            // As in the programs.
+            WheelBehavior.RequireFocus = false;
+
+            try
+            {
+                ComboBox list = Descendants<ComboBox>(grid).Single();
+
+                void Turn(int delta)
+                    => list.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
+
+                list.SelectedIndex = 0;
+                Turn(-120);
+                Assert.AreEqual(1, list.SelectedIndex);
+
+                for (int i = 0; i < 7; i++)
+                    Turn(15);
+
+                Assert.AreEqual(1, list.SelectedIndex);
+
+                Turn(15);
+                Assert.AreEqual(0, list.SelectedIndex);
+            }
+            finally
+            {
+                WheelBehavior.RequireFocus = requiresFocus;
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
     public void ACategoryOfThePropertyGrid_HasASectionHeaderWithMutedCaptionText()
     {
         StaUiThread.Run(() =>
@@ -403,6 +450,107 @@ public class TombLibWpfViewTests
             }
         });
     }
+
+    [TestMethod]
+    public void TheScrollBarsOfATextureMap_MoveTheView_AndFollowIt()
+        => StaUiThread.Run(() =>
+        {
+            var map = new HintedTextureMap();
+            var window = Host(map);
+
+            window.ShowActivated = false;
+            window.Show();
+            Flush();
+
+            try
+            {
+                ScrollBar[] bars = [.. Descendants<ScrollBar>(map)];
+                ScrollBar horizontal = bars.Single(static bar => bar.Orientation == Orientation.Horizontal);
+                ScrollBar vertical = bars.Single(static bar => bar.Orientation == Orientation.Vertical);
+
+                Assert.IsTrue(bars.All(static bar => !bar.IsVisible), "The hint of an empty map has the whole map.");
+                Assert.AreEqual(map.ActualWidth / 2, map.ToVisualCoord(map.ViewPosition).X, 0.01);
+
+                map.VisibleTexture = new WadTexture(ImageC.CreateNew(1000, 2000));
+                Flush();
+
+                double viewWidth = map.ActualWidth - vertical.ActualWidth;
+                double viewHeight = map.ActualHeight - horizontal.ActualHeight;
+
+                Assert.IsTrue(bars.All(static bar => bar.IsVisible && bar.IsEnabled));
+                Assert.AreEqual(viewWidth, horizontal.ActualWidth, 0.01);
+                Assert.AreEqual(viewHeight, vertical.ActualHeight, 0.01);
+                Assert.AreEqual(viewWidth / 2, map.ToVisualCoord(map.ViewPosition).X, 0.01, "The texture is centered beside the bar, not below it.");
+                Assert.AreEqual(viewHeight / 2, map.ToVisualCoord(map.ViewPosition).Y, 0.01);
+                Assert.AreEqual(map.ViewPosition.Y, vertical.Value + viewHeight / 2, 0.01);
+
+                float x = map.ViewPosition.X;
+                ScrollBar.LineDownCommand.Execute(null, vertical);
+                Assert.IsTrue(map.ViewPosition.Y > viewHeight / 2 + 1);
+                Assert.AreEqual(x, map.ViewPosition.X);
+
+                vertical.Value = vertical.Maximum;
+                Assert.AreEqual(2010.0, map.FromVisualCoord(new Point(0, viewHeight), false).Y, 0.01, "The end of the bar is the end of the texture and its margin.");
+
+                horizontal.Value = horizontal.Minimum;
+                Assert.AreEqual(-10.0, map.FromVisualCoord(new Point(0, 0), false).X, 0.01);
+
+                map.ViewScale = 2.0f;
+                map.ViewPosition = new System.Numerics.Vector2(500.0f, 700.0f);
+                Assert.AreEqual(500.0, horizontal.Value + viewWidth / 4, 0.01);
+                Assert.AreEqual(700.0, vertical.Value + viewHeight / 4, 0.01);
+
+                map.VisibleTexture = new WadTexture(ImageC.CreateNew(4, 4));
+                Flush();
+                Assert.IsTrue(bars.All(static bar => bar.IsVisible && !bar.IsEnabled), "Nothing to scroll.");
+
+                map.VisibleTexture = null;
+                Flush();
+                Assert.IsTrue(bars.All(static bar => !bar.IsVisible));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [TestMethod]
+    public void AClickOnAScrollBarOfATextureMap_DoesNotReachTheMap()
+        => StaUiThread.Run(() =>
+        {
+            var map = new HintedTextureMap { VisibleTexture = new WadTexture(ImageC.CreateNew(1000, 2000)) };
+            var window = Host(map);
+
+            window.ShowActivated = false;
+            window.Show();
+            Flush();
+
+            try
+            {
+                int clicks = 0;
+                map.MouseDown += (_, _) => clicks++;
+                map.SelectedTexture = default;
+
+                // The end of the vertical bar, the corner between the bars, and the middle of the map.
+                WindowMouse.Click(map, new Point(map.ActualWidth - 4, map.ActualHeight / 2));
+                WindowMouse.Click(map, new Point(map.ActualWidth - 4, map.ActualHeight - 4));
+                WindowMouse.Click(map, new Point(map.ActualWidth - 4, map.ActualHeight / 2), right: true);
+                Assert.AreEqual(0, clicks);
+
+                WindowMouse.Click(map, new Point(map.ActualWidth / 2, map.ActualHeight / 2));
+                Assert.AreEqual(1, clicks);
+
+                // A bar with nothing to scroll is disabled.
+                map.VisibleTexture = new WadTexture(ImageC.CreateNew(4, 4));
+                Flush();
+                WindowMouse.Click(map, new Point(map.ActualWidth - 4, map.ActualHeight / 2));
+                Assert.AreEqual(1, clicks);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
 
     [TestMethod]
     public void TheAnimationTrackBar_DrawsTheSurfaceOfTheTheme_AndFollowsAThemeChange()

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Engines;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
@@ -87,7 +88,7 @@ public static class WadValidator
     /// <param name="version">The game version of the wad.</param>
     /// <returns>The size in pixels: a texture page of the classic games, or the texture page limit of the catalog of TombEngine.</returns>
     public static int MaxSpriteSize(TRVersion.Game version)
-        => version == TRVersion.Game.TombEngine ? TrCatalog.GetLimit(version, Limit.TexPageSize) : ClassicTexturePageSize;
+        => EngineSpec.OfOrUnknown(version).Textures.PageLimit is { } limit ? TrCatalog.GetLimit(version, limit) : ClassicTexturePageSize;
 
     private static void CheckSlot(IWadObjectId id, IDictionary<uint, string> slots, TRVersion.Game version, List<WadProblem> problems)
     {

@@ -9,6 +9,37 @@
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
+	<!--  The matches of a search: the entries of the drop-down list without a frame of their own; the rows are made as they scroll into view  -->
+	<Style TargetType="{x:Type controls:SearchMatchList}">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+		<Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+
+		<Setter Property="ItemsPanel">
+			<Setter.Value>
+				<ItemsPanelTemplate>
+					<VirtualizingStackPanel />
+				</ItemsPanelTemplate>
+			</Setter.Value>
+		</Setter>
+
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type controls:SearchMatchList}">
+					<ScrollViewer
+						x:Name="PART_ScrollViewer"
+						Background="{TemplateBinding Background}"
+						CanContentScroll="True"
+						Focusable="False"
+						HorizontalScrollBarVisibility="Auto"
+						VerticalScrollBarVisibility="Auto">
+						<ItemsPresenter />
+					</ScrollViewer>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
 	<Style TargetType="{x:Type controls:SearchableComboBox}">
 		<!--  Control properties: the wheel steps through the items of a closed combo box  -->
 		<Setter Property="extensions:ComboBoxWheel.IsEnabled" Value="True" />
@@ -70,46 +101,25 @@
 								TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
 								TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 								<Grid>
-									<Grid.ColumnDefinitions>
-										<ColumnDefinition />
-										<ColumnDefinition Width="Auto" />
-									</Grid.ColumnDefinitions>
 									<Grid.RowDefinitions>
 										<RowDefinition Height="Auto" />
 										<RowDefinition />
 									</Grid.RowDefinitions>
 
-									<AdornerDecorator>
-										<TextBox x:Name="PART_SearchTextBox" Text="{Binding SearchText, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}, UpdateSourceTrigger=PropertyChanged}">
-											<TextBox.BorderThickness>
-												<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
-											</TextBox.BorderThickness>
-
-											<local:WatermarkService.Watermark>
-												<TextBlock Foreground="{DynamicResource Brush_Text}" Text="Search..." />
-											</local:WatermarkService.Watermark>
-										</TextBox>
-									</AdornerDecorator>
-
-									<Button
-										x:Name="PART_SearchButton"
-										Grid.Column="1"
-										Style="{DynamicResource ButtonWithIconOnly}">
-										<Path
-											Width="16"
-											Height="16"
-											Data="{DynamicResource SearchGlyph}"
-											SnapsToDevicePixels="False"
-											Stroke="{DynamicResource Brush_Text}"
-											StrokeEndLineCap="Round"
-											StrokeStartLineCap="Round"
-											StrokeThickness="1.4" />
-									</Button>
+									<!--  Escape closes the list with the first press, so it does not clear the text  -->
+									<controls:SearchBox
+										x:Name="PART_SearchTextBox"
+										AutomationProperties.Name="{DynamicResource Text_DropDown_Search}"
+										ClearButtonToolTip="{DynamicResource Text_DropDown_ClearSearch}"
+										ClearsOnEscape="False"
+										SearchDelay="{TemplateBinding SearchDelay}"
+										SearchMode="{TemplateBinding SearchMode}"
+										SearchText="{Binding SearchText, RelativeSource={RelativeSource TemplatedParent}}"
+										Watermark="{DynamicResource Text_DropDown_Search}" />
 
 									<controls:ControlChrome
 										x:Name="itemsPresenterBorder"
 										Grid.Row="1"
-										Grid.ColumnSpan="2"
 										Background="{DynamicResource Brush_Popup_Background}"
 										BevelStyle="None"
 										BorderBrush="{DynamicResource Brush_Dropdown_Border}"
@@ -120,15 +130,27 @@
 										</controls:ControlChrome.Margin>
 
 										<Grid>
-											<ScrollViewer>
+											<ScrollViewer x:Name="wholeList">
 												<ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
 											</ScrollViewer>
+
+											<!--  A search shows its matches here, so the whole list keeps its items and its selection, and, hidden, the size and place of the drop-down  -->
+											<controls:SearchMatchList
+												x:Name="PART_MatchList"
+												AlternationCount="{TemplateBinding AlternationCount}"
+												HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+												ItemContainerStyle="{TemplateBinding ItemContainerStyle}"
+												ItemStringFormat="{TemplateBinding ItemStringFormat}"
+												ItemTemplate="{TemplateBinding ItemTemplate}"
+												ItemTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+												VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+												Visibility="Collapsed" />
 											<TextBlock
 												HorizontalAlignment="Center"
 												VerticalAlignment="Center"
 												IsHitTestVisible="False"
 												Opacity="{DynamicResource Opacity_DisabledContent}"
-												Text="No items found.">
+												Text="{DynamicResource Text_DropDown_NoItems}">
 												<TextBlock.Style>
 													<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 														<Setter Property="FontSize" Value="{StaticResource Metric_DefaultFontSize}" />
@@ -138,6 +160,14 @@
 															<DataTrigger Binding="{Binding HasItems, RelativeSource={RelativeSource TemplatedParent}}" Value="False">
 																<Setter Property="Visibility" Value="Visible" />
 															</DataTrigger>
+															<MultiDataTrigger>
+																<MultiDataTrigger.Conditions>
+																	<Condition Binding="{Binding IsPerformingSearch, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
+																	<Condition Binding="{Binding HasItems, ElementName=PART_MatchList}" Value="False" />
+																</MultiDataTrigger.Conditions>
+
+																<Setter Property="Visibility" Value="Visible" />
+															</MultiDataTrigger>
 														</Style.Triggers>
 													</Style>
 												</TextBlock.Style>
@@ -175,6 +205,11 @@
 
 						<Trigger Property="HasItems" Value="False">
 							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{StaticResource Metric_ComboBox_Popup_NoItemsHeight}" />
+						</Trigger>
+
+						<Trigger Property="IsPerformingSearch" Value="True">
+							<Setter TargetName="wholeList" Property="Visibility" Value="Hidden" />
+							<Setter TargetName="PART_MatchList" Property="Visibility" Value="Visible" />
 						</Trigger>
 
 						<!--  A grouped list scrolls by pixel, as the ListBox does: scrolling by item would move a whole group per wheel notch  -->

@@ -13,6 +13,7 @@ using System.Numerics;
 using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -75,7 +76,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private bool _isSaved = true;
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _isPlaying;
-    [ObservableProperty] private bool _isTombEngine;
+    [ObservableProperty] private bool _hasBlending;
+    [ObservableProperty] private bool _hasRootMotion;
+    [ObservableProperty] private bool _hasSkinnedMeshes;
     [ObservableProperty] private AnimListItem? _selectedAnim;
 
     // Editable animation properties.
@@ -149,11 +152,12 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _messenger = messenger;
         _toolWindows = EditorToolWindows.Of(session);
         Configuration = configuration;
+        ListSelection = new AnimationListSelection(Animations, () => SelectedAnim is not null);
         _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, _moveableId);
         Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
 
         // Max state value in TR5 was 137 but just in case.
-        for (uint i = 0; i < MaxStateId; i++)
+        for (uint i = 0; i < AnimationListFilter.MaxStateId; i++)
         {
             var name = TrCatalog.GetStateName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, i);
 
@@ -189,9 +193,13 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _editor.UndoManager.MessageSent += OnUndoMessageSent;
         Notifications.Posted += OnNotificationPosted;
 
-        IsTombEngine = _editor.Wad.GameVersion == TRVersion.Game.TombEngine;
+        WadRules rules = EngineSpec.OfOrUnknown(_editor.Wad.GameVersion).Wads;
 
-        if (!IsTombEngine && Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
+        HasBlending = rules.HasAnimationBlending;
+        HasRootMotion = rules.HasRootMotion;
+        HasSkinnedMeshes = rules.HasSkinnedMeshes;
+
+        if (!AnimationSoundPreview.HasLiquidConditions(_editor.Wad.GameVersion) && Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
             Configuration.AnimationEditor_SoundPreviewType = SoundPreviewType.Land;
 
         _allowUpdate = false;
@@ -487,7 +495,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     [RelayCommand]
     private void Ok()
-        => RequestClose(true);
+    {
+        _toolWindows.AcceptOpenChanges();
+        RequestClose(true);
+    }
 
     [RelayCommand]
     private void Cancel()
@@ -502,7 +513,14 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// </summary>
     public override bool CanClose()
     {
-        if (_isSaved || DialogResult == true)
+        if (DialogResult == true)
+            return true;
+
+        // What is saved in a tool window is a change of the animations, which the next question is about.
+        if (!_toolWindows.AskAboutOpenChanges())
+            return false;
+
+        if (_isSaved)
             return true;
 
         var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),

@@ -20,14 +20,14 @@ namespace TombLib.LevelData
 
         public float RotationX
         {
-            get { return (Room?.Level?.IsTombEngine ?? false) ? _rotationX : 0.0f; }
+            get { return (Room?.Level?.Settings.Engine.Objects.HasMoveableTilt ?? false) ? _rotationX : 0.0f; }
             set { _rotationX = value; }
         }
         private float _rotationX = 0.0f;
 
         public float Roll
         {
-            get { return (Room?.Level?.IsTombEngine ?? false) ? _roll : 0.0f; }
+            get { return (Room?.Level?.Settings.Engine.Objects.HasMoveableTilt ?? false) ? _roll : 0.0f; }
             set { _roll = value; }
         }
         private float _roll = 0.0f;

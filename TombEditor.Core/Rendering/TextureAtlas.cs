@@ -147,7 +147,7 @@ public sealed class TextureAtlas : IDisposable
                     CollectMesh(staticMesh.Mesh);
                 foreach (var moveable in refWad.Wad.Moveables.Values)
                 {
-                    if (level.IsTombEngine)
+                    if (level.Settings.Engine.Wads.HasSkinnedMeshes)
                         CollectMesh(moveable.Skin);
 
                     foreach (var bone in moveable.Bones)
@@ -157,10 +157,9 @@ public sealed class TextureAtlas : IDisposable
 
         if (level.Settings != null)
         {
-            var horizonId = WadMoveableId.GetHorizon(level.Settings.GameVersion);
-            if (horizonId.HasValue)
+            if (level.Settings.Engine.Wads.HorizonSlot is { } horizonSlot)
             {
-                var horizon = level.Settings.WadTryGetMoveable(horizonId.Value);
+                var horizon = level.Settings.WadTryGetMoveable(new WadMoveableId(horizonSlot));
                 if (horizon != null)
                     foreach (var bone in horizon.Bones)
                         CollectMesh(bone?.Mesh);
@@ -183,7 +182,7 @@ public sealed class TextureAtlas : IDisposable
             }
 
         if (level.Settings != null &&
-            level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
+            level.Settings.Engine.Objects.HasRoomSprites)
         {
             SpriteSequences = level.Settings.WadGetAllSpriteSequences();
 
@@ -810,6 +809,8 @@ public sealed class TextureAtlas : IDisposable
 
         return image;
     }
+
+    internal bool HasPicture(SpriteInstance sprite) => TryGetSpriteFrame(sprite, out _, out _, out _, out _);
 
     internal bool TryGetSpriteFrame(SpriteInstance sprite, out WadSprite frame, out Vector2 uvMin, out Vector2 uvMax, out int layer)
     {

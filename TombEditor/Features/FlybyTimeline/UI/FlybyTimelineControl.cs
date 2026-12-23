@@ -130,6 +130,7 @@ public partial class FlybyTimelineControl : Control
     {
         ClipToBounds = true;
         Focusable = true;
+        FocusVisualStyle = null;
         _ = ThemeTokens.WhenChanged(this, RefreshPalette);
         Unloaded += OnUnloaded;
 

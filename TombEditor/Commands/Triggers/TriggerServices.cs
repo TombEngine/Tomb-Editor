@@ -256,7 +256,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
 
     private ITriggerParameter Plugin(TriggerValue value)
     {
-        if (!Settings.GameVersion.IsNG())
+        if (!Settings.Engine.Triggers.HasPlugins)
             throw new CommandInvalidArgumentsException("Only a trigger of TRNG or TRNG Community Edition has a plugin; leave it out.");
 
         if (value.Number is not { } number || value.Text is not null || value.Object is not null || value.Room is not null)
@@ -312,7 +312,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
     // The NG engines name the objects of their triggers by script id, as the trigger window does when the user confirms a trigger.
     private void AllocateScriptIds(Composed composed, List<string> notes)
     {
-        if (!Settings.GameVersion.IsNG())
+        if (!Settings.Engine.Triggers.NamesObjectsByScriptId)
             return;
 
         foreach (ITriggerParameter? parameter in new[] { composed.Target, composed.Timer, composed.Extra })

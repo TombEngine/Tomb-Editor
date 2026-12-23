@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.Building;
@@ -37,7 +38,7 @@ public static class RampPlanner
     /// <param name="rise">The height from the base to the top step, in world units; more than zero.</param>
     /// <param name="baseHeight">The floor height that the stairs start from, relative to the room, or <see langword="null"/> for the floor before the first row.</param>
     /// <param name="profile">The movement limits of Lara.</param>
-    /// <param name="grain">The height unit of the level (<see cref="BuildSite.HeightGrainOf"/>).</param>
+    /// <param name="grain">The height unit of the level (<see cref="SectorRules.HeightGrain"/>).</param>
     /// <returns>The plan.</returns>
     /// <exception cref="BuildRefusedException">The area is not open floor, a step would be too high or not a whole number of clicks, the ceiling is too low, or the floor would rise above a ceiling portal.</exception>
     public static RampPlan Stairs(Room room, RectangleInt2 area, Direction up, int rise, int? baseHeight, MovementProfile profile, int grain)
@@ -51,7 +52,7 @@ public static class RampPlanner
     /// <param name="slide">Whether the slope is meant to be steep enough for Lara to slide on; otherwise it is meant to be walked.</param>
     /// <param name="baseHeight">The height of the low edge, relative to the room, or <see langword="null"/> for the floor before the first row.</param>
     /// <param name="profile">The movement limits of Lara.</param>
-    /// <param name="grain">The height unit of the level (<see cref="BuildSite.HeightGrainOf"/>).</param>
+    /// <param name="grain">The height unit of the level (<see cref="SectorRules.HeightGrain"/>).</param>
     /// <returns>The plan.</returns>
     /// <exception cref="BuildRefusedException">The area is not open floor, the slope is not of the kind asked for, the rise is not a whole number of clicks per row, the ceiling is too low, or the floor would rise above a ceiling portal.</exception>
     public static RampPlan Slope(Room room, RectangleInt2 area, Direction up, int rise, bool slide, int? baseHeight, MovementProfile profile, int grain)

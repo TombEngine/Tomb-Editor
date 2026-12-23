@@ -21,8 +21,8 @@ public sealed class WadObjectPrompts : IWadObjectPrompts
         => _slot = slot;
 
     /// <inheritdoc />
-    public bool ConfirmDeleteObjects()
-        => UserDialogs.Show(_slot.Owner, "Do you really want to delete selected objects?", "Delete objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes;
+    public bool ConfirmDeleteObjects(int count)
+        => UserDialogs.Show(_slot.Owner, count == 1 ? "Do you really want to delete the selected object?" : $"Do you really want to delete {count} selected objects?", "Delete objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes;
 
     /// <inheritdoc />
     public IWadObjectId? PickSlot(Wad2 wad, IWadObjectId currentId, List<uint>? alreadyChosen, IEnumerable<uint>? allowedIds)

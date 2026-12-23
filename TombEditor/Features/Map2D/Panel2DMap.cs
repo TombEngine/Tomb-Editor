@@ -11,10 +11,8 @@ using System.Windows.Threading;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
-using TombLib.WPF;
 
 #nullable disable
 
@@ -88,26 +86,13 @@ namespace TombEditor.Features.Map2D
         }
         private SelectionArea _selectionArea;
 
-        private Brush _roomsNormalBrush;
-        private Brush _roomsNormalAboveBrush;
-        private Brush _roomsNormalBelowBrush;
-        private Brush _roomsSelectedBrush;
-        private Brush _roomsMovedBrush;
-        private Vector4 _backgroundColor;
-        private Color _roomsSelectedColor;
-
-        private static readonly Brush _roomsLockedBrush = CreateHatchBrush(Color.FromArgb(50, 20, 20, 20));
-        private static readonly Brush _selectionAreaBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(50, 20, 20, 190));
-        private static readonly Pen _selectionAreaPen = CreateDashedPen(Color.FromArgb(200, 20, 20, 190), 1.5);
-        private static readonly Pen _roomBorderPen = BrushHelpers.CreateFrozenPen(Colors.Black, 1.0);
-        private static readonly Pen _roomPortalPen = CreateDottedPen(Color.FromArgb(220, 7, 70, 70), 1.0);
-        private static readonly Pen _gridPenThin = BrushHelpers.CreateFrozenPen(Colors.LightGray, 1.0);
-        private static readonly Pen _gridPenThick = BrushHelpers.CreateFrozenPen(Colors.LightGray, 3.0);
-        private static readonly Brush _designPlaceholderBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(50, 50, 50));
+        private Map2DPalette _palette;
+        private const double _lineThickness = 1.0;
+        private const double _nearestGridLines = 2.0; // Grid lines this close are gone; twice as far apart they have their full color
         private const double _probeRadius = 18;
 
         private System.Windows.Controls.ContextMenu _currentContextMenu;
-        private IDisposable _themeSubscription;
+        private readonly IDisposable _themeSubscription;
         private bool _disposed;
 
         public Panel2DMap()
@@ -133,10 +118,10 @@ namespace TombEditor.Features.Map2D
                 _depthBar.InvalidateParent += InvalidateVisual;
                 _depthBar.SelectedRoom += rooms => _editor.SelectRoomsAndResetCamera(BoolCombine(_editor.SelectedRooms, rooms));
 
-                UpdateBrushes();
+                UpdatePalette();
+                _themeSubscription = ThemeTokens.WhenChanged(this, OnThemeChanged);
             }
 
-            _themeSubscription = ThemeTokens.WhenChanged(this, RefreshThemeBrushes);
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }
@@ -153,12 +138,6 @@ namespace TombEditor.Features.Map2D
         private void OnUnloaded(object sender, RoutedEventArgs e)
             => _movementTimer.Stop();
 
-        private void RefreshThemeBrushes()
-        {
-            _depthBar?.UpdateThemeBrushes();
-            InvalidateVisual();
-        }
-
         public void Dispose()
         {
             if (_disposed)
@@ -168,7 +147,6 @@ namespace TombEditor.Features.Map2D
                 _editor.EditorEventRaised -= EditorEventRaised;
 
             _themeSubscription?.Dispose();
-
             _movementTimer.Stop();
             _movementTimer.Tick -= MoveTimerTick;
             _insertionContourLineData = null;
@@ -191,10 +169,10 @@ namespace TombEditor.Features.Map2D
                 obj is Editor.LevelChangedEvent ||
                 obj is Editor.GameVersionChangedEvent)
             {
-                var newSize = TrCatalog.GetLimit(_editor.Level.Settings.GameVersion, Limit.WorldDimensions);
+                var newSize = _editor.Level.Settings.Engine.LimitOf(Limit.WorldDimensions);
                 _mapSize = newSize > 0 ? newSize : 100;
 
-                var floorHeight = TrCatalog.GetLimit(_editor.Level.Settings.GameVersion, Limit.FloorHeight);
+                var floorHeight = _editor.Level.Settings.Engine.LimitOf(Limit.FloorHeight);
                 _depthBar.MinDepth = -floorHeight;
                 _depthBar.MaxDepth = floorHeight;
 
@@ -210,9 +188,10 @@ namespace TombEditor.Features.Map2D
                 obj is Editor.RoomListChangedEvent ||
                 obj is Editor.ConfigurationChangedEvent)
             {
-                UpdateBrushes();
+                UpdatePalette();
 
-                if (_editor.Mode == EditorMode.Map2D)
+                // The settings can change while the map is hidden, and it has to show them when it comes back.
+                if (_editor.Mode == EditorMode.Map2D || obj is Editor.ConfigurationChangedEvent)
                     InvalidateVisual();
             }
 
@@ -229,18 +208,16 @@ namespace TombEditor.Features.Map2D
                 }
         }
 
-        private void UpdateBrushes()
+        private void OnThemeChanged()
         {
-            ColorScheme colors = ViewColorScheme.Read(_editor.Settings);
-            _roomsNormalBrush = colors.ColorFloor.ToWPFBrush(0.7f);
-            _roomsNormalBelowBrush = colors.Color2DRoomsBelow.ToWPFBrush(0.7f);
-            _roomsNormalAboveBrush = colors.Color2DRoomsAbove.ToWPFBrush(0.47f);
-            _roomsSelectedBrush = colors.ColorSelection.ToWPFBrush(0.7f);
-            _roomsMovedBrush = colors.Color2DRoomsMoved.ToWPFBrush(0.28f);
-            _backgroundColor = colors.Color2DBackground;
-            _roomsSelectedColor = ((SolidColorBrush)_roomsSelectedBrush).Color;
+            UpdatePalette();
+            InvalidateVisual();
+        }
 
-            _depthBar?.UpdateBrushes();
+        private void UpdatePalette()
+        {
+            _palette = Map2DPalette.Create(_editor.Settings.Get(ThemeSettings.Map2D), ViewColorScheme.Read(_editor.Settings), Map2DThemeColors.Read(this));
+            _depthBar.Palette = _palette;
         }
 
         /// <summary>
@@ -259,39 +236,6 @@ namespace TombEditor.Features.Map2D
                 return oldObjects.Union(newObjects); // Union
             else
                 return newObjects;
-        }
-
-        private static Pen CreateDottedPen(Color color, double thickness)
-        {
-            var pen = new Pen(BrushHelpers.CreateFrozenBrush(color), thickness) { DashStyle = DashStyles.Dot };
-            pen.Freeze();
-            return pen;
-        }
-
-        private static Pen CreateDashedPen(Color color, double thickness)
-        {
-            var pen = new Pen(BrushHelpers.CreateFrozenBrush(color), thickness)
-            {
-                DashStyle = new DashStyle(new double[] { 3.0, 3.0 }, 0.0)
-            };
-            pen.Freeze();
-            return pen;
-        }
-
-        private static Brush CreateHatchBrush(Color color)
-        {
-            var geometry = new LineGeometry(new Point(0, 8), new Point(8, 0));
-            var brush = new DrawingBrush
-            {
-                TileMode = TileMode.Tile,
-                Viewport = new Rect(0, 0, 8, 8),
-                ViewportUnits = BrushMappingMode.Absolute,
-                Viewbox = new Rect(0, 0, 8, 8),
-                ViewboxUnits = BrushMappingMode.Absolute,
-                Drawing = new GeometryDrawing(null, new Pen(BrushHelpers.CreateFrozenBrush(color), 1.0), geometry)
-            };
-            brush.Freeze();
-            return brush;
         }
     }
 }

@@ -18,15 +18,15 @@ public class WadStateChangeEditsTests
         // Walk has 6 game frames; a high frame of 100 is past them.
         DispatchValues[] rows = [new(2, 0, 100, 2, 0)];
 
-        Assert.ThrowsException<ArgumentException>(() => WadStateChangeEdits.WithStateChanges(moveable, 1, rows, isTombEngine: false, clamp: true));
+        Assert.ThrowsException<ArgumentException>(() => WadStateChangeEdits.WithStateChanges(moveable, 1, rows, hasBlending: false, clamp: true));
 
-        var copy = WadStateChangeEdits.WithStateChanges(moveable, 1, rows, isTombEngine: false, clamp: false) ?? throw new AssertFailedException("The state changes did not change.");
+        var copy = WadStateChangeEdits.WithStateChanges(moveable, 1, rows, hasBlending: false, clamp: false) ?? throw new AssertFailedException("The state changes did not change.");
 
         Assert.AreEqual(100, copy.Animations[1].StateChanges[0].Dispatches[0].OutFrame);
         Assert.AreEqual(3, moveable.Animations[1].StateChanges[0].Dispatches[0].OutFrame, "The moveable in the wad stays as it was.");
 
         // The next animation names an animation of the moveable whatever the option says.
-        Assert.ThrowsException<ArgumentException>(() => WadStateChangeEdits.WithStateChanges(moveable, 1, [new(2, 0, 1, 3, 0)], isTombEngine: false, clamp: false));
+        Assert.ThrowsException<ArgumentException>(() => WadStateChangeEdits.WithStateChanges(moveable, 1, [new(2, 0, 1, 3, 0)], hasBlending: false, clamp: false));
     }
 
     [TestMethod]

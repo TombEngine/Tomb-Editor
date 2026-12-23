@@ -117,7 +117,7 @@ public static class RoomLightCheck
     {
         float strongest = Math.Max(meanColor.X, Math.Max(meanColor.Y, meanColor.Z));
 
-        if (RoomAmbientLight.IsGrayOnly(room.Level.Settings.GameVersion) || strongest < 0.001f)
+        if (!room.Level.Settings.Engine.Lights.HasColor || strongest < 0.001f)
             return Vector3.One;
 
         return Vector3.Lerp(Vector3.One, meanColor / strongest, 0.5f);

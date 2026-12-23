@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.Building;
@@ -10,15 +11,6 @@ namespace TombLib.LevelData.Building;
 /// <summary>The checks and measures of the sectors of a room that the building blocks share.</summary>
 public static class BuildSite
 {
-    /// <summary>
-    /// Gets the unit that the heights of a level are whole multiples of: one click (256 units) for the classic engines, whose floor data holds heights in clicks
-    /// (<c>Clicks.FromWorld</c> in the floor data of the level compiler rounds every height to a click), and one unit for TombEngine.
-    /// </summary>
-    /// <param name="game">The game version of the level.</param>
-    /// <returns>The unit, in world units.</returns>
-    public static int HeightGrainOf(TRVersion.Game game)
-        => game == TRVersion.Game.TombEngine ? 1 : Level.FullClickHeight;
-
     /// <summary>Gets the slot of a room in its level, or <c>-1</c> when the room is in no level.</summary>
     /// <param name="room">The room.</param>
     /// <returns>The slot.</returns>
@@ -37,7 +29,7 @@ public static class BuildSite
     /// Checks that a height is a whole number of the height unit of the level.
     /// </summary>
     /// <param name="value">The height or the rise, in world units.</param>
-    /// <param name="grain">The unit (<see cref="HeightGrainOf"/>).</param>
+    /// <param name="grain">The unit (<see cref="SectorRules.HeightGrain"/>).</param>
     /// <param name="what">What the value is, for the message.</param>
     /// <exception cref="BuildRefusedException">The value is not a whole number of the unit.</exception>
     public static void RequireGrain(int value, int grain, string what)
@@ -48,7 +40,7 @@ public static class BuildSite
 
     /// <summary>Gets what is wrong with a height that is not a whole number of the height unit of the level, with the nearest heights that are.</summary>
     /// <param name="value">The height or the rise, in world units.</param>
-    /// <param name="grain">The unit (<see cref="HeightGrainOf"/>).</param>
+    /// <param name="grain">The unit (<see cref="SectorRules.HeightGrain"/>).</param>
     /// <param name="what">What the value is, for the message.</param>
     /// <returns>The message, or <see langword="null"/> when the value is fine.</returns>
     public static string? GrainProblem(int value, int grain, string what)

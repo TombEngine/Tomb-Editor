@@ -186,10 +186,31 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         // List.
 
-        public IReadOnlyList<ArgumentListItem> Items { get; }
+        public IReadOnlyList<ArgumentListItem> Items { get; private set; }
 
-        /// <summary>The search lens is only shown for lists longer than ten entries.</summary>
-        public bool ShowSearch => Items.Count > 10;
+        /// <summary>Reads the list again after the level changed. The value stays: when its entry is gone, the list shows none until the user picks one.</summary>
+        public void RefreshItems()
+        {
+            if (Kind != ArgumentEditorKind.List)
+                return;
+
+            string value = _arguments[_index].Value ?? string.Empty;
+
+            // The list box clears its selection when the entries are replaced, which is no choice of the user.
+            _loading = true;
+
+            try
+            {
+                Items = _provider.GetItems(_layout.Type, _layout);
+                OnPropertyChanged(nameof(Items));
+                SelectedItem = Items.FirstOrDefault(item => item.Value == value);
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
         public ArgumentListAction ListAction { get; }
         public bool HasAction => ListAction != ArgumentListAction.None;
         public bool IsLocateAction => ListAction == ArgumentListAction.Locate;
@@ -256,6 +277,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void SelectByValue(string value)
         {
+            // What is dropped may be newer than the list, or have got another name since.
+            if (Items.All(i => i.Value != value))
+            {
+                _provider.Invalidate();
+                RefreshItems();
+            }
+
             var item = Items.FirstOrDefault(i => i.Value == value);
             if (item != null)
                 SelectedItem = item;

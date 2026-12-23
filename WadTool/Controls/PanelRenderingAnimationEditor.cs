@@ -9,6 +9,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Rendering;
 using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
 using TombLib.Rendering.Graphics.Text;
@@ -223,7 +224,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         int selected = SelectedBoneIndex;
         WadMesh? skin = null;
 
-        if (_editor.Wad.GameVersion == TRVersion.Game.TombEngine && Configuration.AnimationEditor_ShowSkin)
+        if (EngineSpec.OfOrUnknown(_editor.Wad.GameVersion).Wads.HasSkinnedMeshes && Configuration.AnimationEditor_ShowSkin)
             skin = WadMoveablePose.GetRenderableSkin(display);
 
         viewport.Begin();

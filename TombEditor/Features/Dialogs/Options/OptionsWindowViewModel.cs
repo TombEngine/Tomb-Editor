@@ -229,6 +229,9 @@ namespace TombEditor.Features.Dialogs.Options
                     case TRVersion.Game game:
                         item.Value = game;
                         break;
+                    case Map2DColors map2DColors:
+                        item.Value = ItemAt(item, (int)map2DColors);
+                        break;
                     case int i:
                         item.Value = item.Kind == OptionKind.Combo ? ItemAt(item, i) : (object)(double)i;
                         break;
@@ -256,6 +259,7 @@ namespace TombEditor.Features.Dialogs.Options
                     bool when item.Value is bool b => b,
                     string when item.Value is string s => s,
                     TRVersion.Game when item.Value is TRVersion.Game game => game,
+                    Map2DColors => (Map2DColors)IndexOf(item, item.Value),
                     int when item.Kind == OptionKind.Combo => IndexOf(item, item.Value),
                     int when item.Value is double d => (int)d,
                     float when item.Value is double d => (float)d,
@@ -336,6 +340,8 @@ namespace TombEditor.Features.Dialogs.Options
             var objectQuality = new List<object> { _localizationService["ComboHigh"], _localizationService["ComboMedium"], _localizationService["ComboLow"] };
             var globalEvents = Event.GlobalEventTypes.Select(e => (object)e.ToString().SplitCamelcase()).ToList();
             var volumeEvents = Event.VolumeEventTypes.Select(e => (object)e.ToString().SplitCamelcase()).ToList();
+            // In the order of the values of Map2DColors.
+            var map2DColors = new List<object> { _localizationService["ComboMap2DMatchTheme"], _localizationService["ComboMap2DClassic"] };
             var eventMode = new List<object> { _localizationService["ComboLevelScriptFunctions"], _localizationService["ComboNodeEditor"] };
 
             var presetNames = GetColorSchemePresetNames();
@@ -386,6 +392,7 @@ namespace TombEditor.Features.Dialogs.Options
                     Preset("Opt_ColorSchemePreset", presetNames),
                     Color("Opt_ColorSelection", ThemeSettings.Selection),
                     Color("Opt_Color3DBackground", ThemeSettings.Background3D),
+                    Combo("Opt_Map2DColors", ThemeSettings.Map2D, map2DColors),
                     Color("Opt_Color2DBackground", ThemeSettings.Background2D),
                     Color("Opt_ColorFlipRoom", ThemeSettings.FlipRoom),
                     Color("Opt_ColorPortal", ThemeSettings.Portal),

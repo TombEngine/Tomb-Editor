@@ -291,6 +291,22 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    public void AWadOfAGameVersionThatNobodyKnows_LeavesTheGameVersionOfTheLevel()
+    {
+        WithRig(rig =>
+        {
+            rig.Editor.Level.Settings.Wads.Clear();
+
+            // Asked of the service, because the answer of the command cannot hold the number of the wad.
+            LevelResourcesResult wads = new LevelSetupServices(new EditorAccessor(() => rig.Editor)).AddWads(new AddWadsArguments([NewerWadFile]));
+
+            Assert.IsTrue(wads.Wads[0].Loaded, wads.Wads[0].Error);
+            Assert.IsFalse(wads.EngineChanged);
+            Assert.AreEqual(TRVersion.Game.TombEngine, rig.Editor.Level.Settings.GameVersion);
+        });
+    }
+
+    [TestMethod]
     public void SampleFoldersAreAddedAndRemovedInOneStep_AndAFolderThatIsMissingOrUnknownIsRefused()
     {
         string folder = Directory.CreateTempSubdirectory("te-samples-").FullName;
@@ -604,18 +620,22 @@ public class LevelDataCommandTests
     private static string WadFile
         => Path.Combine(s_files.Value, "empty.wad2");
 
+    private static string NewerWadFile
+        => Path.Combine(s_files.Value, "newer.wad2");
+
     private static string CatalogFile
         => Path.Combine(s_files.Value, "sounds.xml");
 
     private static string ModelFile
         => Path.Combine(s_files.Value, "quad.obj");
 
-    // The files that the loads take: an empty Tomb Engine wad, a catalog of one sound (id 42) and a textured quad.
+    // The files that the loads take: an empty Tomb Engine wad, an empty wad of a game version that nobody knows, a catalog of one sound (id 42) and a textured quad.
     private static string WriteFiles()
     {
         string folder = Directory.CreateTempSubdirectory("te-level-data-").FullName;
 
         Wad2Writer.SaveToFile(new Wad2 { GameVersion = TRVersion.Game.TombEngine }, Path.Combine(folder, "empty.wad2"));
+        Wad2Writer.SaveToFile(new Wad2 { GameVersion = (TRVersion.Game)19 }, Path.Combine(folder, "newer.wad2"));
         WadSounds.SaveToXml(Path.Combine(folder, "sounds.xml"), new WadSounds([new WadSoundInfo(42)]));
         ImageC.Black.SaveToFile(Path.Combine(folder, "floor.png"));
         File.WriteAllText(Path.Combine(folder, "quad.mtl"), "newmtl Floor\nmap_Kd floor.png\n");

@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.IO;
 using TombLib.LevelData.Compilers.WadConversion;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -188,13 +189,13 @@ namespace TombLib.LevelData.Compilers
                     else
                         newMesh.TexturedQuads[lastQuad++] = result.CreateFace4(indices, false, lightingEffect);
 
-                    var size = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR3 ? 8 : 10;
+                    var size = _format.HasMeshFaceEffects ? 10 : 8;
                     if (!poly.IsTriangle) size += 2;
                     currentMeshSize += size;
                 }
             }
 
-            if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
+            if (!_format.HasMeshFaceEffects)
                 currentMeshSize += 4; // Num colored quads and triangles
 
             if (currentMeshSize % 4 != 0)
@@ -300,15 +301,11 @@ namespace TombLib.LevelData.Compilers
                         unpaddedFrame.Add((short)Math.Round(Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.Offset.Z))));
 
                         // TR1 has also the number of angles to follow
-                        if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR1)
+                        if (_format.HasLooseKeyFrames)
                             unpaddedFrame.Add((short)wadFrame.Angles.Count);
 
                         foreach (var angle in wadFrame.Angles)
-                            WadKeyFrameRotation.ToTrAngle(angle, unpaddedFrame,
-                                _level.Settings.GameVersion.Native() == TRVersion.Game.TR1,
-                                _level.Settings.GameVersion == TRVersion.Game.TR4 ||
-                                _level.IsNG ||
-                                _level.Settings.GameVersion == TRVersion.Game.TR5);
+                            WadKeyFrameRotation.ToTrAngle(angle, unpaddedFrame, _format.HasLooseKeyFrames, _format.HasFineKeyFrameRotations);
                     }
 
                     // Figure out padding of the frames
@@ -320,7 +317,7 @@ namespace TombLib.LevelData.Compilers
                     foreach (List<short> unpaddedFrame in unpaddedFrames)
                     {
                         _frames.AddRange(unpaddedFrame);
-                        if (_level.Settings.GameVersion.Native() != TRVersion.Game.TR1)
+                        if (!_format.HasLooseKeyFrames)
                             _frames.AddRange(Enumerable.Repeat((short)0, longestFrame - unpaddedFrame.Count));
                     }
                     animationHelper.KeyFrameSize = longestFrame;
@@ -328,6 +325,8 @@ namespace TombLib.LevelData.Compilers
 
             int lastAnimation = 0;
             int lastAnimDispatch = 0;
+            WadRules wadRules = _level.Settings.Engine.Wads;
+
             foreach (WadMoveable oldMoveable in moveables.Values)
             {
                 var newMoveable = new tr_moveable();
@@ -483,10 +482,10 @@ namespace TombLib.LevelData.Compilers
                 {
                     var wadMesh = oldMoveable.Meshes[i];
                     ConvertWadMesh(wadMesh, false, oldMoveable.Id.ShortName(_level.Settings.GameVersion), i, 
-                        oldMoveable.Id.IsWaterfall(_level.Settings.GameVersion), oldMoveable.Id.IsOptics(_level.Settings.GameVersion));
+                        wadRules.WaterfallSlots.Contains(oldMoveable.Id.TypeId), wadRules.OpticsSlots.Contains(oldMoveable.Id.TypeId));
                 }
 
-                MeshTrees.Append(_meshTrees, oldMoveable, skin, boneIndex => IsSkinBoneValid(_level.Settings.GameVersion, oldMoveable.Id.TypeId, boneIndex));
+                MeshTrees.Append(_meshTrees, oldMoveable, skin, boneIndex => IsSkinBoneValid(oldMoveable.Id.TypeId, boneIndex));
 
                 _moveables.Add(newMoveable);
             }
@@ -539,7 +538,7 @@ namespace TombLib.LevelData.Compilers
                     Z2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Maximum.Z))
                 };
 
-                if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR3)
+                if (_format.CopiesStaticMeshFlags)
                     newStaticMesh.Flags = (ushort)oldStaticMesh.Flags;
                 else
                 {
@@ -573,6 +572,8 @@ namespace TombLib.LevelData.Compilers
 
         private void PrepareSoundsData()
         {
+            SoundRules soundRules = _level.Settings.Engine.Sounds;
+
             // Step 1: create the real list of sounds and indices to compile
 
             (_finalSelectedSoundsList, _finalSoundInfosList) = SoundSelection.Of(_level.Settings, _progressReporter);
@@ -588,7 +589,7 @@ namespace TombLib.LevelData.Compilers
             foreach (var sound in _level.Settings.GlobalSoundMap)
             {
                 // Don't include indices for non-indexed sounds
-                if (_level.Settings.GameVersion.UsesMainSfx() && !sound.Indexed) continue;
+                if (soundRules.HasMainSfx && !sound.Indexed) continue;
 
                 if (_finalSoundInfosList.Contains(sound))
                     foreach (var sample in sound.Samples)
@@ -603,7 +604,7 @@ namespace TombLib.LevelData.Compilers
             // HACK: TRNG for some reason remaps certain legacy TR object sounds into extended soundmap array.
             // There is no other way of guessing it except looking if there is a specific object in any of wads.
 
-            if (_level.IsNG)
+            if (soundRules.HasOwnBoatSounds)
             {
                 Action<int, int, int> AddRemappedNGSound = delegate (int moveableTypeToCheck, int originalId, int remappedId)
                 {
@@ -635,17 +636,15 @@ namespace TombLib.LevelData.Compilers
             }
 
             // Step 3: create the sound map
-            if (_level.IsNG)
-                _soundMapSize = _limits[Limit.NG_SoundMapSize];
-            else if (_level.IsTRX)
-                _soundMapSize = Math.Max(_finalSoundInfosList.Select(s => s.Id).DefaultIfEmpty(-1).Max() + 1, _limits[Limit.SoundMapSize]);
-            else
-                _soundMapSize = _limits[Limit.SoundMapSize];
+            _soundMapSize = _limits[soundRules.MapLimit];
+
+            if (soundRules.HasGrowingMap)
+                _soundMapSize = Math.Max(_finalSoundInfosList.Select(s => s.Id).DefaultIfEmpty(-1).Max() + 1, _soundMapSize);
 
             _finalSoundMap = SoundDetails.MapOf(_finalSoundInfosList, _soundMapSize, _progressReporter);
 
             // Samples aren't needed for TR2-3, skip next step
-            if (_level.Settings.GameVersion.UsesMainSfx())
+            if (soundRules.HasMainSfx)
             {
                 // Additionally warn user if he uses several sound catalogs which is incompatible with MAIN.SFX workflow.
                 if (_level.Settings.SoundCatalogs.Count > 1)
@@ -660,7 +659,7 @@ namespace TombLib.LevelData.Compilers
 
         private void WriteSoundMetadata(BinaryWriter writer)
         {
-            if (_level.IsTRX)
+            if (_format.HasTrxData)
             {
                 // TRX levels embed all sound data at the end of the file. Avoid duplication here by writing an
                 // empty sound map at the original size limit.
@@ -669,17 +668,17 @@ namespace TombLib.LevelData.Compilers
                     writer.Write((short)-1);
                 }
                 writer.Write(0); // sound info count
-                if (_level.Settings.GameVersion != TRVersion.Game.TR1X)
+                if (_format.HasSampleIndices)
                 {
                     writer.Write(0); // sample indices count
                 }
                 return;
             }
 
-            if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR3)
+            if (_format.HasDemoDataSize)
             {
                 // In TRNG and TombEngine NumDemoData is used as sound map size
-                writer.Write((ushort)(_level.IsNG ? _soundMapSize : 0));
+                writer.Write((ushort)(_format.IsTrng ? _soundMapSize : 0));
             }
 
             using (var ms = new MemoryStream())
@@ -699,15 +698,15 @@ namespace TombLib.LevelData.Compilers
                         
                         SoundInfoSampleLimit.Check(soundDetail);
 
-                        if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
+                        if (_format.HasSoundRanges)
                         {
-                            var newSoundDetail = GetTR12SoundDetails(soundDetail);
+                            var newSoundDetail = GetTR3SoundDetails(soundDetail);
                             newSoundDetail.Sample = (ushort)lastSampleIndex;
                             bw.WriteBlock(newSoundDetail);
                         }
                         else
                         {
-                            var newSoundDetail = GetTR3SoundDetails(soundDetail);
+                            var newSoundDetail = GetTR12SoundDetails(soundDetail);
                             newSoundDetail.Sample = (ushort)lastSampleIndex;
                             bw.WriteBlock(newSoundDetail);
                         }
@@ -720,7 +719,7 @@ namespace TombLib.LevelData.Compilers
                             " samples, while maximum is " + maxSampleCount + ". Level may crash. Turn off some sounds to prevent that.");
 
                     // Write sample indices (not used but parsed in TR4-5)
-                    if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR1)
+                    if (_format.HasSampleIndices)
                     {
                         bw.Write((uint)_finalSoundIndicesList.Count);
                         for (int i = 0; i < _finalSoundIndicesList.Count; i++)
@@ -737,16 +736,16 @@ namespace TombLib.LevelData.Compilers
             var newSoundDetail = new tr_sound_details();
             newSoundDetail.Volume = (ushort)Math.Round(soundDetail.Volume / WadSoundInfo.MaxAttribValue * short.MaxValue);
             newSoundDetail.Chance = (ushort)Math.Floor((soundDetail.Chance == WadSoundInfo.MaxAttribValue ? 0 : soundDetail.Chance) / WadSoundInfo.MaxAttribValue * short.MaxValue);
-            newSoundDetail.Characteristics = SoundDetails.CharacteristicsOf(soundDetail, _level.Settings.GameVersion.Native() == TRVersion.Game.TR1);
+            newSoundDetail.Characteristics = SoundDetails.CharacteristicsOf(soundDetail, _format.HasTr1LoopCodes);
             return newSoundDetail;
         }
 
         private tr3_sound_details GetTR3SoundDetails(WadSoundInfo soundDetail)
-            => SoundDetails.Tr3Of(soundDetail, _level.Settings.GameVersion.Native() == TRVersion.Game.TR1);
+            => SoundDetails.Tr3Of(soundDetail, _format.HasTr1LoopCodes);
 
         private void WriteSoundData(BinaryWriter writer)
         {
-            if (_level.Settings.GameVersion == TRVersion.Game.TR1X)
+            if (_format.HasTrxData)
             {
                 writer.Write(0); // sample size
                 writer.Write(0); // sample count
@@ -755,7 +754,7 @@ namespace TombLib.LevelData.Compilers
 
             var sampleRate = _limits[Limit.SoundSampleRate];
 
-            if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR1)
+            if (_format.Samples == ClassicSampleLayout.OneBlock)
             {
                 // Calculate sum of all sample sizes
                 int sumSize = 0;
@@ -782,7 +781,7 @@ namespace TombLib.LevelData.Compilers
                     sumSize += sample.Data.Length;
                 }
             }
-            else if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR5)
+            else if (_format.Samples == ClassicSampleLayout.CompressedWaves)
             {
                 // Write sample count
                 writer.Write((uint)_finalSamplesList.Count);
@@ -850,7 +849,7 @@ namespace TombLib.LevelData.Compilers
 
             newMesh.TexturedQuads = new tr_face4[numQuads];
             newMesh.TexturedTriangles = new tr_face3[numTriangles];
-            if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
+            if (!_format.HasMeshFaceEffects)
                 currentMeshSize += 4; // Num colored quads and triangles
 
             if (currentMeshSize % 4 != 0)
@@ -869,48 +868,9 @@ namespace TombLib.LevelData.Compilers
             return newMesh;
         }
 
-        bool IsSkinBoneValid(TRVersion.Game version, uint moveableId, int boneIndex)
-        {
-            if (boneIndex != 14)
-                return true;
-
-            // HACK: Weapon animation slots in original games remap headmesh to a backholster mesh.
-            // We can't determine it programmatically, so an explicit check is needed.
-
-            switch (version.Native())
-            {
-                case TRVersion.Game.TR1:
-                    if (moveableId == 2)
-                        return false;
-                    break;
-
-                case TRVersion.Game.TR2:
-                    if (moveableId == 3 ||
-                        moveableId == 6 ||
-                        moveableId == 7 ||
-                        moveableId == 8)
-                        return false;
-                    break;
-
-                case TRVersion.Game.TR3:
-                    if (moveableId == 3 ||
-                        moveableId == 6 ||
-                        moveableId == 7 ||
-                        moveableId == 8 ||
-                        moveableId == 9)
-                        return false;
-                    break;
-
-                case TRVersion.Game.TR4:
-                case TRVersion.Game.TR5:
-                    if (moveableId == 3 ||
-                        moveableId == 4 ||
-                        moveableId == 5)
-                        return false;
-                    break;
-            }
-
-            return true;
-        }
+        // HACK: Weapon animation slots in original games remap headmesh to a backholster mesh.
+        // We can't determine it programmatically, so an explicit check is needed.
+        private bool IsSkinBoneValid(uint moveableId, int boneIndex)
+            => boneIndex != 14 || !_fileEngine.Objects.SlotsWithHolsterForHead.Contains(moveableId);
     }
 }

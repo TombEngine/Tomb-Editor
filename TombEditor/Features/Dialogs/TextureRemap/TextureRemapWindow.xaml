@@ -9,7 +9,6 @@
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.TextureRemap"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
-    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.TextureRemap"
     d:DataContext="{d:DesignInstance Type=vm:TextureRemapWindowViewModel}"
@@ -93,20 +92,11 @@
                 ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
                 <GroupBox Grid.Column="0" Header="{tombLib:Localize SourceHeader}">
                     <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*">
-                        <spaced:SpacedDockPanel Grid.Row="0" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                            <Button
-                                Command="{x:Static tombLib:ComboSearch.OpenCommand}"
-                                CommandParameter="{Binding ElementName=sourceCombo}"
-                                DockPanel.Dock="Right"
-                                Style="{DynamicResource ButtonWithIconOnly}"
-                                ToolTip="{tombLib:Localize ~Common.Search}">
-                                <Image Source="{tomb:Icon General/search}" />
-                            </Button>
-                            <controls:SearchableComboBox
-                                x:Name="sourceCombo"
-                                ItemsSource="{Binding Textures}"
-                                SelectedItem="{Binding SourceTexture, Mode=TwoWay}" />
-                        </spaced:SpacedDockPanel>
+                        <controls:SearchableComboBox
+                            x:Name="sourceCombo"
+                            Grid.Row="0"
+                            ItemsSource="{Binding Textures}"
+                            SelectedItem="{Binding SourceTexture, Mode=TwoWay}" />
                         <local:TextureRemapMapView
                             x:Name="SourceMapView"
                             Grid.Row="1"
@@ -119,20 +109,11 @@
                     Header="{tombLib:Localize DestinationHeader}"
                     IsEnabled="{Binding IsDestinationPanelEnabled}">
                     <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*">
-                        <spaced:SpacedDockPanel Grid.Row="0" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                            <Button
-                                Command="{x:Static tombLib:ComboSearch.OpenCommand}"
-                                CommandParameter="{Binding ElementName=destinationCombo}"
-                                DockPanel.Dock="Right"
-                                Style="{DynamicResource ButtonWithIconOnly}"
-                                ToolTip="{tombLib:Localize ~Common.Search}">
-                                <Image Source="{tomb:Icon General/search}" />
-                            </Button>
-                            <controls:SearchableComboBox
-                                x:Name="destinationCombo"
-                                ItemsSource="{Binding Textures}"
-                                SelectedItem="{Binding DestinationTexture, Mode=TwoWay}" />
-                        </spaced:SpacedDockPanel>
+                        <controls:SearchableComboBox
+                            x:Name="destinationCombo"
+                            Grid.Row="0"
+                            ItemsSource="{Binding Textures}"
+                            SelectedItem="{Binding DestinationTexture, Mode=TwoWay}" />
                         <local:TextureRemapMapView
                             x:Name="DestinationMapView"
                             Grid.Row="1"

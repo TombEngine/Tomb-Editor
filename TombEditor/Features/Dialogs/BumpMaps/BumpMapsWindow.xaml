@@ -9,7 +9,6 @@
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.BumpMaps"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
-    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:BumpMapsWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
@@ -21,13 +20,11 @@
         Margin="{StaticResource Metric_MediumThickness}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowDefinitions="Auto,*,Auto,Auto">
-        <DockPanel Grid.Row="0">
-<Button Style="{DynamicResource ButtonWithIconOnly}" Width="24" Margin="4,0,0,0" Command="{x:Static tombLib:ComboSearch.OpenCommand}" CommandParameter="{Binding ElementName=textureCombo}" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
-<controls:SearchableComboBox
+        <controls:SearchableComboBox
             x:Name="textureCombo"
+            Grid.Row="0"
             ItemsSource="{Binding Textures}"
             SelectedItem="{Binding SelectedTexture, Mode=TwoWay}" />
-</DockPanel>
 
         <local:BumpMapsTextureMapView
             x:Name="mapView"

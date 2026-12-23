@@ -2,9 +2,11 @@
 
 using System;
 using System.Windows;
+using System.Windows.Input;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.WPF;
+using TombLib.WPF.Input;
 
 namespace WadTool.Features.Dialogs.AnimCommandsEditor;
 
@@ -33,7 +35,10 @@ public partial class AnimCommandsEditorWindow : DialogView
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_vm is not null)
+        {
             _vm.SelectedCommandChanged -= OnSelectedCommandChanged;
+            _vm.CommitRequested -= OnCommitRequested;
+        }
 
         _vm = e.NewValue as AnimCommandsEditorWindowViewModel;
         if (_vm is null)
@@ -41,6 +46,7 @@ public partial class AnimCommandsEditorWindow : DialogView
 
         _commandEditor.Initialize(_vm.Editor);
         _vm.SelectedCommandChanged += OnSelectedCommandChanged;
+        _vm.CommitRequested += OnCommitRequested;
 
         // Push the initially selected command into the hosted editor.
         OnSelectedCommandChanged(_vm.SelectedRow?.Command);
@@ -59,6 +65,7 @@ public partial class AnimCommandsEditorWindow : DialogView
         if (_vm is not null)
         {
             _vm.SelectedCommandChanged -= OnSelectedCommandChanged;
+            _vm.CommitRequested -= OnCommitRequested;
             _vm.RevertIfNotConfirmed();
             _vm.Detach();
         }
@@ -69,6 +76,9 @@ public partial class AnimCommandsEditorWindow : DialogView
     }
 
     private void OnSelectedCommandChanged(WadAnimCommand? command) => _commandEditor.Command = command;
+
+    // The box keeps the logical focus while another window is active.
+    private void OnCommitRequested() => TypedNumber.Commit(FocusManager.GetFocusedElement(FocusManager.GetFocusScope(this)) as DependencyObject);
 
     private void OnCommandEditorChanged(object? sender, AnimCommandEditor.AnimCommandEventArgs e)
     {

@@ -13,6 +13,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using TestSupport;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Palette;
@@ -697,7 +698,7 @@ public class ScriptCatalogViewTests
 	});
 
 	[TestMethod]
-	public void EnterInTheCatalogSearchBox_AfterATableWasActive_LeavesTheFocusWhereItIs() => WpfTestHost.RunAsync(async () =>
+	public void ADescriptionThatOpensAfterATableWasActive_LeavesTheFocusInTheSearchBox() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync(new FakeClipboard());
 
@@ -723,7 +724,6 @@ public class ScriptCatalogViewTests
 		Assert.IsTrue(view.Search.Focus(), "The search box takes the focus.");
 		Assert.IsTrue(view.Search.IsKeyboardFocusWithin, "The search box has the keyboard focus.");
 
-		// Enter in the search box is the command that opens the description of the selected row.
 		catalog.SelectedRow = category.Rows[0];
 		catalog.OpenDescriptionCommand.Execute(null);
 		await SettleAsync(studio);
@@ -1437,31 +1437,35 @@ public class ScriptCatalogViewTests
 		Assert.AreEqual(unique.Identity, catalog.SearchText, "The search text stays.");
 		Assert.IsTrue(catalog.Rows.Contains(unique));
 
-		catalog.ClearSearch();
+		catalog.SearchText = string.Empty;
 
-		Assert.AreEqual(string.Empty, catalog.SearchText);
 		Assert.AreEqual(other.Rows.Count, catalog.Rows.Count);
 	});
 
 	[TestMethod]
-	public void UpAndDownInTheSearchBox_MoveTheSelection() => WpfTestHost.RunAsync(async () =>
+	public void EnterInTheSearchBox_AppliesTheSearchAndSelectsNothing_AndDownGoesToTheFirstMatch() => WpfTestHost.RunAsync(async () =>
 	{
-		var clipboard = new FakeClipboard();
-
-		await using StudioHarness studio = await StartAsync(clipboard);
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
 
 		ScriptCatalogViewModel catalog = await LoadAsync(studio);
 
-		catalog.SelectNextRow();
+		studio.Show();
+		await SettleAsync(studio);
+
+		var view = Descendants<ScriptCatalogView>(studio.View).Single();
+		int requests = 0;
+
+		catalog.DescriptionRequested += (_, _) => requests++;
+		_ = view.Search.Focus();
+		view.Search.SetCurrentValue(TextBox.TextProperty, catalog.Rows[^1].Identity);
+
+		Assert.IsTrue(SyntheticKeyEvents.Press(view.Search, Key.Enter));
+		Assert.AreEqual(view.Search.Text, catalog.SearchText);
+		Assert.IsNull(catalog.SelectedRow);
+		Assert.AreEqual(0, requests, "Enter in the box opens no description.");
+
+		Assert.IsTrue(SyntheticKeyEvents.Press(view.Search, Key.Down));
 		Assert.AreSame(catalog.Rows[0], catalog.SelectedRow);
-
-		catalog.SelectNextRow();
-		Assert.AreSame(catalog.Rows[1], catalog.SelectedRow);
-
-		catalog.SelectPreviousRow();
-		catalog.SelectPreviousRow();
-		catalog.SelectPreviousRow();
-		Assert.AreSame(catalog.Rows[0], catalog.SelectedRow, "The selection stops at the first row.");
 	});
 
 	[TestMethod]

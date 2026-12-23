@@ -195,8 +195,11 @@
                     Grid.Column="0"
                     Margin="0,0,4,0"
                     VerticalContentAlignment="Center"
+                    AutomationProperties.Name="{tombLib:Localize SearchPlaceholder}"
+                    ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                    FilteredList="{Binding ElementName=AssetListBox}"
                     FontSize="11"
-                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                    SearchText="{Binding SearchText}"
                     Watermark="{tombLib:Localize SearchPlaceholder}" />
 
                 <!--  Type filter  -->

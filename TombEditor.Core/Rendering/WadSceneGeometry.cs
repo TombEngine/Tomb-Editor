@@ -101,7 +101,7 @@ public sealed class WadSceneGeometry
                 model = skin;
         }
 
-        var pose = new Pose(WadMoveablePose.BuildDefaultPose(moveable, model, settings.GameVersion == TRVersion.Game.TombEngine));
+        var pose = new Pose(WadMoveablePose.BuildDefaultPose(moveable, model, settings.Engine.Wads.HasSkinnedMeshes));
         _poses.Add(moveable, pose);
         return pose;
     }

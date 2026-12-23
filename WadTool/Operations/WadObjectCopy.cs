@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.IO;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -50,7 +51,7 @@ internal static class WadObjectCopy
     public static CopyPlan Plan(Wad2 source, Wad2 destination, IReadOnlyList<CopyRequest> requests, bool replace, bool useReferenceLara, string referenceWadPath)
     {
         bool sameWad = ReferenceEquals(source, destination);
-        bool toNewerEngine = source.GameVersion != TRVersion.Game.TombEngine && destination.GameVersion == TRVersion.Game.TombEngine;
+        bool toNewerEngine = EngineSpec.OfOrUnknown(destination.GameVersion).RemapsSlotsOf(source.GameVersion);
         var items = new List<CopyPlanItem>();
         var replaced = new List<IWadObjectId>();
 

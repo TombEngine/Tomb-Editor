@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.Engines;
+
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 
 /// <summary>
@@ -13,7 +15,7 @@ public static class EnemyZoneNotes
     /// <param name="zone">The kind of enemy.</param>
     /// <returns>The rule, with heights in world units (256 per click, 1024 per sector).</returns>
     public static string Rule(TRVersion.Game version, EnemyZone zone)
-        => version == TRVersion.Game.TombEngine ? TombEngineRule(zone) : ClassicRule(zone);
+        => EngineSpec.OfOrUnknown(version).Enemies.HasWaterZones ? TombEngineRule(zone) : ClassicRule(zone);
 
     /// <summary>Describes which enemies the engine gives a zone to and what its search checks on top of the zone.</summary>
     /// <param name="version">The game version of the level.</param>
@@ -21,10 +23,12 @@ public static class EnemyZoneNotes
     /// <returns>The note.</returns>
     public static string Engine(TRVersion.Game version, EnemyZone zone)
     {
-        if (version == TRVersion.Game.TombEngine)
+        EnemyRules enemies = EngineSpec.OfOrUnknown(version).Enemies;
+
+        if (enemies.HasWaterZones)
             return TombEngineNote(zone);
 
-        return version.Native() < TRVersion.Game.TR4 ? EarlyClassicNote(version, zone) : LateClassicNote(zone);
+        return enemies.PicksZoneByKind ? LateClassicNote(zone) : EarlyClassicNote(version, enemies, zone);
     }
 
     // ClassicPathfindingRules.CanCross: the step is measured between the stored floors, water is the type of the room of a box.
@@ -55,21 +59,22 @@ public static class EnemyZoneNotes
 
     // TRX: Box_GetSetupZone (pathing/box.c) picks the ground zone by step before TR4, LOT_Setup (pathing/lot.c) has the steps and drops, and
     // Box_SearchLOT ignores the fly zone from TR3 on; sharks and barracudas take LOT_SETUP_FLYER (objects/creatures/shark.c, barracuda.c).
-    private static string EarlyClassicNote(TRVersion.Game version, EnemyZone zone)
+    private static string EarlyClassicNote(TRVersion.Game version, EnemyRules enemies, EnemyZone zone)
     {
-        bool tr1 = version.Native() == TRVersion.Game.TR1;
+        // Only this text needs the drop of these enemies, so it is not in the spec.
+        string drop = version.Native() == TRVersion.Game.TR1 ? "256" : "512";
 
         return zone switch
         {
-            EnemyZone.Skeleton => "Before TR4 the engine picks a ground zone by the step of the enemy, not by its kind: this zone serves every enemy that steps one click, which is most of them. They step up 256 units and drop " + (tr1 ? "256" : "512") + " units (a quadruped drops 1024).",
-            EnemyZone.Basic => "Before TR4 this zone serves the enemies that step two clicks (apes, spiders, the armed snowmobile), which drop 1024 units; the generator builds it with a one-click step, so they never path up or down a two-click step." + (tr1 ? " TR1 also uses this zone for climbers." : string.Empty),
+            EnemyZone.Skeleton => "Before TR4 the engine picks a ground zone by the step of the enemy, not by its kind: this zone serves every enemy that steps one click, which is most of them. They step up 256 units and drop " + drop + " units (a quadruped drops 1024).",
+            EnemyZone.Basic => "Before TR4 this zone serves the enemies that step two clicks (apes, spiders, the armed snowmobile), which drop 1024 units; the generator builds it with a one-click step, so they never path up or down a two-click step." + (enemies.ReadsHumanZone ? string.Empty : " TR1 also uses this zone for climbers."),
             EnemyZone.Crocodile => "Before TR4 this zone would serve enemies that step three clicks, and none does: no enemy reads it.",
-            EnemyZone.Human => tr1
-                ? "TR1 does not read this zone: it gives climbers the basic zone."
-                : "Before TR4 this zone serves the climbers, which step up and drop 1024 units.",
-            _ => version.Native() < TRVersion.Game.TR3
-                ? "Flyers and the enemies that swim (sharks, barracudas) search this zone."
-                : "From TR3 on the engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps."
+            EnemyZone.Human => enemies.ReadsHumanZone
+                ? "Before TR4 this zone serves the climbers, which step up and drop 1024 units."
+                : "TR1 does not read this zone: it gives climbers the basic zone.",
+            _ => enemies.FlyersSearchEveryBox
+                ? "From TR3 on the engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps."
+                : "Flyers and the enemies that swim (sharks, barracudas) search this zone."
         };
     }
 

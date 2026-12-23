@@ -53,6 +53,7 @@ public partial class ContentBrowserView
         DataContext = _bridgeViewModel;
 
         _bridgeViewModel.SelectedItemsChanged += BridgeOnSelectedItemsChanged;
+        _bridgeViewModel.ShownItems.Filtered += SelectChosenItemsAgain;
         _bridgeViewModel.DragDropRequested += BridgeOnDragDropRequested;
         _bridgeViewModel.ThumbnailRenderRequested += BridgeOnThumbnailRenderRequested;
         _bridgeViewModel.LocateItemRequested += BridgeOnLocateItemRequested;
@@ -88,6 +89,7 @@ public partial class ContentBrowserView
         if (_bridgeViewModel is not null)
         {
             _bridgeViewModel.SelectedItemsChanged -= BridgeOnSelectedItemsChanged;
+            _bridgeViewModel.ShownItems.Filtered -= SelectChosenItemsAgain;
             _bridgeViewModel.DragDropRequested -= BridgeOnDragDropRequested;
             _bridgeViewModel.ThumbnailRenderRequested -= BridgeOnThumbnailRenderRequested;
             _bridgeViewModel.LocateItemRequested -= BridgeOnLocateItemRequested;

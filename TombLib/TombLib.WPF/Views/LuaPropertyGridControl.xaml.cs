@@ -54,16 +54,6 @@ public partial class LuaPropertyGridControl : UserControl
         row.ColorB = (byte)Math.Clamp((int)Math.Round(color.Z * 255.0f), 0, 255);
     }
 
-    private void ComboBox_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        if (sender is not ComboBox comboBox || comboBox.Items.Count == 0)
-            return;
-
-        int newIndex = comboBox.SelectedIndex + (e.Delta > 0 ? -1 : 1);
-        comboBox.SelectedIndex = Math.Clamp(newIndex, 0, comboBox.Items.Count - 1);
-        e.Handled = true;
-    }
-
     private void PropertyName_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ClickCount == 2 && sender is FrameworkElement element && element.DataContext is LuaPropertyRowViewModel row)

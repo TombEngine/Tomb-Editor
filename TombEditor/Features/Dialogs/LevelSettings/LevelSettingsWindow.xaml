@@ -78,6 +78,11 @@
             </Style.Triggers>
         </Style>
 
+        <!--  Path cells show the absolute path as their tooltip  -->
+        <Style x:Key="PathCellText" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}" TargetType="TextBlock">
+            <Setter Property="local:PathToolTip.Settings" Value="{Binding DataContext.Settings, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+        </Style>
+
         <!--  Auto or custom raw texture with a live preview (font, sky, TR5 extra sprites)  -->
         <DataTemplate x:Key="CustomResourceTemplate" DataType="{x:Type local:CustomResourceViewModel}">
             <Grid HorizontalAlignment="Stretch">
@@ -88,7 +93,24 @@
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top"
                     BorderBrush="{DynamicResource Brush_Border}"
-                    BorderThickness="1">
+                    BorderThickness="1"
+                    ToolTipService.InitialShowDelay="10"
+                    ToolTipService.ShowDuration="32767">
+                    <Border.ToolTip>
+                        <ToolTip Padding="0">
+                            <!--  The picture in its full size, or why there is none  -->
+                            <Grid Width="256" Height="256">
+                                <Image RenderOptions.BitmapScalingMode="NearestNeighbor" Source="{Binding Preview}" Stretch="Uniform" />
+                                <TextBlock
+                                    Margin="8"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding PreviewError}"
+                                    TextAlignment="Center"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </ToolTip>
+                    </Border.ToolTip>
                     <Border.Style>
                         <Style TargetType="Border">
                             <Style.Triggers>
@@ -178,7 +200,7 @@
                             Width="80"
                             Command="{Binding BrowseGameDirectoryCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
-                                <TextBox Style="{StaticResource GameDirBox}"
+                                <TextBox local:PathToolTip.Settings="{Binding Settings}" Style="{StaticResource GameDirBox}"
                              Text="{Binding GameDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
                             </spaced:SpacedDockPanel>
                         </StackPanel>
@@ -191,7 +213,7 @@
                             Width="80"
                             Command="{Binding BrowseGameLevelFileCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
-                                <TextBox Style="{StaticResource GameLevelBox}"
+                                <TextBox local:PathToolTip.Settings="{Binding Settings}" Style="{StaticResource GameLevelBox}"
                              Text="{Binding GameLevelFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
                             </spaced:SpacedDockPanel>
                         </StackPanel>
@@ -199,28 +221,28 @@
                         <!-- Script folder (NG engines only) -->
                         <StackPanel 
                             Margin="6,3,6,5"
-                            Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}">
+                            Visibility="{Binding HasScriptDirectory, Converter={StaticResource BoolToVis}}">
                             <Label Content="{tombLib:Localize ScriptPathLabel}" HorizontalAlignment="Left" Width="500"/>
                             <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"
                             Width="80"
                             Command="{Binding BrowseScriptCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
-                                <TextBox Style="{StaticResource ScriptBox}"
+                                <TextBox local:PathToolTip.Settings="{Binding Settings}" Style="{StaticResource ScriptBox}"
                              Text="{Binding ScriptDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
                             </spaced:SpacedDockPanel>
                         </StackPanel>
 
                         <!-- Lua script file (TombEngine only) -->
                         <StackPanel Margin="6,3,6,5"
-                        Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}">
+                        Visibility="{Binding HasLuaScript, Converter={StaticResource BoolToVis}}">
                             <Label Content="{tombLib:Localize LuaPathLabel}" HorizontalAlignment="Left" Width="500" />
                             <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"
                             Width="80"
                             Command="{Binding BrowseLuaCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
-                                <TextBox Style="{StaticResource LuaBox}"
+                                <TextBox local:PathToolTip.Settings="{Binding Settings}" Style="{StaticResource LuaBox}"
                              Text="{Binding TenLuaScriptFile, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
                             </spaced:SpacedDockPanel>
                         </StackPanel>
@@ -233,7 +255,7 @@
                             Width="80"
                             Command="{Binding BrowseGameExecutableCommand}"
                             Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
-                                <TextBox Style="{StaticResource GameExeBox}"
+                                <TextBox local:PathToolTip.Settings="{Binding Settings}" Style="{StaticResource GameExeBox}"
                              Text="{Binding GameExecutableFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,0" />
                             </spaced:SpacedDockPanel>
                         </StackPanel>
@@ -243,17 +265,19 @@
                         <CheckBox Margin="21,3"
                       Content="{tombLib:Localize ShowExtraBlendingModes}"
                       IsChecked="{Binding GameEnableExtraBlendingModes, Mode=TwoWay}"
-                      Visibility="{Binding IsTR4Native, Converter={StaticResource BoolToVis}}" />
+                      ToolTip="{tombLib:Localize ExtraBlendingModesTooltip}"
+                      Visibility="{Binding SupportsExtraBlendingModes, Converter={StaticResource BoolToVis}}" />
                         
                         <CheckBox Margin="21,3"
                       Content="{tombLib:Localize ShowFlepReverbPresets}"
                       IsChecked="{Binding GameEnableExtraReverbPresets, Mode=TwoWay}"
-                      Visibility="{Binding IsTR4Native, Converter={StaticResource BoolToVis}}" />
+                      ToolTip="{tombLib:Localize FlepReverbPresetsTooltip}"
+                      Visibility="{Binding SupportsExtraReverbPresets, Converter={StaticResource BoolToVis}}" />
 
                         <CheckBox Margin="21,3"
                       Content="{tombLib:Localize EnableQuickStartFeature}"
                       IsChecked="{Binding GameEnableQuickStartFeature, Mode=TwoWay}"
-                      Visibility="{Binding IsTR4Native, Converter={StaticResource BoolToVis}}" />
+                      Visibility="{Binding SupportsQuickStart, Converter={StaticResource BoolToVis}}" />
 
                     </StackPanel>
                 </ScrollViewer>
@@ -288,6 +312,8 @@
                         CanUserDeleteRows="False"
                         HeadersVisibility="Column"
                         ItemsSource="{Binding Textures}"
+                        SelectedItem="{Binding SelectedTexture, Mode=TwoWay}"
+                        tombLib:DataGridSelection.IsKeptInView="True"
                         tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedTextures, Mode=OneWayToSource}">
                         <DataGrid.InputBindings>
                             <KeyBinding Key="Delete" Command="{Binding DeleteTextureCommand}" />
@@ -300,7 +326,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Width="*" MinWidth="180" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}" />
+                            <DataGridTextColumn Width="*" MinWidth="180" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource PathCellText}" Header="{tombLib:Localize ColumnPath}" />
                             <DataGridTemplateColumn Width="60">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -352,12 +378,14 @@
                         CanUserDeleteRows="False"
                         HeadersVisibility="Column"
                         ItemsSource="{Binding WadRows}"
+                        SelectedItem="{Binding SelectedWad, Mode=TwoWay}"
+                        tombLib:DataGridSelection.IsKeptInView="True"
                         tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedWads, Mode=OneWayToSource}">
                         <DataGrid.InputBindings>
                             <KeyBinding Key="Delete" Command="{Binding DeleteWadCommand}" />
                         </DataGrid.InputBindings>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Width="*" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}" />
+                            <DataGridTextColumn Width="*" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource PathCellText}" Header="{tombLib:Localize ColumnPath}" />
                             <DataGridTemplateColumn Width="60">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -396,13 +424,15 @@
                         CanUserDeleteRows="False"
                         HeadersVisibility="Column"
                         ItemsSource="{Binding ImportedGeometries}"
+                        SelectedItem="{Binding SelectedImportedGeometry, Mode=TwoWay}"
+                        tombLib:DataGridSelection.IsKeptInView="True"
                         tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedImportedGeometries, Mode=OneWayToSource}">
                         <DataGrid.InputBindings>
                             <KeyBinding Key="Delete" Command="{Binding DeleteImportedGeometryCommand}" />
                         </DataGrid.InputBindings>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Width="100" Binding="{Binding Name}" Header="{tombLib:Localize ColumnName}" IsReadOnly="True" />
-                            <DataGridTextColumn Width="*" MinWidth="180" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}" />
+                            <DataGridTextColumn Width="100" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnName}" />
+                            <DataGridTextColumn Width="*" MinWidth="180" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource PathCellText}" Header="{tombLib:Localize ColumnPath}" />
                             <DataGridTemplateColumn Width="64">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -462,14 +492,18 @@
             <!--  Sky and Font -->
             <TabItem Header="{tombLib:Localize TabSkyAndFont}" HorizontalContentAlignment="Stretch">
                 <Grid Margin="6">
-                    <StackPanel HorizontalAlignment="Stretch" IsEnabled="{Binding SupportsFontAndSky}">
-                        <TextBlock Margin="0,0,0,4" Text="{tombLib:Localize SkyTextureLabel}" />
-                        <ContentPresenter Content="{Binding Sky}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
+                    <StackPanel HorizontalAlignment="Stretch">
+                        <StackPanel IsEnabled="{Binding HasSkyTexture}">
+                            <TextBlock Margin="0,0,0,4" Text="{tombLib:Localize SkyTextureLabel}" />
+                            <ContentPresenter Content="{Binding Sky}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
+                        </StackPanel>
 
-                        <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize FontTextureLabel}" />
-                        <ContentPresenter Content="{Binding Font}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
+                        <StackPanel IsEnabled="{Binding HasFontTexture}">
+                            <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize FontTextureLabel}" />
+                            <ContentPresenter Content="{Binding Font}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
+                        </StackPanel>
 
-                        <StackPanel Visibility="{Binding IsTR5, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Visibility="{Binding HasExtraSprites, Converter={StaticResource BoolToVis}}">
                             <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize Tr5SpritesTextureLabel}" />
                             <ContentPresenter Content="{Binding Tr5Sprites}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
                         </StackPanel>
@@ -517,12 +551,14 @@
                             CanUserDeleteRows="False"
                             HeadersVisibility="Column"
                             ItemsSource="{Binding SoundCatalogs}"
+                            SelectedItem="{Binding SelectedSoundCatalog, Mode=TwoWay}"
+                            tombLib:DataGridSelection.IsKeptInView="True"
                             tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedSoundCatalogs, Mode=OneWayToSource}">
                             <DataGrid.InputBindings>
                                 <KeyBinding Key="Delete" Command="{Binding DeleteSoundCatalogCommand}" />
                             </DataGrid.InputBindings>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Width="*" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource PathCellText}" Header="{tombLib:Localize ColumnPath}" />
                                 <DataGridTemplateColumn Width="30">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -579,20 +615,20 @@
 
                     <DockPanel Grid.Row="3" Margin="0,0,0,6">
                         <spaced:SpacedStackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
-                            <Button Command="{Binding SelectAllSoundsCommand}" Content="{tombLib:Localize SelectAll}" />
-                            <Button Command="{Binding DeselectAllSoundsCommand}" Content="{tombLib:Localize DeselectAll}" />
+                            <Button Command="{Binding SelectAllSoundsCommand}" Content="{tombLib:Localize SelectAll}" ToolTip="{tombLib:Localize SelectAllSoundsTooltip}" />
+                            <Button Command="{Binding DeselectAllSoundsCommand}" Content="{tombLib:Localize DeselectAll}" ToolTip="{tombLib:Localize DeselectAllSoundsTooltip}" />
                         </spaced:SpacedStackPanel>
                         <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
-                            <Button Command="{Binding AutodetectSoundsCommand}" darkUI:Status.Severity="Success" Style="{DynamicResource ButtonWithIconAndText}">
+                            <Button Command="{Binding AutodetectSoundsCommand}" darkUI:Status.Severity="Success" Style="{DynamicResource ButtonWithIconAndText}" ToolTip="{tombLib:Localize AutodetectTooltip}">
                                 <StackPanel Orientation="Horizontal">
                                     <Image Source="{tomb:Icon Actions/light_on}" />
                                     <TextBlock Text="{tombLib:Localize Autodetect}" />
                                 </StackPanel>
                             </Button>
-                            <Button Command="{Binding AssignHardcodedSoundsCommand}" Content="{tombLib:Localize Hardcoded}" />
-                            <Button Command="{Binding AssignFromSelectedCatalogCommand}" Content="{tombLib:Localize FromCatalog}" />
-                            <Button Command="{Binding AssignFromSoundSourcesCommand}" Content="{tombLib:Localize FromSources}" />
-                            <Button Command="{Binding AssignFromWadsCommand}" Content="{tombLib:Localize FromWads}" />
+                            <Button Command="{Binding AssignHardcodedSoundsCommand}" Content="{tombLib:Localize Hardcoded}" ToolTip="{tombLib:Localize HardcodedTooltip}" />
+                            <Button Command="{Binding AssignFromSelectedCatalogCommand}" Content="{tombLib:Localize FromCatalog}" ToolTip="{tombLib:Localize FromCatalogTooltip}" />
+                            <Button Command="{Binding AssignFromSoundSourcesCommand}" Content="{tombLib:Localize FromSources}" ToolTip="{tombLib:Localize FromSourcesTooltip}" />
+                            <Button Command="{Binding AssignFromWadsCommand}" Content="{tombLib:Localize FromWads}" ToolTip="{tombLib:Localize FromWadsTooltip}" />
                         </spaced:SpacedStackPanel>
                     </DockPanel>
 
@@ -603,7 +639,10 @@
                             CanUserAddRows="False"
                             CanUserDeleteRows="False"
                             HeadersVisibility="Column"
-                            ItemsSource="{Binding SoundInfos}">
+                            x:Name="SoundInfoGrid"
+                            IsSynchronizedWithCurrentItem="False"
+                            ItemsSource="{Binding ShownSoundInfos.Items}"
+                            SelectedItem="{Binding ShownSoundInfos.SelectedItem}">
                             <DataGrid.Columns>
                                 <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="32" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Header="" />
                                 <DataGridTextColumn Width="50" Binding="{Binding Id}" Header="{tombLib:Localize ColumnId}" IsReadOnly="True" />
@@ -632,20 +671,17 @@
                     </DockPanel>
 
                     <DockPanel Grid.Row="5" Margin="0,6,0,0" LastChildFill="False">
-                        <Button DockPanel.Dock="Right" Command="{Binding RemoveMissingSoundsCommand}" Content="{tombLib:Localize ClearMissing}" />
-                        <TextBox
+                        <Button DockPanel.Dock="Right" Command="{Binding RemoveMissingSoundsCommand}" Content="{tombLib:Localize ClearMissing}" ToolTip="{tombLib:Localize ClearMissingTooltip}" />
+                        <controls:SearchBox
+                            x:Name="SoundFilterBox"
                             Width="200"
                             Margin="0,0,6,0"
+                            AutomationProperties.Name="{tombLib:Localize FilterLabel}"
+                            ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
                             DockPanel.Dock="Right"
-                            Text="{Binding SoundFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Return" Command="{Binding ApplySoundFilterCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                        <Button Margin="0,0,4,0" Command="{Binding ApplySoundFilterCommand}" DockPanel.Dock="Right" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize FilterTooltip}">
-                            <Image Width="16" Height="16" Source="{tomb:Icon General/filter}" />
-                        </Button>
-                        <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" DockPanel.Dock="Right" Text="{tombLib:Localize FilterLabel}" />
+                            FilteredList="{Binding ElementName=SoundInfoGrid}"
+                            SearchText="{Binding SoundFilter}"
+                            Watermark="{tombLib:Localize FilterLabel}" />
                         <TextBlock VerticalAlignment="Center" DockPanel.Dock="Left" Text="{Binding SoundStatistics}" />
                     </DockPanel>
                 </Grid>
@@ -681,12 +717,14 @@
                         HeadersVisibility="Column"
                         Visibility="{Binding SupportsSamplePaths, Converter={StaticResource BoolToVis}}"
                         ItemsSource="{Binding SampleRows}"
+                        SelectedItem="{Binding SelectedSample, Mode=TwoWay}"
+                        tombLib:DataGridSelection.IsKeptInView="True"
                         tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedSamples, Mode=OneWayToSource}">
                         <DataGrid.InputBindings>
                             <KeyBinding Key="Delete" Command="{Binding DeleteSampleCommand}" />
                         </DataGrid.InputBindings>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Width="*" CellStyle="{StaticResource InvalidPathCell}" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}" />
+                            <DataGridTextColumn Width="*" CellStyle="{StaticResource InvalidPathCell}" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource PathCellText}" Header="{tombLib:Localize ColumnPath}" />
                             <DataGridTemplateColumn Width="80">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -700,7 +738,7 @@
             </TabItem>
 
             <!--  TRX -->
-            <TabItem Header="{tombLib:Localize TabTrx}" Visibility="{Binding IsTRX, Converter={StaticResource BoolToVis}}">
+            <TabItem Header="{tombLib:Localize TabTrx}" Visibility="{Binding SupportsTrxOptions, Converter={StaticResource BoolToVis}}">
                 <ScrollViewer Margin="6" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <spaced:SpacedDockPanel Margin="0,3" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -898,7 +936,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize AggressiveTexturePacking}"
                             IsChecked="{Binding AgressiveTexturePacking}"
-                            IsEnabled="{Binding IsNotTombEngine}"
+                            IsEnabled="{Binding SupportsAggressiveTexturePacking}"
                             ToolTip="{tombLib:Localize AggressiveTexturePackingTooltip}"
                         />
 
@@ -906,7 +944,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize AggressiveFloordataPacking}"
                             IsChecked="{Binding AgressiveFloordataPacking, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNotTombEngine}"
+                            IsEnabled="{Binding SupportsAggressiveFloordataPacking}"
                             ToolTip="{tombLib:Localize AggressiveFloordataPackingTooltip}"
                         />
 
@@ -914,7 +952,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize Room32BitLighting}"
                             IsChecked="{Binding Room32BitLighting, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNG}"
+                            IsEnabled="{Binding SupportsRoom32BitLighting}"
                             ToolTip="{tombLib:Localize Room32BitLightingTooltip}"
                         />
 
@@ -930,7 +968,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize CompressTextures}"
                             IsChecked="{Binding CompressTextures, Mode=TwoWay}"
-                            IsEnabled="{Binding IsTombEngine}"
+                            IsEnabled="{Binding SupportsTextureCompression}"
                             ToolTip="{tombLib:Localize CompressTexturesTooltip}"
                         />                        
 
@@ -938,7 +976,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize RemapAnimatedTextures}"
                             IsChecked="{Binding RemapAnimatedTextures, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNotTombEngine}"
+                            IsEnabled="{Binding SupportsAnimatedTextureRemap}"
                             ToolTip="{tombLib:Localize RemapAnimatedTexturesTooltip}"
                         />
 
@@ -946,7 +984,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize RearrangeVerticalRooms}"
                             IsChecked="{Binding RearrangeVerticalRooms, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNotTombEngine}"
+                            IsEnabled="{Binding SupportsVerticalRoomOrder}"
                             ToolTip="{tombLib:Localize RearrangeVerticalRoomsTooltip}"
                         />
 
@@ -976,7 +1014,7 @@
                         <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize LevelFileLabel}" />
                         <DockPanel Margin="0,3">
                             <Button DockPanel.Dock="Right" Width="80" Margin="4,0,0,0" Command="{Binding BrowseLevelFileCommand}" Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
-                            <TextBox Style="{StaticResource LevelFileBox}" Text="{Binding LevelFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox local:PathToolTip.Settings="{Binding Settings}" Style="{StaticResource LevelFileBox}" Text="{Binding LevelFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
 
                         <spaced:SpacedGrid
@@ -985,7 +1023,7 @@
                             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
                             RowDefinitions="Auto,Auto"
                             RowSpacing="6"
-                            Visibility="{Binding IsTR5, Converter={StaticResource BoolToVis}}">
+                            Visibility="{Binding SupportsTr5LaraAndWeather, Converter={StaticResource BoolToVis}}">
                             <Label VerticalAlignment="Center" Content="{tombLib:Localize LaraTypeLabel}" />
                             <ComboBox Grid.Column="1" ItemsSource="{Binding Tr5LaraTypes}" SelectedItem="{Binding Tr5LaraType, Mode=TwoWay}" />
                             <Label Grid.Row="1" VerticalAlignment="Center" Content="{tombLib:Localize Tr5WeatherLabel}" />

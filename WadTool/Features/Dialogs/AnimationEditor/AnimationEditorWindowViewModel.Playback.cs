@@ -5,6 +5,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -39,7 +40,7 @@ public partial class AnimationEditorWindowViewModel
     private void CycleSoundCondition()
     {
         if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, Owner)) return;
-        Configuration.AnimationEditor_SoundPreviewType = AnimationSoundPreview.Next(Configuration.AnimationEditor_SoundPreviewType, IsTombEngine);
+        Configuration.AnimationEditor_SoundPreviewType = AnimationSoundPreview.Next(Configuration.AnimationEditor_SoundPreviewType, AnimationSoundPreview.HasLiquidConditions(_editor.Wad.GameVersion));
         UpdateSoundCondition();
     }
 
@@ -356,8 +357,7 @@ public partial class AnimationEditorWindowViewModel
 
     private Vector3 GetPreviewVelocity(Vector3 velocity) => _editor.CurrentAnim.WadAnimation.StateId switch
     {
-        5 or 16 or 23 or 25 or 32 or 47 => new Vector3(velocity.X, velocity.Y, -velocity.Z),
-        86 or 163 when _editor.Wad.GameVersion == TRVersion.Game.TombEngine => new Vector3(velocity.X, velocity.Y, -velocity.Z),
+        var state when EngineSpec.OfOrUnknown(_editor.Wad.GameVersion).Wads.BackwardStates.Contains(state) => new Vector3(velocity.X, velocity.Y, -velocity.Z),
         21 or 26 or 31 or 49 or 60 or 78 => new Vector3(velocity.Z, 0.0f, velocity.X),
         22 or 27 or 30 or 48 or 58 or 77 => new Vector3(-velocity.Z, 0.0f, -velocity.X),
         _ => velocity

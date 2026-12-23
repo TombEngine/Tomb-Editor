@@ -416,7 +416,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
 
     private void EnsureTombEngine()
     {
-        if (!Level.IsTombEngine)
+        if (!Level.Settings.Engine.Objects.HasVolumes)
             throw new CommandRefusedException($"Volumes and event sets are Tomb Engine only; the level is {Settings.GameVersion}.", PopupType.Info);
     }
 

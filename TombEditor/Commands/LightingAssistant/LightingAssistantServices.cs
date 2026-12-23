@@ -143,14 +143,12 @@ public sealed class LightingAssistantServices(EditorAccessor editor) : ILighting
             ObstructedByGeometry: sun.ObstructedByGeometry,
             Static: true);
 
-        LightEngineSupport support = LightEngineSupport.For(LightType.Sun, level.Settings.GameVersion);
-
         return new SunSuggestionEntry(
             target is null ? LightsCommandIds.SetRoomSun : LightsCommandIds.Edit,
             target,
             settings,
             (int)MathF.Round(sun.ExpectedDepth * 100.0f),
-            new LightGameSupport(support.BakedIntoRooms, support.LightsMoveables, support.Notes));
+            LightGameSupport.Of(LightType.Sun, level.Settings));
     }
 
     private static string Advise(Level level, int slot, RoomLightReport report, SunSuggestionEntry? suggestion)

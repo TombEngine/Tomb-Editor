@@ -6,7 +6,6 @@ using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombLib.LevelData;
-using TombLib.LevelData.FlipMaps;
 using TombLib.Utils;
 
 namespace TombEditor.Commands.FlipMaps;
@@ -27,7 +26,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
     public FlipMapListResult List(FlipMapListArguments arguments)
     {
         Level level = Level;
-        int maxGroup = FlipGroupLimits.MaxGroup(level.Settings);
+        int maxGroup = level.Settings.Engine.Rooms.MaxFlipGroup(level.Settings);
         var book = new ObjectAddressBook(level);
 
         List<FlipPairInfo> pairs = [.. level.ExistingRooms
@@ -71,7 +70,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         Level level = Level;
         Room room = RoomLookup.Get(level, arguments.Room);
 
-        CheckGroup(arguments.Group, FlipGroupLimits.MaxGroup(level.Settings));
+        CheckGroup(arguments.Group, level.Settings.Engine.Rooms.MaxFlipGroup(level.Settings));
 
         if (room.Alternated)
         {
@@ -113,7 +112,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         Level level = Level;
         Room room = RoomLookup.Get(level, arguments.Room);
 
-        CheckGroup(arguments.Group, FlipGroupLimits.MaxGroup(level.Settings));
+        CheckGroup(arguments.Group, level.Settings.Engine.Rooms.MaxFlipGroup(level.Settings));
 
         if (!room.Alternated || room.AlternateOpposite is not { } opposite)
             throw new CommandRefusedException($"Room {arguments.Room} has no flip room; flipMaps.add-room gives it one.", PopupType.Info);

@@ -44,7 +44,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 	/// </summary>
 	/// <param name="workspace">The workspace to build; its engine executable decides the TR3 compiler.</param>
 	/// <param name="builder">The builder of the engine profile: <see cref="GameFlowIds.GameFlow2Builder"/> or <see cref="GameFlowIds.GameFlow3Builder"/>.</param>
-	/// <param name="pauseCompiler">Whether the compiler window waits for the user when it finishes.</param>
+	/// <param name="pauseCompiler">Whether the compiler window waits for the user when it finishes; a build of an agent never waits.</param>
 	/// <param name="logger">The logger, or <see langword="null"/> to log nothing.</param>
 	/// <exception cref="ArgumentException"><paramref name="builder"/> is neither GameFlow builder.</exception>
 	public GameFlowBuilder(ScriptWorkspace workspace, ScriptBuilderId builder, bool pauseCompiler = false, ILogger? logger = null)
@@ -116,7 +116,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 	/// <param name="cancellationToken">A token that cancels the build; a compiler that runs is ended, its window included.</param>
 	/// <returns>The outcome of the build; a compiler that fails or cannot run is a failed build with one problem, not an exception.</returns>
 	public Task<ScriptBuildResult> BuildAsync(ScriptBuildRequest request, IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
-		=> Task.Run(() => Build(progress, cancellationToken), cancellationToken);
+		=> Task.Run(() => Build(_pauseCompiler && request.Trigger != ScriptBuildTrigger.Agent, progress, cancellationToken), cancellationToken);
 
 	private static Version? ReadProductVersion(string executablePath)
 	{
@@ -125,7 +125,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 		return DecideProductVersion(info.ProductMajorPart, info.ProductMinorPart, info.ProductBuildPart, info.ProductPrivatePart, info.ProductVersion);
 	}
 
-	private ScriptBuildResult Build(IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
+	private ScriptBuildResult Build(bool pauseCompiler, IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
@@ -143,8 +143,8 @@ public sealed class GameFlowBuilder : IScriptBuilder
 			using IDisposable turn = EnterFolder(usesVersion2 ? _paths.GameFlow3Directory : _paths.GameFlow2Directory, progress, cancellationToken);
 
 			succeeded = usesVersion2
-				? ScriptCompiler.CompileTR3Version2PlusCore(scriptFolder, outputFolder, _pauseCompiler, _paths, _processRunner, _logger, cancellationToken)
-				: ScriptCompiler.ClassicCompileCore(scriptFolder, outputFolder, _isTr3, _pauseCompiler, _paths, _processRunner, _logger, cancellationToken);
+				? ScriptCompiler.CompileTR3Version2PlusCore(scriptFolder, outputFolder, pauseCompiler, _paths, _processRunner, _logger, cancellationToken)
+				: ScriptCompiler.ClassicCompileCore(scriptFolder, outputFolder, _isTr3, pauseCompiler, _paths, _processRunner, _logger, cancellationToken);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
 		{

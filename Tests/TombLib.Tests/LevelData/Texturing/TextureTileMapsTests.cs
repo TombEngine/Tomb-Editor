@@ -6,38 +6,12 @@ namespace TombLib.Tests.LevelData.Texturing;
 
 /// <summary>
 /// The footstep sounds and bump levels of the squares of a level texture, as the Texture sounds and Bump maps windows and <c>textures.set-footstep</c> and <c>textures.set-bump</c>
-/// set them: which versions have them, which sounds a version offers, the count of changed squares, and that a clone of a texture can change its squares without changing the original,
+/// set them: the count of changed squares, and that a clone of a texture can change its squares without changing the original,
 /// which the undo step of the level settings keeps.
 /// </summary>
 [TestClass]
 public class TextureTileMapsTests
 {
-    [TestMethod]
-    [DataRow(TRVersion.Game.TR1, false)]
-    [DataRow(TRVersion.Game.TR2, false)]
-    [DataRow(TRVersion.Game.TR3, true)]
-    [DataRow(TRVersion.Game.TR4, true)]
-    [DataRow(TRVersion.Game.TombEngine, true)]
-    public void FootstepSoundsStartWithTr3(TRVersion.Game version, bool expected)
-        => Assert.AreEqual(expected, TextureTileMaps.HasFootStepSounds(version));
-
-    [TestMethod]
-    [DataRow(TRVersion.Game.TR3, false)]
-    [DataRow(TRVersion.Game.TR4, true)]
-    [DataRow(TRVersion.Game.TRNG, true)]
-    [DataRow(TRVersion.Game.TR5, false)]
-    [DataRow(TRVersion.Game.TombEngine, true)]
-    public void BumpMapsAreForTr4AndTombEngine(TRVersion.Game version, bool expected)
-        => Assert.AreEqual(expected, TextureTileMaps.HasBumpMaps(version));
-
-    [TestMethod]
-    public void OnlyTombEngineHasTheLastCustomSounds()
-    {
-        Assert.AreEqual(TextureFootStep.Type.Custom2, TextureTileMaps.FootStepSounds(TRVersion.Game.TR4)[^1]);
-        Assert.AreEqual(TextureFootStep.Type.Custom8, TextureTileMaps.FootStepSounds(TRVersion.Game.TombEngine)[^1]);
-        Assert.AreEqual(TextureFootStep.Type.Mud, TextureTileMaps.FootStepSounds(TRVersion.Game.TR3)[0]);
-    }
-
     [TestMethod]
     public void SettingSoundsCountsTheSquaresThatChanged()
     {

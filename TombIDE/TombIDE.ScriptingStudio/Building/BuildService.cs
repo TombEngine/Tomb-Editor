@@ -158,8 +158,9 @@ internal sealed class BuildService : IDisposable
 	/// Runs every builder of the profile (the Build command), after saving the modified documents.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the run.</param>
+	/// <param name="trigger">Who asked for the build: the user, or an agent.</param>
 	/// <returns>The outcome, or <see langword="null"/> when there is no builder, the host refused the build, or a newer run took over.</returns>
-	public async Task<BuildOutcome?> BuildAsync(CancellationToken cancellationToken = default)
+	public async Task<BuildOutcome?> BuildAsync(CancellationToken cancellationToken = default, ScriptBuildTrigger trigger = ScriptBuildTrigger.Command)
 	{
 		// A build that is refused saves nothing either.
 		if (!HasBuilders || GetRefusal() is not null)
@@ -191,7 +192,7 @@ internal sealed class BuildService : IDisposable
 			IsSavingForBuild = false;
 		}
 
-		return await RunAsync(_workspace.Profile.Builders, ScriptBuildTrigger.Command, null, cancellationToken, notSaved).ConfigureAwait(true);
+		return await RunAsync(_workspace.Profile.Builders, trigger, null, cancellationToken, notSaved).ConfigureAwait(true);
 	}
 
 	/// <summary>

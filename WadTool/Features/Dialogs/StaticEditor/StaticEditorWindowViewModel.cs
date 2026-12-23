@@ -11,6 +11,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -494,7 +495,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         bool previous = _initializing;
         _initializing = true;
 
-        if (_wad.GameVersion != TRVersion.Game.TombEngine)
+        if (!EngineSpec.OfOrUnknown(_wad.GameVersion).Wads.HasShatterOnStatics)
         {
             ShatterControlsEnabled = false;
             SoundEnabled = false;

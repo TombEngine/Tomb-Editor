@@ -46,11 +46,9 @@ public partial class MoveableWindowViewModel : DialogViewModel
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        // OCB is only meaningful past TR3 in the original engines.
-        IsOcbEnabled = _editor.Level.Settings.GameVersion.Native() > TRVersion.Game.TR3;
+        IsOcbEnabled = _editor.Level.Settings.Engine.Objects.HasMoveableOcb;
 
-        // TombEngine repurposes the "Clear body" flag as "No reflection".
-        ClearBodyLabel = _editor.Level.IsTombEngine
+        ClearBodyLabel = _editor.Level.Settings.Engine.Objects.HasNoReflectionFlag
             ? _localizationService["NoReflection"]
             : _localizationService["ClearBody"];
 

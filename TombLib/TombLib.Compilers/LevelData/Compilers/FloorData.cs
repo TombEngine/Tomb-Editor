@@ -6,6 +6,7 @@ using System.Linq;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Compilers.Util;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.NG;
 using TombLib.Wad.Catalog;
@@ -391,11 +392,11 @@ namespace TombLib.LevelData.Compilers
 
             // Floor collision
             BuildFloorDataCollision(floorShape, ceilingShape.Max, false, outFloorData, ref lastFloorDataFunction,
-                room, pos, _level.Settings.GameVersion.Native());
+                room, pos, _fileEngine.Version);
 
             // Ceiling collision
             BuildFloorDataCollision(ceilingShape, floorShape.Min, true, outFloorData, ref lastFloorDataFunction,
-                room, pos, _level.Settings.GameVersion.Native());
+                room, pos, _fileEngine.Version);
 
             // If sector is Death
             if (sector.HasFlag(SectorFlags.DeathFire))
@@ -405,7 +406,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // If sector is Climbable
-            if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR2 &&
+            if (_fileEngine.Sectors.HasClimbing &&
                 (sector.Flags & SectorFlags.ClimbAny) != SectorFlags.None)
             {
                 ushort climb = 0x06;
@@ -423,7 +424,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // If sector is Monkey
-            if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3 &&
+            if (_fileEngine.Sectors.HasMonkeySwing &&
                 (sector.Flags & SectorFlags.Monkey) != SectorFlags.None)
             {
                 lastFloorDataFunction = outFloorData.Count;
@@ -431,7 +432,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // If sector is Trigger triggerer
-            if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3 &&
+            if (_fileEngine.Sectors.HasTriggerTriggerer &&
                 (sector.Flags & SectorFlags.TriggerTriggerer) != SectorFlags.None)
             {
                 lastFloorDataFunction = outFloorData.Count;
@@ -439,7 +440,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // If sector is Beetle
-            if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3 &&
+            if (_fileEngine.Sectors.HasBeetle &&
                 (sector.Flags & SectorFlags.Beetle) != SectorFlags.None) {
                 lastFloorDataFunction = outFloorData.Count;
                 outFloorData.Add(0x15);
@@ -521,22 +522,9 @@ namespace TombLib.LevelData.Compilers
                         throw new Exception("Unknown trigger type found '" + setupTrigger + "'");
                 }
 
-                // Do some warnings in case user switches targets and some incompatible triggers are left behind
-
-                if(!_level.Settings.GameVersion.IsNG() && setupTrigger.TriggerType == TriggerType.ConditionNg)
-                    _progressReporter.ReportWarn("Level uses 'Condition' trigger type, which is not supported in this game engine.");
-
-                if(_level.IsNG && setupTrigger.TriggerType == TriggerType.Monkey)
-                    _progressReporter.ReportWarn("Level uses 'Monkey' trigger type, which was replaced with 'Condition' in this game engine.");
-
-                if ((_level.Settings.GameVersion != TRVersion.Game.TR5) &&
-                    (setupTrigger.TriggerType > TriggerType.ConditionNg && setupTrigger.TriggerType < TriggerType.Monkey)
-                    && (!_level.Settings.GameVersion.IsTRX() || setupTrigger.TriggerType == TriggerType.Skeleton  || setupTrigger.TriggerType == TriggerType.TightRope))
-                    _progressReporter.ReportWarn("Level uses trigger type '" + setupTrigger.TriggerType + "', which is not supported in this game engine.");
-
                 ushort triggerSetup;
 
-                if (_level.IsNG)
+                if (_format.IsTrng)
                 {
                     bool isNGFlipEffectRange = setupTrigger.Target is TriggerParameterUshort { Key: > 46 }; // 46 is the last original tomb4 flip effect
                     bool isPluginTrigger = setupTrigger.Plugin is TriggerParameterUshort { Key: > 0 }; // 0 is Tomb_NextGeneration
@@ -657,7 +645,7 @@ namespace TombLib.LevelData.Compilers
                             outFloorData.Add(trigger2);
 
                             // TRNG stores flipeffect timer as an extra ushort
-                            if (_level.IsNG)
+                            if (_format.IsTrng)
                             {
                                 trigger3 = GetTriggerRealTimer(trigger, 0xffff);
                                 outFloorData.Add(trigger3);
@@ -676,7 +664,7 @@ namespace TombLib.LevelData.Compilers
 
                         case TriggerTargetType.ActionNg:
                             // Trigger for action
-                            if (_level.IsNG)
+                            if (_format.IsTrng)
                             {
                                 trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (11 << 10));
                                 outFloorData.Add(trigger2);
@@ -798,7 +786,7 @@ namespace TombLib.LevelData.Compilers
         {
             ReportStepHalfApproximation(shape, isCeiling, reportRoom, reportPos, game);
 
-            if (shape.IsSplit && game.SupportsSplits())
+            if (shape.IsSplit && EngineSpec.OfOrUnknown(game).Sectors.HasTriangles)
             { // Build a triangulated slope
                 int bisectingIndex = shape.SplitDirectionIsXEqualsZ ? 1 : 0;
                 int portalIndex;
@@ -903,7 +891,7 @@ namespace TombLib.LevelData.Compilers
         // ends of the diagonal; TR1 and TR2 write one slope for the whole surface (TR1X and TR2X also write the triangles, in data of their own).
         private void ReportStepHalfApproximation(RoomSectorShape shape, bool isCeiling, Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
         {
-            if (game.SupportsSplits())
+            if (EngineSpec.OfOrUnknown(game).Sectors.HasTriangles)
             {
                 if (shape.StepHalfApproximation == StepHalfApproximation.SlopeOfMainHalf)
                 {
@@ -916,7 +904,7 @@ namespace TombLib.LevelData.Compilers
                         "The engine writes one step for both ends, so its collision uses the average step.");
                 }
             }
-            else if (shape.StepHalfHasOwnHeights && shape.IsSplit && !shape.SplitWallFirst && !shape.SplitWallSecond && !_level.Settings.GameVersion.SupportsSplits())
+            else if (shape.StepHalfHasOwnHeights && shape.IsSplit && !shape.SplitWallFirst && !shape.SplitWallSecond && !_level.Settings.Engine.Sectors.HasTriangles)
             {
                 _progressReporter.ReportWarn(Step() + " has a step half with heights of its own. The game writes one slope for the whole " +
                     (isCeiling ? "ceiling" : "floor") + ", so the collision of both halves is approximated.");

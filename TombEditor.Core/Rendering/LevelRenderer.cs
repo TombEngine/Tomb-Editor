@@ -10,6 +10,7 @@ using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -276,11 +277,10 @@ public sealed class LevelRenderer : IDisposable
             HighlightArea = scene.HighlightArea,
             SelectionOutline = new Vector3(selection.X, selection.Y, selection.Z),
             WhiteLighting = scene.LightingMode && scene.ShowLightingWhiteTextureOnly ? 1.0f : 0.0f,
-            RoomLightMode = !scene.LightingMode ? -1 : scene.Level.Settings.GameVersion switch
+            RoomLightMode = !scene.LightingMode ? -1 : scene.Level.Settings.Engine.Lights.RoomLightDepth(scene.Level.Settings) switch
             {
-                TRVersion.Game.TR1 or TRVersion.Game.TR1X or TRVersion.Game.TR2 or TRVersion.Game.TR2X => 2,
-                TRVersion.Game.TR3 or TRVersion.Game.TR3X or TRVersion.Game.TR4 => 1,
-                TRVersion.Game.TRNG or TRVersion.Game.TRNGCE when !scene.Level.Settings.Room32BitLighting => 1,
+                LightColorDepth.Gray => 2,
+                LightColorDepth.Bits15 => 1,
                 _ => 0
             }
         };
@@ -324,7 +324,7 @@ public sealed class LevelRenderer : IDisposable
         if (scene.Level != null)
         {
             // Warning tiles are baked into the UVs and depend on the target engine.
-            float maxTexCoordSpan = scene.Level.IsTombEngine ? 1024.0f : 256.0f;
+            float maxTexCoordSpan = scene.Level.Settings.Engine.Textures.MaxFaceSpan;
 
             if (_maxTexCoordSpan != maxTexCoordSpan)
             {
@@ -434,7 +434,7 @@ public sealed class LevelRenderer : IDisposable
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
                                  scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter, gameSprites,
-                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height, scene.FlybyPathSequence);
+                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height, scene.FlybyPathSequence, _atlas);
 
             gameSprites?.DrawThrough(cl, 0.0f);
 
@@ -487,6 +487,10 @@ public sealed class LevelRenderer : IDisposable
         distance = 0.0f;
         return _atlas is not null && _sprites is not null && _sprites.TryPick(sprite, _atlas, projection, ray, camera, out distance);
     }
+
+    // A sprite without a picture is shown as a service object. One that lost its picture after the last frame still shows it.
+    internal bool ShowsPicture(SpriteInstance sprite)
+        => _sprites?.IsDisplayed(sprite) == true || _atlas?.HasPicture(sprite) == true;
 
     private void EnsureAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)
     {

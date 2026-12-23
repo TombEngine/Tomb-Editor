@@ -5,6 +5,7 @@
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.EventSetEditor"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     Title="FunctionList"
     Width="340"
     Height="440"
@@ -48,17 +49,14 @@
                 ToolTip="Expand all">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/ArrowDown}" />
             </Button>
-            <Button
-                x:Name="searchButton"
-                Width="24"
-                Margin="4,0,0,0"
-                Click="SearchButton_Click"
-                DockPanel.Dock="Right"
-                Style="{DynamicResource ButtonWithIconOnly}"
-                ToolTip="Search">
-                <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
-            </Button>
-            <TextBox x:Name="searchBox" KeyDown="SearchBox_KeyDown" />
+            <controls:SearchBox
+                x:Name="searchBox"
+                AutomationProperties.Name="{tombLib:Localize ~Common.Search}"
+                ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                FilteredList="{Binding ElementName=functionTree}"
+                KeyDown="SearchBox_KeyDown"
+                SearchTextChanged="SearchBox_SearchTextChanged"
+                Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
         </DockPanel>
 
         <controls:SectionHeader
@@ -78,7 +76,6 @@
             Style="{DynamicResource {x:Type TreeView}}"
             HorizontalContentAlignment="Stretch"
             KeyDown="FunctionTree_KeyDown"
-            MouseDoubleClick="FunctionTree_MouseDoubleClick"
             SelectedItemChanged="FunctionTree_SelectedItemChanged">
             <controls:AlternatingTreeView.ItemContainerStyle>
                 <Style BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}" TargetType="controls:AlternatingTreeViewItem">
@@ -87,7 +84,7 @@
                 </Style>
             </controls:AlternatingTreeView.ItemContainerStyle>
             <controls:AlternatingTreeView.ItemTemplate>
-                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                <HierarchicalDataTemplate ItemsSource="{Binding ShownChildren}">
                     <StackPanel Orientation="Horizontal">
                         <Image Style="{StaticResource NodeIcon}" />
                         <TextBlock Text="{Binding Text}" />

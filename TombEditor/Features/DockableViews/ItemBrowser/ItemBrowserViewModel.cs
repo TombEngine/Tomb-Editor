@@ -40,6 +40,9 @@ public partial class ItemBrowserViewModel : ObservableObject
 
     public ObservableCollection<ItemBrowserEntry> Items { get; } = new();
 
+    /// <summary>Gets a value indicating whether the panel is choosing the item that it shows by itself, which is no reason to bring it to the front.</summary>
+    public bool IsChoosingShownItem { get; private set; }
+
     private ItemBrowserEntry? _selectedItem;
     public ItemBrowserEntry? SelectedItem
     {
@@ -129,6 +132,10 @@ public partial class ItemBrowserViewModel : ObservableObject
             || hideInternalObjectsChanged)
         {
             RebuildList();
+
+            // The wads of a new level are announced after the level.
+            if (obj is not (Editor.LevelChangedEvent or Editor.InitEvent))
+                ChooseShownItem();
         }
 
         if (obj is Editor.ChosenItemsChangedEvent)
@@ -206,6 +213,29 @@ public partial class ItemBrowserViewModel : ObservableObject
         }
     }
 
+    // Commands and the object brush work with the chosen item, so the item that the list shows is chosen when there is no other choice or its item is gone.
+    private void ChooseShownItem()
+    {
+        if (SelectedItem?.WadObject is not { } shown)
+            return;
+
+        var chosen = _editor.GetFirstWadObject();
+
+        if (chosen is null ? _editor.ChosenItems.Count > 0 : Items.Any(item => Equals(item.WadObject, chosen)))
+            return;
+
+        IsChoosingShownItem = true;
+
+        try
+        {
+            _editor.ChosenItems = new[] { shown };
+        }
+        finally
+        {
+            IsChoosingShownItem = false;
+        }
+    }
+
     private void UpdateFromWadLabel(IWadObject? wadObject)
     {
         if (wadObject is null || _editor.Level?.Settings is not { } settings)
@@ -243,7 +273,7 @@ public partial class ItemBrowserViewModel : ObservableObject
             : "From: ") + settings.MakeAbsolute(wad.Path);
     }
 
-    // The command places the chosen item of the editor. The list also selects an item that nobody chose (the first one after a wad is loaded), and an imported geometry chosen in another browser
+    // The command places the chosen item of the editor. An imported geometry chosen in another browser
     // leaves the selection of the list as it is, so the item that the panel shows is chosen first.
     private void PlaceSelected(ICommand place)
     {

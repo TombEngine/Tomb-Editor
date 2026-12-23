@@ -67,7 +67,7 @@ public partial class ItemPropertiesView : UserControl
     {
         var selected = _editor.SelectedObject;
 
-        if (!ItemLuaProperties.IsSupported(_editor.Level.Settings.GameVersion))
+        if (!_editor.Level.Settings.Engine.Objects.HasLuaProperties)
         {
             _viewModel.Clear();
             _viewModel.Title = "Item Properties";

@@ -51,19 +51,11 @@
 							<Path
 								x:Name="SearchIcon"
 								Grid.Column="0"
-								Width="{StaticResource Metric_SearchBox_IconSize}"
-								Height="{StaticResource Metric_SearchBox_IconSize}"
 								Margin="{StaticResource Metric_SearchBox_IconMargin}"
-								VerticalAlignment="Center"
 								Data="{DynamicResource SearchGlyph}"
 								IsHitTestVisible="False"
-								SnapsToDevicePixels="False"
-								Stretch="Uniform"
 								Stroke="{DynamicResource Brush_Text_Muted}"
-								StrokeEndLineCap="Round"
-								StrokeStartLineCap="Round"
-								StrokeThickness="1.4"
-								UseLayoutRounding="False" />
+								Style="{DynamicResource LineIcon}" />
 
 							<Grid Grid.Column="1">
 								<ScrollViewer
@@ -118,15 +110,9 @@
 								Style="{StaticResource ButtonFlatIconOnly}"
 								Visibility="Collapsed">
 								<Path
-									Width="{StaticResource Metric_SearchBox_ClearMark_Size}"
-									Height="{StaticResource Metric_SearchBox_ClearMark_Size}"
 									Data="{DynamicResource CloseMark}"
-									Fill="{x:Null}"
-									SnapsToDevicePixels="False"
-									Stretch="Uniform"
 									Stroke="{DynamicResource Brush_Text_Muted}"
-									StrokeThickness="1.2"
-									UseLayoutRounding="False" />
+									Style="{DynamicResource LineIcon}" />
 							</Button>
 						</Grid>
 					</controls:ControlChrome>

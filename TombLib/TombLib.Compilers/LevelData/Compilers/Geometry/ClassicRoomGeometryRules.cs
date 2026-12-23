@@ -6,8 +6,8 @@ using System.Numerics;
 namespace TombLib.LevelData.Compilers.Geometry;
 
 /// <summary>
-/// The room geometry rules of the classic compiler: vertices in whole world units with Y down, the light packed by game version (a 32-bit color for
-/// TR5, two 16-bit words otherwise), and textures of up to 256 pixels on a face.
+/// The room geometry rules of the classic compiler: vertices in whole world units with Y down, and the light packed by game version (a 32-bit color
+/// for TR5, two 16-bit words otherwise).
 /// </summary>
 internal sealed class ClassicRoomGeometryRules : RoomGeometryRules<tr_room_vertex>
 {
@@ -17,8 +17,6 @@ internal sealed class ClassicRoomGeometryRules : RoomGeometryRules<tr_room_verte
     public static ClassicRoomGeometryRules Instance { get; } = new();
 
     public override IEqualityComparer<tr_room_vertex> Comparer => ClassicRoomVertexComparer.Instance;
-
-    public override float MaxTexCoordSpan => 256.0f;
 
     /// <remarks>The corner is not kept: the classic vertex has no field for it.</remarks>
     public override tr_room_vertex CreateVertex(Room room, Vector3 position, Vector3 color, int corner)
@@ -38,8 +36,7 @@ internal sealed class ClassicRoomGeometryRules : RoomGeometryRules<tr_room_verte
         trVertex.IsOnPortal = false;
         trVertex.Normal = new Vector3(0, 0, 0);
 
-        // Ignore this for TRNG and TR4
-        if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
+        if (ClassicFileFormat.Of(room.Level.Settings.GameVersion).HasColorInRoomVertices)
         {
             trVertex.Color = LevelCompilerClassicTR.PackColorTo32Bit(color);
         }

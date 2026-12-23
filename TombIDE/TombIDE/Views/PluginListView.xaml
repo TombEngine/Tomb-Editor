@@ -263,11 +263,12 @@
 				Margin="8"
 				AutomationProperties.AutomationId="PluginSearch"
 				AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.PluginManager.Search.Hint}"
-				ClearButtonToolTip="{loc:Localize ~TombIDE.Search.Clear}"
+				ClearButtonToolTip="{loc:Localize ~Common.ClearSearch}"
 				DockPanel.Dock="Top"
+				FilteredList="{Binding ElementName=PluginList}"
 				IsEnabled="{Binding HasPlugins}"
+				SearchText="{Binding SearchText}"
 				StatusText="{Binding SearchCountText}"
-				Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 				Watermark="{loc:Localize ~TombIDE.Shell.PluginManager.Search.Hint}" />
 
 			<Grid>

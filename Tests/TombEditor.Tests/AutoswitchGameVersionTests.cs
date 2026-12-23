@@ -70,6 +70,23 @@ public class AutoswitchGameVersionTests
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
     }
 
+    [TestMethod]
+    [DataRow(19)]
+    [DataRow(0)]
+    [DataRow(-1)]
+    public void WadOfANumberThatNamesNoEngineChangesNothing(int number)
+    {
+        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
+        var settings = editor.Level.Settings;
+        string output = settings.GameLevelFilePath;
+
+        settings.Wads.Add(CreateWad((TRVersion.Game)number));
+
+        Assert.IsFalse(EditorActions.AutoswitchGameVersion(settings));
+        Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
+        Assert.AreEqual(output, settings.GameLevelFilePath);
+    }
+
     private static ReferencedWad CreateWad(TRVersion.Game version)
         => InMemoryWad.Create(new Wad2 { GameVersion = version });
 }

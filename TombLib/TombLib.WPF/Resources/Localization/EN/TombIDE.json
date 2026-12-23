@@ -1146,9 +1146,6 @@
 		"GroupName": "{0}, {1} results",
 		"MatchName": "{0}, line {1}: {2}"
 	},
-	"Search": {
-		"Clear": "Clear"
-	},
 	"Output": {
 		"AutoScroll": "Follow the end",
 		"Clear": "Clear",
@@ -1432,7 +1429,7 @@
 			"ImportProject": "Import Project Using a .exe File...",
 			"Exit": "Exit TombIDE",
 			"ExitShortcut": "Alt+F4",
-			"Hint": "{0} opens this list - # in the Command Center searches projects, > runs any command"
+			"Hint": "{0} opens this list - \"{1}\" in the Command Center searches projects, {2} runs any command"
 		},
 		"TitleBar": {
 			"LaunchGame": "Launch Game",
@@ -2300,6 +2297,7 @@
 				"Open": "Open",
 				"OpenFolder": "Open Containing Folder",
 				"OpenWith": "Open With...",
+				"OpenWithProgram": "Open with {0}",
 				"OpenFailed": "{0} could not be opened: {1}"
 			},
 			"Error": {

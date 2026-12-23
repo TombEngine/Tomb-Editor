@@ -433,10 +433,12 @@
     },
 
     "ItemBrowser": {
+        "AddItemTooltip": "Add item to map...",
         "LocateItem": "Locate item"
     },
 
     "ImportedGeometryBrowser": {
+        "AddImportedGeometryTooltip": "Add imported geometry...",
         "LocateItem": "Locate item"
     },
 
@@ -444,7 +446,16 @@
         "Animations": "Animations",
         "Sounds": "Sounds",
         "Bumpmaps": "Bumpmaps",
-        "Materials": "Materials"
+        "Materials": "Materials",
+        "AddTextureTooltip": "Add new texture...",
+        "DoubleSidedTooltip": "Toggle double-sided",
+        "RotateTextureTooltip": "Rotate texture",
+        "MirrorTextureTooltip": "Mirror texture",
+        "AnimationsTooltip": "Edit animation ranges..."
+    },
+
+    "TriggerList": {
+        "AddTriggerTooltip": "Add trigger..."
     },
 
     "BumpMapsWindow": {
@@ -547,7 +558,8 @@
         "PlayModeFlipmapsOn": "Only when flipmaps are on",
         "PlayModeAuto": "Auto-decide based on room type",
         "PlayFailedMessage": "Playing sound failed. {0}",
-        "PlayFailedTitle": "Unable to play sound."
+        "PlayFailedTitle": "Unable to play sound.",
+        "SoundMissingMessage": "This sound is missing."
     },
 
     "Memo": {
@@ -732,7 +744,7 @@
         "DeleteFolderTitle": "Delete folder",
         "DeleteFolderConfirm": "Delete {0} event set(s) in folder '{1}'?",
         "SearchTooltip": "Search for event set",
-        "SearchBoxTooltip": "Type to find an event set. Press Enter to find the next match.",
+        "SearchBoxTooltip": "Type a name and press Enter to find an event set. Press Enter again for the next match.",
         "EventTooltip_OnVolumeEnter": "Occurs when something enters assigned volume. \nThis event performs once.",
         "EventTooltip_OnVolumeInside": "Occurs when something resides inside assigned volume. \nThis event performs continuously.",
         "EventTooltip_OnVolumeLeave": "Occurs when something leaves assigned volume. \nThis event performs once.",
@@ -808,7 +820,6 @@
         "FindNodeTitle": "Find node",
         "FindNodeLabel": "Enter name of the node to find:",
         "NoFunctions": "No node functions. Update node script file.",
-        "ArgSearchTooltip": "Search",
         "ArgLocateTooltip": "Locate object",
         "ArgPlayTooltip": "Play sound",
         "ArgMultilineTooltip": "Edit multi-line text",
@@ -972,9 +983,17 @@
         "SoundCatalog": "Specifiy sound catalog (sounds.txt or xml file). If not specified, legacy SFX/SAM files provided with specified WAD will be used."
     },
 
+    "HotkeyMigration": {
+        "Title": "Changed keys",
+        "Message": "Your own keys were taken over from the older version. One key now runs one command only, so these keys changed:\n\n{0}\n\nTo set other keys, use Edit keyboard layout in the Tools menu.",
+        "SharedKey": "{0} runs \"{1}\" and no longer \"{2}\"",
+        "UnusableKey": "{0} cannot be used any more, so \"{1}\" lost it",
+        "MoreKeys": "and {0} more"
+    },
+
     "KeyboardLayout": {
         "Title": "Keyboard layout",
-        "SearchCommand": "Search for command:",
+        "SearchCommand": "Search for command",
         "TypeCommand": "Type",
         "Command": "Command",
         "AddCommand": "Add Command",
@@ -1070,7 +1089,9 @@
         "LuaPathLabel": "Path of Lua level script file:",
         "GameExecutableLabel": "Target executable that is started with the `Build and Play` button:",
         "ShowExtraBlendingModes": "Show extra blending modes",
+        "ExtraBlendingModesTooltip": "Adds the blending modes that the matching FLEP patch enables.",
         "ShowFlepReverbPresets": "Show FLEP reverb presets",
+        "FlepReverbPresetsTooltip": "Adds the reverb presets that the matching FLEP patch enables.",
         "EnableQuickStartFeature": "Enable Tomb4.exe quick start feature",
         "AddTooltip": "Add...",
         "DeleteTooltip": "Delete",
@@ -1103,17 +1124,25 @@
         "ColumnClearShades": "Clear vertex shades",
         "Tr5WeatherLabel": "TR5 weather:",
         "LaraTypeLabel": "Lara type:",
-        "FilterLabel": "Filter by name:",
-        "FilterTooltip": "Apply filter",
+        "FilterLabel": "Filter by name",
         "SoundStatistics": "Total sounds: {0} | Selected sounds: {1}",
         "SoundStatisticsMissing": " | Missing sounds: {0}",
         "CopyCell": "Copy",
+        "SelectAllSoundsTooltip": "Selects all available sounds.",
+        "DeselectAllSoundsTooltip": "Deselects all sounds.",
         "ClearMissing": "Clear missing",
+        "ClearMissingTooltip": "Hides the sounds that are in none of the catalogs.",
         "FromCatalog": "From selected catalogs",
+        "FromCatalogTooltip": "Selects the sounds of the selected catalogs.",
         "FromWads": "From wads",
+        "FromWadsTooltip": "Selects the sounds of the wads.",
         "FromSources": "From sound sources",
+        "FromSourcesTooltip": "Selects the sounds of the sound sources that are placed in the level.",
         "Hardcoded": "Hardcoded & global",
+        "HardcodedTooltip": "Selects the hardcoded sounds and all sounds that a catalog marks as global.",
         "Autodetect": "Autodetect",
+        "AutodetectTooltip": "Finds and selects all sounds that the level uses: hardcoded and global sounds and those of animations, sound sources and flipeffects.\nSounds of scripts are not included.",
+        "PreviewFailed": "The image could not be loaded.\n\n{0}",
         "ColumnNumSounds": "Num. sounds",
         "ColumnId": "ID",
         "ColumnFromCatalog": "From catalog",
@@ -1272,6 +1301,8 @@
         "ComboLow": "Low",
         "ComboLevelScriptFunctions": "Level script functions",
         "ComboNodeEditor": "Node editor",
+        "ComboMap2DMatchTheme": "Match the theme",
+        "ComboMap2DClassic": "Classic (light)",
         "Opt_Editor_EnableStepHeightControlsForUnsupportedEngines": "Enable step height controls for unsupported engines",
         "Opt_Log_WriteToFile": "Enable logging",
         "Opt_Log_ArchiveN": "Number of old log files to keep (one for each start):",
@@ -1326,6 +1357,7 @@
         "Opt_ColorPortalEffect": "2D portal effect highlight:",
         "Opt_ColorFlipRoom": "Flipped room background:",
         "Opt_Color2DBackground": "2D background:",
+        "Opt_Map2DColors": "2D map colors:",
         "Opt_Color3DBackground": "3D background:",
         "Opt_Rendering3D_DrawFontOverlays": "Draw dark rectangular text overlay",
         "Opt_Rendering3D_FontIsBold": "Bold",

@@ -5,6 +5,7 @@
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:TombEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:preview="clr-namespace:TombEditor.Features.DockableViews.ResourcePreview"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -28,7 +29,7 @@
                 Grid.Column="1"
                 Command="{Binding AddCommand}"
                 Style="{DynamicResource ButtonWithIconOnly}"
-                ToolTip="Add imported geometry...">
+                ToolTip="{editor:CommandToolTip AddImportedGeometry, Key=AddImportedGeometryTooltip}">
                 <Image Source="{tomb:Icon General/plus_math}" />
             </Button>
         </spaced:SpacedGrid>

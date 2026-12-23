@@ -8,6 +8,8 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 |---|---|
 | `Golden.cs` | Compares a text with a committed golden file. `TE_UPDATE_GOLDENS=1` rewrites the goldens and fails the run on purpose. |
 | `Invariant.cs`, `TextChecksum.cs`, `LineDiff.cs` | Culture-free number formatting, a stable FNV-1a checksum, and a line diff for failure messages. |
+| `EngineTable.cs` | A golden table of what the code answers for each engine: a line per question, a column per engine. A failure names the question, the engine and both answers. |
+| `EngineTableExtensions.cs` | The same question about several things, a line for each. |
 | `LevelTextDump.cs` | A deterministic text form of a `Level`. |
 | `WadTextDump.cs` | A deterministic text form of a `Wad2`. |
 | `ChunkTreeDump.cs` | The chunk tree of a PRJ2 or WAD2 file: one line per chunk with its size, and a checksum of every leaf. |

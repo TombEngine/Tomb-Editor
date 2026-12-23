@@ -125,11 +125,11 @@ SurfaceHalf HalfOf(SectorFace face);                   // Floor/Floor_Triangle2 
   - **Range:** offsets from -16 to +15 clicks, corner values from 0 to 15 clicks, both per sector. Past these the compiler already clamps and warns (`TriangleCollisionGetSigned` and `TriangleCollisionGetUnsigned`, FloorData.cs:995-1017).
   - **Not representable:** a step whose height differs between the two ends (a twisted step). Compile the closest constant step (the rounded average) and warn per sector. The render still shows the true shape.
 - `TriangleCollisionGetUnsigned` (FloorData.cs:1009) clamps the corner values with `Math.Clamp(Value, 0, 15)` and warns.
-- TRX: `SupportsSplits()` compares raw enum values (`ver >= Game.TR3`, Enumerations.cs:75-76). TR1X = 11 and TR2X = 12 therefore also get triangle entries, which TRX's shared code reads (floor_data.c:466-481).
+- TRX: `Sectors.HasTriangles` of the specs of TR1X and TR2X is true. They therefore also get triangle entries, which TRX's shared code reads (floor_data.c:466-481).
 
 ### TR1/TR2 (original): not supported
 
-- No triangle entries exist. `game.SupportsSplits()` is false, so the compiler writes one quad tilt per surface (FloorData.cs:1038-1060). Today's diagonal steps are already approximated this way.
+- No triangle entries exist. `Sectors.HasTriangles` of their specs is false, so the compiler writes one quad tilt per surface (FloorData.cs:1038-1060). Today's diagonal steps are already approximated this way.
 - Behaviour: compile the tilt and warn once per affected sector, like today. The geometry still renders.
 
 **Editor policy for all engines:** do not refuse the edit (it can be undone). Show a warning when the target engine cannot represent the shape (status message, and the compiler warning). The owner prefers warnings over blocking.

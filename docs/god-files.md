@@ -233,8 +233,8 @@ item, under the rules of agents.md, when an agent needs it.
    `Analysis/` for read-only questions, as small classes with plain record results, tested on Linux in
    `Tests/TombLib.Data.Tests`, the project that covers TombLib.Data, in the folder that mirrors the code's folder
    (`ConnectedHalvesPlanTests` is in `Tests/TombLib.Data.Tests/LevelData/SectorEditing/`).
-2. *The service of the area* (reads the selection, the picks and the mode, pushes one undo step, raises the change
-   notices): instance methods of the service of section 3's area, taking the narrow seams by constructor. The
+2. *The service of the area* (pushes one undo step and raises the change notices; it is told its target, see "Told, not
+   looked up" below): instance methods of the service of section 3's area, taking the narrow seams by constructor. The
    existing services take the methods: `SectorServices` (sector geometry, flags and portals), `RoomServices` (room
    structure and selection), `ObjectServices`, `TriggerServices` and `VolumeServices`, `LightServices`,
    `TexturingServices`, `LevelSetupServices` and `ImportedGeometryServices` (resources), `LevelFileServices`,
@@ -249,6 +249,17 @@ item, under the rules of agents.md, when an agent needs it.
    implementation; the service never shows a dialog, the interactive body asks the prompt and passes the answer as an
    argument, as `RoomInteractiveCommands` does already ("the dialog decides what the core takes as an argument"). A test
    gives the answer.
+
+**Told, not looked up.** A method that changes the level takes as arguments what it changes (the rooms, the area, the
+objects) and every choice of the user that shapes the result (the texture, the tool, the step height). It never reads
+the selection, the picks, the mode or the camera (when the rooms are lit again is the business of `ILevelLighting`).
+The interactive body reads them, once, before the call; an agent command has them in its arguments. What belongs to
+one user (selection, picks, mode, tool, camera, clipboard) stays apart from what belongs to the level (rooms,
+settings, undo history), and a service that holds state of the level holds none of a user. A method that changes the
+selection afterwards, as an added object is selected, returns what it made, and the interactive body selects it. This
+makes each method testable without an editor window and lets a script, an agent or a second user call it. It is not
+more than that: no user ids in the signatures, no locks and no network code before a feature needs them; who made a
+step is known to the run of the command, which the undo history already records.
 
 No forwarding: a lane moves the methods of its area and all their callers in one change and deletes them from
 `EditorActions`; it leaves no `EditorActions.X` that only forwards (AGENTS.md, Code Organization). A caller with a
@@ -359,7 +370,8 @@ P35-H1, GF-09 follows slice D, and GF-10 and GF-37 close.
 2. Family lane: write the `<Family>InteractiveCommands` block in the order of Command.cs, move the bodies, claim the family
    in its group (section 4), register nothing new. Area lane: split the pure rules into TombLib.Data with tests in
    TombLib.Data.Tests, move the methods into the service with constructor seams, put the dialogs behind the prompt
-   interface, migrate every caller, delete the methods from EditorActions.
+   interface, migrate every caller, delete the methods from EditorActions. No moved method reads the selection, the picks, the
+   mode or the camera (section 4, "Told, not looked up").
 3. A move of a file is its own commit (AGENTS.md, Moving Files and Types).
 4. Lower the ceilings of `GodFileRatchetTests` (and of `AmbientAccessRatchetTests` where a count dropped).
 5. Comments state behavior, not plans (RepositoryHygieneTests). Build the solution with 0 errors and no new warnings

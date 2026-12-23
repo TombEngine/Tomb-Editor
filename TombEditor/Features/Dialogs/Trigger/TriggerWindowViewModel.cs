@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.NG;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -40,7 +41,8 @@ public partial class TriggerWindowViewModel : DialogViewModel
 
     private string? _scriptWithComments;
 
-    [ObservableProperty] private bool _isNG;
+    [ObservableProperty] private bool _hasPlugins;
+    [ObservableProperty] private bool _hasScriptText;
 
     [ObservableProperty] private bool _bit1;
     [ObservableProperty] private bool _bit2;
@@ -91,8 +93,11 @@ public partial class TriggerWindowViewModel : DialogViewModel
         _trigger = trigger;
         _level = level;
 
-        IsNG = level.IsNG;
-        Title = level.IsTombEngine ? _localizationService["ClassicTitle"] : _localizationService["Title"];
+        TriggerRules rules = level.Settings.Engine.Triggers;
+
+        HasPlugins = rules.HasPlugins;
+        HasScriptText = rules.HasScriptText;
+        Title = level.Settings.Engine.Objects.HasVolumes ? _localizationService["ClassicTitle"] : _localizationService["Title"];
     }
 
     #region State pushed in by the view
@@ -157,7 +162,7 @@ public partial class TriggerWindowViewModel : DialogViewModel
     /// </summary>
     public void AllocateNewScriptIds()
     {
-        if (!_level.Settings.GameVersion.IsNG())
+        if (!_level.Settings.Engine.Triggers.NamesObjectsByScriptId)
             return;
 
         if (_target is IHasScriptID target && !target.ScriptId.HasValue)
@@ -224,42 +229,52 @@ public partial class TriggerWindowViewModel : DialogViewModel
 
     private void UpdateScriptExport()
     {
-        if (!_level.IsNG)
+        if (!HasScriptText)
         {
             ScriptEnabled = false;
             CopyAsAnimcommandEnabled = false;
             return;
         }
 
+        TriggerInstance trigger = MakeTestTrigger();
+
         try
         {
-            ScriptText = NgParameterInfo.ExportToScriptTrigger(_level, MakeTestTrigger(), null);
-            _scriptWithComments = NgParameterInfo.ExportToScriptTrigger(_level, MakeTestTrigger(), null, true);
+            // These two are asked first, because they are common while the fields change, and an exception on each change makes the window slow.
+            if (!NgParameterInfo.IsScriptTrigger(trigger))
+            {
+                ShowNoScript("ScriptNotSupported");
+                return;
+            }
+
+            if (!NgParameterInfo.TriggerIsValid(_level.Settings, trigger))
+            {
+                ShowNoScript("ScriptCheckAllFields");
+                return;
+            }
+
+            ScriptText = NgParameterInfo.ExportToScriptTrigger(_level, trigger, null);
+            _scriptWithComments = NgParameterInfo.ExportToScriptTrigger(_level, trigger, null, true);
             ScriptEnabled = true;
             CopyAsAnimcommandEnabled = _currentTargetType is not TriggerTargetType.ParameterNg and not TriggerTargetType.ActionNg;
         }
-        catch (NgParameterInfo.ExceptionScriptNotSupported)
-        {
-            ScriptText = _localizationService["ScriptNotSupported"];
-            _scriptWithComments = null;
-            ScriptEnabled = false;
-            CopyAsAnimcommandEnabled = false;
-        }
         catch (NgParameterInfo.ExceptionScriptIdMissing)
         {
-            ScriptText = _localizationService["ScriptClickToGenerate"];
-            _scriptWithComments = null;
-            ScriptEnabled = false;
-            CopyAsAnimcommandEnabled = false;
+            ShowNoScript("ScriptClickToGenerate");
         }
         catch (Exception exc)
         {
-            ScriptText = _localizationService["ScriptCheckAllFields"];
-            _scriptWithComments = null;
-            ScriptEnabled = false;
-            CopyAsAnimcommandEnabled = false;
+            ShowNoScript("ScriptCheckAllFields");
             _logger.Debug(exc, "\"ExportToScriptTrigger\" failed.");
         }
+    }
+
+    private void ShowNoScript(string reasonKey)
+    {
+        ScriptText = _localizationService[reasonKey];
+        _scriptWithComments = null;
+        ScriptEnabled = false;
+        CopyAsAnimcommandEnabled = false;
     }
 
     #endregion Trigger assembly

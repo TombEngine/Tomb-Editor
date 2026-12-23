@@ -71,7 +71,7 @@ namespace TombEditor
         }
 
         private bool DisableCustomScale => (_editor.SelectedObject is StaticInstance || (_editor.SelectedObject is ObjectGroup grp && grp.Any(o => o is StaticInstance))) &&
-                                           !_editor.Level.IsTombEngine;
+                                           !_editor.Level.Settings.Engine.Objects.HasStaticScale;
 
         private bool SmoothRotationPreference => !(_editor.SelectedObject is ObjectGroup ||
                                                    _editor.SelectedObject is MoveableInstance ||

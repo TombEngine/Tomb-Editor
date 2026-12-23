@@ -51,31 +51,31 @@
         <DockPanel x:Name="menuRow">
         <Menu x:Name="mainMenu" BorderThickness="0">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
-                <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
-                <MenuItem editor:EditorMenu.Command="OpenLevel" editor:EditorMenu.Icon="General/folder" />
+                <MenuItem editor:EditorMenu.Command="NewLevel" />
+                <MenuItem editor:EditorMenu.Command="OpenLevel" />
                 <MenuItem x:Name="openRecentMenu" Header="Open recent" SubmenuOpened="OpenRecentMenu_SubmenuOpened">
                     <MenuItem /><!-- placeholder so SubmenuOpened fires -->
                 </MenuItem>
-                <MenuItem editor:EditorMenu.Command="SaveLevel" editor:EditorMenu.Icon="General/Save" />
-                <MenuItem editor:EditorMenu.Command="SaveLevelAs" editor:EditorMenu.Icon="General/Save_As" />
+                <MenuItem editor:EditorMenu.Command="SaveLevel" />
+                <MenuItem editor:EditorMenu.Command="SaveLevelAs" />
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="ImportPrj" editor:EditorMenu.Icon="General/Import" />
-                <MenuItem editor:EditorMenu.Command="ConvertLevelToTombEngine" editor:EditorMenu.Icon="Actions/TEN" />
+                <MenuItem editor:EditorMenu.Command="ImportPrj" />
+                <MenuItem editor:EditorMenu.Command="ConvertLevelToTombEngine" />
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="BuildAndPlay" editor:EditorMenu.Icon="Actions/play" />
-                <MenuItem editor:EditorMenu.Command="BuildLevel" editor:EditorMenu.Icon="Actions/compile" />
+                <MenuItem editor:EditorMenu.Command="BuildAndPlay" />
+                <MenuItem editor:EditorMenu.Command="BuildLevel" />
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="QuitEditor" />
             </MenuItem>
 
             <MenuItem Header="Edit" SubmenuOpened="EditMenu_SubmenuOpened">
-                <MenuItem editor:EditorMenu.Command="Undo" editor:EditorMenu.Icon="General/undo" />
-                <MenuItem editor:EditorMenu.Command="Redo" editor:EditorMenu.Icon="General/redo" />
+                <MenuItem editor:EditorMenu.Command="Undo" />
+                <MenuItem editor:EditorMenu.Command="Redo" />
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="Cut" />
-                <MenuItem editor:EditorMenu.Command="Copy" editor:EditorMenu.Icon="General/copy" />
-                <MenuItem editor:EditorMenu.Command="Paste" editor:EditorMenu.Icon="General/paste" />
-                <MenuItem editor:EditorMenu.Command="StampObject" editor:EditorMenu.Icon="Actions/rubber_stamp" />
+                <MenuItem editor:EditorMenu.Command="Copy" />
+                <MenuItem editor:EditorMenu.Command="Paste" />
+                <MenuItem editor:EditorMenu.Command="StampObject" />
                 <MenuItem editor:EditorMenu.Command="Delete" />
                 <MenuItem editor:EditorMenu.Command="SelectAll" />
                 <MenuItem editor:EditorMenu.Command="WidenHalfSelection" />
@@ -86,35 +86,35 @@
                 <MenuItem editor:EditorMenu.Command="EditObject" />
                 <MenuItem editor:EditorMenu.Command="EditVolumeEventSets" />
                 <MenuItem editor:EditorMenu.Command="EditGlobalEventSets" />
-                <MenuItem editor:EditorMenu.Command="Search" editor:EditorMenu.Icon="General/search" />
-                <MenuItem editor:EditorMenu.Command="SearchAndReplaceObjects" editor:EditorMenu.Icon="General/Find-and-replace" />
+                <MenuItem editor:EditorMenu.Command="Search" />
+                <MenuItem editor:EditorMenu.Command="SearchAndReplaceObjects" />
             </MenuItem>
 
             <MenuItem Header="View">
                 <MenuItem editor:EditorMenu.Command="ShowCommandPalette" />
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="ResetCamera" editor:EditorMenu.Icon="Actions/center_direction" />
+                <MenuItem editor:EditorMenu.Command="ResetCamera" />
                 <MenuItem editor:EditorMenu.Command="RelocateCamera" />
-                <MenuItem editor:EditorMenu.Command="ToggleFlyMode" editor:EditorMenu.Icon="General/airplane" />
+                <MenuItem editor:EditorMenu.Command="ToggleFlyMode" />
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="DrawWhiteTextureLightingOnly" editor:EditorMenu.Icon="Actions/DrawUntexturedLights" />
-                <MenuItem editor:EditorMenu.Command="ShowRealTintForObjects" editor:EditorMenu.Icon="Actions/StaticTint" />
+                <MenuItem editor:EditorMenu.Command="DrawWhiteTextureLightingOnly" />
+                <MenuItem editor:EditorMenu.Command="ShowRealTintForObjects" />
             </MenuItem>
 
             <MenuItem Header="Rooms">
                 <MenuItem Header="New room">
-                    <MenuItem editor:EditorMenu.Command="NewRoomUp" editor:EditorMenu.Icon="Actions/NewRoomUp" />
-                    <MenuItem editor:EditorMenu.Command="NewRoomDown" editor:EditorMenu.Icon="Actions/NewRoomDown" />
+                    <MenuItem editor:EditorMenu.Command="NewRoomUp" />
+                    <MenuItem editor:EditorMenu.Command="NewRoomDown" />
                     <MenuItem editor:EditorMenu.Command="NewRoomLeft" />
                     <MenuItem editor:EditorMenu.Command="NewRoomRight" />
                     <MenuItem editor:EditorMenu.Command="NewRoomFront" />
                     <MenuItem editor:EditorMenu.Command="NewRoomBack" />
                 </MenuItem>
-                <MenuItem editor:EditorMenu.Command="DuplicateRoom" editor:EditorMenu.Icon="General/copy" />
-                <MenuItem editor:EditorMenu.Command="CropRoom" editor:EditorMenu.Icon="General/crop" />
-                <MenuItem editor:EditorMenu.Command="SplitRoom" editor:EditorMenu.Icon="Actions/Split" />
-                <MenuItem editor:EditorMenu.Command="MergeRoomsHorizontally" editor:EditorMenu.Icon="Actions/Merge" />
-                <MenuItem editor:EditorMenu.Command="DeleteRooms" editor:EditorMenu.Icon="General/trash" />
+                <MenuItem editor:EditorMenu.Command="DuplicateRoom" />
+                <MenuItem editor:EditorMenu.Command="CropRoom" />
+                <MenuItem editor:EditorMenu.Command="SplitRoom" />
+                <MenuItem editor:EditorMenu.Command="MergeRoomsHorizontally" />
+                <MenuItem editor:EditorMenu.Command="DeleteRooms" />
                 <Separator />
                 <MenuItem Header="Move rooms">
                     <MenuItem editor:EditorMenu.Command="MoveRoomUp" />
@@ -142,31 +142,30 @@
                     <MenuItem editor:EditorMenu.Command="SelectRoomsByTags" />
                 </MenuItem>
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="ExportRooms" editor:EditorMenu.Icon="General/Export" />
-                <MenuItem editor:EditorMenu.Command="ImportRooms" editor:EditorMenu.Icon="General/Import" />
+                <MenuItem editor:EditorMenu.Command="ExportRooms" />
                 <MenuItem editor:EditorMenu.Command="ApplyRoomProperties" />
             </MenuItem>
 
             <MenuItem Header="Items">
-                <MenuItem editor:EditorMenu.Command="AddWad" editor:EditorMenu.Icon="General/plus_math" />
-                <MenuItem editor:EditorMenu.Command="RemoveWads" editor:EditorMenu.Icon="General/trash" />
+                <MenuItem editor:EditorMenu.Command="AddWad" />
+                <MenuItem editor:EditorMenu.Command="RemoveWads" />
                 <MenuItem editor:EditorMenu.Command="ReloadWads" />
                 <MenuItem editor:EditorMenu.Command="ReloadSounds" />
                 <Separator />
                 <MenuItem Header="Add item">
-                    <MenuItem editor:EditorMenu.Command="AddCamera" editor:EditorMenu.Icon="Objects/Camera" />
-                    <MenuItem editor:EditorMenu.Command="AddFlybyCamera" editor:EditorMenu.Icon="Objects/movie_projector" />
-                    <MenuItem editor:EditorMenu.Command="AddSprite" editor:EditorMenu.Icon="Objects/Sprite" />
-                    <MenuItem editor:EditorMenu.Command="AddSink" editor:EditorMenu.Icon="Objects/tornado" />
-                    <MenuItem editor:EditorMenu.Command="AddSoundSource" editor:EditorMenu.Icon="Objects/speaker" />
-                    <MenuItem editor:EditorMenu.Command="AddImportedGeometry" editor:EditorMenu.Icon="Objects/custom-geometry" />
-                    <MenuItem editor:EditorMenu.Command="AddGhostBlock" editor:EditorMenu.Icon="Objects/geometry-override" />
-                    <MenuItem editor:EditorMenu.Command="AddMemo" editor:EditorMenu.Icon="Objects/Memo" />
+                    <MenuItem editor:EditorMenu.Command="AddCamera" />
+                    <MenuItem editor:EditorMenu.Command="AddFlybyCamera" />
+                    <MenuItem editor:EditorMenu.Command="AddSprite" />
+                    <MenuItem editor:EditorMenu.Command="AddSink" />
+                    <MenuItem editor:EditorMenu.Command="AddSoundSource" />
+                    <MenuItem editor:EditorMenu.Command="AddImportedGeometry" />
+                    <MenuItem editor:EditorMenu.Command="AddGhostBlock" />
+                    <MenuItem editor:EditorMenu.Command="AddMemo" />
                 </MenuItem>
                 <MenuItem editor:EditorMenu.Command="AddPortal" />
                 <MenuItem editor:EditorMenu.Command="AddTrigger" />
-                <MenuItem editor:EditorMenu.Command="AddBoxVolume" editor:EditorMenu.Icon="Objects/volume-box" />
-                <MenuItem editor:EditorMenu.Command="AddSphereVolume" editor:EditorMenu.Icon="Objects/volume-sphere" />
+                <MenuItem editor:EditorMenu.Command="AddBoxVolume" />
+                <MenuItem editor:EditorMenu.Command="AddSphereVolume" />
                 <Separator />
                 <MenuItem Header="Delete">
                     <MenuItem editor:EditorMenu.Command="DeleteAllLights" />
@@ -175,7 +174,7 @@
                     <MenuItem editor:EditorMenu.Command="DeleteMissingObjects" />
                 </MenuItem>
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="LocateItem" editor:EditorMenu.Icon="General/target" />
+                <MenuItem editor:EditorMenu.Command="LocateItem" />
                 <MenuItem editor:EditorMenu.Command="MoveLara" />
                 <MenuItem editor:EditorMenu.Command="SelectAllObjectsInArea" />
                 <MenuItem editor:EditorMenu.Command="SelectFloorBelowObject" />
@@ -190,22 +189,22 @@
             </MenuItem>
 
             <MenuItem Header="Textures">
-                <MenuItem editor:EditorMenu.Command="AddTexture" editor:EditorMenu.Icon="General/plus_math" />
-                <MenuItem editor:EditorMenu.Command="RemoveTextures" editor:EditorMenu.Icon="General/trash" />
+                <MenuItem editor:EditorMenu.Command="AddTexture" />
+                <MenuItem editor:EditorMenu.Command="RemoveTextures" />
                 <MenuItem editor:EditorMenu.Command="UnloadTextures" />
                 <MenuItem editor:EditorMenu.Command="ReloadTextures" />
-                <MenuItem editor:EditorMenu.Command="ConvertTexturesToPNG" editor:EditorMenu.Icon="General/Import" />
-                <MenuItem editor:EditorMenu.Command="RemapTexture" editor:EditorMenu.Icon="General/crop" />
+                <MenuItem editor:EditorMenu.Command="ConvertTexturesToPNG" />
+                <MenuItem editor:EditorMenu.Command="RemapTexture" />
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="TextureFloor" editor:EditorMenu.Icon="Texture/Floor2" />
-                <MenuItem editor:EditorMenu.Command="TextureWalls" editor:EditorMenu.Icon="Texture/Walls2" />
-                <MenuItem editor:EditorMenu.Command="TextureCeiling" editor:EditorMenu.Icon="Texture/Ceiling2" />
+                <MenuItem editor:EditorMenu.Command="TextureFloor" />
+                <MenuItem editor:EditorMenu.Command="TextureWalls" />
+                <MenuItem editor:EditorMenu.Command="TextureCeiling" />
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="ClearAllTexturesInRoom" editor:EditorMenu.Icon="Toolbox/Eraser" />
+                <MenuItem editor:EditorMenu.Command="ClearAllTexturesInRoom" />
                 <MenuItem editor:EditorMenu.Command="ClearAllTexturesInLevel" />
                 <Separator />
-                <MenuItem editor:EditorMenu.Command="SearchTextures" editor:EditorMenu.Icon="General/search" />
-                <MenuItem editor:EditorMenu.Command="EditAnimationRanges" editor:EditorMenu.Icon="Misc/animations" />
+                <MenuItem editor:EditorMenu.Command="SearchTextures" />
+                <MenuItem editor:EditorMenu.Command="EditAnimationRanges" />
             </MenuItem>
 
             <MenuItem Header="Transform">
@@ -245,8 +244,8 @@
             </MenuItem>
 
             <MenuItem Header="Tools">
-                <MenuItem editor:EditorMenu.Command="EditLevelSettings" editor:EditorMenu.Icon="General/settings" />
-                <MenuItem editor:EditorMenu.Command="EditOptions" editor:EditorMenu.Icon="General/options" />
+                <MenuItem editor:EditorMenu.Command="EditLevelSettings" />
+                <MenuItem editor:EditorMenu.Command="EditOptions" />
                 <MenuItem editor:EditorMenu.Command="EditKeyboardLayout" />
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="StartWadTool" />

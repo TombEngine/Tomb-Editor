@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.RoomEditing;
+using TombLib.Wad.Catalog;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -72,7 +73,7 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
         Room = roomToResize;
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        RecommendedDimensions = RoomResize.RecommendedDimensions(editor.Level.Settings.GameVersion);
+        RecommendedDimensions = editor.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
         VisibleDimensions = $"{RecommendedDimensions - 2}x{RecommendedDimensions - 2}";
 
         _updatingBounds = true;
@@ -80,6 +81,9 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
         _expandZNegative = -newArea.Y0;
         _expandXPositive = newArea.X1 + 1 - roomToResize.NumXSectors;
         _expandZPositive = newArea.Y1 + 1 - roomToResize.NumZSectors;
+
+        // A room that is too large already keeps its size until the user changes it, and the window says that it is too large.
+        _allowOversizedRooms = RoomResize.IsOversized(NewArea, RecommendedDimensions);
         _updatingBounds = false;
 
         UpdateBounds();
@@ -100,6 +104,10 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
         _updatingBounds = true;
 
         int maxDimensions = RoomResize.MaxDimensions(RecommendedDimensions, AllowOversizedRooms);
+
+        // The boxes show no number above their limit, so the numbers behind them follow the limit too.
+        (ExpandXNegative, ExpandXPositive) = RoomResize.FitSides(Room.NumXSectors, ExpandXNegative, ExpandXPositive, maxDimensions);
+        (ExpandZNegative, ExpandZPositive) = RoomResize.FitSides(Room.NumZSectors, ExpandZNegative, ExpandZPositive, maxDimensions);
 
         (MinXNegative, MaxXNegative) = RoomResize.SideRange(Room.NumXSectors, ExpandXPositive, maxDimensions);
         (MinXPositive, MaxXPositive) = RoomResize.SideRange(Room.NumXSectors, ExpandXNegative, maxDimensions);

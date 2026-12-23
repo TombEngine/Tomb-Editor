@@ -21,6 +21,56 @@ Not repeated here:
   where the two level compilers disagree with each other: section 8.1 of
   [tomblib-architecture.md](tomblib-architecture.md).
 
+## First after the engine rules are moved
+
+Agreed with the owner, in this order. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
+request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
+
+1. **TR3X, more than 255 rooms: wrong pathfinding boxes**, and an enemy there can crash the game.
+   [engine-corrections.md](engine-corrections.md), 1.
+2. **TRNG, more than 2048 texture infos of animated textures** overrun a table while the level loads. New with the port of
+   [#1124](https://github.com/TombEngine/Tomb-Editor/pull/1124): 128 different parts of a frame in a set of 16 frames are enough, and
+   nothing warns. Warn, and leave further parts still. engine-corrections.md, 8.
+3. **TRNG, more than 40 animated sequences** can play at a wrong speed, and flip effect 59 (second p-range) can find nothing. Write
+   one entry in the header for each set. engine-corrections.md, 8b.
+4. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
+   is painted with Brush or Fill stands still. The pull request keeps it. `TexturingServices.Texture` does the same for the agent
+   command.
+5. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
+   and a look at it in a game ([windows-checks.md](windows-checks.md), the entry "#1124").
+
+The other wrong engine rules follow, see engine-corrections.md.
+
+### From the seventh Windows run
+
+The numbers are those of `docs/windows-report-7.md` on the branch `claude/windows-checks`. The white faces after the first save (34.1) are fixed
+in the pull request itself.
+
+New, or not compared with the build before:
+
+- **Sounds and state changes stay at their old frames** when the animation editor inserts, deletes, pastes or interpolates key frames (24.2).
+  The agent commands move both.
+- **Thin fonts are hard to read in the 3D view** (13.2). The default font is bold and is not affected.
+- **Main windows above 880 pixels lose height** when the pointer is on the 125 percent monitor at the start: Tomb Editor and WadTool (4.1, 5.1).
+- **Searching the list of rooms with Enter** stops at the second hit, and Escape then makes a room in an empty slot (10.2).
+  The search is new since then, so run 9 looks again.
+- **"Launch Game" starts while the engine is being replaced** (29.3).
+- **`levels.removeScript` on TRNG** writes "EMPTY STRING SLOT 1" for "EMPTY STRING SLOT 01" (30.2).
+- **Ctrl+Up and Ctrl+Down do nothing** in the mesh tree of the skeleton editor (26.3).
+- **The top rows of a maximized document window** do not drag it (2.2).
+- Tests: `HorizontalEdgesOfHintedGlyphsLandOnPixelRows` expects one row too many for two sizes (33.1); some tests of the Scripting Studio and the
+  workbench fail now and then under load (7.1, 7.2, 33.2).
+
+Old:
+
+- **An undocked panel on the 125 percent monitor** comes back at a wrong place when the pointer is on the other one (3.2).
+- **The room box is empty** after the selected room is renamed or a level is opened (10.3).
+- **Static editor: a light picked in the list** cannot be edited at once (26.5).
+- **The main preview of WadTool shows no shades** and no lights of a static (27.2).
+- **A message box of TombIDE with only OK** does not close with Enter or Space (34.2).
+- The shipped `API.xml` of Tomb Engine uses the undefined type `RotationAxis` (34.3), and the list of animations has class names as accessible
+  names (34.4).
+
 ## Faults
 
 Wrong behavior that was found and not fixed. Paths are relative to the repository root.
@@ -42,6 +92,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   message about the damage does not say so (`AutoSaveBackups.DeleteOldest`).
 - **WadTool: a damaged reference project is reported at every start.** "Unload reference project" is greyed out then, because it needs a
   loaded one. Loading another project ends it (`WadToolCommandContributor.cs`).
+- **An agent does not see changes in an open animated textures window.** The level is marked unsaved when the main window is used again
+  or the tool window closes, so `level.open` and `level.new` replace the level without the refusal while the user still works in the
+  window, and a backup waits as long (`TombEditorAnimatedTexturesContext.MarkChanges`).
 - **A `.prj` handed to a running Tomb Editor.** The window comes to the front and the file is dropped without a message. Old.
 - **A running Tomb Editor or SoundTool with administrator rights.** A normal start beside it probably fails without a message, and a
   file that it hands over is blocked by Windows. Old; not tried yet (`Program.cs`, `SingleInstanceManagement`).
@@ -135,8 +188,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
   and EMF are offered but need GDI+, so they are read on Windows only. (GIF is settled: it can be opened and is no
   longer written, 2026-12-22.)
-- **The halves of two pull requests that were not ported.** #1124 also stops the editor from resetting the parent area when
-  a face is textured. #1197 also gives imported geometry a vertex for each normal, which adds vertices and hardens smooth
+- **The half of a pull request that was not ported.** #1197 also gives imported geometry a vertex for each normal, which adds vertices and hardens smooth
   models; "Force sharp edges" does that already.
 
 ### Structure
@@ -162,6 +214,10 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 ### Code
 
+- **An undo step of geometry holds the whole room** (`GeometryUndoInstance`) and puts all of it back. With one user that is right,
+  since steps are undone in order. Undoing the step of one author while later steps of another stay would take back their work
+  in that room too. Record only the sectors that changed; it also saves memory. Needed before undo by author is used, and a
+  change of its own, not part of a move.
 - `CommandHandler` still opens seven windows of feature slices for the command families; they belong behind a prompt of
   the slice. The keyboard layout dialog reads the service locator.
 - `FaceTexturing` takes the whole `Editor`. The pure part (fitting UVs) belongs in `TombEditor.Core`.

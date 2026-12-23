@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -33,30 +34,24 @@ public partial class CameraWindowViewModel : DialogViewModel
         _localizationService = ServiceLocator.ResolveService(localizationService)
             .WithKeysFor(this);
 
-        var settings = instance.Room.Level.Settings;
+        CameraRules rules = instance.Room.Level.Settings.Engine.Cameras;
 
-        // Filter the camera-mode list by engine support
-        var modes = new List<CameraModeItem>
-        {
-            new(CameraInstanceMode.Default, _localizationService["ModeDefault"])
-        };
-
-        if (settings.GameVersion.SupportsLockedCameras())
-            modes.Add(new CameraModeItem(CameraInstanceMode.Locked, _localizationService["ModeLocked"]));
-
-        if (settings.GameVersion == TRVersion.Game.TR5)
-            modes.Add(new CameraModeItem(CameraInstanceMode.Sniper, _localizationService["ModeSniper"]));
-
-        Modes = modes;
+        Modes = [.. rules.Modes.Select(mode => new CameraModeItem(mode, NameOf(mode)))];
 
         _selectedMode = Modes.FirstOrDefault(m => m.Mode == instance.CameraMode) ?? Modes[0];
         _moveTimer = instance.MoveTimer;
         _glideOut = instance.GlideOut;
 
-        IsGlideOutEnabled = settings.GameVersion.IsNG();
-
-        IsMoveTimerEnabled = settings.GameVersion is not (TRVersion.Game.TR3 or TRVersion.Game.TR4 or TRVersion.Game.TR5);
+        IsGlideOutEnabled = rules.HasGlideOut;
+        IsMoveTimerEnabled = rules.HasMoveTimer;
     }
+
+    private string NameOf(CameraInstanceMode mode) => mode switch
+    {
+        CameraInstanceMode.Locked => _localizationService["ModeLocked"],
+        CameraInstanceMode.Sniper => _localizationService["ModeSniper"],
+        _ => _localizationService["ModeDefault"]
+    };
 
     [RelayCommand]
     private void Confirm()

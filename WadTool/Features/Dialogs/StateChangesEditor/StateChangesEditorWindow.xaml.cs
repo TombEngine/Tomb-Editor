@@ -36,6 +36,7 @@ public partial class StateChangesEditorWindow : DialogView
         {
             _vm.BlendCurveEditRequested -= OnBlendCurveEditRequested;
             _vm.RowAdded -= OnRowAdded;
+            _vm.CommitRequested -= OnCommitRequested;
         }
 
         _vm = e.NewValue as StateChangesEditorWindowViewModel;
@@ -44,16 +45,18 @@ public partial class StateChangesEditorWindow : DialogView
 
         _vm.BlendCurveEditRequested += OnBlendCurveEditRequested;
         _vm.RowAdded += OnRowAdded;
+        _vm.CommitRequested += OnCommitRequested;
 
         // TEN-only columns.
-        var tenColumnVisibility = _vm.IsTombEngine ? Visibility.Visible : Visibility.Collapsed;
+        var tenColumnVisibility = _vm.HasBlending ? Visibility.Visible : Visibility.Collapsed;
         columnNextHighFrame.Visibility = tenColumnVisibility;
         columnBlendFrames.Visibility = tenColumnVisibility;
         columnBlendCurve.Visibility = tenColumnVisibility;
     }
 
     // Cell parsing: only a valid number can be typed, and a value outside the Int16 range is replaced by the
-    // previous value of the cell when the edit ends.
+    // previous value of the cell when the edit ends. The number reaches the row when the cell is left, not when the
+    // whole row is, so the buttons, another animation and a closed window find what the cell shows.
     private void OnGridPreviewTextInput(object sender, TextCompositionEventArgs e)
     {
         if (e.OriginalSource is not TextBox textBox)
@@ -65,13 +68,19 @@ public partial class StateChangesEditorWindow : DialogView
 
     private void OnGridCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
     {
-        if (e.EditAction != DataGridEditAction.Commit || e.EditingElement is not TextBox textBox || short.TryParse(textBox.Text, out _))
+        if (e.EditAction != DataGridEditAction.Commit || e.EditingElement is not TextBox textBox)
             return;
 
-        var path = ((e.Column as DataGridBoundColumn)?.Binding as Binding)?.Path.Path;
-        var property = path is null ? null : e.Row.Item?.GetType().GetProperty(path);
-        textBox.Text = Convert.ToString(property?.GetValue(e.Row.Item), CultureInfo.CurrentCulture) ?? string.Empty;
+        if (!short.TryParse(textBox.Text, out _))
+        {
+            var path = ((e.Column as DataGridBoundColumn)?.Binding as Binding)?.Path.Path;
+            var property = path is null ? null : e.Row.Item?.GetType().GetProperty(path);
+            textBox.Text = Convert.ToString(property?.GetValue(e.Row.Item), CultureInfo.CurrentCulture) ?? string.Empty;
+        }
+
+        textBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
     }
+
     // Play the state change on a cell double click, except in the blend curve column.
     private void OnGridMouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -86,6 +95,7 @@ public partial class StateChangesEditorWindow : DialogView
         if (_vm.PlayStateChangeCommand.CanExecute(null))
             _vm.PlayStateChangeCommand.Execute(null);
     }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (_vm is null)
@@ -103,6 +113,8 @@ public partial class StateChangesEditorWindow : DialogView
             dataGrid.ScrollIntoView(lastRow);
         }
     }
+
+    private void OnCommitRequested() => dataGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
     private void OnRowAdded(StateChangeRow row) => dataGrid.ScrollIntoView(row);
 

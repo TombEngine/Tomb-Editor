@@ -11,7 +11,6 @@ using TombEditor.Commands;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
-using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -343,8 +342,8 @@ public partial class TexturePanelViewModel : ObservableObject
         try
         {
             BlendModeNames.Clear();
-            foreach (var name in TextureExtensions.BlendModeUserNames(settings))
-                BlendModeNames.Add(name);
+            foreach (BlendMode mode in settings.Engine.Textures.BlendModes(settings))
+                BlendModeNames.Add(mode.UserName());
 
             ApplyTextureControls(_editor.SelectedTexture);
         }
@@ -382,9 +381,9 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
         }
 
-        IsTextureSoundsEnabled = AreMainButtonsEnabled && TextureTileMaps.HasFootStepSounds(level.Settings.GameVersion);
-        IsBumpMapsEnabled = AreMainButtonsEnabled && TextureTileMaps.HasBumpMaps(level.Settings.GameVersion);
-        IsMaterialsVisible = level.IsTombEngine;
+        IsTextureSoundsEnabled = AreMainButtonsEnabled && level.Settings.Engine.Textures.HasFootStepSounds;
+        IsBumpMapsEnabled = AreMainButtonsEnabled && level.Settings.Engine.Textures.HasBumpMaps;
+        IsMaterialsVisible = level.Settings.Engine.Textures.HasMaterials;
     }
 
     private void DeleteSelected()
@@ -423,7 +422,7 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
 
         var list = Textures.Select(entry => (Texture)entry.Texture);
-        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture);
+        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture, "MaterialEditor");
         if (result.MaterialChanged && !string.IsNullOrEmpty(result.MaterialFileName))
         {
             _editor.SendMessage(

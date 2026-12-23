@@ -2,6 +2,7 @@ using System.IO;
 using System.Numerics;
 using System.Windows.Controls;
 using TestSupport;
+using TombEditor.Commands;
 using TombEditor.Controls;
 using TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 using TombEditor.Features.DockableViews.ResourcePreview;
@@ -15,6 +16,54 @@ namespace TombEditor.Tests.Features.DockableViews.ImportedGeometryBrowser;
 [TestClass]
 public sealed class ImportedGeometryBrowserViewTests
 {
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TheCommandPlacesTheGeometryThatTheListShowsBeforeAnythingWasPicked(bool withItem)
+        => StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var editor = rig.Editor;
+            var settings = editor.Level.Settings;
+            var directory = Directory.CreateTempSubdirectory();
+            settings.Wads.Clear();
+            settings.ImportedGeometries.Clear();
+            editor.ChosenItems = [];
+
+            try
+            {
+                var info = ImportedGeometryInfo.Default;
+                info.Name = "Mesh";
+                info.Path = Path.Combine(directory.FullName, "mesh.obj");
+                ImageC.Red.SaveToFile(Path.Combine(directory.FullName, "red.png"));
+                File.WriteAllText(Path.Combine(directory.FullName, "mesh.mtl"), "newmtl Red\nmap_Kd red.png\n");
+                File.WriteAllText(info.Path, "mtllib mesh.mtl\no Mesh\nusemtl Red\nv 0 0 0\nv 100 0 0\nv 0 100 0\nvt 0 0\nvt 1 0\nvt 0 1\nf 1/1 2/2 3/3\n");
+                var geometry = new ImportedGeometry();
+                settings.ImportedGeometries.Add(geometry);
+                settings.ImportedGeometryUpdate(geometry, info);
+                Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
+
+                if (withItem)
+                {
+                    InMemoryWad.AddLara(settings);
+                    editor.LoadedWadsChange(false);
+                }
+
+                editor.LoadedImportedGeometriesChange(false);
+
+                CommandHandler.GetCommand("AddImportedGeometry").Execute(new CommandArgs { Editor = editor });
+                var placed = (ImportedGeometryInstance)((EditorActionPlace)editor.Action).CreateInstance(editor.Level, editor.SelectedRoom);
+                editor.Action = null;
+
+                Assert.AreSame(geometry, placed.Model);
+                Assert.IsInstanceOfType(editor.ChosenItems.Single(), withItem ? typeof(WadMoveable) : typeof(ImportedGeometry));
+            }
+            finally
+            {
+                directory.Delete(true);
+            }
+        });
+
     [TestMethod]
     [TestCategory("Vulkan")]
     public void ExternalSelectionFramesTheNewGeometryInsteadOfThePreviousOne()

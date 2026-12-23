@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
 using System;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
@@ -86,7 +87,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         // Opened for a wad object (main menu), WinForms shows the Materials and Animated textures tools for TombEngine only.
         if (_focusObjectId is not null)
-            TextureList.ShowTextureTools = _context.Wad.GameVersion == TombLib.LevelData.TRVersion.Game.TombEngine;
+            TextureList.ShowTextureTools = EngineSpec.OfOrUnknown(_context.Wad.GameVersion).Wads.HasMaterialsAndAnimatedTextures;
     }
 
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>

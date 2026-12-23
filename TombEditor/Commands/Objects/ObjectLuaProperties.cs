@@ -98,7 +98,7 @@ internal sealed class ObjectLuaProperties(Editor editor)
         if (target is not (MoveableInstance or StaticInstance))
             throw new CommandRefusedException("Only a moveable or a static mesh has Lua properties.", PopupType.Info);
 
-        if (!ItemLuaProperties.IsSupported(Settings.GameVersion))
+        if (!Settings.Engine.Objects.HasLuaProperties)
             throw new CommandRefusedException($"Lua properties are used by Tomb Engine and the TRX versions only; the level is {Settings.GameVersion}.", PopupType.Info);
 
         return (ItemInstance)target;

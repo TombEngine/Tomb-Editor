@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
+using TombLib.WPF.Input;
 
 namespace TombLib.WPF.Dialogs;
 
@@ -158,12 +159,25 @@ public class DialogView : UserControl, IModalContent
     private void HandleDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_viewModel is not null)
+        {
             _viewModel.Opened -= HandleOpened;
+            _viewModel.Closing -= HandleClosing;
+        }
 
         _viewModel = e.NewValue as DialogViewModel;
 
         if (_viewModel is not null)
+        {
             _viewModel.Opened += HandleOpened;
+            _viewModel.Closing += HandleClosing;
+        }
+    }
+
+    // The close button of a window takes no focus, so a number box would keep a number that is still typed to itself, and the dialog would close without it and without a question about it.
+    private void HandleClosing(object? sender, EventArgs e)
+    {
+        if (HostWindow is { } host)
+            TypedNumber.Commit(FocusManager.GetFocusedElement(host) as DependencyObject);
     }
 
     // The window of the service is on screen with the size of the view, and has not drawn its first frame yet.

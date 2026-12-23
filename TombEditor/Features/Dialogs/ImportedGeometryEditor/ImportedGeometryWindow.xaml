@@ -9,6 +9,7 @@
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.ImportedGeometryEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
+    xmlns:levelSettings="clr-namespace:TombEditor.Features.Dialogs.LevelSettings"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:ImportedGeometryWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
@@ -69,7 +70,7 @@
                     <ComboBox Width="150" DisplayMemberPath="Name" ItemsSource="{Binding LightingModels}" SelectedValue="{Binding LightingModel, Mode=TwoWay}" SelectedValuePath="Value" />
                     <controls:ColorPickerButton Width="48" Height="24" Command="{Binding PickColorCommand}" SelectedColor="{Binding Color, Mode=OneWay}" ToolTip="{tombLib:Localize ColorTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize SharpEdges}" IsChecked="{Binding SharpEdges, Mode=TwoWay}" ToolTip="{tombLib:Localize SharpEdgesTooltip}" />
-                    <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize UseAlphaTest}" IsChecked="{Binding UseAlphaTest, Mode=TwoWay}" IsEnabled="{Binding IsTombEngine}" ToolTip="{tombLib:Localize UseAlphaTestTooltip}" />
+                    <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize UseAlphaTest}" IsChecked="{Binding UseAlphaTest, Mode=TwoWay}" IsEnabled="{Binding HasAlphaTest}" ToolTip="{tombLib:Localize UseAlphaTestTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize Hidden}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize HiddenTooltip}" />
                 </spaced:SpacedStackPanel>
                 <Button
@@ -107,13 +108,15 @@
             HeadersVisibility="Column"
             ItemsSource="{Binding Geometries}"
             SelectedItem="{Binding SelectedGeometry, Mode=TwoWay}"
-            tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedGeometries, Mode=OneWayToSource}">
+            BeginningEdit="OnBeginningEdit"
+            tombLib:DataGridSelection.IsKeptInView="True"
+            tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedGeometries, Mode=OneWayToSource}"
+            tombLib:RowDoubleClick.Command="{Binding AssignCommand}">
             <DataGrid.InputBindings>
                 <KeyBinding Key="Delete" Command="{Binding DeleteImportedGeometryCommand}" />
-                <MouseBinding Command="{Binding AssignCommand}" MouseAction="LeftDoubleClick" />
             </DataGrid.InputBindings>
             <DataGrid.Columns>
-                <DataGridTextColumn Width="160" Binding="{Binding Name}" Header="{tombLib:Localize ColumnName}" IsReadOnly="True" />
+                <DataGridTextColumn Width="160" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnName}" />
                 <DataGridTemplateColumn Width="32">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
@@ -121,7 +124,13 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Width="*" MinWidth="180" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}" />
+                <DataGridTextColumn Width="*" MinWidth="180" Binding="{Binding Path, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnPath}">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}" TargetType="TextBlock">
+                            <Setter Property="levelSettings:PathToolTip.Settings" Value="{Binding DataContext.NewLevelSettings, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Width="60" Binding="{Binding Scale, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnScale}" />
                 <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="60" Binding="{Binding SwapXY, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnSwapXY}" />
                 <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="60" Binding="{Binding SwapXZ, UpdateSourceTrigger=PropertyChanged}" Header="{tombLib:Localize ~TombEditor.LevelSettings.ColumnSwapXZ}" />

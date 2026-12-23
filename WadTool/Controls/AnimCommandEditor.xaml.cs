@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using NLog;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF.Input;
 using WadTool.Operations;
 
 namespace WadTool
@@ -39,7 +40,11 @@ namespace WadTool
         public event EventHandler<AnimCommandEventArgs> AnimCommandChanged;
         private void InvokeChanged() { if (!_currentlyDoingCommandSelection) AnimCommandChanged?.Invoke(this, new AnimCommandEventArgs() { Command = _command }); }
 
-        public AnimCommandEditor() { InitializeComponent(); }
+        public AnimCommandEditor()
+        {
+            InitializeComponent();
+            TypedNumber.CommitWithoutKeyboard(this);
+        }
 
         public void Initialize(AnimationEditor editor, bool disableFrameControls = false)
         {
@@ -166,20 +171,12 @@ namespace WadTool
             comboSound.SelectedIndex = 0;
         }
 
-        // While a search filter is active the view indices don't match the sound list, so both
-        // sync directions go through the unfiltered _soundItems list instead of SelectedIndex.
         private void SyncSoundComboToId(int soundId)
         {
-            if (_soundItems.Count == 0 || comboSound.Items.Filter is not null)
+            if (_soundItems.Count == 0)
                 return;
 
             comboSound.SelectedItem = _soundItems[Math.Min(soundId, _soundItems.Count - 1)];
-        }
-
-        private void butSoundSearch_Click(object sender, RoutedEventArgs e)
-        {
-            comboSound.Focus();
-            comboSound.IsDropDownOpen = true;
         }
 
         private void comboCommandType_SelectionChanged(object sender, SelectionChangedEventArgs e)

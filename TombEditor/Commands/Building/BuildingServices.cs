@@ -56,7 +56,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         RequirePositive(arguments.Height, "height", "world units");
 
         MovementProfile profile = ProfileOf(Level);
-        int maxRoomSectors = Math.Min(TrCatalog.GetLimit(Level.Settings.GameVersion, Limit.RoomDimensions), 256) - 1;
+        int maxRoomSectors = Math.Min(Level.Settings.Engine.LimitOf(Limit.RoomDimensions), 256) - 1;
         CorridorPlan plan = Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 
@@ -242,7 +242,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         => level.Settings.MovementProfile.ForGame(level.Settings.GameVersion);
 
     private int Grain
-        => BuildSite.HeightGrainOf(Level.Settings.GameVersion);
+        => Level.Settings.Engine.Sectors.HeightGrain;
 
     // A refusal of a planner is a refusal of the command: nothing has changed, and the reason goes back to the agent.
     private static T Plan<T>(Func<T> plan)

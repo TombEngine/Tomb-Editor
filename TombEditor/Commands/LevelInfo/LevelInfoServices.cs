@@ -156,7 +156,7 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
             settings.MakeAbsolute(settings.GameLevelFilePath),
             settings.MakeAbsolute(settings.GameExecutableFilePath),
             settings.MakeAbsolute(settings.ScriptDirectory),
-            settings.GameVersion == TRVersion.Game.TombEngine ? settings.MakeAbsolute(settings.TenLuaScriptFile) : null);
+            settings.Engine.Files.HasLuaScript ? settings.MakeAbsolute(settings.TenLuaScriptFile) : null);
     }
 
     private static EventSetInfo Describe(EventSet set, int index, int volumes)

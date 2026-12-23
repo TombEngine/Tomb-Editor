@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.TexturePacking;
@@ -16,15 +17,15 @@ internal static class TextureAlpha
     /// <param name="texture">The texture of the parent area.</param>
     /// <param name="area">The parent area in the texture.</param>
     /// <param name="children">The children of the parent area.</param>
-    /// <param name="version">The game version, which decides the blend modes there are.</param>
-    public static void Resolve(Texture texture, Rectangle2 area, IEnumerable<ChildTextureArea> children, TRVersion.Game version)
+    /// <param name="hasAlphaBlending">Whether a texture can be half transparent in the engine (<see cref="TextureRules.HasAlphaBlending"/>).</param>
+    public static void Resolve(Texture texture, Rectangle2 area, IEnumerable<ChildTextureArea> children, bool hasAlphaBlending)
     {
         var opaqueChildren = children.Where(child => child.BlendMode < BlendMode.Additive);
 
         if (!opaqueChildren.Any())
             return;
 
-        BlendMode realBlendMode = texture.Image.HasAlpha(version, (int)area.X0, (int)area.Y0, (int)area.Width, (int)area.Height);
+        BlendMode realBlendMode = texture.Image.HasAlpha(hasAlphaBlending, (int)area.X0, (int)area.Y0, (int)area.Width, (int)area.Height);
 
         if (realBlendMode == BlendMode.Normal)
             return;

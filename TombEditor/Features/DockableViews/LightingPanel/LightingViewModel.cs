@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Linq;
 using System.Numerics;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -210,7 +211,6 @@ public partial class LightingViewModel : ObservableObject
 
     private void RefreshLightState()
     {
-        var version = _editor.Level.Settings.GameVersion;
         var light = _editor.SelectedObject as LightInstance;
 
         HasLight = light is not null;
@@ -224,7 +224,7 @@ public partial class LightingViewModel : ObservableObject
         CanEditInOutAngle = light is not null && LightTypeTraits.HasConeAngles(light.Type);
         CanEditDirection = light is not null && LightTypeTraits.HasDirection(light.Type);
         CanCastShadows = light is not null && LightTypeTraits.CanBeObstructed(light.Type);
-        CanCastDynamicShadows = light is not null && LightTypeTraits.CanCastDynamicShadows(light.Type, version);
+        CanCastDynamicShadows = light is not null && _editor.Level.Settings.Engine.Lights.DynamicShadowCasters.Contains(light.Type);
         CanIlluminateGeometry = light is not null && LightTypeTraits.HasUsageSwitches(light.Type);
         CanEditQuality = light is not null;
 

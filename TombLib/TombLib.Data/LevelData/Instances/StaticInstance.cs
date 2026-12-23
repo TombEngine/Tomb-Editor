@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
 using TombLib.Wad;
 
@@ -39,9 +40,11 @@ namespace TombLib.LevelData
         {
             get 
             { 
-                if (Room?.Level?.IsTombEngine ?? false)
+                ObjectRules rules = Room?.Level?.Settings.Engine.Objects;
+
+                if (rules?.HasStaticScale ?? false)
                     return _scale; 
-                else if (Room?.Level?.IsNG ?? false)
+                else if (rules?.HasStaticOcb ?? false)
                 {
                     if ((Ocb & (ushort)StaticMeshFlags.Scalable) != 0)
                         return (Ocb & 0x0FFF) / 4.0f / 100.0f;

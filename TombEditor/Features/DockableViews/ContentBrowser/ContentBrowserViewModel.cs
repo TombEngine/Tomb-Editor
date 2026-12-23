@@ -34,8 +34,11 @@ public partial class ContentBrowserViewModel : ObservableObject
     // Full collection of all asset items.
     public ObservableCollection<AssetItemViewModel> AllItems { get; } = new();
 
+    // The items that the search and the filter let through, with the selected one, which stays selected while it is hidden.
+    public FilteredSelection<AssetItemViewModel> ShownItems { get; }
+
     // Filtered view of the items.
-    public ICollectionView FilteredItems { get; }
+    public ICollectionView FilteredItems => ShownItems.Items;
 
     // Search text for filtering assets by name.
     [ObservableProperty]
@@ -96,8 +99,7 @@ public partial class ContentBrowserViewModel : ObservableObject
         _emptyMessage = _localizationService["~TombLib.LoadHint.Wad"];
         _allFilter = FilterOption.CreateTypeFilter(AssetCategory.All, _localizationService["FilterAll"]);
 
-        FilteredItems = CollectionViewSource.GetDefaultView(AllItems);
-        FilteredItems.Filter = FilterPredicate;
+        ShownItems = new FilteredSelection<AssetItemViewModel>(AllItems, FilterPredicate, () => SelectedItem, item => SelectedItem = item);
 
         // Initialize default type filters.
         FilterOptions.Add(_allFilter);
@@ -126,7 +128,7 @@ public partial class ContentBrowserViewModel : ObservableObject
     // Refreshes the filtered view and updates the cached item count.
     private void RefreshFilteredItems()
     {
-        FilteredItems.Refresh();
+        ShownItems.Refresh();
         ItemCount = FilteredItems.Cast<object>().Count();
         ThumbnailRenderRequested?.Invoke(this, EventArgs.Empty);
     }
@@ -161,6 +163,11 @@ public partial class ContentBrowserViewModel : ObservableObject
         {
             SelectedItemWadInfo = string.Empty;
         }
+
+        if (value is null)
+            SelectedItems = [];
+        else if (!SelectedItems.Contains(value))
+            SelectedItems = [value];
 
         SelectedItemChanged?.Invoke(this, value);
     }
@@ -235,7 +242,7 @@ public partial class ContentBrowserViewModel : ObservableObject
         var previousFilterName = SelectedFilter?.DisplayName;
 
         var gameVersion = settings.GameVersion;
-        bool isTombEngine = gameVersion == TRVersion.Game.TombEngine;
+        bool hasShatterOnStatics = settings.Engine.Wads.HasShatterOnStatics;
 
         _gameVersion = gameVersion;
         _hideInternalObjects = hideInternalObjects;
@@ -313,7 +320,7 @@ public partial class ContentBrowserViewModel : ObservableObject
                 // WadStatic.Shatter flag takes priority for TombEngine, otherwise fall back to TrCatalog.IsStaticShatterable.
                 bool isShatterable = TrCatalog.IsStaticShatterable(gameVersion, staticMesh.Id.TypeId);
 
-                if (isTombEngine && staticMesh.Shatter)
+                if (hasShatterOnStatics && staticMesh.Shatter)
                     isShatterable = true;
 
                 if (isShatterable && !item.EffectiveCategories.Contains("Shatterable"))

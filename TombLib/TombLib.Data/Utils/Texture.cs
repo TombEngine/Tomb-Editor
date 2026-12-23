@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using TombLib.LevelData;
 
 namespace TombLib.Utils
 {
@@ -139,43 +138,11 @@ namespace TombLib.Utils
             return result;
         }
 
-        // Helper UI function which gets the names of all available blending modes
-        // according to selected game version.
-
-        public static List<string> BlendModeUserNames(TRVersion.Game version) =>
-            BlendModeUserNames(new LevelSettings() { GameVersion = version, GameEnableExtraBlendingModes = true });
-
-        public static List<string> BlendModeUserNames(LevelSettings settings)
-        {
-            int blendCount;
-            bool enableExtraModes = settings.GameEnableExtraBlendingModes ?? false;
-
-            // For TR4, TRNG and TombEngine we can add all types (if extra blending modes are enabled)
-            if (settings.GameVersion == TRVersion.Game.TombEngine)
-            {
-                blendCount = 8;
-            }
-            else if (enableExtraModes && settings.GameVersion.Native() == TRVersion.Game.TR4)
-            {
-                blendCount = 6;
-            }
-            else
-            {
-                // Additive blending is for TR3-5 only and TRX. Extra modes is however
-                // enabled in WadTool context for TR1-2. For non-TRX versions of those
-                // games, modes will be normalized on compilation in TE.
-                if (settings.GameVersion >= TRVersion.Game.TR3 || enableExtraModes)
-                    blendCount = 2;
-                else
-                    blendCount = 1; // Type 0 exists everywhere
-            }
-
-            var result = new List<string>();
-            for (int i = 0; i < blendCount; i++)
-                result.Add(ToBlendMode(i).ToString().SplitCamelcase());
-
-            return result;
-        }
+        /// <summary>Gets the name of a blending mode that the windows show.</summary>
+        /// <param name="mode">The blending mode.</param>
+        /// <returns>Its name in words.</returns>
+        public static string UserName(this BlendMode mode)
+            => mode.ToString().SplitCamelcase();
 
         // Mapping correction compensation coordinate sets.
         // Used to counterbalance TR4/5 internal mapping correction applied in regard to NewFlags

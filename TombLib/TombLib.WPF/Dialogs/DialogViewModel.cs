@@ -34,6 +34,11 @@ public abstract class DialogViewModel : ObservableObject, IDialogViewModel<bool>
     /// </summary>
     public event EventHandler? Opened;
 
+    /// <summary>
+    /// Occurs when the user closes the window of the dialog, before <see cref="CanClose"/> is asked, so the view hands over an input that is not finished yet.
+    /// </summary>
+    public event EventHandler? Closing;
+
     /// <inheritdoc/>
     public bool DismissedResult => false;
 
@@ -57,6 +62,15 @@ public abstract class DialogViewModel : ObservableObject, IDialogViewModel<bool>
     /// <inheritdoc/>
     public virtual bool CanClose()
         => true;
+
+    /// <inheritdoc/>
+    /// <remarks>Raises <see cref="Closing"/> first. The window asks here; the view model itself calls <see cref="CanClose"/>.</remarks>
+    bool IDialogViewModel.CanClose()
+    {
+        Closing?.Invoke(this, EventArgs.Empty);
+
+        return CanClose();
+    }
 
     /// <inheritdoc/>
     /// <remarks>Raises <see cref="Opened"/>.</remarks>

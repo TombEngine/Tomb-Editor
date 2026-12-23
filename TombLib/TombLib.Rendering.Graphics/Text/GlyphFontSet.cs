@@ -29,11 +29,31 @@ internal sealed class GlyphFontSet : IDisposable
         "Arial Unicode MS", "DejaVu Sans",
     ];
 
+    // The same character of these languages has its own shape in each of them, so the fonts of the language of the system go first.
+    private static readonly Dictionary<string, string[]> s_languageFallbacks = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ja"] = ["Yu Gothic UI", "Meiryo", "Yu Gothic", "MS Gothic", "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans"],
+        ["ko"] = ["Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR"],
+        ["zh-Hant"] = ["Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", "PingFang TC"],
+    };
+
+    // How much larger than the letters an East Asian character is drawn. It packs up to twenty strokes into the space of one letter.
+    private const float EastAsianScale = 1.25f;
+
+    // The part of its em square that an East Asian character has above the baseline.
+    private const float EastAsianAscent = 0.88f;
+
+    // Below this size, the strokes of a regular East Asian font are thinner than a pixel and fade into the scene.
+    private const int SmallestRegularEastAsianSize = 20;
+
     private readonly GlyphFont _primary;
     private readonly bool _bold;
     private readonly GlyphSize _size;
+    private readonly int _eastAsianPixelsPerEm;
+    private readonly int _eastAsianDrop;
 
     private List<GlyphFont>? _loadedFallbacks;
+    private List<GlyphFont>? _loadedEastAsianFallbacks;
 
     private GlyphFontSet(GlyphFont primary, OverlayFont style)
     {
@@ -41,7 +61,12 @@ internal sealed class GlyphFontSet : IDisposable
         _bold = style.Bold;
 
         // The editor stores the height of a character cell, including ascent and descent.
-        _size = primary.GetSize(Math.Max(1, (int)MathF.Round(style.PixelSize)));
+        int cellHeight = Math.Max(1, (int)MathF.Round(style.PixelSize));
+        _size = primary.GetSize(cellHeight);
+
+        // An East Asian character fills its whole em square, which must not reach into the lines above and below.
+        _eastAsianPixelsPerEm = Math.Max(_size.PixelsPerEm, Math.Min(cellHeight, (int)MathF.Round(_size.PixelsPerEm * EastAsianScale)));
+        _eastAsianDrop = Math.Max(0, (int)MathF.Round(_eastAsianPixelsPerEm * EastAsianAscent) - _size.Ascent);
     }
 
     /// <summary>Gets the distance from the top of a line to its baseline, in pixels.</summary>
@@ -74,10 +99,17 @@ internal sealed class GlyphFontSet : IDisposable
     public SKPath? GetOutline(int codepoint, out int advance, out ushort primaryGlyph)
     {
         (GlyphFont font, ushort glyph) = FindGlyph(codepoint);
-        advance = font.GetAdvance(glyph, _size.PixelsPerEm);
+        bool isEnlarged = font != _primary && IsEastAsian(codepoint);
+        int pixelsPerEm = isEnlarged ? _eastAsianPixelsPerEm : _size.PixelsPerEm;
+        advance = font.GetAdvance(glyph, pixelsPerEm);
         primaryGlyph = font == _primary ? glyph : (ushort)0;
 
-        return IsInvisible(codepoint) ? null : font.GetOutline(glyph, _size.PixelsPerEm);
+        SKPath? outline = IsInvisible(codepoint) ? null : font.GetOutline(glyph, pixelsPerEm);
+
+        if (isEnlarged)
+            outline?.Transform(SKMatrix.CreateTranslation(0.0f, _eastAsianDrop));
+
+        return outline;
     }
 
     /// <summary>Gets the kerning of two glyphs of the font of the style, in pixels.</summary>
@@ -88,11 +120,11 @@ internal sealed class GlyphFontSet : IDisposable
     {
         _primary.Dispose();
 
-        if (_loadedFallbacks is not null)
-        {
-            foreach (GlyphFont font in _loadedFallbacks)
-                font.Dispose();
-        }
+        foreach (GlyphFont font in _loadedFallbacks ?? [])
+            font.Dispose();
+
+        foreach (GlyphFont font in _loadedEastAsianFallbacks ?? [])
+            font.Dispose();
     }
 
     private (GlyphFont Font, ushort Glyph) FindGlyph(int codepoint)
@@ -102,7 +134,11 @@ internal sealed class GlyphFontSet : IDisposable
         if (glyph != 0)
             return (_primary, glyph);
 
-        foreach (GlyphFont font in _loadedFallbacks ??= LoadFallbacks())
+        List<GlyphFont> fallbacks = IsEastAsian(codepoint)
+            ? _loadedEastAsianFallbacks ??= LoadFallbacks([.. GetLanguageFallbacks(CultureInfo.InstalledUICulture), .. s_fallbacks], _bold || _eastAsianPixelsPerEm < SmallestRegularEastAsianSize)
+            : _loadedFallbacks ??= LoadFallbacks(s_fallbacks, _bold);
+
+        foreach (GlyphFont font in fallbacks)
         {
             glyph = font.FindGlyph(codepoint);
 
@@ -113,18 +149,37 @@ internal sealed class GlyphFontSet : IDisposable
         return (_primary, 0);
     }
 
-    private List<GlyphFont> LoadFallbacks()
+    /// <summary>Gets the fonts that draw East Asian characters in the shapes of a language, best first.</summary>
+    /// <param name="culture">The culture of the language.</param>
+    /// <returns>The names of the fonts, or none when the common order already fits the language.</returns>
+    internal static string[] GetLanguageFallbacks(CultureInfo culture)
+    {
+        for (; !culture.Equals(CultureInfo.InvariantCulture); culture = culture.Parent)
+        {
+            if (s_languageFallbacks.TryGetValue(culture.Name, out string[]? names))
+                return names;
+        }
+
+        return [];
+    }
+
+    private static List<GlyphFont> LoadFallbacks(IEnumerable<string> names, bool bold)
     {
         var fonts = new List<GlyphFont>();
 
-        foreach (string name in s_fallbacks)
+        foreach (string name in names)
         {
-            if (GlyphFont.Find(name, _bold) is { } font)
+            if (GlyphFont.Find(name, bold) is { } font)
                 fonts.Add(font);
         }
 
         return fonts;
     }
+
+    // Chinese, Japanese and Korean characters with their punctuation, and the wide forms of other characters.
+    private static bool IsEastAsian(int codepoint) => codepoint is
+        (>= 0x1100 and <= 0x11FF) or (>= 0x2E80 and <= 0xA4CF) or (>= 0xA960 and <= 0xA97F) or (>= 0xAC00 and <= 0xD7FF)
+        or (>= 0xF900 and <= 0xFAFF) or (>= 0xFE30 and <= 0xFE4F) or (>= 0xFF00 and <= 0xFFEF) or (>= 0x20000 and <= 0x3FFFF);
 
     // These have no shape of their own, so a font that lacks them must not draw its box for missing characters.
     private static bool IsInvisible(int codepoint)

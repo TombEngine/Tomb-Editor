@@ -69,5 +69,5 @@ public sealed record LookRequest(Level Level, LookCamera Camera, int Width, int 
     }
 
     private static bool HasHorizon(Level level)
-        => WadMoveableId.GetHorizon(level.Settings.GameVersion) is { } horizon && level.Settings.WadTryGetMoveable(horizon) is not null;
+        => level.Settings.Engine.Wads.HorizonSlot is { } horizon && level.Settings.WadTryGetMoveable(new WadMoveableId(horizon)) is not null;
 }

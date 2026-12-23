@@ -4,6 +4,7 @@ using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using WadTool.Operations;
@@ -45,7 +46,7 @@ internal static class CopyQuestions
         var allowedMoveableSlots = new Dictionary<int, HashSet<uint>>();
 
         // If destination is TombEngine, try to remap object IDs
-        if (source.GameVersion != TRVersion.Game.TombEngine && destination.GameVersion == TRVersion.Game.TombEngine)
+        if (EngineSpec.OfOrUnknown(destination.GameVersion).RemapsSlotsOf(source.GameVersion))
         {
             for (int i = 0; i < ids.Count; ++i)
             {

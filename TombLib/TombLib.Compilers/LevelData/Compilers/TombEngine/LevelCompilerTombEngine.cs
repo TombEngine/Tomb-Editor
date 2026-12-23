@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using TombLib.LevelData.Compilers.Objects;
+using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -85,9 +86,11 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             _scriptingIdsTable = level.GlobalScriptingIdsTable.Clone();
 
+            EngineSpec engine = level.Settings.Engine;
+
             _limits = new Dictionary<Limit, int>();
             foreach (Limit limit in Enum.GetValues(typeof(Limit)))
-                _limits.Add(limit, TrCatalog.GetLimit(level.Settings.GameVersion, limit));
+                _limits.Add(limit, engine.LimitOf(limit));
         }
 
         public override CompilerStatistics CompileLevel(CancellationToken cancelToken)

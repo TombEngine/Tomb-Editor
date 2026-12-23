@@ -9,6 +9,7 @@ using TombEditor.Commands;
 using TombEditor.Settings;
 using TombLib.Icons;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Rendering;
 using TombLib.WPF;
 
@@ -153,15 +154,14 @@ public partial class SectorOptionsViewModel : ObservableObject
 
     private void UpdateVersionSpecificControls()
     {
-        var version = _editor.Level.Settings.GameVersion;
-        bool beetleTrigMineSupported = version >= TRVersion.Game.TR3;
+        SectorRules rules = _editor.Level.Settings.Engine.Sectors;
 
-        SupportsClimbing = version.SupportsClimbing();
-        SupportsMonkeySwing = version.SupportsMonkeySwing();
-        SupportsBeetleCheckpoint = beetleTrigMineSupported;
-        SupportsTriggerTriggerer = beetleTrigMineSupported;
+        SupportsClimbing = rules.HasClimbing;
+        SupportsMonkeySwing = rules.HasMonkeySwing;
+        SupportsBeetleCheckpoint = rules.HasBeetle;
+        SupportsTriggerTriggerer = rules.HasTriggerTriggerer;
 
-        if (version.Native() >= TRVersion.Game.TR4)
+        if (rules.HasMechanicalBeetle)
         {
             TriggerTriggererIcon = TriggerTriggererIconTR4;
             BeetleIcon = BeetleIconTR4;

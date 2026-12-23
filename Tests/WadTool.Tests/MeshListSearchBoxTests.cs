@@ -1,7 +1,6 @@
 using DarkUI.WPF.CustomControls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
-using System.Windows.Controls;
 using System.Windows.Data;
 using TestSupport;
 using WadTool.Features.Dialogs.MeshEditor;
@@ -23,9 +22,7 @@ public class MeshListSearchBoxTests
             Assert.AreEqual("Tree.SearchCommand", BindingOperations.GetBinding(search, SearchBox.SubmitCommandProperty)?.Path.Path, "Enter runs the search, as the key binding did.");
             Assert.IsFalse(search.ClearsOnEscape, "Escape was never the clear of this box, so it stays with the dialog.");
 
-            Binding? text = BindingOperations.GetBinding(search, TextBox.TextProperty);
-
-            Assert.AreEqual("Tree.SearchText", text?.Path.Path);
-            Assert.AreEqual(UpdateSourceTrigger.PropertyChanged, text?.UpdateSourceTrigger);
+            Assert.AreEqual(SearchBoxMode.OnEnter, search.SearchMode, "Typing does not search.");
+            Assert.AreEqual("Tree.SearchText", BindingOperations.GetBinding(search, SearchBox.SearchTextProperty)?.Path.Path);
         });
 }

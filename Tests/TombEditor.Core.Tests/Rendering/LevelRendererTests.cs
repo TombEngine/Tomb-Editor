@@ -1159,6 +1159,66 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SpritesWithoutAPictureShowAMarkerAndTheOthersOnlyTheirPicture(bool icons)
+    {
+        var level = Level.CreateSimpleLevel();
+        level.Settings.GameVersion = TRVersion.Game.TR2;
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
+        sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red), Alignment = new RectangleInt2(-16, -16, 16, 16) });
+        wad.SpriteSequences.Add(sequence.Id, sequence);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var center = room.GetLocalCenter();
+        var sprite = new SpriteInstance { Sequence = 1, Frame = 0, Position = center };
+        room.AddObject(level, sprite);
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center + room.WorldPos, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 350.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        int CoveredPixels(bool show = true, bool preview = false)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, show,
+                false, false, false, EditorMode.Geometry, 10, useServiceSprites: icons, cameraPreview: preview);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            int covered = 0;
+
+            for (int i = 0; i < pixels.Length; i += 4)
+                covered += (BitConverter.ToUInt32(pixels, i) & 0xFFFFFF) != 0 ? 1 : 0;
+
+            return covered;
+        }
+
+        // The picture is smaller than a marker, so a marker behind it would show.
+        int picture = CoveredPixels();
+        Assert.AreEqual(CoveredPixels(preview: true), picture);
+        Assert.IsTrue(picture is > 0 and < 60, $"{picture}");
+
+        foreach ((int sequenceId, int frame) in new[] { (1, 5), (7, 0), (-1, 0) })
+        {
+            sprite.Sequence = sequenceId;
+            sprite.Frame = frame;
+            int marker = CoveredPixels();
+            Assert.IsTrue(marker > picture, $"{sequenceId}, {frame}: {marker}");
+            Assert.AreEqual(0, CoveredPixels(show: false));
+            Assert.AreEqual(0, CoveredPixels(preview: true));
+        }
+
+        (sprite.Sequence, sprite.Frame) = (1, 0);
+        Assert.AreEqual(picture, CoveredPixels());
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void FlybyPathUpdatesAfterCutsMovementAndSequenceChanges()
     {
         var level = Level.CreateSimpleLevel();

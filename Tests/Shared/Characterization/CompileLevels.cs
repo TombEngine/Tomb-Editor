@@ -146,11 +146,12 @@ public static class CompileLevels
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="gameFolder">The game folder that the level is compiled into.</param>
-    public static void AddSound(Level level, string gameFolder)
+    /// <param name="alsoForTr5">Whether a TR5 level gets the sound too, for a test that does not write its samples.</param>
+    public static void AddSound(Level level, string gameFolder, bool alsoForTr5 = false)
     {
         TRVersion.Game version = level.Settings.GameVersion;
 
-        if (version == TRVersion.Game.TR5)
+        if (version == TRVersion.Game.TR5 && !alsoForTr5)
             return;
 
         string samples = Path.Combine(gameFolder, "Sound", "Samples");

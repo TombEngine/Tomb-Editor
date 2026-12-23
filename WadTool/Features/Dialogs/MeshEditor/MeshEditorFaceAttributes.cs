@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.ObjectModel;
 using TombLib.Input;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.MeshEditing;
@@ -37,8 +38,8 @@ public sealed partial class MeshEditorFaceAttributes : ObservableObject
         _context = context;
         _textureList = textureList;
 
-        foreach (var name in TextureExtensions.BlendModeUserNames(context.Wad.GameVersion))
-            BlendModes.Add(name);
+        foreach (BlendMode mode in EngineSpec.OfOrUnknown(context.Wad.GameVersion).Textures.WadBlendModes)
+            BlendModes.Add(mode.UserName());
     }
 
     /// <summary>Raised after every face of the mesh was painted.</summary>

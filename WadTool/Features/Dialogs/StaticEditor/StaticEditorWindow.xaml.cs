@@ -5,6 +5,7 @@ using System;
 using System.Windows;
 using TombLib.Input;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Input;
 using WadTool.Controls;
 using WadTool.Notifications;
 
@@ -20,6 +21,8 @@ public partial class StaticEditorWindow : DialogView
     public StaticEditorWindow()
     {
         InitializeComponent();
+
+        TypedNumber.CommitWithoutKeyboard(this);
 
         _panel = new PanelRenderingStaticEditor();
         _panel.MouseDoubleClick += OnPanelMouseDoubleClick;
@@ -62,12 +65,6 @@ public partial class StaticEditorWindow : DialogView
     {
         if (e.Button == PointerButtons.Left && _vm?.EditMeshCommand.CanExecute(null) == true)
             _vm.EditMeshCommand.Execute(null);
-    }
-
-    private void ShatterSearch_Click(object sender, RoutedEventArgs e)
-    {
-        shatterSoundCombo.Focus();
-        shatterSoundCombo.IsDropDownOpen = true;
     }
 
     private void OnPanelPositionChanged() => _vm?.RefreshPositionFromPanel();

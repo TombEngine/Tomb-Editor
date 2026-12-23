@@ -21,7 +21,7 @@ namespace TombEditor.Controls.Panel3D
         /// <summary>Uses the sampled frame during preview and the selected camera during editing.</summary>
         internal (Vector4 CenterRange, Vector4 DirectionDistance, Vector4 ColorStrength)? BuildDofOverlay()
         {
-            if (!_editor.Level.IsTombEngine)
+            if (!_editor.Level.Settings.Engine.Cameras.HasDepthOfField)
                 return null;
 
             if (_viewport.CameraPreview != CameraPreviewType.None)

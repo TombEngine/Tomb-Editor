@@ -585,18 +585,22 @@
 				Padding="{StaticResource Metric_TinyThickness}"
 				Background="{DynamicResource Brush_Surface}"
 				BorderBrush="{DynamicResource Brush_Border}"
-				BorderThickness="{StaticResource Metric_BorderThickness}">
+				BorderThickness="{StaticResource Metric_BorderThickness}"
+				KeyDown="OnSwitcherKeyDown">
 				<Border.Effect>
 					<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 				</Border.Effect>
 				<DockPanel>
-					<TextBox
+					<darkUI:SearchBox
 						x:Name="FilterBox"
 						Margin="{StaticResource Metric_TinyThickness}"
-						darkUI:WatermarkService.Watermark="{Binding Switcher.FilterHint}"
+						AutomationProperties.Name="{Binding Switcher.FilterHint}"
+						ClearButtonToolTip="{loc:Localize ~Common.ClearSearch}"
 						DockPanel.Dock="Top"
-						Text="{Binding Switcher.FilterText, UpdateSourceTrigger=PropertyChanged}"
-						Visibility="{Binding Switcher.HasFilter, Converter={StaticResource VisibleIfTrue}}" />
+						FilteredList="{Binding ElementName=SwitcherList}"
+						SearchText="{Binding Switcher.FilterText}"
+						Visibility="{Binding Switcher.HasFilter, Converter={StaticResource VisibleIfTrue}}"
+						Watermark="{Binding Switcher.FilterHint}" />
 					<ListBox
 						x:Name="SwitcherList"
 						AlternationCount="0"
@@ -608,7 +612,8 @@
 						ItemsSource="{Binding Switcher.Entries}"
 						KeyDown="OnSwitcherListKeyDown"
 						KeyboardNavigation.TabNavigation="Continue"
-						ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+						SelectedItem="{Binding Switcher.SelectedEntry}">
 						<ListBox.ItemContainerStyle>
 							<Style BasedOn="{StaticResource ShellMenuListItem}" TargetType="{x:Type ListBoxItem}">
 								<Setter Property="Padding" Value="0" />

@@ -42,6 +42,9 @@ public partial class WadTreeView : UserControl
     private readonly List<WadTreeNode> _selection = new();
     private WadTreeNode? _selectionAnchor;
 
+    // The other end of a range that starts at the anchor.
+    private WadTreeNode? _selectionEnd;
+
     public ObservableCollection<WadTreeNode> RootNodes { get; } = new();
 
     public event EventHandler? ClickOnEmpty;
@@ -229,7 +232,7 @@ public partial class WadTreeView : UserControl
     private void SetSelection(IReadOnlyList<WadTreeNode> nodes, WadTreeNode? anchor = null)
     {
         if (anchor != null)
-            _selectionAnchor = anchor;
+            _selectionAnchor = _selectionEnd = anchor;
 
         if (nodes.Count == _selection.Count && !nodes.Except(_selection).Any())
             return;
@@ -312,19 +315,12 @@ public partial class WadTreeView : UserControl
                 if (!newSelection.Remove(node))
                     newSelection.Add(node);
                 SetSelection(newSelection, node);
+                FocusNode(node);
                 e.Handled = true; // Keep the native single-selection from collapsing the set.
             }
             else if (MultiSelect && modifiers.HasFlag(ModifierKeys.Shift) && _selectionAnchor != null)
             {
-                var allNodes = CollectAllNodes(RootNodes).ToList();
-                int from = allNodes.IndexOf(_selectionAnchor);
-                int to = allNodes.IndexOf(node);
-                if (from >= 0 && to >= 0)
-                {
-                    if (from > to)
-                        (from, to) = (to, from);
-                    SetSelection(allNodes.GetRange(from, to - from + 1));
-                }
+                SelectRangeTo(node, [.. CollectShownNodes(RootNodes)]);
                 e.Handled = true;
             }
             else
@@ -341,6 +337,64 @@ public partial class WadTreeView : UserControl
             if (!_selection.Contains(node))
                 SetSelection(new[] { node }, node);
         }
+    }
+
+    // The nodes that the tree shows: the children of a closed node are left out.
+    private static IEnumerable<WadTreeNode> CollectShownNodes(IEnumerable<WadTreeNode> nodes)
+        => nodes.SelectMany(static node => node.IsExpanded ? CollectShownNodes(node.Children).Prepend(node) : [node]);
+
+    // Puts the keyboard focus on a node, so the arrow keys go on from there. The native selection follows the focus and must not replace the selected nodes.
+    private void FocusNode(WadTreeNode node)
+    {
+        bool wasChanging = _changing;
+        _changing = true;
+
+        try
+        {
+            GetContainer(node)?.Focus();
+        }
+        finally
+        {
+            _changing = wasChanging;
+        }
+    }
+
+    // Shift and an arrow key grow or shrink the range that starts at the anchor by one node.
+    private void tree_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!MultiSelect || e.KeyboardDevice.Modifiers != ModifierKeys.Shift || e.Key is not (Key.Up or Key.Down))
+            return;
+
+        List<WadTreeNode> shown = [.. CollectShownNodes(RootNodes)];
+        int end = _selectionEnd is null ? -1 : shown.IndexOf(_selectionEnd);
+
+        if (end < 0)
+            return;
+
+        e.Handled = true;
+
+        int next = e.Key == Key.Down ? end + 1 : end - 1;
+
+        if (next < 0 || next >= shown.Count)
+            return;
+
+        SelectRangeTo(shown[next], shown);
+    }
+
+    // Selects the nodes that the tree shows between the anchor and a node, so no object goes along that the user does not see.
+    private void SelectRangeTo(WadTreeNode node, List<WadTreeNode> shown)
+    {
+        int end = shown.IndexOf(node);
+
+        // The anchor can be in a branch that was closed since. The range then starts at its other end.
+        if (_selectionAnchor is null || !shown.Contains(_selectionAnchor))
+            _selectionAnchor = _selectionEnd is not null && shown.Contains(_selectionEnd) ? _selectionEnd : node;
+
+        int anchor = shown.IndexOf(_selectionAnchor);
+
+        SetSelection(shown.GetRange(Math.Min(anchor, end), Math.Abs(anchor - end) + 1));
+        _selectionEnd = node;
+        FocusNode(node);
     }
 
     private void tree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -384,19 +438,17 @@ public partial class WadTreeView : UserControl
 
     private void butSearch_Click(object sender, RoutedEventArgs e)
     {
-        if (searchPanel.Visibility == Visibility.Visible)
+        if (tbSearch.Visibility == Visibility.Visible)
         {
-            searchPanel.Visibility = Visibility.Collapsed;
+            tbSearch.Visibility = Visibility.Collapsed;
         }
         else
         {
-            searchPanel.Visibility = Visibility.Visible;
+            tbSearch.Visibility = Visibility.Visible;
             tbSearch.Focus();
             tbSearch.SelectAll();
         }
     }
-
-    private void butSearchNext_Click(object sender, RoutedEventArgs e) => FindNext();
 
     private void tbSearch_KeyDown(object sender, KeyEventArgs e)
     {
@@ -407,7 +459,7 @@ public partial class WadTreeView : UserControl
         }
         else if (e.Key == Key.Escape)
         {
-            searchPanel.Visibility = Visibility.Collapsed;
+            tbSearch.Visibility = Visibility.Collapsed;
             e.Handled = true;
         }
     }
@@ -480,12 +532,12 @@ public partial class WadTreeView : UserControl
 
     private void tbSearch_TextChanged(object sender, TextChangedEventArgs e) => _searchIndex = -1;
 
-    private void searchPanel_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    private void tbSearch_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // The search row closes as soon as it loses the keyboard focus.
-        if (e.NewFocus is DependencyObject target && (target == butSearch || searchPanel.IsAncestorOf(target)))
+        // The search box closes as soon as it loses the keyboard focus.
+        if (e.NewFocus is DependencyObject target && (target == butSearch || tbSearch.IsAncestorOf(target)))
             return;
 
-        searchPanel.Visibility = Visibility.Collapsed;
+        tbSearch.Visibility = Visibility.Collapsed;
     }
 }

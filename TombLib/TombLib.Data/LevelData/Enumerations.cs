@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 
 namespace TombLib.LevelData
@@ -56,35 +55,6 @@ namespace TombLib.LevelData
         {
             Game.TR1, Game.TR2, Game.TR3, Game.TR4, Game.TR5, Game.TombEngine
         };
-
-        // Checks for features supported by the game version
-
-        public static bool UsesMainSfx(this Game ver)
-            => ver is Game.TR2 or Game.TR3;
-
-        public static bool Supports16BitDithering(this Game ver)
-            => ver.Native() is > Game.TR1 and < Game.TombEngine;
-
-        public static bool SupportsFontAndSkySettings(this Game ver)
-            => ver.Native() >= Game.TR4;
-
-        public static bool SupportsReverberation(this Game ver)
-            => ver >= Game.TR3;
-
-        public static bool SupportsLensflare(this Game ver)
-            => ver.Native() >= Game.TR4;
-
-        public static bool SupportsClimbing(this Game ver)
-            => ver != Game.TR1;
-
-        public static bool SupportsMonkeySwing(this Game ver)
-            => ver >= Game.TR3;
-
-        public static bool SupportsLockedCameras(this Game ver)
-            => ver >= Game.TR4;
-
-        public static bool SupportsSplits(this Game ver)
-            => ver >= Game.TR3;
 
         public static bool IsTRX(this Game ver)
             => ver == Game.TR1X || ver == Game.TR2X || ver == Game.TR3X;
@@ -163,7 +133,7 @@ namespace TombLib.LevelData
             GetNames(new LevelSettings() { GameVersion = version });
 
         public static List<string> GetNames(LevelSettings settings)
-            => [.. TextureTileMaps.FootStepSounds(settings.GameVersion).Select(static sound => sound.ToString().SplitCamelcase())];
+            => [.. settings.Engine.Textures.FootStepSounds.Select(static sound => sound.ToString().SplitCamelcase())];
     }
 
     public static class StringEnums

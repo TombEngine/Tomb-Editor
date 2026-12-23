@@ -1,0 +1,82 @@
+#nullable enable
+
+using TombLib.LevelData.LevelOptions;
+using TombLib.Utils;
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>What TR1X can do: everything of Tomb Raider, and the differences here.</summary>
+internal static class Tr1X
+{
+    public static EngineSpec Spec { get; } = Tr1.Spec with
+    {
+        Version = TRVersion.Game.TR1X,
+        Name = "TR1X",
+
+        Rooms = Tr1.Spec.Rooms with
+        {
+            Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
+            HasReverb = true,
+            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
+            HasSkyAndOutsideInRoomPanel = true,
+            HasCold = true,
+            HasDamage = true
+        },
+
+        Sectors = Tr1.Spec.Sectors with
+        {
+            HasClimbing = true,
+            HasMonkeySwing = true,
+            HasBeetle = true,
+            HasTriggerTriggerer = true,
+            HasMineCart = true,
+            HasTriangles = true
+        },
+
+        Cameras = Tr1.Spec.Cameras with
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+        },
+
+        Textures = Tr1.Spec.Textures with
+        {
+            BlendModes = static _ => TextureRules.ClassicBlendModes,
+            HighestCompiledBlendMode = BlendMode.Additive
+        },
+
+        Options = Tr1.Spec.Options with
+        {
+            Used =
+            [
+                .. Tr1.Spec.Options.Used,
+                LevelOption.Dither16BitTextures,
+                LevelOption.TrxTextureBitDepth,
+                LevelOption.TrxConvertFlybysToCinematicFrames,
+                LevelOption.TrxUseAlternateGroups
+            ]
+        },
+
+        Objects = Tr1.Spec.Objects with
+        {
+            HasLuaNames = true,
+            HasLuaProperties = true
+        },
+
+        Wads = Tr1.Spec.Wads with
+        {
+            HorizonSlot = 184
+        },
+
+        Triggers = Tr1.Spec.Triggers with
+        {
+            Types = [.. Tr1.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
+            TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera]
+        },
+
+        Sounds = Tr1.Spec.Sounds with
+        {
+            HasGrowingMap = true
+        }
+    };
+}

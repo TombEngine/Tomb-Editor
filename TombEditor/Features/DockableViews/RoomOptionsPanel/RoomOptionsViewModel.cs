@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.RoomEnvironment;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -130,6 +131,11 @@ public partial class RoomOptionsViewModel : ObservableObject
     private IReadOnlyList<string> _portalShades = [];
     public IReadOnlyList<string> PortalShades => _portalShades;
 
+    // The text in the tags box, and the room whose tags the current input changed already.
+    private string? _typedTags;
+    private Room? _tagInputRoom;
+    private bool _isApplyingTags;
+
     private IReadOnlyList<string> _tagsAutoCompleteData = [];
     public IReadOnlyList<string> TagsAutoCompleteData => _tagsAutoCompleteData;
 
@@ -165,9 +171,17 @@ public partial class RoomOptionsViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Gets or sets the tags of the selected room, separated by spaces. The tags follow every letter; the text stays as it was typed, spaces included, as long as it means the tags of the room.
+    /// </summary>
     public string Tags
     {
-        get => string.Join(' ', _editor.SelectedRoom.Properties.Tags);
+        get
+        {
+            List<string> tags = _editor.SelectedRoom.Properties.Tags;
+
+            return _typedTags is { } typed && RoomTags.Parse(typed).SequenceEqual(tags) ? typed : string.Join(' ', tags);
+        }
         set => UpdateTags(value);
     }
 
@@ -450,14 +464,16 @@ public partial class RoomOptionsViewModel : ObservableObject
     public void Cleanup()
         => _editor.EditorEventRaised -= EditorEventRaised;
 
-    // The order of the options is the order of the indexes of SelectedRoomType: normal, water, quicksand, then the strengths of rain and of snow.
-    private IReadOnlyList<string> BuildRoomTypeOptions(TRVersion.Game version)
-    {
-        IReadOnlyList<RoomType> types = RoomEnvironmentSupport.TypesOf(version);
+    /// <summary>Ends an input into the tags, so the next change of the tags is an undo step of its own.</summary>
+    public void EndTagInput()
+        => _tagInputRoom = null;
 
+    // The order of the options is the order of the indexes of SelectedRoomType: normal, water, quicksand, then the strengths of rain and of snow.
+    private IReadOnlyList<string> BuildRoomTypeOptions(IReadOnlyList<RoomType> types)
+    {
         if (types.Contains(RoomType.Rain))
         {
-            int strengths = RoomEnvironmentSupport.MaxWeatherStrength + 1;
+            int strengths = RoomRules.MaxWeatherStrength + 1;
 
             return
             [
@@ -479,7 +495,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
         // Map room types to UI indices while hiding engine-specific unsupported values.
         // TombEngine expects rain and snow to be configured through triggers or script.
-        if (!RoomEnvironmentSupport.TypesOf(_editor.Level.Settings.GameVersion).Contains(room.Properties.Type))
+        if (!_editor.Level.Settings.Engine.Rooms.Types.Contains(room.Properties.Type))
             return -1;
 
         return room.Properties.Type switch
@@ -532,10 +548,11 @@ public partial class RoomOptionsViewModel : ObservableObject
         Locked = room.Properties.Locked;
     }
 
+    // The tags of the selected room are in the box already, among them the beginning of the word that is being typed.
     private void RefreshTagsAutoCompleteData()
     {
         _tagsAutoCompleteData = [.. _editor.Level.Rooms
-            .Where(room => room?.ExistsInLevel == true)
+            .Where(room => room?.ExistsInLevel == true && room != _editor.SelectedRoom)
             .SelectMany(room => room.Properties.Tags)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(tag => tag, StringComparer.Ordinal)];
@@ -543,31 +560,28 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private void RefreshVersionSpecificState()
     {
-        var level = _editor.Level;
-        var version = level.Settings.GameVersion;
-        bool isTR1 = version.Native() == TRVersion.Game.TR1;
-        bool isTEN = version is TRVersion.Game.TombEngine;
-        bool isNgOrTEN = version.IsNG() || version is TRVersion.Game.TombEngine;
+        LevelSettings settings = _editor.Level.Settings;
+        RoomRules rules = settings.Engine.Rooms;
 
-        SupportsHorizon = !isTR1 || level.IsTRX;
-        SupportsFlagOutside = !isTR1 || level.IsTRX;
-        SupportsFlagCold = isNgOrTEN || level.IsTRX;
-        SupportsFlagDamage = isNgOrTEN || level.IsTRX;
-        SupportsNoLensflare = version.SupportsLensflare();
-        SupportsNoCaustics = isTEN;
-        SupportsReverb = RoomEnvironmentSupport.HasReverb(version);
-        SupportsLightEffect = RoomEnvironmentSupport.HasLightEffect(version);
-        SupportsLightEffectStrength = RoomEnvironmentSupport.HasLightEffect(version);
+        SupportsHorizon = rules.HasSkyAndOutsideInRoomPanel;
+        SupportsFlagOutside = rules.HasSkyAndOutsideInRoomPanel;
+        SupportsFlagCold = rules.HasCold;
+        SupportsFlagDamage = rules.HasDamage;
+        SupportsNoLensflare = rules.HasLensFlareSwitch;
+        SupportsNoCaustics = rules.HasCausticsSwitch;
+        SupportsReverb = rules.HasReverb;
+        SupportsLightEffect = rules.HasLightEffect;
+        SupportsLightEffectStrength = rules.HasLightEffect;
 
-        _roomTypes = BuildRoomTypeOptions(version);
-        _reverbValues = BuildReverbValues(level.Settings);
-        _effects = LocalizeKeys(version is TRVersion.Game.TR2 ? TR2EffectKeys : DefaultEffectKeys);
+        _roomTypes = BuildRoomTypeOptions(rules.Types);
+        _reverbValues = BuildReverbValues(settings);
+        _effects = LocalizeKeys(settings.Engine.Rooms.HasFlickerAndSunset ? TR2EffectKeys : DefaultEffectKeys);
         _portalShades = LocalizeKeys(PortalShadeKeys);
     }
 
     private IReadOnlyList<string> BuildReverbValues(LevelSettings settings)
     {
-        if (RoomEnvironmentSupport.ReverbCount(settings) == ReverbTypeKeys.Count)
+        if (settings.Engine.Rooms.ReverbCount(settings) == ReverbTypeKeys.Count)
             return LocalizeKeys(ReverbTypeKeys);
 
         IReadOnlyList<string> localizedExtraReverbs = LocalizeKeys(ExtraReverbTypeKeys);
@@ -589,7 +603,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private void RepopulateFlipMaps()
     {
-        int flipmapCount = _editor.Level.Settings.GameVersion is TRVersion.Game.TombEngine ? byte.MaxValue : 15;
+        int flipmapCount = _editor.Level.Settings.Engine.Rooms.MaxFlipGroupInRoomPanel + 1;
 
         _flipMaps =
         [
@@ -618,32 +632,36 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private void UpdateTags(string? value)
     {
+        // The box gives its text also when it loses the focus. Text that nobody changed must not rewrite tags that hold capitals.
+        if (value == Tags)
+            return;
+
         var room = _editor.SelectedRoom;
-        string input = value ?? string.Empty;
 
-        List<string> newTags = RoomTags.Parse(input);
+        _typedTags = value ?? string.Empty;
 
-        string normalizedTags = string.Join(' ', newTags);
+        List<string> newTags = RoomTags.Parse(_typedTags);
 
         if (room.Properties.Tags.SequenceEqual(newTags))
-        {
-            if (!string.Equals(input, normalizedTags, StringComparison.Ordinal))
-                OnPropertyChanged(nameof(Tags));
-
             return;
-        }
 
-        _editor.UndoManager.PushRoomPropertiesChanged(room);
+        // The letters of one input are one undo step.
+        if (_tagInputRoom != room)
+            _editor.UndoManager.PushRoomPropertiesChanged(room);
 
         room.Properties.Tags = newTags;
-        _editor.RoomPropertiesChange(room);
+        _isApplyingTags = true;
 
-        RefreshTagsAutoCompleteData();
+        try
+        {
+            _editor.RoomPropertiesChange(room);
+        }
+        finally
+        {
+            _isApplyingTags = false;
+        }
 
-        if (!string.Equals(input, normalizedTags, StringComparison.Ordinal))
-            OnPropertyChanged(nameof(Tags));
-
-        OnPropertyChanged(nameof(TagsAutoCompleteData));
+        _tagInputRoom = room;
     }
 
     private void UpdateSelectedRoomProperty<T>(Func<RoomProperties, T> getter, Action<RoomProperties, T> setter, T value)
@@ -674,6 +692,13 @@ public partial class RoomOptionsViewModel : ObservableObject
     private void EditorEventRaised(IEditorEvent obj)
     {
         bool isSelectedRoomPropertyChanged = _editor.IsSelectedRoomEvent(obj as Editor.RoomPropertiesChangedEvent);
+
+        if (obj is Editor.SelectedRoomChangedEvent or Editor.LevelChangedEvent)
+            _typedTags = null;
+
+        // Another room, or another change of the properties such as an undo, ends the input into the tags.
+        if (obj is Editor.SelectedRoomChangedEvent or Editor.LevelChangedEvent || isSelectedRoomPropertyChanged && !_isApplyingTags)
+            EndTagInput();
 
         // Disable version-specific controls.
         if (obj is Editor.InitEvent or Editor.GameVersionChangedEvent or Editor.LevelChangedEvent)

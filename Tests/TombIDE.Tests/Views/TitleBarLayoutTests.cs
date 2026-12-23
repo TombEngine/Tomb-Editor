@@ -1,6 +1,12 @@
 using DarkUI.WPF;
+using DarkUI.WPF.CustomControls;
+using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using TestSupport;
 using TombIDE.Core.Tests.Shell;
+using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
@@ -32,6 +38,52 @@ public class TitleBarLayoutTests
 			_ = WpfTestHost.Await(parts.OpenAsync("The Long Forgotten Catacombs Below The Sunken Archive", EngineIds.Ten));
 
 			AssertHelpBesideTheCaptionButtons(parts);
+		});
+	}
+
+	[TestMethod]
+	public void TheListOfOpenProjects_OpensWithAnEmptyFilter_AndDownGoesFromTheFilterToTheFirstRow()
+	{
+		using ShellParts parts = new(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			for (int i = 1; i <= SwitcherViewModel.FilterThreshold; i++)
+				_ = WpfTestHost.Await(parts.OpenAsync("Temple " + i));
+
+			_ = WpfTestHost.Await(parts.OpenAsync("Moss Garden"));
+
+			Window window = TitleBarHitTestTests.Show(parts, out TitleBarView view);
+
+			try
+			{
+				var filter = (SearchBox)view.FindName("FilterBox");
+				var list = (ListBox)view.FindName("SwitcherList");
+
+				parts.Switcher.IsOpen = true;
+				WpfTestHost.Flush();
+				filter.SetCurrentValue(TextBox.TextProperty, "temple 3");
+
+				// The list closes before the typing ended.
+				parts.Switcher.IsOpen = false;
+				WpfTestHost.Flush();
+				parts.Switcher.IsOpen = true;
+				WpfTestHost.Flush();
+
+				Assert.AreEqual(string.Empty, filter.Text);
+				Assert.AreEqual(string.Empty, parts.Switcher.FilterText);
+
+				filter.SetCurrentValue(TextBox.TextProperty, "temple");
+
+				Assert.IsTrue(SyntheticKeyEvents.Press(filter, Key.Down));
+				Assert.AreEqual("temple", parts.Switcher.FilterText);
+				Assert.AreSame(parts.Switcher.Entries.First(static entry => entry.IsSelectable), list.SelectedItem);
+			}
+			finally
+			{
+				parts.Switcher.IsOpen = false;
+				window.Close();
+			}
 		});
 	}
 

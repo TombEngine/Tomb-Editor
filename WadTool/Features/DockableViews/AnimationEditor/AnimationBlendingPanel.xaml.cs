@@ -2,6 +2,7 @@
 
 using System.Windows.Controls;
 using System.Windows.Input;
+using TombLib.WPF.Input;
 using WadTool.Controls;
 
 namespace WadTool.Features.DockableViews.AnimationEditor;
@@ -13,6 +14,7 @@ public partial class AnimationBlendingPanel : UserControl
     {
         InitializeComponent();
 
+        TypedNumber.CommitWithoutKeyboard(this);
         AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnParameterLostFocus), true);
     }
 

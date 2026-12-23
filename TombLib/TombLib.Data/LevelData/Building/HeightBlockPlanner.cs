@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.Building;
@@ -21,7 +22,7 @@ public static class HeightBlockPlanner
     /// <param name="deadly">Whether the bottom kills Lara (the death flag).</param>
     /// <param name="escapable">Whether Lara must be able to climb out; the pit is refused when she could not.</param>
     /// <param name="profile">The movement limits of Lara.</param>
-    /// <param name="grain">The height unit of the level (<see cref="BuildSite.HeightGrainOf"/>).</param>
+    /// <param name="grain">The height unit of the level (<see cref="SectorRules.HeightGrain"/>).</param>
     /// <returns>The plan.</returns>
     /// <exception cref="BuildRefusedException">The area is not open floor, the depth is not a whole number of clicks, the pit would cut into another room, or Lara could not climb out of a pit that must let her.</exception>
     public static PitPlan Pit(Room room, RectangleInt2 area, int depth, bool deadly, bool escapable, MovementProfile profile, int grain)
@@ -73,7 +74,7 @@ public static class HeightBlockPlanner
     /// <param name="height">How far the top is above the floor around the ledge, in world units; more than zero.</param>
     /// <param name="reachable">Whether Lara must be able to get onto the ledge from the floor around it; the ledge is refused when she could not.</param>
     /// <param name="profile">The movement limits of Lara.</param>
-    /// <param name="grain">The height unit of the level (<see cref="BuildSite.HeightGrainOf"/>).</param>
+    /// <param name="grain">The height unit of the level (<see cref="SectorRules.HeightGrain"/>).</param>
     /// <returns>The plan.</returns>
     /// <exception cref="BuildRefusedException">The area is not open floor, the height is not a whole number of clicks, the room over the top is less than Lara needs, the top would rise above a ceiling portal, or a ledge that must be reached is too high.</exception>
     public static LedgePlan Ledge(Room room, RectangleInt2 area, int height, bool reachable, MovementProfile profile, int grain)

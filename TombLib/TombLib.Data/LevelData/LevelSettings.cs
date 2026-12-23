@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using ImportedGeometryUpdateInfo = System.Collections.Generic.KeyValuePair<TombLib.LevelData.ImportedGeometry, TombLib.LevelData.ImportedGeometryInfo>;
@@ -199,6 +200,11 @@ namespace TombLib.LevelData
 
         // Game version and version-specific settings
         public TRVersion.Game GameVersion { get; set; } = TRVersion.Game.TR4;
+
+        /// <summary>Gets what the engine of <see cref="GameVersion"/> can do. The settings of a file can hold a number that names no engine (<see cref="EngineSpec.OfOrUnknown"/>).</summary>
+        public EngineSpec Engine
+            => EngineSpec.OfOrUnknown(GameVersion);
+
         public bool GameEnableQuickStartFeature { get; set; } = true;
         public bool? GameEnableExtraBlendingModes { get; set; } = null;
         public bool GameEnableExtraReverbPresets { get; set; } = false;
@@ -292,28 +298,7 @@ namespace TombLib.LevelData
 
         public void ConvertLevelExtension()
         {
-            string result = string.Empty;
-            switch (GameVersion.Native())
-            {
-                case TRVersion.Game.TR1:
-                    result = ".phd";
-                    break;
-                case TRVersion.Game.TR2:
-                case TRVersion.Game.TR3:
-                    result = ".tr2";
-                    break;
-                case TRVersion.Game.TR4:
-                default:
-                    result = ".tr4";
-                    break;
-                case TRVersion.Game.TR5:
-                    result = ".trc";
-                    break;
-                case TRVersion.Game.TombEngine:
-                    result = ".ten";
-                    break;
-            }
-            GameLevelFilePath = Path.ChangeExtension(GameLevelFilePath, result);
+            GameLevelFilePath = Path.ChangeExtension(GameLevelFilePath, Engine.Files.LevelExtension);
         }
 
         public List<string> GetRecursiveListOfSoundPaths()
@@ -747,34 +732,7 @@ namespace TombLib.LevelData
 
         public bool LoadDefaultSoundCatalog()
         {
-            string catalogName = string.Empty;
-
-            switch (GameVersion.Native())
-            {
-                case TRVersion.Game.TR1:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr1.xml");
-                    break;
-
-                case TRVersion.Game.TR2:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr2.xml");
-                    break;
-
-                case TRVersion.Game.TR3:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr3.xml");
-                    break;
-
-                case TRVersion.Game.TR4:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr4.xml");
-                    break;
-
-                case TRVersion.Game.TR5:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr5.xml");
-                    break;
-
-                case TRVersion.Game.TombEngine:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "TEN Sound Catalogs", "TEN_ALL_SOUNDS.xml");
-                    break;
-            }
+            string catalogName = Engine.Files.SoundCatalog is { } catalog ? Path.Combine(DefaultPaths.CatalogsDirectory, catalog) : string.Empty;
 
             if (!string.IsNullOrEmpty(catalogName) && File.Exists(catalogName))
             {

@@ -137,7 +137,9 @@ public static class FlybyConstants
     public const float TargetDistance = Level.SectorSizeUnit;
 
     /// <summary>
-    /// Returns whether the given game version uses the TombEngine smooth-pause timing model.
+    /// Returns whether a flyby of the given level slows down before a pause and speeds up behind it.
     /// </summary>
-    public static bool UseSmoothPause(TRVersion.Game? gameVersion) => gameVersion == TRVersion.Game.TombEngine;
+    /// <param name="level">The level, or <see langword="null"/> when none is open.</param>
+    /// <returns>The answer of its engine; <see langword="false"/> without a level.</returns>
+    public static bool UseSmoothPause(Level? level) => level?.Settings.Engine.Cameras.HasSmoothPause ?? false;
 }

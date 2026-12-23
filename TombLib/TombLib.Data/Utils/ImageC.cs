@@ -20,7 +20,6 @@ using System.Runtime.Intrinsics.X86;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using TombLib.Imaging;
-using TombLib.LevelData;
 
 namespace TombLib.Utils
 {
@@ -893,8 +892,15 @@ namespace TombLib.Utils
             }
         }
 
+		/// <summary>Finds the blending mode that the alpha of an area of the image needs.</summary>
+		/// <param name="hasAlphaBlending">Whether an area can be half transparent; without it every pixel that is not opaque asks for the alpha test.</param>
+		/// <param name="X">The left edge of the area.</param>
+		/// <param name="Y">The top edge of the area.</param>
+		/// <param name="width">The width of the area.</param>
+		/// <param name="height">The height of the area.</param>
+		/// <returns>The blending mode; <see cref="BlendMode.Normal"/> for an opaque area and one outside the image.</returns>
 		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
-		public unsafe BlendMode HasAlpha(TRVersion.Game version, int X, int Y, int width, int height)
+		public unsafe BlendMode HasAlpha(bool hasAlphaBlending, int X, int Y, int width, int height)
 		{
 			var result = BlendMode.Normal;
 
@@ -910,7 +916,7 @@ namespace TombLib.Utils
 				uint* ptr = basePtr + (Y * Width + X); // region top-left
 				int stride = Width;                    // image stride in pixels
 
-				if (version == TRVersion.Game.TombEngine)
+				if (hasAlphaBlending)
 				{
 					bool hasZeroAlpha = false;
 
@@ -1123,14 +1129,14 @@ namespace TombLib.Utils
 			}
 		}
 
-		public unsafe BlendMode HasAlpha(TRVersion.Game version)
+		public unsafe BlendMode HasAlpha(bool hasAlphaBlending)
         {
-            return HasAlpha(version, 0, 0, Width, Height);
+            return HasAlpha(hasAlphaBlending, 0, 0, Width, Height);
         }
 
-        public BlendMode HasAlpha(TRVersion.Game version, Rectangle2 rect)
+        public BlendMode HasAlpha(bool hasAlphaBlending, Rectangle2 rect)
         {
-            return HasAlpha(version, (int)rect.Start.X, (int)rect.Start.Y, (int)rect.Width, (int)rect.Height);
+            return HasAlpha(hasAlphaBlending, (int)rect.Start.X, (int)rect.Start.Y, (int)rect.Width, (int)rect.Height);
         }
 
         public void CopyFrom(int toX, int toY, ImageC fromImage)

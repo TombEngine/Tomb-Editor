@@ -10,6 +10,7 @@ using TombEditor.Composition;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Flybys;
 using TombLib.LevelData.Cameras;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
 namespace TombEditor.Commands.Cameras;
@@ -37,13 +38,13 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
             ?? throw new CommandInvalidArgumentsException("The object is no camera; objects.list with the kind camera gives the addresses of the cameras.");
 
         TRVersion.Game version = Version;
-        IReadOnlyList<CameraInstanceMode> modes = CameraEngineSupport.ModesOf(version);
+        CameraRules rules = Level.Settings.Engine.Cameras;
         var changed = new List<string>();
 
         if (arguments.Mode is { } mode)
         {
-            if (!modes.Contains(mode))
-                throw new CommandRefusedException($"A camera in {version} cannot be {EnumNames.Of(mode)}; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {version}: {string.Join(", ", modes.Select(EnumNames.Of))}.", PopupType.Info);
+            if (!rules.Modes.Contains(mode))
+                throw new CommandRefusedException($"A camera in {version} cannot be {EnumNames.Of(mode)}; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {version}: {string.Join(", ", rules.Modes.Select(EnumNames.Of))}.", PopupType.Info);
 
             if (mode != camera.CameraMode)
                 changed.Add("mode");
@@ -51,10 +52,10 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         if (arguments.MoveTimer is { } moveTimer)
         {
-            if (moveTimer < 0 || moveTimer > CameraEngineSupport.MaxMoveTimer)
-                throw new CommandInvalidArgumentsException($"The move timer {moveTimer} is out of range; give from 0 to {CameraEngineSupport.MaxMoveTimer}.");
+            if (moveTimer < 0 || moveTimer > CameraRules.MaxMoveTimer)
+                throw new CommandInvalidArgumentsException($"The move timer {moveTimer} is out of range; give from 0 to {CameraRules.MaxMoveTimer}.");
 
-            if (!CameraEngineSupport.HasMoveTimer(version))
+            if (!rules.HasMoveTimer)
                 throw new CommandRefusedException($"{version} does not use the move timer of a camera.", PopupType.Info);
 
             if (moveTimer != camera.MoveTimer)
@@ -63,8 +64,8 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         if (arguments.GlideOut is { } glideOut)
         {
-            if (!CameraEngineSupport.HasGlideOut(version))
-                throw new CommandRefusedException($"Only TRNG and TRNG Community Edition use the glide out of a camera; the level is {version}.", PopupType.Info);
+            if (!rules.HasGlideOut)
+                throw new CommandRefusedException($"Only {EngineNames.Where(static engine => engine.Cameras.HasGlideOut)} use the glide out of a camera; the level is {version}.", PopupType.Info);
 
             if (glideOut != camera.GlideOut)
                 changed.Add("glideOut");
@@ -85,18 +86,18 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         var notes = new List<string>();
 
-        if (!CameraEngineSupport.HasMoveTimer(version) && camera.MoveTimer != 0)
+        if (!rules.HasMoveTimer && camera.MoveTimer != 0)
             notes.Add($"{version} does not use the move timer {camera.MoveTimer}.");
 
-        if (!CameraEngineSupport.HasGlideOut(version) && camera.GlideOut)
-            notes.Add($"{version} does not use the glide out; only TRNG and TRNG Community Edition do.");
+        if (!rules.HasGlideOut && camera.GlideOut)
+            notes.Add($"{version} does not use the glide out; only {EngineNames.Where(static engine => engine.Cameras.HasGlideOut)} do.");
 
-        if (!modes.Contains(camera.CameraMode))
+        if (!rules.Modes.Contains(camera.CameraMode))
             notes.Add($"{version} has no {EnumNames.Of(camera.CameraMode)} cameras.");
 
         ObjectAddressBook.Entry entry = Find(camera);
 
-        return new CameraResult(entry.Summary, entry.Fingerprint, new CameraDetails(camera.CameraMode, camera.MoveTimer, camera.GlideOut), modes, changed, notes);
+        return new CameraResult(entry.Summary, entry.Fingerprint, new CameraDetails(camera.CameraMode, camera.MoveTimer, camera.GlideOut), rules.Modes, changed, notes);
     }
 
     /// <inheritdoc />
@@ -106,7 +107,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
             ?? throw new CommandInvalidArgumentsException("The object is no sink; objects.list with the kind sink gives the addresses of the sinks.");
 
         // The sink window shows the stored strength plus one (SinkWindowViewModel).
-        int maxShown = CameraEngineSupport.MaxSinkStrength + 1;
+        int maxShown = CameraRules.MaxSinkStrength + 1;
 
         if (arguments.Strength < 1 || arguments.Strength > maxShown)
             throw new CommandInvalidArgumentsException($"The strength {arguments.Strength} is out of range; give from 1 to {maxShown}.");
@@ -160,7 +161,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
             sequence.MissingNumbers,
             [.. starters.Where(pair => pair.Sequence == sequence.Sequence).Select(static pair => pair.Entry)]))];
 
-        FlybyListResult result = new(Version, CameraEngineSupport.HasFlybys(level.Settings), FlagsOf(Version), infos, all.Length, arguments.Offset, remaining, string.Empty);
+        FlybyListResult result = new(Version, level.Settings.Engine.Cameras.HasFlybys(level.Settings), FlagsOf(Version), infos, all.Length, arguments.Offset, remaining, string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
@@ -170,7 +171,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
     {
         Level level = Level;
 
-        if (!CameraEngineSupport.HasFlybys(level.Settings))
+        if (!level.Settings.Engine.Cameras.HasFlybys(level.Settings))
             throw new CommandRefusedException($"{Version} plays no flyby sequences; they are from TR4 on, and in TRX when the level does not convert its flyby cameras to cinematic frames.", PopupType.Info);
 
         Room room = objects.ResolveRoom(arguments.Room);
@@ -190,8 +191,8 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         FlybyCameraInstance[] sequence = [.. FlybySequences.Find(level, arguments.Sequence)?.Cameras ?? []];
         FlybyCameraInstance[] shifted = [.. sequence.Where(camera => camera.Number >= number)];
 
-        if (shifted.Any(static camera => camera.Number >= CameraEngineSupport.MaxFlybyNumber))
-            throw new CommandRefusedException($"Sequence {arguments.Sequence} has a camera with the number {CameraEngineSupport.MaxFlybyNumber}, which cannot move up; give a free number or renumber the sequence with flybys.edit.", PopupType.Warning);
+        if (shifted.Any(static camera => camera.Number >= CameraRules.MaxFlybyNumber))
+            throw new CommandRefusedException($"Sequence {arguments.Sequence} has a camera with the number {CameraRules.MaxFlybyNumber}, which cannot move up; give a free number or renumber the sequence with flybys.edit.", PopupType.Warning);
 
         FlybyCameraInstance? previous = sequence.Where(camera => camera.Number < number).LastOrDefault();
         var camera = new FlybyCameraInstance
@@ -245,7 +246,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         List<string> changed = ["sequence", "number", "timer", "speed", "fov", "rotation", "flags"];
 
-        if (CameraEngineSupport.HasDepthOfField(Version))
+        if (Level.Settings.Engine.Cameras.HasDepthOfField)
             changed.Add("depthOfField");
 
         return new FlybyResult(Entry(camera, new ObjectAddressBook(level)), changed, shifted.Length, NotesOf(camera));
@@ -260,7 +261,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         if (arguments.Flags is not null && (arguments.SetFlags is not null || arguments.ClearFlags is not null))
             throw new CommandInvalidArgumentsException("Give either all the flags or the flags to set and clear, not both.");
 
-        if (arguments.DepthOfField is not null && !CameraEngineSupport.HasDepthOfField(Version))
+        if (arguments.DepthOfField is not null && !Level.Settings.Engine.Cameras.HasDepthOfField)
             throw new CommandRefusedException($"Only Tomb Engine has the depth of field of a flyby camera; the level is {Version}.", PopupType.Info);
 
         int sequence = arguments.Sequence is { } newSequence ? CheckByte(newSequence, "sequence") : camera.Sequence;
@@ -336,14 +337,14 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
     }
 
     private static int CheckByte(int value, string name)
-        => value is >= 0 and <= CameraEngineSupport.MaxFlybyNumber
+        => value is >= 0 and <= CameraRules.MaxFlybyNumber
             ? value
-            : throw new CommandInvalidArgumentsException($"The {name} {value} is out of range; give from 0 to {CameraEngineSupport.MaxFlybyNumber}.");
+            : throw new CommandInvalidArgumentsException($"The {name} {value} is out of range; give from 0 to {CameraRules.MaxFlybyNumber}.");
 
     private static int CheckBit(int bit)
-        => bit is >= 0 and < CameraEngineSupport.FlybyFlagCount
+        => bit is >= 0 and < CameraRules.FlybyFlagCount
             ? bit
-            : throw new CommandInvalidArgumentsException($"The flag bit {bit} is out of range; give from 0 to {CameraEngineSupport.FlybyFlagCount - 1}.");
+            : throw new CommandInvalidArgumentsException($"The flag bit {bit} is out of range; give from 0 to {CameraRules.FlybyFlagCount - 1}.");
 
     private static ushort CheckFlags(int flags)
         => flags is >= 0 and <= ushort.MaxValue
@@ -361,9 +362,9 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
             : throw new CommandInvalidArgumentsException($"The speed {speed} is out of range; give from 0 to {FlybyCameraInstance.MaxFlybySpeed:0.##}.");
 
     private static float CheckFov(float fov)
-        => float.IsFinite(fov) && fov >= 0.0f && fov <= CameraEngineSupport.MaxFlybyFov
+        => float.IsFinite(fov) && fov >= 0.0f && fov <= CameraRules.MaxFlybyFov
             ? fov
-            : throw new CommandInvalidArgumentsException($"The field of view {fov} is out of range; give from 0 to {CameraEngineSupport.MaxFlybyFov} degrees.");
+            : throw new CommandInvalidArgumentsException($"The field of view {fov} is out of range; give from 0 to {CameraRules.MaxFlybyFov} degrees.");
 
     private static (float Y, float X, float Roll) CheckRotation(FlybyRotation rotation)
     {
@@ -397,12 +398,12 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         => new(camera.DofMode, camera.DofDistance, camera.DofRange, camera.DofStrength);
 
     private static IReadOnlyList<FlybyFlag> FlagsOf(TRVersion.Game version)
-        => [.. Enumerable.Range(0, CameraEngineSupport.FlybyFlagCount).Select(bit => new FlybyFlag(bit, CameraEngineSupport.FlybyFlagName(bit, version)))];
+        => [.. Enumerable.Range(0, CameraRules.FlybyFlagCount).Select(bit => new FlybyFlag(bit, FlybyFlagNames.Of(bit, version)))];
 
     private FlybyCameraEntry Entry(FlybyCameraInstance camera, ObjectAddressBook book)
     {
         ObjectAddressBook.Entry entry = book.Find(camera) ?? throw new InvalidOperationException("The flyby camera is not part of the level.");
-        int[] on = [.. Enumerable.Range(0, CameraEngineSupport.FlybyFlagCount).Where(bit => (camera.Flags & (1 << bit)) != 0)];
+        int[] on = [.. Enumerable.Range(0, CameraRules.FlybyFlagCount).Where(bit => (camera.Flags & (1 << bit)) != 0)];
 
         FlybyValues values = new(
             camera.Sequence,
@@ -413,7 +414,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
             camera.Speed,
             camera.Fov,
             new ObjectRotation(camera.RotationY, camera.RotationX, camera.Roll),
-            CameraEngineSupport.HasDepthOfField(Version) ? DepthOfFieldOf(camera) : null);
+            Level.Settings.Engine.Cameras.HasDepthOfField ? DepthOfFieldOf(camera) : null);
 
         return new FlybyCameraEntry(entry.Summary, entry.Fingerprint, values);
     }
@@ -422,7 +423,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
     {
         var notes = new List<string>();
 
-        if (!CameraEngineSupport.HasFlybys(Level.Settings))
+        if (!Level.Settings.Engine.Cameras.HasFlybys(Level.Settings))
             notes.Add($"{Version} plays no flyby sequences.");
 
         int sharing = FlybySequences.Find(Level, camera.Sequence)?.Cameras.Count(other => other.Number == camera.Number) ?? 0;

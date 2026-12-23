@@ -25,6 +25,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting;
+using TombLib.Scripting.Building;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 
@@ -319,7 +320,7 @@ internal sealed class AgentCommands(
 		if (build.GetRefusal() is { } refusal)
 			throw new CommandUnavailableException(refusal);
 
-		BuildOutcome? outcome = await build.BuildAsync(cancellationToken).ConfigureAwait(true);
+		BuildOutcome? outcome = await build.BuildAsync(cancellationToken, ScriptBuildTrigger.Agent).ConfigureAwait(true);
 
 		if (outcome is null)
 			throw new CommandUnavailableException("The build did not run.");

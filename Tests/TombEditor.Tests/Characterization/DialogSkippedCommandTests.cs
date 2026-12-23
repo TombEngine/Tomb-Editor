@@ -7,7 +7,7 @@ namespace TombEditor.Tests.Characterization;
 /// <summary>
 /// Checks the reason of every command that is skipped because it opens a dialog: each is run under the window guard, and must try to create a window or hit
 /// the dialog detector of the runner. A command that does not is wrongly skipped and has to be covered or get a true reason. The golden <c>DialogSkips.txt</c>
-/// says what each command did (the class and the title of the refused window, or the exception and the method of the dialog detector), so a command cannot pass
+/// says what each command did (the class and the title of the refused window, or the exception with the dialog or the missing service), so a command cannot pass
 /// for another reason than a dialog without the golden changing.
 /// </summary>
 /// <remarks>
@@ -48,7 +48,7 @@ public partial class DialogSkippedCommandTests
     [TestMethod]
     public void TheDialogsOfTheSkippedCommandsAreWhatTheGoldenSays()
     {
-        var text = new StringBuilder("# command | selection | what the command tried (the window class and title, or the exception and method of the dialog detector)\n");
+        var text = new StringBuilder("# command | selection | what the command tried (the window class and title, or the exception with the dialog or the missing service)\n");
 
         foreach (string command in Commands.Select(item => (string)item[0]))
             AppendLine(text, command, Probe(command, execution => execution.RefusedWindows.Length > 0 ? string.Join("; ", execution.RefusedWindows) : null));

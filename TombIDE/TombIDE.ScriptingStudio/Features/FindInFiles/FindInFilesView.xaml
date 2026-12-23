@@ -57,7 +57,7 @@
 				ClearsOnEscape="False"
 				Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
 				Watermark="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
-				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
+				ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
 				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.FindTip}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
 				KeyDown="HandleFindKeyDown">

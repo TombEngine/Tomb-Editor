@@ -1,0 +1,207 @@
+#nullable enable
+
+using System.IO;
+using TombLib.LevelData.LevelOptions;
+using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>What Tomb Engine can do.</summary>
+internal static class TombEngine
+{
+    public static EngineSpec Spec { get; } = new()
+    {
+        Version = TRVersion.Game.TombEngine,
+        Name = "Tomb Engine",
+
+        Rooms = new()
+        {
+            Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
+            HasLightEffect = true,
+            HasFlickerAndSunset = false,
+            GlowsWaterItself = false,
+            HasVertexEffects = true,
+            HasReverb = true,
+            ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
+            MaxFlipGroup = static _ => 254,
+            MaxFlipGroupInRoomPanel = 254,
+            HasSkyAndOutsideInRoomPanel = true,
+            HasLensFlareSwitch = true,
+            HasCold = true,
+            HasDamage = true,
+            HasCausticsSwitch = true
+        },
+
+        Sectors = new()
+        {
+            HasClimbing = true,
+            HasMonkeySwing = true,
+            HasBeetle = true,
+            HasTriggerTriggerer = true,
+            HasMineCart = false,
+            HasMechanicalBeetle = true,
+            HasTriangles = true,
+            SlideRule = Sector.SlopeCalculationMode.TombEngine,
+            HeightGrain = 1
+        },
+
+        Lara = new()
+        {
+            CanCrawl = true
+        },
+
+        Lights = new()
+        {
+            MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
+            DynamicShadowCasters = [LightType.Point, LightType.Spot],
+            HasColor = true,
+            RoomLightDepth = static _ => LightColorDepth.Full,
+            ObjectColorDepth = LightColorDepth.Full,
+            HasFogBulbColor = true
+        },
+
+        Cameras = new()
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            HasMoveTimer = true,
+            HasGlideOut = false,
+            HasFlybys = static _ => true,
+            HasFlybyVignette = true,
+            CanHideLaraInFlybys = true,
+            HasFlybyFadeIn = true,
+            HasFlybyFadeOut = true,
+            HasSmoothPause = true,
+            HasDepthOfField = true
+        },
+
+        Textures = new()
+        {
+            HasFootStepSounds = true,
+            LastFootStepSound = TextureFootStep.Type.Custom8,
+            HasFontTexture = true,
+            HasSkyTexture = true,
+            HasExtraSprites = false,
+            PageLimit = Limit.TexPageSize,
+            MaxFaceSpan = 1024.0f,
+            HasBumpMaps = true,
+            GetsBumpMaps = true,
+            HasDoubleSidedFaces = true,
+            HasMaterials = true,
+            HasAlphaBlending = true,
+            BlendModes = static _ => [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten, BlendMode.AlphaTest, BlendMode.Distortion],
+            WadBlendModes = [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten, BlendMode.AlphaTest, BlendMode.Distortion],
+            HighestCompiledBlendMode = null,
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate],
+            HasScriptedUvRotate = false,
+            HasUvRotateDirection = true,
+            MaxAnimatedFrames = null
+        },
+
+        Options = new()
+        {
+            Used =
+            [
+                LevelOption.CompressTextures,
+                LevelOption.FontAndSky
+            ]
+        },
+
+        Objects = new()
+        {
+            HasMoveableOcb = true,
+            HasAiObjects = true,
+            SlotsWithHolsterForHead = [],
+            HasStaticOcb = false,
+            HasStaticScale = true,
+            HasMoveableTilt = true,
+            HasTintOnEveryMesh = true,
+            MixesTintWithRoomLight = true,
+            TintReplacesRoomLight = false,
+            HasNoReflectionFlag = true,
+            HasItemGroups = false,
+            HasSpritePickups = false,
+            HasRoomSprites = false,
+            HasVolumes = true,
+            HasAlphaTestOfImportedGeometry = true,
+            HasPortalMirror = true,
+            ShowsScriptIds = false,
+            GivesNewObjectsScriptIds = false,
+            GivesPastedRoomsScriptIds = false,
+            GivesScriptIdsOnRequest = true,
+            HasLuaNames = true,
+            HasLuaNamesOnEveryObject = true,
+            HasLuaProperties = true,
+            HasLuaPropertiesOfSubstitute = false
+        },
+
+        Wads = new()
+        {
+            HasTombEngineSlots = true,
+            HorizonSlot = 1350,
+            WaterfallSlots = [],
+            OpticsSlots = [],
+            HasSkinnedMeshes = true,
+            HasMeshLightingTypes = false,
+            HasVertexColors = true,
+            HasSkinJointVertexLimit = false,
+            HasShatterOnStatics = true,
+            HasMaterialsAndAnimatedTextures = true,
+            UvMappedPageSize = 4096,
+            HasAnimationBlending = true,
+            HasRootMotion = true,
+            HasKeyFrameLimit = false,
+            AnimCommands = [.. WadRules.ClassicAnimCommands, WadAnimCommandType.DisableInterpolation],
+            SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water, WadSoundEnvironmentType.Quicksand, WadSoundEnvironmentType.Underwater],
+            HasFootConditions = false,
+            BackwardStates = [5, 16, 23, 25, 32, 47, 86, 163]
+        },
+
+        Triggers = new()
+        {
+            Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
+            TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera, TriggerTargetType.VolumeEvent, TriggerTargetType.GlobalEvent],
+            FlipEffects = FlipEffectSet.AnyNumber,
+            HasFloodSound = false,
+            HasPlugins = false,
+            HasExtraValue = false,
+            HasScriptText = false,
+            NamesObjectsByScriptId = false,
+            KeepsTimerOfEffects = false,
+            HasFinishTimer = true,
+            HasOneShotEffects = false,
+            HasOneShotAudio = false
+        },
+
+        Sounds = new()
+        {
+            HasMainSfx = false,
+            NeedsSamples = false,
+            HasAreas = false,
+            MapLimit = Limit.SoundMapSize,
+            HasGrowingMap = false,
+            HasOwnBoatSounds = false
+        },
+
+        Files = new()
+        {
+            LevelExtension = ".ten",
+            HasScriptDirectory = false,
+            HasLuaScript = true,
+            SoundCatalog = Path.Combine("TEN Sound Catalogs", "TEN_ALL_SOUNDS.xml"),
+            SampleFolder = null
+        },
+
+        Enemies = new()
+        {
+            UsesMonkeySwings = true,
+            UsesJumps = true,
+            HasSlopeBoxes = true,
+            HasWaterZones = true,
+            PicksZoneByKind = true,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true
+        }
+    };
+}

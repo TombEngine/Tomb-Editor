@@ -478,7 +478,7 @@ namespace TombLib.LevelData
 
         public Room[] GetRearrangedRooms(IProgressReporter progressReporter = null)
         {
-            var limit = TrCatalog.GetLimit(Settings.GameVersion, Limit.RoomSafeCount);
+            var limit = Settings.Engine.LimitOf(Limit.RoomSafeCount);
 
             // Don't sort anything if option is disabled or room count is less than limit
             if (!Settings.RearrangeVerticalRooms || ExistingRooms.Count < limit)

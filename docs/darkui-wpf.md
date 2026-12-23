@@ -217,8 +217,51 @@ A path-keyed file travels with a move of its subject: pack URIs (`component/<pat
 The library holds the controls the applications share: `SearchBox`, `EmptyState` with the `MutedText` and `CaptionText`
 styles, `Badge` and `ChipBadge`, `InfoBar` with the `Status.Severity` attached property (status face and frame, also on inputs and
 rows), `SectionHeader` and the section group box styles, `DialogFooter`, `NumericUpDown`, `ColorPickerButton`, `AutoCompleteBox`,
-`SearchableComboBox`, `ComboBoxWheel` (wheel behavior), the flat button styles and the AvalonDock theme with its flyout sizing and
-floating-window helpers. One XAML namespace, `http://schemas.darkui.wpf/xaml` with the prefix `darkUI`, reaches the controls,
+`SearchableComboBox`, `ComboBoxWheel` (wheel behavior), `WheelStepCollector` (whole wheel steps from a touchpad), the flat button
+styles and the AvalonDock theme with its flyout sizing and floating-window helpers. One XAML namespace, `http://schemas.darkui.wpf/xaml` with the prefix `darkUI`, reaches the controls,
 attached properties, converters and extensions; the CLR namespace prefixes keep working.
 
-DarkUI's controls take their text from the caller, except the built-in watermark and empty text of `SearchableComboBox`.
+### Icons
+
+DarkUI draws its own icons and references no icon library. Each has a name that the templates read with `DynamicResource`, so a host
+replaces it by defining the same name in the resources of its application, or of one window or control only:
+
+```xml
+<PathGeometry x:Key="SearchGlyph" Figures="M 2,2 H 14 V 14 H 2 Z" />
+<sys:Double x:Key="IconStrokeThickness">1.5</sys:Double>
+```
+
+| Names | What they are |
+| --- | --- |
+| `SearchGlyph`, `CloseMark` | lines in a box of 16 by 16, the shapes of the applications' `General/search` and `General/close`. The style `LineIcon` draws them with round ends in the line width `IconStrokeThickness` (1) |
+| `SeverityInfoGlyph`, `SeveritySuccessGlyph`, `SeverityWarningGlyph`, `SeverityErrorGlyph` | filled signs of `InfoBar` in a box of 16 by 16, the shapes of `General/severity-*` (the applications have no sign for success) |
+| `WindowMinimizeIcon`, `WindowMaximizeIcon`, `WindowRestoreIcon`, `WindowCloseIcon` | the caption buttons: a `ControlTemplate` for `Control`, 12 by 12, which strokes with the `Foreground` of the button |
+| `WideArrowUp`, `WideArrowDown`, `WideArrowLeft`, `WideArrowRight`, `NarrowArrowUp`, `NarrowArrowDown`, `NarrowArrowRight`, `DropDownArrow`, `ChevronRight`, `CheckMark`, `GripperPattern` | small arrows and marks, drawn on whole pixels at their own size |
+| `PinClose`, `PinAutoHide`, `PinMenu`, `PinDocMenu`, `PinMaximize`, `PinRestore`, `HTabGroup`, `VTabGroup`, `DockPaneEmpty`, `DockPaneLargeEmpty` | the icons of the dock, from the AvalonDock package |
+
+An icon in a button of its own takes the text color, as the icons of the applications do; an icon that only decorates a box (the
+search icon and the clear mark of `SearchBox`) takes the muted color of the watermark. A new icon gets a name here and in
+`Dictionaries/PathDefinitions.xaml`. When the applications draw one of the copied icons anew, copy it: a test compares the pixels.
+
+### Search boxes
+
+A search or a filter uses `SearchBox` and binds `SearchText`, not `Text`. It follows the typing after a pause; an empty text goes
+through at once, and Enter passes the waiting text on before it runs `SubmitCommand`. No view model has a delay of its own.
+`SearchMode` says when a text goes on: `AsYouType` (the default) or `OnEnter`, for a search that goes to the next match with Enter.
+`SearchDelay` is the pause of `AsYouType`, 200 ms by default; zero searches with every key.
+
+A box that filters names the list in `FilteredList`: Enter then only applies the text, and Down goes to the selected row or the first
+row of the list. Typing changes neither the selection nor the value of a list; `FilteredSelection` of TombLib.WPF keeps the chosen row
+while the filter hides it.
+
+A search in `SearchableComboBox` never filters `Items`: the matches are shown in a list of their own, so the selection, its bindings
+and other lists over the same collection stay as they are until the user takes a match: a click, or an arrow key and Enter. The open
+drop-down keeps the size and the place that the whole list gives it. Its search box is a `SearchBox`, set by the same `SearchMode` and
+`SearchDelay` on the list. Text that is typed on the list goes to the search box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of TombLib.WPF to keep the
+plain-letter shortcuts of a window away from drop-down lists.
+
+A drop-down list makes all its entries when it opens, which takes seconds for a list with thousands of them. Give such a list
+`TextListPanel` as its `ItemsPanel`: it makes only the entries in view, and the drop-down keeps the size it has with all of them.
+
+DarkUI's controls take their text from the caller. All `SearchableComboBox` share theirs: the application sets the string resources
+`Text_DropDown_Search`, `Text_DropDown_ClearSearch` and `Text_DropDown_NoItems` once (`WPFInitializer`).

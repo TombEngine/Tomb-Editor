@@ -80,6 +80,9 @@ internal sealed partial class ScriptCatalogView : UserControl
 	{
 		if (e.PropertyName == nameof(ScriptCatalogViewModel.SelectedCategory))
 			BuildColumns();
+
+		if (e.PropertyName == nameof(ScriptCatalogViewModel.SearchText) && _viewModel.SelectedRow is { } row)
+			Grid.ScrollIntoView(row);
 	}
 
 	private void BuildColumns()

@@ -46,19 +46,18 @@
             </spaced:SpacedDockPanel>
 
             <!--  Search row, toggled by the search button  -->
-            <spaced:SpacedDockPanel
-                x:Name="searchPanel"
+            <controls:SearchBox
+                x:Name="tbSearch"
+                AutomationProperties.Name="{tombLib:Localize ~Common.Search}"
+                ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                ClearsOnEscape="False"
                 DockPanel.Dock="Top"
-                HorizontalSpacing="5"
-                LostKeyboardFocus="searchPanel_LostKeyboardFocus"
-                Visibility="Collapsed">
-                <Button
-                    Width="50"
-                    Click="butSearchNext_Click"
-                    Content="Next"
-                    DockPanel.Dock="Right" />
-                <TextBox x:Name="tbSearch" KeyDown="tbSearch_KeyDown" TextChanged="tbSearch_TextChanged" />
-            </spaced:SpacedDockPanel>
+                KeyDown="tbSearch_KeyDown"
+                LostKeyboardFocus="tbSearch_LostKeyboardFocus"
+                SearchMode="OnEnter"
+                TextChanged="tbSearch_TextChanged"
+                Visibility="Collapsed"
+                Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
 
             <!--  Bottom: metadata  -->
             <spaced:SpacedGrid
@@ -93,7 +92,7 @@
             </spaced:SpacedGrid>
 
             <!--  The tree itself  -->
-            <controls:AlternatingTreeView x:Name="tree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" SelectedItemChanged="tree_SelectedItemChanged">
+            <controls:AlternatingTreeView x:Name="tree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" PreviewKeyDown="tree_PreviewKeyDown" SelectedItemChanged="tree_SelectedItemChanged">
                 <controls:AlternatingTreeView.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}" TargetType="controls:AlternatingTreeViewItem">
                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />

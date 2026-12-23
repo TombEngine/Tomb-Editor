@@ -38,7 +38,7 @@ Everything is in vertical slices that appear as matching folders in Core and Pre
 
 An engine is a plain-data `EngineDefinition` in `EngineCatalog` (ids `ten`, `trle`, `trng`, `trngce`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`):
 names, folders, executables, script layout, plugin layout, release layout, install layout, update rules, image slots, level defaults,
-feature flags. The few true quirks (Tomb Engine fixups and API stubs, TRX identification and version mapping) are small services keyed by
+feature flags. `tr2main` and `tomb3` are not offered for new projects, because TR2X and TR3X replace them; existing projects stay supported. There is no converter to TRX on purpose: very few projects would use it, once each, and it would have to follow every change of TRX. The few true quirks (Tomb Engine fixups and API stubs, TRX identification and version mapping) are small services keyed by
 engine in the `Engines` folder (`IEngineQuirks`). There are no community engine files.
 
 Engine files come from packages (`EnginePackages`): a zip with an engine id, a version, an optional SHA-256 and an "About this engine" text.
@@ -81,8 +81,9 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   close project, exit). It carries the Launch Game button, the project folder button, the Command Center box and Back and Forward over the session's
   navigation history (50 entries; nearby places in one document merge; going somewhere new drops Forward; an entry that cannot be shown is skipped),
   and a Help menu (updates, About, keyboard shortcuts).
-- **Command Center.** A quick pick of the Toolkit shown over the box: no prefix goes to a page or file, `>` runs commands, `#` switches project, `?` lists the
-  modes. The studio adds its own modes while a studio is mounted. Commands come from one catalog (`ShellCommandCatalog`) that also feeds the key bindings.
+- **Command Center.** A quick pick of the Toolkit shown over the box: no prefix goes to a page or file, `>` runs commands, `project ` searches the open and
+  recent projects, `?` lists the modes. The studio adds its own modes while a studio is mounted. Commands come from one catalog (`ShellCommandCatalog`) that
+  also feeds the key bindings.
 - **Sidebar.** One tile for each mode of the project in front: Levels, Script, VS Code (only for an engine whose scripts open in a code editor, from
   engine data), Plugins (only for an engine with plugins) and Game; then user shortcuts to the suite's programs (Tomb Editor, WadTool, SoundTool and others,
   reorderable, kept in `IdeSettings.json`), and FLEP for an engine that has it.

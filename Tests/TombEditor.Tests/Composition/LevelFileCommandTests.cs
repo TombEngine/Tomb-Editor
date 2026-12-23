@@ -257,6 +257,29 @@ public class LevelFileCommandTests
     }
 
     [TestMethod]
+    [DataRow(7)]
+    [DataRow(19)]
+    public void ALevelForAnEngineThatTheEditorDoesNotKnowIsRefused_AndKeepsTheLevel(int number)
+    {
+        string newer = SaveWithNumber(number);
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var recent = new RecordedRecentLevelFiles();
+            Level level = editor.Level;
+
+            CommandRunResult refused = Run(editor, recent, LevelFileCommandIds.Open, WithPath(newer));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+            Assert.AreEqual(LevelFileServices.UnknownGameVersionMessage((TRVersion.Game)number), refused.Message);
+            StringAssert.Contains(refused.Message, $"(number {number})");
+            Assert.AreSame(level, editor.Level);
+            Assert.AreEqual(0, recent.Files.Count);
+        });
+    }
+
+    [TestMethod]
     public void AReadOnlyLevelIsNeverSaved_AndIsReplacedWithoutAskingAsTheMenuDoes()
     {
         string cellar = Path.Combine(_folder, "Cellar.prj2");
@@ -300,6 +323,17 @@ public class LevelFileCommandTests
             services.WriteTo(cellar);
             Assert.IsTrue(File.Exists(cellar));
         });
+    }
+
+    private string SaveWithNumber(int number)
+    {
+        string path = Path.Combine(_folder, "Cellar.prj2");
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+
+        level.Settings.GameVersion = (TRVersion.Game)number;
+        Prj2Writer.SaveToPrj2(path, level);
+
+        return path;
     }
 
     private static CommandRunResult Run(Editor editor, RecordedRecentLevelFiles recent, string id, string json)

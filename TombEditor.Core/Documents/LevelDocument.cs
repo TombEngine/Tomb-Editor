@@ -42,7 +42,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
     /// <inheritdoc/>
     public bool IsPreciseGeometryAllowed
-        => Level.Settings.GameVersion is TRVersion.Game.TombEngine || _settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
+        => Level.Settings.Engine.Sectors.HasFineHeights || _settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
     /// <inheritdoc/>
     public int IncrementReference

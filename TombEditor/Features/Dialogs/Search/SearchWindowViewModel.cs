@@ -82,10 +82,17 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
 
     partial void OnSelectedRowChanged(SearchResultRow? value)
     {
-        if (value is null || _suppressNavigation)
+        if (value is not null)
+            ShowRow(value);
+    }
+
+    /// <summary>Shows the result in the editor: the room or the object is selected, an item type becomes the chosen item.</summary>
+    public void ShowRow(SearchResultRow row)
+    {
+        if (_suppressNavigation)
             return;
 
-        switch (value.Target)
+        switch (row.Target)
         {
             case Room r:
                 _editor.SelectedRoom = r;

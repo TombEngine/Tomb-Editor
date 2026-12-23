@@ -52,10 +52,10 @@ public partial class AnimationEditorWindow
             return;
 
         // TombEngine only panels follow the project type, whatever the saved layout says.
-        _dock.SetShown(BlendingPanelId, _vm.IsTombEngine);
-        _dock.SetShown(RootMotionPanelId, _vm.IsTombEngine);
-        blendingMenuItem.Visibility = _vm.IsTombEngine ? Visibility.Visible : Visibility.Collapsed;
-        rootMotionMenuItem.Visibility = blendingMenuItem.Visibility;
+        _dock.SetShown(BlendingPanelId, _vm.HasBlending);
+        _dock.SetShown(RootMotionPanelId, _vm.HasRootMotion);
+        blendingMenuItem.Visibility = _vm.HasBlending ? Visibility.Visible : Visibility.Collapsed;
+        rootMotionMenuItem.Visibility = _vm.HasRootMotion ? Visibility.Visible : Visibility.Collapsed;
 
         UpdateTransformTitle();
     }

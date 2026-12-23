@@ -102,8 +102,6 @@ public partial class TriggerParameterView : UserControl
 			? ushortParam.NameObject as ITriggerParameter
 			: Parameter;
 
-    private void OnSearchClick(object sender, RoutedEventArgs e) => comboPart.OpenAndFocusSearch();
-
 	private void OnViewClick(object sender, RoutedEventArgs e)
 	{
 		var target = GetObjectPointer();
@@ -159,8 +157,10 @@ public partial class TriggerParameterView : UserControl
 				return;
 			}
 
+			// Objects and rooms have a list also when numbers are shown; the list of anything else is not needed then.
+			bool showsNumber = RawMode && !ParameterRange.IsObject && !ParameterRange.IsRoom;
 			ITriggerParameter[]? listOfThings;
-			try { listOfThings = ParameterRange.BuildList(Level)?.ToArray(); }
+			try { listOfThings = showsNumber ? null : ParameterRange.BuildList(Level)?.ToArray(); }
 			catch (Exception exc)
 			{
 				_logger.Warn(exc, "Unable to create trigger parameter list.");
@@ -175,7 +175,7 @@ public partial class TriggerParameterView : UserControl
 				colorPreviewPart.Visibility = Visibility.Collapsed;
 				labelPart.Visibility = Visibility.Visible;
 			}
-			else if (listOfThings is null || (RawMode && !ParameterRange.IsObject && !ParameterRange.IsRoom))
+			else if (listOfThings is null)
 			{
 				labelPart.Text = string.Empty;
 				comboPart.Visibility = Visibility.Collapsed;

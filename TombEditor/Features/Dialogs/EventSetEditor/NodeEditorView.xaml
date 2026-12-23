@@ -15,6 +15,7 @@
     d:DesignHeight="400"
     d:DesignWidth="640"
     Focusable="True"
+    FocusVisualStyle="{x:Null}"
     KeyDown="OnKeyDown"
     mc:Ignorable="d">
 
@@ -71,26 +72,16 @@
 
         <!--  Argument editors: no captions (the argument name is the tooltip), each fills a fixed-height row cell of NodeArgumentPanel  -->
         <DataTemplate x:Key="ArgFunction">
-            <DockPanel Visibility="{Binding HasNodeFunctions, Converter={StaticResource BoolToVis}}">
-                <Button
-                    Width="24"
-                    Margin="2,0,0,0"
-                    Command="{x:Static tombLib:ComboSearch.OpenCommand}"
-                    CommandParameter="{Binding ElementName=functionCombo}"
-                    DockPanel.Dock="Right"
-                    Style="{DynamicResource ButtonWithIconOnly}"
-                    ToolTip="{tombLib:Localize ArgSearchTooltip}">
-                    <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
-                </Button>
-                <controls:SearchableComboBox
-                    x:Name="functionCombo"
-                    darkUI:ComboBoxWheel.IsEnabled="False"
-                    DisplayMemberPath="Name"
-                    IsEnabled="{Binding IsEditable}"
-                    ItemsSource="{Binding AvailableFunctions}"
-                    SelectedItem="{Binding SelectedFunction, Mode=TwoWay}"
-                    ToolTip="{Binding FunctionDescription}" />
-            </DockPanel>
+            <controls:SearchableComboBox
+                x:Name="functionCombo"
+                darkUI:ComboBoxWheel.IsEnabled="False"
+                DisplayMemberPath="Name"
+                IsDropDownOpen="{Binding IsFunctionListOpen, Mode=TwoWay}"
+                IsEnabled="{Binding IsEditable}"
+                ItemsSource="{Binding AvailableFunctions}"
+                SelectedItem="{Binding SelectedFunction, Mode=TwoWay}"
+                ToolTip="{Binding FunctionDescription}"
+                Visibility="{Binding HasNodeFunctions, Converter={StaticResource BoolToVis}}" />
         </DataTemplate>
 
         <DataTemplate x:Key="ArgBoolean">
@@ -114,8 +105,8 @@
 
         <DataTemplate x:Key="ArgVector2">
             <UniformGrid Columns="2" ToolTip="{Binding Description}">
-                <controls:NumericUpDown Margin="0,0,2,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding X, Mode=TwoWay}" />
-                <controls:NumericUpDown Margin="2,0,0,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding Y, Mode=TwoWay}" />
+                <controls:NumericUpDown Margin="0,0,2,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" LargeIncrement="{Binding LargeIncrement}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding X, Mode=TwoWay}" />
+                <controls:NumericUpDown Margin="2,0,0,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" LargeIncrement="{Binding LargeIncrement}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding Y, Mode=TwoWay}" />
             </UniformGrid>
         </DataTemplate>
 
@@ -126,9 +117,9 @@
                 DragOver="OnArgDragOver"
                 Drop="OnArgDrop"
                 ToolTip="{Binding Description}">
-                <controls:NumericUpDown Margin="0,0,2,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding X, Mode=TwoWay}" />
-                <controls:NumericUpDown Margin="2,0,2,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding Y, Mode=TwoWay}" />
-                <controls:NumericUpDown Margin="2,0,0,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding Z, Mode=TwoWay}" />
+                <controls:NumericUpDown Margin="0,0,2,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" LargeIncrement="{Binding LargeIncrement}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding X, Mode=TwoWay}" />
+                <controls:NumericUpDown Margin="2,0,2,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" LargeIncrement="{Binding LargeIncrement}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding Y, Mode=TwoWay}" />
+                <controls:NumericUpDown Margin="2,0,0,0" DecimalPlaces="{Binding DecimalPlaces}" Increment="{Binding Increment}" LargeIncrement="{Binding LargeIncrement}" Maximum="{Binding Maximum}" Minimum="{Binding Minimum}" Value="{Binding Z, Mode=TwoWay}" />
             </UniformGrid>
         </DataTemplate>
 
@@ -213,20 +204,8 @@
                     Visibility="{Binding IsPlayAction, Converter={StaticResource BoolToVis}}">
                     <Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
                 </Button>
-                <Button
-                    Width="24"
-                    Margin="2,0,0,0"
-                    Command="{x:Static tombLib:ComboSearch.OpenCommand}"
-                    CommandParameter="{Binding ElementName=listCombo}"
-                    DockPanel.Dock="Right"
-                    Style="{DynamicResource ButtonWithIconOnly}"
-                    ToolTip="{tombLib:Localize ArgSearchTooltip}"
-                    Visibility="{Binding ShowSearch, Converter={StaticResource BoolToVis}}">
-                    <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
-                </Button>
                 <controls:SearchableComboBox
                     x:Name="listCombo"
-                    darkUI:ComboBoxWheel.IsEnabled="False"
                     DisplayMemberPath="Display"
                     ItemsSource="{Binding Items}"
                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}" />
@@ -350,7 +329,8 @@
                     MouseLeftButtonUp="Canvas_MouseLeftButtonUp"
                     MouseMove="Canvas_MouseMove"
                     MouseRightButtonDown="Canvas_MouseRightButtonDown"
-                    MouseRightButtonUp="Canvas_MouseRightButtonUp">
+                    MouseRightButtonUp="Canvas_MouseRightButtonUp"
+                    MouseWheel="Canvas_MouseWheel">
                     <Canvas.LayoutTransform>
                         <ScaleTransform x:Name="zoomTransform" ScaleX="1" ScaleY="1" />
                     </Canvas.LayoutTransform>

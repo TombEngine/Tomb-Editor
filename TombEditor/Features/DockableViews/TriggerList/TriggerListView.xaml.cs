@@ -30,6 +30,8 @@ public partial class TriggerListView : UserControl
     {
         if (e.PropertyName == nameof(TriggerListViewModel.Title))
             TitleChanged?.Invoke(this, EventArgs.Empty);
+        else if (e.PropertyName == nameof(TriggerListViewModel.SelectedItem) && _viewModel.SelectedItem is { } selected)
+            TriggersList.ScrollIntoView(selected);
     }
 
     private void TriggersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -48,11 +50,4 @@ public partial class TriggerListView : UserControl
     }
 
     public void Cleanup() => _viewModel.Cleanup();
-
-    private void TriggersList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        // Double-click on a row -> open the trigger editor.
-        if (_viewModel.EditTriggerCommand.CanExecute(null))
-            _viewModel.EditTriggerCommand.Execute(null);
-    }
 }

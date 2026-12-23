@@ -16,6 +16,7 @@ namespace DarkUI.WPF.CustomControls;
 public class NumericUpDown : Control
 {
 	private const NumberStyles NumericTextStyle = NumberStyles.Number;
+	private const string CancelButtonKey = "\u001B"; // WPF registers a button with IsCancel under the Escape character.
 	private const string DecreaseButtonPartName = "PART_DecreaseButton";
 	private const string IncreaseButtonPartName = "PART_IncreaseButton";
 	private const string TextBoxPartName = "PART_TextBox";
@@ -34,6 +35,8 @@ public class NumericUpDown : Control
 	public static readonly DependencyProperty RepeatDelayProperty;
 	public static readonly DependencyProperty RepeatIntervalProperty;
 	public static readonly DependencyProperty ShowButtonsProperty;
+
+	private readonly WheelStepCollector _wheelSteps = new();
 
 	public event EventHandler? ValueChanged;
 
@@ -288,13 +291,13 @@ public class NumericUpDown : Control
 				CommitText();
 				break;
 
-			// Escape reverts an edit; with nothing to revert it reaches the dialog's cancel button.
+			// Escape reverts an edit. A dialog with a cancel button closes with the same press, as in WinForms; anywhere else the key ends here, so it does nothing more than revert.
 			case Key.Escape:
 				if (TextBox is not null && TextBox.Text == FormatValue(Value))
 					break;
 
 				UpdateTextBoxText();
-				e.Handled = true;
+				e.Handled = !AccessKeyManager.IsKeyRegistered(PresentationSource.FromVisual(this), CancelButtonKey);
 				break;
 
 			case Key.Up:
@@ -342,14 +345,11 @@ public class NumericUpDown : Control
 		if (e.Handled || !ChangeValueOnMouseWheel || ((RequireFocusForMouseWheel ?? WheelBehavior.RequireFocus) && !IsKeyboardFocusWithin))
 			return;
 
-		CommitText();
-
-		if (e.Delta > 0)
-			ChangeValue(GetKeyboardIncrement());
-		else if (e.Delta < 0)
-			ChangeValue(-GetKeyboardIncrement());
-		else
-			return;
+		if (_wheelSteps.Collect(e.Delta) is int step and not 0)
+		{
+			CommitText();
+			ChangeValue(step * GetKeyboardIncrement());
+		}
 
 		e.Handled = true;
 	}
@@ -453,11 +453,14 @@ public class NumericUpDown : Control
 		if (!LoopValues || Maximum <= Minimum)
 			return ClampValue(nextValue);
 
+		// The rest beyond the end counts on from the other end, as an angle does: 359.5 and 1 more is 0.5.
+		var range = Maximum - Minimum;
+
 		if (nextValue > Maximum)
-			return Minimum;
+			return RoundValue(Minimum + ((nextValue - Maximum) % range));
 
 		if (nextValue < Minimum)
-			return Maximum;
+			return RoundValue(Maximum - ((Minimum - nextValue) % range));
 
 		return nextValue;
 	}

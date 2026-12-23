@@ -113,6 +113,9 @@ two texture managers of the compilers until somebody has to change them.
 
 ## 5. Stanza
 
+**On hold (22 December 2026):** CSharpier comes first and needs a decision of the team. What follows is the result of the trial. The tuned set
+was chosen for a code base without CSharpier, so try it again if the team takes CSharpier.
+
 Tried on a throwaway copy with SoundTool and TombEditor.Core. Yes, but as the last step after the cleanups and in one commit of its own
 that `.git-blame-ignore-revs` names.
 

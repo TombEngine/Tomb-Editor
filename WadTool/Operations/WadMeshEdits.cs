@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Lighting;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -131,7 +132,7 @@ internal static class WadMeshEdits
     /// <param name="version">The game version of the wad.</param>
     /// <returns>The blend modes, in the order of the editor.</returns>
     public static IReadOnlyList<BlendMode> BlendModes(TRVersion.Game version)
-        => [.. TextureExtensions.BlendModeUserNames(version).Select(static (_, index) => TextureExtensions.ToBlendMode(index))];
+        => EngineSpec.OfOrUnknown(version).Textures.WadBlendModes;
 
     /// <summary>Makes a copy of a mesh whose faces have other attributes or another texture.</summary>
     /// <param name="mesh">The mesh.</param>

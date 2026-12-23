@@ -3,12 +3,13 @@
 using Nickelony.Toolkit.Commands;
 using TombLib.LevelData;
 using TombLib.LevelData.Building;
+using TombLib.LevelData.Engines;
 
 namespace TombEditor.Commands;
 
 /// <summary>
 /// The check that the agent commands share for heights of floors, ceilings and rooms: whole clicks in the engines whose collision holds heights in clicks
-/// (<see cref="BuildSite.HeightGrainOf"/>), unless the agent says that an offset is meant for looks. The commands of the menu and the keys do not call it.
+/// (<see cref="SectorRules.HeightGrain"/>), unless the agent says that an offset is meant for looks. The commands of the menu and the keys do not call it.
 /// </summary>
 internal static class WholeClicks
 {
@@ -25,7 +26,7 @@ internal static class WholeClicks
     /// <exception cref="CommandInvalidArgumentsException">The value is not a whole number of clicks.</exception>
     public static void Require(Level level, int value, string what, bool visualOffset)
     {
-        if (visualOffset || BuildSite.GrainProblem(value, BuildSite.HeightGrainOf(level.Settings.GameVersion), what) is not { } problem)
+        if (visualOffset || BuildSite.GrainProblem(value, level.Settings.Engine.Sectors.HeightGrain, what) is not { } problem)
             return;
 
         throw new CommandInvalidArgumentsException(problem + " Pass visualOffset: true only when the offset is wanted for its looks, such as deep snow that Lara's feet sink into.");

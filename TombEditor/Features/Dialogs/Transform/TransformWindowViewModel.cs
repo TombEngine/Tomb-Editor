@@ -75,8 +75,8 @@ public partial class TransformWindowViewModel : DialogViewModel
             IsRotationZEnabled = instance is IRotateableYXRoll;
         }
 
-        // Static meshes in non-TombEngine builds use stamp-only scaling, not a freely-set scale.
-        IsScaleEnabled = instance is IScaleable && !(instance is StaticInstance && !_editor.Level.IsTombEngine);
+        // Where static meshes have no scale of their own, they are only scaled when they are stamped.
+        IsScaleEnabled = instance is IScaleable && !(instance is StaticInstance && !_editor.Level.Settings.Engine.Objects.HasStaticScale);
 
         LoadFromInstance();
     }

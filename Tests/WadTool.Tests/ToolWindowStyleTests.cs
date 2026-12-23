@@ -16,8 +16,8 @@ public class ToolWindowStyleTests
     [TestMethod]
     public void AnimCommandsSideButtonsAreIconOnlyButtons()
     {
-        // The six buttons beside the list, and the search and play buttons of the sound in the editor of a command.
-        StaUiThread.Run(() => AssertSideButtons(new AnimCommandsEditorWindow(), expectedCount: 8));
+        // The six buttons beside the list, and the play button of the sound in the editor of a command.
+        StaUiThread.Run(() => AssertSideButtons(new AnimCommandsEditorWindow(), expectedCount: 7));
     }
 
     [TestMethod]

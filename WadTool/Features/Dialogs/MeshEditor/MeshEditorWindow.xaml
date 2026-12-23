@@ -85,13 +85,16 @@
                 <Thickness Right="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
             <controls:SectionHeader Margin="0,0,0,6" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
-            <spaced:SpacedGrid
+            <controls:SearchBox
                 DockPanel.Dock="Top"
-                ColumnSpacing="4"
-                ColumnDefinitions="*,Auto">
-                <controls:SearchBox Grid.Column="0" ClearsOnEscape="False" IsSearchIconVisible="False" SubmitCommand="{Binding Tree.SearchCommand}" Text="{Binding Tree.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Grid.Column="1" Style="{StaticResource TbBtn}" Command="{Binding Tree.SearchCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/search}" /></Button>
-            </spaced:SpacedGrid>
+                AutomationProperties.Name="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"
+                ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                ClearsOnEscape="False"
+                SearchMode="OnEnter"
+                SearchText="{Binding Tree.SearchText}"
+                SubmitCommand="{Binding Tree.SearchCommand}"
+                ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"
+                Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
             <controls:AlternatingTreeView x:Name="meshTree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" Margin="0,6,0,0" ItemsSource="{Binding Tree.RootNodes}">
                 <controls:AlternatingTreeView.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}" TargetType="controls:AlternatingTreeViewItem">
@@ -190,7 +193,7 @@
                 <!--  Vertex remap  -->
                 <spaced:SpacedGrid Visibility="{Binding IsRemapMode, Converter={StaticResource BoolToVis}}" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="6" ColumnDefinitions="Auto,*,Auto,94">
                     <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.VertexNumber}" />
-                    <controls:NumericUpDown Grid.Row="0" Grid.Column="1" Style="{StaticResource Nud}" Width="Auto" Maximum="65535" Minimum="0" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.VertexNumberToOperateWith}" Value="{Binding VertexTools.VertexNum, Mode=TwoWay}"><controls:NumericUpDown.InputBindings><KeyBinding Key="Return" Command="{Binding VertexTools.RemapVertexCommand}" /></controls:NumericUpDown.InputBindings></controls:NumericUpDown>
+                    <controls:NumericUpDown x:Name="vertexNumberBox" Grid.Row="0" Grid.Column="1" Style="{StaticResource Nud}" Width="Auto" Maximum="65535" Minimum="0" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.VertexNumberToOperateWith}" Value="{Binding VertexTools.VertexNum, Mode=TwoWay}"><controls:NumericUpDown.InputBindings><KeyBinding Key="Return" Command="{Binding VertexTools.RemapVertexCommand}" /></controls:NumericUpDown.InputBindings></controls:NumericUpDown>
                     <Button Grid.Row="0" Grid.Column="2" MinWidth="66" Command="{Binding VertexTools.FindVertexCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.JumpTo}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.JumpToSpecifiedVertexNumber}" />
                     <Button Grid.Row="0" Grid.Column="3" Command="{Binding VertexTools.RemapVertexCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Remap}" IsEnabled="{Binding VertexTools.RemapEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RemapSelectedVertexToSpecified}" />
                     <Button Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Command="{Binding VertexTools.AutoFitCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.AutomaticFit}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.TryToAutomaticallyRemapAll}" />

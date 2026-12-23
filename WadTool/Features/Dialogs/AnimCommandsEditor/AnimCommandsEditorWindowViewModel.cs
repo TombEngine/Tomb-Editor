@@ -3,12 +3,15 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using TombLib.Graphics;
+using TombLib.Services;
 using TombLib.Wad;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using WadTool.Editors;
 
@@ -46,6 +49,11 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
     /// <summary>Raised when the selected row changes; the window pushes the command into the hosted editor.</summary>
     public event Action<WadAnimCommand?>? SelectedCommandChanged;
 
+    /// <summary>Raised before the changes are compared with the saved commands; the window takes over the number that is still being typed.</summary>
+    public event Action? CommitRequested;
+
+    private bool HasChanges => !_animation.WadAnimation.AnimCommands.SequenceEqual(_backupCommands);
+
     public AnimCommandsEditorWindowViewModel(AnimationEditor editor, AnimationNode animation,
         WadAnimCommand? commandToSelect = null)
     {
@@ -57,8 +65,6 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
 
         if (commandToSelect is not null)
             SelectCommand(commandToSelect);
-        else
-            SelectedRow = Rows.FirstOrDefault();
     }
 
     /// <summary>Stops following the messenger of the editor; called by the window on <c>Closed</c>.</summary>
@@ -70,10 +76,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
 
     /// <summary>Reads the commands of the animation again, after the editor changed them itself. What the window previews then stays.</summary>
     public void Reload()
-    {
-        Initialize(_animation);
-        SelectedRow = Rows.FirstOrDefault();
-    }
+        => Initialize(_animation);
 
     private void Initialize(AnimationNode animation)
     {
@@ -93,6 +96,8 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
             Rows.Add(new AnimCommandRow(ac));
 
         _initializing = false;
+
+        SelectedRow = Rows.FirstOrDefault();
     }
 
     private void OnCurrentAnimationChanged(CurrentAnimationChangedMessage message)
@@ -227,7 +232,59 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
     {
         ApplyChanges();
         Initialize(_animation);
-        SelectedRow = Rows.FirstOrDefault();
+    }
+
+    /// <summary>Asks about changed commands when the user closes the window, and returns false to keep it open. The commands that are not saved go back when it has closed.</summary>
+    public override bool CanClose()
+    {
+        if (DialogResult is null)
+            CommitRequested?.Invoke();
+
+        if (DialogResult == true || !HasChanges)
+            return true;
+
+        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.AnimCommandsEditor.MsgUnsavedChanges"],
+            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No))
+            return false;
+
+        if (answer == MessageBoxOutcome.Yes)
+            ApplyChanges();
+
+        RecordResult(answer == MessageBoxOutcome.Yes);
+
+        return true;
+    }
+
+    /// <summary>Asks about changed commands before the editor closes, and closes the window with the answer. A window without changes stays open, because the editor can still stay open itself.</summary>
+    /// <returns><see langword="false"/> when the user wants to go on editing.</returns>
+    public bool TryClose()
+    {
+        CommitRequested?.Invoke();
+
+        if (!HasChanges)
+            return true;
+
+        if (!CanClose())
+            return false;
+
+        RevertIfNotConfirmed();
+        RequestClose(DialogResult == true);
+
+        return true;
+    }
+
+    /// <summary>Saves changed commands without a question, for an editor that closes with OK.</summary>
+    public void Accept()
+    {
+        CommitRequested?.Invoke();
+
+        if (!HasChanges)
+            return;
+
+        ApplyChanges();
+        RecordResult(true);
     }
 
     /// <summary>Restores the backup if the window is closed without confirming.</summary>
@@ -251,7 +308,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
     // Takes the live preview back. The animation is then as it was, so the editor redraws it and does not mark it changed; a list that the preview did not change is left alone.
     private void DiscardChanges()
     {
-        if (_animation.WadAnimation.AnimCommands.SequenceEqual(_backupCommands))
+        if (!HasChanges)
             return;
 
         ApplyAnimCommands(_backupCommands);
@@ -299,4 +356,6 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         SelectedRow = row;
         SyncToAnimation();
     }
+
+    private static IWindowOwner Owner => WPFUtils.GetWindowOwner();
 }

@@ -1,0 +1,82 @@
+#nullable enable
+
+using System.Collections.Generic;
+
+namespace TombLib.LevelData.Engines;
+
+/// <summary>What the triggers of an engine can be: the lists of the trigger window, and which values of a trigger the game reads.</summary>
+/// <remarks>The numbers and names of the flip effects, actions and conditions are in the catalog of the extended trigger set (<c>NgCatalog.xml</c>), and those of a plugin in its own file.</remarks>
+public sealed record TriggerRules
+{
+    /// <summary>The types that every engine has, in the order they are offered. An engine puts its own after them.</summary>
+    public static IReadOnlyList<TriggerType> ClassicTypes { get; } =
+    [
+        TriggerType.Trigger,
+        TriggerType.Pad,
+        TriggerType.Switch,
+        TriggerType.Key,
+        TriggerType.Pickup,
+        TriggerType.Heavy,
+        TriggerType.Antipad,
+        TriggerType.Combat,
+        TriggerType.Dummy,
+        TriggerType.Antitrigger
+    ];
+
+    /// <summary>The target types that every engine has, in the order they are offered. An engine puts its own after them.</summary>
+    public static IReadOnlyList<TriggerTargetType> ClassicTargetTypes { get; } =
+    [
+        TriggerTargetType.Object,
+        TriggerTargetType.Camera,
+        TriggerTargetType.Sink,
+        TriggerTargetType.FlipMap,
+        TriggerTargetType.FlipOn,
+        TriggerTargetType.FlipOff,
+        TriggerTargetType.Target,
+        TriggerTargetType.FinishLevel,
+        TriggerTargetType.PlayAudio,
+        TriggerTargetType.FlipEffect,
+        TriggerTargetType.Secret
+    ];
+
+    /// <summary>Gets the types that a trigger can have, in the order they are offered.</summary>
+    public required IReadOnlyList<TriggerType> Types { get; init; }
+
+    /// <summary>
+    /// Gets the target types that a trigger can have, in the order they are offered. <see cref="TriggerTargetType.FlyByCamera"/> also depends on the level (<see cref="CameraRules.HasFlybys"/>),
+    /// and a trigger of the type <see cref="TriggerType.ConditionNg"/> has a target type of its own.
+    /// </summary>
+    public required IReadOnlyList<TriggerTargetType> TargetTypes { get; init; }
+
+    /// <summary>Gets which flip effects a trigger can name.</summary>
+    public required FlipEffectSet FlipEffects { get; init; }
+
+    /// <summary>Gets a value indicating whether the flip effect 2 plays the sound of a flood, so that a level with such a trigger needs the sound.</summary>
+    public required bool HasFloodSound { get; init; }
+
+    /// <summary>Gets a value indicating whether a flip effect, an action or a condition can come from a plugin.</summary>
+    public required bool HasPlugins { get; init; }
+
+    /// <summary>Gets a value indicating whether a flip effect, an action or a condition can have an extra value beside its target and its timer.</summary>
+    public required bool HasExtraValue { get; init; }
+
+    /// <summary>Gets a value indicating whether a trigger can be written as a line of the script or as a command of an animation.</summary>
+    public required bool HasScriptText { get; init; }
+
+    /// <summary>Gets a value indicating whether a trigger names its objects by script ID, so an object without one gets one when a trigger names it.</summary>
+    public required bool NamesObjectsByScriptId { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a flip effect, an action or a condition keeps its timer as a value of its own. Otherwise the timer of the sector is its timer.
+    /// </summary>
+    public required bool KeepsTimerOfEffects { get; init; }
+
+    /// <summary>Gets a value indicating whether a trigger that finishes the level has a timer, which is the start position of the next level.</summary>
+    public required bool HasFinishTimer { get; init; }
+
+    /// <summary>Gets a value indicating whether the one-shot flag counts for a flip effect or an action.</summary>
+    public required bool HasOneShotEffects { get; init; }
+
+    /// <summary>Gets a value indicating whether the one-shot flag counts for a trigger that plays an audio track.</summary>
+    public required bool HasOneShotAudio { get; init; }
+}

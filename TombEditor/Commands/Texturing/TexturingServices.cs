@@ -11,6 +11,7 @@ using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -447,7 +448,6 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     public TileMapsResult GetTileMaps(GetTileMapsArguments arguments)
     {
         LevelSettings settings = Level.Settings;
-        TRVersion.Game version = settings.GameVersion;
         LevelTexture texture = TextureLookup.GetLoaded(settings, arguments.Texture);
         var region = new TextureRegion(arguments.Texture, Area: arguments.Area ?? new TextureRect(0, 0, texture.Image.Width, texture.Image.Height));
         (_, RectangleInt2 pixels, TextureTileRange tiles) = GetTileArea(settings, region, LevelTexture.FootStepSoundGranularity, static loaded => (loaded.FootStepSoundWidth, loaded.FootStepSoundHeight));
@@ -462,7 +462,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         string? bumpFile = string.IsNullOrEmpty(texture.BumpPath) ? null : settings.MakeAbsolute(texture.BumpPath);
         IReadOnlyList<IReadOnlyList<BumpMappingLevel>>? bumpLevels = null;
 
-        if (TextureTileMaps.HasBumpMaps(version) && bumpFile is null)
+        if (settings.Engine.Textures.HasBumpMaps && bumpFile is null)
         {
             (_, _, TextureTileRange bumpTiles) = GetTileArea(settings, region, LevelTexture.BumpMappingGranularity, static loaded => (loaded.BumpMappingWidth, loaded.BumpMappingHeight));
             bumpLevels = TextureTileMaps.GetBumpMappingLevels(texture, bumpTiles);
@@ -473,7 +473,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             ToRect(pixels),
             tiles.XMax - tiles.XMin,
             tiles.YMax - tiles.YMin,
-            TextureTileMaps.HasFootStepSounds(version) ? TextureTileMaps.GetFootStepSounds(texture, tiles) : null,
+            settings.Engine.Textures.HasFootStepSounds ? TextureTileMaps.GetFootStepSounds(texture, tiles) : null,
             bumpLevels,
             bumpFile,
             levelInfo.ListTextures().Fingerprint);
@@ -485,17 +485,17 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         LevelSettings settings = Level.Settings;
         TRVersion.Game version = settings.GameVersion;
 
-        if (!TextureTileMaps.HasFootStepSounds(version))
+        if (!settings.Engine.Textures.HasFootStepSounds)
             throw new CommandRefusedException($"{version} levels have no footstep sounds of textures; they start with TR3.", PopupType.Info);
 
         // The schema lists count, the end of the enumeration, among the sounds; it is no sound in any version.
-        if (!TextureTileMaps.FootStepSounds(TRVersion.Game.TombEngine).Contains(arguments.Sound))
+        if (!EngineSpec.Of(TRVersion.Game.TombEngine).Textures.FootStepSounds.Contains(arguments.Sound))
         {
             throw new CommandInvalidArgumentsException(
-                $"{EnumNames.Of(arguments.Sound)} is not a footstep sound; {version} levels have {string.Join(", ", TextureTileMaps.FootStepSounds(version).Select(EnumNames.Of))}.");
+                $"{EnumNames.Of(arguments.Sound)} is not a footstep sound; {version} levels have {string.Join(", ", settings.Engine.Textures.FootStepSounds.Select(EnumNames.Of))}.");
         }
 
-        if (!TextureTileMaps.FootStepSounds(version).Contains(arguments.Sound))
+        if (!settings.Engine.Textures.FootStepSounds.Contains(arguments.Sound))
         {
             throw new CommandRefusedException(
                 $"The footstep sound {EnumNames.Of(arguments.Sound)} is for Tomb Engine levels only; {version} levels have the sounds up to {EnumNames.Of(TextureFootStep.Type.Custom2)}.", PopupType.Info);
@@ -524,7 +524,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         LevelSettings settings = Level.Settings;
         TRVersion.Game version = settings.GameVersion;
 
-        if (!TextureTileMaps.HasBumpMaps(version))
+        if (!settings.Engine.Textures.HasBumpMaps)
             throw new CommandRefusedException($"{version} levels have no bump maps; only TR4, TRNG and Tomb Engine levels have them.", PopupType.Info);
 
         if (!Enum.IsDefined(arguments.Level))

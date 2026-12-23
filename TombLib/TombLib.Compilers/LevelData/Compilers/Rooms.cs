@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -168,18 +170,12 @@ namespace TombLib.LevelData.Compilers
             };
 
             // Store ambient intensity
-            if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
+            if (_format.HasGrayRoomLight)
                 newRoom.AmbientIntensity = PackColorTo13BitGrayscale(room.Properties.AmbientLight);
             else
                 newRoom.AmbientIntensity = ((uint)roomAmbientColor.Red << 16) |
                                            ((uint)roomAmbientColor.Green << 8) |
                                                   roomAmbientColor.Blue;
-
-            // Properly identify game version to swap light mode, quicksand and no lensflare flags
-            bool isTR2  = room.Level.Settings.GameVersion.Native() == TRVersion.Game.TR2;
-            bool isTR23 = isTR2 || room.Level.Settings.GameVersion.Native() == TRVersion.Game.TR3;
-            bool isNL   = room.Level.Settings.GameVersion.Native() >= TRVersion.Game.TR4;
-            bool isNG   = room.Level.IsNG;
 
             // Room flags
             if (room.Properties.FlagHorizon)
@@ -187,12 +183,13 @@ namespace TombLib.LevelData.Compilers
             if (room.Properties.FlagOutside)
                 newRoom.Flags |= 0x0020;
 
-            // TRNG-specific flags
-            if (isNG && room.Properties.FlagDamage)
+            // Flags of some engines
+            RoomRules roomRules = _fileEngine.Rooms;
+            if (roomRules.HasDamage && room.Properties.FlagDamage)
                 newRoom.Flags |= 0x0010;
-            if (isNG && room.Properties.FlagCold)
+            if (roomRules.HasCold && room.Properties.FlagCold)
                 newRoom.Flags |= 0x1000;
-            if (isNL && room.Properties.FlagNoLensflare)
+            if (roomRules.HasLensFlareSwitch && room.Properties.FlagNoLensflare)
                 newRoom.Flags |= 0x0080;
 
             // Room type
@@ -202,20 +199,17 @@ namespace TombLib.LevelData.Compilers
                     newRoom.Flags |= 0x0001;
                     break;
                 case RoomType.Quicksand:
-                    if (isNL)
-                        newRoom.Flags |= 0x0004;
-                    else
-                        newRoom.Flags |= 0x0080;
+                    newRoom.Flags |= _format.QuicksandRoomFlag;
                     break;
                 case RoomType.Rain:
-                    if (isNG) newRoom.Flags |= 0x0800;
+                    if (roomRules.Types.Contains(RoomType.Rain)) newRoom.Flags |= 0x0800;
                     break;
                 case RoomType.Snow:
-                    if (isNG) newRoom.Flags |= 0x0400;
+                    if (roomRules.Types.Contains(RoomType.Snow)) newRoom.Flags |= 0x0400;
                     break;
             }
 
-            RoomLighting lighting = RoomLighting.Of(room, room.Portals, waterGlows: !isTR2); // TR2 does water glowing automatically
+            RoomLighting lighting = RoomLighting.Of(room, room.Portals, waterGlows: !roomRules.GlowsWaterItself);
             RoomLightEffect lightEffect = lighting.Effect;
             RoomLightInterpolationMode interpMode = lighting.InterpolationMode;
             List<PortalInstance> waterPortals = lighting.WaterPortals;
@@ -261,10 +255,12 @@ namespace TombLib.LevelData.Compilers
 
                 // Add room's own geometry
 
-                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, ClassicRoomGeometryRules.Instance.MaxTexCoordSpan, _progressReporter))
+                bool hasDoubleSidedFaces = _fileEngine.Textures.HasDoubleSidedFaces;
+
+                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, _level.Settings.Engine.Textures.MaxFaceSpan, _progressReporter))
                 {
-                    var doubleSided = _level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && face.Texture.DoubleSided;
-                    var copyFace    = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && face.Texture.DoubleSided;
+                    var doubleSided = hasDoubleSidedFaces && face.Texture.DoubleSided;
+                    var copyFace    = !hasDoubleSidedFaces && face.Texture.DoubleSided;
 
                     ushort vertex0Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner0, 0);
                     ushort vertex1Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner1, 1);
@@ -274,7 +270,7 @@ namespace TombLib.LevelData.Compilers
                     {
                         ushort vertex3Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner3, 3);
 
-                        if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
+                        if (_format.HasColorInRoomVertices)
                             SetRoomNormal(room, roomVertices, face, vertex0Index, vertex1Index, vertex2Index, vertex3Index);
 
                         var result = _textureInfoManager.AddTexture(face.FrontTexture, true, false);
@@ -289,7 +285,7 @@ namespace TombLib.LevelData.Compilers
                     }
                     else
                     {
-                        if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
+                        if (_format.HasColorInRoomVertices)
                             SetRoomNormal(room, roomVertices, face, vertex0Index, vertex1Index, vertex2Index);
 
                         var result = _textureInfoManager.AddTexture(face.FrontTexture, true, true);
@@ -341,8 +337,7 @@ namespace TombLib.LevelData.Compilers
                             normal = Vector3.Normalize(normal);
                             int lightingEffect = 0;
                             float shade = 1.0f;
-                            if (interpretShadesAsEffect &&
-                                _level.Settings.GameVersion.Native() >= TRVersion.Game.TR3)
+                            if (interpretShadesAsEffect && roomRules.HasVertexEffects)
                             {
                                 if (j < wadStatic.Mesh.VertexColors.Count)
                                 {
@@ -360,7 +355,7 @@ namespace TombLib.LevelData.Compilers
                                 // Use native wad2 vertex effect values to assign vertex flags.
                                 // Since legacy engines doesn't support individual values, we convert any value to a flag.
 
-                                if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3 && wadStatic.Mesh.HasAttributes)
+                                if (roomRules.HasVertexEffects && wadStatic.Mesh.HasAttributes)
                                 {
                                     if (wadStatic.Mesh.VertexAttributes[j].Move > 0)
                                         lightingEffect |= 0x2000; // Movement
@@ -417,8 +412,8 @@ namespace TombLib.LevelData.Compilers
                             var texture = poly.Texture;
                             texture.ClampToBounds();
 
-                            var doubleSided = _level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && texture.DoubleSided;
-                            var copyFace = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && texture.DoubleSided;
+                            var doubleSided = hasDoubleSidedFaces && texture.DoubleSided;
+                            var copyFace = !hasDoubleSidedFaces && texture.DoubleSided;
 
                             if (poly.IsTriangle)
                             {
@@ -562,8 +557,8 @@ namespace TombLib.LevelData.Compilers
 
                                 texture.ClampToBounds();
 
-                                var doubleSided = _level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && texture.DoubleSided;
-                                var copyFace    = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && texture.DoubleSided;
+                                var doubleSided = hasDoubleSidedFaces && texture.DoubleSided;
+                                var copyFace    = !hasDoubleSidedFaces && texture.DoubleSided;
 
                                 var result = _textureInfoManager.AddTexture(texture, true, true);
                                 roomTriangles.Add(result.CreateFace3(new ushort[] { index0, index1, index2 }, doubleSided, 0));
@@ -647,7 +642,7 @@ namespace TombLib.LevelData.Compilers
                                 }
                             }
                             else if ((lightEffect == RoomLightEffect.Movement || lightEffect == RoomLightEffect.GlowAndMovement)
-                                    || isTR23) // Always check portal edges for TR2-3 because of "no movement" 0x8000 flag in that games
+                                    || _format.HasNoMovementFlagInRoomVertices) // Always check portal edges where the 0x8000 "no movement" flag is written
                             {
                                 // Disable movement for portal faces
                                 if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, false) ||
@@ -689,7 +684,7 @@ namespace TombLib.LevelData.Compilers
                     // FIXME: In original TR2 winroomedit and Dxtre3d, intensity value was based on dummy light object
                     // placed in a room. As we don't have this mechanism yet, just assign effect to whole room.
 
-                    if (isTR2)
+                    if (_format.HasLightStrengthInRoomVertices)
                     {
                         bool glowMapped = (flags & 0x4000) == 0x4000;
                         bool moveMapped = (flags & 0x2000) == 0x2000;
@@ -718,7 +713,7 @@ namespace TombLib.LevelData.Compilers
 
                     // Additionally set "no movement" flag for water rooms. This feature is present in TR2-3, in later games
                     // 0x8000 flag is broken.
-                    if (isTR23 && !allowMovement)
+                    if (_format.HasNoMovementFlagInRoomVertices && !allowMovement)
                         flags |= 0x8000;
 
                     if (lightEffect == RoomLightEffect.None && trVertex.Attributes != 0x0000)
@@ -736,10 +731,10 @@ namespace TombLib.LevelData.Compilers
                     roomVertices[i] = trVertex;
                 }
 
-                // Add sprites and dummy vertices for them (only for TR1-2 targets, unsupported since TR3)
+                // Add sprites and dummy vertices for them
 
                 newRoom.Sprites = new List<tr_room_sprite>();
-                if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
+                if (_fileEngine.Objects.HasRoomSprites)
                     foreach (var sprite in room.Objects.OfType<SpriteInstance>())
                     {
                         if (!sprite.SpriteIsValid)
@@ -779,31 +774,6 @@ namespace TombLib.LevelData.Compilers
                 // Calculate color / intensity
                 var intensity1 = PackLightColor(new Vector3(instance.Color.Z, instance.Color.Y, instance.Color.X), _level.Settings).Item2;
 
-                // Resolve intensity2. It is used for TR2 only, also TRNG reuses this field for static OCB.
-                // For TR5, intensity2 must be set to 1 or static mesh won't be drawn.
-                // For all other game versions, this field is either not used or not written.
-
-                ushort intensity2;
-                switch (_level.Settings.GameVersion)
-                {
-                    case TRVersion.Game.TR2 or TRVersion.Game.TR2X:
-                        intensity2 = intensity1;
-                        break;
-
-                    case TRVersion.Game.TRNG:
-                    case TRVersion.Game.TRNGCE:
-                        intensity2 = (ushort)instance.Ocb;
-                        break;
-
-                    case TRVersion.Game.TR5:
-                        intensity2 = 1;
-                        break;
-
-                    default:
-                        intensity2 = 0;
-                        break;
-                }
-
                 newRoom.StaticMeshes.Add(new tr_room_staticmesh
                 {
                     X = (int)Math.Round(newRoom.Info.X + instance.Position.X),
@@ -813,14 +783,14 @@ namespace TombLib.LevelData.Compilers
                         Math.Round(instance.RotationY * (65536.0 / 360.0)))),
                     ObjectID = checked((ushort)instance.WadObjectId.TypeId),
                     Intensity1 = intensity1,
-                    Intensity2 = intensity2
+                    Intensity2 = _format.SecondStaticMeshLight(instance, intensity1)
                 });
             }
 
             ConvertLights(room, newRoom);
 
-            // Clear double-sided flag for versions prior to TR3, so at least surfaces remain visible
-            if (_level.Settings.GameVersion.Native() < TRVersion.Game.TR3)
+            // Clear double-sided flag where the engine does not have it, so at least surfaces remain visible
+            if (!_fileEngine.Textures.HasDoubleSidedFaces)
             {
                 for (int i = 0; i < newRoom.Triangles.Count; i++)
                 {
@@ -846,13 +816,8 @@ namespace TombLib.LevelData.Compilers
 
             foreach (var light in room.Objects.OfType<LightInstance>())
             {
-                // If target game is <= TR3 then ignore all special lights (except sun for TR3) and fog bulbs
-                if (_level.Settings.GameVersion.Native() < TRVersion.Game.TR4 &&
-                    (light.Type == LightType.Spot || light.Type == LightType.Shadow || light.Type == LightType.FogBulb))
-                    continue;
-
-                // Sun type is present in TR3
-                if (_level.Settings.GameVersion.Native() < TRVersion.Game.TR3 && light.Type == LightType.Sun)
+                // The first engines light their moveables by fewer types. Effect lights go on: no engine gets them, but they count for the limit below.
+                if (light.Type is LightType.Spot or LightType.Shadow or LightType.FogBulb or LightType.Sun && !_fileEngine.Lights.LightsMoveables(light.Type))
                     continue;
 
                 if (!light.Enabled || !light.IsDynamicallyUsed)
@@ -863,7 +828,7 @@ namespace TombLib.LevelData.Compilers
 
                 if (light.Type == LightType.FogBulb)
                 {
-                    if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR4)
+                    if (!_fileEngine.Lights.HasFogBulbColor)
                     {
                         // HACK: remap TR4 fog bulb intensity to color (native TR4 hack)
                         var remappedColor = new Vector3(MathC.Clamp(light.Intensity, 0.0f, 2.0f));
@@ -961,7 +926,7 @@ namespace TombLib.LevelData.Compilers
                     var sector = room.Sectors[x, z];
                     var compiledSector = new tr_room_sector();
 
-                    if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3)
+                    if (_format.SharesBoxWithFootStepSound)
                         compiledSector.BoxIndex = (ushort)(0x7ff0 | (0xf & (short)SectorFootstep.Of(room, x, z)));
                     else
                         compiledSector.BoxIndex = 0xffff;
@@ -1027,12 +992,12 @@ namespace TombLib.LevelData.Compilers
             ushort packed1 = 0;
             ushort packed2 = 0;
 
-            if (settings.GameVersion.IsNG() && settings.Room32BitLighting)
+            if (settings.Room32BitLighting && settings.Engine.Options.IsUsed(LevelOption.Room32BitLighting))
             {
                 packed1 = PackColorTo24BitLow(color);
                 packed2 = PackColorTo24BitHigh(color);
             }
-            else if (settings.GameVersion.Native() >= TRVersion.Game.TR3)
+            else if (settings.Engine.Lights.HasColor)
             {
                 packed1 = PackColorTo16Bit(color);
                 packed2 = packed1;

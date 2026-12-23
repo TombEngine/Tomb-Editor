@@ -12,7 +12,7 @@
     "AutoCompleteBox/Empty.slot": "200x100",
     "AutoCompleteBox/Text.border": "0,0,0,0",
     "AutoCompleteBox/Text.content": "1,39 198x22",
-    "AutoCompleteBox/Text.desired": "6x24",
+    "AutoCompleteBox/Text.desired": "20x24",
     "AutoCompleteBox/Text.padding": "0,0,0,0",
     "AutoCompleteBox/Text.slot": "200x100",
     "Badge.Chip/Empty.border": "1,1,1,1",

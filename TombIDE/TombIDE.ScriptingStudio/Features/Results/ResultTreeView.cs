@@ -2,6 +2,7 @@ using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
 using Nickelony.Toolkit.TreeList.Wpf;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -51,6 +52,7 @@ internal sealed class ResultTreeView : Grid
 		{
 			var filter = new SearchBox { Margin = new Thickness(4, 2, 4, 4), ToolTip = filterTip, Watermark = filterTip ?? string.Empty, ClearButtonToolTip = clearTip };
 
+			AutomationProperties.SetName(filter, filterTip ?? string.Empty);
 			SetRow(filter, 1);
 			Children.Add(filter);
 

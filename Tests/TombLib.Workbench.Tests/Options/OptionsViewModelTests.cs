@@ -1,7 +1,9 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using DarkUI.WPF.CustomControls;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Options;
@@ -155,6 +157,39 @@ public class OptionsViewModelTests
 
         model.SearchText = string.Empty;
         Assert.AreEqual(4, model.Pages.Count);
+    });
+
+    [TestMethod]
+    public void TheChosenPage_IsShownAgainAfterASearchThatHidIt() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionsWindow window = ShowOffScreen(model, out _);
+
+        try
+        {
+            model.SelectedPage = model.Pages.Single(static page => page.Id == "IrisScript");
+            model.SearchText = "wrap";
+            Assert.AreEqual("Editor", model.SelectedPage?.Id, "A search shows its first match.");
+
+            model.SearchText = "no page has this";
+            Assert.IsNull(model.SelectedPage);
+
+            model.SearchText = string.Empty;
+            Assert.AreEqual("IrisScript", model.SelectedPage?.Id);
+
+            // A page that is chosen among the matches is the chosen one from then on.
+            model.SearchText = "e";
+            model.SelectedPage = model.Pages.Single(static page => page.Id == "Lua");
+            model.SearchText = string.Empty;
+            WpfTestHost.Flush();
+            Assert.AreEqual("Lua", model.SelectedPage?.Id);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [TestMethod]
@@ -719,6 +754,57 @@ public class OptionsViewModelTests
     }
 
     [TestMethod]
+    public void ASearchWithoutAMatch_ShowsItsMessage() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionsWindow window = ShowOffScreen(model, out _);
+
+        try
+        {
+            model.SearchText = "no page has this";
+            WpfTestHost.Flush();
+
+            EmptyState message = Descendants<EmptyState>(window).Single(static state => state.IsVisible);
+            TextBlock text = Descendants<TextBlock>(message).First();
+            var hit = VisualTreeHelper.HitTest(window, text.TranslatePoint(new Point(text.ActualWidth / 2, text.ActualHeight / 2), window))?.VisualHit;
+
+            Assert.AreSame(text, hit, "Nothing lies over the message.");
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [TestMethod]
+    public void TheArrowKeys_GoThroughThePages() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionsWindow window = ShowOffScreen(model, out _);
+
+        try
+        {
+            Assert.IsTrue(window.Activate());
+            _ = Keyboard.Focus(Descendants<SearchBox>(window).First());
+
+            foreach ((Key key, string page) in new[] { (Key.Down, "Documents"), (Key.Down, "Editor"), (Key.Down, "IrisScript"), (Key.Up, "Editor"), (Key.End, "Lua"), (Key.Home, "Documents") })
+            {
+                Press(key);
+                Assert.AreEqual(page, model.SelectedPage?.Id, key.ToString());
+                Assert.IsInstanceOfType(Keyboard.FocusedElement, typeof(TabItem), key + ": the focus stays in the list of the pages.");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [TestMethod]
     public void Cancel_ClosesTheWindow_AndDropsWhatWasChanged() => WpfTestHost.Run(() =>
     {
         using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
@@ -818,6 +904,16 @@ public class OptionsViewModelTests
         Assert.AreEqual(TallPage.ContentHeight - 300.0, scroller.ScrollableHeight, 1.0, "The whole page can be reached.");
         Assert.IsInstanceOfType(table, typeof(Border), "A page that fills the window gets its size and scrolls its own lists.");
     });
+
+    // The arrow keys move the focus after the events of the key, so the key goes through the input of WPF.
+    private static void Press(Key key)
+    {
+        var target = Keyboard.FocusedElement as UIElement;
+
+        Assert.IsNotNull(target, "Something has the focus.");
+        _ = InputManager.Current.ProcessInput(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target), Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        WpfTestHost.Flush();
+    }
 
     private static OptionsWindow ShowOffScreen(OptionsViewModel model, out Func<int> closed)
     {

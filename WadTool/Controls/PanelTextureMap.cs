@@ -37,7 +37,9 @@ public class PanelTextureMap : TextureMapBase
         base.OnRender(drawingContext);
 
         var path = VisibleTexture?.AbsolutePath;
-        if (string.IsNullOrEmpty(path) || File.Exists(path) || ActualWidth <= 0.0 || ActualHeight <= 0.0)
+        Size size = ViewSize;
+
+        if (string.IsNullOrEmpty(path) || File.Exists(path) || size.Width <= 0.0 || size.Height <= 0.0)
             return;
 
         var foreground = ThemeTokens.Brush("Brush_Text", scope: this);
@@ -45,13 +47,13 @@ public class PanelTextureMap : TextureMapBase
             CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch),
             FontSize, foreground, VisualTreeHelper.GetDpi(this).PixelsPerDip)
         {
-            MaxTextWidth = Math.Max(1.0, ActualWidth - 12.0),
+            MaxTextWidth = Math.Max(1.0, size.Width - 12.0),
             TextAlignment = TextAlignment.Center,
             Trimming = TextTrimming.CharacterEllipsis
         };
-        var origin = new Point(6.0, Math.Max(0.0, ActualHeight - text.Height - 6.0));
+        var origin = new Point(6.0, Math.Max(0.0, size.Height - text.Height - 6.0));
         var background = ThemeTokens.Brush("Brush_Status_Error_Background", scope: this);
-        drawingContext.DrawRectangle(background, null,new Rect(0.0, origin.Y - 6.0, ActualWidth, text.Height + 12.0));
+        drawingContext.DrawRectangle(background, null, new Rect(0.0, origin.Y - 6.0, size.Width, text.Height + 12.0));
         drawingContext.DrawText(text, origin);
     }
 }

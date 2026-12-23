@@ -50,6 +50,9 @@ Rules that a bug fix from an issue keeps:
 
 ## Planned tooling: formatters
 
+**On hold (22 December 2026).** The team decides about CSharpier first, because it owns the layout of C#. Stanza waits for that decision
+and is not part of the current work.
+
 The repository will format code with XAML Styler, dotnet format, Stanza and CSharpier. Once their configurations are in
 place:
 

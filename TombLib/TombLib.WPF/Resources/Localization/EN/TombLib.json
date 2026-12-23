@@ -121,6 +121,7 @@
         "Type": "Type:",
         "Fps": "FPS:",
         "UvRotate": "UvRotate:",
+        "UvRotateDegrees": "UvRotate (degrees):",
         "CyclesPerSecond": "Cycles/s:",
         "Direction": "Dir\u00b0:",
         "ProcAnimTool": "Procedural animation tool",

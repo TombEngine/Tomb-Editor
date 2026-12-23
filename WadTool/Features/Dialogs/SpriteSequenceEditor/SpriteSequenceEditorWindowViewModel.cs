@@ -156,6 +156,25 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
         Renumber();
     }
 
+    /// <summary>Moves sprites to another place, as they are dragged. They keep their order and stand together afterwards.</summary>
+    /// <param name="rows">The sprites.</param>
+    /// <param name="index">The place in the list as it is now, which the sprites go before; the number of sprites for the end.</param>
+    public void MoveTo(IReadOnlyCollection<SpriteRowViewModel> rows, int index)
+    {
+        List<SpriteRowViewModel> moved = [.. Sprites.Where(rows.Contains)];
+        int target = Sprites.Take(index).Count(row => !moved.Contains(row));
+        List<SpriteRowViewModel> order = [.. Sprites.Where(row => !moved.Contains(row))];
+        order.InsertRange(target, moved);
+
+        for (int i = 0; i < order.Count; i++)
+        {
+            if (!ReferenceEquals(Sprites[i], order[i]))
+                Sprites.Move(Sprites.IndexOf(order[i]), i);
+        }
+
+        Renumber();
+    }
+
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void ReplaceSprite()
     {

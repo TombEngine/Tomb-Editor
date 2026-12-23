@@ -30,7 +30,8 @@ public sealed class ImportedGeometryListEditor(
     private static string GetText(string key) => AppLocalization.Instance["TombEditor.ImportedGeometry." + key];
 
     /// <summary>Asks for 3D files and presets, then adds the chosen files as new imported geometries.</summary>
-    public async Task AddAsync(INotifyPropertyChanged ownerViewModel)
+    /// <returns>The last new row, or <see langword="null"/> when nothing was added.</returns>
+    public async Task<ImportedGeometryRow?> AddAsync(INotifyPropertyChanged ownerViewModel)
     {
         var owner = WPFUtils.GetWindowOwner();
         string initialDirectory = PathC.GetDirectoryNameTry(settings.LevelFilePath);
@@ -60,13 +61,15 @@ public sealed class ImportedGeometryListEditor(
         }
 
         if (importInfos.Count == 0)
-            return;
+            return null;
 
         settings.ImportedGeometryUpdate(importInfos);
         settings.ImportedGeometries.AddRange(importInfos.Select(entry => entry.Key));
 
         foreach (var entry in importInfos)
             rows.Add(new ImportedGeometryRow(settings, entry.Key));
+
+        return rows[^1];
     }
 
     /// <summary>Removes the selected rows after the user confirms; the settings list is kept in sync.</summary>
@@ -79,7 +82,7 @@ public sealed class ImportedGeometryListEditor(
 
         string message = string.Format(GetText("DeleteConfirmation"), selectedRows.Count);
 
-        if (!messageService.ShowConfirmation(message, GetText("DeleteConfirmationTitle"), false, true))
+        if (!messageService.ShowConfirmation(message, GetText("DeleteConfirmationTitle"), defaultValue: false, isRisky: true))
             return;
 
         var removedGeometries = selectedRows.Select(row => row.Object).ToHashSet();

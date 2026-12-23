@@ -22,9 +22,13 @@
         <local:EventTypeDisplayConverter x:Key="EventTypeDisplay" />
     </UserControl.Resources>
 
-    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
+    <DockPanel
+        x:Name="contentPanel"
+        Margin="8,8,0,8"
+        LastChildFill="True"
+        SizeChanged="ContentPanel_SizeChanged">
 
-        <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0" ColumnDefinitions="Auto,*">
+        <Grid DockPanel.Dock="Bottom" Margin="0,8,8,0" ColumnDefinitions="Auto,*">
             <spaced:SpacedStackPanel
                 Grid.Column="0"
                 VerticalAlignment="Center"
@@ -47,8 +51,8 @@
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="listColumn" Width="240" MinWidth="180" />
-                <ColumnDefinition Width="6" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="splitterColumn" Width="6" />
+                <ColumnDefinition x:Name="editorColumn" Width="*" MinWidth="598" />
             </Grid.ColumnDefinitions>
 
             <!--  Event set list  -->
@@ -81,6 +85,7 @@
                     x:Name="setsTree"
                     Style="{DynamicResource {x:Type TreeView}}"
                     AllowDrop="True"
+                    DragLeave="SetsTree_DragLeave"
                     DragOver="SetsTree_DragOver"
                     Drop="SetsTree_Drop"
                     ItemsSource="{Binding TreeRoots}"
@@ -123,12 +128,17 @@
                     Background="{DynamicResource Brush_Surface}"
                     BorderBrush="{DynamicResource Brush_Border}"
                     BorderThickness="1">
-                    <TextBox
+                    <controls:SearchBox
                         x:Name="searchBox"
                         Width="200"
-                        PreviewKeyDown="SearchBox_PreviewKeyDown"
-                        TextChanged="SearchBox_TextChanged"
-                        ToolTip="{tombLib:Localize SearchBoxTooltip}" />
+                        AutomationProperties.Name="{tombLib:Localize SearchTooltip}"
+                        ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                        ClearsOnEscape="False"
+                        KeyDown="SearchBox_KeyDown"
+                        SearchMode="OnEnter"
+                        SubmitCommand="{Binding FindNextSetCommand}"
+                        ToolTip="{tombLib:Localize SearchBoxTooltip}"
+                        Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
                 </Border>
             </Popup>
 
@@ -138,8 +148,8 @@
                 Width="6"
                 HorizontalAlignment="Stretch" />
 
-            <!--  Selected set editor  -->
-            <DockPanel x:Name="editorPanel" Grid.Column="2" IsEnabled="{Binding HasSelectedSet}">
+            <!--  Selected set editor. The margin of the window is in its column: at 125 percent the rounded columns can be a pixel wider than the grid, which cuts that pixel off.  -->
+            <DockPanel x:Name="editorPanel" Grid.Column="2" Margin="0,0,8,0" IsEnabled="{Binding HasSelectedSet}">
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,6" ColumnDefinitions="Auto,*,Auto,180">
                     <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,6,0" Text="{tombLib:Localize Name}" />
                     <TextBox x:Name="nameBox" Grid.Column="1" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />

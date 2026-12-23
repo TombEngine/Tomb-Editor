@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -26,11 +27,13 @@ public static class RoomGeometryStatistics
         faces = 0;
         vertices = 0;
 
+        bool hasDoubleSidedFaces = room.Level.Settings.Engine.Textures.HasDoubleSidedFaces;
+
         // Add room's own geometry
 
         foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, GetMaxTexCoordSpan(room.Level), reporter: null))
         {
-            var copyFace = room.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && face.Texture.DoubleSided;
+            var copyFace = !hasDoubleSidedFaces && face.Texture.DoubleSided;
 
             roomVertexMerger.GetOrAdd(face.Corner0, 0);
             roomVertexMerger.GetOrAdd(face.Corner1, 1);
@@ -135,8 +138,7 @@ public static class RoomGeometryStatistics
                         ushort index1 = (ushort)(indexList[j + baseIndex + 1]);
                         ushort index2 = (ushort)(indexList[j + baseIndex + 2]);
 
-                        var doubleSided = room.Level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && submesh.Key.DoubleSided;
-                        var copyFace = room.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && submesh.Key.DoubleSided;
+                        var copyFace = !hasDoubleSidedFaces && submesh.Key.DoubleSided;
 
                         faces++;
 
@@ -152,5 +154,5 @@ public static class RoomGeometryStatistics
     }
 
     private static float GetMaxTexCoordSpan(Level? level)
-        => level?.IsTombEngine == true ? TombEngineRoomGeometryRules.Instance.MaxTexCoordSpan : ClassicRoomGeometryRules.Instance.MaxTexCoordSpan;
+        => level?.Settings.Engine.Textures.MaxFaceSpan ?? TextureRules.ClassicFaceSpan;
 }

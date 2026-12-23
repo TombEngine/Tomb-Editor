@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
+using TombLib.Wad;
 
 namespace TombLib.Data.Tests.LevelData;
 
@@ -53,6 +55,23 @@ public sealed class AnimatedTextureLimitsTests
 
         StringAssert.Contains(reason, "Video");
         StringAssert.Contains(reason, "Frames");
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(19)]
+    public void AWadWhoseNumberNamesNoEngineOpensAndPlaysFrames(int number)
+    {
+        using var saved = new MemoryStream();
+
+        Wad2Writer.SaveToStream(new Wad2 { GameVersion = (TRVersion.Game)number }, saved);
+        saved.Position = 0;
+
+        TRVersion.Game version = Wad2Loader.LoadFromStream(saved, "newer.wad2").GameVersion;
+
+        Assert.AreEqual((TRVersion.Game)number, version);
+        Assert.IsNull(AnimatedTextureLimits.DescribeUnsupported(version, AnimatedTextureAnimationType.Frames));
+        Assert.AreEqual("does not play animated sets of the kind UVRotate; it plays Frames.", AnimatedTextureLimits.DescribeUnsupported(version, AnimatedTextureAnimationType.UVRotate));
     }
 
     private static void AssertFits(bool fits, Action check)

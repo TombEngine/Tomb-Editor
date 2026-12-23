@@ -99,7 +99,7 @@ public class InfoBarTests
 	}
 
 	[TestMethod]
-	public void TheRingAndTheMarksOfTheGlyphsAreCenteredOnTheMiddleOfTheSquare()
+	public void TheSignOfASeverityFillsTheSquareAsTheIconsOfTheApplicationDo()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -111,16 +111,15 @@ public class InfoBarTests
 
 				_ = WpfTestHost.Render(bar, 500, 60, "infobar-grid-" + severity.ToString().ToLowerInvariant());
 
-				var ring = Part<System.Windows.Shapes.Ellipse>(bar, "GlyphRing");
-				Rect mark = Part<System.Windows.Shapes.Path>(bar, "GlyphMark").Data.Bounds;
+				var glyph = Part<System.Windows.Shapes.Path>(bar, "Glyph");
+				Rect sign = glyph.Data.Bounds;
 
-				// A ring of 14 px with a stroke of 1 px covers the whole pixels 1 to 14, so its middle is the middle of the 16 px square.
-				Assert.AreEqual(1, Canvas.GetLeft(ring), severity + ": the ring starts on pixel 1.");
-				Assert.AreEqual(1, Canvas.GetTop(ring), severity + ": the ring starts on pixel 1.");
-				Assert.AreEqual(14, ring.Width, severity + ": the ring is 14 px wide.");
-				Assert.AreEqual(14, ring.Height, severity + ": the ring is 14 px high.");
-				Assert.AreEqual(8, mark.X + (mark.Width / 2), 0.001, severity + ": the mark is centered across.");
-				Assert.AreEqual(8, mark.Y + (mark.Height / 2), 0.001, severity + ": the mark is centered down.");
+				Assert.AreEqual(16, glyph.ActualWidth, severity + ": the square is 16 px wide.");
+				Assert.AreEqual(16, glyph.ActualHeight, severity + ": the square is 16 px high.");
+				Assert.AreEqual(System.Windows.Media.Stretch.None, glyph.Stretch, severity + ": the sign is drawn at its own size.");
+				Assert.AreEqual(1, sign.Left, 0.001, severity + ": the sign starts on pixel 1.");
+				Assert.AreEqual(15, sign.Right, 0.001, severity + ": the sign is 14 px wide.");
+				Assert.IsTrue(sign.Top >= 1 && sign.Bottom <= 15, severity + ": one pixel stays free above and below.");
 			}
 		});
 	}
@@ -311,7 +310,7 @@ public class InfoBarTests
 				Assert.AreEqual(Visibility.Visible, Part<FrameworkElement>(bar, "Glyph").Visibility);
 				Assert.AreEqual(Visibility.Collapsed, Part<Image>(bar, "PART_Icon").Visibility);
 
-				glyphs[severity] = Part<System.Windows.Shapes.Path>(bar, "GlyphMark").Data.ToString();
+				glyphs[severity] = Part<System.Windows.Shapes.Path>(bar, "Glyph").Data.ToString();
 			}
 
 			Assert.AreEqual(4, glyphs.Values.Distinct().Count(), "The four severities are drawn differently (None is drawn as Information).");

@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.LevelOptions;
+
 namespace TombLib.LevelData.Compilers.Lighting;
 
 /// <summary>
@@ -30,14 +32,14 @@ internal sealed class ClassicShadeColorRules : ShadeColorRules<uint>
     {
         VertexColorFormat format;
 
-        if (settings.GameVersion == TRVersion.Game.TR5)
+        if (ClassicFileFormat.Of(settings.GameVersion).HasColorInRoomVertices)
             format = VertexColorFormat.Color32;
-        else if (settings.GameVersion.IsNG() && settings.Room32BitLighting)
+        else if (settings.Room32BitLighting && settings.Engine.Options.IsUsed(LevelOption.Room32BitLighting))
             format = VertexColorFormat.NgLighting24;
         else
             format = VertexColorFormat.LightWord;
 
-        return new ClassicShadeColorRules(format, settings.GameVersion.Native() < TRVersion.Game.TR3);
+        return new ClassicShadeColorRules(format, !settings.Engine.Lights.HasColor);
     }
 
     /// <summary>Reads the color of a compiled vertex.</summary>

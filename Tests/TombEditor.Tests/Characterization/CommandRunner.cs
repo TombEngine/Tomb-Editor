@@ -50,6 +50,10 @@ internal static partial class CommandRunner
 
     private static T RunOnThread<T>(CommandCase commandCase, Func<CommandExecution, T> consume, bool withoutUiState)
     {
+        // As the UI thread of the program does, this thread gets the end of its background work as a message. Without that, the end would come on a thread of the pool, now and then in the middle of the
+        // case. Nothing reads the messages, because a case ends with its command.
+        SynchronizationContext.SetSynchronizationContext(new QueuedSynchronizationContext());
+
         using var guard = new WindowCreationGuard();
 
         Editor editor;
@@ -232,17 +236,19 @@ internal static partial class CommandRunner
 
     // A dialog that cannot find an owner window, or a dialog service that is not registered (there is no application), fails before it creates a window.
     // The service must be a dialog or a picker: another service that is missing is a different failure and is no dialog.
+    // The method that threw is not named: a build that is optimized can put a small one into its caller, so its name depends on how long the tests have run.
     private static string? DescribeDialogFailure(Exception exception)
     {
-        if (s_dialogFrames.Any(frame => exception.ToString().Contains(frame, StringComparison.Ordinal)))
-            return "dialog detector: " + exception.GetType().Name + " at " + TopFrame(exception);
-
         Match missing = MissingService().Match(exception.Message);
 
         if (exception is InvalidOperationException && missing.Success && DialogServiceName().IsMatch(missing.Groups["type"].Value))
-            return "dialog detector: " + exception.GetType().Name + " at " + TopFrame(exception) + " (service " + missing.Groups["type"].Value + " is not registered)";
+            return "dialog detector: " + exception.GetType().Name + ", service " + missing.Groups["type"].Value + " is not registered";
 
-        return null;
+        string stack = exception.ToString();
+
+        return s_dialogFrames.FirstOrDefault(frame => stack.Contains(frame, StringComparison.Ordinal)) is { } dialog
+            ? "dialog detector: " + exception.GetType().Name + " in " + dialog
+            : null;
     }
 
     [GeneratedRegex(@"^Service of type (?<type>\S+) is not registered\.$")]

@@ -6,6 +6,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 
 namespace TombLib.WPF.Features.AnimatedTextures
 {
@@ -29,8 +30,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
         public List<NgSettingPair> NgFpsOptions { get; } = new();
         public List<NgSettingPair> NgUvRotateOptions { get; } = new();
 
-        public bool IsNg => _version.IsNG();
-        public bool IsTombEngine => _version == TRVersion.Game.TombEngine;
+        private TextureRules Rules => EngineSpec.OfOrUnknown(_version).Textures;
 
         private bool IsRotateEffect =>
             _selectedAnimationType is AnimatedTextureAnimationType.UVRotate
@@ -38,18 +38,24 @@ namespace TombLib.WPF.Features.AnimatedTextures
                 or AnimatedTextureAnimationType.RiverRotate;
 
         // Visibility / enablement of the settings widgets.
-        public bool ShowNgFpsCombo => IsNg && IsRotateEffect;
-        public bool ShowNgUvRotateCombo => IsNg;
-        public bool NgUvRotateEnabled => IsNg && IsRotateEffect;
-        public bool ShowTeUvRotate => IsTombEngine && _selectedAnimationType == AnimatedTextureAnimationType.UVRotate;
+        public bool ShowNgFpsCombo => Rules.HasScriptedUvRotate && IsRotateEffect;
+        public bool ShowNgUvRotateCombo => Rules.HasScriptedUvRotate;
+        public bool NgUvRotateEnabled => Rules.HasScriptedUvRotate && IsRotateEffect;
+        public bool ShowTeUvRotate => Rules.HasUvRotateDirection && _selectedAnimationType == AnimatedTextureAnimationType.UVRotate;
         public bool ShowFpsNumeric => !ShowNgFpsCombo && !ShowTeUvRotate;
 
         public bool FpsNumericEnabled =>
             _selectedAnimationType is not (AnimatedTextureAnimationType.PFrames or AnimatedTextureAnimationType.Video);
 
+        /// <summary>Gets the caption of the speed of a set: the UVRotate effect of TombEngine counts cycles, not frames.</summary>
+        public string SpeedCaption => _localizationService[ShowTeUvRotate ? "CyclesPerSecond" : "Fps"];
+
+        /// <summary>Gets the caption of the UVRotate setting: TombEngine takes an angle.</summary>
+        public string UvRotateCaption => _localizationService[ShowTeUvRotate ? "UvRotateDegrees" : "UvRotate"];
+
         private void InitNgOptions()
         {
-            if (!IsNg)
+            if (!Rules.HasScriptedUvRotate)
                 return;
 
             for (int i = -64; i < 0; i++)
@@ -117,7 +123,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             _tenUvRotateSpeed = set.TenUvRotateSpeed;
             _tenUvRotateDirection = set.TenUvRotateDirection;
 
-            if (IsNg)
+            if (Rules.HasScriptedUvRotate)
             {
                 SelectedNgFps = ClosestNgValue(NgFpsOptions, set.Fps);
                 SelectedNgUvRotate = ClosestNgValue(NgUvRotateOptions, set.UvRotate);
@@ -142,6 +148,8 @@ namespace TombLib.WPF.Features.AnimatedTextures
             OnPropertyChanged(nameof(ShowNgUvRotateCombo));
             OnPropertyChanged(nameof(NgUvRotateEnabled));
             OnPropertyChanged(nameof(ShowTeUvRotate));
+            OnPropertyChanged(nameof(SpeedCaption));
+            OnPropertyChanged(nameof(UvRotateCaption));
             OnPropertyChanged(nameof(ShowFpsNumeric));
             OnPropertyChanged(nameof(FpsNumericEnabled));
             OnPropertyChanged(nameof(TenUvRotateSpeed));

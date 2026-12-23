@@ -16,6 +16,7 @@ public partial class RoomOptionsView : UserControl
         RoomSearchComboBox.IsSearchable = static item => item is RoomListItem { IsEmpty: false };
         _viewModel = new RoomOptionsViewModel(Editor.Instance);
         DataContext = _viewModel;
+        tagsBox.IsKeyboardFocusWithinChanged += (_, _) => _viewModel.EndTagInput();
     }
 
     public void FocusRoomSearch() => RoomSearchComboBox.OpenAndFocusSearch();

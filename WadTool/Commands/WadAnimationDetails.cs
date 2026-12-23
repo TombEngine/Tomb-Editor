@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Types;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -30,14 +31,14 @@ internal static class WadAnimationDetails
         WadAnimationEdits.RequireIndex(moveable, index);
 
         var animation = moveable.Animations[index];
-        bool isTombEngine = wad.GameVersion == TRVersion.Game.TombEngine;
+        bool hasBlending = EngineSpec.OfOrUnknown(wad.GameVersion).Wads.HasAnimationBlending;
 
         return new AnimationDetails(
             WadAnswers.NameOf(area),
             WadObjectIdArgument.From(moveable.Id),
             WadAnimationEdits.Fingerprint(moveable),
             WadAnswers.DescribeAnimation(wad, moveable, index),
-            [.. animation.StateChanges.SelectMany(change => change.Dispatches.Select(dispatch => DescribeDispatch(wad, moveable, change.StateId, dispatch, isTombEngine)))],
+            [.. animation.StateChanges.SelectMany(change => change.Dispatches.Select(dispatch => DescribeDispatch(wad, moveable, change.StateId, dispatch, hasBlending)))],
             [.. animation.AnimCommands.Select(static (command, position) => DescribeCommand(command, position))],
             WarnAboutSounds(animation, reference));
     }
@@ -139,7 +140,7 @@ internal static class WadAnimationDetails
         return (short)value;
     }
 
-    private static StateChangeInfo DescribeDispatch(Wad2 wad, WadMoveable moveable, ushort stateId, WadAnimDispatch dispatch, bool isTombEngine)
+    private static StateChangeInfo DescribeDispatch(Wad2 wad, WadMoveable moveable, ushort stateId, WadAnimDispatch dispatch, bool hasBlending)
     {
         var curve = dispatch.BlendCurve;
 
@@ -150,9 +151,9 @@ internal static class WadAnimationDetails
             dispatch.OutFrame,
             dispatch.NextAnimation,
             dispatch.NextLowFrame,
-            isTombEngine ? dispatch.NextHighFrame : null,
-            isTombEngine ? dispatch.BlendFrames : null,
-            isTombEngine ? new BlendCurveValue(curve.StartHandle.X, curve.StartHandle.Y, curve.EndHandle.X, curve.EndHandle.Y) : null);
+            hasBlending ? dispatch.NextHighFrame : null,
+            hasBlending ? dispatch.BlendFrames : null,
+            hasBlending ? new BlendCurveValue(curve.StartHandle.X, curve.StartHandle.Y, curve.EndHandle.X, curve.EndHandle.Y) : null);
     }
 
     private static AnimCommandInfo DescribeCommand(WadAnimCommand command, int position)

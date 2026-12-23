@@ -22,8 +22,15 @@ public class BezierCurveEditor : FrameworkElement
 
     public event EventHandler? ValueChanged;
 
+    // The graph keeps this distance to the border, so a handle in a corner of the graph is whole and can be grabbed.
+    private const double GraphMargin = HandleRadius + 3.0;
+
+    private static readonly Vector2 s_linearStartHandle = new(1.0f / 3.0f);
+    private static readonly Vector2 s_linearEndHandle = new(2.0f / 3.0f);
+
     private BezierCurve2 _bezierCurve = BezierCurve2.Linear.Clone();
     private int _selectedPoint = -1;
+    private bool _isDragging;
 
     public BezierCurve2 Value
     {
@@ -37,6 +44,9 @@ public class BezierCurveEditor : FrameworkElement
 
     public BezierCurveEditor()
     {
+        // WPF draws past the bounds of an element unless it is told not to, and a file can hold a handle outside of the graph.
+        ClipToBounds = true;
+
         IsEnabledChanged += (_, _) => InvalidateVisual();
 
         // The editor redraws on a change of the theme only while it is in a window.
@@ -46,38 +56,35 @@ public class BezierCurveEditor : FrameworkElement
     /// <summary>Redraws after the curve was mutated externally (e.g. a preset was applied).</summary>
     public void UpdateUI() => InvalidateVisual();
 
+    /// <summary>Gets the area of the graph, whose corners are the start and the end of the curve.</summary>
+    private Rect Graph
+        => new(GraphMargin, GraphMargin, Math.Max(ActualWidth - (GraphMargin * 2.0), 1.0), Math.Max(ActualHeight - (GraphMargin * 2.0), 1.0));
+
+    private bool IsLinear
+        => _bezierCurve.StartHandle == _bezierCurve.Start && _bezierCurve.EndHandle == _bezierCurve.End;
+
     private Vector2 TransformToBezier(Point point)
-        => new((float)(point.X / ActualWidth), (float)(1.0 - point.Y / ActualHeight));
+        => new((float)((point.X - Graph.Left) / Graph.Width), (float)((Graph.Bottom - point.Y) / Graph.Height));
 
     private Point TransformToScreen(Vector2 point)
-        => new(point.X * ActualWidth, (1.0 - point.Y) * ActualHeight);
+        => new(Graph.Left + (point.X * Graph.Width), Graph.Bottom - (point.Y * Graph.Height));
 
     /// <summary>
     /// Screen positions of the four control points. For an exactly linear curve the handles sit
     /// on the corners, so they are displayed at 1/3 and 2/3 of the diagonal to stay grabbable
-    /// (same behavior as the control).
+    /// (same behavior as the control). A handle that is dragged is shown where it is.
     /// </summary>
-    private Point[] GetScreenPoints()
+    internal Point[] GetScreenPoints()
     {
-        if (_bezierCurve.StartHandle == _bezierCurve.Start && _bezierCurve.EndHandle == _bezierCurve.End)
-        {
-            double w = ActualWidth, h = ActualHeight;
-            return new[]
-            {
-                new Point(0, h),
-                new Point(w / 3.0, h * 2.0 / 3.0),
-                new Point(2.0 * w / 3.0, h / 3.0),
-                new Point(w, 0)
-            };
-        }
+        bool showsHandlesAway = IsLinear && !_isDragging;
 
-        return new[]
-        {
+        return
+        [
             TransformToScreen(_bezierCurve.Start),
-            TransformToScreen(_bezierCurve.StartHandle),
-            TransformToScreen(_bezierCurve.EndHandle),
+            TransformToScreen(showsHandlesAway ? s_linearStartHandle : _bezierCurve.StartHandle),
+            TransformToScreen(showsHandlesAway ? s_linearEndHandle : _bezierCurve.EndHandle),
             TransformToScreen(_bezierCurve.End)
-        };
+        ];
     }
 
     private int HitTestHandle(Point position)
@@ -146,7 +153,7 @@ public class BezierCurveEditor : FrameworkElement
 
         var innerBorderPen = new Pen(outlineBrush, 3.0);
         innerBorderPen.Freeze();
-        drawingContext.DrawRectangle(null, innerBorderPen, new Rect(1.5, 1.5, w - 3.0, h - 3.0));
+        drawingContext.DrawRectangle(null, innerBorderPen, new Rect(0.5, 0.5, w - 1.0, h - 1.0));
 
         var borderPen = new Pen(new SolidColorBrush(lightBorder), 1.0);
         borderPen.Freeze();
@@ -156,9 +163,6 @@ public class BezierCurveEditor : FrameworkElement
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
-
-        Point position = e.GetPosition(this);
-        int hit = HitTestHandle(position);
 
         if (e.ClickCount == 2)
         {
@@ -170,9 +174,7 @@ public class BezierCurveEditor : FrameworkElement
             return;
         }
 
-        _selectedPoint = hit;
-
-        if (hit != -1)
+        if (BeginDrag(e.GetPosition(this)))
             CaptureMouse();
 
         InvalidateVisual();
@@ -186,21 +188,51 @@ public class BezierCurveEditor : FrameworkElement
         if (_selectedPoint == -1 || e.LeftButton != MouseButtonState.Pressed)
             return;
 
-        Point position = e.GetPosition(this);
-        position.X = Math.Max(HandleRadius / 2.0, Math.Min(position.X, ActualWidth - HandleRadius / 2.0 - 1.0));
-        position.Y = Math.Max(HandleRadius / 2.0, Math.Min(position.Y, ActualHeight - HandleRadius / 2.0 - 1.0));
+        DragTo(e.GetPosition(this));
+    }
 
-        // Keep the other handle where it is displayed (a linear curve shows both handles away from the corners).
-        Point[] shownPoints = GetScreenPoints();
-        _bezierCurve.StartHandle = TransformToBezier(shownPoints[1]);
-        _bezierCurve.EndHandle = TransformToBezier(shownPoints[2]);
+    /// <summary>Starts to drag a handle.</summary>
+    /// <param name="position">The position of the mouse.</param>
+    /// <returns><see langword="true"/> when a handle is there.</returns>
+    internal bool BeginDrag(Point position)
+    {
+        _selectedPoint = HitTestHandle(position);
+
+        return _selectedPoint != -1;
+    }
+
+    /// <summary>Moves the handle that is dragged; it stays inside the graph.</summary>
+    /// <param name="position">The position of the mouse.</param>
+    internal void DragTo(Point position)
+    {
+        if (!_isDragging)
+        {
+            // Keep the other handle where it is displayed (a linear curve shows both handles away from the corners).
+            if (IsLinear)
+            {
+                _bezierCurve.StartHandle = s_linearStartHandle;
+                _bezierCurve.EndHandle = s_linearEndHandle;
+            }
+
+            _isDragging = true;
+        }
+
+        Vector2 handle = Vector2.Clamp(TransformToBezier(position), Vector2.Zero, Vector2.One);
 
         if (_selectedPoint == 1)
-            _bezierCurve.StartHandle = TransformToBezier(position);
+            _bezierCurve.StartHandle = handle;
         else
-            _bezierCurve.EndHandle = TransformToBezier(position);
+            _bezierCurve.EndHandle = handle;
 
         ValueChanged?.Invoke(this, EventArgs.Empty);
+        InvalidateVisual();
+    }
+
+    /// <summary>Lets the handle go that is dragged.</summary>
+    internal void EndDrag()
+    {
+        _selectedPoint = -1;
+        _isDragging = false;
         InvalidateVisual();
     }
 
@@ -208,8 +240,13 @@ public class BezierCurveEditor : FrameworkElement
     {
         base.OnMouseLeftButtonUp(e);
 
-        _selectedPoint = -1;
         ReleaseMouseCapture();
-        InvalidateVisual();
+        EndDrag();
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        EndDrag();
     }
 }

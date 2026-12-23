@@ -60,10 +60,9 @@ public static class LightTypeTraits
     public static bool HasUsageSwitches(LightType type)
         => type is LightType.Point or LightType.Shadow or LightType.Spot or LightType.Sun;
 
-    /// <summary>Tells whether a light of the type casts dynamic shadows in a game version: point and spot lights, in Tomb Engine only.</summary>
+    /// <summary>Tells whether a light of the type is baked into the vertex colors of the rooms when <see cref="LightInstance.IsStaticallyUsed"/> is on (every type but the fog bulb).</summary>
     /// <param name="type">The type of the light.</param>
-    /// <param name="version">The game version of the level.</param>
-    /// <returns><see langword="true"/> when the type can cast dynamic shadows in that version.</returns>
-    public static bool CanCastDynamicShadows(LightType type, TRVersion.Game version)
-        => version == TRVersion.Game.TombEngine && type is LightType.Point or LightType.Spot;
+    /// <returns><see langword="true"/> when the type is baked.</returns>
+    public static bool IsBaked(LightType type)
+        => type is not LightType.FogBulb;
 }

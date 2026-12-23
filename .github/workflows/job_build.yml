@@ -227,6 +227,18 @@ jobs:
           --logger "trx;LogFileName=TombIDE.ScriptingStudio.Tests.trx"
           --results-directory TestResults
 
+      # A suite that grows slowly is seen here before it holds up everyone.
+      - name: List the slowest tests
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem TestResults -Filter *.trx -ErrorAction SilentlyContinue | ForEach-Object {
+              $results = ([xml](Get-Content $_.FullName -Raw)).TestRun.Results.UnitTestResult | Where-Object { $_.duration }
+              $seconds = ($results | ForEach-Object { ([TimeSpan]$_.duration).TotalSeconds } | Measure-Object -Sum).Sum
+              "{0}: {1:n0} s in {2} tests" -f $_.BaseName, $seconds, @($results).Count
+              $results | Sort-Object { [TimeSpan]$_.duration } -Descending | Select-Object -First 15 | ForEach-Object { "  {0:n1} s  {1}" -f ([TimeSpan]$_.duration).TotalSeconds, $_.testName }
+          }
+
       # The contrast report and the failed golden images, even when a step failed.
       - name: Upload guard test reports
         if: always()

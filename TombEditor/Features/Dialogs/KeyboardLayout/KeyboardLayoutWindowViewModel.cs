@@ -10,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using TombEditor.Commands;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using TombLib.WPF.Services;
@@ -41,7 +42,6 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
     private Keys _listeningKeys = Keys.None;
 
     [ObservableProperty] private string _searchText = string.Empty;
-    [ObservableProperty] private HotkeyRow? _selectedRow;
     [ObservableProperty] private bool _isListening;
     [ObservableProperty] private string _listeningText = string.Empty;
     [ObservableProperty] private string _conflictsText = string.Empty;
@@ -49,12 +49,19 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 
     public ObservableCollection<HotkeyRow> Rows { get; } = new();
 
+    /// <summary>Gets the commands that the search shows and the selected one of them, for the list.</summary>
+    public FilteredSelection<HotkeyRow> ShownRows { get; }
+
+    /// <summary>Gets the selected command, which stays selected while the search hides it.</summary>
+    public HotkeyRow? SelectedRow { get; private set; }
+
     public KeyboardLayoutWindowViewModel(
         KeyBindingEditSession session,
         IMessageService? messageService = null,
         ILocalizationService? localizationService = null)
     {
         _session = session;
+        ShownRows = new FilteredSelection<HotkeyRow>(Rows, MatchesSearch, () => SelectedRow, row => SelectedRow = row);
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
@@ -181,37 +188,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         RefreshAllRows();
     }
 
-    [RelayCommand]
-    private void Search()
-    {
-        if (string.IsNullOrEmpty(SearchText))
-            return;
-
-        // The search starts after the current row and restarts once after the first row (the first row itself is never a match).
-        int currentRow = SelectedRow is null ? -1 : Rows.IndexOf(SelectedRow);
-        if (currentRow == -1 || currentRow == Rows.Count - 1)
-            currentRow = 0;
-
-        if (TrySelectMatch(currentRow + 1))
-            return;
-
-        if (currentRow > 0)
-            TrySelectMatch(1);
-    }
-
-    private bool TrySelectMatch(int startIndex)
-    {
-        for (int i = startIndex; i < Rows.Count; i++)
-        {
-            if (!MatchesSearch(Rows[i]))
-                continue;
-
-            SelectedRow = Rows[i];
-            return true;
-        }
-
-        return false;
-    }
+    partial void OnSearchTextChanged(string value) => ShownRows.Refresh();
 
     private bool MatchesSearch(HotkeyRow row)
         => row.FriendlyName.IndexOf(SearchText, StringComparison.InvariantCultureIgnoreCase) >= 0

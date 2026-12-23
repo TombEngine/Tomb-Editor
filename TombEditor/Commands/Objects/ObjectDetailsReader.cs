@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LuaProperties;
@@ -103,7 +104,7 @@ internal static class ObjectDetailsReader
         int destination = portal.AdjoiningRoom is { } room ? Array.IndexOf(level.Rooms, room) : -1;
 
         PortalProperties reflect = portal.Properties;
-        PortalReflections? reflections = ObjectPropertySupport.HasPortalMirror(level.Settings.GameVersion)
+        PortalReflections? reflections = level.Settings.Engine.Objects.HasPortalMirror
             ? new PortalReflections(reflect.ReflectLara, reflect.ReflectMoveables, reflect.ReflectStatics, reflect.ReflectSprites, reflect.ReflectLights)
             : null;
 
@@ -219,7 +220,7 @@ internal static class ObjectDetailsReader
             moveable?.ClearBody,
             moveable?.CodeBits,
             properties is null ? [] : [.. properties.GetAll().OrderBy(static property => property.Key, StringComparer.Ordinal).Select(static property => new LuaPropertyValue(property.Key, property.Value))],
-            item is StaticInstance && ObjectPropertySupport.HasStaticOcb(version) ? NgStaticFlagValues.Read(item.Ocb) : null);
+            item is StaticInstance && EngineSpec.OfOrUnknown(version).Objects.HasStaticOcb ? NgStaticFlagValues.Read(item.Ocb) : null);
     }
 
     private static ImportedGeometryDetails ImportedGeometry(ImportedGeometryInstance geometry)

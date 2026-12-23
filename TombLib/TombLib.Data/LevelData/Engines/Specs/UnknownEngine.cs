@@ -1,0 +1,58 @@
+#nullable enable
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>
+/// What the editors offer for a number that names no engine, which only a damaged file or a file of a newer version of the suite holds. It is little more than Tomb Raider, so that the file
+/// opens and can be given an engine.
+/// </summary>
+internal static class UnknownEngine
+{
+    /// <summary>Gives the spec of a number that names no engine.</summary>
+    /// <param name="version">The number.</param>
+    /// <returns>The spec, which answers for the limits as the catalogs do for that number.</returns>
+    public static EngineSpec SpecOf(TRVersion.Game version) => Tr1.Spec with
+    {
+        Version = version,
+        Name = version.ToString(),
+
+        Rooms = Tr1.Spec.Rooms with
+        {
+            HasLightEffect = true,
+            HasSkyAndOutsideInRoomPanel = true
+        },
+
+        Sectors = Tr1.Spec.Sectors with
+        {
+            HasClimbing = true
+        },
+
+        Lara = Tr1.Spec.Lara with
+        {
+            CanCrawl = true
+        },
+
+        Lights = Tr1.Spec.Lights with
+        {
+            RoomLightDepth = static _ => LightColorDepth.Full,
+            ObjectColorDepth = LightColorDepth.Bits15
+        },
+
+        Textures = Tr1.Spec.Textures with
+        {
+            HasDoubleSidedFaces = true
+        },
+
+        Files = Tr1.Spec.Files with
+        {
+            LevelExtension = ".tr4",
+            SoundCatalog = null,
+            SampleFolder = null
+        },
+
+        Enemies = Tr1.Spec.Enemies with
+        {
+            ReadsHumanZone = true
+        }
+    };
+}

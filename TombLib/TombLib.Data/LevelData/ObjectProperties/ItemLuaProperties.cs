@@ -12,12 +12,6 @@ namespace TombLib.LevelData.ObjectProperties;
 /// </summary>
 public static class ItemLuaProperties
 {
-    /// <summary>Tells whether the objects of a game version have Lua properties: Tomb Engine and the TRX versions, as the item properties panel shows them.</summary>
-    /// <param name="version">The game version.</param>
-    /// <returns><see langword="true"/> when the properties count.</returns>
-    public static bool IsSupported(TRVersion.Game version)
-        => version == TRVersion.Game.TombEngine || version.IsTRX();
-
     /// <summary>Gets the values that an object holds.</summary>
     /// <param name="item">The object.</param>
     /// <returns>The values of a moveable or a static mesh; <see langword="null"/> for another object.</returns>
@@ -41,7 +35,7 @@ public static class ItemLuaProperties
         {
             MoveableInstance moveable => LuaPropertyCatalog.GetDefinitions(
                 ObjectKind.Moveable,
-                version == TRVersion.Game.TombEngine ? moveable.WadObjectId.TypeId : TrCatalog.GetSubstituteID(version, moveable.WadObjectId.TypeId),
+                settings.Engine.Objects.HasLuaPropertiesOfSubstitute ? TrCatalog.GetSubstituteID(version, moveable.WadObjectId.TypeId) : moveable.WadObjectId.TypeId,
                 version),
             StaticInstance staticMesh => LuaPropertyCatalog.GetDefinitions(ObjectKind.Static, staticMesh.WadObjectId.TypeId, version),
             _ => []

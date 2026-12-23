@@ -1,30 +1,30 @@
-# command | selection | what the command tried (the window class and title, or the exception and method of the dialog detector)
-AddBoxVolumeInSelectedArea | sectors | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-AddTrigger | sectors | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service Nickelony.Toolkit.Dialogs.IDialogService is not registered)
-AddTriggerWithBookmark | sectors | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service Nickelony.Toolkit.Dialogs.IDialogService is not registered)
-ApplyRoomProperties | rooms | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-DeleteAllLights | object-Door | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
-DeleteAllObjects | object-Door | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
-DeleteAllTriggers | object-Door | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
-DeleteMissingObjects | object-Door | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
-EditAmbientLight | rooms | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Services.Abstract.IColorPickerService is not registered)
-EditAnimationRanges | sectors | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-EditGlobalEventSets | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-EditLevelSettings | room | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service Nickelony.Toolkit.Dialogs.IDialogService is not registered)
-EditObject | object-SwitchTrigger | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service Nickelony.Toolkit.Dialogs.IDialogService is not registered)
-EditObjectColor | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Services.Abstract.IColorPickerService is not registered)
-EditOptions | room | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Services.Abstract.IColorPickerService is not registered)
-EditRoomName | rooms | dialog detector: InvalidOperationException at ServiceLocator.ResolveService
-EditVolumeEventSets | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-MergeRoomsHorizontally | all-rooms | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
-RemoveTextures | sectors | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
-RemoveWads | object-Door | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
-RenameObject | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService
-Search | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-SearchAndReplaceObjects | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-SearchTextures | sectors | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-SetStaticMeshesColor | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Services.Abstract.IColorPickerService is not registered)
-UnloadTextures | sectors | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
+# command | selection | what the command tried (the window class and title, or the exception with the dialog or the missing service)
+AddBoxVolumeInSelectedArea | sectors | dialog detector: InvalidOperationException, service TombLib.WPF.Dialogs.DialogHost is not registered
+AddTrigger | sectors | dialog detector: InvalidOperationException, service Nickelony.Toolkit.Dialogs.IDialogService is not registered
+AddTriggerWithBookmark | sectors | dialog detector: InvalidOperationException, service Nickelony.Toolkit.Dialogs.IDialogService is not registered
+ApplyRoomProperties | rooms | dialog detector: InvalidOperationException, service TombLib.WPF.Dialogs.DialogHost is not registered
+DeleteAllLights | object-Door | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
+DeleteAllObjects | object-Door | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
+DeleteAllTriggers | object-Door | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
+DeleteMissingObjects | object-Door | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
+EditAmbientLight | rooms | dialog detector: InvalidOperationException, service TombLib.WPF.Services.Abstract.IColorPickerService is not registered
+EditAnimationRanges | sectors | dialog detector: InvalidOperationException, service TombLib.WPF.Dialogs.DialogHost is not registered
+EditGlobalEventSets | object-Door | dialog detector: InvalidOperationException, service TombLib.WPF.Dialogs.DialogHost is not registered
+EditLevelSettings | room | dialog detector: InvalidOperationException, service Nickelony.Toolkit.Dialogs.IDialogService is not registered
+EditObject | object-SwitchTrigger | dialog detector: InvalidOperationException, service Nickelony.Toolkit.Dialogs.IDialogService is not registered
+EditObjectColor | object-Door | dialog detector: InvalidOperationException, service TombLib.WPF.Services.Abstract.IColorPickerService is not registered
+EditOptions | room | dialog detector: InvalidOperationException, service TombLib.WPF.Services.Abstract.IColorPickerService is not registered
+EditRoomName | rooms | dialog detector: InvalidOperationException in InputBox.Show
+EditVolumeEventSets | object-Door | dialog detector: InvalidOperationException, service TombLib.WPF.Dialogs.DialogHost is not registered
+MergeRoomsHorizontally | all-rooms | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
+RemoveTextures | sectors | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
+RemoveWads | object-Door | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
+RenameObject | object-Door | dialog detector: InvalidOperationException in InputBox.Show
+Search | object-Door | dialog detector: InvalidOperationException, service TombLib.WPF.Dialogs.DialogHost is not registered
+SearchAndReplaceObjects | object-Door | dialog detector: InvalidOperationException, service TombLib.WPF.Dialogs.DialogHost is not registered
+SearchTextures | sectors | dialog detector: InvalidOperationException, service TombLib.WPF.Dialogs.DialogHost is not registered
+SetStaticMeshesColor | object-Door | dialog detector: InvalidOperationException, service TombLib.WPF.Services.Abstract.IColorPickerService is not registered
+UnloadTextures | sectors | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
 
 # commands whose dialog view model fails before the dialog is shown: command | selection | the missing service
 CropRoom | rooms | InvalidOperationException: service TombLib.WPF.Services.Abstract.ILocalizationService is not registered

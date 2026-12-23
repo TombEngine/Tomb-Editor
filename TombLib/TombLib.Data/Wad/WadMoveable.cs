@@ -38,40 +38,7 @@ namespace TombLib.Wad
         public override string ToString() => "Uncertain game version - " + ToString(TRVersion.Game.TR4);
         public string ShortName(TRVersion.Game gameVersion) => TrCatalog.GetMoveableName(gameVersion, TypeId);
 
-        public bool IsWaterfall(TRVersion.Game gameVersion)
-        {
-            return (gameVersion.Native() == TRVersion.Game.TR4 && TypeId >= 423 && TypeId <= 425) ||
-                   (gameVersion.Native() == TRVersion.Game.TR5 && TypeId >= 410 && TypeId <= 415);
-        }
-        public bool IsOptics(TRVersion.Game gameVersion)
-        {
-            return (gameVersion.Native() == TRVersion.Game.TR4 && TypeId >= 461 && TypeId <= 462) ||
-                   (gameVersion.Native() == TRVersion.Game.TR5 && TypeId >= 456 && TypeId <= 457);
-        }
-
         public static WadMoveableId Lara = new WadMoveableId(0);
-
-        public static WadMoveableId? GetHorizon(TRVersion.Game gameVersion) {
-            switch (gameVersion) {
-                case TRVersion.Game.TR1X:
-                    return new WadMoveableId(184);
-                case TRVersion.Game.TR2:
-                case TRVersion.Game.TR2X:
-                    return new WadMoveableId(254);
-                case TRVersion.Game.TR3:
-                case TRVersion.Game.TR3X:
-                    return new WadMoveableId(355);
-                case TRVersion.Game.TR4:
-                case TRVersion.Game.TR5:
-                case TRVersion.Game.TRNG:
-                case TRVersion.Game.TRNGCE:
-                    return new WadMoveableId(459);
-                case TRVersion.Game.TombEngine:
-                    return new WadMoveableId(1350);
-                default:
-                    return null;
-            }
-        }
     }
 
     public class WadMoveable : IWadObject

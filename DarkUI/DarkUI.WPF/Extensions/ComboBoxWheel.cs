@@ -31,6 +31,9 @@ public static class ComboBoxWheel
         typeof(ComboBoxWheel),
         new PropertyMetadata(null));
 
+    // The collector of a combo box that the wheel has turned over.
+    private static readonly DependencyProperty s_stepsProperty = DependencyProperty.RegisterAttached("Steps", typeof(WheelStepCollector), typeof(ComboBoxWheel));
+
     /// <summary>Gets whether a combo box steps through its items with the mouse wheel.</summary>
     /// <param name="element">The element to read.</param>
     /// <returns><see langword="true"/> when the wheel changes the selection of a closed combo box.</returns>
@@ -79,10 +82,16 @@ public static class ComboBoxWheel
         if ((GetRequireFocus(comboBox) ?? WheelBehavior.RequireFocus) && !comboBox.IsKeyboardFocusWithin)
             return;
 
-        int index = Math.Clamp(comboBox.SelectedIndex + (e.Delta > 0 ? -1 : 1), 0, comboBox.Items.Count - 1);
+        if (comboBox.GetValue(s_stepsProperty) is not WheelStepCollector steps)
+            comboBox.SetValue(s_stepsProperty, steps = new WheelStepCollector());
 
-        if (index != comboBox.SelectedIndex)
-            comboBox.SelectedIndex = index;
+        if (steps.Collect(e.Delta) is int step and not 0)
+        {
+            int index = Math.Clamp(comboBox.SelectedIndex - step, 0, comboBox.Items.Count - 1);
+
+            if (index != comboBox.SelectedIndex)
+                comboBox.SelectedIndex = index;
+        }
 
         e.Handled = true;
     }

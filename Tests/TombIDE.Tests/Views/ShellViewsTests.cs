@@ -7,6 +7,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
@@ -470,6 +471,50 @@ public class ShellViewsTests
 				TextBlock longName = FindAll<TextBlock>(root).First(static block => block.Text.StartsWith("A project whose", StringComparison.Ordinal));
 
 				Assert.IsTrue(longName.ActualWidth <= 200.5, "A long name is cut at 200 px: " + longName.ActualWidth);
+			}
+			finally
+			{
+				parts.Switcher.IsOpen = false;
+				window.Content = null;
+				window.Close();
+			}
+		});
+	}
+
+	[TestMethod]
+	public void EscapeInTheSearchBoxOfTheSwitcherClearsTheTextAndThenClosesTheList()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			for (int i = 0; i <= SwitcherViewModel.FilterThreshold; i++)
+				_ = WpfTestHost.Await(parts.OpenAsync("Temple " + i, EngineIds.Ten));
+
+			var view = new TitleBarView { DataContext = parts.TitleBar };
+			var window = new Window { Content = view, Width = 900, Height = 500, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			try
+			{
+				window.Show();
+				parts.Switcher.IsOpen = true;
+				WpfTestHost.Flush();
+
+				SwitcherEntry? chosen = view.SwitcherList.SelectedItem as SwitcherEntry;
+
+				Assert.IsInstanceOfType(chosen, typeof(SwitcherProjectViewModel), "The project in front is chosen.");
+				view.FilterBox.Text = "Temple 0";
+				view.FilterBox.ApplySearchText();
+				WpfTestHost.Flush();
+				Assert.IsNull(view.SwitcherList.SelectedItem, "The search hides the project.");
+
+				Assert.IsTrue(SyntheticKeyEvents.Press(view.FilterBox, Key.Escape));
+				Assert.AreEqual(string.Empty, view.FilterBox.Text);
+				Assert.IsTrue(parts.Switcher.IsOpen, "The first Escape clears the text.");
+				Assert.AreSame(chosen, view.SwitcherList.SelectedItem);
+
+				Assert.IsTrue(SyntheticKeyEvents.Press(view.FilterBox, Key.Escape));
+				Assert.IsFalse(parts.Switcher.IsOpen);
 			}
 			finally
 			{

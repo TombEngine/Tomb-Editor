@@ -8,6 +8,7 @@ using TombEditor.Features.FlybyTimeline;
 using TombEditor.Features.FlybyTimeline.Sequence;
 using TombEditor.FlybyCameras;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -46,7 +47,8 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     public ObservableCollection<FlybyFlagBitViewModel> Flags { get; } = new();
     public IReadOnlyList<DofModeItem> DofModes { get; }
 
-    public bool IsTombEngine { get; }
+    /// <summary>Whether the engine has the depth of field of a flyby camera.</summary>
+    public bool HasDepthOfField { get; }
 
     /// <summary>The cameras that Previous and Next step through: the sequence of the first camera as it was when the dialog opened.</summary>
     public IReadOnlyList<FlybyCameraInstance> Cameras => _session.Cameras;
@@ -57,15 +59,10 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     /// <summary>Upper bound for the FOV editor; a full 180 degrees would make the projection degenerate.</summary>
     public decimal MaxFov => (decimal)FlybyConstants.MaxFlybyFieldOfViewDegrees;
 
-    /// <summary>False for classic engines that ignore the flag bits (compact layout).</summary>
+    /// <summary>Whether the flags are shown; an engine without flyby sequences ignores them, and the window is compact.</summary>
     public bool ShowFlags { get; }
 
     public double WindowWidth => ShowFlags ? 561.0 : 250.0;
-
-    private static bool UsesCompactLayout(Level level)
-        => level.IsTRX
-            ? level.Settings.TrxConvertFlybysToCinematicFrames
-            : level.Settings.GameVersion.Native() <= TRVersion.Game.TR3;
 
     public FlybyCameraWindowViewModel(
         FlybyCameraInstance flyByCamera,
@@ -76,8 +73,10 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
         _session = new FlybyCameraEditSession(_editor.Level, flyByCamera);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        IsTombEngine = _editor.Level.IsTombEngine;
-        ShowFlags = !UsesCompactLayout(_editor.Level);
+        CameraRules rules = _editor.Level.Settings.Engine.Cameras;
+
+        HasDepthOfField = rules.HasDepthOfField;
+        ShowFlags = rules.HasFlybys(_editor.Level.Settings);
 
         DofModes = new List<DofModeItem>
         {
@@ -135,15 +134,14 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     private string GetBitLabel(int index)
     {
-        // Four flags swap meaning in TR5 / TombEngine.
-        bool tr5OrTen = _editor.Level.Settings.GameVersion is TRVersion.Game.TR5 or TRVersion.Game.TombEngine;
+        CameraRules cameras = _editor.Level.Settings.Engine.Cameras;
 
         return index switch
         {
-            1 when tr5OrTen => _localizationService["Bit1TR5"],
-            4 when tr5OrTen => _localizationService["Bit4TR5"],
-            12 when tr5OrTen => _localizationService["Bit12TR5"],
-            13 when tr5OrTen => _localizationService["Bit13TR5"],
+            1 when cameras.HasFlybyVignette => _localizationService["Bit1TR5"],
+            4 when cameras.CanHideLaraInFlybys => _localizationService["Bit4TR5"],
+            12 when cameras.HasFlybyFadeIn => _localizationService["Bit12TR5"],
+            13 when cameras.HasFlybyFadeOut => _localizationService["Bit13TR5"],
             _ => _localizationService[$"Bit{index}"]
         };
     }

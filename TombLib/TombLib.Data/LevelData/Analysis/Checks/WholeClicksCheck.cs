@@ -4,13 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Building;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>
-/// Checks that the floors and the ceilings are at whole clicks in the engines whose collision holds heights in clicks (<see cref="BuildSite.HeightGrainOf"/>). Other heights are drawn as
+/// Checks that the floors and the ceilings are at whole clicks in the engines whose collision holds heights in clicks (<see cref="SectorRules.HeightGrain"/>). Other heights are drawn as
 /// they are but collide at a whole click, so Lara sinks into the floor or floats over it.
 /// </summary>
 /// <remarks>
@@ -37,7 +38,7 @@ public sealed class WholeClicksCheck : ILevelCheck
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
     {
-        int grain = BuildSite.HeightGrainOf(level.Settings.GameVersion);
+        int grain = level.Settings.Engine.Sectors.HeightGrain;
 
         if (grain == 1)
             return [];

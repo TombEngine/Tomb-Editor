@@ -1,0 +1,58 @@
+#nullable enable
+
+using TombLib.LevelData.LevelOptions;
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>What TR3X can do: everything of Tomb Raider III, and the differences here.</summary>
+internal static class Tr3X
+{
+    public static EngineSpec Spec { get; } = Tr3.Spec with
+    {
+        Version = TRVersion.Game.TR3X,
+        Name = "TR3X",
+
+        Rooms = Tr3.Spec.Rooms with
+        {
+            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
+            HasCold = true,
+            HasDamage = true
+        },
+
+        Cameras = Tr3.Spec.Cameras with
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            HasMoveTimer = true,
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+        },
+
+        Options = Tr3.Spec.Options with
+        {
+            Used =
+            [
+                .. Tr3.Spec.Options.Used,
+                LevelOption.TrxTextureBitDepth,
+                LevelOption.TrxConvertFlybysToCinematicFrames,
+                LevelOption.TrxUseAlternateGroups
+            ]
+        },
+
+        Objects = Tr3.Spec.Objects with
+        {
+            HasLuaNames = true,
+            HasLuaProperties = true
+        },
+
+        Triggers = Tr3.Spec.Triggers with
+        {
+            Types = [.. Tr3.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
+            TargetTypes = [.. Tr3.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera]
+        },
+
+        Sounds = Tr3.Spec.Sounds with
+        {
+            HasMainSfx = false,
+            HasGrowingMap = true
+        }
+    };
+}

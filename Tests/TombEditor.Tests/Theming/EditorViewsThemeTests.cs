@@ -64,7 +64,7 @@ public class EditorViewsThemeTests
                     Assert.AreEqual(TokenColor("Brush_Border"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["GripStripBrush"]).Drawing).Brush).Color, theme + " grip dots");
                     Assert.AreEqual(TokenColor("Brush_Border_Subtle"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["LockedHatchBrush"]).Drawing).Pen.Brush).Color, theme + " locked hatch");
 
-                    AssertTheGridLinesShowOnTheCanvas(nodeEditor, theme);
+                    AssertTheGridLinesAreOnlyJustVisible(nodeEditor, theme);
 
                     statistics.Cleanup();
 
@@ -78,8 +78,8 @@ public class EditorViewsThemeTests
         });
     }
 
-    // A grid line (the strong border color at its opacity) over the canvas is a color that a person tells from the canvas, which a lighter step of the canvas color is not on Light and Black.
-    private static void AssertTheGridLinesShowOnTheCanvas(NodeEditorView nodeEditor, Theme theme)
+    // A grid line (the strong border color at its opacity) over the canvas can be seen, and stays a background that does not catch the eye.
+    private static void AssertTheGridLinesAreOnlyJustVisible(NodeEditorView nodeEditor, Theme theme)
     {
         nodeEditor.UpdateGridBrush(16.0);
 
@@ -91,7 +91,7 @@ public class EditorViewsThemeTests
 
         Assert.AreEqual(TokenColor("Brush_Surface_Sunken"), canvas, theme + " canvas");
         Assert.IsTrue(nodeEditor.rootCanvas.Background.IsFrozen && pen.IsFrozen, theme + " frozen brushes");
-        Assert.IsTrue(ColorContrast.GetRatio(canvas, over) >= 1.3, theme + " grid line contrast " + ColorContrast.GetRatio(canvas, over));
+        Assert.IsTrue(ColorContrast.GetRatio(canvas, over) is >= 1.05 and <= 1.2, theme + " grid line contrast " + ColorContrast.GetRatio(canvas, over));
     }
 
     private static byte Blend(byte under, byte over, double opacity)

@@ -283,6 +283,35 @@ public class LevelDetailsViewModelTests
 	}
 
 	[TestMethod]
+	public async Task AResourceOpensWithTheProgramsOfTheSidebar_WithoutTheOnesThatOpenNoResources()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+		string folder = Path.Combine(_parts.Workspace.Root, "programs");
+		string painter = Path.Combine(folder, "Painter.exe");
+
+		_ = Directory.CreateDirectory(folder);
+		await File.WriteAllTextAsync(painter, "no real program");
+		await page.Details.LoadResourceProgramsAsync();
+
+		Assert.AreEqual(0, page.Details.ResourcePrograms.Count, "The sidebar starts with the tools of the suite, which open no resources.");
+
+		_ = await _parts.Settings.UpdateAsync(current => current with { SidebarShortcuts = [Path.Combine(folder, "tombeditor.exe"), painter, Path.Combine(folder, "build.bat"), Path.Combine(folder, "NG_Center.exe")] });
+		await page.Details.LoadResourceProgramsAsync();
+
+		ResourceProgramViewModel program = page.Details.ResourcePrograms.Single();
+		var texture = new LevelResourceViewModel(Path.Combine(folder, "wall.png"), LevelResourceKind.Texture, exists: true, string.Empty);
+
+		Assert.AreEqual(painter, program.Path);
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Resources.OpenWithProgram(Painter)", program.Header);
+
+		program.OpenCommand.Execute(texture);
+
+		Assert.AreEqual(painter, _parts.Starter.Programs.Single().FileName);
+		CollectionAssert.AreEqual(new[] { texture.Path }, _parts.Starter.Programs[0].Arguments);
+		Assert.IsFalse(program.OpenCommand.CanExecute(new LevelResourceViewModel(texture.Path, LevelResourceKind.Texture, exists: false, string.Empty)), "A file that is gone does not open.");
+	}
+
+	[TestMethod]
 	public async Task ALevelWithoutResourcesSaysSo()
 	{
 		(_, LevelManagerPageViewModel page) = await OpenAsync();

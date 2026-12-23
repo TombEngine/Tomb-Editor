@@ -1,6 +1,8 @@
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.RoomEditing;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.Tests.LevelData.RoomEditing;
 
@@ -43,6 +45,15 @@ public class RoomResizeTests
     }
 
     [TestMethod]
+    [DataRow(20, 5, 5, 5, 5, DisplayName = "Not too large")]
+    [DataRow(20, 5, 10, 5, 7, DisplayName = "The higher side first")]
+    [DataRow(20, 15, 2, 12, 0, DisplayName = "Then the lower side")]
+    [DataRow(40, 3, 2, 0, -8, DisplayName = "The rest from the higher side")]
+    [DataRow(20, -2, 18, -2, 14, DisplayName = "A side that shrinks stays")]
+    public void TwoSidesThatGrowTooMuchAreCutInOrder(int size, int low, int high, int fittingLow, int fittingHigh)
+        => Assert.AreEqual((fittingLow, fittingHigh), RoomResize.FitSides(size, low, high, maxDimensions: 32));
+
+    [TestMethod]
     public void TheMaximumSizeIsTheEngineSizeUnlessOversizedRoomsAreAllowed()
     {
         Assert.AreEqual(32, RoomResize.MaxDimensions(32, allowOversized: false));
@@ -51,7 +62,7 @@ public class RoomResizeTests
 
     [TestMethod]
     public void TheClassicEnginesTakeRoomsOf32Sectors()
-        => Assert.AreEqual(32, RoomResize.RecommendedDimensions(TRVersion.Game.TR4));
+        => Assert.AreEqual(32, EngineSpec.Of(TRVersion.Game.TR4).LimitOf(Limit.RoomDimensions));
 
     [TestMethod]
     public void AnAreaAsLargeAsTheEngineSizeIsOversized()

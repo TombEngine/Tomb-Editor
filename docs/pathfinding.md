@@ -52,7 +52,7 @@ corners raised that far.
 | TR3 to TR5 | no box at all: no enemy stands on it, flyers included | read as flat |
 | TombEngine | a slope box; the skeleton, basic and human zones do not enter it; flyers and swimmers cross it; amphibious enemies only where the floors are at most a click apart | read as flat |
 
-(`Pathfinding/ClassicPathfindingRules.cs:49-55` and `:85-86`, `Pathfinding/TombEnginePathfindingRules.cs:35-36` and
+(`Pathfinding/ClassicPathfindingRules.cs:51-57` and `:87-88`, `Pathfinding/TombEnginePathfindingRules.cs:35-36` and
 `:68-72`.)
 
 **Gentle slopes and steps.** A sector that is not steep is read at the average of its corners, and a box grows only over
@@ -104,31 +104,31 @@ no enemy searches (`Pathfinding/Preview/EnemySearch.cs`).
 1. **TR1 to TR3 pick the zone by step height, not by kind of enemy.** TRX `Box_GetSetupZone`
    (`pathing/box.c:174-184`) takes ground zone `step / 256 - 1` (`BOX_ZONE`, `pathing/const.h:7`) before TR4, and the
    zone named in the enemy's setup from TR4 on (comment at `pathing/types.h:44-46`). The generator builds the four
-   ground zones for the TR4 kinds (skeleton, basic, crocodile, human; `Pathfinding/ClassicPathfindingRules.cs:91-97`)
+   ground zones for the TR4 kinds (skeleton, basic, crocodile, human; `Pathfinding/ClassicPathfindingRules.cs:93-99`)
    for every version. In TR1 to TR3 the second ground zone serves enemies with a step of two clicks (`LOT_SETUP_JUMPER`,
    `pathing/lot.c:44-51`: apes, spiders, the armed snowmobile), but the generator builds it with a one-click step
-   (`Pathfinding/ClassicPathfindingRules.cs:93`), so those enemies cannot path up or down a two-click step. The third
+   (`Pathfinding/ClassicPathfindingRules.cs:95`), so those enemies cannot path up or down a two-click step. The third
    ground zone would serve a step of three clicks, which no enemy has; the generator fills it with the crocodile rule.
 2. **TR1 has two ground zones.** TRX reads two in TR1 and four from TR2 on (`Box_GetZoneCount`,
    `pathing/box.c:641-644`); `Tr1.cs:186-198` writes the first two, which matches. TRX copies the second into the fourth
    so that climbers work in TR1 (`level/sections/pathing.c:66-73`, with a TODO naming Tomb Editor), which gives
    climbers (step one sector) a zone built for a one-click step.
 3. **Drops are deeper than steps; zones are symmetric.** The generator compares the absolute height difference with
-   one limit (`Pathfinding/ClassicPathfindingRules.cs:89` and `:93-95`). The engines allow a drop larger than the step:
+   one limit (`Pathfinding/ClassicPathfindingRules.cs:91` and `:95-97`). The engines allow a drop larger than the step:
    the default and beast setups step one click and drop two from TR2 on, the quadruped steps one click and drops a
    sector (`pathing/lot.c:17-42`). A box reached only by a two-click drop is in another zone, so those enemies never
    take the drop.
 4. **The fly zone is not used from TR3 on.** TRX ignores the fly zone of flyers from TR3 on
    (`use_fixed_fly_zone` in `pathing/lot.c:216-217` and `pathing/box.c:194-196`). The generator builds it anyway
-   (`Pathfinding/ClassicPathfindingRules.cs:82-83`). In TR1 and TR2 it is used; the generator lets flyers cross every
+   (`Pathfinding/ClassicPathfindingRules.cs:84-85`). In TR1 and TR2 it is used; the generator lets flyers cross every
    overlap, water rooms included.
 5. **Monkey swings in the human zone.** The engine lets an enemy that can swing cross any height on an overlap with the
    monkey bit (`pathing/box.c:232-238`). The generator's human zone crosses any height into a box that has a monkey
-   swing (`Pathfinding/ClassicPathfindingRules.cs:95`), whatever the overlap bit says and whether the box it leaves has
+   swing (`Pathfinding/ClassicPathfindingRules.cs:97`), whatever the overlap bit says and whether the box it leaves has
    one. The zone can be wider than the search; it is not narrower where the bit is set, because the bit needs both boxes
    to have a swing (`Pathfinding/PathfindingGenerator.cs:692-693`).
 6. **The jump bit plays no part in the classic zones.** Jumps join boxes of the same height, so every ground zone takes
-   them in (`Pathfinding/ClassicPathfindingRules.cs:93-95`, step 0); the engine refuses them later to enemies that
+   them in (`Pathfinding/ClassicPathfindingRules.cs:95-97`, step 0); the engine refuses them later to enemies that
    cannot jump (`pathing/box.c:240-243`). Harmless, listed for completeness.
 7. **The last box number of TR3 to TR5 is lost.** The box limit is 2048 (`Catalogs/Engines/TR3/Limits.xml:12`, same
    for TR4 and TR5; checked in `Pathfinding/PathfindingGenerator.cs:134`), so a level can get box 2047. From TR3 on a
@@ -142,7 +142,7 @@ no enemy searches (`Pathfinding/Preview/EnemySearch.cs`).
    `rooms/geometry.c:65` and `collision/common.c:902-992`). The generator calls a floor steep when edges of the sector
    rise by three clicks or more in one of several patterns (`IsSteep`, `Pathfinding/PathfindingGenerator.cs:532-556`).
    Before TR3 a steep floor makes a slope box that no ground zone enters; from TR3 on a dry steep floor gets no box at
-   all (`Pathfinding/ClassicPathfindingRules.cs:49-55`). The engines have no slope flag on boxes, so the difference is
+   all (`Pathfinding/ClassicPathfindingRules.cs:51-57`). The engines have no slope flag on boxes, so the difference is
    only where the edge test and the tilt test disagree (a sector with one corner raised, for example); not measured.
 
 ## Disagreements with TombEngine
@@ -194,7 +194,7 @@ goldens pin the output; each is a candidate fix.
    (`Pathfinding/PathfindingGenerator.cs:413` and `:421`). The goldens do not show it because their ghost blocks stand
    on a floor at height 0.
 2. **Classic water depth mixes frames.** The classic test of a water surface takes the ceiling with the room's height
-   but the floor without it (`Pathfinding/ClassicPathfindingRules.cs:57-59`), so it is right only for rooms at height 0.
+   but the floor without it (`Pathfinding/ClassicPathfindingRules.cs:59-61`), so it is right only for rooms at height 0.
    TombEngine measures both with the room's height (`Pathfinding/TombEnginePathfindingRules.cs:39-47`).
 3. **The monkey bit of an overlap can come from the last sector probed.** The overlap test clears the monkey state, then
    probes sectors, each of which sets it (`Pathfinding/PathfindingGenerator.cs:461` and `:631`); an overlap found by a
@@ -212,7 +212,7 @@ goldens pin the output; each is a candidate fix.
 7. **TombEngine stops filling a zone at a box without overlaps** (`ZoneEndsAtBoxWithoutOverlaps`,
    `Pathfinding/PathfindingGenerator.cs:822-828`): boxes still waiting on the stack get zones of their own, so connected
    boxes can end up in different zones. The classic fill skips such a box and goes on.
-8. **Classic zone number 2047 is the "no zone yet" marker** (`Pathfinding/ClassicPathfindingRules.cs:71`): in a level
+8. **Classic zone number 2047 is the "no zone yet" marker** (`Pathfinding/ClassicPathfindingRules.cs:73`): in a level
    with more than 2046 zones of one kind, the box that gets zone 2047 is numbered again by the next box. Only TR1 and TR2
    allow that many boxes.
 9. **Duplicate boxes.** The classic generator keeps two boxes with the same rectangle and height apart when one is in
@@ -238,7 +238,7 @@ generator did, with golden tests first.
 | Code | Classic | TombEngine | Difference |
 | --- | --- | --- | --- |
 | Rooms reachable through portals (`GetAllReachableRooms`, `...Up`, `...Down`) | deleted | deleted | nothing read the lists they filled |
-| Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:184-303` | `TombEngine/LevelCompilerTombEngine.cs:164-282` | numbered and read once (`Objects/CameraTables.cs` with `ObjectTableRules`, `Objects/SoundSources.cs`, `Objects/FlybyCameraEntry.cs`); the structures, flags and sink boxes stay per engine |
+| Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:169-288` | `TombEngine/LevelCompilerTombEngine.cs:164-282` | numbered and read once (`Objects/CameraTables.cs` with `ObjectTableRules`, `Objects/SoundSources.cs`, `Objects/FlybyCameraEntry.cs`); the structures, flags and sink boxes stay per engine |
 | Trigger parameters (`GetTriggerParameter`, now `TriggerParameterEncoder.Encode`) | `FloorData.cs:761-773` | `TombEngine/FloorData.cs:322-334` | shared (`Objects/TriggerParameterEncoder.cs`) over each compiler's tables; the trigger words stay per engine |
 | Footstep sounds (`GetTextureSound`) | deleted | deleted | read once (`Collision/SectorFootstep.cs`) |
 | Floor data and collision (`BuildFloorData`, `BuildFloorDataCollision`) | `FloorData.cs` (most of the file) | `TombEngine/FloorData.cs` (most of the file) | the sector reading is shared (`Collision/RoomSectorShape.cs`); the encoders stay per engine: units, triangles, materials |

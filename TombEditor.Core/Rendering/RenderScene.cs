@@ -189,7 +189,7 @@ public readonly struct RenderScene
         ShowGhostBlocks               = showGhostBlocks;
         ShowGhostMarkers              = showGhostBlocks && !cameraPreview;
         ShowVolumeMarkers             = showVolumes && !cameraPreview;
-        ShowVolumeGeometry            = showVolumes && level.IsTombEngine;
+        ShowVolumeGeometry            = showVolumes && level.Settings.Engine.Objects.HasVolumes;
         ShowBoundingBoxes             = showBoundingBoxes;
         ShowRoomBounds                = showRoomBounds;
         ObjectHeightLine              = objectHeightLine;
