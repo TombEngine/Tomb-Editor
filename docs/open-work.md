@@ -91,6 +91,8 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   message about the damage does not say so (`AutoSaveBackups.DeleteOldest`).
 - **WadTool: a damaged reference project is reported at every start.** "Unload reference project" is greyed out then, because it needs a
   loaded one. Loading another project ends it (`WadToolCommandContributor.cs`).
+- **WadTool: a number that is still typed when a window closes with X is lost.** The skeleton, static object, sprite, mesh and
+  animation editors ask nothing about it. OK, Enter and a click elsewhere take it.
 - **A `.prj` handed to a running Tomb Editor.** The window comes to the front and the file is dropped without a message. Old.
 - **A running Tomb Editor or SoundTool with administrator rights.** A normal start beside it probably fails without a message, and a
   file that it hands over is blocked by Windows. Old; not tried yet (`Program.cs`, `SingleInstanceManagement`).
