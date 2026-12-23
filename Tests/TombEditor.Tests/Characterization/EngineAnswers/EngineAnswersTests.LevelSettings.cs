@@ -39,8 +39,8 @@ public partial class EngineAnswersTests
             => table.Ask("level settings window: " + question, OfLevelSettingsWindow(bench, read, change));
 
         Window("the engines to choose from", static window => window.GameVersions);
-        Window("the plugins and the 32-bit lighting of TRNG", static window => Same(window.IsNG, window.SupportsRoom32BitLighting));
-        Window("the Lua script and the compression of textures", static window => Same(window.IsTombEngine, window.SupportsTextureCompression));
+        Window("the plugins and the 32-bit lighting of TRNG", static window => Same(window.HasScriptDirectory, window.HasSoundAreas, window.SupportsRoom32BitLighting));
+        Window("the Lua script and the compression of textures", static window => Same(window.HasLuaScript, window.SupportsTextureCompression));
         Window("the packing of textures, the remap and the order of the rooms", static window => Same(window.SupportsAggressiveTexturePacking, window.SupportsAggressiveFloordataPacking,
             window.SupportsAnimatedTextureRemap, window.SupportsVerticalRoomOrder));
         Window("quick start, extra blending modes and extra reverbs", static window => Same(window.SupportsQuickStart, window.SupportsExtraBlendingModes, window.SupportsExtraReverbPresets));

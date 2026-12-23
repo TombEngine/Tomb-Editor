@@ -320,8 +320,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             OnPropertyChanged(nameof(GameVersion));
             OnPropertyChanged(nameof(GameLevelFilePath));
-            OnPropertyChanged(nameof(IsNG));
-            OnPropertyChanged(nameof(IsTombEngine));
+            OnPropertyChanged(nameof(HasScriptDirectory));
+            OnPropertyChanged(nameof(HasLuaScript));
+            OnPropertyChanged(nameof(HasSoundAreas));
             OnPropertyChanged(nameof(SupportsExtraBlendingModes));
             OnPropertyChanged(nameof(SupportsExtraReverbPresets));
             OnPropertyChanged(nameof(SupportsQuickStart));
@@ -346,7 +347,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             PopulateSoundInfoList();
         }
 
-        public bool UsesMainSfx => _settings.GameVersion.UsesMainSfx();
+        public bool UsesMainSfx => _settings.Engine.Sounds.HasMainSfx;
         public bool SupportsSamplePaths => !UsesMainSfx;
         public string CatalogsPrompt => _localizationService["CatalogsPromptBase"] + "\n" + _localizationService[UsesMainSfx ? "CatalogsPromptMainSfx" : "CatalogsPromptNew"];
         public string SamplesPrompt => _localizationService[UsesMainSfx ? "SamplesPromptMainSfx" : "SamplesPromptNew"];
@@ -403,8 +404,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         // Version-dependent visibility.
 
-        public bool IsNG => _settings.GameVersion.IsNG();
-        public bool IsTombEngine => _settings.GameVersion == Game.TombEngine;
+        public bool HasScriptDirectory => _settings.Engine.Files.HasScriptDirectory;
+        public bool HasLuaScript => _settings.Engine.Files.HasLuaScript;
+        public bool HasSoundAreas => _settings.Engine.Sounds.HasAreas;
 
         // The options that the engine uses; the window hides or turns off the others.
 
@@ -705,7 +707,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private string GetNgDescription(int id, out int originalId)
         {
             originalId = id;
-            if (!_settings.GameVersion.IsNG())
+            if (!HasSoundAreas)
                 return string.Empty;
 
             if (id < 370) { originalId = id; return "TR4"; }

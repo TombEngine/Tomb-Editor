@@ -42,7 +42,7 @@ internal static class TombLibLayerExceptions
         new("LuaProperties/LuaPropertyCatalog.cs", "Uses the game version.", "TombLib.LevelData.TRVersion"),
 
         // Wad files whose level-facing methods move to LevelData as extension methods.
-        new("Wad/WadSample.cs", "CompileSamples reads the level settings.", "TombLib.LevelData.LevelSettings", "TombLib.LevelData.TRVersion"),
+        new("Wad/WadSample.cs", "CompileSamples reads the level settings.", "TombLib.LevelData.LevelSettings"),
         new("Wad/WadSoundInfo.cs", "SampleCount reads the level settings.", "TombLib.LevelData.LevelSettings"),
         new("Wad/WadSounds.cs", "GetFormattedList reads the level.", "TombLib.LevelData.Level", "TombLib.LevelData.TRVersion"),
         new("GeometryIO/IOSettingsPresets.cs", "The presets scale by the sector size; it becomes a constant below the level model.", "TombLib.LevelData.Level"),

@@ -15,7 +15,7 @@ namespace TombLib.Tests.Infrastructure;
 /// <para>
 /// The sources are read as syntax. A place is a comparison or an <c>is</c> test that names an engine (<c>TRVersion.Game.TR4</c>), takes <c>Native()</c> or asks for the spec of an engine by name;
 /// a <c>case</c> or an arm of a <c>switch</c> that names an engine; a call of <c>Equals</c>, <c>CompareTo</c>, <c>Contains</c>, <c>ContainsKey</c> or <c>IndexOf</c> on or with an engine
-/// or a list of engines; an entry of a table whose key is an engine; and a use of <c>IsNG</c>, <c>IsTRX</c>, <c>IsTombEngine</c> or <c>UsesMainSfx</c> on something. An engine that is only
+/// or a list of engines; an entry of a table whose key is an engine; and a use of <c>IsNG</c>, <c>IsTRX</c> or <c>IsTombEngine</c> on something. An engine that is only
 /// named, such as the default of a setting or the argument of another call, is no comparison, and neither is a test whether two versions are the same.
 /// </para>
 /// <para>
@@ -26,7 +26,7 @@ namespace TombLib.Tests.Infrastructure;
 internal static class EngineComparisonScan
 {
     private static readonly HashSet<string> s_engines = [.. Enum.GetNames<TRVersion.Game>()];
-    private static readonly HashSet<string> s_groups = [nameof(TRVersion.IsNG), nameof(TRVersion.IsTRX), nameof(Level.IsTombEngine), nameof(TRVersion.UsesMainSfx)];
+    private static readonly HashSet<string> s_groups = [nameof(TRVersion.IsNG), nameof(TRVersion.IsTRX), nameof(Level.IsTombEngine)];
     private static readonly HashSet<string> s_native = [nameof(TRVersion.Native)];
     private static readonly HashSet<string> s_comparingMethods =
         [nameof(Equals), nameof(IComparable.CompareTo), nameof(Enumerable.Contains), nameof(Dictionary<int, int>.ContainsKey), nameof(Array.IndexOf)];

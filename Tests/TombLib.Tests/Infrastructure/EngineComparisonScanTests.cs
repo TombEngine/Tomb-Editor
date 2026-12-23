@@ -30,7 +30,6 @@ public sealed class EngineComparisonScanTests
     [DataRow("names.ContainsKey(Game.TR4)", 1, "whether a table has an engine")]
     [DataRow("new Dictionary<TRVersion.Game, int> { [Game.TR4] = 1, [Game.TR5] = 2 }[version]", 2, "the entries of a table by engine")]
     [DataRow("new Dictionary<TRVersion.Game, int> { { Game.TR4, 1 }, { Game.TR5, 2 } }", 2, "the entries of a table by engine in the older form")]
-    [DataRow("settings.GameVersion.UsesMainSfx()", 1, "the question of the samples")]
     [DataRow("spec == EngineSpec.Of(Game.TR4) || EngineSpec.OfOrUnknown(Game.TR5) == spec", 2, "a comparison of specs")]
     [DataRow("new Dictionary<string, TRVersion.Game> { [\"TR4\"] = Game.TR4, { \"TR5\", Game.TR5 } }", 0, "a table that gives an engine")]
     [DataRow("EngineSpec.Of(Game.TombEngine).Textures.FootStepSounds.Contains(sound)", 0, "a question to the spec of an engine")]

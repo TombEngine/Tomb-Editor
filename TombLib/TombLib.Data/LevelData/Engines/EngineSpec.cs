@@ -56,6 +56,9 @@ public sealed record EngineSpec
     /// <summary>Gets what the sounds need in a level.</summary>
     public required SoundRules Sounds { get; init; }
 
+    /// <summary>Gets which files belong to a level.</summary>
+    public required FileRules Files { get; init; }
+
     /// <summary>Gets how the enemies find their way.</summary>
     public required EnemyRules Enemies { get; init; }
 

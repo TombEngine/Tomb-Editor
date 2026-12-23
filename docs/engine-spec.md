@@ -17,8 +17,8 @@ int groups = engine.Rooms.MaxFlipGroup(level.Settings);
 
 - **One section for each topic:** rooms, sectors, Lara, lights, cameras, textures (with the kinds of animated textures), options, objects, sounds
   (where the samples are, and how many numbers a sound can have), enemies (what joins the pathfinding boxes, and which zones are searched),
-  triggers (their types and targets, and which of their values the game reads), wads (what their objects can have, and the slots that are known by number)
-  and limits.
+  triggers (their types and targets, and which of their values the game reads), wads (what their objects can have, and the slots that are known by number),
+  files (the extension of a level file, its scripts, and the sound catalog and the samples that a level starts with) and limits.
 - **One file for each engine.** The file of TR4 reads as a list of what TR4 can do. An engine that builds on another one names only its
   differences: TR1X from TR1, TRNG from TR4, TRNG CE from TRNG.
 - **Only questions that somebody asks.** An answer comes in with its first caller.

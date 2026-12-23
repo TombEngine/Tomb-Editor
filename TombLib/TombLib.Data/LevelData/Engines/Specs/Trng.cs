@@ -63,8 +63,14 @@ internal static class Trng
 
         Sounds = Tr4.Spec.Sounds with
         {
+            HasAreas = true,
             MapLimit = Limit.NG_SoundMapSize,
             HasOwnBoatSounds = true
+        },
+
+        Files = Tr4.Spec.Files with
+        {
+            HasScriptDirectory = true
         }
     };
 }

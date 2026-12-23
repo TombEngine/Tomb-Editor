@@ -37,14 +37,14 @@ public partial class LevelSettingsWindow : DialogView
         UpdateAreaColumns(viewModel);
         viewModel.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(LevelSettingsWindowViewModel.IsNG))
+            if (args.PropertyName == nameof(LevelSettingsWindowViewModel.HasSoundAreas))
                 UpdateAreaColumns(viewModel);
         };
     }
 
     private void UpdateAreaColumns(LevelSettingsWindowViewModel viewModel)
     {
-        var visibility = viewModel.IsNG ? Visibility.Visible : Visibility.Collapsed;
+        var visibility = viewModel.HasSoundAreas ? Visibility.Visible : Visibility.Collapsed;
         AreaColumn.Visibility = visibility;
         OriginalIdColumn.Visibility = visibility;
     }

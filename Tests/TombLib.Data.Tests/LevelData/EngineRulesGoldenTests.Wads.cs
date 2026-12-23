@@ -53,7 +53,7 @@ public partial class EngineRulesGoldenTests
     private static void AskAboutSounds(EngineTable table)
     {
         table.Section("Sounds");
-        table.Ask("are the samples in MAIN.SFX instead of the level file", static game => game.UsesMainSfx());
+        table.Ask("are the samples in MAIN.SFX instead of the level file", static game => EngineSpec.Of(game).Sounds.HasMainSfx);
         table.Ask("samples found of a sound with one that is missing (-1 means not asked)",
             static game => new WadSoundInfo(1) { Samples = [new WadSample("missing.wav")] }.SampleCount(SettingsOf(game), []));
         table.Ask("name of the sound 6 in a level without a catalog", static game => TrCatalog.GetOriginalSoundName(game, 6));

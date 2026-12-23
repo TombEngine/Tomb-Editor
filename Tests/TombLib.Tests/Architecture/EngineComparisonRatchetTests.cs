@@ -30,16 +30,20 @@ public sealed class EngineComparisonRatchetTests
     private static readonly (string File, int Count, string Reason)[] s_staying =
     [
         ("TombLib/TombLib.Data/LevelData/Analysis/WadValidation/WadAnimationChecks.cs", 1, "The words that a key frame takes in the level file of TR1, which the check measures as the compiler writes them."),
-        ("TombLib/TombLib.Data/Wad/Catalog/TrCatalog.cs", 7, "The sound map size of a level file that is read, the sounds of a wad that is converted to Tomb Engine, the catalogs of the older games that names and limits are looked up in, and which catalogs are only variants of another.")
+        ("TombLib/TombLib.Data/LevelData/Enumerations.cs", 8, "The groups that the engines belong to: Native, IsNG and IsTRX."),
+        ("TombLib/TombLib.Data/LevelData/Level.cs", 3, "The same groups, asked of a level."),
+        ("TombLib/TombLib.Data/LevelData/LevelSettings.cs", 1, "The path of the executable of Tomb Engine that is brought up to date when an older level is opened."),
+        ("TombLib/TombLib.Data/LuaProperties/LuaPropertyCatalog.cs", 2, "The folder that the property catalogs of an engine are read from. The file is in a library below the specs."),
+        ("TombLib/TombLib.Data/Wad/Catalog/TrCatalog.cs", 7, "The sound map size of a level file that is read, the sounds of a wad that is converted to Tomb Engine, the catalogs of the older games that names and limits are looked up in, and which catalogs are only variants of another. The file is in a library below the specs.")
     ];
 
     // The number of comparisons of the other files of each project; a project that is not listed has none.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["TombEditor"] = 56,
+        ["TombEditor"] = 45,
         ["TombEditor.Core"] = 17,
         ["TombLib.Compilers"] = 3,
-        ["TombLib.Data"] = 32,
+        ["TombLib.Data"] = 4,
         ["TombLib.Rendering"] = 2,
         ["TombLib.WPF"] = 2
     };

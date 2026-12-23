@@ -13,6 +13,14 @@ public sealed record SoundRules
     /// </summary>
     public required bool HasMainSfx { get; init; }
 
+    /// <summary>Gets a value indicating whether a level without any sound sample is a fault, which may crash the game.</summary>
+    public required bool NeedsSamples { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the numbers of the sounds are divided into areas, each with its own purpose and numbers. The level settings window shows the area of a sound and its number there.
+    /// </summary>
+    public required bool HasAreas { get; init; }
+
     /// <summary>Gets the limit that says how many numbers of sounds the sound map of a level has.</summary>
     public required Limit MapLimit { get; init; }
 

@@ -298,28 +298,7 @@ namespace TombLib.LevelData
 
         public void ConvertLevelExtension()
         {
-            string result = string.Empty;
-            switch (GameVersion.Native())
-            {
-                case TRVersion.Game.TR1:
-                    result = ".phd";
-                    break;
-                case TRVersion.Game.TR2:
-                case TRVersion.Game.TR3:
-                    result = ".tr2";
-                    break;
-                case TRVersion.Game.TR4:
-                default:
-                    result = ".tr4";
-                    break;
-                case TRVersion.Game.TR5:
-                    result = ".trc";
-                    break;
-                case TRVersion.Game.TombEngine:
-                    result = ".ten";
-                    break;
-            }
-            GameLevelFilePath = Path.ChangeExtension(GameLevelFilePath, result);
+            GameLevelFilePath = Path.ChangeExtension(GameLevelFilePath, Engine.Files.LevelExtension);
         }
 
         public List<string> GetRecursiveListOfSoundPaths()
@@ -753,34 +732,7 @@ namespace TombLib.LevelData
 
         public bool LoadDefaultSoundCatalog()
         {
-            string catalogName = string.Empty;
-
-            switch (GameVersion.Native())
-            {
-                case TRVersion.Game.TR1:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr1.xml");
-                    break;
-
-                case TRVersion.Game.TR2:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr2.xml");
-                    break;
-
-                case TRVersion.Game.TR3:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr3.xml");
-                    break;
-
-                case TRVersion.Game.TR4:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr4.xml");
-                    break;
-
-                case TRVersion.Game.TR5:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "Sounds.tr5.xml");
-                    break;
-
-                case TRVersion.Game.TombEngine:
-                    catalogName = Path.Combine(DefaultPaths.CatalogsDirectory, "TEN Sound Catalogs", "TEN_ALL_SOUNDS.xml");
-                    break;
-            }
+            string catalogName = Engine.Files.SoundCatalog is { } catalog ? Path.Combine(DefaultPaths.CatalogsDirectory, catalog) : string.Empty;
 
             if (!string.IsNullOrEmpty(catalogName) && File.Exists(catalogName))
             {

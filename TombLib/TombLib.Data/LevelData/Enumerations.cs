@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
 namespace TombLib.LevelData
@@ -56,11 +55,6 @@ namespace TombLib.LevelData
         {
             Game.TR1, Game.TR2, Game.TR3, Game.TR4, Game.TR5, Game.TombEngine
         };
-
-        // Checks for features supported by the game version
-
-        public static bool UsesMainSfx(this Game ver)
-            => EngineSpec.OfOrUnknown(ver).Sounds.HasMainSfx;
 
         public static bool IsTRX(this Game ver)
             => ver == Game.TR1X || ver == Game.TR2X || ver == Game.TR3X;

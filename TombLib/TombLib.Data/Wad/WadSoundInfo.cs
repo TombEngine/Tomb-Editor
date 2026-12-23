@@ -77,7 +77,7 @@ namespace TombLib.Wad
 
         public int SampleCount(LevelSettings settings, List<string> paths = null)
         {
-            if (settings.GameVersion.UsesMainSfx() || Samples == null || Samples.Count <= 0)
+            if (settings.Engine.Sounds.HasMainSfx || Samples == null || Samples.Count <= 0)
                 return -1;
 
             int result = 0;

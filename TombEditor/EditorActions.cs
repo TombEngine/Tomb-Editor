@@ -3908,28 +3908,10 @@ namespace TombEditor
 
         public static bool AutoLoadSamplePath(LevelSettings settings)
         {
-            if (settings.GameVersion.UsesMainSfx())
+            if (settings.Engine.Files.SampleFolder is not { } folder)
                 return false;
 
-            var samplePath = AppContext.BaseDirectory + "\\Assets\\Samples\\";
-
-            switch (settings.GameVersion.Native())
-            {
-                case TRVersion.Game.TR1:
-                    samplePath = samplePath + "TR1";
-                    break;
-
-                case TRVersion.Game.TR4:
-                    samplePath = samplePath + "TR4";
-                    break;
-
-                case TRVersion.Game.TR5:
-                    samplePath = samplePath + "TR5";
-                    break;
-
-                default:
-                    return false;
-            }
+            var samplePath = AppContext.BaseDirectory + "\\Assets\\Samples\\" + folder;
 
             if (!settings.AllSoundSamplesAvailable && Directory.Exists(samplePath))
                 settings.WadSoundPaths.Add(new WadSoundPath(settings.MakeRelative(samplePath, VariableType.EditorDirectory)));

@@ -158,9 +158,20 @@ internal static class Tr3
         Sounds = new()
         {
             HasMainSfx = true,
+            NeedsSamples = true,
+            HasAreas = false,
             MapLimit = Limit.SoundMapSize,
             HasGrowingMap = false,
             HasOwnBoatSounds = false
+        },
+
+        Files = new()
+        {
+            LevelExtension = ".tr2",
+            HasScriptDirectory = false,
+            HasLuaScript = false,
+            SoundCatalog = "Sounds.tr3.xml",
+            SampleFolder = null
         },
 
         Enemies = new()

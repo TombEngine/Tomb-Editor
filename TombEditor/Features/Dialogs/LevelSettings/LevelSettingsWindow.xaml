@@ -199,7 +199,7 @@
                         <!-- Script folder (NG engines only) -->
                         <StackPanel 
                             Margin="6,3,6,5"
-                            Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}">
+                            Visibility="{Binding HasScriptDirectory, Converter={StaticResource BoolToVis}}">
                             <Label Content="{tombLib:Localize ScriptPathLabel}" HorizontalAlignment="Left" Width="500"/>
                             <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"
@@ -213,7 +213,7 @@
 
                         <!-- Lua script file (TombEngine only) -->
                         <StackPanel Margin="6,3,6,5"
-                        Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}">
+                        Visibility="{Binding HasLuaScript, Converter={StaticResource BoolToVis}}">
                             <Label Content="{tombLib:Localize LuaPathLabel}" HorizontalAlignment="Left" Width="500" />
                             <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                                 <Button DockPanel.Dock="Right"

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.IO;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -154,9 +155,20 @@ internal static class TombEngine
         Sounds = new()
         {
             HasMainSfx = false,
+            NeedsSamples = false,
+            HasAreas = false,
             MapLimit = Limit.SoundMapSize,
             HasGrowingMap = false,
             HasOwnBoatSounds = false
+        },
+
+        Files = new()
+        {
+            LevelExtension = ".ten",
+            HasScriptDirectory = false,
+            HasLuaScript = true,
+            SoundCatalog = Path.Combine("TEN Sound Catalogs", "TEN_ALL_SOUNDS.xml"),
+            SampleFolder = null
         },
 
         Enemies = new()

@@ -37,6 +37,13 @@ internal static class UnknownEngine
             HasDoubleSidedFaces = true
         },
 
+        Files = Tr1.Spec.Files with
+        {
+            LevelExtension = ".tr4",
+            SoundCatalog = null,
+            SampleFolder = null
+        },
+
         Enemies = Tr1.Spec.Enemies with
         {
             ReadsHumanZone = true

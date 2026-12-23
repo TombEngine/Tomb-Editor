@@ -161,9 +161,20 @@ internal static class Tr4
         Sounds = new()
         {
             HasMainSfx = false,
+            NeedsSamples = true,
+            HasAreas = false,
             MapLimit = Limit.SoundMapSize,
             HasGrowingMap = false,
             HasOwnBoatSounds = false
+        },
+
+        Files = new()
+        {
+            LevelExtension = ".tr4",
+            HasScriptDirectory = false,
+            HasLuaScript = false,
+            SoundCatalog = "Sounds.tr4.xml",
+            SampleFolder = "TR4"
         },
 
         Enemies = new()
