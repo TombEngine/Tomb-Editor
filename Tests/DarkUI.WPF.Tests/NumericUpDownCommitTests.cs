@@ -85,6 +85,44 @@ public class NumericUpDownCommitTests
         });
     }
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Escape_WithAnEdit_RevertsIt_AndGoesOnOnlyToACancelButton(bool hasCancelButton)
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var box = new NumericUpDown { FormatString = "F2", Value = 0.125 };
+
+            var window = new Window
+            {
+                Content = new StackPanel { Children = { box, new Button { IsCancel = hasCancelButton } } },
+                Width = 200,
+                Height = 100,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -10000,
+                Top = -10000,
+                ShowInTaskbar = false,
+                ShowActivated = false
+            };
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+                box.TextBox!.Text = "7";
+
+                Assert.AreEqual(!hasCancelButton, Press(box, Key.Escape));
+                Assert.AreEqual(0.125, box.Value);
+                Assert.AreNotEqual("7", box.TextBox.Text);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     private static NumericUpDown Create(double value, string format)
     {
         var box = new NumericUpDown { FormatString = format, Value = value };

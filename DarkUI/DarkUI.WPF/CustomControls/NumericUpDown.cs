@@ -16,6 +16,7 @@ namespace DarkUI.WPF.CustomControls;
 public class NumericUpDown : Control
 {
 	private const NumberStyles NumericTextStyle = NumberStyles.Number;
+	private const string CancelButtonKey = "\u001B"; // WPF registers a button with IsCancel under the Escape character.
 	private const string DecreaseButtonPartName = "PART_DecreaseButton";
 	private const string IncreaseButtonPartName = "PART_IncreaseButton";
 	private const string TextBoxPartName = "PART_TextBox";
@@ -288,13 +289,13 @@ public class NumericUpDown : Control
 				CommitText();
 				break;
 
-			// Escape reverts an edit; with nothing to revert it reaches the dialog's cancel button.
+			// Escape reverts an edit. A dialog with a cancel button closes with the same press, as in WinForms; anywhere else the key ends here, so it does nothing more than revert.
 			case Key.Escape:
 				if (TextBox is not null && TextBox.Text == FormatValue(Value))
 					break;
 
 				UpdateTextBoxText();
-				e.Handled = true;
+				e.Handled = !AccessKeyManager.IsKeyRegistered(PresentationSource.FromVisual(this), CancelButtonKey);
 				break;
 
 			case Key.Up:

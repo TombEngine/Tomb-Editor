@@ -161,6 +161,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | The search of the item lists and the imported geometry list did not look at the names | It does |
 | fix | Letters typed on a drop-down list of a node added or linked nodes, and Delete deleted the node | These keys belong to the list |
 | fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
+| fix | Escape after typing in a number box only took back the number, and a second Escape closed the window | One Escape closes a window that has a Cancel button. Elsewhere Escape takes back the number, as before |
 | behaves differently | The next start deleted the log of a crash | The logs of the last three starts are kept. A batch build has a log of its own, `TombEditorBatchLog.txt` |
 | looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |
 | new | Setup did not check the Visual C++ runtime | It installs it when it is missing, and Windows asks for administrator rights for that. The portable package does not |

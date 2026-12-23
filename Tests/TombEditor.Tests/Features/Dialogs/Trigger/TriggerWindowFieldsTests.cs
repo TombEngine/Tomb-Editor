@@ -1,3 +1,5 @@
+using System.Windows.Controls;
+using System.Windows.Input;
 using DarkUI.WPF.CustomControls;
 using TombLib;
 using TombLib.LevelData;
@@ -76,6 +78,26 @@ public class TriggerWindowFieldsTests
 
             Assert.IsTrue(pairs > 20, $"{pairs} lists were compared.");
             Assert.AreEqual(0, wrong.Count, $"{wrong.Count} of {pairs}: {string.Join("; ", wrong.Take(5))}");
+        });
+
+    [TestMethod]
+    public void Escape_AfterANumberWasTyped_ClosesTheWindowAtOnce()
+        => ShownTriggerWindow.Run(window =>
+        {
+            window.Choose(TriggerType.Trigger, TriggerTargetType.Object);
+            ShownTriggerWindow.Settle();
+
+            var number = (NumericUpDown)window["paramTimer"].FindName("numericPart");
+            TextBox text = number.TextBox!;
+
+            Assert.IsTrue(text.Focus(), "The number takes the focus.");
+            text.Text = "12";
+
+            _ = InputManager.Current.ProcessInput(new KeyEventArgs(Keyboard.PrimaryDevice, Keyboard.PrimaryDevice.ActiveSource, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            ShownTriggerWindow.Settle();
+
+            Assert.AreEqual(false, window.ViewModel.DialogResult, "One press cancels the window.");
+            Assert.AreEqual(0.0, number.Value, "The typed number is gone.");
         });
 
     private static void AssertPick(ShownTriggerWindow window, string field, int index, string message)
