@@ -26,10 +26,10 @@ public partial class AnimationListPanel : UserControl
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (e.OldValue is AnimationEditorWindowViewModel old)
-            old.AnimationsFiltered -= SelectAgain;
+            old.ListSelection.Filtered -= SelectAgain;
 
         if (e.NewValue is AnimationEditorWindowViewModel current)
-            current.AnimationsFiltered += SelectAgain;
+            current.ListSelection.Filtered += SelectAgain;
     }
 
     private void SelectAgain(IReadOnlyList<AnimListItem> selected)
@@ -40,7 +40,7 @@ public partial class AnimationListPanel : UserControl
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        ViewModel?.SetSelectedAnimations(animationList.SelectedItems.Cast<AnimListItem>());
+        ViewModel?.ListSelection.Set(animationList.SelectedItems.Cast<AnimListItem>());
 
         // Added or pasted animations are selected from code and must be brought into view.
         if (e.AddedItems.Count > 0)

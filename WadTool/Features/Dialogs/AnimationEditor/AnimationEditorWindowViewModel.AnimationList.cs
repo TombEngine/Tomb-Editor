@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Graphics;
-using TombLib.Wad.Catalog;
 using TombLib.WPF;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
@@ -15,50 +14,22 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 // Animation list: filtering, multi-selection and bulk deletion.
 public partial class AnimationEditorWindowViewModel
 {
-    private const int MaxStateId = 256;
-
-    // The animations that the user selected in the list, also the ones that the filter hides now.
-    private List<AnimationNode> _selectedAnimations = new();
-    private bool _isFilteringList;
-
     [ObservableProperty] private string _filterText = string.Empty;
 
-    /// <summary>Raised after the filter changed the list and the current animation is selected in it again, with the other selected animations that the list shows.</summary>
-    public event Action<IReadOnlyList<AnimListItem>>? AnimationsFiltered;
-
-    /// <summary>Gets the selected animations that the list shows. While the filter hides the current animation the list shows no selection.</summary>
-    private List<AnimationNode> SelectedAnimations
-        => SelectedAnim is null ? [] : [.. _selectedAnimations.Where(node => Animations.Any(item => ReferenceEquals(item.Node, node)))];
-
-    /// <summary>Called by the window when the (multi-)selection of the animation list changes.</summary>
-    public void SetSelectedAnimations(IEnumerable<AnimListItem> items)
-    {
-        // A row that the filter hides leaves the selection of the list, but not the one of the user.
-        if (!_isFilteringList)
-            _selectedAnimations = [.. items.Select(static item => item.Node)];
-    }
+    /// <summary>Gets the animations that the user selected in the list.</summary>
+    public AnimationListSelection ListSelection { get; }
 
     // The filter only changes what the list shows: the current animation, a number that is being typed and the timeline stay as they are.
     partial void OnFilterTextChanged(string value)
     {
-        _isFilteringList = true;
-
-        try
+        ListSelection.KeepWhile(() =>
         {
             ShowMatchingAnimations();
 
             _rebuildingList = true;
             SelectedAnim = Animations.FirstOrDefault(item => ReferenceEquals(item.Node, _editor.CurrentAnim));
-
-            List<AnimationNode> selected = SelectedAnimations;
-
-            AnimationsFiltered?.Invoke([.. Animations.Where(item => selected.Contains(item.Node))]);
-        }
-        finally
-        {
             _rebuildingList = false;
-            _isFilteringList = false;
-        }
+        });
 
         UpdateStatusLabel();
     }
@@ -87,23 +58,13 @@ public partial class AnimationEditorWindowViewModel
 
     private void ShowMatchingAnimations()
     {
-        var filter = AnimationListFilter.Parse(FilterText, FindStateByName);
+        var filter = AnimationListFilter.Parse(FilterText, _editor.Wad.GameVersion, _editor.Moveable.Id.TypeId);
 
         _rebuildingList = true;
 
         try
         {
-            var matches = new List<AnimListItem>();
-
-            for (int i = 0; i < _editor.Animations.Count; i++)
-            {
-                var node = _editor.Animations[i];
-
-                if (filter.IsMatch(i, node.WadAnimation))
-                    matches.Add(new AnimListItem(node, "(" + node.Index + ") " + node.WadAnimation.Name));
-            }
-
-            Animations.ReplaceAll(matches);
+            Animations.ReplaceAll(_editor.Animations.Where((node, index) => filter.IsMatch(index, node.WadAnimation)).Select(static node => new AnimListItem(node, GetAnimationLabel(node))));
         }
         finally
         {
@@ -176,23 +137,10 @@ public partial class AnimationEditorWindowViewModel
         SetSaved(false);
     }
 
-    private int FindStateByName(string name)
-    {
-        for (uint i = 0; i < MaxStateId; i++)
-        {
-            var stateName = TrCatalog.GetStateName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, i);
-
-            if (!stateName.Contains("Unknown") && stateName.Contains(name, StringComparison.OrdinalIgnoreCase))
-                return (int)i;
-        }
-
-        return -1;
-    }
-
     [RelayCommand]
     private void DeleteSelectedAnimations()
     {
-        List<AnimationNode> nodes = SelectedAnimations;
+        IReadOnlyList<AnimationNode> nodes = ListSelection.Shown;
 
         if (nodes.Count == 0)
             return;

@@ -166,7 +166,7 @@ public partial class AnimationEditorWindowViewModel
         var animations = scope switch
         {
             AnimationFixScope.Current => _editor.CurrentAnim is null ? new List<AnimationNode>() : new List<AnimationNode> { _editor.CurrentAnim },
-            AnimationFixScope.Selected => SelectedAnimations,
+            AnimationFixScope.Selected => ListSelection.Shown,
             _ => _editor.Animations.ToList()
         };
 
@@ -283,7 +283,7 @@ public partial class AnimationEditorWindowViewModel
     }
 
     [RelayCommand]
-    private void BatchExportSelected() => BatchExport(SelectedAnimations);
+    private void BatchExportSelected() => BatchExport(ListSelection.Shown);
 
     [RelayCommand]
     private void BatchExportAll() => BatchExport(_editor.Animations);
