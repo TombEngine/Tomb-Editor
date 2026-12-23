@@ -178,6 +178,7 @@ A level compiles as before, with these exceptions:
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |
 | fix | Enemies took the offsets of a ghost block for the height of the floor: on a floor that is not at height 0 of its room they saw a floor at the wrong height, and even a ghost block that had never been moved stood in their way | They see the floor that Lara stands on, the drawn floor with the offsets added. Enemies can now walk over such sectors, or no longer, so **play the places with ghost blocks where enemies walk once** |
+| fix | A ghost block on a diagonal step or a diagonal wall closed the triangle portal of the sector, even without offsets: a hole that Lara could stand on | Only offsets of the open half close the portal. **Look at diagonal sectors with a ghost block over a floor or ceiling portal once** |
 | new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |
 | new warning | A trigger that the engine does not have was left out and nothing said so | "Trigger '...' was not included in the level because its type, target or values are not supported by ..." |
 | new warning | Selected sounds that no loaded sound catalog has were left out and nothing said so | A warning with their number and the names of the first ones |

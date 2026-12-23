@@ -1523,16 +1523,43 @@ namespace TombLib.LevelData
             if (sectorBelow.IsAnyWall && sectorAbove.IsAnyWall && aboveDiagonalSplit != belowDiagonalSplit)
                 return RoomConnectionType.NoPortal;
 
+            if (!includeGhostBlock || !(sectorBelow.HasGhostBlock || sectorAbove.HasGhostBlock))
+                return MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove, sectorBelow.Ceiling, sectorAbove.Floor);
+
+            RoomConnectionType mainHalves = MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove,
+                GetGhostMainHalf(sectorBelow, floor: false), GetGhostMainHalf(sectorAbove, floor: true));
+
+            if (mainHalves != RoomConnectionType.NoPortal)
+                return mainHalves;
+
+            return MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove,
+                sectorBelow.GetCollisionSurface(floor: false), sectorAbove.GetCollisionSurface(floor: true));
+        }
+
+        // The handles of a ghost block on a diagonal step sit on the main half, so a ghost block that brings its four corners to the plane of a portal opens the
+        // portal there, whatever that makes of the step half. This is the surface of these corners, without the split; any other surface is the one of the collision.
+        private static SectorSurface GetGhostMainHalf(Sector sector, bool floor)
+        {
+            SectorSurface collision = sector.GetCollisionSurface(floor);
+
+            if (sector.IsAnyWall || !sector.HasGhostBlock || !sector.GhostBlock.Valid)
+                return collision;
+
+            return new SectorSurface { XnZp = collision.XnZp, XpZp = collision.XpZp, XpZn = collision.XpZn, XnZn = collision.XnZn };
+        }
+
+        // Gets where the ceiling of the room below and the floor of the room above meet, as they are drawn or with their ghost blocks. The diagonals are the drawn ones.
+        private static RoomConnectionType MatchPortalSurfaces(Room roomBelow, Room roomAbove, Sector sectorBelow, Sector sectorAbove, SectorSurface ceilingBelow, SectorSurface floorAbove)
+        {
+            DiagonalSplit aboveDiagonalSplit = sectorAbove.Floor.DiagonalSplit;
+            DiagonalSplit belowDiagonalSplit = sectorBelow.Ceiling.DiagonalSplit;
+
             // Gather split data
             bool belowSplitXEqualsZ = sectorBelow.Ceiling.SplitDirectionIsXEqualsZWithDiagonalSplit;
             bool aboveSplitXEqualsZ = sectorAbove.Floor.SplitDirectionIsXEqualsZWithDiagonalSplit;
 
-            // Take possible ghost sectors into account
-            var realSectorBelowCeiling = (includeGhostBlock && sectorBelow.HasGhostBlock) ? sectorBelow.Ceiling + sectorBelow.GhostBlock.Ceiling : sectorBelow.Ceiling;
-            var realSectorAboveFloor   = (includeGhostBlock && sectorAbove.HasGhostBlock) ? sectorAbove.Floor + sectorAbove.GhostBlock.Floor : sectorAbove.Floor;
-
-            bool belowIsQuad = realSectorBelowCeiling.IsQuad;
-            bool aboveIsQuad = realSectorAboveFloor.IsQuad;
+            bool belowIsQuad = ceilingBelow.IsQuad;
+            bool aboveIsQuad = floorAbove.IsQuad;
 
             // Check where the geometry matches to create a portal
             if (belowIsQuad || aboveIsQuad || belowSplitXEqualsZ == aboveSplitXEqualsZ)
@@ -1540,10 +1567,10 @@ namespace TombLib.LevelData
                 DiagonalSplit diagonalSplit = aboveDiagonalSplit != DiagonalSplit.None ? aboveDiagonalSplit : belowDiagonalSplit;
                 bool splitXEqualsZ = belowIsQuad ? aboveSplitXEqualsZ : belowSplitXEqualsZ;
 
-                bool matchesAtXnYn = roomBelow.Position.Y + realSectorBelowCeiling.GetActualMax(SectorEdge.XnZn) == roomAbove.Position.Y + realSectorAboveFloor.GetActualMin(SectorEdge.XnZn);
-                bool matchesAtXpYn = roomBelow.Position.Y + realSectorBelowCeiling.GetActualMax(SectorEdge.XpZn) == roomAbove.Position.Y + realSectorAboveFloor.GetActualMin(SectorEdge.XpZn);
-                bool matchesAtXnYp = roomBelow.Position.Y + realSectorBelowCeiling.GetActualMax(SectorEdge.XnZp) == roomAbove.Position.Y + realSectorAboveFloor.GetActualMin(SectorEdge.XnZp);
-                bool matchesAtXpYp = roomBelow.Position.Y + realSectorBelowCeiling.GetActualMax(SectorEdge.XpZp) == roomAbove.Position.Y + realSectorAboveFloor.GetActualMin(SectorEdge.XpZp);
+                bool matchesAtXnYn = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XnZn) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XnZn);
+                bool matchesAtXpYn = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XpZn) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XpZn);
+                bool matchesAtXnYp = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XnZp) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XnZp);
+                bool matchesAtXpYp = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XpZp) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XpZp);
 
                 if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && !(sectorAbove.IsAnyWall || sectorBelow.IsAnyWall))
                     return RoomConnectionType.FullPortal;
