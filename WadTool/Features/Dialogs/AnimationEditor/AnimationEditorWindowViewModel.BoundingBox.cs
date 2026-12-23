@@ -26,7 +26,7 @@ public partial class AnimationEditorWindowViewModel
     private void CalculateAnimationBoundingBox(bool clear)
     {
         if (_panel is null || _timeline is null || !_editor.ValidAnimationAndFrames) return;
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int start = 0, end = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
         if (!_timeline.SelectionIsEmpty) { start = _timeline.Selection.X; end = _timeline.Selection.Y + 1; }
@@ -41,7 +41,7 @@ public partial class AnimationEditorWindowViewModel
     private void CalculateKeyframeBoundingBox(int index, bool clear, bool undo = false)
     {
         if (_panel is null || _timeline is null || !_editor.ValidAnimationAndFrames) return;
-        if (undo) _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        if (undo) _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         var meshList = GetSelectedMeshList();
         var keyFrame = _editor.CurrentAnim.DirectXAnimation.KeyFrames[index];
@@ -69,7 +69,7 @@ public partial class AnimationEditorWindowViewModel
     private void InflateAnimationBoundingBox(System.Numerics.Vector3 value)
     {
         if (_timeline is null || !_editor.ValidAnimationAndFrames || value.Length() == 0f) return;
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int start = 0, end = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
         if (!_timeline.SelectionIsEmpty) { start = _timeline.Selection.X; end = _timeline.Selection.Y + 1; }

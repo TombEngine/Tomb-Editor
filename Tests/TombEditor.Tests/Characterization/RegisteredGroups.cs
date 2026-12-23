@@ -5,12 +5,12 @@ using TombEditor.Composition;
 namespace TombEditor.Tests.Characterization;
 
 /// <summary>
-/// The legacy ids that the command groups of the editor claim, read from the container of the editor: the cases of the second characterization driver, which runs the covered
+/// The interactive ids that the command groups of the editor claim, read from the container of the editor: the cases of the second characterization driver, which runs the covered
 /// commands of the groups through the host.
 /// </summary>
 internal static class RegisteredGroups
 {
-    /// <summary>Gets the names of the legacy commands that a registered group declares.</summary>
+    /// <summary>Gets the names of the interactive commands that a registered group declares.</summary>
     public static IReadOnlySet<string> ClaimedIds { get; } = Read();
 
     private static HashSet<string> Read()

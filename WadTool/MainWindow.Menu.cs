@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     private void RefLevelLabel_Click(object? sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (_tool.ReferenceLevel is null)
+        if (_referenceLevel.Level is null)
             Commands.Start(WadToolCommandIds.ReferenceLoad);
     }
 

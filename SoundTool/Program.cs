@@ -3,7 +3,6 @@
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
-using SoundTool.Agent;
 using SoundTool.Composition;
 using SoundTool.Services;
 using SoundTool.Settings;
@@ -20,6 +19,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -39,31 +39,24 @@ internal static class Program
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         // An agent starts the program with --mcp-relay to reach the bridge of the running one; the relay creates no window.
-        if (SoundToolAgentRelay.TryRun(args))
+        if (AgentBridgeRelay.TryRun(args, AgentTools.SoundTool, SuiteUserData.AgentSettingsFile))
             return;
 
         var startupLog = new List<LogEventInfo>();
         var configuration = SoundToolSettingsStore.Open(SoundToolUserData.SettingsFile, () => SoundToolSettingsMigration.ReadInstalled(startupLog), startupLog);
         using var mutex = new Mutex(false, "{CB5908BE-8C0C-435E-886D-3B3B67308FB0}");
         var (archive, referenceLevel) = ParseArguments(args);
-        bool ownsMutex = false;
-        try
-        {
-            ownsMutex = mutex.WaitOne(TimeSpan.Zero, true);
-        }
-        catch (AbandonedMutexException)
-        {
-            ownsMutex = true;
-        }
+        bool ownsMutex = SingleInstanceManagement.TryOwn(mutex, TimeSpan.Zero);
 
         if (!configuration.Current.AllowMultipleInstances && !ownsMutex)
         {
-            if (archive is not null)
-                SingleInstanceManagement.Send(Process.GetCurrentProcess(), [Path.GetExtension(archive)], archive);
-            else
-                SingleInstanceManagement.Bump(Process.GetCurrentProcess());
+            bool answered = SingleInstanceManagement.TryHandOver(mutex, () => HandOver(archive), TimeSpan.FromSeconds(10), out ownsMutex);
 
-            return;
+            if (!answered)
+                MessageBox.Show("SoundTool is already running but does not answer.", "SoundTool", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+            if (!ownsMutex)
+                return;
         }
 
         try
@@ -75,6 +68,14 @@ internal static class Program
             if (ownsMutex)
                 mutex.ReleaseMutex();
         }
+    }
+
+    // Gives the catalog to the running copy, or only brings that copy to the front.
+    private static bool HandOver(string? archive)
+    {
+        using var current = Process.GetCurrentProcess();
+
+        return archive is not null && SingleInstanceManagement.Send(current, [Path.GetExtension(archive)], archive) || SingleInstanceManagement.Bump(current);
     }
 
     private static void Run(SoundToolSettingsStore configuration, List<LogEventInfo> startupLog, string? archive, string? referenceLevel)
@@ -93,6 +94,7 @@ internal static class Program
         services.AddSoundTool(configuration, SoundToolUserData.KeyBindingsFile);
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
+
         var application = Application.Current;
         application.DispatcherUnhandledException += (_, e) => {
             logging.HandleException(e.Exception);

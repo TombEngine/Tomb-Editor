@@ -31,11 +31,10 @@
                 <spaced:SpacedDockPanel HorizontalSpacing="5">
                     <Button
                         x:Name="butSearch"
-                        Width="23"
-                        Height="23"
-                        Padding="0"
+                        Width="24"
                         Click="butSearch_Click"
                         DockPanel.Dock="Right"
+                        Style="{DynamicResource ButtonWithIconOnly}"
                         ToolTip="Search">
                         <Image Width="16" Height="16" Source="{icons:Icon General/search}" />
                     </Button>
@@ -127,9 +126,10 @@
         <Border
             x:Name="emptyPanel"
             Background="{DynamicResource Brush_Surface}"
+            Cursor="Hand"
             MouseLeftButtonUp="emptyPanel_MouseLeftButtonUp"
             Visibility="Collapsed">
-            <controls:EmptyState Message="{tombLib:Localize EmptyMessage}" />
+            <controls:EmptyState Message="{tombLib:Localize ~TombLib.LoadHint.Wad}" />
         </Border>
     </Grid>
 </UserControl>

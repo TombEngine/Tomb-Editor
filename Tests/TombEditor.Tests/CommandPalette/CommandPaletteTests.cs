@@ -35,7 +35,7 @@ public class CommandPaletteTests
             Assert.IsFalse(items.ContainsKey("AddBoxVolume"), "The menu hides the volumes in a level of an engine that has none.");
             Assert.IsFalse(items.Keys.Any(static id => id.StartsWith("geometry.", StringComparison.Ordinal)), "A command with required arguments never binds from the palette.");
             Assert.IsFalse(items.Keys.Any(static id => id.StartsWith("edit.", StringComparison.Ordinal) || id.StartsWith("rooms.", StringComparison.Ordinal) || id.StartsWith("objects.", StringComparison.Ordinal)),
-                "The host cores that duplicate a legacy command are not listed.");
+                "The host cores that duplicate an interactive command are not listed.");
             Assert.AreEqual(items.Count, items.Values.Select(static item => item.Label).Distinct().Count(), "No two rows share a title.");
         });
     }

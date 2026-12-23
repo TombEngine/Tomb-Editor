@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -17,6 +18,11 @@ namespace WadTool.History;
 /// <param name="Before">The object that was in the slot before the change.</param>
 /// <param name="After">The object that is in the slot after the change.</param>
 internal sealed record ObjectChange(IWadObjectId Id, IWadObject? Before, IWadObject? After);
+
+/// <summary>The animated texture sets of the wad before and after a change that edited them, as copies that nothing else changes.</summary>
+/// <param name="Before">The sets before the change.</param>
+/// <param name="After">The sets after the change.</param>
+internal sealed record AnimatedSetsChange(IReadOnlyList<AnimatedTextureSet> Before, IReadOnlyList<AnimatedTextureSet> After);
 
 /// <summary>The state of a mesh that the conversions change in place: its lighting type and, when the conversion changes them, its polygons.</summary>
 /// <param name="Mesh">The mesh; the state is put back into this instance.</param>
@@ -74,10 +80,12 @@ internal sealed record MeshState(WadMesh Mesh, WadMeshLightingType Lighting, Wad
 /// <remarks>
 /// <para>
 /// The entry holds only what the change touched: the objects of the slots that changed (the instances themselves, so an undo puts back the object that was there and a redo the one
-/// that came, with no copy and no loss of what a copy does not carry), and the meshes that a conversion changed in place (their lighting, and their polygons when the conversion changes them).
+/// that came, with no copy and no loss of what a copy does not carry), the meshes that a conversion changed in place (their lighting, and their polygons when the conversion changes them),
+/// and the animated texture sets when the change edited them.
 /// </para>
 /// <para>
-/// Before an undo or a redo the entry checks that the wad still holds what the step left: every slot holds the instance that the step put there, and every captured mesh equals its state.
+/// Before an undo or a redo the entry checks that the wad still holds what the step left: every slot holds the instance that the step put there, and every captured mesh and
+/// the animated texture sets equal their state.
 /// A change that no step and no barrier recorded (an editor that missed its barrier) makes the entry refuse instead of putting back an object over it.
 /// </para>
 /// </remarks>
@@ -87,6 +95,7 @@ internal sealed class WadChangeEntry : IUndoEntry
     private readonly Wad2 _wad;
     private readonly IReadOnlyList<ObjectChange> _objects;
     private readonly IReadOnlyList<(MeshState Before, MeshState After)> _meshes;
+    private readonly AnimatedSetsChange? _animatedSets;
 
     public WadChangeEntry(
         WadHistory history,
@@ -94,6 +103,7 @@ internal sealed class WadChangeEntry : IUndoEntry
         Wad2 wad,
         IReadOnlyList<ObjectChange> objects,
         IReadOnlyList<(MeshState Before, MeshState After)> meshes,
+        AnimatedSetsChange? animatedSets,
         long estimatedBytes)
     {
         _history = history;
@@ -101,6 +111,7 @@ internal sealed class WadChangeEntry : IUndoEntry
         _wad = wad;
         _objects = objects;
         _meshes = meshes;
+        _animatedSets = animatedSets;
         EstimatedBytes = estimatedBytes;
     }
 
@@ -152,6 +163,9 @@ internal sealed class WadChangeEntry : IUndoEntry
                 return UndoReadiness.Obsolete(_history.Text(undo ? "UndoRefusedMesh" : "RedoRefusedMesh", before.Mesh.Name ?? string.Empty));
         }
 
+        if (_animatedSets is { } sets && !AnimatedTextureSet.AreSame(undo ? sets.After : sets.Before, _wad.AnimatedTextureSets))
+            return UndoReadiness.Obsolete(_history.Text(undo ? "UndoRefusedAnimatedTextures" : "RedoRefusedAnimatedTextures"));
+
         return UndoReadiness.Ready;
     }
 
@@ -162,6 +176,12 @@ internal sealed class WadChangeEntry : IUndoEntry
 
         foreach (var (before, after) in _meshes)
             (undo ? before : after).Apply();
+
+        if (_animatedSets is { } sets)
+        {
+            _wad.AnimatedTextureSets.Clear();
+            _wad.AnimatedTextureSets.AddRange((undo ? sets.Before : sets.After).Select(static set => set.Clone()));
+        }
 
         TouchOwners(_wad, _meshes.Select(static pair => pair.Before.Mesh));
         _history.AfterApply();

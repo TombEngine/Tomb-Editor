@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using TombEditor.Features.Dialogs.ToolBarLayout;
+using TombEditor.Settings;
 using TombLib.Icons;
 using TombLib.WPF.Dialogs;
 
@@ -12,7 +13,7 @@ namespace TombEditor.Features.Toolbar;
 
 /// <summary>
 /// The editor's main button toolbar. Buttons are generated at runtime from
-/// <c>Configuration.UI_ToolbarButtons</c> via <see cref="ToolbarButtonRegistry"/> and rebuilt when the
+/// <see cref="Settings.UiStateSettings.ToolbarButtons"/> via <see cref="ToolbarButtonRegistry"/> and rebuilt when the
 /// Customize dialog changes that list, so customization actually affects the layout (the previous
 /// equivalent is <c>MainView.UpdateToolStripLayout</c>).
 /// </summary>
@@ -53,7 +54,7 @@ public partial class EditorToolbarView : UserControl
         var toolBar = new ToolBar();
         ToolBarTray.ToolBars.Add(toolBar);
 
-        foreach (var token in Editor.Instance.Configuration.UI_ToolbarButtons)
+        foreach (var token in Editor.Instance.Settings.Get(UiStateSettings.ToolbarButtons))
         {
             if (token == ToolbarButtonRegistry.SeparatorToken)
             {

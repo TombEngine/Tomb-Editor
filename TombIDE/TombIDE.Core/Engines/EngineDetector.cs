@@ -57,7 +57,8 @@ public sealed class EngineDetector
 			: new(DetectionOutcome.Ambiguous, null, [.. candidates.Select(static candidate => candidate.Id)], executablePath);
 	}
 
-	// Two engines can share an executable name. The one with a companion file is installed when the file is there, and the one without when it is not.
+	// Two engines can share an executable name. The one with a companion file is installed when the file is there, and the one without when it is not. Of two engines
+	// whose companion files are both there, the one that extends the other is installed.
 	private static IReadOnlyList<EngineDefinition> NarrowByCompanionFile(IReadOnlyList<EngineDefinition> candidates, string folder)
 	{
 		if (candidates.Count < 2)
@@ -65,9 +66,10 @@ public sealed class EngineDetector
 
 		EngineDefinition[] withCompanion = [.. candidates.Where(candidate => candidate.Executables.CompanionFile is { } file && File.Exists(Path.Combine(folder, file)))];
 
-		return withCompanion.Length > 0
-			? withCompanion
-			: [.. candidates.Where(static candidate => candidate.Executables.CompanionFile is null)];
+		if (withCompanion.Length == 0)
+			return [.. candidates.Where(static candidate => candidate.Executables.CompanionFile is null)];
+
+		return [.. withCompanion.Where(candidate => !withCompanion.Any(other => string.Equals(other.Executables.Extends, candidate.Id, StringComparison.Ordinal)))];
 	}
 
 	private string? FindExecutable(string projectFolder)

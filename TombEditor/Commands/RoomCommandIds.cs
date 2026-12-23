@@ -3,13 +3,16 @@
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The ids of the Action cores of the Rooms commands. The legacy commands keep their legacy ids (the names in <see cref="CommandHandler"/>), so these are the ids that an agent runs, with
+/// The ids of the Action cores of the Rooms commands. The interactive commands keep their interactive ids (the names in <see cref="CommandHandler"/>), so these are the ids that an agent runs, with
 /// explicit arguments (the records of RoomCommandArguments.cs). Rooms are addressed by their slot in <c>Level.Rooms</c>.
 /// </summary>
 public static class RoomCommandIds
 {
     /// <summary>Lists the rooms of the level with their slots (a Query without arguments, answering <see cref="RoomListResult"/>).</summary>
     public const string List = "rooms.list";
+
+    /// <summary>Reads one room in full: its environment, its height range and its portals (a Query, <see cref="RoomArguments"/>, answering <see cref="RoomDetailsResult"/>).</summary>
+    public const string Get = "rooms.get";
 
     /// <summary>Adds a new room in a free slot (<see cref="AddRoomArguments"/>).</summary>
     public const string Add = "rooms.add";
@@ -35,11 +38,17 @@ public static class RoomCommandIds
     /// <summary>Crops a room to an area (<see cref="CropRoomArguments"/>).</summary>
     public const string Crop = "rooms.crop";
 
+    /// <summary>Grows or shrinks each side of a room, as the Resize room window does (<see cref="ResizeRoomArguments"/>, answering <see cref="RoomResizeResult"/>).</summary>
+    public const string Resize = "rooms.resize";
+
     /// <summary>Creates a room next to a room (<see cref="CreateAdjoiningRoomArguments"/>).</summary>
     public const string CreateAdjoining = "rooms.create-adjoining";
 
     /// <summary>Sets or toggles a flag of a room (<see cref="SetRoomFlagArguments"/>).</summary>
     public const string SetFlag = "rooms.set-flag";
+
+    /// <summary>Changes the type, the light effect, the light interpolation, the reverb and the tags of a room (<see cref="EditRoomArguments"/>, answering <see cref="RoomEditResult"/>).</summary>
+    public const string Edit = "rooms.edit";
 
     /// <summary>Renames a room (<see cref="RenameRoomArguments"/>).</summary>
     public const string Rename = "rooms.rename";

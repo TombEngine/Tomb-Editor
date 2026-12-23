@@ -72,6 +72,13 @@
 							Grid.ColumnSpan="2"
 							Margin="{TemplateBinding Padding}" />
 					</Grid>
+
+					<ControlTemplate.Triggers>
+						<!--  Without a header the frame is closed, with no gap in its upper edge  -->
+						<Trigger Property="HasHeader" Value="False">
+							<Setter TargetName="headerBorder" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>

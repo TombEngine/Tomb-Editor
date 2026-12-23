@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.MessageBox;
+using System.Windows;
+using System.Windows.Controls;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Tests.Infrastructure;
@@ -17,6 +19,7 @@ public class AgentApprovalPromptTests
     [DataTestMethod]
     [DataRow("Allow once", AgentApprovalDecision.AllowOnce)]
     [DataRow("Allow for this session", AgentApprovalDecision.AllowForSession)]
+    [DataRow("Allow all listed commands for this session", AgentApprovalDecision.AllowAllForSession)]
     [DataRow("Refuse", AgentApprovalDecision.Deny)]
     public void TheButtonTheUserClicksIsTheDecision(string button, AgentApprovalDecision expected)
     {
@@ -92,6 +95,41 @@ public class AgentApprovalPromptTests
     }
 
     [TestMethod]
+    public void AQuestionTallerThanTheScreenScrolls_SoItsButtonsStayInReach_AndAShortOneShowsAsBefore()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var prompt = new AgentApprovalPrompt(new WorkbenchMessageBoxService());
+            AgentApprovalBatchCommand[] commands = [.. Enumerable.Range(1, 100).Select(static i => new AgentApprovalBatchCommand(i, "build.run", "Build", new string('x', 200), NeedsApproval: true))];
+
+            (int scrollers, double height, string text) = Show(s_request with { Batch = new AgentApprovalBatch("Build all", false, commands) });
+
+            Assert.AreEqual(1, scrollers);
+            Assert.IsTrue(height <= SystemParameters.WorkArea.Height, $"The box is {height} high on a screen of {SystemParameters.WorkArea.Height}.");
+            StringAssert.Contains(text, "100. Build (build.run)");
+            Assert.AreEqual(0, Show(s_request).Scrollers);
+
+            (int Scrollers, double Height, string Text) Show(AgentApprovalRequest request)
+            {
+                (int, double, string) shown = default;
+
+                MessageBoxTestKit.WhenBoxOpens(box =>
+                {
+                    shown = (
+                        MessageBoxTestKit.FindDescendants<ScrollViewer>(box).Count(static viewer => viewer.Content is TextBlock),
+                        box.ActualHeight,
+                        string.Join('\n', MessageBoxTestKit.FindDescendants<TextBlock>(box).Select(static block => block.Text)));
+                    MessageBoxTestKit.Click(box, "Refuse");
+                });
+
+                WpfTestHost.Await(prompt.AskAsync(request, CancellationToken.None));
+
+                return shown;
+            }
+        });
+    }
+
+    [TestMethod]
     public void TheStudioReplacesTheTexts()
     {
         WpfTestHost.Run(() =>
@@ -130,6 +168,32 @@ public class AgentApprovalPromptTests
         messages.AnswerCurrent(AgentApprovalDecision.AllowForSession);
 
         Assert.AreEqual(AgentApprovalDecision.AllowForSession, await second);
+        Assert.AreEqual(1, messages.MaxConcurrent);
+    }
+
+    [TestMethod]
+    public async Task TheQuestionsOfTwoPromptsAreAskedOneAfterTheOther()
+    {
+        var messages = new GatedMessages();
+        var projects = new AgentApprovalPrompt(messages);
+        var studio = new AgentApprovalPrompt(messages);
+
+        Task<AgentApprovalDecision> first = projects.AskAsync(s_request, CancellationToken.None);
+        Task<AgentApprovalDecision> second = studio.AskAsync(s_request with { CommandId = "edit.insert" }, CancellationToken.None);
+
+        await messages.WaitForShownAsync(1);
+        await Task.Delay(100);
+
+        Assert.AreEqual(1, messages.Shown, "Two bridges of one process share the window, so the box of the second waits for the first.");
+
+        messages.AnswerCurrent(AgentApprovalDecision.Deny);
+
+        Assert.AreEqual(AgentApprovalDecision.Deny, await first);
+
+        await messages.WaitForShownAsync(2);
+        messages.AnswerCurrent(AgentApprovalDecision.AllowOnce);
+
+        Assert.AreEqual(AgentApprovalDecision.AllowOnce, await second);
         Assert.AreEqual(1, messages.MaxConcurrent);
     }
 

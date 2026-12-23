@@ -2,6 +2,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using TombLib.Utils;
 
 namespace WadTool.Settings;
@@ -38,7 +39,9 @@ public sealed record WadToolSettings
     public bool LogWriteToFile { get; init; } = true;
 
     /// <summary>Gets the number of old log files that are kept; zero keeps none.</summary>
-    public int LogArchiveCount { get; init; }
+    /// <remarks>The name in the file is new: under the old one, every file holds the 0 that was the default, which nobody chose.</remarks>
+    [JsonPropertyName("oldLogCount")]
+    public int LogArchiveCount { get; init; } = Logging.DefaultArchiveCount;
 
     // Tool.
 
@@ -50,12 +53,6 @@ public sealed record WadToolSettings
 
     /// <summary>Gets a value indicating whether the textures of copied objects are consolidated at once.</summary>
     public bool AutoConsolidateTexturesOnCopy { get; init; }
-
-    /// <summary>
-    /// Gets a value indicating whether the agent bridge is on, so an AI agent can run the commands that the program allows it. It is off by default, and the user turns it on in Options
-    /// (General, System).
-    /// </summary>
-    public bool AgentBridgeEnabled { get; init; }
 
     /// <summary>Gets the path of the level project (<c>.prj2</c>) that gives the reference objects, or an empty string for none.</summary>
     public string ReferenceProject { get; init; } = string.Empty;
@@ -128,6 +125,9 @@ public sealed record WadToolSettings
 
     /// <summary>Gets a value indicating whether the transparent parts of the textures are cut out.</summary>
     public bool MeshEditorAlphaTest { get; init; } = true;
+
+    /// <summary>Gets the preferred graphics API for all viewports.</summary>
+    public string Rendering3DBackend { get; init; } = "Vulkan";
 
     // Rendering of the text in the 3D views.
 

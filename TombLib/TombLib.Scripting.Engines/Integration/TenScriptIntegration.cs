@@ -16,7 +16,7 @@ using TombLib.Scripting.Lua.Documents;
 namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
-/// The script integration of Tomb Engine, which scripts in Lua: it registers, renames and checks levels in <c>Gameflow.lua</c> and <c>Strings.lua</c>, and creates the
+/// The script integration of Tomb Engine, which scripts in Lua: it registers, renames, removes and checks levels in <c>Gameflow.lua</c> and <c>Strings.lua</c>, and creates the
 /// Lua file of a new level.
 /// </summary>
 /// <remarks>
@@ -25,7 +25,8 @@ namespace TombLib.Scripting.Engines.Integration;
 /// <c>Gameflow.lua</c>, the language entry inserted into the strings table of <c>Strings.lua</c> (the table that <c>TEN.Flow.SetStrings</c> names),
 /// and <c>Levels\&lt;name&gt;.lua</c> with the level function stubs, created in the same edit when it does not exist and its name is a file name
 /// below the script folder (a data file name with a path in it creates no file: generated files stay inside the script root). The three changes are
-/// one <see cref="WorkspaceEdit"/>, so they are one undo step. Rename changes the quoted old name in <c>Strings.lua</c> only. The status asks the Lua
+/// one <see cref="WorkspaceEdit"/>, so they are one undo step. Rename changes the quoted old name in <c>Strings.lua</c> only. Removal takes the
+/// statements of the level and its language entry out; the Lua file of the level stays, because the user has written it by then. The status asks the Lua
 /// library whether the level has its language entry and its <c>TEN.Flow.AddLevel</c> registration, and whether the name is a string of the strings
 /// file.
 /// </para>
@@ -37,6 +38,7 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	private readonly ILogger _logger;
 	private readonly TombEngineLanguageScriptService _languageService = new();
 	private readonly TombEngineLevelScriptService _levelService = new();
+	private readonly TombEngineLevelRemovalService _removalService = new();
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TenScriptIntegration"/> class.
@@ -107,6 +109,29 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 		});
 
 		return SnapshotEdits.ToWorkspaceEdit(DocumentUri.FromLocalPath(LanguageFile), edit) ?? new WorkspaceEdit([]);
+	}
+
+	/// <inheritdoc/>
+	public async Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken)
+	{
+		if (await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is not { } language)
+			return new WorkspaceEdit([]);
+
+		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
+		LevelRemoval removal = _removalService.CreateRemoval(script, language, levelName);
+
+		if (removal.Failure is { } failure)
+			_logger.LogWarning("The level {Level} was not removed from the scripts: {Reason}", levelName, failure);
+
+		var changes = new List<WorkspaceChange>();
+
+		if (removal.ScriptEdits.Count > 0)
+			changes.Add(new TextDocumentEdit(DocumentUri.FromLocalPath(ScriptFile), removal.ScriptEdits));
+
+		if (removal.LanguageEdits.Count > 0)
+			changes.Add(new TextDocumentEdit(DocumentUri.FromLocalPath(LanguageFile), removal.LanguageEdits));
+
+		return new WorkspaceEdit(changes);
 	}
 
 	/// <summary>

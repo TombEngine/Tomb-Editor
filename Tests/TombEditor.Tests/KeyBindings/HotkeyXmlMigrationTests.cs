@@ -369,7 +369,7 @@ public partial class HotkeyXmlMigrationTests
     {
         using FileStream stream = File.OpenRead(Path.Combine(CharacterizationPaths.HotkeyFixtures, sample + ".xml"));
 
-        return new Configuration().Load<Configuration>(stream).UI_Hotkeys;
+        return HotkeyConfigurationXml.Load(stream).UI_Hotkeys;
     }
 
     private static KeyChord Chord(KeyCode key, KeyModifiers modifiers = KeyModifiers.None)

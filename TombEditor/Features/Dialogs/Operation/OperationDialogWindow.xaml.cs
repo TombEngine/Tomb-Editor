@@ -1,10 +1,12 @@
+#nullable enable
+
+using Nickelony.Toolkit.Windowing;
 using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Shell;
-using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Operation;
@@ -14,7 +16,11 @@ public partial class OperationDialogWindow : DialogView
     // Taskbar progress is a View concern: the VM only exposes Progress/State and this window
     // mirrors them onto the owning window's taskbar button.
     private IntPtr _taskbarHwnd = IntPtr.Zero;
-    private Window _taskbarWindow;
+    private Window? _taskbarWindow;
+
+    // The native fallback for an owner that is not a WPF window, and the fraction it shows last.
+    private TaskbarProgressHandle? _taskbarProgress;
+    private double _taskbarFraction;
 
     public OperationDialogWindow()
     {
@@ -55,6 +61,8 @@ public partial class OperationDialogWindow : DialogView
             // Prefer WPF taskbar support, with the native owner handle as a fallback.
             if (_taskbarWindow is not null && _taskbarWindow.TaskbarItemInfo is null)
                 _taskbarWindow.TaskbarItemInfo = new TaskbarItemInfo();
+            else if (_taskbarWindow is null && _taskbarHwnd != IntPtr.Zero)
+                _taskbarProgress = TaskbarProgressHandle.Create(new NativeWindow(_taskbarHwnd, NativeWindowKind.Win32));
 
             vm.PropertyChanged += OnVmPropertyChanged;
 
@@ -67,10 +75,13 @@ public partial class OperationDialogWindow : DialogView
     }
 
     // Always clear the taskbar progress once the dialog goes away.
-    private void OnClosed(object sender, EventArgs e)
-        => SetTaskbarState(TaskbarItemProgressState.None);
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        SetTaskbarState(TaskbarItemProgressState.None);
+        _taskbarProgress?.Dispose();
+    }
 
-    private void OnVmPropertyChanged(object sender, PropertyChangedEventArgs e)
+    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (sender is not OperationDialogWindowViewModel vm)
             return;
@@ -89,7 +100,7 @@ public partial class OperationDialogWindow : DialogView
                 SetTaskbarState(vm.State == OperationState.Failed
                     ? TaskbarItemProgressState.Error
                     : TaskbarItemProgressState.None);
-                TaskbarProgress.FlashWindow(_taskbarHwnd);
+                RequestAttention();
                 break;
 
             // Focus OK as soon as the operation reports success.
@@ -99,7 +110,7 @@ public partial class OperationDialogWindow : DialogView
         }
     }
 
-    private static Window FindWindowByHandle(IntPtr hwnd)
+    private static Window? FindWindowByHandle(IntPtr hwnd)
     {
         if (Application.Current is { } app)
         {
@@ -113,20 +124,43 @@ public partial class OperationDialogWindow : DialogView
         return null;
     }
 
+    // Flashes the owning window's taskbar button until that window comes to the front, unless
+    // a window of the application is in front already.
+    private void RequestAttention()
+    {
+        if (_taskbarHwnd == IntPtr.Zero || Application.Current?.Windows.OfType<Window>().Any(window => window.IsActive) == true)
+            return;
+
+        var attention = WindowAttentionHandle.Request(new NativeWindow(_taskbarHwnd, NativeWindowKind.Win32));
+
+        // The flash outlives this dialog, which may close by itself when the operation is done, so the
+        // request is taken back when the owner is activated; without a WPF owner the flash stops by itself.
+        if (_taskbarWindow is not { } owner)
+            return;
+
+        void OnOwnerActivated(object? sender, EventArgs e)
+        {
+            owner.Activated -= OnOwnerActivated;
+            attention.Dispose();
+        }
+
+        owner.Activated += OnOwnerActivated;
+    }
+
     private void SetTaskbarState(TaskbarItemProgressState state)
     {
         if (_taskbarWindow?.TaskbarItemInfo is { } taskbar)
         {
             taskbar.ProgressState = state;
         }
-        else if (_taskbarHwnd != IntPtr.Zero)
+        else if (_taskbarProgress is not null)
         {
-            TaskbarProgress.SetState(_taskbarHwnd, state switch
+            _taskbarProgress.Set(state switch
             {
-                TaskbarItemProgressState.Normal => TaskbarProgress.TaskbarStates.Normal,
-                TaskbarItemProgressState.Error => TaskbarProgress.TaskbarStates.Error,
-                _ => TaskbarProgress.TaskbarStates.NoProgress,
-            });
+                TaskbarItemProgressState.Normal => TaskbarProgressState.Normal,
+                TaskbarItemProgressState.Error => TaskbarProgressState.Error,
+                _ => TaskbarProgressState.None,
+            }, _taskbarFraction);
         }
     }
 
@@ -142,9 +176,10 @@ public partial class OperationDialogWindow : DialogView
 
             taskbar.ProgressValue = progress / 100.0;
         }
-        else if (_taskbarHwnd != IntPtr.Zero)
+        else if (_taskbarProgress is not null)
         {
-            TaskbarProgress.SetValue(_taskbarHwnd, progress, 100);
+            _taskbarFraction = progress / 100.0;
+            _taskbarProgress.Set(TaskbarProgressState.Normal, _taskbarFraction);
         }
     }
 }

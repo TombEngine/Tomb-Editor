@@ -1,5 +1,3 @@
-#nullable enable
-
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 using System;
@@ -12,38 +10,58 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib.Input;
-using TombLib.Rendering;
+using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Services;
 using TombLib.WPF.Input;
 
 namespace TombLib.WPF.Controls.Rendering;
 
 /// <summary>
-/// Owns a native Direct3D child window within WPF, including swap-chain lifetime and input.
+/// Owns a native rendering child window within WPF, including swap-chain lifetime and input.
 /// </summary>
 public partial class RenderingPanel : HwndHost
 {
     private const int ChildWindowStyle = 0x56000100;
     private IntPtr _windowHandle;
-    private RenderingDevice? _device;
-    private RenderingSwapChain? _swapChain;
-    private bool _antialias;
+    private IRhiDevice? _graphicsDevice;
+    private RenderSurface? _surface;
+    private int _surfaceSamples;
+    private bool _resizePending;
+    private Action<ICommandList>? _drawCommands;
+    private bool _allowRendering = true;
     private bool _renderPending;
+    private bool _retryAllowed;
     private readonly Stopwatch _frameClock = Stopwatch.StartNew();
     private TimeSpan _lastFrame;
     private bool _disposing;
 
-    /// <summary>Raised when the render surface draws a frame.</summary>
-    public event EventHandler? Draw;
-
-    /// <summary>Gets the device assigned to this surface.</summary>
-    public RenderingDevice Device => _device ?? throw new InvalidOperationException("Rendering has not been initialized.");
-
-    /// <summary>Gets the swap chain after WPF has created the native surface.</summary>
-    public RenderingSwapChain SwapChain => _swapChain ?? throw new InvalidOperationException("The rendering surface has not been created.");
-
     /// <summary>Gets or sets whether pending frames may be rendered.</summary>
-    public bool AllowRendering { get; set; } = true;
+    public bool AllowRendering
+    {
+        get => _allowRendering;
+        set
+        {
+            if (_allowRendering == value)
+                return;
+
+            _allowRendering = value;
+
+            if (value)
+                Invalidate();
+        }
+    }
+
+    // Keep an empty native extent for presentation even when WPF still reports the previous layout.
+    private Size SurfaceSize
+    {
+        get
+        {
+            if (_windowHandle == IntPtr.Zero || !GetClientRect(_windowHandle, out var rect))
+                return Size.Empty;
+
+            return new Size(rect.Right, rect.Bottom);
+        }
+    }
 
     /// <summary>Gets the client area in device pixels, as the native child window reports it.</summary>
     public Size ClientSize
@@ -51,8 +69,10 @@ public partial class RenderingPanel : HwndHost
         get
         {
             // The native window is the authority: DPI arithmetic on a not yet fully hosted element can lag behind it.
-            if (_windowHandle != IntPtr.Zero && GetClientRect(_windowHandle, out var rect) && rect.Right > 0 && rect.Bottom > 0)
-                return new Size(rect.Right, rect.Bottom);
+            var size = SurfaceSize;
+
+            if (size.Width > 0 && size.Height > 0)
+                return size;
 
             var dpi = VisualTreeHelper.GetDpi(this);
             return new Size(Math.Max(1, (int)Math.Round(ActualWidth * dpi.DpiScaleX)), Math.Max(1, (int)Math.Round(ActualHeight * dpi.DpiScaleY)));
@@ -77,33 +97,86 @@ public partial class RenderingPanel : HwndHost
     {
         Focusable = true;
         Loaded += (_, _) => Invalidate();
+        IsEnabledChanged += OnInputAvailabilityChanged;
+        IsVisibleChanged += OnInputAvailabilityChanged;
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+                Invalidate();
+        };
     }
 
-    /// <summary>Assigns the rendering device and creates its swap chain when the HWND is ready.</summary>
-    public virtual void InitializeRendering(RenderingDevice device, bool antialias = false,
-        ObjectRenderingQuality objectQuality = ObjectRenderingQuality.Undefined)
+    private void OnInputAvailabilityChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        _swapChain?.Dispose();
-        _swapChain = null;
-        _device = device;
+        if (_disposing || (bool)e.NewValue)
+            return;
+
+        CancelPointer();
+        _eatCharMessages = false;
+        OnLostFocus(EventArgs.Empty);
+    }
+
+    protected IRhiDevice SharedGraphicsDevice => ViewportDevice.Get(Dispatcher);
+
+    /// <summary>Uses the shared graphics device and records the viewport inside its render pass.</summary>
+    public void InitializeSurface(IRhiDevice device, Action<ICommandList> draw)
+    {
+        ReleaseSurface();
+        _graphicsDevice = device;
+        _drawCommands = draw;
         ClearRenderingError();
-        _antialias = antialias;
-        CreateSwapChain();
         Invalidate();
     }
 
-    private void CreateSwapChain()
+    private void ReleaseSurface()
     {
-        if (_windowHandle == IntPtr.Zero || _device is null || _swapChain is not null)
-            return;
-
-        _swapChain = _device.CreateSwapChain(new RenderingSwapChain.Description
-        {
-            Size = new VectorInt2(Width, Height),
-            WindowHandle = _windowHandle,
-            Antialias = _antialias
-        });
+        _surface?.Dispose();
+        _surface = null;
     }
+
+    protected virtual bool Antialias => true;
+
+    private int RequestedSamples => Antialias ? _graphicsDevice?.SampleCount ?? 1 : 1;
+
+    // Defer native allocations until a visible frame needs the latest client size.
+    private bool SynchronizeSurface()
+    {
+        if (_windowHandle == IntPtr.Zero || _graphicsDevice is null)
+            return false;
+
+        int samples = RequestedSamples;
+
+        if (_surface is not null && _surfaceSamples == samples && !_resizePending)
+            return false;
+
+        var size = SurfaceSize;
+        _resizePending = false;
+
+        if (size.Width <= 0 || size.Height <= 0)
+        {
+            _surface?.Resize(size.Width, size.Height);
+            return false;
+        }
+
+        if (_surface is not null && _surfaceSamples == samples)
+        {
+            if (_surface.Width == size.Width && _surface.Height == size.Height)
+                return false;
+
+            _surface.Resize(size.Width, size.Height);
+            return true;
+        }
+
+        ReleaseSurface();
+        _surfaceSamples = samples;
+        var description = new SwapchainDesc(_windowHandle, GetModuleHandle(null), size.Width, size.Height,
+            Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt, samples: samples);
+        _surface = new RenderSurface(_graphicsDevice, description);
+        return true;
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode)]
+    private static extern IntPtr GetModuleHandle(string? name);
 
     protected override HandleRef BuildWindowCore(HandleRef hwndParent)
     {
@@ -115,12 +188,12 @@ public partial class RenderingPanel : HwndHost
         try
         {
             RegisterDropTarget();
-            CreateSwapChain();
             Invalidate();
             return new HandleRef(this, _windowHandle);
         }
         catch
         {
+            ReleaseSurface();
             RevokeDropTarget();
             DestroyWindow(_windowHandle);
             _windowHandle = IntPtr.Zero;
@@ -130,9 +203,10 @@ public partial class RenderingPanel : HwndHost
 
     protected override void DestroyWindowCore(HandleRef hwnd)
     {
+        CancelPointer();
+        _mouseInside = false;
         RevokeDropTarget();
-        _swapChain?.Dispose();
-        _swapChain = null;
+        ReleaseSurface();
         DestroyWindow(hwnd.Handle);
         _windowHandle = IntPtr.Zero;
     }
@@ -143,7 +217,13 @@ public partial class RenderingPanel : HwndHost
     /// </summary>
     public void Invalidate()
     {
-        if (_disposing || _renderPending)
+        _retryAllowed = true;
+        QueueFrame();
+    }
+
+    private void QueueFrame()
+    {
+        if (_disposing || !AllowRendering || !IsVisible || _renderPending)
             return;
 
         _renderPending = true;
@@ -167,27 +247,27 @@ public partial class RenderingPanel : HwndHost
         CompositionTarget.Rendering -= OnCompositionRendering;
         _renderPending = false;
         _lastFrame = now;
-        RenderFrame();
+        bool allowRetry = _retryAllowed;
+        _retryAllowed = false;
+
+        RenderFrame(allowRetry);
     }
 
-    private void RenderFrame()
+    private void RenderFrame(bool allowRetry = false)
     {
-        if (_disposing || !AllowRendering || !IsVisible || _device is null || _swapChain is null || RenderingError is not null)
+        if (_disposing || !AllowRendering || !IsVisible || RenderingError is not null)
             return;
-
-        if (_swapChain.RenderException is { } previousFailure)
-        {
-            ReportRenderingError(previousFailure);
-            return;
-        }
 
         try
         {
-            _swapChain.Clear(ClearColor);
-            OnDraw();
-            _swapChain.Present();
-            if (_swapChain.RenderException is { } failure)
-                ReportRenderingError(failure);
+            SynchronizeSurface();
+
+            if (_surface is null || _surface.Width <= 0 || _surface.Height <= 0 || _drawCommands is null)
+                return;
+
+            // A resize can invalidate presentation after the last input event. Retry once on the next tick.
+            if (!_surface.Draw(ClearColor, _drawCommands) && allowRetry)
+                QueueFrame();
         }
         catch (Exception exception)
         {
@@ -195,24 +275,18 @@ public partial class RenderingPanel : HwndHost
         }
     }
 
-    protected virtual void OnDraw() => Draw?.Invoke(this, EventArgs.Empty);
-
     protected virtual void OnResize(EventArgs e)
     {
-        if (_swapChain is null || _swapChain.RenderException is not null)
+        _resizePending = true;
+
+        if (_disposing || !AllowRendering || !IsVisible || _graphicsDevice is null || RenderingError is not null)
             return;
 
         try
         {
-            var size = ClientSize;
-
-            if (_swapChain.Size.X != size.Width || _swapChain.Size.Y != size.Height)
-            {
-                _swapChain.Resize(new VectorInt2(size.Width, size.Height));
-
-                // Draw the new size synchronously, so the resized area never shows stale or cleared content for a frame.
+            // Present active resizes synchronously to avoid a frame of stale content.
+            if (SynchronizeSurface())
                 RenderFrame();
-            }
 
             Invalidate();
         }
@@ -239,30 +313,17 @@ public partial class RenderingPanel : HwndHost
 
     /// <summary>Gets the mouse movement normalized by the viewport height.</summary>
     public Vector2 Delta(Point currentPosition, Point previousMousePosition)
-        => new((currentPosition.X - previousMousePosition.X) / (float)Height, (currentPosition.Y - previousMousePosition.Y) / (float)Height);
+        => ViewportMotion.Calculate(currentPosition, previousMousePosition, ClientSize, wrap: false).Delta;
 
     /// <summary>Wraps the cursor at the viewport edges while preserving camera movement.</summary>
     public Vector2 WarpMouseCursor(Point currentPosition, Point previousMousePosition)
     {
-        var delta = Delta(currentPosition, previousMousePosition);
-        var position = PointerState.ScreenPosition;
-        if (currentPosition.X <= 0)
-            position.X += Width - 2;
-        else if (currentPosition.X >= Width - 1)
-            position.X -= Width - 2;
+        var motion = ViewportMotion.Calculate(currentPosition, previousMousePosition, ClientSize, wrap: true);
 
-        if (currentPosition.Y <= 0)
-            position.Y += Height - 2;
-        else if (currentPosition.Y >= Height - 1)
-            position.Y -= Height - 2;
+        if (motion.Position != currentPosition)
+            PointerState.ScreenPosition = PointToScreen(motion.Position);
 
-        PointerState.ScreenPosition = position;
-        if (Math.Abs(currentPosition.X - previousMousePosition.X) >= Width / 2.0f)
-            delta.X = 0.0f;
-        if (Math.Abs(currentPosition.Y - previousMousePosition.Y) >= Height / 2.0f)
-            delta.Y = 0.0f;
-
-        return delta;
+        return motion.Delta;
     }
 
     protected override void Dispose(bool disposing)
@@ -272,8 +333,7 @@ public partial class RenderingPanel : HwndHost
         _renderPending = false;
         if (disposing)
         {
-            _swapChain?.Dispose();
-            _swapChain = null;
+            ReleaseSurface();
         }
 
         base.Dispose(disposing);

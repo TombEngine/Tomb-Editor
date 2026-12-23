@@ -62,11 +62,27 @@ public sealed class EventSetsSnapshot
     /// </summary>
     public List<VolumeInstance> Restore(Level level)
     {
+        RestoreGlobal(level);
+
+        return RestoreVolumes(level);
+    }
+
+    /// <summary>Writes only the global event sets and their folders back: what an editor of the global event sets can change.</summary>
+    public void RestoreGlobal(Level level)
+    {
+        RestoreSets(level.Settings.GlobalEventSets, _globalSets);
+        RestoreFolders(level.Settings.CollapsedGlobalEventSetFolders, _collapsedGlobalFolders);
+    }
+
+    /// <summary>
+    /// Writes only the volume event sets, their folders and the values of the volumes back, and returns the volumes whose values changed by
+    /// that: what an editor of the volume event sets can change.
+    /// </summary>
+    public List<VolumeInstance> RestoreVolumes(Level level)
+    {
         var settings = level.Settings;
 
-        RestoreSets(settings.GlobalEventSets, _globalSets);
         RestoreSets(settings.VolumeEventSets, _volumeSets);
-        RestoreFolders(settings.CollapsedGlobalEventSetFolders, _collapsedGlobalFolders);
         RestoreFolders(settings.CollapsedVolumeEventSetFolders, _collapsedVolumeFolders);
 
         var changed = new List<VolumeInstance>();

@@ -7,8 +7,11 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombEditor.Features.DockableViews.ContentBrowser"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    MinWidth="250"
+    MinHeight="170"
     d:DataContext="{d:DesignInstance Type=local:ContentBrowserViewModel}"
     d:DesignHeight="400"
     d:DesignWidth="350"
@@ -302,7 +305,7 @@
                 <MouseBinding Command="{Binding AddWadCommand}" MouseAction="LeftClick" />
             </Border.InputBindings>
 
-            <controls:EmptyState Message="{tombLib:Localize EmptyStateMessage}" />
+            <controls:EmptyState Message="{Binding EmptyMessage}" />
         </Border>
 
         <!--  Status bar: Tile slider + Wad source + Item count  -->
@@ -311,11 +314,10 @@
             Padding="4,3"
             BorderBrush="{DynamicResource Brush_Border_Subtle}"
             BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,*,Auto">
+            <spaced:SpacedGrid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
                 <!--  Tile size slider  -->
                 <StackPanel
                     Grid.Column="0"
-                    Margin="0,0,6,0"
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
                     <TextBlock
@@ -348,7 +350,7 @@
                     FontSize="{StaticResource Metric_SmallFontSize}"
                     Style="{StaticResource MutedText}"
                     Text="{Binding FormattedItemCount}" />
-            </Grid>
+            </spaced:SpacedGrid>
         </Border>
     </Grid>
 </UserControl>

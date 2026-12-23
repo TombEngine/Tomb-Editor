@@ -23,12 +23,7 @@ public static class FlybySequenceHelper
     /// <param name="sequence">The flyby sequence id to collect.</param>
     /// <returns>The ordered flyby cameras that belong to the requested sequence.</returns>
     public static IReadOnlyList<FlybyCameraInstance> GetCameras(Level level, int sequence)
-    {
-        return [.. level.ExistingRooms
-            .SelectMany(room => room.Objects.OfType<FlybyCameraInstance>())
-            .Where(camera => camera.Sequence == sequence)
-            .OrderBy(camera => camera.Number)];
-    }
+        => FlybyPath.GetCameras(level, sequence);
 
     /// <summary>
     /// Collects all sequence ids currently used by flyby cameras in the level.
@@ -192,35 +187,7 @@ public static class FlybySequenceHelper
     /// <param name="targetIndex">Receives the resolved later camera index when the target is valid and unambiguous.</param>
     /// <returns><see langword="true"/> when the cut target resolves to exactly one later camera number; otherwise <see langword="false"/>.</returns>
     public static bool TryResolveCutTargetIndex(IReadOnlyList<FlybyCameraInstance> cameras, int cutCameraIndex, out int targetIndex)
-    {
-        targetIndex = -1;
-
-        if (cutCameraIndex < 0 || cutCameraIndex >= cameras.Count)
-            return false;
-
-        var cutCamera = cameras[cutCameraIndex];
-
-        if ((cutCamera.Flags & FlybyConstants.FlagCameraCut) == 0)
-            return false;
-
-        int targetNumber = cutCamera.Timer;
-
-        for (int i = cutCameraIndex + 1; i < cameras.Count; i++)
-        {
-            if (cameras[i].Number != targetNumber)
-                continue;
-
-            if (targetIndex >= 0)
-            {
-                targetIndex = -1;
-                return false;
-            }
-
-            targetIndex = i;
-        }
-
-        return targetIndex >= 0;
-    }
+        => FlybyPath.TryResolveCutTargetIndex(cameras, cutCameraIndex, out targetIndex);
 
     /// <summary>
     /// Solves the segment speed needed to reach a target camera at the requested time.

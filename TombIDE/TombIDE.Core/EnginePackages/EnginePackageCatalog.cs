@@ -47,9 +47,10 @@ public sealed class EnginePackageCatalog : IEnginePackageCatalog
 		IReadOnlyList<EnginePackage> installed = await TryListAsync(_installed, cancellationToken).ConfigureAwait(false) ?? [];
 		IReadOnlyList<EnginePackage>? remote = null;
 
-		// The remote source is asked only when an engine is without a package here; a computer that has every package never goes online for the page.
+		// The remote source is asked only when an engine is without a package here; a computer that has every package never goes online for the page. The package of an
+		// engine that is downloaded separately is not one the remote source has.
 		EngineDefinition[] offered = [.. _engines.Engines.Where(static engine => engine.OfferedForNewProjects).OrderBy(static engine => engine.ListOrder)];
-		bool needsRemote = offered.Any(engine => !bundled.Any(package => IsFor(package, engine)) && !installed.Any(package => IsFor(package, engine)));
+		bool needsRemote = offered.Any(engine => !engine.Install.DownloadedSeparately && !bundled.Any(package => IsFor(package, engine)) && !installed.Any(package => IsFor(package, engine)));
 
 		if (needsRemote)
 			remote = await TryListAsync(_remote, cancellationToken).ConfigureAwait(false);
@@ -87,6 +88,9 @@ public sealed class EnginePackageCatalog : IEnginePackageCatalog
 
 		if (remote?.FirstOrDefault(package => IsFor(package, engine)) is { } remotePackage)
 			return new EngineOffer(engine, EngineAvailability.Download, remotePackage, _remote);
+
+		if (engine.Install.DownloadedSeparately)
+			return new EngineOffer(engine, EngineAvailability.DownloadSeparately, null, null);
 
 		return new EngineOffer(engine, askedRemote && remote is null ? EngineAvailability.UnavailableOffline : EngineAvailability.NotAvailable, null, null);
 	}

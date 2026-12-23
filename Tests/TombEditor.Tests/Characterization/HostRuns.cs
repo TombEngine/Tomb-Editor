@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
 using TombEditor.Tests.Composition;
 using TombLib.Services;
@@ -36,6 +37,8 @@ internal static class HostRuns
         if (messages is not null)
             services.AddSingleton(messages);
 
+        // A command that opens or saves a level never writes the recent files of the user.
+        services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
         services.AddTombEditor(() => editor);
         configure?.Invoke(services);
 

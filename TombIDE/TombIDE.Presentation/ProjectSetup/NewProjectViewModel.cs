@@ -339,6 +339,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 			EngineAvailability.Installed => Text["TombIDE.Shell.NewProject.State.Installed"],
 			EngineAvailability.Download => offer.DownloadSize is { } size ? FormatSize(size) : Text["TombIDE.Shell.NewProject.State.Download"],
 			EngineAvailability.UnavailableOffline => Text["TombIDE.Shell.NewProject.State.Offline"],
+			EngineAvailability.DownloadSeparately => Text["TombIDE.Shell.NewProject.State.DownloadSeparately"],
 			_ => Text["TombIDE.Shell.NewProject.State.NotAvailable"]
 		};
 
@@ -487,6 +488,14 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 
 	private void UpdateSummary()
 	{
+		// An engine whose package is downloaded separately says where its package comes from, so the user knows why it cannot be created yet.
+		if (_selectedEngine is { Offer.Availability: EngineAvailability.DownloadSeparately } separate)
+		{
+			ShowSummary(Text.Format("TombIDE.Shell.NewProject.Summary.DownloadSeparately", separate.Name), "General/download");
+
+			return;
+		}
+
 		if (_selectedEngine is not { } row || !row.Offer.CanCreate || _projectName.Trim().Length == 0 || _projectLocation.Trim().Length == 0)
 		{
 			SummaryText = string.Empty;

@@ -20,7 +20,7 @@ public partial class MeshEditorSwatchTests
         StaUiThread.Run(() =>
         {
             var model = new BrushModel { VertexColorBrush = new SolidColorBrush(Colors.Red) };
-            var window = new MeshEditorWindow { DataContext = model };
+            var window = new MeshEditorWindow { DataContext = new EditorModel(model) };
 
             Flush();
 
@@ -42,7 +42,7 @@ public partial class MeshEditorSwatchTests
     {
         StaUiThread.Run(() =>
         {
-            var window = new MeshEditorWindow { DataContext = new BrushModel { VertexColorBrush = new SolidColorBrush(Colors.White) } };
+            var window = new MeshEditorWindow { DataContext = new EditorModel(new BrushModel { VertexColorBrush = new SolidColorBrush(Colors.White) }) };
 
             Flush();
 
@@ -54,6 +54,9 @@ public partial class MeshEditorSwatchTests
 
     private static void Flush()
         => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+    // The shape of the view model that the swatch binds to: the brush is a property of the vertex tools of the editor.
+    private sealed record EditorModel(BrushModel VertexTools);
 
     private sealed partial class BrushModel : ObservableObject
     {

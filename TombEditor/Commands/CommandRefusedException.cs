@@ -10,7 +10,7 @@ namespace TombEditor.Commands;
 /// locked. It carries the message that the user saw as a toast before the core existed, and the kind of that toast.
 /// </summary>
 /// <remarks>
-/// A core is an Action and shows nothing, so it throws this instead of sending the message. The legacy wrapper of the command catches it with <see cref="ReportOn"/> and sends the message with
+/// A core is an Action and shows nothing, so it throws this instead of sending the message. The interactive wrapper of the command catches it with <see cref="ReportOn"/> and sends the message with
 /// <see cref="Editor.SendMessage"/>, so the toast of the old command is the same text of the same kind. Run through the host by an agent, the exception ends the run as unavailable, with the message
 /// as the reason. A wrapper that calls a core without <see cref="ReportOn"/> lets the exception escape its Interactive command: the run ends as failed and the failure reporter shows an error box.
 /// </remarks>
@@ -20,7 +20,7 @@ public sealed class CommandRefusedException : Exception
     /// Initializes a new instance of the <see cref="CommandRefusedException"/> class.
     /// </summary>
     /// <param name="message">The words for the user; they must not be empty.</param>
-    /// <param name="popup">The kind of the toast that the legacy command showed.</param>
+    /// <param name="popup">The kind of the toast that the interactive command showed.</param>
     /// <exception cref="ArgumentException"><paramref name="message"/> is <see langword="null"/>, empty or white space.</exception>
     public CommandRefusedException(string message, PopupType popup)
         : base(Validate(message))
@@ -37,7 +37,7 @@ public sealed class CommandRefusedException : Exception
         => editor.SendMessage(Message, Popup);
 
     /// <summary>
-    /// Runs a core and shows its refusal, if it throws one, as the toast of the old command. This is the catch of every legacy wrapper of a command group.
+    /// Runs a core and shows its refusal, if it throws one, as the toast of the old command. This is the catch of every interactive wrapper of a command group.
     /// </summary>
     /// <param name="editor">The editor that shows the toast.</param>
     /// <param name="core">The call of the core.</param>

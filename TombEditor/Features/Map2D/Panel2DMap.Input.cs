@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Input;
 using TombEditor.Features.ContextMenus;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.WPF;
@@ -190,8 +191,7 @@ namespace TombEditor.Features.Map2D
                     if (copyMode && ((Vector3)_overallDelta).Length() >= 1 * ViewScale)
                     {
                         _roomsToMove = null;
-                        var dataObject = new DataObject();
-                        dataObject.SetData(typeof(RoomClipboardData), new RoomClipboardData(_editor, FromVisualCoord(position)));
+                        var dataObject = ClipboardHelper.CreateDataObject(new RoomClipboardData(_editor, FromVisualCoord(position)));
                         DragDrop.DoDragDrop(this, dataObject, DragDropEffects.Copy);
                         _lastMousePosition = position;
                         return;
@@ -222,7 +222,7 @@ namespace TombEditor.Features.Map2D
                     if (IsControlDown)
                     { // Zoom
                         double relativeDeltaY = (position.Y - _lastMousePosition.Y) / ActualHeight;
-                        ViewScale *= (float)Math.Exp(_editor.Configuration.Map2D_NavigationSpeedMouseZoom * relativeDeltaY);
+                        ViewScale *= (float)Math.Exp(_editor.Settings.Get(Map2DSettings.NavigationSpeedMouseZoom) * relativeDeltaY);
                         InvalidateVisual();
                     }
                     else
@@ -302,7 +302,7 @@ namespace TombEditor.Features.Map2D
             base.OnMouseWheel(e);
 
             Vector2 fixedPointInWorld = FromVisualCoord(e.GetPosition(this));
-            ViewScale *= (float)Math.Exp(e.Delta * _editor.Configuration.Map2D_NavigationSpeedMouseWheelZoom);
+            ViewScale *= (float)Math.Exp(e.Delta * _editor.Settings.Get(Map2DSettings.NavigationSpeedMouseWheelZoom));
             MoveToFixedPoint(e.GetPosition(this), fixedPointInWorld);
             e.Handled = true;
         }
@@ -408,7 +408,7 @@ namespace TombEditor.Features.Map2D
         {
             base.OnDragEnter(e);
 
-            RoomClipboardData clipboardData = e.Data.GetData(typeof(RoomClipboardData)) as RoomClipboardData;
+            RoomClipboardData clipboardData = ClipboardHelper.Get<RoomClipboardData>(e.Data);
             if (clipboardData != null)
             {
                 e.Effects = DragDropEffects.Copy;
@@ -461,7 +461,7 @@ namespace TombEditor.Features.Map2D
             base.OnDrop(e);
 
             _insertionContourLineData = null;
-            RoomClipboardData clipboardData = e.Data.GetData(typeof(RoomClipboardData)) as RoomClipboardData;
+            RoomClipboardData clipboardData = ClipboardHelper.Get<RoomClipboardData>(e.Data);
             if (clipboardData != null)
                 clipboardData.MergeInto(_editor, GetDragDropOffset(e));
             else if (e.Data.GetDataPresent(DataFormats.FileDrop))

@@ -15,7 +15,7 @@ using TombLib.Scripting.TRX.Services;
 namespace TombLib.Scripting.TRX.Writers;
 
 /// <summary>
-/// Produces the edits that level automation makes to a TRX game flow file: registering a level (one positional insert) and renaming one. The methods read a
+/// Produces the edits that level automation makes to a TRX game flow file: registering a level (one positional insert), renaming one and removing one. The methods read a
 /// snapshot and return a workspace edit that the host applies in one undo step.
 /// </summary>
 /// <remarks>
@@ -100,6 +100,127 @@ public sealed class TrxScriptWriter
 
 	private static string TitleEntry(string levelName)
 		=> "{\"title\": " + Quote(levelName) + "},";
+
+	/// <summary>
+	/// Removes a level: its entry in the <c>levels</c> array of the game flow, with the comment line above it that names it, and the entry at the same position of <c>strings.json5</c>, where TRX 1.x
+	/// keeps the titles. The rest of both files stays as it is.
+	/// </summary>
+	/// <param name="scriptUri">The game flow file.</param>
+	/// <param name="script">The text of the game flow file.</param>
+	/// <param name="stringsUri">The strings file.</param>
+	/// <param name="strings">The text of the strings file, or <see langword="null"/> when the engine has none.</param>
+	/// <param name="levelName">The name of the level: its title, or, in a file without that title, the name in the comment above its entry.</param>
+	/// <returns>The edit of both files, or the reason why the level could not be found unambiguously (the edit is then <see langword="null"/>).</returns>
+	public TrxRegistrationResult RemoveLevel(DocumentUri scriptUri, ITextSnapshot script, DocumentUri stringsUri, ITextSnapshot? strings, string levelName)
+	{
+		string text = script.GetText(0, script.TextLength);
+
+		if (!TrxLevelsLocator.TryFind(text, out TrxLevelsInfo info, out string failure))
+			return new TrxRegistrationResult(null, failure);
+
+		string titles = strings?.GetText(0, strings.TextLength) ?? string.Empty;
+		TrxLevelsInfo? titleInfo = null;
+
+		if (strings is not null)
+		{
+			if (!TrxLevelsLocator.TryFind(titles, out TrxLevelsInfo found, out failure))
+				return new TrxRegistrationResult(null, failure);
+
+			// The titles are matched to the levels by position: with a different count the entry of another level would go.
+			if (found.Elements.Count != info.Elements.Count)
+				return new TrxRegistrationResult(null, $"The strings file lists {found.Elements.Count} level titles for {info.Elements.Count} levels, so the level cannot be matched by position.");
+
+			titleInfo = found;
+		}
+
+		List<int> matches = FindLevels(info, index => ReadText(text, info.Elements[index], "title") == levelName || (titleInfo is not null && ReadText(titles, titleInfo.Elements[index], "title") == levelName));
+
+		// The title is what the game shows, so the comment, which a rename does not change, counts only without one.
+		if (matches.Count == 0)
+			matches = FindLevels(info, index => CommentAbove(text, info.Elements[index]) is { } comment && comment.Name == levelName);
+
+		if (matches is not [int position])
+			return new TrxRegistrationResult(null, matches.Count == 0 ? "No entry of the levels array has the name." : "Several entries of the levels array have the name.");
+
+		var changes = new List<WorkspaceChange> { new TextDocumentEdit(scriptUri, DeleteElement(script, text, info, position)) };
+
+		if (strings is not null && titleInfo is not null)
+			changes.Add(new TextDocumentEdit(stringsUri, DeleteElement(strings, titles, titleInfo, position)));
+
+		return new TrxRegistrationResult(new WorkspaceEdit(changes), null, info.Elements.Count);
+	}
+
+	private static List<int> FindLevels(TrxLevelsInfo info, Predicate<int> isMatch)
+	{
+		var matches = new List<int>();
+
+		for (int i = 0; i < info.Elements.Count; i++)
+		{
+			if (isMatch(i))
+				matches.Add(i);
+		}
+
+		return matches;
+	}
+
+	// The value of a text property of the level object itself, not of an object inside it.
+	private static string? ReadText(string text, TrxLevelElement element, string name)
+	{
+		string objectText = text[element.Start..element.End];
+
+		foreach ((string key, string value) in TextProperties(objectText))
+		{
+			if (key == name)
+				return value.Replace("\\\"", "\"", StringComparison.Ordinal).Replace("\\\\", "\\", StringComparison.Ordinal);
+		}
+
+		return null;
+	}
+
+	// The comment line right above a level object that names it, with the start of its line.
+	private static (int Start, string Name)? CommentAbove(string text, TrxLevelElement element)
+	{
+		int lineStart = LineStart(text, element.Start);
+
+		if (lineStart == 0)
+			return null;
+
+		int previousStart = LineStart(text, text[lineStart - 1] == '\n' && lineStart > 1 && text[lineStart - 2] == '\r' ? lineStart - 2 : lineStart - 1);
+
+		return TRXLevelNameParser.ReadLevelComment(text[previousStart..LineEndWithoutBreak(text, previousStart)]) is { } name ? (previousStart, name) : null;
+	}
+
+	// The lines of the object go as a whole when nothing else is on them; the comma goes with the object, or, after the last object of a file that has no comma there, the comma before it.
+	private static List<TextEdit> DeleteElement(ITextSnapshot snapshot, string text, TrxLevelsInfo info, int index)
+	{
+		TrxLevelElement element = info.Elements[index];
+		int start = element.Start;
+		int end = element.CommaEnd ?? element.End;
+		int lineStart = LineStart(text, start);
+		int lineEnd = LineEndWithoutBreak(text, end);
+		bool hasOwnLines = string.IsNullOrWhiteSpace(text[lineStart..start]) && (text[end..lineEnd].Trim() is { Length: 0 } || text[end..lineEnd].TrimStart().StartsWith("//", StringComparison.Ordinal));
+
+		if (hasOwnLines)
+		{
+			start = CommentAbove(text, element)?.Start ?? lineStart;
+			end = lineEnd;
+
+			if (end < text.Length)
+				end += text[end] == '\r' && end + 1 < text.Length && text[end + 1] == '\n' ? 2 : 1;
+		}
+
+		var edits = new List<TextEdit>();
+
+		if (element.CommaEnd is null && index > 0 && info.Elements[index - 1].CommaEnd is { } comma)
+			edits.Add(Delete(snapshot, comma - 1, comma));
+
+		edits.Add(Delete(snapshot, start, end));
+
+		return edits;
+	}
+
+	private static TextEdit Delete(ITextSnapshot snapshot, int start, int end)
+		=> new(new TextPositionRange(SnapshotEdits.GetPosition(snapshot, start), SnapshotEdits.GetPosition(snapshot, end)), string.Empty);
 
 	/// <summary>
 	/// Renames a level by replacing the value of its <c>"title"</c> property. Only the first property with that value changes.
@@ -241,34 +362,12 @@ public sealed class TrxScriptWriter
 	// its outfit. A level without such a key (a computed or missing path) is not a form to learn from.
 	private static bool TryReadNeighbor(string objectText, out Neighbor neighbor)
 	{
-		List<TrxToken> tokens = TrxTokenizer.Tokenize(objectText);
 		string? key = null;
 		string? path = null;
 		string? outfit = null;
-		int depth = 0;
 
-		for (int i = 0; i < tokens.Count; i++)
+		foreach ((string name, string value) in TextProperties(objectText))
 		{
-			TrxToken token = tokens[i];
-
-			if (token.Kind == TrxTokenKind.Punctuation)
-			{
-				char c = objectText[token.Start];
-
-				if (c is '{' or '[')
-					depth++;
-				else if (c is '}' or ']')
-					depth--;
-
-				continue;
-			}
-
-			if (token.IsComment || depth != 1 || i + 2 >= tokens.Count || tokens[i + 1].Kind != TrxTokenKind.Punctuation || objectText[tokens[i + 1].Start] != ':' || tokens[i + 2].Kind != TrxTokenKind.String)
-				continue;
-
-			string name = TrxLevelsLocator.Unquote(objectText.Substring(token.Start, token.Length));
-			string value = TrxLevelsLocator.Unquote(objectText.Substring(tokens[i + 2].Start, tokens[i + 2].Length));
-
 			if (name is "path" or "file" && path is null)
 			{
 				key = name;
@@ -292,6 +391,35 @@ public sealed class TrxScriptWriter
 		neighbor = new Neighbor(key, slash < 0 ? string.Empty : path[..(slash + 1)], Path.GetExtension(path), outfit);
 
 		return true;
+	}
+
+	// The properties of an object whose value is a string, without those of the objects and arrays inside it.
+	private static IEnumerable<(string Name, string Value)> TextProperties(string objectText)
+	{
+		List<TrxToken> tokens = TrxTokenizer.Tokenize(objectText);
+		int depth = 0;
+
+		for (int i = 0; i < tokens.Count; i++)
+		{
+			TrxToken token = tokens[i];
+
+			if (token.Kind == TrxTokenKind.Punctuation)
+			{
+				char c = objectText[token.Start];
+
+				if (c is '{' or '[')
+					depth++;
+				else if (c is '}' or ']')
+					depth--;
+
+				continue;
+			}
+
+			if (token.IsComment || depth != 1 || i + 2 >= tokens.Count || tokens[i + 1].Kind != TrxTokenKind.Punctuation || objectText[tokens[i + 1].Start] != ':' || tokens[i + 2].Kind != TrxTokenKind.String)
+				continue;
+
+			yield return (TrxLevelsLocator.Unquote(objectText.Substring(token.Start, token.Length)), TrxLevelsLocator.Unquote(objectText.Substring(tokens[i + 2].Start, tokens[i + 2].Length)));
+		}
 	}
 
 	private static string Quote(string value)
@@ -338,9 +466,9 @@ public sealed class TrxScriptWriter
 }
 
 /// <summary>
-/// The result of registering a level in a TRX game flow file.
+/// The result of registering a level in a TRX game flow file, or of removing one.
 /// </summary>
-/// <param name="Edit">The edit with the single insert, or <see langword="null"/> when nothing could be added.</param>
-/// <param name="Failure">Why nothing was added, or <see langword="null"/> when the edit exists.</param>
-/// <param name="LevelCount">The count of levels the array listed before the insert, which is the position of the new one; 0 when there is no edit.</param>
+/// <param name="Edit">The edit, or <see langword="null"/> when nothing could be changed.</param>
+/// <param name="Failure">Why nothing was changed, or <see langword="null"/> when the edit exists.</param>
+/// <param name="LevelCount">The count of levels the array listed before the change, which is the position of a new one; 0 when there is no edit.</param>
 public sealed record TrxRegistrationResult(WorkspaceEdit? Edit, string? Failure, int LevelCount = 0);

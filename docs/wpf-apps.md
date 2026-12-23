@@ -1,7 +1,7 @@
 # The WPF applications
 
 Tomb Editor, WadTool and SoundTool are native WPF applications; TombIDE is WPF too (see `docs/tombide.md`). This file
-describes how the three editors are put together, how they host the Direct3D views and the dock, and how a window is checked
+describes how the three editors are put together, how they host the Vulkan views and the dock, and how a window is checked
 against the WinForms original it replaced. The theme model is in `docs/darkui-wpf.md`.
 
 ## Shape of an application
@@ -37,11 +37,13 @@ selection are stored there too. The user's key changes are kept in a JSON file o
 **Commands and keys.** Commands are declared in the workbench command catalog (TombLib.Workbench) and bound to keys by the key
 binding service with user overrides; the key router of the window feeds it, and a key falls through to the focused control when the
 command cannot run or the focus is in a text box. Tomb Editor, WadTool and SoundTool each have an agent bridge (an MCP relay) that
-exposes their commands to an agent.
+exposes their commands to an agent. `AddAgentToolController` registers what the window needs for it, and one `AgentStatusIndicator`
+element in the status bar shows the connected agent and its Stop. Its height, gaps and visibility live in that control and nowhere
+else. WadTool has no other use for a status bar, so its bar is there only while an agent is connected.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette
-(`PaletteCommands`), the same as in TombIDE. The palette lists the legacy command table (`CommandHandler.Commands`) with the shortcut
+(`PaletteCommands`), the same as in TombIDE. The palette lists the interactive command table (`CommandHandler.Commands`) with the shortcut
 of each command, recently used first, and nothing else of the command host. It follows the rules of the main menu: a command the
 menu hides is not listed and one the menu dims is dimmed. It opens with `>` typed, and a text with no prefix lists the commands
 too, because Tomb Editor has no files mode; `?` lists the modes. The other palette modes of the workbench (files, symbols, line)
@@ -49,8 +51,27 @@ are not offered there. When the key is pressed in a floating dock window, the ma
 
 ## Rendering views
 
-The 3D and 2D views draw with Direct3D (SharpDX, unchanged vendor binaries). `TombLib.WPF.Controls.Rendering.RenderingPanel` is an
-`HwndHost` that owns a native child window and its swap chain, and forwards the input:
+The 3D viewports share a graphics device per WPF dispatcher through the rendering hardware interface (RHI).
+The portable graphics assembly provides the RHI and shared rendering code. Each backend owns its bindings and
+shaders in a separate assembly. Vulkan is portable. Direct3D 11 and OpenGL use Windows-specific window integration.
+The settings list backends whose assemblies and managed bindings are installed. The default order is Vulkan,
+OpenGL, then Direct3D 11. The title shows the active device.
+
+The portable rendering tests use Vulkan with `TOMBEDITOR_VK_VALIDATION=1`. On Windows, set
+`TOMBEDITOR_RHI` to `DX11` or `OpenGL` and run the following commands to compare level geometry,
+WAD previews and viewport text on the selected backend. The tests create the requested device
+directly so that an unavailable backend cannot silently fall back to another one.
+
+```powershell
+dotnet test Tests/TombEditor.Core.Tests -p:WindowsRendererTests=true --filter TestCategory=LevelRendering
+dotnet test Tests/TombLib.Rendering.Graphics.Tests -p:WindowsRendererTests=true --filter TestCategory=PreviewRendering
+```
+
+To distribute only Vulkan, publish each application to a fresh directory, for example
+`dotnet publish TombEditor/TombEditor.csproj -c Release -p:VulkanOnly=true -o publish/TombEditor`.
+The property applies to the WPF applications. The solution also builds the backend projects and graphics tests independently.
+`TombLib.WPF.Controls.Rendering.RenderingPanel` is an
+`HwndHost` that owns a native child window, manages the rendering surface and forwards input.
 
 - Input is translated to presentation-neutral types (`TombLib.Input`) so that the editor code does not depend on a UI framework; the
   numeric values and aliases of serialized shortcuts are preserved.
@@ -62,10 +83,21 @@ The 3D and 2D views draw with Direct3D (SharpDX, unchanged vendor binaries). `To
   deterministically when it is disposed.
 - `OffscreenItemRenderer` and `PanelItemPreview` render previews of objects for lists and dialogs.
 
-None of the three editors loads a Windows Forms assembly. `Tools/DependencyAudit` checks that: it reads the generated dependency
-manifest of each executable and follows the managed references of its local assemblies, and it rejects Windows Forms. The only
-exemptions are the vendor binaries `SharpDX.dll` and `SharpDX.Toolkit.Graphics.dll`, whose own references are outside the editors' control
-(run `dotnet run --project Tools/DependencyAudit -- <paths of the three dlls>`; exit code 1 means a forbidden dependency).
+`Tools/DependencyAudit` reads each executable's dependency manifest and follows the managed references of local assemblies.
+It rejects Windows Forms and SharpDX, including indirect references from third-party libraries.
+Run `dotnet run --project Tools/DependencyAudit -- <paths of the three dlls>` to check a build.
+
+## Empty panels
+
+A panel that has nothing to show until a file is loaded shows the DarkUI `EmptyState`: a centered message in the muted
+text color, not a button. The wad trees of WadTool and of the wad preview, the Content Browser, the item and imported
+geometry previews (`ResourcePreviewView`) and the texture maps all use it. The panel owns the click: a click anywhere on
+the empty panel opens the load dialog, or the replace dialog for a resource that failed to load, and the empty panel
+shows the hand cursor. The texts are in the `LoadHint` section of `TombLib.json`, and
+`TombLib.WPF.ResourceLoadHint` composes the text of a panel from the kind of resource and the resource that failed:
+why it failed, that a click chooses a replacement, and the path. A text that does not fit the panel is trimmed, and the tooltip of the empty panel shows all of it.
+`TextureMapBase` draws itself, so it hosts the `EmptyState` as its one visual child, which takes no hits; the click
+reaches the map under it.
 
 ## Docking
 
@@ -76,17 +108,34 @@ and floating window, so the dock reads the same tokens as every other control. D
   default of its side; a stored size that cannot be used is raised to the minimum.
 - `DockFloatingWindows`: one place that learns about every floating window of a manager, restored or dragged out, so key routing and
   similar host duties attach once. `FloatingWindowPlacement` and `FloatingWindowRescuer` keep a floating window on a screen that exists.
-- `DockLayoutHelper`: reading and writing layouts.
+- `DockMinimumSizes`: the smallest size of the panels. Each view states its own smallest usable size once, as `MinWidth` and `MinHeight` in
+  its XAML; `DockMinimumSizes.Attach` holds it for the docked panes (the largest tab of a pane counts), the floating windows and the flyouts,
+  also after a layout was loaded or reset. When the sizes do not fit the window, the panes share the space.
+- `DockPanelScrollHost`: part of the template of every panel; it scrolls a panel that is smaller than the size its view states, and does
+  nothing otherwise. A view needs no scroll viewer of its own for that, and a list or a 3D view in it keeps its own scrolling.
+- `DockLayoutHelper`: reading and writing layouts, and the panels that keep their height.
 
 Tomb Editor serializes the layout with `XmlLayoutSerializer` into its configuration and supports named layouts (the Window > Layouts
-menu: save as, switch, delete, default). `DockMinimums` sets each docked pane's minimum size from its content after every layout load and
-every time a pane is shown, and clears the minimums before a pane is shown so that a pane that grew to fill a row does not keep a large
-minimum. WadTool's Animation Editor is a docked window of its own: its panels (animation list, current animation, blending, skeleton,
+menu: save as, switch, delete, default). WadTool's Animation Editor is a docked window of its own: its panels (animation list, current animation, blending, skeleton,
 transform, root motion, bounding box, timeline) are `LayoutAnchorable`s around the 3D view, the layout is stored with a version
-number so that a layout saved for an older arrangement is dropped, and minimum sizes are applied after a load.
+number so that a layout saved for an older arrangement is dropped, and the panels with a fixed set of controls get the height that those need.
 
-Behaviors to keep: the flyby timeline is a dockable panel (it was a fixed control in WinForms); the floating tool palette of the old
-editor is not reproduced, the docked toolbox is the design; hiding and showing a panel from the Window menu restores a usable size.
+To add or change a panel: state the smallest size at which every control is whole and a list shows about four rows, with a few pixels to
+spare, since the tests measure texts in another font than Windows. `SmallestSizeTests` of each application lays every panel and every
+resizable dialog out at its smallest size and names what is cut off, and scrolls each panel at half of it. A row of buttons that may not
+fit wraps (`SpacedWrapPanel`), or is a `ToolBar`, which has an overflow menu.
+
+Behaviors to keep: the flyby timeline is a dockable panel (it was a fixed control in WinForms); the tool palette only
+floats over the 3D view (WinForms could also dock it, which nobody used by default); the item properties are a tab next to the textures, as
+in WinForms; hiding and showing a panel from the Window menu restores a usable size.
+
+The rows selected in the object list are the selection of the editor (`ISelectionService.SelectObjects`): several rows are the same group
+that Ctrl+click makes in the 3D view, so every command acts on all of them, and a group picked in the 3D view selects its rows. Ghost blocks
+cannot be in a group; they are selected beside it (`ISelectionService.Objects`), and the delete takes them while a move or a copy leaves
+them. With nothing but ghost blocks selected, the raise and lower keys reshape all of them in one undo step (the selected corner of a ghost
+block, else the whole surface), and copy and cut take a single one: several are refused with a message, and nothing is cut. When a delete
+leaves one member of the group, that object itself is selected, no group of one. Selecting rows drops what was selected in other rooms, and
+a plain click in the 3D view selects the clicked object alone. In WinForms only the delete button of the panel took several rows.
 
 ## Checking a window against the WinForms original
 

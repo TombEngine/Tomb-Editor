@@ -35,7 +35,7 @@ internal sealed record StrictCoreRun(CommandRunResult Result, IReadOnlyList<stri
 /// </summary>
 internal static class StrictCoreRuns
 {
-    // The runner of the characterization works on a command of the legacy table; this one is silent, and the action of the case replaces it.
+    // The runner of the characterization works on a command of the command table; this one is silent, and the action of the case replaces it.
     private const string CarrierCommand = "SwitchTool3";
 
     /// <summary>

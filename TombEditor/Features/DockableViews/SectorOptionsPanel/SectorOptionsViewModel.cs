@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib.Icons;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -18,26 +19,26 @@ public partial class SectorOptionsViewModel : ObservableObject
     private const float IconSwitchBrightnessThreshold = 0.8f;
 
     private static readonly ImageSource FloorIcon = IconSources.LoadUninverted("Sectortype/Floor_1");
-    private static readonly ImageSource FloorIconNegative = IconSources.LoadUninverted("Sectortype/Floor_neg");
+    private static readonly ImageSource FloorIconNegative = IconSources.LoadInverted("Sectortype/Floor_1");
     private static readonly ImageSource CeilingIcon = IconSources.LoadUninverted("Sectortype/Roof");
-    private static readonly ImageSource CeilingIconNegative = IconSources.LoadUninverted("Sectortype/Roof_neg");
+    private static readonly ImageSource CeilingIconNegative = IconSources.LoadInverted("Sectortype/Roof");
     private static readonly ImageSource BoxIcon = IconSources.LoadUninverted("Sectortype/Box");
-    private static readonly ImageSource BoxIconNegative = IconSources.LoadUninverted("Sectortype/Box_neg");
+    private static readonly ImageSource BoxIconNegative = IconSources.LoadInverted("Sectortype/Box");
     private static readonly ImageSource NotWalkableIcon = IconSources.LoadUninverted("Sectortype/NotWalkable");
-    private static readonly ImageSource NotWalkableIconNegative = IconSources.LoadUninverted("Sectortype/NotWalkable_neg");
+    private static readonly ImageSource NotWalkableIconNegative = IconSources.LoadInverted("Sectortype/NotWalkable");
     private static readonly ImageSource MonkeyIcon = IconSources.LoadUninverted("Sectortype/Monkey");
-    private static readonly ImageSource MonkeyIconNegative = IconSources.LoadUninverted("Sectortype/Monkey_neg");
+    private static readonly ImageSource MonkeyIconNegative = IconSources.LoadInverted("Sectortype/Monkey");
     private static readonly ImageSource DeathIcon = IconSources.LoadUninverted("Sectortype/Death");
-    private static readonly ImageSource DeathIconNegative = IconSources.LoadUninverted("Sectortype/Death_neg");
+    private static readonly ImageSource DeathIconNegative = IconSources.LoadInverted("Sectortype/Death");
     private static readonly ImageSource PortalIcon = IconSources.LoadUninverted("Sectortype/Portal");
-    private static readonly ImageSource PortalIconNegative = IconSources.LoadUninverted("Sectortype/Portal_neg");
+    private static readonly ImageSource PortalIconNegative = IconSources.LoadInverted("Sectortype/Portal");
     private static readonly ImageSource WallIcon = IconSources.LoadUninverted("Sectortype/Wall_1");
-    private static readonly ImageSource WallIconNegative = IconSources.LoadUninverted("Sectortype/Wall_neg");
+    private static readonly ImageSource WallIconNegative = IconSources.LoadInverted("Sectortype/Wall_1");
 
-    private static readonly ImageSource TriggerTriggererIconTR4 = IconSources.LoadUninverted("Sectortype/TriggerTriggerer");
-    private static readonly ImageSource TriggerTriggererIconTR3 = IconSources.LoadUninverted("Sectortype/MinecartLeft");
-    private static readonly ImageSource BeetleIconTR4 = IconSources.LoadUninverted("Sectortype/Beetle");
-    private static readonly ImageSource BeetleIconTR3 = IconSources.LoadUninverted("Sectortype/MinecartRight");
+    private static ImageSource TriggerTriggererIconTR4 => IconSources.LoadLive("Sectortype/TriggerTriggerer");
+    private static ImageSource TriggerTriggererIconTR3 => IconSources.LoadLive("Sectortype/MinecartLeft");
+    private static ImageSource BeetleIconTR4 => IconSources.LoadLive("Sectortype/Beetle");
+    private static ImageSource BeetleIconTR3 => IconSources.LoadLive("Sectortype/MinecartRight");
 
     [ObservableProperty] private Vector4 floorColor;
     [ObservableProperty] private Vector4 boxColor;
@@ -129,13 +130,13 @@ public partial class SectorOptionsViewModel : ObservableObject
 
     private void SetButtonColors()
     {
-        FloorColor = _editor.Configuration.UI_ColorScheme.ColorFloor;
-        BoxColor = _editor.Configuration.UI_ColorScheme.ColorBox;
-        NotWalkableColor = _editor.Configuration.UI_ColorScheme.ColorNotWalkable;
-        MonkeyswingColor = _editor.Configuration.UI_ColorScheme.ColorMonkey;
-        DeathColor = _editor.Configuration.UI_ColorScheme.ColorDeath;
-        PortalColor = _editor.Configuration.UI_ColorScheme.ColorPortal;
-        WallColor = _editor.Configuration.UI_ColorScheme.ColorWall;
+        FloorColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Floor);
+        BoxColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Box);
+        NotWalkableColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.NotWalkable);
+        MonkeyswingColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Monkey);
+        DeathColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Death);
+        PortalColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Portal);
+        WallColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Wall);
 
         FloorIconSource = GetContrastAwareIcon(FloorColor, FloorIcon, FloorIconNegative);
         CeilingIconSource = GetContrastAwareIcon(FloorColor, CeilingIcon, CeilingIconNegative);
@@ -175,9 +176,9 @@ public partial class SectorOptionsViewModel : ObservableObject
     [RelayCommand]
     private void SetSectorColoringInfoPriority(SectorColoringType type)
     {
-        if (!_editor.Configuration.UI_AutoSwitchSectorColoringInfo)
+        if (!_editor.Settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
             return;
 
-        _editor.SectorColoringManager.SetPriority(type);
+        _editor.SetSectorColoringPriority(type);
     }
 }

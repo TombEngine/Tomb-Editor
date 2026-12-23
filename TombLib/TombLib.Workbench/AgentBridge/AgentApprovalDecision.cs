@@ -12,5 +12,10 @@ public enum AgentApprovalDecision
     AllowOnce = 1,
 
     /// <summary>The agent may run the command, with any arguments, until it disconnects.</summary>
-    AllowForSession = 2
+    AllowForSession = 2,
+
+    /// <summary>
+    /// The agent may run every command that the rule lists, with any arguments, without another question, until an agent connects or disconnects or the bridge stops.
+    /// </summary>
+    AllowAllForSession = 3
 }

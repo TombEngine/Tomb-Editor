@@ -193,46 +193,6 @@ public class SectorFaceExtensionsTests
 	}
 
 	[TestMethod]
-	public void IsPositiveX()
-	{
-		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("PositiveX")))
-			Assert.IsTrue(face.IsPositiveX());
-
-		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => !f.ToString().Contains("PositiveX")))
-			Assert.IsFalse(face.IsPositiveX());
-	}
-
-	[TestMethod]
-	public void IsNegativeX()
-	{
-		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("NegativeX")))
-			Assert.IsTrue(face.IsNegativeX());
-
-		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => !f.ToString().Contains("NegativeX")))
-			Assert.IsFalse(face.IsNegativeX());
-	}
-
-	[TestMethod]
-	public void IsPositiveZ()
-	{
-		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("PositiveZ")))
-			Assert.IsTrue(face.IsPositiveZ());
-
-		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => !f.ToString().Contains("PositiveZ")))
-			Assert.IsFalse(face.IsPositiveZ());
-	}
-
-	[TestMethod]
-	public void IsNegativeZ()
-	{
-		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("NegativeZ")))
-			Assert.IsTrue(face.IsNegativeZ());
-
-		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => !f.ToString().Contains("NegativeZ")))
-			Assert.IsFalse(face.IsNegativeZ());
-	}
-
-	[TestMethod]
 	public void IsDiagonal()
 	{
 		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("Diagonal")))

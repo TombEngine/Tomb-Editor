@@ -25,6 +25,13 @@ public interface IProgramStarter
 	void OpenFolder(string folder);
 
 	/// <summary>
+	/// Opens a file in the program that the shell associates with it, as a double click in the file explorer does.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <exception cref="ProcessStartException">No program could open the file.</exception>
+	void OpenFile(string path);
+
+	/// <summary>
 	/// Opens an address in the browser of the user.
 	/// </summary>
 	/// <param name="address">The address.</param>

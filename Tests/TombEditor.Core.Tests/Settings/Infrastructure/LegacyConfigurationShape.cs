@@ -1,0 +1,339 @@
+using System.Drawing;
+using System.Xml;
+using System.Xml.Serialization;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.VisualScripting;
+using TombLib.Rendering;
+using TombLib.Utils;
+
+namespace TombEditor.Tests.Settings.Infrastructure;
+
+/// <summary>
+/// The properties of the XML configuration of the earlier versions of Tomb Editor, with the same names, types and defaults, so the tests read the old XML files
+/// through <see cref="XmlSerializer"/> exactly as those versions did and hold the defaults of the settings against the defaults of the old file. <c>UI_Hotkeys</c>,
+/// which the key bindings import on their own, is left out.
+/// </summary>
+[XmlRoot("Configuration")]
+public class LegacyConfigurationShape : ConfigurationBase
+{
+    public const int MaxWindowLayouts = 10;
+
+    public static readonly Size WindowSizeDefault = new Size(1212, 763);
+
+    public override string ConfigName => "TombEditorConfiguration.xml";
+
+    // Global editor options
+
+    public int Editor_UndoDepth { get; set; } = 20;
+    public bool Editor_ReloadFilesAutomaticallyWhenChanged { get; set; } = true;
+    public bool Editor_OpenLastProjectOnStartup { get; set; } = false;
+    public bool Editor_AllowMultipleInstances { get; set; } = false;
+    public bool Editor_RaiseConnectedDiagonalHalves { get; set; } = true;
+
+    // Defaults
+
+    public TRVersion.Game Editor_DefaultProjectGameVersion { get; set; } = TRVersion.Game.TRNG;
+    public int Editor_DefaultNewRoomSize { get; set; } = 20;
+    public bool Editor_GridNewRoom { get; set; } = false;
+    public bool Editor_UseHalfPixelCorrectionOnPrjImport { get; set; } = false;
+    public bool Editor_RespectFlybyPatchOnPrjImport { get; set; } = true;
+    public bool Editor_EnableStepHeightControlsForUnsupportedEngines { get; set; } = false;
+    public int Editor_StepHeight { get; set; } = 256;
+
+    // Item preview options
+
+    public float RenderingItem_NavigationSpeedMouseWheelZoom { get; set; } = 6.0f;
+    public float RenderingItem_NavigationSpeedMouseZoom { get; set; } = 300.0f;
+    public float RenderingItem_NavigationSpeedMouseTranslate { get; set; } = 200.0f;
+    public float RenderingItem_NavigationSpeedMouseRotate { get; set; } = 4.0f;
+    public float RenderingItem_FieldOfView { get; set; } = 50.0f;
+    public bool RenderingItem_Antialias { get; set; } = false;
+    public bool RenderingItem_HideInternalObjects { get; set; } = false;
+    public bool RenderingItem_ShowMultipleWadsPrompt { get; set; } = true;
+    public bool RenderingItem_Animate { get; set; } = false;
+
+    // Content Browser options
+
+    public float ContentBrowser_TileWidth { get; set; } = 88;
+
+    // Main 3D window options
+
+    public int Rendering3D_DrawRoomsMaxDepth { get; set; } = 6;
+    public float Rendering3D_NavigationSpeedKeyRotate { get; set; } = 0.30f;
+    public float Rendering3D_NavigationSpeedKeyZoom { get; set; } = 3000.0f;
+    public float Rendering3D_NavigationSpeedMouseWheelZoom { get; set; } = 30.0f;
+    public float Rendering3D_NavigationSpeedMouseZoom { get; set; } = 72000.0f;
+    public float Rendering3D_NavigationSpeedMouseTranslate { get; set; } = 22000.0f;
+    public float Rendering3D_NavigationSpeedMouseRotate { get; set; } = 3.0f;
+    public float Rendering3D_DragMouseSensitivity { get; set; } = 0.05f;
+    public bool Rendering3D_InvertMouseZoom { get; set; } = false;
+    public float Rendering3D_LineWidth { get; set; } = 10.0f;
+    public float Rendering3D_FieldOfView { get; set; } = 50.0f;
+    public bool Rendering3D_DisablePickingForImportedGeometry { get; set; } = false;
+    public bool Rendering3D_DisablePickingForHiddenRooms { get; set; } = false;
+    public bool Rendering3D_ShowPortals { get; set; } = false;
+    public bool Rendering3D_ShowHorizon { get; set; } = false;
+    public bool Rendering3D_ShowAllRooms { get; set; } = false;
+    public bool Rendering3D_ShowIllegalSlopes { get; set; } = false;
+    public bool Rendering3D_ShowSeamCracks { get; set; } = false;
+    public bool Rendering3D_ShowMoveables { get; set; } = true;
+    public bool Rendering3D_ShowStatics { get; set; } = true;
+    public bool Rendering3D_ShowImportedGeometry { get; set; } = true;
+    public bool Rendering3D_ShowGhostBlocks { get; set; } = true;
+    public bool Rendering3D_ShowVolumes { get; set; } = true;
+    public bool Rendering3D_ShowBoundingBoxes { get; set; } = false;
+    public bool Rendering3D_ShowOtherObjects { get; set; } = true;
+    public bool Rendering3D_ShowSlideDirections { get; set; } = false;
+    public bool Rendering3D_ShowFPS { get; set; } = false;
+    public bool Rendering3D_ShowRoomNames { get; set; } = false;
+    public bool Rendering3D_ShowCardinalDirections { get; set; } = false;
+    public bool Rendering3D_UseRoomEditorDirections { get; set; } = false;
+    public bool Rendering3D_ShowExtraBlendingModes { get; set; } = true;
+    public bool Rendering3D_HideTransparentFaces { get; set; } = true;
+    public bool Rendering3D_BilinearFilter { get; set; } = true;
+    public bool Rendering3D_ShowLightingWhiteTextureOnly { get; set; } = false;
+    public string Rendering3D_Backend { get; set; } = "Vulkan";
+    public string Rendering3D_FontName { get; set; } = "Segoe UI";
+    public int Rendering3D_FontSize { get; set; } = 16;
+    public bool Rendering3D_FontIsBold { get; set; } = true;
+    public bool Rendering3D_DrawFontOverlays { get; set; } = true;
+    public bool Rendering3D_Antialias { get; set; } = true;
+    public bool Rendering3D_SafeMode { get; set; } = false;
+    public bool Rendering3D_ResetCameraOnRoomSwitch { get; set; } = true;
+    public bool Rendering3D_AnimateCameraOnDoubleClickRoomSwitch { get; set; } = true;
+    public bool Rendering3D_AnimateCameraOnRelocation { get; set; } = true;
+    public bool Rendering3D_AnimateCameraOnReset { get; set; } = true;
+    public bool Rendering3D_AnimateGhostBlockUnfolding { get; set; } = true;
+    public bool Rendering3D_AllowTexturingInLightingMode { get; set; } = true;
+    public bool Rendering3D_AlwaysShowCurrentRoomBounds { get; set; } = false;
+    public bool Rendering3D_SelectObjectsInAnyRoom { get; set; } = true;
+    public bool Rendering3D_AutoswitchCurrentRoom { get; set; } = false;
+    public bool Rendering3D_SelectSplitSectorHalves { get; set; } = true;
+    public bool Rendering3D_AutoBookmarkSelectedObject { get; set; } = false;
+    public bool Rendering3D_CursorWarping { get; set; } = true;
+    public int Rendering3D_FlyModeMoveSpeed { get; set; } = 5;
+    public bool Rendering3D_ShowLightRadius { get; set; } = true;
+    public bool Rendering3D_HighQualityLightPreview { get; set; } = false;
+    public bool Rendering3D_ShowRealTintForObjects { get; set; } = true;
+    public bool Rendering3D_UseSpritesForServiceObjects { get; set; } = true;
+    public int Rendering3D_ObjectQuality { get; set; } = 0; // 0 = High, 1 = Medium, 2 = Low
+
+    // 2D Map options
+
+    public float Map2D_NavigationMinZoom { get; set; } = 0.04f;
+    public float Map2D_NavigationMaxZoom { get; set; } = 500.0f;
+    public float Map2D_NavigationSpeedMouseWheelZoom { get; set; } = 0.001f;
+    public float Map2D_NavigationSpeedMouseZoom { get; set; } = 7.5f;
+    public float Map2D_NavigationSpeedKeyZoom { get; set; } = 0.17f;
+    public float Map2D_NavigationSpeedKeyMove { get; set; } = 107.0f;
+    public int Map2D_ShowTimes { get; set; } = 0;
+
+    // Texture map options
+
+    public float TextureMap_NavigationMinZoom { get; set; } = 0.02f;
+    public float TextureMap_NavigationMaxZoom { get; set; } = 2000.0f;
+    public float TextureMap_NavigationSpeedMouseWheelZoom { get; set; } = 0.0015f;
+    public float TextureMap_NavigationSpeedMouseZoom { get; set; } = 7.5f;
+    public float TextureMap_NavigationSpeedKeyZoom { get; set; } = 0.17f;
+    public float TextureMap_NavigationSpeedKeyMove { get; set; } = 107.0f;
+    public bool TextureMap_DrawSelectionDirectionIndicators { get; set; } = true;
+    public bool TextureMap_MouseWheelMovesTheTextureInsteadOfZooming { get; set; } = false;
+    public bool TextureMap_PickTextureWithoutAttributes { get; set; } = false;
+    public float TextureMap_TileSelectionSize { get; set; } = 64.0f;
+    public bool TextureMap_ResetAttributesOnNewSelection { get; set; } = false;
+    public bool TextureMap_WarnAboutIncorrectAttributes { get; set; } = true;
+
+    // Palette options
+
+    public bool Palette_TextureSamplingMode { get; set; } = false;
+    public bool Palette_PickColorFromSelectedObject { get; set; } = false;
+
+    // Node editor options
+
+    public int NodeEditor_Size { get; set; } = 256;
+    public int NodeEditor_DefaultNodeWidth { get; set; } = TriggerNode.DefaultSize;
+    public int NodeEditor_GridStep { get; set; } = 8;
+    public bool NodeEditor_LinksAsRopes { get; set; } = true;
+    public bool NodeEditor_ShowGrips { get; set; } = true;
+    public int NodeEditor_DefaultEventMode { get; set; } = 1;
+    public int NodeEditor_DefaultEventToEdit { get; set; } = 0;
+    public int NodeEditor_DefaultGlobalEventToEdit { get; set; } = 0;
+
+    // Gizmo options
+
+    public float Gizmo_Size { get; set; } = 1536.0f;
+    public float Gizmo_TranslationConeSize { get; set; } = 220.0f;
+    public float Gizmo_CenterCubeSize { get; set; } = 128.0f;
+    public float Gizmo_ScaleCubeSize { get; set; } = 128.0f;
+    public float Gizmo_LineThickness { get; set; } = 45.0f;
+
+    // Object brush options
+
+    public ObjectBrushShape ObjectBrush_Shape { get; set; } = ObjectBrushShape.Circle;
+    public float ObjectBrush_Radius { get; set; } = 512.0f;
+    public float ObjectBrush_Density { get; set; } = 1.0f;
+    public float ObjectBrush_Rotation { get; set; } = 0.0f;
+    public float ObjectBrush_ScaleMin { get; set; } = 0.8f;
+    public float ObjectBrush_ScaleMax { get; set; } = 1.2f;
+    public bool ObjectBrush_RandomizeRotation { get; set; } = true;
+    public bool ObjectBrush_FollowMouseDirection { get; set; } = false;
+    public bool ObjectBrush_Orthogonal { get; set; } = false;
+    public bool ObjectBrush_RandomizeScale { get; set; } = false;
+    public bool ObjectBrush_PlaceInAdjacentRooms { get; set; } = false;
+    public bool ObjectBrush_FitToGround { get; set; } = true;
+    public bool ObjectBrush_AlignToGrid { get; set; } = false;
+    public bool ObjectBrush_ShowTextures { get; set; } = true;
+
+    // Autosave options
+
+    public bool AutoSave_Enable { get; set; } = true;
+    public int AutoSave_TimeInSeconds { get; set; } = 500;
+    public string AutoSave_DateTimeFormat { get; set; } = "yyyy-MM-dd HH-mm";
+    public bool AutoSave_CleanupEnable { get; set; } = true;
+    public int AutoSave_CleanupMaxAutoSaves { get; set; } = 10;
+    public bool AutoSave_NamePutDateFirst { get; set; } = true;
+    public string AutoSave_NameSeparator { get; set; } = " ";
+
+    // User interface options
+
+    public bool UI_AutoFillTriggerTypesForSwitchAndKey { get; set; } = true;
+    public bool UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture { get; set; } = false;
+    public bool UI_DiscardSelectionOnModeSwitch { get; set; } = false;
+    public bool UI_ProbeAttributesThroughPortals { get; set; } = true;
+    public bool UI_SetAttributesAtOnce { get; set; } = true;
+    public bool UI_OnlyShowSmallMessageWhenRoomIsLocked { get; set; } = false;
+    public bool UI_WarnBeforeDeletingObjects { get; set; } = true;
+    public bool UI_GenerateRoomDescriptions { get; set; } = true;
+    public bool UI_AutoSwitchSectorColoringInfo { get; set; } = true;
+    public ColorScheme UI_ColorScheme { get; set; } = ColorScheme.Default;
+
+    /// <summary>The UI brightness of the earlier versions in percent, read once by the theme import and never written back.</summary>
+    public string? UI_FormColor_Brightness { get; set; }
+
+    /// <summary>The id of the color theme (<c>darkui.dark</c>, a bundled theme or a file of the user themes folder); <see langword="null"/> until a theme is chosen, which means Dark.</summary>
+    public string? UI_ColorTheme { get; set; }
+
+    /// <summary>The theme of the earlier versions (the name of the DarkUI palette), read once by the theme import and never written back.</summary>
+    public string? UI_WpfTheme { get; set; }
+
+    // Toolbar button order
+
+    public string[] UI_ToolbarButtons { get; set; } = new string[]
+    {
+        "2D", "3D", "FaceEdit", "ObjectPlacement", "LightingMode", "DrawWhiteLighting", "|",
+        "Undo", "Redo", "|",
+        "CenterCamera", "ToggleFlyMode", "|",
+        "DrawPortals", "DrawAllRooms", "DrawHorizon",
+        "DrawRoomNames", "DrawCardinalDirections",
+        "DrawExtraBlendingModes", "HideTransparentFaces", "BilinearFilter", "DrawStaticTint",
+        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
+        "FlipMap", "|",
+        "Copy", "Paste", "Stamp", "|",
+        "OpacityNone", "OpacitySolidFaces", "OpacityTraversableFaces", "Mirror","|",
+        "AddCamera", "AddFlybyCamera", "AddSink", "AddSoundSource", "AddImportedGeometry", "AddGhostBlock", "AddMemo", "|",
+        "CompileLevel", "CompileLevelAndPlay", "CompileAndPlayPreview"
+    };
+
+    // Last used tools
+
+    public EditorTool UI_LastGeometryTool { get; set; } = new EditorTool();
+    public EditorTool UI_LastTexturingTool { get; set; } = new EditorTool() { Tool = EditorToolType.Brush };
+    public EditorTool UI_LastObjectPlacementTool { get; set; } = new EditorTool() { Tool = EditorToolType.Brush };
+
+    // Geometry IO Window
+
+    public string? GeometryIO_LastUsedGeometryImportPresetName { get; set; }
+    public string? GeometryIO_LastUsedGeometryExportPresetName { get; set; }
+    public string? GeometryIO_LastUsedAnimationPresetName { get; set; }
+
+    // Window options
+
+    public Point ColorDialog_Position { get; set; } = new Point(-1); // Center by default
+    public Point Window_FormMain_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormMain_Size { get; set; } = WindowSizeDefault;
+    public bool  Window_FormMain_Maximized { get; set; } = true;
+    public Point Window_FormAnimatedTextures_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormAnimatedTextures_Size { get; set; } = new Size(885, 694);
+    public bool  Window_FormAnimatedTextures_Maximized { get; set; } = false;
+    public Point Window_FormBumpMaps_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormBumpMaps_Size { get; set; } = new Size(440, 600);
+    public bool  Window_FormBumpMaps_Maximized { get; set; } = false;
+    public Point Window_FormFootStepSounds_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormFootStepSounds_Size { get; set; } = new Size(440, 600);
+    public bool  Window_FormFootStepSounds_Maximized { get; set; } = false;
+    public Point Window_FormImportedGeometry_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormImportedGeometry_Size { get; set; } = new Size(830, 488);
+    public bool  Window_FormImportedGeometry_Maximized { get; set; } = false;
+    public Point Window_FormLevelSettings_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormLevelSettings_Size { get; set; } = new Size(800, 540);
+    public bool  Window_FormLevelSettings_Maximized { get; set; } = false;
+    public Point Window_FormSearch_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormSearch_Size { get; set; } = new Size(650, 350);
+    public bool  Window_FormSearch_Maximized { get; set; } = false;
+    public Point Window_FormSprite_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormSprite_Size { get; set; } = new Size(350, 370);
+    public bool Window_FormSprite_Maximized { get; set; } = false;
+    public Point Window_FormMoveable_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormMoveable_Size { get; set; } = new Size(232, 254);
+    public bool Window_FormMoveable_Maximized { get; set; } = false;
+    public Point Window_FormFlybyCamera_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormFlybyCamera_Size { get; set; } = new Size(561, 461);
+    public bool Window_FormFlybyCamera_Maximized { get; set; } = false;
+    public Point Window_FormStatic_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormStatic_Size { get; set; } = new Size(237, 418);
+    public bool Window_FormStatic_Maximized { get; set; } = false;
+    public Point Window_FormReplaceObject_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormReplaceObject_Size { get; set; } = new Size(600, 264);
+    public bool Window_FormReplaceObject_Maximized { get; set; } = false;
+    public Point Window_FormRoomProperties_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormRoomProperties_Size { get; set; } = new Size(280, 450);
+    public bool Window_FormRoomProperties_Maximized { get; set; } = false;
+    public Point Window_FormTextureRemap_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormTextureRemap_Size { get; set; } = new Size(710, 730);
+    public bool Window_FormTextureRemap_Maximized { get; set; } = false;
+    public Point Window_FormTrigger_Position { get; set; } = new Point(-1); // Center by default
+    public Size  Window_FormTrigger_Size { get; set; } = new Size(); // Depends on target
+    public bool  Window_FormTrigger_Maximized { get; set; } = false;
+    public Point Window_FormFindTextures_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormFindTextures_Size { get; set; } = new Size(330, 450);
+    public bool Window_FormFindTextures_Maximized { get; set; } = false;
+    public Point Window_FormMemo_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormMemo_Size { get; set; } = new Size(350, 200);
+    public bool Window_FormMemo_Maximized { get; set; } = false;
+    public Point Window_FormEventSetEditor_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormEventSetEditor_Size { get; set; } = new Size(930, 460);
+    public bool Window_FormEventSetEditor_Maximized { get; set; } = false;
+    public int Window_FormEventSetEditor_SplitterDistance { get; set; } = 250;
+    public Point Window_FormTransform_Position { get; set; } = new Point(-1); // Center by default
+    public Size Window_FormTransform_Size { get; set; } = new Size(345, 171);
+    public bool Window_FormTransform_Maximized { get; set; } = false;
+    public Point Window_FormMaterialEditor_Position { get; set; } = new Point(-1);
+    public Size Window_FormMaterialEditor_Size { get; set; } = new Size(537, 724);
+    public bool Window_FormMaterialEditor_Maximized { get; set; } = false;
+
+    public NamedLayoutShape Window_Layout { get; set; } = new NamedLayoutShape();
+    public List<NamedLayoutShape> Window_CustomLayouts { get; set; } = new List<NamedLayoutShape>();
+    public string Window_ActiveLayoutName { get; set; } = string.Empty;
+
+}
+
+/// <summary>
+/// The layout of the configuration of Tomb Editor (<c>NamedLayout</c>), with the same names, types and defaults, and the same element name in a list.
+/// </summary>
+[XmlType("NamedLayout")]
+public class NamedLayoutShape
+{
+    public string Name { get; set; } = string.Empty;
+
+    [XmlAnyElement("State")]
+    public XmlElement? LegacyState { get; set; }
+
+    public string AvalonDockState { get; set; } = string.Empty;
+
+    public Point ToolboxPosition { get; set; } = new Point(15, 15);
+    public Point ObjectBrushToolboxPosition { get; set; } = new Point(50, 15);
+    public bool ShowToolbox { get; set; } = true;
+    public bool ShowStats { get; set; } = true;
+    public bool ShowFlybyTimeline { get; set; } = true;
+}

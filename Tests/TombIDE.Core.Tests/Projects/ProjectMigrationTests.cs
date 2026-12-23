@@ -96,6 +96,7 @@ public class ProjectMigrationTests
 	[DataRow("TombEngine", EngineIds.Ten)]
 	[DataRow("TR4", EngineIds.Trle)]
 	[DataRow("TRNG", EngineIds.Trng)]
+	[DataRow("TRNGCE", EngineIds.Trngce)]
 	[DataRow("TR1", EngineIds.Tr1x)]
 	[DataRow("TR2X", EngineIds.Tr2x)]
 	[DataRow("TR3X", EngineIds.Tr3x)]

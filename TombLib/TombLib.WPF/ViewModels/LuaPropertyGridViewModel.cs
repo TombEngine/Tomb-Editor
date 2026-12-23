@@ -47,6 +47,11 @@ public partial class LuaPropertyGridViewModel : ObservableObject
     public bool IsEmpty => Properties.Count == 0;
 
     /// <summary>
+    /// Whether the rows without a category sit in a box of their own. A host that already puts the grid in a box turns it off.
+    /// </summary>
+    public bool FramesUncategorizedRows { get; init; } = true;
+
+    /// <summary>
     /// Fired when any property value changes. The sender is the modified row ViewModel.
     /// </summary>
     public event EventHandler? PropertyValueChanged;
@@ -67,6 +72,12 @@ public partial class LuaPropertyGridViewModel : ObservableObject
     /// The currently bound property container (set during Load).
     /// </summary>
     private LuaPropertyContainer? _container;
+
+    private readonly Action<string>? _copyText;
+
+    /// <param name="copyText">Puts text on the clipboard, or <see langword="null"/> for the clipboard of the user.</param>
+    public LuaPropertyGridViewModel(Action<string>? copyText = null)
+        => _copyText = copyText;
 
     /// <summary>
     /// Loads property definitions for the given object type and populates current values
@@ -101,12 +112,9 @@ public partial class LuaPropertyGridViewModel : ObservableObject
 
             // Get the current instance value from container, falling back to
             // wad2 global default, then XML catalog default.
-            string currentValue = container?.GetValue(definition.InternalName)
-                                  ?? wadDefault
-                                  ?? definition.DefaultValue
-                                  ?? LuaValueParser.GetDefaultBoxedValue(definition.Type);
+            string currentValue = container?.GetValue(definition.InternalName) ?? definition.GetEffectiveDefault(wadDefault);
 
-            var row = new LuaPropertyRowViewModel(definition, currentValue, wadDefault);
+            var row = new LuaPropertyRowViewModel(definition, currentValue, wadDefault, _copyText);
             row.ValueChanged += OnRowValueChanged;
 
             // Disable and gray out properties that conflict with a non-zero OCB.
@@ -134,9 +142,8 @@ public partial class LuaPropertyGridViewModel : ObservableObject
 
         foreach (var row in Properties)
         {
-            // Only store values that differ from the catalog default.
-            if (row.IsModified)
-                container.SetValue(row.Definition.InternalName, row.BoxedValue);
+            // Only store values that differ from their defaults.
+            container.SetUnlessDefault(row.Definition.InternalName, row.BoxedValue, row.EffectiveDefault);
         }
     }
 
@@ -180,12 +187,7 @@ public partial class LuaPropertyGridViewModel : ObservableObject
     {
         // Write back to container immediately when a value changes.
         if (sender is LuaPropertyRowViewModel row && _container is not null)
-        {
-            if (row.IsModified)
-                _container.SetValue(row.Definition.InternalName, row.BoxedValue);
-            else
-                _container.Remove(row.Definition.InternalName);
-        }
+            _container.SetUnlessDefault(row.Definition.InternalName, row.BoxedValue, row.EffectiveDefault);
 
         PropertyValueChanged?.Invoke(sender, e);
     }

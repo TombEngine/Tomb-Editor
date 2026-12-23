@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -52,6 +53,9 @@ public partial class PaletteView : UserControl
 		{
 			_lastTexturePalette = null;
 			PaletteGridControl.LoadPalette(levelChanged.Current.Settings.Palette);
+
+			// The new level session starts with the default palette color, so it takes the color of the cell that the grid keeps selected, which a new light then uses.
+			_editor.LastUsedPaletteColorChange(PaletteGridControl.SelectedColorC);
 		}
 
 		if (obj is Editor.SelectedObjectChangedEvent)
@@ -67,7 +71,7 @@ public partial class PaletteView : UserControl
 
 		if (obj is Editor.ResetPaletteEvent)
 		{
-			if (!_editor.Configuration.Palette_TextureSamplingMode)
+			if (!_editor.Settings.Get(UiStateSettings.PaletteTextureSamplingMode))
 			{
 				PaletteGridControl.LoadPalette(LevelSettings.LoadPalette());
 				_editor.Level.Settings.Palette = PaletteGridControl.Palette;
@@ -87,11 +91,11 @@ public partial class PaletteView : UserControl
 
 	private void UpdatePalette(bool reloadPalette = true)
 	{
-		PaletteGridControl.Editable = !_editor.Configuration.Palette_TextureSamplingMode;
+		PaletteGridControl.Editable = !_editor.Settings.Get(UiStateSettings.PaletteTextureSamplingMode);
 
 		if (reloadPalette)
 		{
-			bool useTexture = _editor.Configuration.Palette_TextureSamplingMode;
+			bool useTexture = _editor.Settings.Get(UiStateSettings.PaletteTextureSamplingMode);
 
 			if (useTexture && _lastTexturePalette is not null && _lastTexturePalette.Count > 0)
 				PaletteGridControl.LoadPalette(_lastTexturePalette);

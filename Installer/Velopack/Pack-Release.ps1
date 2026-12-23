@@ -102,8 +102,8 @@ New-Item -ItemType Directory -Force $OutputDir | Out-Null
 
 $feedName = "releases.$channel.json"
 
-# The API lists the newest first.
-$previousRelease = @(Invoke-GitHub 'releases?per_page=100' | Where-Object { -not $_.draft -and -not $_.prerelease } |
+# The API lists the newest first. It answers with the whole list as one object; the parentheses pass its releases on one by one.
+$previousRelease = @((Invoke-GitHub 'releases?per_page=100') | Where-Object { -not $_.draft -and -not $_.prerelease } |
     Where-Object { @($_.assets | Where-Object { $_.name -eq $feedName }).Count -gt 0 }) | Select-Object -First 1
 $hasFeed = $null -ne $previousRelease
 

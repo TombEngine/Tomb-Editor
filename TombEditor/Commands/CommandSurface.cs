@@ -3,7 +3,7 @@
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The kinds of surface that show a legacy command and have a rule of their own for it (<see cref="LegacyCommandStates"/>).
+/// The kinds of surface that show an interactive command and have a rule of their own for it (<see cref="InteractiveCommandStates"/>).
 /// </summary>
 public enum CommandSurface
 {

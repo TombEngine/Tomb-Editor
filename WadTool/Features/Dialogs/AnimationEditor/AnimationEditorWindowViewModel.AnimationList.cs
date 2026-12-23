@@ -2,11 +2,11 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Graphics;
-using TombLib.Services;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 
@@ -56,6 +56,12 @@ public partial class AnimationEditorWindowViewModel
             SelectAnimation(null);
         else if (Animations.Count > 0)
             SelectedAnim = (hadCurrent ? Animations.FirstOrDefault(item => item.Node.Index == currentIndex) : null) ?? Animations[0];
+        else if (_editor.CurrentAnim is { } current && !_editor.Animations.Contains(current))
+        {
+            // The filter hides every animation that is left, and the current one was deleted: an edit of it would come back over another one with the undo.
+            ResetFilter();
+            return;
+        }
 
         UpdateStatusLabel();
     }
@@ -147,7 +153,7 @@ public partial class AnimationEditorWindowViewModel
         if (_selectedAnimItems.Count == 0)
             return;
 
-        if (UserDialogs.Show(Owner, L("MsgConfirmDeleteSelected"), "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+        if (UserDialogs.Show(Owner, L("MsgConfirmDeleteSelected"), "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
 
         var nodes = _selectedAnimItems.Select(item => item.Node).ToList();

@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -69,7 +70,7 @@ public static class OldInstallActions
 
         while (true)
         {
-            if (UserDialogs.Show(owner, DescribeOffer(scan, backup), Caption, DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+            if (UserDialogs.Show(owner, DescribeOffer(scan, backup), Caption, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return;
 
             // The question may have been open for a long time: what the uninstaller would take is read again, and a change is asked about.
@@ -79,7 +80,7 @@ public static class OldInstallActions
             {
                 string message = "The old install in " + scan.Folder + " could not be read again, so it was not removed.";
 
-                UserDialogs.Show(owner, message, Caption, DialogIcon.Warning);
+                UserDialogs.Show(owner, message, Caption, MessageBoxIcon.Warning);
 
                 return;
             }
@@ -94,7 +95,7 @@ public static class OldInstallActions
         }
 
         OldInstallResult result = await removal.RemoveAsync(scan.Folder, scan.Saved, backup);
-        DialogIcon icon = result.Outcome is OldInstallOutcome.Removed ? DialogIcon.Information : DialogIcon.Warning;
+        MessageBoxIcon icon = result.Outcome is OldInstallOutcome.Removed ? MessageBoxIcon.Information : MessageBoxIcon.Warning;
 
         UserDialogs.Show(owner, DescribeResult(result, scan.Folder), Caption, icon);
     }

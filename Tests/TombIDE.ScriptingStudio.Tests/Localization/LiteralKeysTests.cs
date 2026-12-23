@@ -1,6 +1,5 @@
 using System.IO;
 using System.Text.RegularExpressions;
-using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Languages.Lua;
@@ -70,15 +69,15 @@ public partial class LiteralKeysTests
 		var localization = new LocalizationService();
 		IReadOnlySet<string> settingKeys = GetSettingKeys();
 
-		Assert.IsTrue(settingKeys.Contains("~TombIDE.Settings.agent.enabled"), "The agent settings are declared in the registry.");
-		Assert.IsTrue(IsKeyOfASetting("~TombIDE.Settings.agent.enabled", settingKeys, Has), "A declared setting with a title and a description is accepted.");
+		Assert.IsTrue(settingKeys.Contains("~TombIDE.Settings.documents.autoSave"), "The settings of the studio are declared in the registry.");
+		Assert.IsTrue(IsKeyOfASetting("~TombIDE.Settings.documents.autoSave", settingKeys, Has), "A declared setting with a title and a description is accepted.");
 
 		// A key that no setting declares is no exemption, even when the table holds a Title for it (the lookup of the bare key renders the raw key).
-		Assert.IsFalse(IsKeyOfASetting("~TombIDE.Settings.agent.enabled.Typo", settingKeys, static _ => true));
+		Assert.IsFalse(IsKeyOfASetting("~TombIDE.Settings.documents.autoSave.Typo", settingKeys, static _ => true));
 		Assert.IsFalse(IsKeyOfASetting("~TombIDE.Settings.notASetting", settingKeys, static _ => true));
 
 		// A declared setting whose table lacks the Description is not accepted: the pair must be complete.
-		Assert.IsFalse(IsKeyOfASetting("~TombIDE.Settings.agent.enabled", settingKeys, static tableKey => tableKey.EndsWith(".Title", StringComparison.Ordinal)));
+		Assert.IsFalse(IsKeyOfASetting("~TombIDE.Settings.documents.autoSave", settingKeys, static tableKey => tableKey.EndsWith(".Title", StringComparison.Ordinal)));
 
 		bool Has(string tableKey)
 			=> localization.TryGet(tableKey, out _);
@@ -88,7 +87,6 @@ public partial class LiteralKeysTests
 	private static IReadOnlySet<string> GetSettingKeys()
 		=> StudioSettings.All
 			.Concat(EditorSettings.All)
-			.Concat(AgentSettings.All)
 			.Concat(IrisScriptSettings.All)
 			.Concat(GameFlowSettings.All)
 			.Concat(LuaSettings.All)

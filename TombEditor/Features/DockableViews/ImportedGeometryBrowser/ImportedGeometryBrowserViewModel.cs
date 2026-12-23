@@ -59,7 +59,7 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
         }
     }
 
-    // Raised after the selection changes so the View can sync the previous preview's CurrentObject.
+    // The preview also reframes when a different tool chooses the displayed geometry again.
     public event EventHandler<ImportedGeometry?>? SelectedGeometryChanged;
 
     public ICommand AddCommand { get; }
@@ -73,7 +73,9 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
         Preview = new ResourcePreviewViewModel(editor, importedGeometry: true);
         _editor.EditorEventRaised += OnEditorEventRaised;
 
-        AddCommand = HostedCommands.GetCommand("AddImportedGeometry", _editor);
+        ICommand place = HostedCommands.GetCommand("AddImportedGeometry", _editor);
+
+        AddCommand = new RelayCommand(() => PlaceSelected(place));
 
         PreviousCommand = new RelayCommand(SelectPrevious, () => Geometries.Count > 0);
         NextCommand = new RelayCommand(SelectNext, () => Geometries.Count > 0);
@@ -103,7 +105,14 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
             if (geo is null)
                 return;
 
+            if (SelectedGeometry?.Geometry == geo)
+            {
+                SelectedGeometryChanged?.Invoke(this, geo);
+                return;
+            }
+
             _suppressEditorSync = true;
+
             try
             {
                 SelectedGeometry = Geometries.FirstOrDefault(g => g.Geometry == geo);
@@ -125,11 +134,14 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
             Geometries.Clear();
 
             if (_editor.Level?.Settings is not { } settings)
+            {
+                SelectedGeometry = null;
                 return;
+            }
 
             var gameVersion = settings.GameVersion;
             foreach (var geo in settings.ImportedGeometries
-                .Where(g => g.LoadException is null && g.DirectXModel is not null))
+                .Where(g => g.LoadException is null && g.LoadedModel is not null))
             {
                 Geometries.Add(new ImportedGeometryItem(geo, gameVersion));
             }
@@ -145,6 +157,16 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
             ((RelayCommand)PreviousCommand).NotifyCanExecuteChanged();
             ((RelayCommand)NextCommand).NotifyCanExecuteChanged();
         }
+    }
+
+    // The command places the chosen geometry of the editor. The list also selects a geometry that nobody chose (the first one after a load), and an item chosen in another browser
+    // leaves the selection of the list as it is, so the geometry that the panel shows is chosen first.
+    private void PlaceSelected(ICommand place)
+    {
+        if (SelectedGeometry?.Geometry is { } geo && !_editor.ChosenItems.Contains(geo))
+            _editor.ChosenItems = new IWadObject[] { geo };
+
+        place.Execute(null);
     }
 
     private void SelectPrevious()

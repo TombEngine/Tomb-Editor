@@ -62,7 +62,7 @@ public class HotkeyMigrationTests
     [TestMethod]
     public void TheDefaultSetLoadsAsTheDefaultOfTheKeyboardLayout()
     {
-        Configuration configuration = Load("default");
+        HotkeyConfigurationXml configuration = Load("default");
         KeyboardLayout layout = KeyboardLayoutDetector.KeyboardLayout;
         Dictionary<string, string> expected = ReadExpected($"default.{layout.ToString().ToLowerInvariant()}.expected.txt");
 
@@ -73,7 +73,7 @@ public class HotkeyMigrationTests
     [DynamicData(nameof(CustomizedSamples), DynamicDataSourceType.Property)]
     public void ACustomizedSetLoadsAsTheExpectedBindings(string sample)
     {
-        Configuration configuration = Load(sample);
+        HotkeyConfigurationXml configuration = Load(sample);
         Dictionary<string, string> explicitBindings = ReadExpected(sample + ".expected.txt");
 
         Assert.IsTrue(explicitBindings.Count > 0, "The expected file of " + sample + " lists no explicit binding.");
@@ -149,7 +149,7 @@ public class HotkeyMigrationTests
 
     private static string Serialize(HotkeySets set)
     {
-        var configuration = new Configuration { UI_Hotkeys = set };
+        var configuration = new HotkeyConfigurationXml { UI_Hotkeys = set };
 
         using var stream = new MemoryStream();
 
@@ -167,7 +167,7 @@ public class HotkeyMigrationTests
         return Encoding.UTF8.GetString(output.ToArray());
     }
 
-    private static Configuration Load(string sample)
+    private static HotkeyConfigurationXml Load(string sample)
     {
         string path = Path.Combine(CharacterizationPaths.HotkeyFixtures, sample + ".xml");
 
@@ -175,7 +175,7 @@ public class HotkeyMigrationTests
 
         using FileStream stream = File.OpenRead(path);
 
-        return new Configuration().Load<Configuration>(stream);
+        return HotkeyConfigurationXml.Load(stream);
     }
 
     private static Dictionary<string, string> ReadExpected(string fileName)
@@ -190,7 +190,7 @@ public class HotkeyMigrationTests
             .ToDictionary(parts => parts[0], parts => parts[1], StringComparer.OrdinalIgnoreCase);
     }
 
-    private static void AssertAllBindings(Configuration configuration, Dictionary<string, string> expected, HotkeySets? fallback)
+    private static void AssertAllBindings(HotkeyConfigurationXml configuration, Dictionary<string, string> expected, HotkeySets? fallback)
     {
         var mismatches = new List<string>();
 

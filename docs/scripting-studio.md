@@ -1,7 +1,7 @@
 # Scripting Studio
 
-The Scripting Studio is the script editor of TombIDE. It edits the script files of a project (IrisScript for TR4 and TRNG, GameFlow for
-TR2 and TR3, the TRX game flow and Lua for the TRX engines, Lua for Tomb Engine), builds them, registers levels in them, and offers
+The Scripting Studio is the script editor of TombIDE. It edits the script files of a project (IrisScript for TR4 and TRNG, IrisScript and Lua for
+TRNG Community Edition, GameFlow for TR2 and TR3, the TRX game flow and Lua for the TRX engines, Lua for Tomb Engine), builds them, registers levels in them, and offers
 the editor features of an IDE: find, outline, problems, references, a command palette and an agent bridge. This file describes the
 provider model, the project layering, the workbench and the way TombIDE hosts the studio. `docs/tombide.md` describes the host.
 
@@ -38,20 +38,21 @@ Two separate concepts:
   descriptions) and options it validates. A plain-text language is the fallback.
 - An **engine profile** (`ScriptEngineProfile`) says which languages an engine uses, where (a root folder and include globs for each binding),
   how it builds (builders with trigger globs), which files it requires, which catalogs feed the Script Catalog, and which script
-  integration edits its scripts. Profiles are JSON files embedded in `TombLib.Scripting.Engines` (`tr4`, `trng`, `tr2`, `tr3`, `trx`, `ten`),
+  integration edits its scripts. Profiles are JSON files embedded in `TombLib.Scripting.Engines` (`tr4`, `trng`, `trngce`, `tr2`, `tr3`, `trx`, `ten`),
   described by `Schemas/engine-profile.schema.json` and read by `ScriptEngineProfileReader`, which reports every problem as an issue instead of
   throwing. A profile knows nothing about `TRVersion`: the host says which profile serves its engine.
 
 | Profile | Languages | Builder | Integration |
 | --- | --- | --- | --- |
 | trng | IrisScript (dialect `trng`) | NG_Scripter.NET in process (`ngScripter`); NG Center is an opt-in builder (`ngCenter`) | IrisScript |
+| trngce | IrisScript (dialect `trng`) and Lua, side by side in the script folder | as trng | IrisScript |
 | tr4 | IrisScript (dialect `tr4`) | the original TR4 script compiler (`tr4Script`) | IrisScript |
 | tr2, tr3 | GameFlow | GameFlow compilers (`gameFlow2`, `gameFlow3`); the TR3 builder uses the version 2 compiler when the engine executable's product version is 2.0 or later | GameFlow |
 | trx | TRX game flow (JSON5) and Lua | none | TRX |
 | ten | Lua | none | Tomb Engine |
 
 An **engine script integration** (`IEngineScriptIntegration`) turns a level request into edits of the script files: the status of a level,
-registering a level, renaming it, and engine-specific extras (TRNG plugin entries and strings, behind an optional interface). It never opens
+registering a level, renaming it, removing its entry (only what surely belongs to it), and engine-specific extras (TRNG plugin entries and strings, behind an optional interface). It never opens
 a window; it works whether the target file is open or closed.
 
 A **builder** (`IScriptBuilder`) takes a build request and reports output lines and `ScriptProblem`s; the registry creates the one a profile
@@ -91,7 +92,7 @@ WadTool and SoundTool use the same catalog, router and palette; they do not use 
   mnemonics, with descriptions).
 - `Building`: the build service and build on save. Only an explicit save by the user builds; an autosave or an automation save never does, bursts
   coalesce into one build, a running build is canceled by the next one, and a builder that cannot build on save (NG Center, external compilers) builds nothing.
-- `Automation`: `ScriptRequestRouter` answers the requests of the host (register a level, rename a level, add a plugin entry or string, plugins
+- `Automation`: `ScriptRequestRouter` answers the requests of the host (register a level, rename a level, remove a level, add a plugin entry or string, plugins
   changed) through the integration of the project's profile; an engine without the integration makes a request a logged no-op.
 - `State`: `ProjectStateService` is the one owner of the `.tide` folder of a project. Machine-local state goes under `.tide\state`, which is hidden
   and ignored by a `.gitignore` written once; shareable settings are `.tide\settings.json`. State writes are queued and coalesced off the UI
@@ -99,9 +100,15 @@ WadTool and SoundTool use the same catalog, router and palette; they do not use 
 - `Settings`, `Shortcuts`, `StatusBar`, `Commands`, `Workbench`: the options pages (editor, keyboard, startup, theme with a preview of each language's
   code), the shortcut table, status segments (encoding, line ending, indentation, language, string table, problem counts), command ids and menus, and the
   dock, pane focus, layouts and the session surface.
-- `Agent`: the agent bridge. It starts only when the user turns it on in the options (off by default and not settable by a project), serves one pipe per
-  application, applies the allowed-command list to the next call as it changes, and routes edits through a reviewed change model; `Copy Agent Setup`
-  puts the configuration for an agent on the clipboard, and `--mcp-relay` of the executable relays a standard-input agent to the pipe.
+- `Agent`: the agent bridge. It starts only when the user turns it on in the options (off by default and not settable by a project), serves a pipe of
+  its own for each open project, applies the mode of TombIDE (Auto, Ask before every edit or Full control) to the next call as it changes, and routes edits through a
+  reviewed change model; `Copy Agent Setup` puts the configuration for an agent on the clipboard, and `--mcp-relay` of the executable relays a
+  standard-input agent to the pipe of the project it picks from the running instances (by itself when one project is open). An agent may also write without a review (`editor.applyChange`, `files.write`, `files.create`, `files.rename`):
+  each write is one undo step of the studio named after the command, the written files open in tabs without the focus and are saved, except a
+  document with unsaved text of the user, which the change joins unsaved. `files.delete` sends a file to the recycle bin through the file operations of the
+  Explorer, refuses what the Explorer asks about, and is no undo step. `script.check` waits until the language analysis has caught up with the
+  open files and answers the problems. `api.list`, `api.read` and `api.search` serve the library folders that the languages read (for TombEngine,
+  the Lua API stubs in `.API`) as the API reference. `StudioAgentReference` describes the commands without a studio for `docs/agents/tombide-commands.md`.
 
 Startup and stop work is a list of steps run stage by stage (`StudioStage`), so the stage, not the order of registration, says whether a step needs
 the window, the language modules or the restored tabs. The same holds for the menu order.
@@ -118,8 +125,12 @@ view models use `IUiDispatcher`, the neutral editor layout and the command catal
   into the same or another container, without losing a document, cursor or undo step. A studio runs from start to stop and is shown only while mounted;
 - **answers** `RequestCloseAsync` before closing (the studio asks about unsaved work with its own prompts, never with a nested message pump);
 - **sends requests** through `IScriptingStudioRequests`; a request waits for the studio to start and starts it when nobody did;
+- **builds the script** with `BuildScriptAsync`, which runs the studio's Build command (saves, compiles, fills the Problems list) and returns a
+  `ScriptBuildReport`, for a host that builds without the user (the agent bridge of the shell);
 - **shares** its quick pick and navigation history with `AttachShell`, so the studio adds its modes (files, commands, symbols, go to line, open editors,
   Script Catalog, tab size) to the host's palette and shows no palette of its own, and its back and forward use the host's history;
+- **refuses builds** through the same link (`RefuseBuild`) while it works in the folders of the project itself: the Build command, a build on save and
+  the agent's `build.start` then write nothing, and the host tells the user why;
 - listens to `ExitRequested` and `ExternalContentChanged`.
 
 The studio reads the project model only at one boundary (the host's `IScriptingStudioProjectSource` adapter and the workspace factory).
@@ -132,7 +143,8 @@ TombIDE's adapter (`ProjectSessionScriptingSource`, `ScriptingSessionStudio`) is
 - GameFlow builds write to `<engine>\data`; the TR3 compiler path is gated on the engine executable's product version.
 - Lua: the Tomb Engine API stubs are generated into `<script folder>\.API` and a `.luarc.json` is copied to the script root by the host's engine
   quirk (`TenApiStubs` in `TombIDE.Core`) when a project is created, updated or opened; missing files are made and files of the author are never overwritten. One language server runs per Lua binding, restarts on failure, and the studio shows a plain message when the server
-  is missing. Language server positions are 0-based while the editor is 1-based.
+  is missing. Language server positions are 0-based while the editor is 1-based. The Lua files of TRNG Community Edition open without an API library;
+  a quirk of that engine that writes stubs and a `.luarc.json` the same way would give them the completion of its API.
 - A level registration appends the level's script entry, a plugin entry joins the plugin list of the script, and a rename updates the level's
   entries in the script and string files. Each works for open and closed files.
 - Required script files (`Script.txt`, `English.txt` for the classic engines) ask for confirmation before they are renamed or deleted.

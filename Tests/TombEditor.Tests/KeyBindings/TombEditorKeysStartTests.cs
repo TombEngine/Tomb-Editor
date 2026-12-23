@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Commands;
@@ -10,7 +11,9 @@ using System.Windows.Input;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Notifications;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -80,14 +83,8 @@ public class TombEditorKeysStartTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
-                var messages = new List<Editor.MessageEvent>();
-
-                editor.EditorEventRaised += raised =>
-                {
-                    if (raised is Editor.MessageEvent message)
-                        messages.Add(message);
-                };
+                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+                var messages = new List<NotificationPostedMessage>();
 
                 // A refused file: the defaults apply, and the user is told why and that changes are not saved.
                 var services = new ServiceCollection();
@@ -98,6 +95,8 @@ public class TombEditorKeysStartTests
                 using (ServiceProvider provider = services.BuildServiceProvider())
                 {
                     Window window = OffscreenWindow.Create();
+
+                    RecordNotifications(provider, messages);
 
                     try
                     {
@@ -111,7 +110,7 @@ public class TombEditorKeysStartTests
 
                 Assert.AreEqual(1, messages.Count);
                 Assert.AreEqual(PopupType.Warning, messages[0].Type);
-                StringAssert.Contains(messages[0].Message, "default shortcuts apply");
+                StringAssert.Contains(messages[0].Text, "default shortcuts apply");
                 Assert.AreEqual("this is not json", File.ReadAllText(file), "The file is left as it is.");
 
                 // A start that fails: the reporter cannot be built without the message service.
@@ -120,6 +119,8 @@ public class TombEditorKeysStartTests
                 using (ServiceProvider provider = CreateProviderWithoutMessages(editor))
                 {
                     Window window = OffscreenWindow.Create();
+
+                    RecordNotifications(provider, messages);
 
                     try
                     {
@@ -131,7 +132,7 @@ public class TombEditorKeysStartTests
                     }
                 }
 
-                Assert.IsTrue(messages.Any(static message => message.Type == PopupType.Error && message.Message.Contains("could not be started", StringComparison.Ordinal)), "The user is told that the keys do not work.");
+                Assert.IsTrue(messages.Any(static message => message.Type == PopupType.Error && message.Text.Contains("could not be started", StringComparison.Ordinal)), "The user is told that the keys do not work.");
             }
             finally
             {
@@ -167,14 +168,8 @@ public class TombEditorKeysStartTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
-                var messages = new List<Editor.MessageEvent>();
-
-                editor.EditorEventRaised += raised =>
-                {
-                    if (raised is Editor.MessageEvent message)
-                        messages.Add(message);
-                };
+                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+                var messages = new List<NotificationPostedMessage>();
 
                 var services = new ServiceCollection();
 
@@ -184,11 +179,13 @@ public class TombEditorKeysStartTests
                 using ServiceProvider provider = services.BuildServiceProvider();
                 Window window = OffscreenWindow.Create();
 
+                RecordNotifications(provider, messages);
+
                 try
                 {
                     UiPump.Await(TombEditorKeys.StartAsync(provider, window, []));
 
-                    Assert.AreEqual(1, messages.Count(static message => message.Type == PopupType.Warning && message.Message.Contains("default shortcuts apply", StringComparison.Ordinal)), "The refusal is shown.");
+                    Assert.AreEqual(1, messages.Count(static message => message.Type == PopupType.Warning && message.Text.Contains("default shortcuts apply", StringComparison.Ordinal)), "The refusal is shown.");
                     Assert.AreEqual(0, messages.Count(static message => message.Type == PopupType.Error), "The start did not fail.");
 
                     var texts = provider.GetRequiredService<ShortcutTexts>();
@@ -218,6 +215,10 @@ public class TombEditorKeysStartTests
             }
         });
     }
+
+    // The notifications that the start posts for the user, as the main window receives them.
+    private static void RecordNotifications(IServiceProvider provider, List<NotificationPostedMessage> messages)
+        => provider.GetRequiredService<IMessenger>().Register<List<NotificationPostedMessage>, NotificationPostedMessage>(messages, static (log, message) => log.Add(message));
 
     private static ServiceProvider CreateProviderWithoutMessages(Editor editor)
     {

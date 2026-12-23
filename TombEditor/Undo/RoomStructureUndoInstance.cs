@@ -5,6 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.Selection;
+using TombEditor.Services;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -49,14 +51,12 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         IEnumerable<ObjectInstance>? extraObjects)
         : base(parent, null)
     {
-        var editor = parent.Editor;
+        _snapshot = RoomStructureSnapshot.Capture(parent.Level, rooms, lightRooms, extraObjects);
+        _selectedRooms = parent.Selection.Rooms;
+        _selectedSectors = parent.Selection.Sectors;
+        _selectedObject = parent.Selection.Object;
 
-        _snapshot = RoomStructureSnapshot.Capture(editor.Level, rooms, lightRooms, extraObjects);
-        _selectedRooms = editor.SelectedRooms ?? [];
-        _selectedSectors = editor.SelectedSectors;
-        _selectedObject = editor.SelectedObject;
-
-        Valid = () => ReferenceEquals(Parent.Editor.Level, _snapshot.Level) && _snapshot.CanRestore();
+        Valid = () => ReferenceEquals(Parent.Level, _snapshot.Level) && _snapshot.CanRestore();
         UndoAction = () =>
         {
             try
@@ -96,6 +96,11 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
     }
 
     /// <summary>
+    /// Gets the rooms that the operation changed: the rooms it was given with their flip rooms, and the rooms it created (known once it pushed).
+    /// </summary>
+    internal IEnumerable<Room> ChangedRooms => _snapshot.PrimaryRooms.Concat(_snapshot.CreatedRooms);
+
+    /// <summary>
     /// Ends the operation without an undo entry, because it did not change the level.
     /// </summary>
     public void Discard()
@@ -120,7 +125,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         catch (Exception exception)
         {
             s_logger.Error(exception, "Rolling back a failed room operation did not complete.");
-            Parent.Editor.SendMessage("A room operation failed and could not be rolled back completely. Save under a new name and check the rooms.", PopupType.Error);
+            Parent.Notifications.Notify("A room operation failed and could not be rolled back completely. Save under a new name and check the rooms.", PopupType.Error);
         }
     }
 
@@ -135,10 +140,10 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
     private void Restore()
     {
-        var editor = Parent.Editor;
-        var level = editor.Level;
+        var changes = Parent.Changes;
+        var level = Parent.Level;
 
-        editor.RaiseEvent(new Editor.SuspendRenderingEvent());
+        Parent.SuspendRendering();
 
         try
         {
@@ -151,22 +156,22 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
             Parallel.ForEach(rooms, room => room.Rebuild(relight: false));
 
-            RaiseObjectEvents(editor, objectsBefore, objectsAfter);
-            editor.RoomListChange();
+            RaiseObjectEvents(changes, objectsBefore, objectsAfter);
+            changes.RoomListChange();
 
             foreach (var room in rooms)
             {
-                editor.RoomGeometryChange(room);
-                editor.RoomPropertiesChange(room);
-                editor.RoomSectorPropertiesChange(room);
+                changes.RoomGeometryChange(room);
+                changes.RoomPropertiesChange(room);
+                changes.RoomSectorPropertiesChange(room);
             }
 
-            RestoreSelection(editor);
+            RestoreSelection(level, Parent.Selection);
             Parent.UpdateRoomsLighting(rooms);
         }
         finally
         {
-            editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+            Parent.ResumeRendering();
         }
     }
 
@@ -189,26 +194,27 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
     // Lets the object list and other views see what disappeared, appeared or moved to another room.
     private static void RaiseObjectEvents(
-        Editor editor,
+        IEditorChanges changes,
         Dictionary<ObjectInstance, Room> before,
         Dictionary<ObjectInstance, Room> after)
     {
         foreach (var (instance, room) in before)
         {
             if (!after.TryGetValue(instance, out var restoredRoom) || restoredRoom != room)
-                editor.ObjectChange(instance, ObjectChangeType.Remove, room);
+                changes.ObjectChange(instance, ObjectChangeType.Remove, room);
         }
 
         foreach (var (instance, room) in after)
         {
             if (!before.TryGetValue(instance, out var previousRoom) || previousRoom != room)
-                editor.ObjectChange(instance, ObjectChangeType.Add, room);
+                changes.ObjectChange(instance, ObjectChangeType.Add, room);
         }
     }
 
-    private void RestoreSelection(Editor editor)
+    // The selection is restored through the service of the session, whose messages reach the views.
+    private void RestoreSelection(Level level, ISelectionService selectionService)
     {
-        var existing = editor.Level.ExistingRooms;
+        var existing = level.ExistingRooms;
         var selection = _selectedRooms.Where(existing.Contains).ToList();
 
         if (selection.Count == 0)
@@ -220,14 +226,14 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         }
 
         if (selection.Count > 0)
-            editor.SelectedRooms = selection;
+            selectionService.SelectRooms(selection);
 
         if (_selectedObject is not null and not ObjectGroup && _selectedObject.Room is { } objectRoom && existing.Contains(objectRoom))
-            editor.SelectedObject = _selectedObject;
-        else if (editor.SelectedObject is { } current && (current.Room is null || !existing.Contains(current.Room)))
-            editor.SelectedObject = null;
+            selectionService.SelectObject(_selectedObject);
+        else if (selectionService.Object is { } current && (current.Room is null || !existing.Contains(current.Room)))
+            selectionService.SelectObject(null);
 
         if (_selectedSectors.Valid && selection.Count > 0 && _selectedRooms.Count > 0 && selection[0] == _selectedRooms[0])
-            editor.SelectedSectors = _selectedSectors;
+            selectionService.SelectSectors(_selectedSectors);
     }
 }

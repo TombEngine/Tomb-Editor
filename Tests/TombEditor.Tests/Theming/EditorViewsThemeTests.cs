@@ -8,6 +8,7 @@ using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.DockableViews.ContentBrowser;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.StatisticsBar;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Theming;
 
@@ -31,7 +32,7 @@ public class EditorViewsThemeTests
             // The toolbox resolves its localization from the service locator; the scope puts the previous provider back, so no later test finds this one.
             using var services = new DialogServiceScope();
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
 
             var previous = Editor.Instance;
             Editor.Instance = editor;
@@ -112,8 +113,8 @@ public class EditorViewsThemeTests
         Assert.IsTrue(radios.Count > 0, theme + " tools");
         Assert.IsTrue(separators.Count > 0, theme + " separators");
 
-        // The tool buttons keep their size, and a separator is one line that fills the column.
-        Assert.IsTrue(radios.All(radio => radio.ActualWidth == 26 && radio.ActualHeight == 22), theme + " tool size");
+        // The tool buttons are square, and a separator is one line that fills the column.
+        Assert.IsTrue(radios.All(radio => radio.ActualWidth == 24 && radio.ActualHeight == 24), theme + " tool size");
         Assert.IsTrue(separators.All(separator => separator.ActualHeight == 1 && separator.ActualWidth > 20), theme + " separator size");
 
         toolbox.Cleanup();

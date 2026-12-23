@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Product>Tomb Editor</Product>
     <AssemblyTitle>$(Product)</AssemblyTitle>
     <Description>Editor for Tomb Raider levels.</Description>
@@ -11,10 +12,6 @@
     <Nullable>disable</Nullable>
     <LinkGlobalPaths>true</LinkGlobalPaths>
   </PropertyGroup>
-  <ItemGroup>
-    <SharpDXAssembly Include="SharpDX;SharpDX.D3DCompiler;SharpDX.Direct3D11;SharpDX.Direct3D11.Effects;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Compiler;SharpDX.Toolkit.Graphics" />
-  </ItemGroup>
-  <Import Project="..\Libs\SharpDX.targets" />
   <ItemGroup>
     <Compile Update="Properties\Settings.Designer.cs">
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
@@ -34,8 +31,14 @@
     <Resource Include="Resources\misc\misc_AboutScreen_800.png" />
     <InternalsVisibleTo Include="TombEditor.Tests" />
   </ItemGroup>
+  <!-- The level-building guide for agents is documentation, kept in docs with the rest, and built into the program so the agent bridge can serve it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\docs\level-building-guide.md" LogicalName="TombEditor.Commands.LevelGuide.level-building-guide.md" Link="Commands\LevelGuide\level-building-guide.md" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\TombEditor.Core\TombEditor.Core.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Compilers\TombLib.Compilers.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
@@ -52,16 +55,5 @@
     <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
-  <!-- The editor needs the native shader compiler of the platform (Libs\Native) beside its executable, which no reference brings. The build copies it into the output folder and the publish into the folder that
-       was asked for, never a fixed one (the Velopack staging script, Installer\Velopack\Pack-Suite.ps1). The assets are copied the same way by EditorAssets.targets, which TombIDE imports too. -->
-  <ItemGroup>
-    <_TombEditorSideFile Include="..\Libs\Native\$(NormalizedPlatform)\**\*" />
-  </ItemGroup>
-  <Target Name="CopyTombEditorSideFiles" AfterTargets="Build">
-    <Copy SourceFiles="@(_TombEditorSideFile)" DestinationFiles="@(_TombEditorSideFile->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-  </Target>
-  <Target Name="AfterPublishActions" AfterTargets="Publish">
-    <Copy SourceFiles="@(_TombEditorSideFile)" DestinationFiles="@(_TombEditorSideFile->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-  </Target>
   <Import Project="EditorAssets.targets" />
 </Project>

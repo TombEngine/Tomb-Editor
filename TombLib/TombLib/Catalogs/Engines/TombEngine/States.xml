@@ -1,6 +1,13 @@
 <states>
     <!-- Lara -->
+    <state item="0" id="56" name="WALL_CLIMB_IDLE" />
+	<state item="0" id="57" name="WALL_CLIMB_UP" />
+	<state item="0" id="58" name="WALL_CLIMB_LEFT" />
+	<state item="0" id="59" name="WALL_CLIMB_STOP" />
+	<state item="0" id="60" name="WALL_CLIMB_RIGHT" />
+	<state item="0" id="61" name="WALL_CLIMB_DOWN" />
     <state item="0" id="62" name="AUTO_JUMP" />
+    <state item="0" id="138" name="WALL_CLIMB_TO_CROUCH" />
     <state item="0" id="139" name="SHIMMY_45_OUTER_LEFT" />
     <state item="0" id="140" name="SHIMMY_45_OUTER_RIGHT" />
     <state item="0" id="141" name="SHIMMY_45_INNER_LEFT" />
@@ -12,8 +19,8 @@
     <state item="0" id="147" name="STEP_UP" />
     <state item="0" id="148" name="STEP_DOWN" />
     <state item="0" id="149" name="STEP_BACK_DOWN" />
-    <state item="0" id="150" name="LADDER_DISMOUNT_LEFT" />
-    <state item="0" id="151" name="LADDER_DISMOUNT_RIGHT" />
+    <state item="0" id="150" name="WALL_CLIMB_DISMOUNT_LEFT" />
+    <state item="0" id="151" name="WALL_CLIMB_DISMOUNT_RIGHT" />
     <state item="0" id="152" name="TURN_LEFT_FAST" />
     <state item="0" id="153" name="CRAWL_EXIT_DOWN_STEP" />
     <state item="0" id="154" name="CRAWL_EXIT_JUMP" />
@@ -36,6 +43,18 @@
     <state item="0" id="171" name="CROUCH_TURN_180" />
     <state item="0" id="172" name="CRAWL_TURN_180" />
     <state item="0" id="173" name="TURN_180" />
+    <state item="0" id="174" name="LADDER_IDLE" />
+    <state item="0" id="175" name="LADDER_UP" />
+    <state item="0" id="176" name="LADDER_DOWN" />
+    <state item="0" id="177" name="LADDER_SWITCH_SIDE_LEFT" />
+    <state item="0" id="178" name="LADDER_SWITCH_SIDE_RIGHT" />
+    <state item="0" id="179" name="LADDER_HANG" />
+	<state item="0" id="180" name="LADDER_HANG_UP" />
+	<state item="0" id="181" name="LADDER_HANG_DOWN" />
+	<state item="0" id="182" name="LADDER_DISMOUNT_LEFT" />
+	<state item="0" id="183" name="LADDER_DISMOUNT_RIGHT" />
+	<state item="0" id="184" name="LADDER_DISMOUNT_TOP" />
+	<state item="0" id="185" name="LADDER_DISMOUNT_BACK" />
     <state item="0" id="189" name="REMOVE_PUZZLE" />
     <state item="0" id="190" name="PUSHABLE_EDGE_SLIP" />
     <state item="0" id="191" name="SPRINT_SLIDE" />

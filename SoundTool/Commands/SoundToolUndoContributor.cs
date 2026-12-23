@@ -23,6 +23,10 @@ namespace SoundTool.Commands;
 /// <see cref="UndoCommandSet.Attach"/> tells the runner of the host to read the titles and the availability of the two commands again when the history changes.
 /// </para>
 /// <para>
+/// A batch of the agent bridge (the <c>run_batch</c> tool) opens one step for all its runs through <see cref="UndoCommandSet.BeginBatch(string)"/>, which the host takes as a batch source:
+/// the group of each run joins it, so the batch is one step, which the runner keeps or takes back whole. The two undo commands open no group, so a batch that holds one ends before it runs.
+/// </para>
+/// <para>
 /// Both commands are Editor commands (<see cref="KeyScope.Editor"/>): while a text input has the focus (see <see cref="SoundEditingFocus"/>) the key belongs to the text box, which has an undo of its own.
 /// The keys are Ctrl+Z for Undo, and Ctrl+Y and Ctrl+Shift+Z for Redo.
 /// </para>
@@ -57,6 +61,7 @@ public sealed class SoundToolUndoContributor : ICommandContributor, IKeyBindingC
             throw new InvalidOperationException("The undo commands are registered by the command host, which opens the undo groups of the runs.");
 
         host.AddUndoGroupSource(_undo.BeginGroup);
+        host.AddBatchUndoSource(_undo.BeginBatch);
         _undo.Attach(host.Runner);
 
         return [.. _undo.Commands.Select(Localize)];

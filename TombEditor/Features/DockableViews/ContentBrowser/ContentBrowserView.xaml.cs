@@ -623,20 +623,22 @@ public partial class ContentBrowserView : UserControl
         if (scrollViewer is null)
             return result;
 
-        var viewportRect = new Rect(0, 0, scrollViewer.ViewportWidth, scrollViewer.ViewportHeight);
+        var panel = scrollViewer.FindVisualDescendant<WrapPanel>();
 
-        foreach (var item in AssetListBox.Items)
+        if (panel is null)
+            return result;
+
+        // The horizontal WrapPanel positions its item containers by translation.
+        // Transform the viewport once instead of walking the visual tree for every asset.
+        var viewport = new Rect(0, 0, scrollViewer.ViewportWidth, scrollViewer.ViewportHeight);
+        var bounds = scrollViewer.TransformToDescendant(panel)?.TransformBounds(viewport) ?? Rect.Empty;
+
+        foreach (UIElement child in panel.Children)
         {
-            var container = AssetListBox.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
+            var position = (Point)VisualTreeHelper.GetOffset(child);
 
-            if (container is null)
-                continue;
-
-            var transform = container.TransformToAncestor(scrollViewer);
-            var itemRect = transform.TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
-
-            if (viewportRect.IntersectsWith(itemRect) && item is AssetItemViewModel vm)
-                result.Add(vm);
+            if (bounds.IntersectsWith(new Rect(position, child.RenderSize)) && child is ListBoxItem { Content: AssetItemViewModel item })
+                result.Add(item);
         }
 
         return result;

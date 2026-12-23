@@ -1,3 +1,4 @@
+using TestSupport;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -70,5 +71,5 @@ public class AutoswitchGameVersionTests
     }
 
     private static ReferencedWad CreateWad(TRVersion.Game version)
-        => UndoTestSupport.CreateReferencedWad(new Wad2 { GameVersion = version });
+        => InMemoryWad.Create(new Wad2 { GameVersion = version });
 }

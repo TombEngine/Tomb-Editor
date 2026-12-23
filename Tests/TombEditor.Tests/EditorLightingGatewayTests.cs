@@ -1,4 +1,6 @@
 using System.Numerics;
+using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 
@@ -82,6 +84,30 @@ public class EditorLightingGatewayTests
         Assert.IsFalse(pendingRoom.PendingRelight);
         Assert.AreEqual(1, lightingEvents.Count);
         Assert.AreSame(pendingRoom, lightingEvents[0].Room);
+    }
+
+    [TestMethod]
+    public void RelightBakesOutsideTheLightingMode_OnceARoom_WithoutUnsavedChanges()
+    {
+        using var editor = CreateEditor();
+        var room = editor.Level.Rooms[0];
+
+        room.InvalidateLighting();
+
+        var lightingEventCount = 0;
+
+        editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.RoomLightingChangedEvent)
+                lightingEventCount++;
+        };
+
+        editor.RelightRooms([room, room]);
+
+        Assert.AreNotEqual(EditorMode.Lighting, editor.Mode);
+        Assert.IsFalse(room.PendingRelight);
+        Assert.AreEqual(1, lightingEventCount);
+        Assert.IsFalse(editor.HasUnsavedChanges);
     }
 
     [TestMethod]
@@ -448,7 +474,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = true;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, true).Result;
         editor.ConfigurationChange();
 
         Assert.IsTrue(room.PendingRelight);
@@ -459,7 +485,7 @@ public class EditorLightingGatewayTests
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(1, lightingEventCount);
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = false;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, false).Result;
         editor.ConfigurationChange();
 
         Assert.IsFalse(room.PendingRelight);
@@ -489,7 +515,7 @@ public class EditorLightingGatewayTests
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(0, lightingEventCount);
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = true;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, true).Result;
         editor.ConfigurationChange();
 
         Assert.IsTrue(room.PendingRelight);
@@ -758,9 +784,65 @@ public class EditorLightingGatewayTests
         Assert.AreEqual(1, lightingEvents.Count(eventObject => eventObject.Room == destinationRoom));
     }
 
+    [TestMethod]
+    public void EditsOfALargeRoomLightOnlyWhatTheyReach()
+    {
+        using var editor = CreateEditor();
+        var room = new Room(editor.Level, 48, 48, new Vector3(0.5f), "Large");
+        editor.Level.Rooms[1] = room;
+
+        for (int x = 3; x < 48; x += 5)
+        {
+            for (int z = 3; z < 48; z += 5)
+                room.AddObject(editor.Level, new LightInstance(LightType.Point) { Position = new Vector3(x, 2.0f, z) * Level.SectorSizeUnit });
+        }
+
+        var light = room.Objects.OfType<LightInstance>().ElementAt(44);
+        var added = new LightInstance(LightType.Spot) { RotationX = -70.0f };
+        var area = new RectangleInt2(24, 24, 24, 24);
+
+        editor.SelectedRoom = room;
+        editor.SelectedObject = light;
+        editor.Mode = EditorMode.Lighting;
+
+        Assert.AreEqual(room.RoomGeometry.VertexPositions.Count, room.RoomGeometry.RelitVertexCount, "Entering the lighting mode lights the whole room.");
+
+        AssertPartial("moving a light", () => EditorActions.MoveObjectRelative(light, new Vector3(1024.0f, 0.0f, 0.0f)));
+        AssertPartial("undoing the move", editor.UndoManager.Undo);
+        AssertPartial("redoing the move", editor.UndoManager.Redo);
+        AssertPartial("changing a value", () => EditorActions.UpdateLight<float>(static (l, value) => l.Intensity == value, static (l, value) => l.Intensity = value, static _ => 0.8f, pushUndo: true));
+        AssertPartial("undoing the value", editor.UndoManager.Undo);
+        AssertPartial("placing a light", () => EditorActions.PlaceObjectWithoutUpdate(room, new VectorInt2(20, 20), added));
+        AssertPartial("deleting a light", () => EditorActions.DeleteObjectWithoutUpdate(added));
+
+        AssertPartial("raising a sector", () =>
+        {
+            editor.UndoManager.PushGeometryChanged(room);
+            room.Sectors[24, 24].Floor.SetHeight(1024);
+            EditorActions.SmartBuildGeometry(room, area);
+        });
+
+        AssertPartial("undoing the sector", editor.UndoManager.Undo);
+        AssertPartial("redoing the sector", editor.UndoManager.Redo);
+
+        void AssertPartial(string edit, Action change)
+        {
+            change();
+
+            var geometry = room.RoomGeometry;
+            var full = new Vector3[geometry.VertexPositions.Count];
+
+            geometry.CalculateVertexColors(room, highQuality: false, full);
+
+            Assert.IsFalse(room.PendingRelight, $"The room is lit after {edit}.");
+            CollectionAssert.AreEqual(full, geometry.VertexColors, $"The colors after {edit} are those of a full calculation.");
+            Assert.IsTrue(geometry.RelitVertexCount > 0 && geometry.RelitVertexCount < full.Length / 4, $"After {edit}, {geometry.RelitVertexCount} of {full.Length} vertices were calculated.");
+        }
+    }
+
     private static Editor CreateEditor()
     {
-        return new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+        return new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
     }
 
     private sealed class ImmediateSynchronizationContext : SynchronizationContext

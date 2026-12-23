@@ -29,6 +29,28 @@ internal static class RoomLookup
     }
 
     /// <summary>
+    /// Gets the room in a slot for a query that reads the level with every flip map off, which refuses a flip room and names its base room.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="slot">The slot in <c>Level.Rooms</c>.</param>
+    /// <param name="reader">What reads the level, for the message, for example <c>The spatial queries read</c>.</param>
+    /// <returns>The room, which is no flip room.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">The slot is outside the list, has no room, or holds a flip room.</exception>
+    public static Room GetBase(Level level, int slot, string reader)
+    {
+        Room room = Get(level, slot);
+
+        if (room.AlternateBaseRoom is { } baseRoom)
+        {
+            int baseSlot = GetSlot(level, baseRoom);
+
+            throw new CommandInvalidArgumentsException($"Room {slot} is the flip room of room {baseSlot}. {reader} the level with every flip map off: pass room {baseSlot}.");
+        }
+
+        return room;
+    }
+
+    /// <summary>
     /// Gets the slot of a room.
     /// </summary>
     /// <param name="level">The level.</param>

@@ -106,7 +106,7 @@
 
 		<DockPanel Grid.Row="3">
 			<Button
-				Width="30"
+				Width="24"
 				HorizontalAlignment="Left"
 				Command="{Binding DeleteSelectedCommand}"
 				DockPanel.Dock="Left"
@@ -115,10 +115,10 @@
 				<Image Source="{tomb:Icon General/trash}" />
 			</Button>
 			<Button
-				Width="{StaticResource Metric_StandardButtonWidth}"
+				Width="80"
 				HorizontalAlignment="Right"
 				Command="{Binding CloseCommand}"
-				Content="{tombLib:Localize ~Common.OK}"
+				Content="{tombLib:Localize ~Common.Close}"
 				IsCancel="True"
 				IsDefault="True" />
 		</DockPanel>

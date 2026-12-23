@@ -1,8 +1,10 @@
+#nullable enable
+
 using Keys = TombLib.Input.EditorKey;
-using SharpDX.Toolkit.Graphics;
 using System;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Controls.Panel3D;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Wad.Catalog;
@@ -13,11 +15,12 @@ namespace TombEditor
     public class Gizmo : BaseGizmo
     {
         private readonly Editor _editor;
+        private readonly Func<Panel3DSettings> _view;
 
-        public Gizmo(Effect effect)
-            : base(DeviceManager.DefaultDeviceManager.___LegacyDevice, effect)
+        internal Gizmo(Editor editor, Func<Panel3DSettings> view)
         {
-            _editor = Editor.Instance;
+            _editor = editor;
+            _view = view;
         }
 
         protected override void GizmoMove(Vector3 newPos)
@@ -59,9 +62,8 @@ namespace TombEditor
 
         private bool DisableCustomRotation()
         {
-            if (_editor.SelectedObject is MoveableInstance)
+            if (_editor.SelectedObject is MoveableInstance obj)
             {
-                var obj = _editor.SelectedObject as MoveableInstance;
                 return !TrCatalog.IsFreelyRotateable(_editor.Level.Settings.GameVersion, obj.WadObjectId.TypeId);
             }
             else
@@ -97,10 +99,9 @@ namespace TombEditor
             {
                 EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
             }
-            else if (_editor.SelectedObject is ISizeable)
+            else if (_editor.SelectedObject is ISizeable sizeable)
             {
-                var obj = _editor.SelectedObject as ISizeable;
-                EditorActions.ResizeObject(obj, new Vector3(scale, obj.Size.Y, obj.Size.Z), SizeQuantization());
+                EditorActions.ResizeObject(sizeable, new Vector3(scale, sizeable.Size.Y, sizeable.Size.Z), SizeQuantization());
             }
             else if (_editor.SelectedObject is ObjectGroup grp)
             {
@@ -115,10 +116,9 @@ namespace TombEditor
             {
                 EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
             }
-            else if (_editor.SelectedObject is ISizeable)
+            else if (_editor.SelectedObject is ISizeable sizeable)
             {
-                var obj = _editor.SelectedObject as ISizeable;
-                EditorActions.ResizeObject(obj, new Vector3(obj.Size.X, scale, obj.Size.Z), SizeQuantization());
+                EditorActions.ResizeObject(sizeable, new Vector3(sizeable.Size.X, scale, sizeable.Size.Z), SizeQuantization());
             }
             else if (_editor.SelectedObject is ObjectGroup grp)
             {
@@ -133,10 +133,9 @@ namespace TombEditor
             {
                 EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
             }
-            else if (_editor.SelectedObject is ISizeable)
+            else if (_editor.SelectedObject is ISizeable sizeable)
             {
-                var obj = _editor.SelectedObject as ISizeable;
-                EditorActions.ResizeObject(obj, new Vector3(obj.Size.X, obj.Size.Y, scale), SizeQuantization());
+                EditorActions.ResizeObject(sizeable, new Vector3(sizeable.Size.X, sizeable.Size.Y, scale), SizeQuantization());
             }
             else if (_editor.SelectedObject is ObjectGroup grp)
             {
@@ -183,20 +182,20 @@ namespace TombEditor
         {
             get
             {
-                if (_editor.SelectedObject is IScaleable)
-                    return new Vector3((_editor.SelectedObject as IScaleable).Scale);
-                else if (_editor.SelectedObject is ISizeable)
-                    return (_editor.SelectedObject as ISizeable).Size;
+                if (_editor.SelectedObject is IScaleable scalable)
+                    return new Vector3(scalable.Scale);
+                else if (_editor.SelectedObject is ISizeable sizeable)
+                    return sizeable.Size;
                 else
                     return new Vector3(1.0f);
             }
         }
 
-        protected override float CenterCubeSize => _editor.Configuration.Gizmo_CenterCubeSize;
-        protected override float TranslationConeSize => _editor.Configuration.Gizmo_TranslationConeSize;
-        protected override float Size => _editor.Configuration.Gizmo_Size / (_editor.SelectedObject is GhostBlockInstance ? 2 : 1);
-        protected override float ScaleCubeSize => _editor.Configuration.Gizmo_ScaleCubeSize;
-        protected override float LineThickness => _editor.Configuration.Gizmo_LineThickness;
+        protected override float CenterCubeSize => _view().GizmoCenterCubeSize;
+        protected override float TranslationConeSize => _view().GizmoTranslationConeSize;
+        protected override float Size => _view().GizmoSize / (_editor.SelectedObject is GhostBlockInstance ? 2 : 1);
+        protected override float ScaleCubeSize => _view().GizmoScaleCubeSize;
+        protected override float LineThickness => _view().GizmoLineThickness;
 
         protected override GizmoOrientation Orientation => (_editor.SelectedObject is GhostBlockInstance &&
                                                            !((GhostBlockInstance)_editor.SelectedObject).SelectedFloor) ? GizmoOrientation.UpsideDown : GizmoOrientation.Normal;

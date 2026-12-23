@@ -31,9 +31,6 @@ public class LauncherIconSectionTests
 	private static RasterImage Picture(int size, byte blue)
 		=> TestImages.Gradient(size, size, blue: blue);
 
-	private static byte[] IcoBytes(params (int Size, byte Blue)[] images)
-		=> IcoCodec.Encode(new IconImageSet(images.Select(image => image.Size >= 256 ? IconImage.FromPng(Picture(image.Size, image.Blue)) : IconImage.FromBitmap(Picture(image.Size, image.Blue)))));
-
 	private async Task<LauncherIconState> ReadAsync()
 		=> await new LauncherIconService(_harness.Game.Resources).ReadAsync(() => _harness.Project);
 
@@ -148,7 +145,7 @@ public class LauncherIconSectionTests
 	public async Task AnIconFileThatCannotBeReadNamesTheFileAndNeverTheTextOfTheException()
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
-		string file = _harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13)));
+		string file = _harness.UserFile("mine.ico", TestImages.Icon((256, 10), (48, 11), (32, 12), (16, 13)));
 
 		using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
 		{
@@ -165,7 +162,7 @@ public class LauncherIconSectionTests
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
 
 		byte[] before = File.ReadAllBytes(_harness.Project.FindProjectLauncher()!);
-		string file = _harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13), (24, 14)));
+		string file = _harness.UserFile("mine.ico", TestImages.Icon((256, 10), (48, 11), (32, 12), (16, 13), (24, 14)));
 
 		await page.Icon.ChooseFileAsync(file);
 
@@ -197,7 +194,7 @@ public class LauncherIconSectionTests
 
 		row.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-		await page.Icon.ChooseFileAsync(_harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13))));
+		await page.Icon.ChooseFileAsync(_harness.UserFile("mine.ico", TestImages.Icon((256, 10), (48, 11), (32, 12), (16, 13))));
 		await _harness.Parts.StartPage.SettledAsync();
 
 		Assert.AreEqual(1, row.LauncherIconVersion);
@@ -220,7 +217,7 @@ public class LauncherIconSectionTests
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
 
-		byte[] ico = IcoBytes((256, 10), (48, 11));
+		byte[] ico = TestImages.Icon((256, 10), (48, 11));
 		string file = _harness.UserFile("partial.ico", ico);
 
 		await page.Icon.ChooseFileAsync(file);
@@ -254,28 +251,28 @@ public class LauncherIconSectionTests
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
 
 		// One size that the largest image can make: "it", with its own text.
-		await page.Icon.ChooseFileAsync(_harness.UserFile("one.ico", IcoBytes((256, 10), (48, 11), (32, 12))));
+		await page.Icon.ChooseFileAsync(_harness.UserFile("one.ico", TestImages.Icon((256, 10), (48, 11), (32, 12))));
 
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.LacksOne(TombIDE.Shell.Game.Icon.Sizes(16))", page.Icon.Notice!.Problems[0].Text);
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(TombIDE.Shell.Game.Icon.Sizes(16))", page.Icon.Notice.Problems[0].FixList[0].Label);
 
 		// Two that it can make: "them".
-		await page.Icon.ChooseFileAsync(_harness.UserFile("two.ico", IcoBytes((256, 10), (48, 11))));
+		await page.Icon.ChooseFileAsync(_harness.UserFile("two.ico", TestImages.Icon((256, 10), (48, 11))));
 
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.Lacks(TombIDE.Shell.Game.Icon.Sizes(32 TombIDE.Shell.Game.And 16))", page.Icon.Notice!.Problems[0].Text);
 
 		// One that it cannot make (nothing is made larger than the image it comes from).
-		await page.Icon.ChooseFileAsync(_harness.UserFile("none-one.ico", IcoBytes((48, 11), (32, 12), (16, 13))));
+		await page.Icon.ChooseFileAsync(_harness.UserFile("none-one.ico", TestImages.Icon((48, 11), (32, 12), (16, 13))));
 
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.LacksNoFixOne(TombIDE.Shell.Game.Icon.Sizes(256))", page.Icon.Notice!.Problems[0].Text);
 
 		// Two that it cannot make.
-		await page.Icon.ChooseFileAsync(_harness.UserFile("none-two.ico", IcoBytes((32, 12), (16, 13))));
+		await page.Icon.ChooseFileAsync(_harness.UserFile("none-two.ico", TestImages.Icon((32, 12), (16, 13))));
 
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.LacksNoFix(TombIDE.Shell.Game.Icon.Sizes(256 TombIDE.Shell.Game.And 48))", page.Icon.Notice!.Problems[0].Text);
 
 		// Some that it can make and one that it cannot: the sentence names both.
-		await page.Icon.ChooseFileAsync(_harness.UserFile("mixed.ico", IcoBytes((48, 11))));
+		await page.Icon.ChooseFileAsync(_harness.UserFile("mixed.ico", TestImages.Icon((48, 11))));
 
 		Assert.AreEqual(
 			"TombIDE.Shell.Game.Icon.LacksMixed(TombIDE.Shell.Game.Icon.Sizes(256, 32 TombIDE.Shell.Game.And 16)|TombIDE.Shell.Game.Icon.Sizes(32 TombIDE.Shell.Game.And 16)|TombIDE.Shell.Game.Icon.Sizes(256))",
@@ -289,7 +286,7 @@ public class LauncherIconSectionTests
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
 
-		await page.Icon.ChooseFileAsync(_harness.UserFile("small.ico", IcoBytes((48, 11), (32, 12), (16, 13))));
+		await page.Icon.ChooseFileAsync(_harness.UserFile("small.ico", TestImages.Icon((48, 11), (32, 12), (16, 13))));
 
 		NoticeViewModel notice = page.Icon.Notice!;
 
@@ -344,7 +341,7 @@ public class LauncherIconSectionTests
 		StringAssert.Contains(page.Icon.Notice!.Message, "TombIDE.Shell.Game.Icon.NotAnIcon");
 		Assert.AreEqual(0, page.ProblemCount);
 
-		await page.Icon.ChooseFileAsync(_harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13))));
+		await page.Icon.ChooseFileAsync(_harness.UserFile("mine.ico", TestImages.Icon((256, 10), (48, 11), (32, 12), (16, 13))));
 
 		Assert.IsNull(page.Icon.Notice, "A good icon takes the error away.");
 		Assert.IsTrue(page.Icon.ResetCommand.CanExecute(null));

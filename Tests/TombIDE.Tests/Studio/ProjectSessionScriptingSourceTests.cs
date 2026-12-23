@@ -19,6 +19,7 @@ public class ProjectSessionScriptingSourceTests
 		[EngineIds.Ten] = "ten",
 		[EngineIds.Trle] = "tr4",
 		[EngineIds.Trng] = "trng",
+		[EngineIds.Trngce] = "trngce",
 		[EngineIds.Tr1x] = "trx",
 		[EngineIds.Tr2x] = "trx",
 		[EngineIds.Tr3x] = "trx",

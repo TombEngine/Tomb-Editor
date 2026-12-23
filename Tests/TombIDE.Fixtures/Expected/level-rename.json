@@ -74,6 +74,31 @@
       }
     }
   },
+  "trngce": {
+    "scriptRenameText": "Rename script entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": false,
+        "showScriptError": false,
+        "showLanguageError": true
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": true
+      }
+    }
+  },
   "tr1x": {
     "scriptRenameText": "Rename script entry as well (Recommended)",
     "states": {

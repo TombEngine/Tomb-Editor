@@ -41,9 +41,9 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
     /// Gives every object that supports a Lua name and has none a generated name, and pushes one undo step that restores the
     /// previous names. Pushes nothing when no name changed. Returns the number of objects that were offered a name.
     /// </summary>
-    public static int GenerateMissing(Editor editor)
+    public static int GenerateMissing(EditorUndoManager undo)
     {
-        var unnamed = editor.Level.GetAllObjects()
+        var unnamed = undo.Level.GetAllObjects()
             .OfType<PositionAndScriptBasedObjectInstance>()
             .Where(instance => instance.SupportsLuaName() && string.IsNullOrEmpty(instance.LuaName))
             .ToList();
@@ -57,8 +57,8 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
 
         if (changed.Count > 0)
         {
-            editor.UndoManager.Push(new LuaNamesUndoInstance(
-                editor.UndoManager,
+            undo.Push(new LuaNamesUndoInstance(
+                undo,
                 [.. changed.Select(index => unnamed[index])],
                 [.. changed.Select(index => unnamed[index].LuaName)],
                 [.. changed.Select(index => before[index])]));
@@ -82,7 +82,7 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
 
         var ours = _objects.ToHashSet();
 
-        return !Parent.Editor.Level.GetAllObjects()
+        return !Parent.Level.GetAllObjects()
             .OfType<PositionAndScriptBasedObjectInstance>()
             .Any(instance => !ours.Contains(instance) && instance.LuaName is { } name && wanted.Contains(name));
     }
@@ -92,6 +92,6 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
         for (int index = 0; index < _objects.Count; index++)
             _objects[index].LuaName = _undoneNames[index];
 
-        Parent.Editor.ObjectChange(_objects, ObjectChangeType.Change);
+        Parent.Changes.ObjectChange(_objects, ObjectChangeType.Change);
     }
 }

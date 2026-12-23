@@ -90,7 +90,7 @@ public class LogCleanerTests
 	{
 		string[] crash = ["DETECTED CRASH.txt", "db_patches_crash.bin", "LastExtraction.lst"];
 
-		foreach (string engineId in new[] { EngineIds.Trle, EngineIds.Trng })
+		foreach (string engineId in new[] { EngineIds.Trle, EngineIds.Trng, EngineIds.Trngce })
 		{
 			LogLayout classic = CreateProject(engineId).Engine.Logs;
 
@@ -98,7 +98,7 @@ public class LogCleanerTests
 			CollectionAssert.Contains(classic.Globs.ToArray(), "*_warm_up_log.txt");
 		}
 
-		foreach (string engineId in EngineIds.All.Where(static id => id is not (EngineIds.Trle or EngineIds.Trng)))
+		foreach (string engineId in EngineIds.All.Where(static id => id is not (EngineIds.Trle or EngineIds.Trng or EngineIds.Trngce)))
 		{
 			LogLayout other = CreateProject(engineId).Engine.Logs;
 

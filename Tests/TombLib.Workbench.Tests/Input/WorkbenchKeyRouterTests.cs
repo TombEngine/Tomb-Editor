@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.IO;
 using System.Reflection;
 using AvalonDock;
@@ -552,6 +553,70 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
+    public void OneKeyMessageThatRaisesItsEventsInSeveralWindows_RunsItsCommandOnce_AndReachesEveryControl()
+    {
+        var gate = new TestGate(static _ => KeyGateDecision.DispatchAndPassOn);
+
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            Window floating = CreateWindow();
+
+            try
+            {
+                router.Attach(floating);
+
+                // The key of a hosted native window: WPF raises it for the window that hosts it, and the hosted window raises it again where the focus is.
+                int reached = 0;
+
+                floating.PreviewKeyDown += (_, _) => reached++;
+
+                for (int press = 1; press <= 2; press++)
+                {
+                    AnnounceMessage(WmKeyDown);
+                    window.RaiseEvent(KeyDown(window, Key.F5));
+                    floating.RaiseEvent(KeyDown(floating, Key.F5));
+                    Assert.AreEqual(press, kit.RunsOf("build.run"), "One press, one run; the next press, also a repeat of a held key, runs again.");
+                    Assert.AreEqual(press, reached, "The control that has the focus still gets the key.");
+                }
+            }
+            finally
+            {
+                floating.Close();
+            }
+        }, gate: gate));
+    }
+
+    [TestMethod]
+    public void AKeyWhoseRouteHandlesOtherKeysBeforeItReturns_IsNotRoutedAgain()
+    {
+        Window? host = null;
+
+        // As a command that shows a dialog: another key goes down and up before the route of the first one is through.
+        var gate = new TestGate(e =>
+        {
+            if (e.Key == Key.F5)
+            {
+                AnnounceMessage(WmKeyDown);
+                host!.RaiseEvent(KeyDown(host, Key.F12));
+                AnnounceMessage(WmKeyUp);
+            }
+
+            return KeyGateDecision.DispatchAndPassOn;
+        });
+
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            host = window;
+
+            AnnounceMessage(WmKeyDown);
+            window.RaiseEvent(KeyDown(window, Key.F5));
+            window.RaiseEvent(KeyDown(window, Key.F5));
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"));
+        }, gate: gate));
+    }
+
+    [TestMethod]
     public void Gate_DispatchAndPassOnStillConsumesEveryStrokeOfAChord()
     {
         WpfTestHost.Run(() => WithRouter((kit, router, window) =>
@@ -667,6 +732,17 @@ public class WorkbenchKeyRouterTests
             router.Dispose();
             window.Close();
         }
+    }
+
+    private const int WmKeyDown = 0x0100;
+    private const int WmKeyUp = 0x0101;
+
+    // What the message loop of WPF does with every message before it raises an event of it. The message names no window, so WPF itself does nothing with it.
+    private static void AnnounceMessage(int message)
+    {
+        var announced = new MSG { message = message };
+
+        _ = ComponentDispatcher.RaiseThreadMessage(ref announced);
     }
 
     private static Window CreateWindow()

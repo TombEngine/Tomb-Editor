@@ -14,7 +14,7 @@ namespace TombEditor.Commands;
 /// <remarks>
 /// <para>
 /// The editor raises its events synchronously and a drag raises many of them in one turn, so a notice for each event would make every concerned item ask its rule again for each event. The relay
-/// collects the ids that the rules name for an event (<see cref="LegacyCommandStates.GetAffectedCommands"/>) and tells the host once for each id when the turn ends
+/// collects the ids that the rules name for an event (<see cref="InteractiveCommandStates.GetAffectedCommands"/>) and tells the host once for each id when the turn ends
 /// (<see cref="CommandHost.RaiseCommandStateChanged"/>); a surface reads the rule again then. A notice always names a command: nothing here asks every command to refresh.
 /// </para>
 /// <para>
@@ -24,7 +24,7 @@ namespace TombEditor.Commands;
 public sealed class CommandStateRelay : IDisposable
 {
     private readonly CommandHost _host;
-    private readonly LegacyCommandStates _states;
+    private readonly InteractiveCommandStates _states;
     private readonly IUiDispatcher? _dispatcher;
     private readonly object _gate = new();
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
@@ -38,7 +38,7 @@ public sealed class CommandStateRelay : IDisposable
     /// <param name="host">The host that tells the surfaces.</param>
     /// <param name="states">The rules, which know what an event concerns.</param>
     /// <param name="dispatcher">The dispatcher whose turn ends the collecting, or <see langword="null"/> to tell the host at once.</param>
-    public CommandStateRelay(CommandHost host, LegacyCommandStates states, IUiDispatcher? dispatcher)
+    public CommandStateRelay(CommandHost host, InteractiveCommandStates states, IUiDispatcher? dispatcher)
     {
         _host = host;
         _states = states;

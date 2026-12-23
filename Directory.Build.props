@@ -1,6 +1,9 @@
 <Project>
   <PropertyGroup>
     <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0-windows</TargetFramework>
+    <!-- Linux compile check (docs/agents.md, AG-00): a build off Windows may reference the Windows Desktop packs, so cloud sessions can compile the suite. It cannot run the
+         WPF apps or the tests that start WPF. Windows builds are unchanged. -->
+    <EnableWindowsTargeting Condition="'$(EnableWindowsTargeting)' == '' and '$(OS)' != 'Windows_NT'">true</EnableWindowsTargeting>
     <!-- C# 12 is a deliberate pin: raising the language version is an upgrade with its own review, not a side effect of a build change. -->
     <LangVersion Condition="'$(LangVersion)' == ''">12</LangVersion>
     <!-- Nullable reference types are on by default. The projects that predate them opt out with Nullable disable in their csproj, so that the exception is visible. -->
@@ -24,15 +27,16 @@
 
   <PropertyGroup>
     <Version>2.1</Version>
-    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.83.11</NickelonyVersion>
+    <SilkVersion>2.21.0</SilkVersion>
+    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.83.13</NickelonyVersion>
     <!-- The IrisScript libraries of NG_Scripter.NET, from the package folder Libs/NGScripter (Libs/Update-NGScripterPackages.ps1 sets the version). -->
     <IrisScriptVersion Condition="'$(IrisScriptVersion)' == ''">1.0.0-ng.25.gd2e7e49</IrisScriptVersion>
-    <!-- The libraries that decode pictures: Pfim reads the TGA files of Tomb Editor (TombLib) and of TombIDE.Core, and SkiaSharp decodes BMP, JPEG and WEBP in TombIDE.Core. One version each, so that
-         the two cannot drift apart in the shared output folder. -->
+    <!-- The picture libraries besides the Toolkit: Pfim reads the DDS files of Tomb Editor (TombLib.Data), and SkiaSharp decodes JPEG and GIF and writes JPEG in TombLib, decodes JPEG and WEBP
+         in TombIDE.Core and draws the text of the 3D views in TombLib.Rendering.Graphics. One version each, so that the projects cannot drift apart in the shared output folder. -->
     <PfimVersion Condition="'$(PfimVersion)' == ''">0.10.3</PfimVersion>
     <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.4</SkiaSharpVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
-    <AvalonEditVersion Condition="'$(AvalonEditVersion)' == ''">6.3.1.120</AvalonEditVersion>
+    <AvalonEditVersion Condition="'$(AvalonEditVersion)' == ''">6.3.1.121-te.2</AvalonEditVersion>
     <CommunityToolkitMvvmVersion Condition="'$(CommunityToolkitMvvmVersion)' == ''">8.4.0</CommunityToolkitMvvmVersion>
     <XamlBehaviorsWpfVersion Condition="'$(XamlBehaviorsWpfVersion)' == ''">1.1.135</XamlBehaviorsWpfVersion>
     <!-- SharpVectors (the SVG renderer of TombLib.Icons and its icon pipeline) and NAudio.Flac (TombLib) are referenced by file from the package folder, so the version is also part of a path. -->

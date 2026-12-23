@@ -166,6 +166,132 @@ public class GameFlowBuilderTests
 	}
 
 	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task GameFlow_TwoBuildsAtOnceInOneFolder_EachProjectGetsItsOwnData(bool version2)
+	{
+		using var first = Directories.Create();
+		using var second = Directories.Create();
+		string folder = version2 ? first.Paths.GameFlow3Directory : first.Paths.GameFlow2Directory;
+		int running = 0;
+		int overlapped = 0;
+
+		// The compiler turns the script in the shared folder into the data file, and takes a moment for it.
+		var runner = new FakeProcessRunner(request =>
+		{
+			if (Interlocked.Increment(ref running) > 1)
+				_ = Interlocked.Increment(ref overlapped);
+
+			Thread.Sleep(150);
+			File.WriteAllText(Path.Combine(folder, version2 ? "Script.dat" : "tombpc.dat"), File.ReadAllText(Path.Combine(folder, "Script.txt")));
+			_ = Interlocked.Decrement(ref running);
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		// Two projects over the compiler folder of one installation.
+		Task<ScriptBuildResult> Build(Directories project, string script)
+		{
+			File.WriteAllText(Path.Combine(project.ScriptFolder, "Script.txt"), script);
+
+			ScriptWorkspace workspace = project.Workspace with { EngineExecutable = Path.Combine(project.EngineFolder, "tomb3.exe") };
+
+			return new GameFlowBuilder(workspace, GameFlowIds.GameFlow3Builder, pauseCompiler: false, first.Paths, runner, _ => new Version(version2 ? 2 : 1, 0))
+				.BuildAsync(CreateRequest(GameFlowIds.GameFlow3Builder), new SynchronousProgress([]), CancellationToken.None);
+		}
+
+		ScriptBuildResult[] results = await Task.WhenAll(Build(first, "first script"), Build(second, "second script"));
+
+		Assert.IsTrue(results.All(static result => result.Succeeded));
+		Assert.AreEqual(0, overlapped);
+		Assert.AreEqual("first script", File.ReadAllText(Path.Combine(first.EngineFolder, "data", "tombpc.dat")));
+		Assert.AreEqual("second script", File.ReadAllText(Path.Combine(second.EngineFolder, "data", "tombpc.dat")));
+	}
+
+	[TestMethod]
+	public async Task GameFlow2_CanceledWhileTheCompilerWindowWaits_EndsTheCompilerAndGivesTheFolderBack()
+	{
+		using var directories = Directories.Create();
+		using var started = new ManualResetEventSlim();
+		using var cancellation = new CancellationTokenSource();
+
+		// The window of the compiler stays open until the token of the build closes it.
+		FakeProcessRunner waiting = null!;
+
+		waiting = new FakeProcessRunner(request =>
+		{
+			started.Set();
+
+			return new ProcessRunResult { Outcome = waiting.Token.WaitHandle.WaitOne(TimeSpan.FromSeconds(5)) ? ProcessRunOutcome.Canceled : ProcessRunOutcome.Exited };
+		});
+
+		var lines = new List<ScriptBuildOutputLine>();
+		Task<ScriptBuildResult> first = new GameFlowBuilder(directories.Workspace, GameFlowIds.GameFlow2Builder, pauseCompiler: true, directories.Paths, waiting, _ => null)
+			.BuildAsync(CreateRequest(GameFlowIds.GameFlow2Builder), new SynchronousProgress(lines), cancellation.Token);
+
+		Assert.IsTrue(started.Wait(TimeSpan.FromSeconds(30)));
+
+		await cancellation.CancelAsync();
+		await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => first);
+
+		Assert.AreEqual(0, lines.Count, "The build that took over owns the output.");
+
+		var runner = new FakeProcessRunner(request =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.GameFlow2Directory, "tombpc.dat"), "tr2 data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		(ScriptBuildResult result, _) = await BuildAsync(directories, GameFlowIds.GameFlow2Builder, runner).WaitAsync(TimeSpan.FromSeconds(30));
+
+		Assert.IsTrue(result.Succeeded);
+	}
+
+	[TestMethod]
+	public async Task GameFlow2_WaitsForTheFolder_SaysWhatItWaitsForAndGoesOn()
+	{
+		using var directories = Directories.Create();
+		using var held = new ManualResetEventSlim();
+		using var waiting = new ManualResetEventSlim();
+
+		// The build of another project has the folder until this one says that it waits.
+		var other = new Thread(() =>
+		{
+			using IDisposable turn = NgCenterGate.Enter(directories.Paths.GameFlow2Directory, CancellationToken.None);
+
+			held.Set();
+			_ = waiting.Wait(TimeSpan.FromSeconds(30));
+		});
+
+		other.Start();
+		Assert.IsTrue(held.Wait(TimeSpan.FromSeconds(30)));
+
+		var lines = new List<ScriptBuildOutputLine>();
+		var runner = new FakeProcessRunner(request =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.GameFlow2Directory, "tombpc.dat"), "tr2 data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		ScriptBuildResult result = await new GameFlowBuilder(directories.Workspace, GameFlowIds.GameFlow2Builder, pauseCompiler: false, directories.Paths, runner, _ => null)
+			.BuildAsync(CreateRequest(GameFlowIds.GameFlow2Builder), new CallbackProgress(line => { lines.Add(line); waiting.Set(); }), CancellationToken.None)
+			.WaitAsync(TimeSpan.FromSeconds(30));
+
+		other.Join();
+
+		Assert.IsTrue(result.Succeeded);
+		Assert.AreEqual(2, lines.Count);
+		StringAssert.StartsWith(lines[0].Text, "Waiting for the GameFlow build of another project.");
+	}
+
+	private sealed class CallbackProgress(Action<ScriptBuildOutputLine> report) : IProgress<ScriptBuildOutputLine>
+	{
+		public void Report(ScriptBuildOutputLine value) => report(value);
+	}
+
+	[TestMethod]
 	public void Constructor_NotAGameFlowBuilder_Throws()
 	{
 		using var directories = Directories.Create();
@@ -308,9 +434,12 @@ public class GameFlowBuilderTests
 
 		public bool RunCalled { get; private set; }
 
+		public CancellationToken Token { get; private set; }
+
 		public ProcessRunResult Run(ProcessRunRequest request, CancellationToken cancellationToken = default)
 		{
 			RunCalled = true;
+			Token = cancellationToken;
 
 			return _run(request);
 		}

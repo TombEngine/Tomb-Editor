@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>TombLib.Rendering.Graphics.Backends.Dx11</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TombLib.Rendering.Graphics/TombLib.Rendering.Graphics.csproj" />
+    <PackageReference Include="Silk.NET.Direct3D11" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.DXGI" Version="$(SilkVersion)" />
+    <Compile Include="../TombLib.Rendering.Graphics/Backends/Dx11/*.cs" Link="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../TombLib.Rendering.Graphics/Shaders/*.dxbc">
+      <WithCulture>false</WithCulture>
+      <LogicalName>Shaders.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

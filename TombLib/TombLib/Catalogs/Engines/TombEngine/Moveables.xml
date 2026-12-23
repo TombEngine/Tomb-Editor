@@ -720,6 +720,8 @@
     <moveable id="902" name="STEEL_DOOR" />
     <moveable id="903" name="GOD_HEAD" />
 	<moveable id="904" name="BREAKABLE_WALL" />
+    <moveable id="905" name="LADDER_ONE_SIDED" />
+	<moveable id="906" name="LADDER_DOUBLE_SIDED"/>
     <moveable id="950" name="PISTOLS_ITEM" />
     <moveable id="951" name="PISTOLS_AMMO_ITEM" />
     <moveable id="952" name="UZI_ITEM" />

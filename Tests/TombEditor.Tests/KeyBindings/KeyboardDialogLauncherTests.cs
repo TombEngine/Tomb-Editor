@@ -7,6 +7,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Dialogs.KeyboardLayout;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
@@ -152,7 +153,7 @@ public class KeyboardDialogLauncherTests
 
         try
         {
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
             var messages = messageMock ?? new Mock<IMessageService>();
             var localization = new Mock<ILocalizationService>();
 

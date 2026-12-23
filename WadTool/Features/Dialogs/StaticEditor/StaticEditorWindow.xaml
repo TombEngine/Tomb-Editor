@@ -17,6 +17,7 @@
     WindowHeight="765">
 
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <Style BasedOn="{StaticResource {x:Type controls:NumericUpDown}}" TargetType="controls:NumericUpDown">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Minimum" Value="-65535" />
@@ -34,45 +35,45 @@
 
 
         <!--  Footer: mesh import/export + OK / Cancel  -->
-        <spaced:SpacedStackPanel
+        <spaced:SpacedGrid
+            Width="260"
             DockPanel.Dock="Bottom"
             HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <spaced:SpacedStackPanel.Margin>
+            ColumnDefinitions="*,*,*,*"
+            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+            <spaced:SpacedGrid.Margin>
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-            </spaced:SpacedStackPanel.Margin>
+            </spaced:SpacedGrid.Margin>
             <Button
-                Width="60"
                 Command="{Binding ImportMeshCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.Import}" />
             <Button
-                Width="60"
+                Grid.Column="1"
                 Command="{Binding ExportMeshCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.Export}" />
             <Button
-                Width="60"
+                Grid.Column="2"
                 Command="{Binding SaveCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.OK}" />
             <Button
-                Width="60"
+                Grid.Column="3"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.Cancel}" />
-        </spaced:SpacedStackPanel>
+        </spaced:SpacedGrid>
 
-        <!--  Right column: editing controls  -->
-        <spaced:SpacedStackPanel
-            Width="240"
-            DockPanel.Dock="Right"
-            Orientation="Vertical"
-            Spacing="10">
-            <spaced:SpacedStackPanel.Margin>
-                <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
-            </spaced:SpacedStackPanel.Margin>
+        <!--  Right column: editing controls. It scrolls when the warnings of both boxes do not fit.  -->
+        <ScrollViewer DockPanel.Dock="Right" VerticalScrollBarVisibility="Auto">
+            <spaced:SpacedStackPanel
+                Width="260"
+                Orientation="Vertical"
+                Spacing="10">
+                <spaced:SpacedStackPanel.Margin>
+                    <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
+                </spaced:SpacedStackPanel.Margin>
 
                 <!--  Transform  -->
                 <GroupBox>
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosX}" />
                         <TextBlock Grid.Column="1" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosY}" />
                         <TextBlock Grid.Column="2" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosZ}" />
@@ -83,13 +84,13 @@
                         <Button Grid.Row="3" Command="{Binding ResetTranslationCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Translation}" />
                         <Button Grid.Row="3" Grid.Column="1" Command="{Binding ResetRotationCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Rotation}" />
                         <Button Grid.Row="3" Grid.Column="2" Command="{Binding ResetScaleCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Scale}" />
-                    </Grid>
+                    </spaced:SpacedGrid>
                 </GroupBox>
 
                 <!--  Visibility Box  -->
-                <Border>
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
-                        <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBox}" IsChecked="{Binding DrawVisibilityBox, Mode=TwoWay}" />
+                <GroupBox>
+                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                        <CheckBox Grid.ColumnSpan="3" HorizontalAlignment="Left" VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBox}" IsChecked="{Binding DrawVisibilityBox, Mode=TwoWay}" />
                         <StackPanel
                             Grid.ColumnSpan="3"
                             HorizontalAlignment="Right"
@@ -116,13 +117,17 @@
                         <controls:NumericUpDown Grid.Row="4" Value="{Binding VisBoxMaxX, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding VisBoxMaxY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding VisBoxMaxZ, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                        <spaced:SpacedGrid Grid.Row="5" Grid.ColumnSpan="3" ColumnSpacing="6" ColumnDefinitions="*,Auto" Visibility="{Binding IsVisibilityBoxUpsideDown, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Padding="0,4" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" Text="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBoxUpsideDown}" TextWrapping="Wrap" />
+                            <Button Grid.Column="1" VerticalAlignment="Center" Command="{Binding FixVisibilityBoxCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.FixBox}" />
+                        </spaced:SpacedGrid>
+                    </spaced:SpacedGrid>
+                </GroupBox>
 
                 <!--  Collision Box  -->
-                <Border>
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
-                        <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.CollisionBox}" IsChecked="{Binding DrawCollisionBox, Mode=TwoWay}" />
+                <GroupBox>
+                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                        <CheckBox Grid.ColumnSpan="3" HorizontalAlignment="Left" VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.CollisionBox}" IsChecked="{Binding DrawCollisionBox, Mode=TwoWay}" />
                         <StackPanel
                             Grid.ColumnSpan="3"
                             HorizontalAlignment="Right"
@@ -149,8 +154,12 @@
                         <controls:NumericUpDown Grid.Row="4" Value="{Binding ColBoxMaxX, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ColBoxMaxY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding ColBoxMaxZ, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                        <spaced:SpacedGrid Grid.Row="5" Grid.ColumnSpan="3" ColumnSpacing="6" ColumnDefinitions="*,Auto" Visibility="{Binding IsCollisionBoxUpsideDown, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Padding="0,4" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" Text="{tombLib:Localize ~WadTool.StaticEditor.CollisionBoxUpsideDown}" TextWrapping="Wrap" />
+                            <Button Grid.Column="1" VerticalAlignment="Center" Command="{Binding FixCollisionBoxCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.FixBox}" />
+                        </spaced:SpacedGrid>
+                    </spaced:SpacedGrid>
+                </GroupBox>
 
                 <!--  Shatter  -->
                 <GroupBox>
@@ -168,13 +177,15 @@
                             IsEnabled="{Binding ShatterControlsEnabled}" />
                         <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0">
                             <Button
-                                Width="28"
+                                Width="24"
                                 DockPanel.Dock="Right"
                                 Command="{Binding PlaySoundCommand}"
-                                IsEnabled="{Binding PlayEnabled}">
+                                IsEnabled="{Binding PlayEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.PlaySound}"
+                                Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
                             </Button>
-                            <Button Width="23" Height="23" Margin="4,0,4,0" Padding="0" Click="ShatterSearch_Click" DockPanel.Dock="Right" IsEnabled="{Binding SoundEnabled}" ToolTip="{tombLib:Localize ~WadTool.StaticEditor.Search}"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
+                            <Button Width="24" Margin="4,0,4,0" Click="ShatterSearch_Click" DockPanel.Dock="Right" IsEnabled="{Binding SoundEnabled}" ToolTip="{tombLib:Localize ~WadTool.StaticEditor.Search}" Style="{DynamicResource ButtonWithIconOnly}"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
                             <controls:SearchableComboBox x:Name="shatterSoundCombo"
                                 IsEnabled="{Binding SoundEnabled}"
                                 ItemsSource="{Binding SoundIds}"
@@ -188,18 +199,22 @@
                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
                         <DockPanel Grid.ColumnSpan="2">
                             <Button
-                                Width="28"
+                                Width="24"
                                 DockPanel.Dock="Right"
                                 Command="{Binding DeleteLightCommand}"
-                                IsEnabled="{Binding DeleteLightEnabled}">
+                                IsEnabled="{Binding DeleteLightEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.DeleteLight}"
+                                Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon General/trash}" />
                             </Button>
                             <Button
-                                Width="28"
+                                Width="24"
                                 Margin="4,0"
                                 DockPanel.Dock="Right"
                                 Command="{Binding AddLightCommand}"
-                                IsEnabled="{Binding AddLightEnabled}">
+                                IsEnabled="{Binding AddLightEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.AddLight}"
+                                Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon General/plus_math}" />
                             </Button>
                             <ComboBox SelectedIndex="{Binding LightingTypeIndex, Mode=TwoWay}">
@@ -209,7 +224,6 @@
                         </DockPanel>
                         <ListBox
                             Grid.Row="1"
-                            Width="90"
                             Height="136"
                             Margin="0,4,6,0"
                             DisplayMemberPath="Name"
@@ -217,11 +231,10 @@
                             ItemsSource="{Binding Lights}"
                             SelectedItem="{Binding SelectedLight, Mode=TwoWay}" />
                         <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,4,0,0">
-                            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*">
+                            <spaced:SpacedGrid RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="4" ColumnDefinitions="Auto,*">
                                 <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.Intensity}" />
                                 <controls:NumericUpDown
                                     Grid.Column="1"
-                                    Margin="4,0,0,2"
                                     DecimalPlaces="2"
                                     Increment="0.03"
                                     IsEnabled="{Binding IntensityEnabled}" TextAlignment="Right"
@@ -233,7 +246,6 @@
                                 <controls:NumericUpDown
                                     Grid.Row="1"
                                     Grid.Column="1"
-                                    Margin="4,0,0,2"
                                     DecimalPlaces="2"
                                     Increment="0.03"
                                     IsEnabled="{Binding RadiusEnabled}" TextAlignment="Right"
@@ -245,12 +257,11 @@
                                 <controls:NumericUpDown
                                     Grid.Row="2"
                                     Grid.Column="1"
-                                    Margin="4,0,0,2"
                                     IsEnabled="{Binding AmbientEnabled}" TextAlignment="Right"
                                     Maximum="255"
                                     Minimum="0"
                                     Value="{Binding Ambient, Mode=TwoWay}" />
-                            </Grid>
+                            </spaced:SpacedGrid>
                             <Button Margin="0,4,0,0" Command="{Binding RecalculateNormalsCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.RecalculateNormals}" />
                             <Button Margin="0,4,0,0" Command="{Binding EditMeshCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.EditMesh}" />
                         </StackPanel>
@@ -269,7 +280,8 @@
                         </spaced:SpacedStackPanel>
                     </StackPanel>
                 </GroupBox>
-        </spaced:SpacedStackPanel>
+            </spaced:SpacedStackPanel>
+        </ScrollViewer>
 
         <!--  The 3D view is the PanelRenderingStaticEditor, hosted in renderingHost.  -->
         <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="1">

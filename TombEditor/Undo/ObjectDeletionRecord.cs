@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Lighting;
+using TombEditor.Services;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -37,6 +39,16 @@ internal sealed class ObjectDeletionRecord
     /// Gets the number of recorded objects that a trigger can point at.
     /// </summary>
     public int ObjectCount => _objects.Count(removed => Level.IsTriggerTarget(removed.Instance));
+
+    /// <summary>
+    /// Gets the number of recorded objects and triggers.
+    /// </summary>
+    public int Count => _objects.Count + _triggers.Count;
+
+    /// <summary>
+    /// Gets the rooms that the recorded objects and triggers were part of, once for each of them.
+    /// </summary>
+    public IEnumerable<Room> Rooms => _objects.Select(static removed => removed.Room).Concat(_triggers.Select(static removed => removed.Room));
 
     /// <summary>
     /// Makes this record a member of a group of records that are undone as one step (the ticks of an eraser stroke): the check of an undo accepts
@@ -261,7 +273,9 @@ internal sealed class ObjectDeletionRecord
     /// Puts the objects back into their rooms at their old indexes and brings back the triggers, and returns the objects that it put back.
     /// The caller handles lighting and selection.
     /// </summary>
-    public List<PositionBasedObjectInstance> Restore(Editor editor)
+    /// <param name="level">The level of the record.</param>
+    /// <param name="changes">The change notices of the editor, which announce what came back.</param>
+    public List<PositionBasedObjectInstance> Restore(Level level, IEditorChanges changes)
     {
         var restored = new List<PositionBasedObjectInstance>();
         var changedRooms = new HashSet<Room>();
@@ -272,23 +286,23 @@ internal sealed class ObjectDeletionRecord
             if (removed.Instance.Room is not null)
                 continue;
 
-            removed.Room.AddObject(editor.Level, removed.Instance);
+            removed.Room.AddObject(level, removed.Instance);
 
             if (removed.Index >= 0)
                 removed.Room.MoveObjectToIndex(removed.Instance, removed.Index);
 
-            editor.ObjectChange(removed.Instance, ObjectChangeType.Add);
+            changes.ObjectChange(removed.Instance, ObjectChangeType.Add);
             restored.Add(removed.Instance);
         }
 
         foreach (var removed in _triggers)
         {
-            removed.Restore(editor);
+            removed.Restore(level, changes);
             changedRooms.Add(removed.Room);
         }
 
         foreach (var room in changedRooms)
-            editor.RoomSectorPropertiesChange(room);
+            changes.RoomSectorPropertiesChange(room);
 
         return restored;
     }
@@ -299,9 +313,11 @@ internal sealed class ObjectDeletionRecord
     /// per room that lost a light. What is not part of a room any more is skipped. The record already knows the triggers, so the level
     /// is not scanned again per object.
     /// </summary>
-    public void Delete(Editor editor)
+    /// <param name="level">The level of the record.</param>
+    /// <param name="changes">The change notices of the editor, which announce what was deleted.</param>
+    /// <param name="lighting">The lighting of the rooms of the level, which updates the rooms that lost a light.</param>
+    public void Delete(Level level, IEditorChanges changes, ILevelLighting lighting)
     {
-        var level = editor.Level;
         var removedInstances = new List<(ObjectInstance Instance, Room Room)>();
         var triggerRooms = new HashSet<Room>();
         var lightRooms = new HashSet<Room>();
@@ -329,13 +345,13 @@ internal sealed class ObjectDeletionRecord
         }
 
         foreach (var (instance, room) in removedInstances)
-            editor.ObjectChange(instance, ObjectChangeType.Remove, room);
+            changes.ObjectChange(instance, ObjectChangeType.Remove, room);
 
         foreach (var room in triggerRooms)
-            editor.RoomSectorPropertiesChange(room);
+            changes.RoomSectorPropertiesChange(room);
 
         foreach (var room in lightRooms)
-            editor.UpdateRoomLighting(room);
+            lighting.UpdateRoom(room);
     }
 
     // The number of objects of the level per non-empty Lua name.
@@ -392,12 +408,12 @@ internal sealed class ObjectDeletionRecord
         public bool CanRestore()
             => Trigger.Room is not null || (Room.ExistsInLevel && Room.LocalArea.Contains(Trigger.Area));
 
-        public void Restore(Editor editor)
+        public void Restore(Level level, IEditorChanges changes)
         {
             if (Trigger.Room is null)
             {
-                Room.AddObject(editor.Level, Trigger);
-                editor.ObjectChange(Trigger, ObjectChangeType.Add);
+                Room.AddObject(level, Trigger);
+                changes.ObjectChange(Trigger, ObjectChangeType.Add);
             }
 
             // Put the trigger back where it was in the lists of the sectors. The other triggers of the list keep their places,

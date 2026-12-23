@@ -11,7 +11,7 @@ namespace TombLib.Scripting.Engines.Profiles;
 /// The engine profiles that ship with the application, one JSON file per engine, embedded in this assembly.
 /// </summary>
 /// <remarks>
-/// The files are the data of the engines: <c>tr4</c>, <c>trng</c>, <c>tr2</c>, <c>tr3</c>, <c>trx</c> and <c>ten</c>. A later engine package
+/// The files are the data of the engines: <c>tr4</c>, <c>trng</c>, <c>trngce</c>, <c>tr2</c>, <c>tr3</c>, <c>trx</c> and <c>ten</c>. A later engine package
 /// brings its profile as a file of its own instead of a change to this assembly.
 /// </remarks>
 public static class BuiltInScriptEngineProfiles

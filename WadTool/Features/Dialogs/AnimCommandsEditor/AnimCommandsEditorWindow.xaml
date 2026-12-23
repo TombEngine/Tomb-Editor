@@ -62,36 +62,28 @@
 					<spaced:SpacedStackPanel DockPanel.Dock="Top" Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"
-						Width="26"
-						Height="22"
-						Padding="0"
+						Width="24"
 						Command="{Binding AddRowCommand}"
 						ToolTip="{tombLib:Localize AddTooltip}">
 						<Image Width="16" Height="16" Source="{tomb:Icon General/plus_math}" />
 					</Button>
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"
-						Width="26"
-						Height="22"
-						Padding="0"
+						Width="24"
 						Command="{Binding CopyCommand}"
 						ToolTip="{tombLib:Localize CopyTooltip}">
 						<Image Width="16" Height="16" Source="{tomb:Icon General/copy}" />
 					</Button>
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"
-						Width="26"
-						Height="22"
-						Padding="0"
+						Width="24"
 						Command="{Binding CopyToAllCommand}"
 						ToolTip="{tombLib:Localize CopyToAllTooltip}">
 						<Image Width="16" Height="16" Source="{tomb:Icon General/copy_comments}" />
 					</Button>
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"
-						Width="26"
-						Height="22"
-						Padding="0"
+						Width="24"
 						Command="{Binding DeleteCommand}"
 						ToolTip="{tombLib:Localize DeleteTooltip}">
 						<Image Width="16" Height="16" Source="{tomb:Icon General/trash}" />
@@ -100,18 +92,14 @@
 					<spaced:SpacedStackPanel DockPanel.Dock="Bottom" Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"
-						Width="26"
-						Height="22"
-						Padding="0"
+						Width="24"
 						Command="{Binding MoveUpCommand}"
 						ToolTip="{tombLib:Localize MoveUpTooltip}">
 						<Image Width="16" Height="16" Source="{tomb:Icon General/ArrowUp}" />
 					</Button>
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"
-						Width="26"
-						Height="22"
-						Padding="0"
+						Width="24"
 						Command="{Binding MoveDownCommand}"
 						ToolTip="{tombLib:Localize MoveDownTooltip}">
 						<Image Width="16" Height="16" Source="{tomb:Icon General/ArrowDown}" />

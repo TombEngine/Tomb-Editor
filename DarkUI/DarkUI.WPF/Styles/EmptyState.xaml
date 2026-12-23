@@ -9,7 +9,7 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<!--
-		The empty state of a list or a pane: a centered stack of an icon (24 px, in the glyph color), the message (muted, wrapped, centered) and the action under it. A part that has no value takes no room.
+		The empty state of a list or a pane: an icon (24 px, in the glyph color), the message (muted, wrapped) and the action under it, centered. A part that has no value takes no room.
 	-->
 	<Style TargetType="{x:Type controls:EmptyState}">
 		<!--  Layout  -->
@@ -43,7 +43,13 @@
 						</DataTemplate>
 					</ControlTemplate.Resources>
 
-					<StackPanel Margin="{StaticResource Metric_LargeThickness}" HorizontalAlignment="Center">
+					<Grid Margin="{StaticResource Metric_LargeThickness}" HorizontalAlignment="Center">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="*" />
+							<RowDefinition Height="Auto" />
+						</Grid.RowDefinitions>
+
 						<ContentPresenter
 							x:Name="IconHost"
 							Margin="{StaticResource Metric_MediumThickness_Bottom}"
@@ -53,6 +59,8 @@
 
 						<TextBlock
 							x:Name="MessageText"
+							Grid.Row="1"
+							TextTrimming="CharacterEllipsis"
 							HorizontalAlignment="Center"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{TemplateBinding Message}"
@@ -61,12 +69,13 @@
 
 						<ContentPresenter
 							x:Name="ActionHost"
+							Grid.Row="2"
 							Margin="{StaticResource Metric_MediumThickness_Top}"
 							HorizontalAlignment="Center"
 							Content="{TemplateBinding Content}"
 							ContentTemplate="{TemplateBinding ContentTemplate}"
 							Focusable="False" />
-					</StackPanel>
+					</Grid>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="Icon" Value="{x:Null}">

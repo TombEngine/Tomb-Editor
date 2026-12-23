@@ -78,6 +78,10 @@ public partial class FlybyTimelineViewModel
             _userAddedSequences.Clear();
 
         RefreshSequenceList();
+
+        // A new level starts with no flyby sequence picked, and the list can keep the sequence it showed, which then raises no change.
+        _editor.SelectedFlybySequence = SelectedSequence;
+
         RefreshTimelineState(true, false);
     }
 

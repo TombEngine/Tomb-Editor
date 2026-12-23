@@ -20,7 +20,6 @@
     <File Path="dotnet-tools.json" />
     <File Path="global.json" />
     <File Path="Libs/IrisScript.Pack.targets" />
-    <File Path="Libs/SharpDX.targets" />
     <File Path="NuGet.config" />
     <File Path="StrictLibrary.targets" />
     <File Path="Tests/Directory.Build.props" />
@@ -32,6 +31,10 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="Tests/SoundTool.Tests/SoundTool.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tests/TombEditor.Core.Tests/TombEditor.Core.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
@@ -48,6 +51,14 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="Tests/TombIDE.Tests/TombIDE.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tests/TombLib.Data.Tests/TombLib.Data.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tests/TombLib.Rendering.Graphics.Tests/TombLib.Rendering.Graphics.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
@@ -68,6 +79,10 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="Tests/TombLib.Workbench.Tests/TombLib.Workbench.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tests/WadTool.Core.Tests/WadTool.Core.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
@@ -103,6 +118,14 @@
     </Project>
   </Folder>
   <Folder Name="/TombLib/">
+    <Project Path="TombLib/TombLib.Compilers/TombLib.Compilers.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="TombLib/TombLib.Data/TombLib.Data.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="TombLib/TombLib.Icons/TombLib.Icons.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
@@ -163,6 +186,22 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="TombLib/TombLib.Rendering.Graphics/TombLib.Rendering.Graphics.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="TombLib/TombLib.Rendering.Graphics.DX11/TombLib.Rendering.Graphics.DX11.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="TombLib/TombLib.Rendering.Graphics.OpenGL/TombLib.Rendering.Graphics.OpenGL.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="TombLib/TombLib.Rendering.Graphics.Vulkan/TombLib.Rendering.Graphics.Vulkan.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="TombLib/TombLib/TombLib.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
@@ -170,6 +209,11 @@
   </Folder>
   <Folder Name="/Tools/">
     <Project Path="TombLib/TombLib.Icons/Tools/IconPipeline/IconPipeline.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tools/AgentReference/AgentReference.csproj">
       <Build Project="false" />
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
@@ -207,11 +251,19 @@
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>
+  <Project Path="TombEditor.Core/TombEditor.Core.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
   <Project Path="TombEditor/TombEditor.csproj">
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>
   <Project Path="WadTool/WadTool.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+  <Project Path="WadTool.Core/WadTool.Core.csproj">
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>

@@ -22,6 +22,7 @@
     <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Settings.KeyBindings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Settings.QuickPick" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.UserPipes" Version="$(NickelonyVersion)" />
     <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
     <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
   </ItemGroup>

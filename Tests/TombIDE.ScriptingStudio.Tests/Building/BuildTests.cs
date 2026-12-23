@@ -8,6 +8,7 @@ using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Output;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -59,6 +60,44 @@ public class BuildTests
 		Assert.AreEqual(BuildState.Succeeded, build.State);
 		Assert.IsTrue(output.Lines.Any(static line => line.Text.StartsWith("Build succeeded", StringComparison.Ordinal)));
 	});
+
+	[TestMethod]
+	public void ABuildThatTheShellRefuses_WritesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		var link = new RefusingLink { Refusal = "The engine is being updated." };
+
+		await using StudioHarness studio = await StartAsync(static services => services.AddSingleton(StudioShellHosting.Shell));
+
+		studio.Services.GetRequiredService<ProjectScope>().AttachShell(link);
+
+		var build = studio.Services.GetRequiredService<BuildService>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		Assert.AreEqual("The engine is being updated.", build.GetRefusal());
+		Assert.IsNull(await build.BuildAsync());
+		Assert.IsNull(await build.BuildOnSaveAsync(build.GetBuildOnSaveBuilders(script), script));
+		Assert.AreEqual(BuildState.Idle, build.State);
+		Assert.IsFalse(File.Exists(ScriptDat(studio)));
+
+		link.Refusal = null;
+
+		Assert.IsNotNull(await build.BuildAsync());
+		Assert.IsTrue(File.Exists(ScriptDat(studio)));
+	});
+
+	private sealed class RefusingLink : IScriptingStudioShellLink
+	{
+		public string? Refusal { get; set; }
+
+		public void OpenQuickPick(string text)
+		{ }
+
+		public void ReportPlace(StudioPlace place)
+		{ }
+
+		public string? RefuseBuild()
+			=> Refusal;
+	}
 
 	[TestMethod]
 	public void AfterABuild_TheOutputIsShown_UnlessTheUserTurnedThatOff() => WpfTestHost.RunAsync(async () =>

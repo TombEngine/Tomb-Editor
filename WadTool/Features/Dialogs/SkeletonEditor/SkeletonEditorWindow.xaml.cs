@@ -4,9 +4,9 @@ using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
 using System.Windows;
 using TombLib.Input;
-using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
+using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.SkeletonEditor;
 
@@ -36,13 +36,13 @@ public partial class SkeletonEditorWindow : DialogView
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_vm is not null)
-            _vm.MessageRaised -= OnMessageRaised;
+            _vm.Notifications.Posted -= OnNotificationPosted;
 
         _vm = e.NewValue as SkeletonEditorWindowViewModel;
         if (_vm is null)
             return;
 
-        _vm.MessageRaised += OnMessageRaised;
+        _vm.Notifications.Posted += OnNotificationPosted;
         _vm.AttachPanel(_panel);
     }
 
@@ -57,7 +57,7 @@ public partial class SkeletonEditorWindow : DialogView
 
         if (_vm is not null)
         {
-            _vm.MessageRaised -= OnMessageRaised;
+            _vm.Notifications.Posted -= OnNotificationPosted;
             _vm.Detach();
         }
     }
@@ -89,6 +89,6 @@ public partial class SkeletonEditorWindow : DialogView
             _vm.EditMeshCommand.Execute(null);
     }
 
-    private void OnMessageRaised(string message, PopupType type)
-        => PopUpInfo.Show(_popup, null, _panel, message, type);
+    private void OnNotificationPosted(Notification notification)
+        => PopUpInfo.Show(_popup, null, _panel, notification.Text, notification.Type);
 }

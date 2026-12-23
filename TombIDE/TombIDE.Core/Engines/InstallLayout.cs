@@ -12,6 +12,12 @@ public sealed record InstallLayout
 	/// <summary>The file name of the engine package in the folder of the engine packages (the presets folder of the IDE).</summary>
 	public required string PresetArchive { get; init; }
 
+	/// <summary>
+	/// Gets a value indicating whether the package of the engine does not ship with the IDE: its makers publish it, and the user downloads it and installs it from the file
+	/// ("Install from file"). The bundled packages are not searched for it.
+	/// </summary>
+	public bool DownloadedSeparately { get; init; }
+
 	/// <summary>The archives that are extracted after the package, relative to the templates folder of the IDE (<c>Shared/Sounds.zip</c>).</summary>
 	public IReadOnlyList<string> Layers { get; init; } = [];
 

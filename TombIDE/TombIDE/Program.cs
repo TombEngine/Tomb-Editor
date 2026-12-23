@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.SingleInstance;
 using NLog;
@@ -11,6 +10,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using TombIDE.Agent;
 using TombIDE.Core;
 using TombIDE.Core.Hosting;
 using TombIDE.Core.Recents;
@@ -19,7 +19,6 @@ using TombIDE.Core.Settings.LegacyImport;
 using TombIDE.Hosting;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Updates;
-using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Views;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
@@ -27,6 +26,7 @@ using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.Theming;
 using Velopack;
@@ -48,11 +48,12 @@ internal static class Program
 	[STAThread]
 	private static int Main(string[] args)
 	{
-		// An agent starts this executable with the relay switch and speaks MCP over its standard input and output; no window may be created and no WPF type may load first. The
+		// An agent starts this executable with the relay switch (followed by "projects" for the bridge of the shell, alone for the bridges of the studios) and speaks MCP over its standard
+		// input and output; no window may be created and no WPF type may load first. The
 		// runtime loads the types that a method names when it compiles the method, so the rest of the start is in methods of their own. Nothing before this check may touch the
 		// UI libraries.
 		if (AgentBridgeRelay.IsRequested(args))
-			return AgentBridgeRelay.Run();
+			return AgentBridgeRelay.Run(ProjectAgentRelay.SelectTool(args), SuiteUserData.AgentSettingsFile);
 
 		// Velopack runs its hooks in the main executable (Tomb Editor) only; here it only notes the start.
 		SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombIDE, args).Run();
@@ -137,7 +138,7 @@ internal static class Program
 			options.ConfigDirectory is null ? null : configDirectory,
 			instanceName);
 
-		using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
+		using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: Logging.DefaultArchiveCount, initialEvents: []);
 
 		try
 		{
@@ -175,12 +176,7 @@ internal static class Program
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
 		ServiceCollection services = ShellApplication.Initialize(themeOptions, ShellDialogs.Register);
 
-		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there.
-		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment);
-
-		_ = services.Replace(ServiceDescriptor.Singleton<IIdeSettingsStore>(settings));
-
-		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+		ServiceProvider provider = services.AddTombIde(environment, settings).BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 		AppThemeService themes = provider.GetRequiredService<AppThemeService>();
 
 		try
@@ -333,6 +329,10 @@ internal static class Program
 
 		// The automatic check for updates waits a few seconds more, so that it never competes with the start; the title bar shows an update that it finds.
 		provider.GetRequiredService<AppUpdateMonitor>().Start();
+
+		// The agent bridge of the projects reads the agent settings of the suite and starts when they say so; it is off by default.
+		if (application.MainWindow is { } window)
+			provider.GetRequiredService<ProjectAgentController>().Start(window);
 
 		string[] files = [.. options.Files];
 

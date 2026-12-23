@@ -564,9 +564,19 @@ public static class LevelTextDump
                 _ => Invariant.F(value, 3)
             };
 
+        // A detached step half adds its own heights at the diagonal corners; every other surface reads as it always did.
         private string FormatSurface(SectorSurface surface)
             => $"(XnZp={Invariant.I(surface.XnZp)} XpZp={Invariant.I(surface.XpZp)} XpZn={Invariant.I(surface.XpZn)} XnZn={Invariant.I(surface.XnZn)}"
-                + $" diagonal={surface.DiagonalSplit} toggled={Format(surface.SplitDirectionToggled)})";
+                + $" diagonal={surface.DiagonalSplit} toggled={Format(surface.SplitDirectionToggled)}{FormatStepHalf(surface)})";
+
+        private static string FormatStepHalf(SectorSurface surface)
+        {
+            if (!surface.StepHalfDetached)
+                return string.Empty;
+
+            (int atLowXEnd, int atHighXEnd) = surface.GetStepDiagonal();
+            return $" step={Invariant.I(atLowXEnd)}/{Invariant.I(atHighXEnd)}";
+        }
 
         private static string FormatSplit(SectorSplit split)
             => $"(XnZp={Invariant.I(split.XnZp)} XpZp={Invariant.I(split.XpZp)} XpZn={Invariant.I(split.XpZn)} XnZn={Invariant.I(split.XnZn)})";

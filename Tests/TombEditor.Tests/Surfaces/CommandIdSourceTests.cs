@@ -8,8 +8,8 @@ using TombEditor.Tests.Characterization;
 namespace TombEditor.Tests.Surfaces;
 
 /// <summary>
-/// Every command id that the sources name exists in the catalog: a typo in the XAML or the code gives an item that never runs and says nothing, so the ids are read from the sources and checked against the legacy
-/// table that the host registers (<see cref="LegacyCommandContributor"/>).
+/// Every command id that the sources name exists in the catalog: a typo in the XAML or the code gives an item that never runs and says nothing, so the ids are read from the sources and checked against the command
+/// table, whose entries the command groups register in the host (<see cref="CommandHandler"/>).
 /// </summary>
 [TestClass]
 public partial class CommandIdSourceTests
@@ -50,10 +50,6 @@ public partial class CommandIdSourceTests
         foreach (string path in SourceFiles("*.cs"))
         {
             string relative = Path.GetRelativePath(s_folder, path);
-
-            if (relative == "Command.cs")
-                continue;
-
             string text = File.ReadAllText(path);
 
             foreach (Regex pattern in new[] { GetCommandCall(), SetCommandCall(), BindCall() })
@@ -74,7 +70,7 @@ public partial class CommandIdSourceTests
     public void EveryCommandThatTheToolbarAndTheRulesName_IsACommand_AndEveryToggleHasACheckedRule()
     {
         HashSet<string> known = KnownIds();
-        var states = new LegacyCommandStates(new TombEditor.Composition.EditorAccessor(static () => null), new TestClipboard());
+        var states = new InteractiveCommandStates(new TombEditor.Composition.EditorAccessor(static () => null), new TestClipboard());
 
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs.Where(static spec => spec.Kind != ToolbarButtonKind.DrawObjectsMenu))
         {

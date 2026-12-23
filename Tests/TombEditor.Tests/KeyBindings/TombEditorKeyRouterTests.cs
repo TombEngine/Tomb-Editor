@@ -140,6 +140,44 @@ public class TombEditorKeyRouterTests
     }
 
     [TestMethod]
+    public void ShiftUpAndDown_ExtendTheRowsOfAList_AndRotateObjectsEverywhereElse()
+    {
+        WithRouterOnUiThread(KeyboardLayout.Qwerty, (rig, window, source) =>
+        {
+            void Press(IInputElement? focused)
+            {
+                rig.FocusedElement = focused;
+
+                foreach (Key key in new[] { Key.Up, Key.Down })
+                {
+                    KeyEventArgs e = SyntheticKeyEvents.KeyDown(source, key, ModifierKeys.Shift);
+
+                    window.RaiseEvent(e);
+                    Assert.IsFalse(e.Handled, "The key goes on to the control.");
+                }
+            }
+
+            int Rotations() => rig.RunsOf("RotateObjectUp") + rig.RunsOf("RotateObjectDown");
+
+            var row = new ListBoxItem();
+            var list = new ListBox { SelectionMode = SelectionMode.Extended };
+
+            _ = list.Items.Add(row);
+
+            Press(list);
+            Press(row);
+            Assert.AreEqual(0, Rotations(), "The keys select rows.");
+
+            Press(null);
+            Assert.AreEqual(2, Rotations(), "The 3D view.");
+
+            list.SelectionMode = SelectionMode.Single;
+            Press(row);
+            Assert.AreEqual(4, Rotations(), "A list with one selected row.");
+        });
+    }
+
+    [TestMethod]
     public void AGlobalCommandThatTheUserMovedToAPlainKeyStaysOutOfATextBox_AsTheOldPerKeyRuleWas()
     {
         // AddCamera is a Global command (its default key is Alt+C). On a plain C the key is left to a text box, as the legacy filter did.

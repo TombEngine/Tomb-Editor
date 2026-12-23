@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -188,6 +189,12 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
+                <MenuItem
+                    Header="{Binding AgentSwitch.SwitchText, ElementName=Root}"
+                    IsCheckable="True"
+                    IsChecked="{Binding AgentSwitch.IsOn, ElementName=Root, Mode=TwoWay}" />
+                <MenuItem Command="{Binding AgentSwitch.CopySetupCommand, ElementName=Root}" Header="{Binding AgentSwitch.CopySetupText, ElementName=Root}" />
+                <Separator />
                 <MenuItem Command="{Binding Commands[tools.options], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.Options}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/options}" />
@@ -213,12 +220,20 @@
             </MenuItem>
         </Menu>
 
+        <!--  Bottom: the status bar, which holds only the agent status, so it is there only while an agent is connected.  -->
+        <StatusBar
+            Height="22"
+            DockPanel.Dock="Bottom"
+            Visibility="{Binding Visibility, ElementName=agentStatusIndicator}">
+            <agentBridge:AgentStatusIndicator x:Name="agentStatusIndicator" DataContext="{Binding AgentStatus, ElementName=Root}" />
+        </StatusBar>
+
         <!--  Top toolbar: Destination | Source | Reference project.  -->
         <Border
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,0,0,1"
             DockPanel.Dock="Top">
-            <StackPanel Margin="{StaticResource Metric_SmallThickness}" Orientation="Horizontal">
+            <WrapPanel Margin="{StaticResource Metric_SmallThickness}">
                 <Label Content="{tombLib:Localize ~WadTool.Main.Destination}" Foreground="{DynamicResource Brush_Text}" VerticalAlignment="Center" />
                 <Button
                     Command="{Binding Commands[file.new], ElementName=Root}"
@@ -280,7 +295,7 @@
                     ToolTip="{tombLib:Localize ~WadTool.Main.CloseReferenceProject}">
                     <Image Source="{tomb:Icon General/close}" />
                 </Button>
-            </StackPanel>
+            </WrapPanel>
         </Border>
 
         <!--  Bottom: status bar with destination wad statistics.  -->
@@ -298,19 +313,18 @@
         <!--  Center: Destination tree | 3D preview | Source tree, a 26/48/26 split with grid splitters.  -->
         <Grid Margin="{StaticResource Metric_SmallThickness}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="26*" MinWidth="150" />
+                <ColumnDefinition Width="26*" MinWidth="190" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="48*" MinWidth="200" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="26*" MinWidth="150" />
+                <ColumnDefinition Width="26*" MinWidth="190" />
             </Grid.ColumnDefinitions>
 
             <!--  Destination wad  -->
             <DockPanel Grid.Column="0" LastChildFill="True">
-                <StackPanel
+                <WrapPanel
                     Margin="0,2,0,0"
-                    DockPanel.Dock="Bottom"
-                    Orientation="Horizontal">
+                    DockPanel.Dock="Bottom">
                     <Button
                         Command="{Binding Commands[object.edit], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
@@ -338,7 +352,7 @@
                             <TextBlock Text="{tombLib:Localize ~WadTool.Main.Delete}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <Border>
                     <DockPanel LastChildFill="True">
@@ -367,10 +381,11 @@
 
             <!--  3D preview  -->
             <DockPanel Grid.Column="2" LastChildFill="True">
-                <StackPanel
+                <!--  The row keeps its height while no object is selected, so the preview does not change size.  -->
+                <WrapPanel
                     Margin="0,2,0,0"
-                    DockPanel.Dock="Bottom"
-                    Orientation="Horizontal">
+                    MinHeight="{StaticResource Metric_InputControl_Height}"
+                    DockPanel.Dock="Bottom">
                     <Button
                         x:Name="butEditAnimations"
                         Command="{Binding Commands[object.edit], ElementName=Root}"
@@ -411,7 +426,7 @@
                             <TextBlock Text="{tombLib:Localize ~WadTool.Main.EditSpriteSequence}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="{StaticResource Metric_BorderThickness}">
                     <Border x:Name="panel3DHost" Background="{DynamicResource Brush_Surface_Sunken}" />
@@ -427,10 +442,9 @@
 
             <!--  Source wad  -->
             <DockPanel Grid.Column="4" LastChildFill="True">
-                <StackPanel
+                <WrapPanel
                     Margin="0,2,0,0"
-                    DockPanel.Dock="Bottom"
-                    Orientation="Horizontal">
+                    DockPanel.Dock="Bottom">
                     <Button
                         Command="{Binding Commands[object.copyFromSource], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
@@ -449,7 +463,7 @@
                             <TextBlock Text="{tombLib:Localize ~WadTool.Main.AddObjectToDifferentSlot}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <Border>
                     <DockPanel LastChildFill="True">

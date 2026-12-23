@@ -8,7 +8,7 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	MinWidth="100"
-	Height="23"
+	Height="24"
 	d:DesignWidth="315"
 	mc:Ignorable="d">
 	<Grid>
@@ -77,7 +77,7 @@
 			Visibility="Collapsed" />
 		<Button
 			Grid.Column="2"
-			Width="23"
+			Width="24"
 			Margin="2,0,0,0"
 			Click="OnSearchClick"
 			ToolTip="Search">

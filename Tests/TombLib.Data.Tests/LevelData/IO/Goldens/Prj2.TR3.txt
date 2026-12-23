@@ -1,0 +1,638 @@
+file length=24903 fnv=defb6027f8e99037
+chunks magic=PRJ2 compressed=no length=24895
+TeSettings size=6140
+  TeFontTextureFilePath size=0 data=cbf29ce484222325
+  TeSkyTextureFilePath size=0 data=cbf29ce484222325
+  TeTr5ExtraSpritesFilePath size=0 data=cbf29ce484222325
+  TeOldWadSoundPaths size=958
+    TeOldWadSoundUpdateTag1_0_8 size=0 data=cbf29ce484222325
+    TeOldWadSoundPath size=15
+      TePath size=6 data=f67bc9362e1bfbe5
+    TeOldWadSoundPath size=14
+      TePath size=5 data=2593d0c70a1c5074
+    TeOldWadSoundPath size=23
+      TePath size=14 data=b76c3dfad7441026
+    TeOldWadSoundPath size=22
+      TePath size=13 data=34162040e5a694ab
+    TeOldWadSoundPath size=18
+      TePath size=9 data=8c5bc21c37c12743
+    TeOldWadSoundPath size=17
+      TePath size=8 data=e3769539bd09dc42
+    TeOldWadSoundPath size=26
+      TePath size=17 data=08098b2c814e1eb4
+    TeOldWadSoundPath size=25
+      TePath size=16 data=60da557c92dc5099
+    TeOldWadSoundPath size=21
+      TePath size=12 data=cb979da482b6a505
+    TeOldWadSoundPath size=20
+      TePath size=11 data=389b9923199b3214
+    TeOldWadSoundPath size=29
+      TePath size=20 data=a8b34e0464f49746
+    TeOldWadSoundPath size=28
+      TePath size=19 data=d3d6769255cacdcb
+    TeOldWadSoundPath size=40
+      TePath size=31 data=b92304f7a8e0248f
+    TeOldWadSoundPath size=43
+      TePath size=34 data=a7c98aa1aa2c9c3d
+    TeOldWadSoundPath size=46
+      TePath size=37 data=60423add254ccd8f
+    TeOldWadSoundPath size=39
+      TePath size=30 data=665f735827d8ee1d
+    TeOldWadSoundPath size=64
+      TePath size=55 data=a5fdcb0dd63fa587
+    TeOldWadSoundPath size=42
+      TePath size=33 data=157cd641c02c925d
+  TeGameDirectory size=23 data=8fa4fdd430c23258
+  TeGameLevelFilePath size=38 data=c04832f89cdebb3f
+  TeGameExecutableFilePath size=26 data=78fa04f1f103e08d
+  TeGameEnableQuickStartFeature size=1 data=af63bc4c8601b62c
+  TeGameEnableExtraBlendingModes size=1 data=af63bd4c8601b7df
+  TeGameEnableExtraReverbPresets size=1 data=af63bd4c8601b7df
+  TeGameVersion size=1 data=af63be4c8601b992
+  TeTr5LaraType size=1 data=af63bd4c8601b7df
+  TeTr5Weather size=1 data=af63bd4c8601b7df
+  TeTexturePadding size=1 data=af63c54c8601c577
+  TeRemapAnimTextures size=1 data=af63bc4c8601b62c
+  TeRearrangeRooms size=1 data=af63bc4c8601b62c
+  TeRemoveUnusedObjects size=1 data=af63bd4c8601b7df
+  TeEnableCustomSampleRate size=1 data=af63bd4c8601b7df
+  TeCustomSampleRate size=3 data=3681b81c070fe9a9
+  TeRoom32BitLighting size=1 data=af63bd4c8601b7df
+  TeDitherTextures size=1 data=af63bc4c8601b62c
+  TeAgressiveTexturePacking size=1 data=af63bd4c8601b7df
+  TeTextureCompression size=1 data=af63bd4c8601b7df
+  TeTrxTextureDepth size=1 data=af63bd4c8601b7df
+  TeTrxConvertFlybysToCinematicFrames size=1 data=af63bd4c8601b7df
+  TeTrxUseAlternateGroups size=1 data=af63bd4c8601b7df
+  TeAgressiveFloordataPacking size=1 data=af63bd4c8601b7df
+  TeDefaultAmbientLight size=12 data=7fcb701192f080ab
+  TeDefaultLightQuality size=1 data=af63bc4c8601b62c
+  TeOverrideLightQuality size=1 data=af63bd4c8601b7df
+  TeScriptDirectory size=18 data=d4b1635e97679a74
+  TeSoundSystem size=1 data=af63bc4c8601b62c
+  TeLastRoom size=1 data=af63bd4c8601b7df
+  TenLuaScriptFile size=35 data=b4c1ee41033ff3d4
+  TeWads size=1 data=af63bd4c8601b7df
+  TeSoundsCatalogs size=1 data=af63bd4c8601b7df
+  TeSelectedSounds size=23
+    TeSelSnd size=1 data=af63be4c8601b992
+    TeSelSnd size=1 data=af63ba4c8601b2c6
+  TeTextures size=193
+    TeLvlTexture size=175
+      TeI size=1 data=af63bd4c8601b7df
+      TePath size=20 data=cad346f34064fa52
+      TeTextureCustomBumpmapPath size=0 data=cbf29ce484222325
+      Te512C size=1 data=af63bd4c8601b7df
+      TeMagentaR size=1 data=af63bc4c8601b62c
+      TeTextureSounds size=24 data=d64290fbbc428d5a
+      TeTextureBumpmaps size=24 data=72c98c105cce6b77
+  TeDefaultTextures size=33 data=cbf7d66bc31fc16e
+  TeImportedGeometries size=1 data=af63bd4c8601b7df
+  TeAnimatedTextureSets size=347
+    TeAnimatedTextureSet size=321
+      TeAnimatedTextureSetName size=5 data=938ab4b2f4fb10d0
+      TeAnimatedTextureSetType size=1 data=af63bd4c8601b7df
+      TeAnimatedTextureSetFps size=8 data=a85af83227bd67e5
+      TeAnimatedTextureSetUvRotate size=1 data=af63bd4c8601b7df
+      TeAnimatedTextureSetTenUvRotateDirection size=8 data=a8c7f832281a39c5
+      TeAnimatedTextureSetTenUvRotateSpeed size=8 data=aab1693229ba1db8
+      TeFrames size=89 data=16861cff77824e1c
+  TeGlobalEventSets size=1454
+    TeEventSet size=1438
+      TeEventSetIndex size=1 data=af63bd4c8601b7df
+      TeEventSetName size=10 data=49169efb5a0d61cd
+      TeEventSetLUEI size=1 data=af63be4c8601b992
+      TeEvent size=131 data=70dac5698138d4cb
+      TeEvent size=125 data=575730879f244be1
+      TeEvent size=125 data=ffb3cf8ced767a70
+      TeEvent size=125 data=db077cb780e735cf
+      TeEvent size=125 data=247761636ce928b6
+      TeEvent size=125 data=c800bc07c24da64d
+      TeEvent size=125 data=e9fcf624a2d287fc
+      TeEvent size=125 data=ca551cd86413d9cb
+      TeEvent size=125 data=d1418be517420942
+      TeEvent size=125 data=a482bc8800c8f509
+  TeVolumeEventSets size=1 data=af63bd4c8601b7df
+  TeMergeStatics size=1 data=af63bd4c8601b7df
+  TePalette size=1922 data=3171efa60cddc97d
+TeRooms size=18715
+  TeRoom size=5981 head=2 08547e07b5084555
+    TeI size=1 data=af63bd4c8601b7df
+    TeName size=4 data=58c1a1d875829ad2
+    TePos2 size=12 data=5467b0da1d106495
+    TeTags size=4 data=1f5962a2ce9803c8
+    TeSecs size=4687
+      TeS size=39 data=d66d4c50250b410a
+      TeS size=39 data=a07d2eb316492f55
+      TeS size=39 data=b371f0c3d8c01ad0
+      TeS size=39 data=36c587967abb253b
+      TeS size=39 data=8ef128d8255a43fe
+      TeS size=39 data=75a97c2acf6b06c9
+      TeS size=39 data=9c6c0945f9e504a4
+      TeS size=39 data=8445c84470e7bebf
+      TeS size=39 data=c9d4a96bb4e06ac2
+      TeS size=39 data=2843879e09fd8b2d
+      TeS size=39 data=a0f9027afd78eda8
+      TeS size=39 data=a00560f9dc1d8a0e
+      TeS size=39 data=2b4a772dda4097db
+      TeS size=39 data=594933f849019f3c
+      TeS size=39 data=8cb19456ec8701a1
+      TeS size=39 data=3fa51768f0510b22
+      TeS size=39 data=ff8ebc14aec88b0f
+      TeS size=39 data=45301c6697c60f60
+      TeS size=39 data=282ee63ecbd9d925
+      TeS size=39 data=f735ace35fb548eb
+      TeS size=39 data=e50bf0906f5e54ae
+      TeS size=39 data=499be1d290dbd2b4
+      TeS size=95 data=21be2f212f734daa
+      TeS size=94 data=a0338336fe29a54d
+      TeS size=55 data=334a9d96c83f6d05
+      TeS size=39 data=f9683daceb2cdfb8
+      TeS size=39 data=2fbc77e4d9c49dfd
+      TeS size=39 data=316ee35269b156be
+      TeS size=39 data=305d5658b380b08b
+      TeS size=39 data=2e8da3766089dd31
+      TeS size=39 data=60c2243f18c8b20c
+      TeS size=39 data=770481f84bd738d2
+      TeS size=39 data=a34e3d9a98b712ff
+      TeS size=39 data=b8c74a6aad2d40d0
+      TeS size=39 data=2322b0d7aff11595
+      TeS size=43 data=f0ebe862044fe6ae
+      TeS size=39 data=e9cf0833fa9e31a3
+      TeS size=39 data=a1c162ecce522aa4
+      TeS size=39 data=8c0fb467e3380209
+      TeS size=39 data=13cab3ee09e4445f
+      TeS size=39 data=64018468e263ce62
+      TeS size=39 data=a64e5c21d1e613a8
+      TeS size=39 data=3f2373d82c20b048
+      TeS size=39 data=ea614a3743cb7aae
+      TeS size=39 data=eee2aaaee6f2fd7b
+      TeS size=39 data=08e7ea1bf5c558dc
+      TeS size=39 data=11cff7a8655fce41
+      TeS size=39 data=cf2a0312894d90c2
+      TeS size=39 data=d11d245899c0b8af
+      TeS size=39 data=2d843fe5a046ff25
+      TeS size=39 data=643891bcbf9563a0
+      TeS size=39 data=6d4de4fb75f71c66
+      TeS size=39 data=63dcc3131e0cd053
+      TeS size=39 data=de74c525f41bc754
+      TeS size=39 data=ee933fdba4ebf039
+      TeS size=39 data=fd1ac55e8b021f3a
+      TeS size=39 data=d0e7f9f387839c47
+      TeS size=39 data=603121c35c5fd858
+      TeS size=39 data=c9e952e20748019d
+      TeS size=39 data=08f4759779d8c063
+      TeS size=39 data=f77d76fe3a867c06
+      TeS size=39 data=66177de5ed35d80c
+      TeS size=39 data=6f570b4f5c21a871
+      TeS size=39 data=79e0fa7241137872
+      TeS size=39 data=da5d0b484ed37c1f
+      TeS size=39 data=812db87b92547af0
+      TeS size=94 data=5a5db83f9445896e
+      TeS size=39 data=fbd2143b173f9056
+      TeS size=39 data=741a30470c6f14c3
+      TeS size=39 data=9327c779713ea789
+      TeS size=39 data=0a0aa5226bac3f64
+      TeS size=39 data=59ac19f1e30d9d2a
+      TeS size=39 data=890d50f7c1db3fb7
+      TeS size=39 data=dac3ec8be5b82fc8
+      TeS size=39 data=c65d129b7a15288d
+      TeS size=39 data=47944a256c2b2fce
+      TeS size=39 data=2eb2409ce9f5e89b
+      TeS size=39 data=ddb6125c1882c9e9
+      TeS size=39 data=950d634d19387361
+      TeS size=39 data=feddbef4fd4be017
+      TeS size=39 data=4bb32f12339459fa
+      TeS size=39 data=ae60fb4a2999c920
+      TeS size=39 data=bca1054c6749d4e5
+      TeS size=39 data=6cfb25626e9ebb86
+      TeS size=39 data=da2e6dc8cfef0773
+      TeS size=39 data=8a3f78c06551fc74
+      TeS size=39 data=676a232838a0dc59
+      TeS size=39 data=c581336f7029595a
+      TeS size=39 data=1cc3d8517de77767
+      TeS size=39 data=f12932e27514791d
+      TeS size=39 data=74abdbd932c01b18
+      TeS size=39 data=eb42a5ea86b24d83
+      TeS size=39 data=ce9d6f6f75d08b26
+      TeS size=39 data=abfac4017d2fd7f1
+      TeS size=39 data=0e8315a294eb38cc
+      TeS size=39 data=bf4de441e24603c7
+      TeS size=39 data=13b3295d3a2a4d6a
+      TeS size=39 data=6b93209c2ddb94b5
+      TeS size=39 data=4ca90cad678d2230
+      TeS size=39 data=34079a43be630e9b
+    TeAmbient size=12 data=7fcb701192f080ab
+    TeCold size=1 data=af63bd4c8601b7df
+    TeNoCaustics size=1 data=af63bd4c8601b7df
+    TeDmg size=1 data=af63bd4c8601b7df
+    TeHorizon size=1 data=af63bd4c8601b7df
+    TeOutside size=1 data=af63bd4c8601b7df
+    TeNoLens size=1 data=af63bd4c8601b7df
+    TeNoPath size=1 data=af63bd4c8601b7df
+    TeRoomType size=1 data=af63bd4c8601b7df
+    TeRoomTypeStrength size=1 data=af63bd4c8601b7df
+    TeRoomLightEffect size=1 data=af63bc4c8601b62c
+    TeRoomLightEffectStrength2 size=1 data=af63bc4c8601b62c
+    TeReverb size=1 data=af63bd4c8601b7df
+    TeRoomLightInt size=1 data=af63bd4c8601b7df
+    TeLocked size=1 data=af63bd4c8601b7df
+    TeHidden size=1 data=af63bd4c8601b7df
+    TeAlternate size=20
+      TeGroup size=1 data=af63bd4c8601b7df
+      TeRoom size=1 data=af63be4c8601b992
+    TeObjects size=943
+      TePor2 size=28 data=066c6b7fbc0c4455
+      TePor2 size=28 data=ab8f61ce923f5723
+      TeTri3 size=67 data=2f0e5c7d55dbbe04
+      TeTri3 size=101 data=579d4654dd39abbf
+      TeTri3 size=67 data=493749f096fbbec2
+      TeTri3 size=67 data=5b3a6e4dab01314e
+      TeTri3 size=67 data=d1ee2dafb2fcbe2f
+      TeGhost2 size=13 data=e919dc6cb48ad3ab
+      TeMov4 size=39 data=dbb2df32e1948381
+      TeSta3 size=36 data=6c9a973ac082d083
+      TeLig5 size=61 data=df9a76c7444d1d4c
+      TeCam3 size=17 data=dd1194fbcbcfad22
+      TeSin size=16 data=381b09c1f81d3e32
+      TeSoundRealFinal size=22 data=83100a17b4b7875c
+      TeFly3 size=54 data=fcc5ac708e6491ed
+      TeFly3 size=54 data=5fda3d07dfe2034f
+      TeMemo2 size=34 data=96a67056036c94bb
+  TeRoom size=3459 head=2 084dc007b50296cd
+    TeI size=1 data=af63bc4c8601b62c
+    TeName size=5 data=9916c7d87d6aa5ad
+    TePos2 size=12 data=9b92b2e1af32f342
+    TeTags size=0 data=cbf29ce484222325
+    TeSecs size=2935
+      TeS size=39 data=d66d4c50250b410a
+      TeS size=39 data=a07d2eb316492f55
+      TeS size=39 data=b371f0c3d8c01ad0
+      TeS size=39 data=36c587967abb253b
+      TeS size=39 data=8ef128d8255a43fe
+      TeS size=39 data=75a97c2acf6b06c9
+      TeS size=39 data=9c6c0945f9e504a4
+      TeS size=39 data=8445c84470e7bebf
+      TeS size=39 data=c9d4a96bb4e06ac2
+      TeS size=39 data=514a8390d5b14508
+      TeS size=39 data=bd1b08f46313c8cd
+      TeS size=39 data=a00560f9dc1d8a0e
+      TeS size=39 data=2b4a772dda4097db
+      TeS size=39 data=594933f849019f3c
+      TeS size=39 data=8cb19456ec8701a1
+      TeS size=39 data=f12df8550656ff57
+      TeS size=39 data=f7c56bb7b694f93a
+      TeS size=39 data=45301c6697c60f60
+      TeS size=39 data=282ee63ecbd9d925
+      TeS size=39 data=6e1fa41377c114c6
+      TeS size=39 data=fd13defcacd9d7b3
+      TeS size=39 data=499be1d290dbd2b4
+      TeS size=39 data=546664de77688c99
+      TeS size=39 data=3a4f653935be296f
+      TeS size=39 data=748ba0cb6ca65272
+      TeS size=39 data=f9683daceb2cdfb8
+      TeS size=39 data=2fbc77e4d9c49dfd
+      TeS size=39 data=316ee35269b156be
+      TeS size=39 data=305d5658b380b08b
+      TeS size=39 data=cbeaa2e8bfb2746c
+      TeS size=39 data=c36524ccb9a01ad1
+      TeS size=39 data=b6f2154bb5949207
+      TeS size=39 data=6b462fa3884b35aa
+      TeS size=39 data=b8c74a6aad2d40d0
+      TeS size=39 data=2322b0d7aff11595
+      TeS size=39 data=ed7f4e2088ecb436
+      TeS size=93 data=be6ef9b2ff4f9ad6
+      TeS size=39 data=a1c162ecce522aa4
+      TeS size=39 data=8c0fb467e3380209
+      TeS size=39 data=13cab3ee09e4445f
+      TeS size=39 data=64018468e263ce62
+      TeS size=39 data=a64e5c21d1e613a8
+      TeS size=39 data=b1e2c1844126176d
+      TeS size=39 data=ea614a3743cb7aae
+      TeS size=39 data=eee2aaaee6f2fd7b
+      TeS size=39 data=08e7ea1bf5c558dc
+      TeS size=39 data=11cff7a8655fce41
+      TeS size=39 data=504b0e797f5f60f7
+      TeS size=39 data=d71b49211566f1da
+      TeS size=39 data=da08ffb9fb060400
+      TeS size=39 data=a9bd9d25869096c5
+      TeS size=39 data=6d4de4fb75f71c66
+      TeS size=39 data=63dcc3131e0cd053
+      TeS size=39 data=de74c525f41bc754
+      TeS size=39 data=ee933fdba4ebf039
+      TeS size=39 data=04e415bb8335b10f
+      TeS size=39 data=04108c7505a2d812
+      TeS size=39 data=3511d18bae31c3fd
+      TeS size=39 data=afdfa0ad842780f8
+      TeS size=39 data=08f4759779d8c063
+      TeS size=39 data=f77d76fe3a867c06
+      TeS size=39 data=c8ba7e738e0d40d1
+      TeS size=39 data=f0470fe8b1c537ac
+      TeS size=39 data=dc21a360b39b04a7
+    TeAmbient size=12 data=7fcb701192f080ab
+    TeCold size=1 data=af63bd4c8601b7df
+    TeNoCaustics size=1 data=af63bd4c8601b7df
+    TeDmg size=1 data=af63bd4c8601b7df
+    TeHorizon size=1 data=af63bd4c8601b7df
+    TeOutside size=1 data=af63bc4c8601b62c
+    TeNoLens size=1 data=af63bd4c8601b7df
+    TeNoPath size=1 data=af63bd4c8601b7df
+    TeRoomType size=1 data=af63bd4c8601b7df
+    TeRoomTypeStrength size=1 data=af63bd4c8601b7df
+    TeRoomLightEffect size=1 data=af63bc4c8601b62c
+    TeRoomLightEffectStrength2 size=1 data=af63bc4c8601b62c
+    TeReverb size=1 data=af63bd4c8601b7df
+    TeRoomLightInt size=1 data=af63bd4c8601b7df
+    TeLocked size=1 data=af63bd4c8601b7df
+    TeHidden size=1 data=af63bd4c8601b7df
+    TeObjects size=209
+      TePor2 size=28 data=8ae443b8c739cad9
+      TeTri3 size=67 data=d0fd2560318f2824
+      TeSta3 size=36 data=7e967e2dbcd1bc13
+      TeMov4 size=39 data=d4d688be7c34507d
+  TeRoom size=2094 head=2 082bc207b4e5b3cd
+    TeI size=1 data=af63bf4c8601bb45
+    TeName size=5 data=e87f97ba29476d47
+    TePos2 size=12 data=f5b2964ea8aa4ca6
+    TeTags size=0 data=cbf29ce484222325
+    TeSecs size=1621
+      TeS size=39 data=d66d4c50250b410a
+      TeS size=39 data=a07d2eb316492f55
+      TeS size=39 data=b371f0c3d8c01ad0
+      TeS size=39 data=36c587967abb253b
+      TeS size=39 data=8ef128d8255a43fe
+      TeS size=39 data=75a97c2acf6b06c9
+      TeS size=39 data=9c6c0945f9e504a4
+      TeS size=39 data=190883040e97736a
+      TeS size=39 data=4af5b4d2aaf23af7
+      TeS size=39 data=514a8390d5b14508
+      TeS size=39 data=bd1b08f46313c8cd
+      TeS size=39 data=88562820678ace13
+      TeS size=39 data=e829f479b47f8e36
+      TeS size=39 data=594933f849019f3c
+      TeS size=39 data=8cb19456ec8701a1
+      TeS size=39 data=3fa51768f0510b22
+      TeS size=39 data=ff8ebc14aec88b0f
+      TeS size=39 data=fdacc27d0db9ae85
+      TeS size=39 data=d4b3a6132698de00
+      TeS size=39 data=6e1fa41377c114c6
+      TeS size=39 data=fd13defcacd9d7b3
+      TeS size=39 data=499be1d290dbd2b4
+      TeS size=39 data=546664de77688c99
+      TeS size=39 data=3a4f653935be296f
+      TeS size=39 data=748ba0cb6ca65272
+      TeS size=39 data=f9683daceb2cdfb8
+      TeS size=39 data=2fbc77e4d9c49dfd
+      TeS size=39 data=316ee35269b156be
+      TeS size=39 data=305d5658b380b08b
+      TeS size=39 data=2e8da3766089dd31
+      TeS size=39 data=60c2243f18c8b20c
+      TeS size=39 data=b6f2154bb5949207
+      TeS size=39 data=6b462fa3884b35aa
+      TeS size=39 data=d054ac1ba8d67ff5
+      TeS size=39 data=92c7ce2d37921370
+      TeS size=39 data=309fd0d4aeadbddb
+    TeAmbient size=12 data=7fcb701192f080ab
+    TeCold size=1 data=af63bd4c8601b7df
+    TeNoCaustics size=1 data=af63bd4c8601b7df
+    TeDmg size=1 data=af63bd4c8601b7df
+    TeHorizon size=1 data=af63bd4c8601b7df
+    TeOutside size=1 data=af63bd4c8601b7df
+    TeNoLens size=1 data=af63bd4c8601b7df
+    TeNoPath size=1 data=af63bd4c8601b7df
+    TeRoomType size=1 data=af63be4c8601b992
+    TeRoomTypeStrength size=1 data=af63bd4c8601b7df
+    TeRoomLightEffect size=1 data=af63bc4c8601b62c
+    TeRoomLightEffectStrength2 size=1 data=af63bc4c8601b62c
+    TeReverb size=1 data=af63bd4c8601b7df
+    TeRoomLightInt size=1 data=af63bd4c8601b7df
+    TeLocked size=1 data=af63bd4c8601b7df
+    TeHidden size=1 data=af63bd4c8601b7df
+    TeObjects size=158
+      TePor2 size=28 data=6253843358b3ecc1
+      TeMov4 size=39 data=7fe392a9323c32ca
+      TeLig5 size=61 data=00b4d91886c72f5f
+  TeRoom size=5112 head=2 08547e07b5084555
+    TeI size=1 data=af63be4c8601b992
+    TeName size=14 data=9a5958a550dd5fb9
+    TePos2 size=12 data=5467b0da1d106495
+    TeTags size=4 data=1f5962a2ce9803c8
+    TeSecs size=4521
+      TeS size=39 data=d66d4c50250b410a
+      TeS size=39 data=a07d2eb316492f55
+      TeS size=39 data=b371f0c3d8c01ad0
+      TeS size=39 data=36c587967abb253b
+      TeS size=39 data=8ef128d8255a43fe
+      TeS size=39 data=75a97c2acf6b06c9
+      TeS size=39 data=9c6c0945f9e504a4
+      TeS size=39 data=8445c84470e7bebf
+      TeS size=39 data=c9d4a96bb4e06ac2
+      TeS size=39 data=2843879e09fd8b2d
+      TeS size=39 data=a0f9027afd78eda8
+      TeS size=39 data=a00560f9dc1d8a0e
+      TeS size=39 data=2b4a772dda4097db
+      TeS size=39 data=594933f849019f3c
+      TeS size=39 data=8cb19456ec8701a1
+      TeS size=39 data=3fa51768f0510b22
+      TeS size=39 data=ff8ebc14aec88b0f
+      TeS size=39 data=45301c6697c60f60
+      TeS size=39 data=282ee63ecbd9d925
+      TeS size=39 data=f735ace35fb548eb
+      TeS size=39 data=e50bf0906f5e54ae
+      TeS size=39 data=499be1d290dbd2b4
+      TeS size=41 data=64cce75eeca42047
+      TeS size=40 data=c0f013f64a4b89fb
+      TeS size=55 data=334a9d96c83f6d05
+      TeS size=39 data=f9683daceb2cdfb8
+      TeS size=39 data=2fbc77e4d9c49dfd
+      TeS size=39 data=316ee35269b156be
+      TeS size=39 data=305d5658b380b08b
+      TeS size=39 data=2e8da3766089dd31
+      TeS size=39 data=60c2243f18c8b20c
+      TeS size=39 data=770481f84bd738d2
+      TeS size=39 data=a34e3d9a98b712ff
+      TeS size=39 data=b8c74a6aad2d40d0
+      TeS size=39 data=2322b0d7aff11595
+      TeS size=39 data=abdb1a806e388252
+      TeS size=39 data=e9cf0833fa9e31a3
+      TeS size=39 data=a1c162ecce522aa4
+      TeS size=39 data=8c0fb467e3380209
+      TeS size=39 data=13cab3ee09e4445f
+      TeS size=39 data=64018468e263ce62
+      TeS size=39 data=a64e5c21d1e613a8
+      TeS size=39 data=3f2373d82c20b048
+      TeS size=39 data=ea614a3743cb7aae
+      TeS size=39 data=eee2aaaee6f2fd7b
+      TeS size=39 data=08e7ea1bf5c558dc
+      TeS size=39 data=11cff7a8655fce41
+      TeS size=39 data=cf2a0312894d90c2
+      TeS size=39 data=d11d245899c0b8af
+      TeS size=39 data=2d843fe5a046ff25
+      TeS size=39 data=643891bcbf9563a0
+      TeS size=39 data=6d4de4fb75f71c66
+      TeS size=39 data=63dcc3131e0cd053
+      TeS size=39 data=de74c525f41bc754
+      TeS size=39 data=ee933fdba4ebf039
+      TeS size=39 data=fd1ac55e8b021f3a
+      TeS size=39 data=d0e7f9f387839c47
+      TeS size=39 data=603121c35c5fd858
+      TeS size=39 data=c9e952e20748019d
+      TeS size=39 data=08f4759779d8c063
+      TeS size=39 data=f77d76fe3a867c06
+      TeS size=39 data=66177de5ed35d80c
+      TeS size=39 data=6f570b4f5c21a871
+      TeS size=39 data=79e0fa7241137872
+      TeS size=39 data=da5d0b484ed37c1f
+      TeS size=39 data=812db87b92547af0
+      TeS size=40 data=987e6ce7c10fd85e
+      TeS size=39 data=fbd2143b173f9056
+      TeS size=39 data=741a30470c6f14c3
+      TeS size=39 data=9327c779713ea789
+      TeS size=39 data=0a0aa5226bac3f64
+      TeS size=39 data=59ac19f1e30d9d2a
+      TeS size=39 data=890d50f7c1db3fb7
+      TeS size=39 data=dac3ec8be5b82fc8
+      TeS size=39 data=c65d129b7a15288d
+      TeS size=39 data=47944a256c2b2fce
+      TeS size=39 data=2eb2409ce9f5e89b
+      TeS size=39 data=ddb6125c1882c9e9
+      TeS size=39 data=950d634d19387361
+      TeS size=39 data=feddbef4fd4be017
+      TeS size=39 data=4bb32f12339459fa
+      TeS size=39 data=ae60fb4a2999c920
+      TeS size=39 data=bca1054c6749d4e5
+      TeS size=39 data=6cfb25626e9ebb86
+      TeS size=39 data=da2e6dc8cfef0773
+      TeS size=39 data=8a3f78c06551fc74
+      TeS size=39 data=676a232838a0dc59
+      TeS size=39 data=c581336f7029595a
+      TeS size=39 data=1cc3d8517de77767
+      TeS size=39 data=f12932e27514791d
+      TeS size=39 data=74abdbd932c01b18
+      TeS size=39 data=eb42a5ea86b24d83
+      TeS size=39 data=ce9d6f6f75d08b26
+      TeS size=39 data=abfac4017d2fd7f1
+      TeS size=39 data=0e8315a294eb38cc
+      TeS size=39 data=bf4de441e24603c7
+      TeS size=39 data=13b3295d3a2a4d6a
+      TeS size=39 data=6b93209c2ddb94b5
+      TeS size=39 data=4ca90cad678d2230
+      TeS size=39 data=34079a43be630e9b
+    TeAmbient size=12 data=7fcb701192f080ab
+    TeCold size=1 data=af63bd4c8601b7df
+    TeNoCaustics size=1 data=af63bd4c8601b7df
+    TeDmg size=1 data=af63bd4c8601b7df
+    TeHorizon size=1 data=af63bd4c8601b7df
+    TeOutside size=1 data=af63bd4c8601b7df
+    TeNoLens size=1 data=af63bd4c8601b7df
+    TeNoPath size=1 data=af63bd4c8601b7df
+    TeRoomType size=1 data=af63bd4c8601b7df
+    TeRoomTypeStrength size=1 data=af63bd4c8601b7df
+    TeRoomLightEffect size=1 data=af63bc4c8601b62c
+    TeRoomLightEffectStrength2 size=1 data=af63bc4c8601b62c
+    TeReverb size=1 data=af63bd4c8601b7df
+    TeRoomLightInt size=1 data=af63bd4c8601b7df
+    TeLocked size=1 data=af63bd4c8601b7df
+    TeHidden size=1 data=af63bd4c8601b7df
+    TeObjects size=263
+      TePor2 size=28 data=cdf585cd7a96ab3d
+      TePor2 size=28 data=1e61ff9ccb5a79eb
+      TeGhost2 size=13 data=e7a1aee6ab148bd4
+      TeSta3 size=36 data=4a5d83be4937e84b
+      TeLig5 size=61 data=556d1a23eb115c52
+      TeMemo2 size=34 data=c997616b54fb169e
+  TeRoom size=1983 head=2 082bc207b4e5b3cd
+    TeI size=1 data=af63b94c8601b113
+    TeName size=6 data=427b795d28c19eec
+    TePos2 size=12 data=e293123cb297cf95
+    TeTags size=0 data=cbf29ce484222325
+    TeSecs size=1621
+      TeS size=39 data=d66d4c50250b410a
+      TeS size=39 data=a07d2eb316492f55
+      TeS size=39 data=b371f0c3d8c01ad0
+      TeS size=39 data=36c587967abb253b
+      TeS size=39 data=8ef128d8255a43fe
+      TeS size=39 data=75a97c2acf6b06c9
+      TeS size=39 data=9c6c0945f9e504a4
+      TeS size=39 data=190883040e97736a
+      TeS size=39 data=4af5b4d2aaf23af7
+      TeS size=39 data=514a8390d5b14508
+      TeS size=39 data=bd1b08f46313c8cd
+      TeS size=39 data=88562820678ace13
+      TeS size=39 data=e829f479b47f8e36
+      TeS size=39 data=594933f849019f3c
+      TeS size=39 data=8cb19456ec8701a1
+      TeS size=39 data=3fa51768f0510b22
+      TeS size=39 data=ff8ebc14aec88b0f
+      TeS size=39 data=fdacc27d0db9ae85
+      TeS size=39 data=d4b3a6132698de00
+      TeS size=39 data=6e1fa41377c114c6
+      TeS size=39 data=fd13defcacd9d7b3
+      TeS size=39 data=499be1d290dbd2b4
+      TeS size=39 data=546664de77688c99
+      TeS size=39 data=3a4f653935be296f
+      TeS size=39 data=748ba0cb6ca65272
+      TeS size=39 data=f9683daceb2cdfb8
+      TeS size=39 data=2fbc77e4d9c49dfd
+      TeS size=39 data=316ee35269b156be
+      TeS size=39 data=305d5658b380b08b
+      TeS size=39 data=2e8da3766089dd31
+      TeS size=39 data=60c2243f18c8b20c
+      TeS size=39 data=b6f2154bb5949207
+      TeS size=39 data=6b462fa3884b35aa
+      TeS size=39 data=d054ac1ba8d67ff5
+      TeS size=39 data=92c7ce2d37921370
+      TeS size=39 data=309fd0d4aeadbddb
+    TeAmbient size=12 data=7fcb701192f080ab
+    TeCold size=1 data=af63bd4c8601b7df
+    TeNoCaustics size=1 data=af63bd4c8601b7df
+    TeDmg size=1 data=af63bd4c8601b7df
+    TeHorizon size=1 data=af63bc4c8601b62c
+    TeOutside size=1 data=af63bd4c8601b7df
+    TeNoLens size=1 data=af63bd4c8601b7df
+    TeNoPath size=1 data=af63bd4c8601b7df
+    TeRoomType size=1 data=af63b94c8601b113
+    TeRoomTypeStrength size=1 data=af63bd4c8601b7df
+    TeRoomLightEffect size=1 data=af63bc4c8601b62c
+    TeRoomLightEffectStrength2 size=1 data=af63bc4c8601b62c
+    TeReverb size=1 data=af63bd4c8601b7df
+    TeRoomLightInt size=1 data=af63bd4c8601b7df
+    TeLocked size=1 data=af63bd4c8601b7df
+    TeHidden size=1 data=af63bd4c8601b7df
+    TeObjects size=46
+      TeSta3 size=36 data=9328250372f77322
+end at=24895
+
+load: the level dump changes (- saved level, + loaded level)
+  - settings FontTextureFilePath=null
+  + settings FontTextureFilePath=''
+  - settings GameEnableExtraBlendingModes=null
+  + settings GameEnableExtraBlendingModes=false
+  - settings LevelFilePath=null
+  + settings LevelFilePath='fixture.prj2'
+  - settings SkyTextureFilePath=null
+  + settings SkyTextureFilePath=''
+  - settings Tr5ExtraSpritesFilePath=null
+  + settings Tr5ExtraSpritesFilePath=''
+  - room[0] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=XpZp SelectedFloor=true
+  + room[0] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=null SelectedFloor=true
+  - room[0] sector[2,2] face Wall_PositiveX_QA tex=texture#0 uv=(64.000,64.000)(128.000,64.000)(128.000,128.000)(64.000,128.000) parent=(64.000,64.000)-(128.000,128.000) blend=Additive doubleSided=true
+  - room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName='door_main' LuaProperties={health='100', locked='true'} Ocb=5 Position=(7680.000,0.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=0 WadObjectId=moveable#10
+  - room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.000 ScriptId=1 WadObjectId=static#3
+  + room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=5 Position=(7680.000,0.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=0 WadObjectId=moveable#10
+  + room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.000 ScriptId=1 WadObjectId=static#3
+  - room[0] obj[3] CameraInstance CameraMode=Locked GlideOut=false LuaName='cam_one' MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
+  + room[0] obj[3] CameraInstance CameraMode=Locked GlideOut=false LuaName=null MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
+  - room[1] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='annex_guard' LuaProperties={} Ocb=0 Position=(4608.000,0.000,4608.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#20
+  + room[1] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(4608.000,0.000,4608.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#20
+  - room[2] obj[1] LightInstance CastDynamicShadows=false Color=(1.000,1.000,1.000) Enabled=true InnerAngle=20.000 InnerRange=1.000 Intensity=0.600 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=5.000 Position=(3072.000,2048.000,3072.000) Quality=Default RotationX=-90.000 RotationY=0.000 Type=Spot
+  + room[2] obj[1] LightInstance CastDynamicShadows=false Color=(1.000,1.000,1.000) Enabled=true InnerAngle=20.000 InnerRange=1.000 Intensity=0.600 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=5.000 Position=(3072.000,2048.000,3072.000) Quality=Default RotationX=-90.000 RotationY=180.000 Type=Spot
+  - room[3] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=XpZp SelectedFloor=true
+  + room[3] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=null SelectedFloor=true
+  - room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.000 ScriptId=3 WadObjectId=static#3
+  + room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.000 ScriptId=3 WadObjectId=static#3
+save of the loaded level: length=24903 fnv=bd2de57a26393ece, the chunk tree changes
+  -       TeLig5 size=61 data=00b4d91886c72f5f
+  +       TeLig5 size=61 data=425ced11130c523c
+settings read alone: the level dump changes (- loaded level, + level with only the settings)
+  none

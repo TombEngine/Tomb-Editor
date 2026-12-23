@@ -5,6 +5,8 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tombLibViews="clr-namespace:TombLib.WPF.Views;assembly=TombLib.WPF"
+    MinWidth="240"
+    MinHeight="150"
     d:DesignHeight="400"
     d:DesignWidth="300"
     Background="{DynamicResource Brush_Surface}"

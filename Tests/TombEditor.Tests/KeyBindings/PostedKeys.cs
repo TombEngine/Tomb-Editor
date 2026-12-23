@@ -1,4 +1,8 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
 
 namespace TombEditor.Tests.KeyBindings;
 
@@ -75,6 +79,45 @@ internal sealed class PostedKeys : IDisposable
     /// <param name="character">The character.</param>
     public static void SendChar(IntPtr window, int message, char character)
         => SendMessage(window, (uint)message, (IntPtr)character, (IntPtr)1);
+
+    /// <summary>Sends a key message to its window and waits for the window procedure, as <c>DispatchMessage</c> does.</summary>
+    /// <param name="window">The handle of the window.</param>
+    /// <param name="message">The message.</param>
+    public static void Send(IntPtr window, MSG message)
+        => SendMessage(window, (uint)message.message, message.wParam, message.lParam);
+
+    /// <summary>
+    /// Raises the key-down events of a message on an element the way WPF does before it dispatches the message, while the native window of the element has the focus of an active window.
+    /// </summary>
+    /// <param name="target">The element that hosts the native window.</param>
+    /// <param name="message">The message, which WPF gives to the handlers as <see cref="ComponentDispatcher.CurrentKeyboardMessage"/>.</param>
+    /// <param name="key">The key of the message.</param>
+    public static void RouteAsWpf(UIElement target, MSG message, Key key)
+    {
+        // Only WPF itself sets the message of the moment, and it does so only for an active window, which a test must not make.
+        PropertyInfo current = typeof(ComponentDispatcher).GetProperty("UnsecureCurrentKeyboardMessage", BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("ComponentDispatcher has no UnsecureCurrentKeyboardMessage.");
+        object? previous = current.GetValue(null);
+
+        current.SetValue(null, message);
+
+        try
+        {
+            var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target)!, message.time, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+
+            target.RaiseEvent(args);
+
+            if (!args.Handled)
+            {
+                args.RoutedEvent = Keyboard.KeyDownEvent;
+                target.RaiseEvent(args);
+            }
+        }
+        finally
+        {
+            current.SetValue(null, previous);
+        }
+    }
 
     public void Dispose()
         => SetKeyboardState(_previous);

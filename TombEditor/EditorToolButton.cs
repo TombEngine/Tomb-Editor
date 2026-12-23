@@ -14,7 +14,7 @@ namespace TombEditor;
 /// <para>
 /// The button runs the command through the host, shows the title and the shortcut of the command as its tool tip, is enabled as the toolbar rule of the command says, and a
 /// <see cref="ToggleButton"/> is pressed while the toggle is on (the configuration flag, the editor mode, the selected portal or the flip map of the selected room;
-/// see <see cref="EditorSurfaceBindings"/> and <see cref="LegacyCommandStates"/>). The flags and the modes that a toggle shows are declared in the buttons of the toolbar
+/// see <see cref="EditorSurfaceBindings"/> and <see cref="InteractiveCommandStates"/>). The flags and the modes that a toggle shows are declared in the buttons of the toolbar
 /// (<c>ToolbarButtonRegistry</c>).
 /// </para>
 /// </remarks>

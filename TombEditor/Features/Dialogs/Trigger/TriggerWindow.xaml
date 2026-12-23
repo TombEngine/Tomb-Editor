@@ -186,44 +186,40 @@
             <Button
                 Grid.Column="2"
                 Width="24"
+                Margin="{StaticResource Metric_SmallThickness_Left}"
                 Command="{Binding CopyToClipboardCommand}"
                 IsEnabled="{Binding ScriptEnabled}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize CopyToClipboardTooltip}">
-                <Button.Margin>
-                    <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
-                </Button.Margin>
                 <Image Source="{tomb:Icon General/copy}" />
             </Button>
             <Button
                 Grid.Column="3"
                 Width="24"
+                Margin="{StaticResource Metric_SmallThickness_Left}"
                 Command="{Binding CopyWithCommentsCommand}"
                 IsEnabled="{Binding ScriptEnabled}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize CopyWithCommentsTooltip}">
-                <Button.Margin>
-                    <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
-                </Button.Margin>
                 <Image Source="{tomb:Icon General/copy_comments}" />
             </Button>
             <Button
                 Grid.Column="4"
                 Width="24"
+                Margin="{StaticResource Metric_SmallThickness_Left}"
                 Command="{Binding SearchTriggerCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize ImportTriggerTooltip}">
-                <Button.Margin>
-                    <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
-                </Button.Margin>
                 <Image Source="{tomb:Icon General/Import}" />
             </Button>
             <Button
                 Grid.Column="5"
                 Width="24"
+                Margin="{StaticResource Metric_SmallThickness_Left}"
                 Command="{Binding CopyAsAnimcommandCommand}"
                 IsEnabled="{Binding CopyAsAnimcommandEnabled}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize CopyAsAnimcommandTooltip}">
-                <Button.Margin>
-                    <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
-                </Button.Margin>
                 <Image Source="{tomb:Icon General/animcommand}" />
             </Button>
         </Grid>
@@ -264,6 +260,7 @@
                 Width="80"
                 Command="{Binding ConfirmCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
+                IsDefault="True"
                 KeyboardNavigation.TabIndex="15" />
             <Button
                 Width="80"

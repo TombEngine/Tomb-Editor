@@ -17,16 +17,26 @@
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!--  Without the flag column, the fields and Previous/Next take the whole width  -->
+        <Style x:Key="FieldColumn" TargetType="spaced:SpacedGrid">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowFlags}" Value="False">
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
-        RowDefinitions="*,Auto"
+        RowDefinitions="*,Auto,Auto"
         ColumnDefinitions="200,*">
         <ItemsControl
             Grid.Row="0"
+            Grid.RowSpan="2"
             Grid.Column="1"
             ItemsSource="{Binding Flags}"
             Visibility="{Binding ShowFlags, Converter={StaticResource BoolToVis}}"
@@ -50,7 +60,8 @@
             ColumnDefinitions="Auto,*"
             KeyboardNavigation.TabIndex="0"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-            RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+            RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+            Style="{StaticResource FieldColumn}">
             <Label Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Content="{tombLib:Localize Sequence}" />
             <controls:NumericUpDown
                 Grid.Row="0"
@@ -192,8 +203,18 @@
                 Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
         </spaced:SpacedGrid>
 
-        <spaced:SpacedStackPanel
+        <spaced:SpacedGrid
             Grid.Row="1"
+            Grid.Column="0"
+            ColumnDefinitions="*,*"
+            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
+            Style="{StaticResource FieldColumn}">
+            <Button Grid.Column="0" Command="{Binding PreviousCommand}" Content="{tombLib:Localize Previous}" />
+            <Button Grid.Column="1" Command="{Binding NextCommand}" Content="{tombLib:Localize Next}" />
+        </spaced:SpacedGrid>
+
+        <spaced:SpacedStackPanel
+            Grid.Row="2"
             Grid.Column="0"
             Grid.ColumnSpan="2"
             HorizontalAlignment="Right"

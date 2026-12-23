@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Windows.Input;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
-using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Commands;
 
@@ -30,18 +30,18 @@ public sealed class WadToolCommandBindings
 
     private readonly HostCommands _commands;
     private readonly CommandHost _host;
-    private readonly IWadSelection _selection;
+    private readonly IWadWorkspace _workspace;
     private readonly Dictionary<string, SelectionActionCommand> _selectionCommands = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="WadToolCommandBindings"/> class.</summary>
     /// <param name="commands">The commands of the host that a view binds to.</param>
     /// <param name="host">The host that runs the commands.</param>
-    /// <param name="selection">The selection of the trees.</param>
-    public WadToolCommandBindings(HostCommands commands, CommandHost host, IWadSelection selection)
+    /// <param name="workspace">The open wads, which hold the selection of the trees.</param>
+    public WadToolCommandBindings(HostCommands commands, CommandHost host, IWadWorkspace workspace)
     {
         _commands = commands;
         _host = host;
-        _selection = selection;
+        _workspace = workspace;
     }
 
     /// <summary>Gets the command to bind to for a command id; it is the same instance for every ask.</summary>
@@ -56,7 +56,7 @@ public sealed class WadToolCommandBindings
 
             if (!_selectionCommands.TryGetValue(commandId, out var command))
             {
-                command = new SelectionActionCommand(_host, commandId, _selection);
+                command = new SelectionActionCommand(_host, commandId, _workspace);
                 _selectionCommands.Add(commandId, command);
             }
 

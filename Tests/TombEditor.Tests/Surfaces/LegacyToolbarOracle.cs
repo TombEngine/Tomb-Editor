@@ -1,10 +1,11 @@
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
+using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.Workbench.Settings;
 using static TombLib.LevelData.TRVersion;
 
 namespace TombEditor.Tests.Surfaces;
@@ -44,7 +45,7 @@ internal sealed class LegacyToolbarOracle : IDisposable
             if (spec.ActiveMode is { } mode)
                 AttachMode(button, mode);
 
-            if (spec.ConfigFlag is { } flag)
+            if (spec.Flag is { } flag)
                 AttachConfigFlag(button, flag);
 
             if (spec.PortalOpacity is { } opacity)
@@ -86,19 +87,15 @@ internal sealed class LegacyToolbarOracle : IDisposable
     /// <summary>The dropdown that draws objects opened (DrawObjectsMenu_Opened).</summary>
     public void OpenDrawObjectsMenu()
     {
-        foreach (var (command, flagName) in ToolbarButtonRegistry.DrawObjectsItems)
+        foreach (var (command, flag) in ToolbarButtonRegistry.DrawObjectsItems)
         {
             MenuItem item = _drawObjectItems[command];
-            PropertyInfo? prop = typeof(Configuration).GetProperty(flagName);
-
-            if (prop is null || prop.PropertyType != typeof(bool))
-                continue;
 
             item.IsCheckable = true;
-            item.IsChecked = prop.GetValue(_editor.Configuration) is true;
+            item.IsChecked = _editor.Settings.Get(flag);
 
             // Volumes only exist in TombEngine levels.
-            if (flagName == "Rendering3D_ShowVolumes")
+            if (flag == ViewportSettings.ShowVolumes)
                 item.IsEnabled = _editor.Level?.IsTombEngine ?? false;
         }
     }
@@ -179,27 +176,22 @@ internal sealed class LegacyToolbarOracle : IDisposable
 
     // ----- EditorToolButton -----
 
-    private void AttachConfigFlag(ButtonBase button, string flagName)
+    private void AttachConfigFlag(ButtonBase button, SettingDescriptor<bool> flag)
     {
         if (button is not ToggleButton toggle)
             return;
 
-        var prop = typeof(Configuration).GetProperty(flagName, BindingFlags.Public | BindingFlags.Instance);
-
-        if (prop is null || prop.PropertyType != typeof(bool))
-            return;
-
-        ApplyConfigFlag(toggle, prop);
+        ApplyConfigFlag(toggle, flag);
         Subscribe(ev =>
         {
             if (ev is Editor.ConfigurationChangedEvent or Editor.InitEvent)
-                ApplyConfigFlag(toggle, prop);
+                ApplyConfigFlag(toggle, flag);
         });
     }
 
-    private void ApplyConfigFlag(ToggleButton toggle, PropertyInfo prop)
+    private void ApplyConfigFlag(ToggleButton toggle, SettingDescriptor<bool> flag)
     {
-        var value = prop.GetValue(_editor.Configuration) is true;
+        var value = _editor.Settings.Get(flag);
 
         if (toggle.IsChecked != value)
             toggle.IsChecked = value;

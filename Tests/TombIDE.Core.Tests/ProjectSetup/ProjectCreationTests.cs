@@ -741,7 +741,18 @@ public class ProjectCreationTests
 		EnginePackage package = (await source.ListAsync()).Single(candidate => candidate.Engine == engineId);
 		var request = new NewProjectRequest { Name = "Shipped", ProjectFolder = NewRoot("Shipped"), Engine = engineId, Package = package, PackageSource = source, IncludeFlep = includeFlep && engineId == EngineIds.Trng };
 
-		ProjectCreationResult result = await creator.CreateAsync(request);
+		ProjectCreationResult result;
+
+		try
+		{
+			result = await creator.CreateAsync(request);
+		}
+		catch (ProjectSetupException exception) when (exception.Problem == ProjectSetupProblem.FileBlocked && FindVirusVerdict(exception) is { } verdict)
+		{
+			// A virus scanner of the machine (Microsoft Defender flags the tomb4.exe of TRNG) refused a shipped file: the run says nothing about the install data of the catalog.
+			Assert.Inconclusive($"A virus scanner of this machine refused a shipped file of the {engineId} package, so the install could not be checked here: {verdict.Message}");
+			return;
+		}
 
 		Assert.IsNull(result.Project.FindProblem());
 		Assert.IsNotNull(result.Project.FindEngineExecutable());
@@ -758,5 +769,23 @@ public class ProjectCreationTests
 			Assert.IsTrue(File.Exists(Path.Combine(result.Project.Root, "Assets", "Wads", "TombEngine.wad2")));
 			Assert.IsTrue(File.Exists(Path.Combine(result.Project.EngineRoot, "Audio", "999.wav")));
 		}
+	}
+
+	/// <summary>
+	/// Finds the error of the system that says a virus scanner found or removed a file (ERROR_VIRUS_INFECTED or ERROR_VIRUS_DELETED, as the HResult of an <see cref="IOException"/>), in an
+	/// exception or its inner exceptions.
+	/// </summary>
+	private static IOException? FindVirusVerdict(Exception exception)
+	{
+		const int VirusInfected = unchecked((int)0x800700E1);
+		const int VirusDeleted = unchecked((int)0x800700E2);
+
+		for (Exception? candidate = exception; candidate is not null; candidate = candidate.InnerException)
+		{
+			if (candidate is IOException { HResult: VirusInfected or VirusDeleted } verdict)
+				return verdict;
+		}
+
+		return null;
 	}
 }

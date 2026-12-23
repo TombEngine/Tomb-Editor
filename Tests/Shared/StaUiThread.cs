@@ -43,6 +43,25 @@ internal static class StaUiThread
             throw new AssertFailedException(failure.ToString(), failure);
     }
 
+    /// <summary>
+    /// Waits for a task on the UI thread while the dispatcher of that thread goes on running its messages, so the work that the task posts to the UI thread (the commands of an
+    /// agent, for one) runs. A task that does not end within the timeout fails the test.
+    /// </summary>
+    /// <param name="task">The task.</param>
+    /// <param name="timeout">How long the task may take.</param>
+    public static void Wait(Task task, TimeSpan timeout)
+    {
+        Task timed = task.WaitAsync(timeout);
+        var frame = new DispatcherFrame();
+
+        _ = timed.ContinueWith(static (_, state) => ((DispatcherFrame)state!).Continue = false, frame, TaskScheduler.Default);
+
+        if (!timed.IsCompleted)
+            Dispatcher.PushFrame(frame);
+
+        timed.GetAwaiter().GetResult();
+    }
+
     private static Dispatcher Start()
     {
         var started = new TaskCompletionSource<Dispatcher>();

@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -72,10 +73,10 @@ public partial class TriggerListViewModel : ObservableObject
     [RelayCommand]
     private void SetSectorColoringInfoPriority(SectorColoringType type)
     {
-        if (!_editor.Configuration.UI_AutoSwitchSectorColoringInfo)
+        if (!_editor.Settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
             return;
 
-        _editor.SectorColoringManager.SetPriority(type);
+        _editor.SetSectorColoringPriority(type);
     }
 
     public void Cleanup()
@@ -119,13 +120,18 @@ public partial class TriggerListViewModel : ObservableObject
         if (_editor.Level is null || !_editor.SelectedSectors.Valid || _editor.SelectedRoom is null)
             return;
 
-        var area = _editor.SelectedSectors.Area;
+        SectorRegion region = _editor.SelectedSectors.Region;
+        RectangleInt2 area = region.Bounds;
         var origin = new VectorInt2(-1);
         var collected = new List<TriggerInstance>();
         bool noSort = true;
 
         for (int x = area.X0; x <= area.X1; x++)
             for (int z = area.Y0; z <= area.Y1; z++)
+            {
+                if (!region.Contains(x, z))
+                    continue;
+
                 foreach (var trigger in _editor.SelectedRoom.GetSectorTry(x, z)?.Triggers ?? new List<TriggerInstance>())
                 {
                     if (collected.Contains(trigger))
@@ -138,6 +144,7 @@ public partial class TriggerListViewModel : ObservableObject
                     noSort = origin.X != x || origin.Y != z;
                     collected.Add(trigger);
                 }
+            }
 
         if (collected.Count == 1)
             noSort = true;

@@ -51,7 +51,7 @@ public static class LevelFileDialog
     {
         using var dialog = new BrowseFolderDialog { Title = title, InitialFolder = GetAbsolutePath(levelSettings, currentPath) };
 
-        return dialog.ShowDialog(owner) == DialogChoice.OK ? MakeRelative(dialog.Folder, levelSettings, baseDirType) : null;
+        return dialog.ShowDialog(owner) ? MakeRelative(dialog.Folder, levelSettings, baseDirType) : null;
     }
 
     private static string MakeRelative(string path, LevelSettings? levelSettings, VariableType? baseDirType)

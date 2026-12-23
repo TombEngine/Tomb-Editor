@@ -191,33 +191,6 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     }
 
     /// <inheritdoc />
-    public PersistedSwitch ReadAgentBridge()
-    {
-        lock (_gate)
-        {
-            if (_isReadOnly)
-                return PersistedSwitch.Unreadable;
-        }
-
-        // Fresh from the disk, with none of the unwritten changes of this window. Anything that is not a clear answer (missing, locked, damaged, a newer version) is
-        // not "on".
-        if (ReadFile(out JsonObject? root) is not FileState.Read || root is null)
-            return PersistedSwitch.Unreadable;
-
-        try
-        {
-            if (root.Deserialize((JsonTypeInfo<WadToolSettings>)s_options.GetTypeInfo(typeof(WadToolSettings))) is not { } settings)
-                return PersistedSwitch.Unreadable;
-
-            return settings.AgentBridgeEnabled ? PersistedSwitch.On : PersistedSwitch.Off;
-        }
-        catch (Exception exception) when (!IsCritical(exception))
-        {
-            return PersistedSwitch.Unreadable;
-        }
-    }
-
-    /// <inheritdoc />
     public bool HasUnwrittenChanges
     {
         get
@@ -256,6 +229,7 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
             AnimationEditorDockLayout = settings.AnimationEditorDockLayout ?? string.Empty,
             AnimationEditorDockLayoutVersion = Math.Max(0, settings.AnimationEditorDockLayoutVersion),
             AnimationEditorSoundPreviewType = NormalizeSoundPreviewType(settings.AnimationEditorSoundPreviewType),
+            Rendering3DBackend = settings.Rendering3DBackend is "OpenGL" or "DX11" ? settings.Rendering3DBackend : "Vulkan",
             Rendering3DFontName = string.IsNullOrWhiteSpace(settings.Rendering3DFontName) ? s_defaults.Rendering3DFontName : settings.Rendering3DFontName,
             Rendering3DFontSize = Math.Max(MinFontSize, settings.Rendering3DFontSize),
             RenderingItemNavigationSpeedMouseWheelZoom = NormalizeSpeed(settings.RenderingItemNavigationSpeedMouseWheelZoom, s_defaults.RenderingItemNavigationSpeedMouseWheelZoom),

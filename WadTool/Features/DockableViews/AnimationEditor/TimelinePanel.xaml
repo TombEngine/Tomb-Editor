@@ -5,7 +5,9 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
-    xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF">
+    xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
+    MinWidth="400"
+    MinHeight="40">
 
     <UserControl.Resources>
         <ResourceDictionary Source="PanelStyles.xaml" />
@@ -29,7 +31,7 @@
                     </tombLibControls:AnimationTrackBar.ContextMenu>
                 </tombLibControls:AnimationTrackBar>
             </Border>
-            <spaced:SpacedStackPanel Grid.Column="1" Width="247" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="0">
+            <spaced:SpacedStackPanel Grid.Column="1" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="0">
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoStartCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToStart}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/Start}" /></Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoPrevCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Back1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameBack}" /></Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding PlayCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Playback}">
@@ -75,7 +77,7 @@
                                     <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Mute}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding SoundPreview}" Value="True">
-                                            <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Audio}" />
+                                            <Setter Property="Source" Value="{tomb:Icon Objects/speaker}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -90,7 +92,7 @@
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
-                                    <Setter Property="Source" Value="{tomb:Icon Actions/Transport/OnNothing}" />
+                                    <Setter Property="Source" Value="{tomb:Icon General/animcommand}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding SoundConditionLabel}" Value="LandWithMaterial">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/OnLand}" />

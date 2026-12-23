@@ -2,7 +2,9 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
+using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Panel3D.ObjectBrush;
 
@@ -108,20 +110,20 @@ public partial class ObjectBrushToolboxViewModel : ObservableObject
 	{
 		_isLoadingSettings = true;
 
-		var config = _editor.Configuration;
+		var config = ObjectBrushSettings.Read(_editor.Settings);
 
-		Radius = Math.Clamp(config.ObjectBrush_Radius / Level.SectorSizeUnit, Constants.MinRadius, Constants.MaxRadius);
-		Density = Math.Clamp(config.ObjectBrush_Density, Constants.MinDensity, Constants.MaxDensity);
-		Rotation = Math.Clamp(config.ObjectBrush_Rotation, 0.0, 360.0);
-		IsOrthogonal = config.ObjectBrush_Orthogonal;
-		IsRandomRotation = config.ObjectBrush_RandomizeRotation;
-		IsFollowMouseDirection = config.ObjectBrush_FollowMouseDirection;
-		IsRandomScale = config.ObjectBrush_RandomizeScale;
-		ScaleMin = Math.Clamp(config.ObjectBrush_ScaleMin, 0.1, 10.0);
-		ScaleMax = Math.Clamp(config.ObjectBrush_ScaleMax, 0.1, 10.0);
-		IsFitToGround = config.ObjectBrush_FitToGround;
-		IsAlignToGrid = config.ObjectBrush_AlignToGrid;
-		IsPlaceInAdjacentRooms = config.ObjectBrush_PlaceInAdjacentRooms;
+		Radius = Math.Clamp(config.Radius / Level.SectorSizeUnit, Constants.MinRadius, Constants.MaxRadius);
+		Density = Math.Clamp(config.Density, Constants.MinDensity, Constants.MaxDensity);
+		Rotation = Math.Clamp(config.Rotation, 0.0, 360.0);
+		IsOrthogonal = config.Orthogonal;
+		IsRandomRotation = config.RandomizeRotation;
+		IsFollowMouseDirection = config.FollowMouseDirection;
+		IsRandomScale = config.RandomizeScale;
+		ScaleMin = Math.Clamp(config.ScaleMin, 0.1, 10.0);
+		ScaleMax = Math.Clamp(config.ScaleMax, 0.1, 10.0);
+		IsFitToGround = config.FitToGround;
+		IsAlignToGrid = config.AlignToGrid;
+		IsPlaceInAdjacentRooms = config.PlaceInAdjacentRooms;
 
 		_isLoadingSettings = false;
 
@@ -132,20 +134,21 @@ public partial class ObjectBrushToolboxViewModel : ObservableObject
 	{
 		_isSavingSettings = true;
 
-		var config = _editor.Configuration;
-
-		config.ObjectBrush_Radius = (float)Radius * Level.SectorSizeUnit;
-		config.ObjectBrush_Density = (float)Density;
-		config.ObjectBrush_Rotation = (float)Rotation;
-		config.ObjectBrush_Orthogonal = IsOrthogonal;
-		config.ObjectBrush_RandomizeRotation = IsRandomRotation;
-		config.ObjectBrush_FollowMouseDirection = IsFollowMouseDirection;
-		config.ObjectBrush_RandomizeScale = IsRandomScale;
-		config.ObjectBrush_ScaleMin = (float)ScaleMin;
-		config.ObjectBrush_ScaleMax = (float)ScaleMax;
-		config.ObjectBrush_FitToGround = IsFitToGround;
-		config.ObjectBrush_AlignToGrid = IsAlignToGrid;
-		config.ObjectBrush_PlaceInAdjacentRooms = IsPlaceInAdjacentRooms;
+		_ = _editor.Settings.SetValuesAsync(
+		[
+			new SettingValue(UiStateSettings.ObjectBrushRadius, (float)Radius * Level.SectorSizeUnit),
+			new SettingValue(UiStateSettings.ObjectBrushDensity, (float)Density),
+			new SettingValue(UiStateSettings.ObjectBrushRotation, (float)Rotation),
+			new SettingValue(UiStateSettings.ObjectBrushOrthogonal, IsOrthogonal),
+			new SettingValue(UiStateSettings.ObjectBrushRandomizeRotation, IsRandomRotation),
+			new SettingValue(UiStateSettings.ObjectBrushFollowMouseDirection, IsFollowMouseDirection),
+			new SettingValue(UiStateSettings.ObjectBrushRandomizeScale, IsRandomScale),
+			new SettingValue(UiStateSettings.ObjectBrushScaleMin, (float)ScaleMin),
+			new SettingValue(UiStateSettings.ObjectBrushScaleMax, (float)ScaleMax),
+			new SettingValue(UiStateSettings.ObjectBrushFitToGround, IsFitToGround),
+			new SettingValue(UiStateSettings.ObjectBrushAlignToGrid, IsAlignToGrid),
+			new SettingValue(UiStateSettings.ObjectBrushPlaceInAdjacentRooms, IsPlaceInAdjacentRooms)
+		]);
 
 		_editor.ObjectBrushSettingsChange();
 

@@ -4,7 +4,9 @@ using SoundTool.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using TombLib.Wad;
+using TombLib.WPF;
 using TombLib.WPF.Services;
 
 namespace SoundTool.Tests;
@@ -79,6 +81,66 @@ public class CatalogEditingTests
         Assert.AreEqual(100, reset.Volume);
         Assert.IsFalse(reset.RandomizePitch);
         Assert.AreEqual(1, context.ViewModel.Sounds.Count);
+    }
+
+    [TestMethod]
+    public void ChangeIdRenumbersTheSelectedSound_KeepsItSelected_AndUndoGivesTheOldIdBack()
+    {
+        var context = new EditorContext();
+        var sound = context.AddSound(1);
+        sound.Name = "LARA_PICKUP";
+        sound.Samples.Add(new SampleViewModel("pickup.wav"));
+        context.Dialogs.Prompts.Enqueue("2");
+
+        context.ViewModel.ChangeId();
+
+        var renumbered = context.ViewModel.SelectedSound ?? throw new AssertFailedException("The renumbered sound is not selected.");
+        Assert.AreEqual(2, renumbered.Id);
+        Assert.AreEqual("LARA_PICKUP", renumbered.Name, "The sound keeps its properties.");
+        Assert.AreEqual("pickup.wav", renumbered.Samples[0].FileName, "The sound keeps its samples.");
+        Assert.AreEqual(1, context.ViewModel.Sounds.Count);
+        Assert.AreEqual(0, context.Messages.Information.Count, string.Join(" | ", context.Messages.Information));
+
+        _ = context.History.UndoAsync().AsTask().GetAwaiter().GetResult();
+
+        Assert.AreEqual(1, context.ViewModel.Sounds.Single().Id, "The change of the id is one step of the history.");
+    }
+
+    [TestMethod]
+    public void ChangeIdToTheIdOfAnotherSoundIsRefusedWithAMessageThatNamesThatSound()
+    {
+        var context = new EditorContext();
+        var other = context.AddSound(3);
+        other.Name = "LARA_JUMP";
+        var sound = context.AddSound(4);
+        context.Dialogs.Prompts.Enqueue("3");
+
+        context.ViewModel.ChangeId();
+
+        Assert.AreEqual(4, sound.Id, "The sound keeps its id.");
+        Assert.AreEqual(3, other.Id);
+        Assert.AreSame(sound, context.ViewModel.SelectedSound, "The selection stays on the sound whose id was to change.");
+        Assert.AreEqual(1, context.Messages.Information.Count);
+        StringAssert.Contains(context.Messages.Information[0], "3");
+        StringAssert.Contains(context.Messages.Information[0], "LARA_JUMP", "The message names the sound that has the id.");
+    }
+
+    [TestMethod]
+    public void ChangeIdRefusesAnIdThatIsNotANonNegativeNumber_AndACancelChangesNothing()
+    {
+        var context = new EditorContext();
+        var sound = context.AddSound(6);
+        context.Dialogs.Prompts.Enqueue("-1");
+        context.Dialogs.Prompts.Enqueue("six");
+        context.Dialogs.Prompts.Enqueue(null);
+
+        context.ViewModel.ChangeId();
+        context.ViewModel.ChangeId();
+        context.ViewModel.ChangeId();
+
+        Assert.AreEqual(6, sound.Id);
+        Assert.AreSame(sound, context.ViewModel.SelectedSound);
+        Assert.AreEqual(2, context.Messages.Information.Count, "Each refused id is told; a cancel is not.");
     }
 
     [TestMethod]
@@ -288,8 +350,19 @@ public class CatalogEditingTests
         public MainViewModel ViewModel { get; }
         public TestDialogs Dialogs { get; } = new();
         public TestMessages Messages { get; } = new();
+        public UndoHistory History { get; } = new UndoTracker().CreateHistory("catalog");
 
-        public EditorContext() => ViewModel = new MainViewModel(new MemorySoundToolSettings(), Dialogs, Messages, new FakeSoundClipboard(), new FakeSoundPlayer(), new UndoTracker().CreateHistory("catalog"), new LocalizationService());
+        public EditorContext() => ViewModel = new MainViewModel(new MemorySoundToolSettings(), Dialogs, Messages, new FakeSoundClipboard(), new FakeSoundPlayer(), History, new LocalizationService(CreateEnglish()));
+
+        // The texts in English, loaded here so that a message reads the same whichever test of the process ran first.
+        private static AppLocalization CreateEnglish()
+        {
+            var localizer = AppLocalization.CreateLocalizer(AppLocalization.FindFolder());
+
+            Assert.IsTrue(localizer.LoadLanguage("en"), "The English texts were not found.");
+
+            return new AppLocalization(localizer);
+        }
 
         public SoundInfoViewModel AddSound(int id)
         {

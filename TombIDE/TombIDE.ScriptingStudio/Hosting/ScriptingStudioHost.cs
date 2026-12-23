@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Automation;
+using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Settings;
 using TombLib.Workbench.Palette;
@@ -199,6 +200,33 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		ObjectDisposedException.ThrowIf(_stopped, this);
 
 		return new StudioTextEditor(_scope.ServiceProvider.GetRequiredService<EditorSettingsService>());
+	}
+
+	/// <inheritdoc/>
+	public async Task<ScriptBuildReport> BuildScriptAsync(CancellationToken cancellationToken = default)
+	{
+		if (_stopped)
+			return new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero);
+
+		Start();
+
+		// The builders read the settings and the documents that the startup steps load.
+		await Startup.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		if (_stopped)
+			return new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero);
+
+		BuildService build = _scope.ServiceProvider.GetRequiredService<BuildService>();
+
+		if (!build.HasBuilders)
+			return new ScriptBuildReport(ScriptBuildOutcome.NoBuilder, [], TimeSpan.Zero);
+
+		BuildOutcome? outcome = await build.BuildAsync(cancellationToken).ConfigureAwait(true);
+
+		if (outcome is null)
+			return new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero);
+
+		return new ScriptBuildReport(outcome.Succeeded ? ScriptBuildOutcome.Succeeded : ScriptBuildOutcome.Failed, outcome.Problems, outcome.Duration);
 	}
 
 	/// <inheritdoc/>

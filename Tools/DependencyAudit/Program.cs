@@ -6,16 +6,18 @@ namespace DependencyAudit;
 
 internal static class Program
 {
-    private static readonly HashSet<string> Forbidden = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> s_forbidden = new(StringComparer.OrdinalIgnoreCase)
     {
-        "System.Windows.Forms", "System.Windows.Forms.Primitives", "WindowsFormsIntegration",
+        "System.Windows.Forms", "WindowsFormsIntegration", "SharpDX",
         "DarkUI", "NAudio.WinForms"
     };
 
-    private static readonly HashSet<string> VendorExceptions = new(StringComparer.OrdinalIgnoreCase)
+    private static bool IsForbidden(string name)
     {
-        "SharpDX", "SharpDX.Toolkit.Graphics"
-    };
+        return s_forbidden.Contains(name) ||
+               name.StartsWith("SharpDX.", StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("System.Windows.Forms.", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static int Main(string[] args)
     {
@@ -46,7 +48,6 @@ internal static class Program
         var depsPath = Path.ChangeExtension(application, ".deps.json");
         using var deps = JsonDocument.Parse(File.ReadAllText(depsPath));
         var errors = new List<string>();
-        var exceptions = new HashSet<string>(StringComparer.Ordinal);
         CheckFrameworks(application, errors);
         var assets = ReadAssets(deps.RootElement, directory, errors);
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -65,17 +66,15 @@ internal static class Program
 
             var metadata = pe.GetMetadataReader();
             var source = metadata.GetString(metadata.GetAssemblyDefinition().Name);
+
+            if (IsForbidden(source))
+                errors.Add($"Forbidden assembly {source} in {Path.GetFileName(path)}.");
+
             foreach (var handle in metadata.AssemblyReferences)
             {
                 var reference = metadata.GetString(metadata.GetAssemblyReference(handle).Name);
-                if (Forbidden.Contains(reference))
-                {
-                    var finding = $"{source} -> {reference}";
-                    if (VendorExceptions.Contains(source) && reference.StartsWith("System.Windows.Forms", StringComparison.Ordinal))
-                        exceptions.Add(finding);
-                    else
-                        errors.Add(finding);
-                }
+                if (IsForbidden(reference))
+                    errors.Add($"{source} -> {reference}");
 
                 if (assets.TryGetValue(reference, out var dependency))
                     pending.Enqueue(dependency);
@@ -83,8 +82,6 @@ internal static class Program
         }
 
         Console.WriteLine($"{Path.GetFileName(application)}: {visited.Count} local assemblies inspected; {errors.Count} forbidden dependencies.");
-        foreach (var finding in exceptions.OrderBy(value => value, StringComparer.Ordinal))
-            Console.WriteLine($"  Vendor exception retained: {finding}");
         foreach (var error in errors.Distinct(StringComparer.Ordinal))
             Console.Error.WriteLine($"  ERROR: {error}");
 
@@ -100,7 +97,7 @@ internal static class Program
         foreach (var library in target.EnumerateObject())
         {
             var name = library.Name.Split('/')[0];
-            if (Forbidden.Contains(name))
+            if (IsForbidden(name))
                 errors.Add($"Dependency manifest includes {name}.");
 
             foreach (var assetGroup in new[] { "runtime", "runtimeTargets" })

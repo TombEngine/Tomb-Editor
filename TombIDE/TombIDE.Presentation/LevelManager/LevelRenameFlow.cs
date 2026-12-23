@@ -45,11 +45,14 @@ public sealed class LevelRenameFlow
 	/// <returns>What the rename did, or <see langword="null"/> when the user canceled, nothing changed, or the rename could not be made (the user was told).</returns>
 	public async Task<LevelRenameResult?> RenameAsync(ProjectLevel level)
 	{
+		if (RefuseWhileBusy())
+			return null;
+
 		Project project = _session.Session.Project;
-		LevelScriptStatus status = await ReadScriptStatusAsync(level);
+		LevelScriptStatus status = await LevelScriptStatusReader.ReadOrNothingAsync(_session.ScriptRequests, level.Name);
 		var dialog = new LevelRenameDialogViewModel(_text, project, level, status);
 
-		if (!await _services.Dialogs.ShowDialogAsync(_session.DialogOwner, dialog, DialogOptions.Default))
+		if (!await _services.Dialogs.ShowDialogAsync(_session.DialogOwner, dialog, DialogOptions.Default) || RefuseWhileBusy())
 			return null;
 
 		LevelRenameResult result;
@@ -78,20 +81,9 @@ public sealed class LevelRenameFlow
 		return result;
 	}
 
-	// A studio that cannot answer leaves the options of the script to the reasons: the level can still be renamed.
-	private async Task<LevelScriptStatus> ReadScriptStatusAsync(ProjectLevel level)
-	{
-		try
-		{
-			return await _session.ScriptRequests.GetLevelStatusAsync(level.Name);
-		}
-		catch (Exception exception) when (exception is not OperationCanceledException)
-		{
-			s_logger.Warn(exception, "The Scripting Studio could not say what the scripts hold about {0}.", level.Name);
-
-			return new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false);
-		}
-	}
+	// An operation without a page (an engine update of an agent) works in the folders that this changes too.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _text);
 
 	// The level is renamed and stays so when the studio fails: the user is told, and renames the entries by hand.
 	private async Task RenameScriptEntriesAsync(LevelRenameResult result)

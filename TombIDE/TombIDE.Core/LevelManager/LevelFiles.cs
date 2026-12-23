@@ -21,6 +21,31 @@ public static class LevelFiles
 		=> [.. (includeBackups ? Prj2Files.ListAll(level.Directory) : Prj2Files.ListLevelFiles(level.Directory)).Select(Path.GetFileName).OfType<string>()];
 
 	/// <summary>
+	/// Finds a <c>.prj2</c> file of the folder of a level by its name or its full path, backups of the level editor included, as the Level Manager lists them.
+	/// </summary>
+	/// <param name="level">The level.</param>
+	/// <param name="file">The name of the file (the case does not count), or its full path in the folder of the level.</param>
+	/// <returns>The name of the file as the folder spells it, or <see langword="null"/> when the folder has no such <c>.prj2</c> file or the path leads elsewhere.</returns>
+	public static string? Find(ProjectLevel level, string file)
+	{
+		string wanted = file.Trim();
+
+		if (Path.IsPathFullyQualified(wanted))
+		{
+			if (Path.GetDirectoryName(wanted) is not { } folder || !FolderPaths.IsSame(folder, level.Directory))
+				return null;
+
+			wanted = Path.GetFileName(wanted);
+		}
+		else if (Path.GetFileName(wanted) != wanted)
+		{
+			return null;
+		}
+
+		return List(level, includeBackups: true).FirstOrDefault(name => string.Equals(name, wanted, StringComparison.OrdinalIgnoreCase));
+	}
+
+	/// <summary>
 	/// Finds the <c>.prj2</c> file of a level that was changed last, backups of the level editor left out.
 	/// </summary>
 	/// <param name="level">The level.</param>

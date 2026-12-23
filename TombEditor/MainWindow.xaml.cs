@@ -6,8 +6,12 @@ using AvalonDock.Serializer.Xml;
 using DarkUI.WPF.AvalonDock;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
+using TombEditor.Commands.LevelFiles;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -19,14 +23,18 @@ using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.CommandPalette;
-using TombEditor.Features.DockableViews;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombEditor.Shell;
+using TombEditor.Viewport;
 using TombLib.Input;
 using TombLib.LevelData;
-using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
@@ -36,7 +44,7 @@ using TombLib.WPF.ViewModels;
 
 namespace TombEditor;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IShellCommands
 {
 
     private readonly Editor _editor;
@@ -44,7 +52,7 @@ public partial class MainWindow : Window
     private readonly FloatingToolbox _toolPalette;
     private readonly ToolboxView _toolPaletteView;
     private readonly CommandStateRelay _stateRelay;
-    private readonly LegacyCommandStates _commandStates;
+    private readonly InteractiveCommandStates _commandStates;
     private readonly FloatingToolbox _objectBrushToolbox;
     private readonly ObjectBrushToolboxView _objectBrushView;
 
@@ -53,6 +61,11 @@ public partial class MainWindow : Window
 
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
+    private readonly INotificationService _notifications;
+    private readonly IMessenger _messenger;
+
+    // The attachment through which the requests of the editor to the main window reach this window.
+    private readonly IDisposable _shellAttachment;
 
     private readonly CommandPaletteLauncher _commandPalette;
     private readonly CommandPaletteBar _commandPaletteBar;
@@ -65,15 +78,9 @@ public partial class MainWindow : Window
     private bool _sessionEnding;
     private bool _closeConfirmed;
 
-    // Height of an anchorable caption, and the sizes of an auto-hide flyout that has none of its own yet.
-    private const double DockCaptionHeight = 25.0;
-    private const double DefaultFlyoutWidth = 286.0;
-    private const double DefaultFlyoutHeight = 226.0;
-    private const double MinFlyoutMinimum = 150.0;
-    private const double MaxFlyoutMinimum = 480.0;
+    // The sizes of an auto-hide flyout: the smallest one, and the one of a pane that has none of its own yet.
+    private static readonly DockFlyoutSizing.Defaults s_flyoutSizes = new(SideMinimum: 150.0, SidePreferred: 286.0, BottomMinimum: 150.0, BottomPreferred: 226.0);
 
-    // Smallest size each pane asked for while it was docked, by ContentId.
-    private readonly Dictionary<string, Size> _flyoutMinimums = [];
     private readonly DockFlyoutSizingAttachment _flyoutSizing;
 
     /// <summary>
@@ -81,22 +88,28 @@ public partial class MainWindow : Window
     /// </summary>
     /// <param name="editor">The editor that the window shows.</param>
     public MainWindow(Editor editor)
-        : this(editor, static editor => editor.RenderingDevice) { }
+        : this(editor, initializeViewports: true) { }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindow"/> class.
     /// </summary>
     /// <param name="editor">The editor that the window shows.</param>
-    /// <param name="getRenderingDevice">
-    /// Gives the device that the 3D view and the previews of the browsers draw with, or <see langword="null"/> to leave them without one, which a test that builds the window without a graphics
-    /// device passes. The panels exist and keep their state; they draw nothing. The 3D view has no camera until it has a device (<c>InitializeRendering</c> resets it), so a window that is built without one
-    /// needs <c>ResetCamera</c> on the view before the configuration changes, because the handler of the view reads the camera.
+    /// <param name="initializeViewports">
+    /// Set to <see langword="false"/> to construct the window without allocating graphics resources.
     /// </param>
-    internal MainWindow(Editor editor, Func<Editor, RenderingDevice?> getRenderingDevice)
+    internal MainWindow(Editor editor, bool initializeViewports)
     {
+        IServiceProvider services = ServiceLocator.Current ?? throw new InvalidOperationException("The main window is made with the services of the program.");
+
         _editor = editor;
+
+        if (initializeViewports)
+            ViewportDevice.Configure(editor.Settings.Get(ViewportSettings.Backend));
+
+        _messenger = services.GetRequiredService<IMessenger>();
         _messageService = ServiceLocator.ResolveService<IMessageService>();
         _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
+        _notifications = ServiceLocator.ResolveService<INotificationService>();
 
         // The menu and the buttons run commands through the host, so a failure of one reaches the user from the first click, not only once the keys are loaded.
         _ = ServiceLocator.ResolveService<CommandFailureReporter>();
@@ -104,17 +117,19 @@ public partial class MainWindow : Window
         _commandPalette = ServiceLocator.ResolveService<CommandPaletteLauncher>();
         _commandPaletteBar = new CommandPaletteBar(ServiceLocator.ResolveService<ShortcutTexts>(), HostedCommands.GetCommand(CommandPaletteCommand.Name, editor), _localizationService);
 
-        _commandStates = ServiceLocator.ResolveService<LegacyCommandStates>();
+        _commandStates = ServiceLocator.ResolveService<InteractiveCommandStates>();
         _stateRelay = ServiceLocator.ResolveService<CommandStateRelay>();
         _stateRelay.Attach(editor);
         Closed += (_, _) =>
         {
             _stateRelay.Detach();
             _commandStates.PanelShown = null;
+            _commandPalette.Detach();
             _commandPaletteBar.Dispose();
         };
 
         InitializeComponent();
+        AttachAgents();
 
         // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
         DockPanel.SetDock(_commandPaletteBar.Box, Dock.Right);
@@ -124,11 +139,12 @@ public partial class MainWindow : Window
         FloatingWindowRescuer.Attach(dockManager);
         FloatingWindowRescuer.Attach(editorDockManager);
 
-        // A pane that is collapsed to the side bar opens at the size it had while docked; one with no size opens at the default, and no smaller than its content asks for.
-        _flyoutSizing = DockFlyoutSizing.Attach(
-            dockManager,
-            new DockFlyoutSizing.Defaults(MinFlyoutMinimum, DefaultFlyoutWidth, MinFlyoutMinimum, DefaultFlyoutHeight),
-            anchorable => _flyoutMinimums.TryGetValue(anchorable.ContentId, out var known) ? new DockFlyoutSizing.Override(MinimumWidth: known.Width, MinimumHeight: known.Height) : null);
+        // No panel becomes smaller than the smallest size that its view states, wherever it is docked.
+        _ = DockMinimumSizes.Attach(dockManager);
+        _ = DockMinimumSizes.Attach(editorDockManager);
+
+        // A pane that is collapsed to the side bar opens at the size it had while docked; one with no size opens at the default, and no smaller than its view states.
+        _flyoutSizing = DockFlyoutSizing.Attach(dockManager, s_flyoutSizes, static anchorable => DockMinimumSizes.GetFlyoutMinimum(anchorable, s_flyoutSizes));
 
         // After a docking splitter drag, stale pixels can remain around the hosted 3D view; repaint once the layout settles.
         var redrawTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
@@ -147,26 +163,23 @@ public partial class MainWindow : Window
         texturePanelView.ActivationRequested += (_, _) => ActivatePanel("texturePanel");
         itemBrowserView.ActivationRequested += (_, _) => ActivatePanel("itemBrowser");
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
-        WindowConfiguration.ConfigureWindow(this, _editor.Configuration, "FormMain");
+        SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
 
-        // The native WPF viewport owns the Direct3D swap chain and input.
-        _panel3D = new Panel3D();
-        var renderingDevice = getRenderingDevice(_editor);
+        _panel3D = new Panel3D(
+            services.GetRequiredService<ILevelSessionHost>(),
+            services.GetRequiredService<IViewportService>(),
+            services.GetRequiredService<ISectorColoring>(),
+            services.GetRequiredService<CameraRequests>());
 
-        if (renderingDevice is not null)
-        {
-            _panel3D.InitializeRendering(
-                renderingDevice,
-                _editor.Configuration.Rendering3D_Antialias,
-                (ObjectRenderingQuality)_editor.Configuration.Rendering3D_ObjectQuality);
-        }
+        if (initializeViewports)
+            _panel3D.InitializeRendering();
 
         panel3DHost.Child = _panel3D;
 
-        if (renderingDevice is not null)
+        if (initializeViewports)
         {
-            importedGeometryBrowserView.InitializeRendering(renderingDevice);
-            itemBrowserView.InitializeRendering(renderingDevice);
+            importedGeometryBrowserView.InitializeRendering();
+            itemBrowserView.InitializeRendering();
         }
 
         contentBrowserView.AttachToEditor(_editor, data => _panel3D.DoDragDrop(data, TransferEffects.Copy));
@@ -177,18 +190,18 @@ public partial class MainWindow : Window
         _objectBrushToolbox = new FloatingToolbox(panel3DHost, _objectBrushView, horizontalGrip: false);
 
         _editor.EditorEventRaised += OnEditorEventRaised;
+        _shellAttachment = services.GetRequiredService<ShellCommands>().Attach(this);
         Application.Current.SessionEnding += (_, _) => _sessionEnding = true;
 
         // Route the hotkeys: the key router takes the key presses of this window and of the floating dock windows, also the ones of the hosted Panel3D, which raises them as WPF key events.
         // The floating toolboxes are popups with no parent, and a key event stops at the root of a popup, so each root is a scope of its own.
         FrameworkElement[] toolboxScopes = [.. new[] { _toolPalette, _objectBrushToolbox }.Select(static toolbox => toolbox.Child).OfType<FrameworkElement>()];
 
-        if (ServiceLocator.Current is { } services)
-            _ = TombEditorKeys.StartAsync(services, this, toolboxScopes, dockManager, editorDockManager);
+        _ = TombEditorKeys.StartAsync(services, this, toolboxScopes, dockManager, editorDockManager);
 
         // Apply the current configuration to the freshly-created Panel3D so toolbar toggles
         // (DrawAllRooms, DrawPortals, etc.) reflect the persisted state on first paint.
-        ApplyConfigurationToPanel3D(_editor.Configuration);
+        ApplyConfigurationToPanel3D();
 
         flybyTimelineView.Initialize();
         ApplyFlybyTimelineVisibility();
@@ -211,6 +224,23 @@ public partial class MainWindow : Window
         ContentRendered += OnContentRendered;
     }
 
+    // The switch of the agents in the Tools menu and the indicator of a connected agent follow the agent settings of the suite. A window that is made without the services of the
+    // program has neither.
+    private void AttachAgents()
+    {
+        if (ServiceLocator.GetService<AgentSwitchViewModel>() is { } agentSwitch)
+        {
+            agentSwitchMenu.DataContext = agentSwitch;
+            agentSetupMenu.DataContext = agentSwitch;
+        }
+        else
+        {
+            agentMenuSeparator.Visibility = Visibility.Collapsed;
+            agentSwitchMenu.Visibility = Visibility.Collapsed;
+            agentSetupMenu.Visibility = Visibility.Collapsed;
+        }
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
@@ -220,19 +250,21 @@ public partial class MainWindow : Window
 
         _defaultDockState = SerializeDockState();
 
-        var activeName = _editor.Configuration.Window_ActiveLayoutName;
+        var activeName = _editor.Settings.Get(UiStateSettings.ActiveLayoutName);
         if (string.IsNullOrEmpty(activeName))
         {
             // No custom layout: restore the dock state the previous session ended with.
-            if (!string.IsNullOrEmpty(_editor.Configuration.Window_Layout.AvalonDockState))
-                LoadDockState(_editor.Configuration.Window_Layout.AvalonDockState);
+            string dockState = _editor.Settings.Get(UiStateSettings.CurrentLayout).DockState;
+
+            if (!string.IsNullOrEmpty(dockState))
+                LoadDockState(dockState);
 
             return;
         }
 
-        var active = _editor.Configuration.Window_CustomLayouts.FirstOrDefault(l => l.Name == activeName);
-        if (active is not null && !string.IsNullOrEmpty(active.AvalonDockState))
-            LoadDockState(active.AvalonDockState);
+        var active = _editor.Settings.Get(UiStateSettings.SavedLayouts).FirstOrDefault(l => l.Name == activeName);
+        if (active is not null && !string.IsNullOrEmpty(active.DockState))
+            LoadDockState(active.DockState);
 
         // Toolbox positions are applied in OnContentRendered, once Panel3D actually has its size.
     }
@@ -240,7 +272,7 @@ public partial class MainWindow : Window
     private void OnContentRendered(object sender, System.EventArgs e)
     {
         ContentRendered -= OnContentRendered;
-        ScheduleDockMinimums();
+        ScheduleFloatingWindowRescue();
 
         ApplyToolboxPositionsFrom(ActiveLayout());
 
@@ -252,27 +284,12 @@ public partial class MainWindow : Window
     {
         OnEditorEventForFloatingToolboxes(obj);
 
-        if (obj is Editor.DefaultControlActivationEvent activation)
-            ActivateSearch(activation.ContainerName);
-
-        if (obj is Editor.CommandPaletteRequestedEvent)
-            _commandPalette.Show();
-
-        // Suspend/resume Panel3D painting around geometry rebuilds (e.g. SmartBuildGeometry while
-        // dragging geometry, and geometry undo). Mirrors MainView's Suspend/ResumeRenderingEvent
-        // handling - without it the panel keeps painting half-rebuilt geometry on the shared D3D
-        // immediate context, which shows up as the 3D view fragmenting into horizontal stripes.
-        if (obj is Editor.SuspendRenderingEvent)
-            _panel3D.AllowRendering = false;
-        else if (obj is Editor.ResumeRenderingEvent)
-            _panel3D.AllowRendering = true;
-
-        // Toolbar toggle commands flip a flag on Editor.Configuration and then raise
+        // Toolbar toggle commands flip a switch of the settings and then raise
         // ConfigurationChangedEvent (see CommandHandler entries like "DrawAllRooms"). Mirror
         // MainView.RefreshControls(...) so the hosted Panel3D actually picks up the change.
         if (obj is Editor.ConfigurationChangedEvent || obj is Editor.InitEvent)
         {
-            ApplyConfigurationToPanel3D(_editor.Configuration);
+            ApplyConfigurationToPanel3D();
             ApplyFlybyTimelineVisibility();
         }
 
@@ -307,17 +324,12 @@ public partial class MainWindow : Window
 
         if (obj is Editor.AutosaveEvent { Exception: not null } autosave)
         {
-            _editor.SendMessage("Autosave failed. Error: " + autosave.Exception.Message +
-                                "\nRestart Tomb Editor and continue from last valid version.", PopupType.Warning);
+            _notifications.Notify("Autosave failed. Error: " + autosave.Exception.Message +
+                                  "\nRestart Tomb Editor and continue from last valid version.", PopupType.Warning);
         }
 
         if (obj is Editor.LevelChangedEvent)
             _popup.Hide();
-
-        if (obj is Editor.ToolWindowToggleEvent { Name: "ToolPalette" })
-            ToggleToolPalette();
-        else if (obj is Editor.ToolWindowToggleEvent toggle)
-            ToggleAnchorable(ContentIdForPanelName(toggle.Name));
 
         // Bring the 3D view or the 2D map forward inside the nested editor dock when the mode switches.
         // They live in their own DockingManager under the shared toolbar, so the user can tab them or
@@ -338,12 +350,6 @@ public partial class MainWindow : Window
             }
         }
 
-        if (obj is Editor.SwitchLayoutEvent layoutEvent)
-            ApplyLayoutByIndex(layoutEvent.LayoutIndex);
-
-        // Quit editor (File > Quit, Alt+F4 command).
-        if (obj is Editor.EditorQuitEvent)
-            Close();
     }
 
     private static readonly string ProductVersion =
@@ -356,7 +362,7 @@ public partial class MainWindow : Window
             ? "Untitled"
             : PathC.GetFileNameWithoutExtensionTry(level.Settings.LevelFilePath);
 
-        Title = "Tomb Editor " + ProductVersion + " - " + levelName + (_editor.HasUnsavedChanges ? "*" : "");
+        Title = "Tomb Editor " + ProductVersion + ViewportDevice.TitleSuffix + " - " + levelName + (_editor.HasUnsavedChanges ? "*" : "");
     }
 
     private void OnEditorEventForFloatingToolboxes(IEditorEvent obj)
@@ -373,31 +379,34 @@ public partial class MainWindow : Window
         }
         else if (!showBrush && _objectBrushToolbox.IsShown)
         {
-            ActiveLayout().ObjectBrushToolboxPosition = new System.Drawing.Point((int)_objectBrushToolbox.Position.X, (int)_objectBrushToolbox.Position.Y);
+            var position = new PixelPoint((int)_objectBrushToolbox.Position.X, (int)_objectBrushToolbox.Position.Y);
+            UpdateActiveLayout(layout => layout with { ObjectBrushToolboxPosition = position });
         }
 
         _objectBrushToolbox.IsShown = showBrush;
     }
 
-    private void ApplyConfigurationToPanel3D(Configuration settings)
+    private void ApplyConfigurationToPanel3D()
     {
+        ISettings settings = _editor.Settings;
+
         // Clear stale selection when the kind of object the user has selected becomes hidden,
         // otherwise the gizmo would float over nothing - same defensive logic MainView uses.
-        if (!settings.Rendering3D_ShowStatics && _panel3D.ShowStatics && _editor.SelectedObject is StaticInstance)
+        if (!settings.Get(ViewportSettings.ShowStatics) && _panel3D.ShowStatics && _editor.SelectedObject is StaticInstance)
             _editor.SelectedObject = null;
-        if (!settings.Rendering3D_ShowMoveables && _panel3D.ShowMoveables && _editor.SelectedObject is MoveableInstance)
+        if (!settings.Get(ViewportSettings.ShowMoveables) && _panel3D.ShowMoveables && _editor.SelectedObject is MoveableInstance)
             _editor.SelectedObject = null;
-        if ((!settings.Rendering3D_ShowImportedGeometry && _panel3D.ShowImportedGeometry)
-            || (!settings.Rendering3D_DisablePickingForImportedGeometry && _panel3D.DisablePickingForImportedGeometry))
+        if ((!settings.Get(ViewportSettings.ShowImportedGeometry) && _panel3D.ShowImportedGeometry)
+            || (!settings.Get(ViewportSettings.DisablePickingForImportedGeometry) && _panel3D.DisablePickingForImportedGeometry))
         {
             if (_editor.SelectedObject is ImportedGeometryInstance)
                 _editor.SelectedObject = null;
         }
-        if (!settings.Rendering3D_ShowGhostBlocks && _panel3D.ShowGhostBlocks && _editor.SelectedObject is GhostBlockInstance)
+        if (!settings.Get(ViewportSettings.ShowGhostBlocks) && _panel3D.ShowGhostBlocks && _editor.SelectedObject is GhostBlockInstance)
             _editor.SelectedObject = null;
-        if (!settings.Rendering3D_ShowVolumes && _panel3D.ShowVolumes && _editor.SelectedObject is VolumeInstance)
+        if (!settings.Get(ViewportSettings.ShowVolumes) && _panel3D.ShowVolumes && _editor.SelectedObject is VolumeInstance)
             _editor.SelectedObject = null;
-        if (!settings.Rendering3D_ShowOtherObjects && _panel3D.ShowOtherObjects)
+        if (!settings.Get(ViewportSettings.ShowOtherObjects) && _panel3D.ShowOtherObjects)
         {
             if (_editor.SelectedObject is LightInstance
                 or CameraInstance
@@ -409,28 +418,29 @@ public partial class MainWindow : Window
             }
         }
 
-        _panel3D.ShowPortals = settings.Rendering3D_ShowPortals;
-        _panel3D.ShowHorizon = settings.Rendering3D_ShowHorizon;
-        _panel3D.ShowAllRooms = settings.Rendering3D_ShowAllRooms;
-        _panel3D.ShowRoomNames = settings.Rendering3D_ShowRoomNames;
-        _panel3D.ShowCardinalDirections = settings.Rendering3D_ShowCardinalDirections;
-        _panel3D.ShowIllegalSlopes = settings.Rendering3D_ShowIllegalSlopes;
-        _panel3D.ShowMoveables = settings.Rendering3D_ShowMoveables;
-        _panel3D.ShowStatics = settings.Rendering3D_ShowStatics;
-        _panel3D.ShowImportedGeometry = settings.Rendering3D_ShowImportedGeometry;
-        _panel3D.ShowGhostBlocks = settings.Rendering3D_ShowGhostBlocks;
-        _panel3D.ShowOtherObjects = settings.Rendering3D_ShowOtherObjects;
-        _panel3D.ShowVolumes = settings.Rendering3D_ShowVolumes;
-        _panel3D.ShowBoundingBoxes = settings.Rendering3D_ShowBoundingBoxes;
-        _panel3D.ShowSlideDirections = settings.Rendering3D_ShowSlideDirections;
-        _panel3D.ShowExtraBlendingModes = settings.Rendering3D_ShowExtraBlendingModes;
-        _panel3D.HideTransparentFaces = settings.Rendering3D_HideTransparentFaces;
-        _panel3D.BilinearFilter = settings.Rendering3D_BilinearFilter;
-        _panel3D.DisablePickingForImportedGeometry = settings.Rendering3D_DisablePickingForImportedGeometry;
-        _panel3D.DisablePickingForHiddenRooms = settings.Rendering3D_DisablePickingForHiddenRooms;
-        _panel3D.ShowLightMeshes = settings.Rendering3D_ShowLightRadius;
-        _panel3D.ShowLightingWhiteTextureOnly = settings.Rendering3D_ShowLightingWhiteTextureOnly;
-        _panel3D.ShowRealTintForObjects = settings.Rendering3D_ShowRealTintForObjects;
+        _panel3D.ShowPortals = settings.Get(ViewportSettings.ShowPortals);
+        _panel3D.ShowHorizon = settings.Get(ViewportSettings.ShowHorizon);
+        _panel3D.ShowAllRooms = settings.Get(ViewportSettings.ShowAllRooms);
+        _panel3D.ShowRoomNames = settings.Get(ViewportSettings.ShowRoomNames);
+        _panel3D.ShowCardinalDirections = settings.Get(ViewportSettings.ShowCardinalDirections);
+        _panel3D.ShowIllegalSlopes = settings.Get(ViewportSettings.ShowIllegalSlopes);
+        _panel3D.ShowSeamCracks = settings.Get(ViewportSettings.ShowSeamCracks);
+        _panel3D.ShowMoveables = settings.Get(ViewportSettings.ShowMoveables);
+        _panel3D.ShowStatics = settings.Get(ViewportSettings.ShowStatics);
+        _panel3D.ShowImportedGeometry = settings.Get(ViewportSettings.ShowImportedGeometry);
+        _panel3D.ShowGhostBlocks = settings.Get(ViewportSettings.ShowGhostBlocks);
+        _panel3D.ShowOtherObjects = settings.Get(ViewportSettings.ShowOtherObjects);
+        _panel3D.ShowVolumes = settings.Get(ViewportSettings.ShowVolumes);
+        _panel3D.ShowBoundingBoxes = settings.Get(ViewportSettings.ShowBoundingBoxes);
+        _panel3D.ShowSlideDirections = settings.Get(ViewportSettings.ShowSlideDirections);
+        _panel3D.ShowExtraBlendingModes = settings.Get(ViewportSettings.ShowExtraBlendingModes);
+        _panel3D.HideTransparentFaces = settings.Get(ViewportSettings.HideTransparentFaces);
+        _panel3D.BilinearFilter = settings.Get(ViewportSettings.BilinearFilter);
+        _panel3D.DisablePickingForImportedGeometry = settings.Get(ViewportSettings.DisablePickingForImportedGeometry);
+        _panel3D.DisablePickingForHiddenRooms = settings.Get(ViewportSettings.DisablePickingForHiddenRooms);
+        _panel3D.ShowLightMeshes = settings.Get(ViewportSettings.ShowLightRadius);
+        _panel3D.ShowLightingWhiteTextureOnly = settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
+        _panel3D.ShowRealTintForObjects = settings.Get(ViewportSettings.ShowRealTintForObjects);
 
         _panel3D.Invalidate();
     }
@@ -469,6 +479,7 @@ public partial class MainWindow : Window
 
         _flyoutSizing.Dispose();
         _editor.EditorEventRaised -= OnEditorEventRaised;
+        _shellAttachment.Dispose();
 
         // Each migrated WPF view subscribes to Editor.EditorEventRaised in its constructor;
         // Cleanup() unsubscribes and releases ViewModels. Without this the Editor leaks event
@@ -499,9 +510,8 @@ public partial class MainWindow : Window
         base.OnClosed(e);
 
         // The WPF Application is created with ShutdownMode.OnExplicitShutdown (WPFInitializer), so
-        // closing the main window does NOT end Application.Run on its own. Persist config and shut the
-        // app down explicitly; Program.Main then force-terminates to kill the native rendering thread.
-        _editor.Configuration.SaveTry();
+        // closing the main window does NOT end Application.Run on its own. Shut the app down explicitly;
+        // Program.Main then saves the settings and force-terminates to kill the native rendering thread.
         System.Windows.Application.Current?.Shutdown();
     }
 
@@ -509,7 +519,7 @@ public partial class MainWindow : Window
 
     // ToggleToolWindow(name) -> the AvalonDock ContentId is the panel name with a lowercased
     // first letter ("TexturePanel" -> "texturePanel"). Keep the LayoutAnchorable ContentIds in
-    // XAML consistent with the names raised in Command.cs.
+    // XAML consistent with the names that the commands of the Windows family raise (WindowInteractiveCommands).
     private static string ContentIdForPanelName(string panelName)
     {
         if (string.IsNullOrEmpty(panelName))
@@ -525,7 +535,6 @@ public partial class MainWindow : Window
         {
             if (anchorable.IsHidden)
             {
-                DockMinimums.Clear(dockManager);
                 anchorable.Show();
 
                 // A pane that last floated on a monitor that is gone would show up off screen.
@@ -536,22 +545,33 @@ public partial class MainWindow : Window
                 anchorable.Hide();
             }
 
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
         else if (contentId == "itemProperties")
         {
             // Layouts saved by builds that predate this panel do not contain the anchorable
             // (OnLayoutSerializationCallback re-attaches by ContentId, so the XAML-declared one
-            // is dropped on layout load). Recreate it docked left, like ApplyFlybyTimelineVisibility.
-            new LayoutAnchorable
+            // is dropped on layout load). Recreate it where the default layout has it: as a tab next to the textures.
+            var itemProperties = new LayoutAnchorable
             {
                 ContentId = "itemProperties",
                 CanClose = false,
-                Title = "Item properties",
+                Title = "Item Properties",
                 IconSource = TombLib.Icons.IconSources.LoadLive("General/edit"),
                 Content = itemPropertiesView,
-            }.AddToLayout(dockManager, AnchorableShowStrategy.Left | AnchorableShowStrategy.Most);
-            ScheduleDockMinimums();
+            };
+
+            if (FindAnchorable("texturePanel")?.Parent is LayoutAnchorablePane texturePane)
+            {
+                texturePane.Children.Add(itemProperties);
+                itemProperties.IsSelected = true;
+            }
+            else
+            {
+                itemProperties.AddToLayout(dockManager, AnchorableShowStrategy.Right | AnchorableShowStrategy.Most);
+            }
+
+            ScheduleFloatingWindowRescue();
         }
     }
 
@@ -571,43 +591,17 @@ public partial class MainWindow : Window
     private LayoutAnchorable FindAnchorable(string contentId)
         => dockManager.Layout.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(a => a.ContentId == contentId);
 
-    /// <summary>
-    /// Sets each pane's minimum size from the size its content asks for, so splitters cannot shrink a dock
-    /// below its content. AvalonDock does not write minimum sizes into saved layouts, so this runs after every load.
-    /// </summary>
-    private void ScheduleDockMinimums() => Dispatcher.BeginInvoke(new Action(ApplyDockMinimums), DispatcherPriority.ContextIdle);
-
-    private void ApplyDockMinimums()
-    {
-        DockMinimums.Apply(dockManager);
-
-        // Remember what each pane asks for: once it is auto-hidden its content is not measured any more.
-        foreach (var anchorable in dockManager.Layout.Descendents().OfType<LayoutAnchorablePane>().SelectMany(pane => pane.Children.OfType<LayoutAnchorable>()))
+    // The floating windows of a layout exist only after it was laid out; one that was saved on a monitor that is gone comes back on screen then.
+    private void ScheduleFloatingWindowRescue()
+        => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
         {
-            if (anchorable.Content is FrameworkElement view && HasDesiredSize(view))
-                _flyoutMinimums[anchorable.ContentId] = GetFlyoutMinimum(view);
-        }
-
-        _flyoutSizing.Refresh();
-
-        // Floating windows of a restored layout exist by now.
-        FloatingWindowRescuer.RescueAll(dockManager);
-        FloatingWindowRescuer.RescueAll(editorDockManager);
-    }
-
-    private static bool HasDesiredSize(FrameworkElement view)
-        => view.DesiredSize.Width > 0 || view.DesiredSize.Height > 0;
-
-    // A content that asks for a lot (a list with auto-sized columns) must not make the flyout unusable, and one
-    // that asks for almost nothing must not make it a sliver.
-    private static Size GetFlyoutMinimum(FrameworkElement view)
-        => new(
-            Math.Clamp(Math.Ceiling(view.DesiredSize.Width), MinFlyoutMinimum, MaxFlyoutMinimum),
-            Math.Clamp(Math.Ceiling(view.DesiredSize.Height) + DockCaptionHeight, MinFlyoutMinimum, MaxFlyoutMinimum));
+            FloatingWindowRescuer.RescueAll(dockManager);
+            FloatingWindowRescuer.RescueAll(editorDockManager);
+        }));
 
     private void ApplyFlybyTimelineVisibility()
     {
-        bool shouldBeVisible = _editor.Configuration.Window_Layout.ShowFlybyTimeline;
+        bool shouldBeVisible = _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowFlybyTimeline;
 
         // Resolve by ContentId instead of the flybyTimelineAnchorable field: LoadDockState
         // replaces the whole layout tree, so after a layout switch/reset the XAML field points
@@ -632,7 +626,7 @@ public partial class MainWindow : Window
             };
             anchorable.AddToLayout(dockManager, AnchorableShowStrategy.Bottom | AnchorableShowStrategy.Most);
             HookFlybyTimelineAnchorable(anchorable);
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
             return;
         }
 
@@ -650,7 +644,7 @@ public partial class MainWindow : Window
                 anchorable.AddToLayout(dockManager, AnchorableShowStrategy.Bottom | AnchorableShowStrategy.Most);
             }
 
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
         else if (!shouldBeVisible && !anchorable.IsHidden)
         {
@@ -675,13 +669,18 @@ public partial class MainWindow : Window
             return;
 
         if (e.PropertyName == nameof(LayoutAnchorable.IsHidden) && sender is LayoutAnchorable anchorable)
-            _editor.Configuration.Window_Layout.ShowFlybyTimeline = !anchorable.IsHidden;
+        {
+            LayoutState current = _editor.Settings.Get(UiStateSettings.CurrentLayout);
+
+            if (current.ShowFlybyTimeline == anchorable.IsHidden)
+                _ = _editor.Settings.SetAsync(UiStateSettings.CurrentLayout, current with { ShowFlybyTimeline = !anchorable.IsHidden });
+        }
     }
 
     #endregion
 
     private async void CheckForUpdatesMenu_Click(object sender, RoutedEventArgs e)
-        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _editor, CloseForUpdate);
+        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _notifications, CloseForUpdate);
 
     private void AboutMenu_Click(object sender, RoutedEventArgs e)
     {
@@ -711,7 +710,7 @@ public partial class MainWindow : Window
         if (anchorable.IsHidden)
         {
             anchorable.Show();
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
 
         anchorable.IsActive = true;
@@ -726,7 +725,7 @@ public partial class MainWindow : Window
         if (anchorable.IsHidden)
         {
             anchorable.Show();
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
 
         anchorable.IsActive = true;
@@ -751,10 +750,10 @@ public partial class MainWindow : Window
             return _toolPalette.IsShown;
 
         if (commandName == "ShowFlybyTimeline")
-            return _editor.Configuration.Window_Layout.ShowFlybyTimeline;
+            return _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowFlybyTimeline;
 
         if (commandName == "ShowStatistics")
-            return _editor.Configuration.Window_Layout.ShowStats;
+            return _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowStats;
 
         return FindAnchorable(NormalizedContentIdFor(commandName)) is { } anchorable ? !anchorable.IsHidden : null;
     }
@@ -773,7 +772,7 @@ public partial class MainWindow : Window
             return;
 
         var currentPath = _editor.Level?.Settings.LevelFilePath;
-        openRecentMenu.IsEnabled = Properties.Settings.Default.RecentProjects?.Cast<string>().Any(fileName => fileName != currentPath && File.Exists(fileName)) == true;
+        openRecentMenu.IsEnabled = _editor.Settings.Get(UiStateSettings.RecentLevelFiles).Any(fileName => fileName != currentPath && File.Exists(fileName));
     }
 
     private void OpenRecentMenu_SubmenuOpened(object sender, RoutedEventArgs e)
@@ -783,36 +782,29 @@ public partial class MainWindow : Window
 
         menu.Items.Clear();
 
-        var recent = Properties.Settings.Default.RecentProjects;
+        var recent = new RecentLevelFiles(_editor.Settings);
         var currentPath = _editor.Level?.Settings.LevelFilePath;
         bool addedAny = false;
 
-        if (recent is not null)
+        foreach (var fileName in recent.Files)
         {
-            foreach (var fileName in recent)
-            {
-                if (fileName == currentPath)
-                    continue;
-                if (!File.Exists(fileName))
-                    continue;
+            if (fileName == currentPath)
+                continue;
+            if (!File.Exists(fileName))
+                continue;
 
-                // MenuItem headers treat "_" as an access-key marker, which would render
-                // "Maya1d2_21" as "Maya1d221"; double them so paths display literally.
-                var item = new MenuItem { Header = fileName.Replace("_", "__") };
-                item.Click += (_, _) => EditorActions.OpenLevel(this.GetWin32Window(), fileName);
-                menu.Items.Add(item);
-                addedAny = true;
-            }
+            // MenuItem headers treat "_" as an access-key marker, which would render
+            // "Maya1d2_21" as "Maya1d221"; double them so paths display literally.
+            var item = new MenuItem { Header = fileName.Replace("_", "__") };
+            item.Click += (_, _) => EditorActions.OpenLevel(this.GetWin32Window(), fileName);
+            menu.Items.Add(item);
+            addedAny = true;
         }
 
         menu.Items.Add(new Separator());
 
         var clearItem = new MenuItem { Header = "Clear recent file list" };
-        clearItem.Click += (_, _) =>
-        {
-            Properties.Settings.Default.RecentProjects?.Clear();
-            Properties.Settings.Default.Save();
-        };
+        clearItem.Click += (_, _) => recent.Clear();
         menu.Items.Add(clearItem);
     }
 
@@ -851,7 +843,7 @@ public partial class MainWindow : Window
         // Layouts saved by builds that did not (de)serialize the timeline anchorable lack it
         // entirely; re-apply the configured visibility so it is recreated/re-shown right away.
         ApplyFlybyTimelineVisibility();
-        ScheduleDockMinimums();
+        ScheduleFloatingWindowRescue();
     }
 
     private void OnLayoutSerializationCallback(object sender, LayoutSerializationCallbackEventArgs e)
@@ -884,97 +876,123 @@ public partial class MainWindow : Window
 
     private void ApplyLayoutByIndex(int index)
     {
-        var config = _editor.Configuration;
+        ISettings settings = _editor.Settings;
 
         if (index < 0)
         {
             // Save tweaks to whatever layout was active before switching.
             SaveCurrentStateToActiveLayout();
-            config.Window_ActiveLayoutName = string.Empty;
 
-            // Window_Layout is the *current* layout state
-            // (panel flags, toolbox positions); restoring the default resets it wholesale.
-            config.Window_Layout = new NamedLayout();
+            // The current layout holds the panel flags and the toolbox positions; restoring the default resets it wholesale.
+            _ = settings.SetValuesAsync(
+            [
+                new SettingValue(UiStateSettings.ActiveLayoutName, string.Empty),
+                new SettingValue(UiStateSettings.CurrentLayout, LayoutState.Default)
+            ]);
             LoadDockState(_defaultDockState);
-            ApplyToolboxPositionsFrom(config.Window_Layout);
+            ApplyToolboxPositionsFrom(LayoutState.Default);
 
             // Let flag-driven views (statistics bar, timeline checkbox, &) pick up the change.
             _editor.ConfigurationChange();
             return;
         }
 
-        if (index >= config.Window_CustomLayouts.Count)
+        IReadOnlyList<LayoutState> saved = settings.Get(UiStateSettings.SavedLayouts);
+
+        if (index >= saved.Count)
             return;
 
-        var target = config.Window_CustomLayouts[index];
+        LayoutState target = saved[index];
 
         // Re-selecting the already-active layout is an explicit "restore what I saved": saving
         // first would overwrite the stored state with the current (possibly messed-up) one and
         // turn the restore into a no-op. Only persist tweaks when actually switching layouts.
-        if (config.Window_ActiveLayoutName != target.Name)
+        if (settings.Get(UiStateSettings.ActiveLayoutName) != target.Name)
             SaveCurrentStateToActiveLayout();
-
-        config.Window_ActiveLayoutName = target.Name;
 
         // The chosen layout becomes the current state, so its
         // ShowStats/ShowFlybyTimeline flags actually take effect on switch.
-        config.Window_Layout = target.Clone();
-        LoadDockState(string.IsNullOrEmpty(target.AvalonDockState) ? _defaultDockState : target.AvalonDockState);
+        _ = settings.SetValuesAsync(
+        [
+            new SettingValue(UiStateSettings.ActiveLayoutName, target.Name),
+            new SettingValue(UiStateSettings.CurrentLayout, target)
+        ]);
+        LoadDockState(string.IsNullOrEmpty(target.DockState) ? _defaultDockState : target.DockState);
         ApplyToolboxPositionsFrom(target);
         _editor.ConfigurationChange();
     }
 
     private void SaveCurrentStateToActiveLayout()
     {
-        var active = ActiveLayout();
+        LayoutState current = _editor.Settings.Get(UiStateSettings.CurrentLayout);
+        bool custom = !string.IsNullOrEmpty(_editor.Settings.Get(UiStateSettings.ActiveLayoutName));
 
         // The dock state is saved for the active layout, including the default one, so the next
-        // session restores what the user left.
-        active.AvalonDockState = SerializeDockState();
-
-        if (!string.IsNullOrEmpty(_editor.Configuration.Window_ActiveLayoutName))
-        {
-            // Panel flags live on Window_Layout (the current-state layout); snapshot them into
-            // the named layout so they round-trip on the next switch.
-            active.ShowStats = _editor.Configuration.Window_Layout.ShowStats;
-            active.ShowFlybyTimeline = _editor.Configuration.Window_Layout.ShowFlybyTimeline;
-        }
-
-        SaveToolboxPositionsTo(active);
+        // session restores what the user left. The panel flags live on the current layout; a named
+        // layout takes them, so they round-trip on the next switch.
+        UpdateActiveLayout(active => SaveToolboxPositionsTo(custom
+            ? active with { DockState = SerializeDockState(), ShowStats = current.ShowStats, ShowFlybyTimeline = current.ShowFlybyTimeline }
+            : active with { DockState = SerializeDockState() }));
     }
 
     /// <summary>
-    /// The <see cref="NamedLayout"/> backing the currently active layout - the default
-    /// <see cref="Configuration.Window_Layout"/> when no custom layout is selected, otherwise the
-    /// matching entry in <see cref="Configuration.Window_CustomLayouts"/>.
+    /// The layout that is active: the current layout (<see cref="UiStateSettings.CurrentLayout"/>) when no saved layout is selected, otherwise the saved layout
+    /// (<see cref="UiStateSettings.SavedLayouts"/>) of the name of <see cref="UiStateSettings.ActiveLayoutName"/>.
     /// </summary>
-    private NamedLayout ActiveLayout()
+    private LayoutState ActiveLayout()
     {
-        var config = _editor.Configuration;
-        if (string.IsNullOrEmpty(config.Window_ActiveLayoutName))
-            return config.Window_Layout;
+        ISettings settings = _editor.Settings;
+        string activeName = settings.Get(UiStateSettings.ActiveLayoutName);
+        LayoutState current = settings.Get(UiStateSettings.CurrentLayout);
 
-        return config.Window_CustomLayouts.FirstOrDefault(l => l.Name == config.Window_ActiveLayoutName)
-            ?? config.Window_Layout;
+        return string.IsNullOrEmpty(activeName)
+            ? current
+            : settings.Get(UiStateSettings.SavedLayouts).FirstOrDefault(layout => layout.Name == activeName) ?? current;
     }
 
-    private void SaveToolboxPositionsTo(NamedLayout layout)
+    // Changes the active layout (see ActiveLayout) in the settings.
+    private void UpdateActiveLayout(Func<LayoutState, LayoutState> change)
     {
-        layout.ToolboxPosition = new System.Drawing.Point((int)_toolPalette.Position.X, (int)_toolPalette.Position.Y);
+        ISettings settings = _editor.Settings;
+        string activeName = settings.Get(UiStateSettings.ActiveLayoutName);
+        IReadOnlyList<LayoutState> saved = settings.Get(UiStateSettings.SavedLayouts);
+        int index = string.IsNullOrEmpty(activeName) ? -1 : saved.ToList().FindIndex(layout => layout.Name == activeName);
+
+        if (index < 0)
+        {
+            LayoutState current = settings.Get(UiStateSettings.CurrentLayout);
+            LayoutState changed = change(current);
+
+            if (changed != current)
+                _ = settings.SetAsync(UiStateSettings.CurrentLayout, changed);
+
+            return;
+        }
+
+        LayoutState updated = change(saved[index]);
+
+        if (updated != saved[index])
+            _ = settings.SetAsync(UiStateSettings.SavedLayouts, [.. saved.Take(index), updated, .. saved.Skip(index + 1)]);
+    }
+
+    private LayoutState SaveToolboxPositionsTo(LayoutState layout)
+    {
+        layout = layout with { ToolboxPosition = new PixelPoint((int)_toolPalette.Position.X, (int)_toolPalette.Position.Y) };
 
         // The object-brush toolbox only exists in ObjectPlacement mode; when it is hidden its last
         // position was already written into the active layout by OnEditorEventForFloatingToolboxes.
-        if (_objectBrushToolbox.IsShown)
-            layout.ObjectBrushToolboxPosition = new System.Drawing.Point((int)_objectBrushToolbox.Position.X, (int)_objectBrushToolbox.Position.Y);
+        return _objectBrushToolbox.IsShown
+            ? layout with { ObjectBrushToolboxPosition = new PixelPoint((int)_objectBrushToolbox.Position.X, (int)_objectBrushToolbox.Position.Y) }
+            : layout;
     }
 
     private void ToggleToolPalette()
     {
         _toolPalette.IsShown = !_toolPalette.IsShown;
-        ActiveLayout().ShowToolbox = _toolPalette.IsShown;
+        UpdateActiveLayout(layout => layout with { ShowToolbox = _toolPalette.IsShown });
     }
 
-    private void ApplyToolboxPositionsFrom(NamedLayout layout)
+    private void ApplyToolboxPositionsFrom(LayoutState layout)
     {
         _toolPalette.IsShown = layout.ShowToolbox;
         _toolPalette.Position = new Point(layout.ToolboxPosition.X, layout.ToolboxPosition.Y);
@@ -990,37 +1008,38 @@ public partial class MainWindow : Window
 
         menuItem.Items.Clear();
 
-        var config = _editor.Configuration;
+        string activeName = _editor.Settings.Get(UiStateSettings.ActiveLayoutName);
+        IReadOnlyList<LayoutState> saved = _editor.Settings.Get(UiStateSettings.SavedLayouts);
 
         var defaultItem = new MenuItem
         {
             Header = _localizationService["~TombEditor.MainWindow.Layouts_Default"],
-            IsChecked = string.IsNullOrEmpty(config.Window_ActiveLayoutName)
+            IsChecked = string.IsNullOrEmpty(activeName)
         };
-        defaultItem.Click += (_, _) => _editor.SwitchLayout(-1);
+        defaultItem.Click += (_, _) => SwitchLayout(-1);
         menuItem.Items.Add(defaultItem);
 
-        if (config.Window_CustomLayouts.Count > 0)
+        if (saved.Count > 0)
         {
             menuItem.Items.Add(new Separator());
 
-            for (int i = 0; i < config.Window_CustomLayouts.Count; i++)
+            for (int i = 0; i < saved.Count; i++)
             {
-                var layout = config.Window_CustomLayouts[i];
+                var layout = saved[i];
                 var item = new MenuItem
                 {
                     // "__" so user-given layout names show "_" literally instead of access keys.
-                    Header = layout.Name?.Replace("_", "__"),
-                    IsChecked = layout.Name == config.Window_ActiveLayoutName
+                    Header = layout.Name.Replace("_", "__"),
+                    IsChecked = layout.Name == activeName
                 };
 
-                if (i < Configuration.MaxWindowLayouts)
+                if (i < UiStateSettings.MaxSavedLayouts)
                 {
                     EditorMenu.BindShortcut(item, "SwitchLayout" + (i + 1));
                 }
 
                 int layoutIndex = i;
-                item.Click += (_, _) => _editor.SwitchLayout(layoutIndex);
+                item.Click += (_, _) => SwitchLayout(layoutIndex);
                 menuItem.Items.Add(item);
             }
         }
@@ -1034,7 +1053,7 @@ public partial class MainWindow : Window
         var deleteItem = new MenuItem
         {
             Header = _localizationService["~TombEditor.MainWindow.Layouts_Delete"],
-            IsEnabled = !string.IsNullOrEmpty(config.Window_ActiveLayoutName)
+            IsEnabled = !string.IsNullOrEmpty(activeName)
         };
         deleteItem.Click += (_, _) => Layout_Delete();
         menuItem.Items.Add(deleteItem);
@@ -1042,12 +1061,12 @@ public partial class MainWindow : Window
 
     private void Layout_SaveAs()
     {
-        var config = _editor.Configuration;
+        IReadOnlyList<LayoutState> saved = _editor.Settings.Get(UiStateSettings.SavedLayouts);
 
         var vm = new InputBoxWindowViewModel(
             title: _localizationService["~TombEditor.MainWindow.Layouts_SaveAsTitle"],
             label: _localizationService["~TombEditor.MainWindow.Layouts_SaveAsLabel"],
-            invalidNames: config.Window_CustomLayouts.Select(l => l.Name).ToArray());
+            invalidNames: saved.Select(l => l.Name).ToArray());
 
         // Own this dialog directly because MainWindow is not its own DataContext.
         if (!DialogHost.Show(vm, this))
@@ -1059,7 +1078,7 @@ public partial class MainWindow : Window
 
         // Belt-and-braces - InputBoxWindowViewModel already rejects exact matches,
         // but it's case-sensitive, so dedupe again here to stop "Foo" vs "foo".
-        if (config.Window_CustomLayouts.Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        if (saved.Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
             _messageService.ShowError(_localizationService["~TombEditor.MainWindow.Layouts_NameAlreadyExists"]);
             return;
@@ -1067,29 +1086,33 @@ public partial class MainWindow : Window
 
         // Capture the full current state, not just the dock arrangement - panel flags and toolbox
         // positions are part of a layout too.
-        var newLayout = new NamedLayout
+        LayoutState current = _editor.Settings.Get(UiStateSettings.CurrentLayout);
+        LayoutState newLayout = SaveToolboxPositionsTo(LayoutState.Default with
         {
             Name = name,
-            AvalonDockState = SerializeDockState(),
-            ShowStats = config.Window_Layout.ShowStats,
-            ShowFlybyTimeline = config.Window_Layout.ShowFlybyTimeline,
-            ShowToolbox = _toolPalette.IsShown,
-        };
-        SaveToolboxPositionsTo(newLayout);
+            DockState = SerializeDockState(),
+            ShowStats = current.ShowStats,
+            ShowFlybyTimeline = current.ShowFlybyTimeline,
+            ShowToolbox = _toolPalette.IsShown
+        });
 
-        config.Window_CustomLayouts.Add(newLayout);
-        config.Window_ActiveLayoutName = name;
+        _ = _editor.Settings.SetValuesAsync(
+        [
+            new SettingValue(UiStateSettings.SavedLayouts, (IReadOnlyList<LayoutState>)[.. saved, newLayout]),
+            new SettingValue(UiStateSettings.ActiveLayoutName, name)
+        ]);
     }
 
     private void Layout_Delete()
     {
-        var config = _editor.Configuration;
-        var layout = config.Window_CustomLayouts.FirstOrDefault(l => l.Name == config.Window_ActiveLayoutName);
-        if (layout is null)
+        string activeName = _editor.Settings.Get(UiStateSettings.ActiveLayoutName);
+        IReadOnlyList<LayoutState> saved = _editor.Settings.Get(UiStateSettings.SavedLayouts);
+
+        if (!saved.Any(layout => layout.Name == activeName))
             return;
 
-        config.Window_CustomLayouts.Remove(layout);
-        _editor.SwitchLayout(-1);
+        _ = _editor.Settings.SetAsync(UiStateSettings.SavedLayouts, [.. saved.Where(layout => layout.Name != activeName)]);
+        SwitchLayout(-1);
     }
 
     #endregion

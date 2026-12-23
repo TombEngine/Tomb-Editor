@@ -25,6 +25,17 @@ internal static class Prj2Fixtures
 	}
 
 	/// <summary>
+	/// Adds data to a <c>.prj2</c> file that only a newer version of the level editor would know.
+	/// </summary>
+	public static void AddDataOfANewerVersion(string path)
+	{
+		byte[] level = File.ReadAllBytes(path);
+
+		// A chunk is the length of its name, its name, the length of its data and its data. The list of the chunks ends with a zero.
+		File.WriteAllBytes(path, [.. level[..^1], 5, .. "TeNew"u8, 1, 42, 0]);
+	}
+
+	/// <summary>
 	/// Replaces the stand-in <c>.prj2</c> files of a fixture project with real ones.
 	/// </summary>
 	public static void WriteRealFilesFor(FixtureProject fixture)

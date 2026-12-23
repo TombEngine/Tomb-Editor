@@ -1,0 +1,85 @@
+<UserControl
+    x:Class="TombLib.Workbench.Wpf.AgentBridge.AgentToolOptionsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:agent="clr-namespace:TombLib.Workbench.Wpf.AgentBridge"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=agent:AgentToolOptionsViewModel}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+    </UserControl.Resources>
+
+    <!--  The agent settings of one tool, the same in every tool: the switch, then the mode, then Advanced, folded. Apply writes them.  -->
+    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+            <CheckBox
+                Content="{Binding SwitchText}"
+                FontWeight="SemiBold"
+                IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+            <TextBlock
+                Style="{StaticResource MutedText}"
+                Text="{Binding SwitchHint}"
+                TextWrapping="Wrap" />
+        </spaced:SpacedStackPanel>
+
+        <!--  The mode sits under the switch and counts only while it is on. Each choice carries its own explanation, so the whole text is the target of the click.  -->
+        <Grid IsEnabled="{Binding IsEnabled}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource Metric_TreeView_Indentation}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <spaced:SpacedStackPanel Grid.Column="1" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                <RadioButton AutomationProperties.Name="{tomb:Localize Auto}" IsChecked="{Binding IsAuto, Mode=TwoWay}">
+                    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+                        <TextBlock Text="{tomb:Localize Auto}" />
+                        <TextBlock
+                            Style="{StaticResource MutedText}"
+                            Text="{tomb:Localize AutoHint}"
+                            TextWrapping="Wrap" />
+                    </spaced:SpacedStackPanel>
+                </RadioButton>
+                <RadioButton AutomationProperties.Name="{tomb:Localize AskBeforeEveryEdit}" IsChecked="{Binding IsAskBeforeEveryEdit, Mode=TwoWay}">
+                    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+                        <TextBlock Text="{tomb:Localize AskBeforeEveryEdit}" />
+                        <TextBlock
+                            Style="{StaticResource MutedText}"
+                            Text="{tomb:Localize AskBeforeEveryEditHint}"
+                            TextWrapping="Wrap" />
+                    </spaced:SpacedStackPanel>
+                </RadioButton>
+                <RadioButton AutomationProperties.Name="{tomb:Localize FullControl}" IsChecked="{Binding IsFullControl, Mode=TwoWay}">
+                    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+                        <TextBlock Text="{tomb:Localize FullControl}" />
+                        <TextBlock
+                            Style="{StaticResource MutedText}"
+                            Text="{tomb:Localize FullControlHint}"
+                            TextWrapping="Wrap" />
+                    </spaced:SpacedStackPanel>
+                </RadioButton>
+            </spaced:SpacedStackPanel>
+        </Grid>
+
+        <!--  Advanced, folded: what Auto runs without asking. Most users never open it.  -->
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}" Visibility="{Binding HasAdvanced, Converter={StaticResource BoolToVisConverter}}">
+            <ToggleButton
+                AutomationProperties.Name="{tomb:Localize Advanced}"
+                Content="{tomb:Localize Advanced}"
+                IsChecked="{Binding IsAdvancedOpen, Mode=TwoWay}"
+                Style="{StaticResource GroupHeaderToggle}" />
+
+            <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}" Visibility="{Binding IsAdvancedOpen, Converter={StaticResource BoolToVisConverter}}">
+                <agent:AgentPermissionsView Visibility="{Binding HasAutoCommands, Converter={StaticResource BoolToVisConverter}}" />
+                <TextBlock
+                    Style="{StaticResource MutedText}"
+                    Text="{Binding ServedElsewhereText}"
+                    TextWrapping="Wrap"
+                    Visibility="{Binding HasServedElsewhereText, Converter={StaticResource BoolToVisConverter}}" />
+            </spaced:SpacedStackPanel>
+        </spaced:SpacedStackPanel>
+    </spaced:SpacedStackPanel>
+</UserControl>

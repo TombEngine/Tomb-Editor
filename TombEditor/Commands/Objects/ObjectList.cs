@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 
 namespace TombEditor.Commands.Objects;
 
@@ -44,6 +45,40 @@ internal static class ObjectList
             name = name[..^InstanceSuffix.Length];
 
         return char.ToLowerInvariant(name[0]) + name[1..];
+    }
+
+    /// <summary>Describes an object as <c>objects.list</c> shows it.</summary>
+    /// <param name="instance">The object.</param>
+    /// <param name="slot">The slot of its room.</param>
+    /// <param name="index">Its index in the object list of the room.</param>
+    /// <param name="settings">The settings of the level, whose wads tell whether the object is missing.</param>
+    /// <returns>The summary.</returns>
+    public static ObjectSummary Summarize(ObjectInstance instance, int slot, int index, LevelSettings settings)
+    {
+        ObjectPosition? position = null;
+        SectorArea? area = null;
+
+        switch (instance)
+        {
+            case PositionBasedObjectInstance positioned:
+                position = new ObjectPosition(positioned.Position.X, positioned.Position.Y, positioned.Position.Z);
+                break;
+
+            case SectorBasedObjectInstance sectored:
+                area = new SectorArea(sectored.Area.X0, sectored.Area.Y0, sectored.Area.X1, sectored.Area.Y1);
+                break;
+        }
+
+        return new ObjectSummary(
+            slot,
+            index,
+            KindOf(instance),
+            instance.ToString() ?? string.Empty,
+            position,
+            area,
+            (instance as IHasScriptID)?.ScriptId,
+            instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
+            MissingObjects.IsMissing(instance, settings));
     }
 
     /// <summary>Computes the fingerprint of an object list.</summary>

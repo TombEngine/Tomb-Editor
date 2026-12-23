@@ -4,6 +4,10 @@ namespace TombIDE.Presentation.Shell.Commands;
 /// The ids of the commands of the shell, <c>area.action</c>: what a key, the Command Center and the user's own key bindings name. An id never changes once it ships, because the file of
 /// the user's key bindings refers to it.
 /// </summary>
+/// <remarks>
+/// The command host of the shell also holds the commands of an agent (<c>AgentCommandIds</c> of the Scripting Studio), which take their arguments instead of asking the user, so an id here is
+/// never one of theirs: the host refuses a catalog with two commands of one id, and TombIDE would not start.
+/// </remarks>
 public static class ShellCommandIds
 {
 	/// <summary>Launches the game of the project in front (F4).</summary>
@@ -98,10 +102,10 @@ public static class ShellCommandIds
 	public const string LevelRebuildAll = "levels.rebuildAll";
 
 	/// <summary>Renames the selected level of the Level Manager (F2 in the list of levels).</summary>
-	public const string LevelRename = "levels.rename";
+	public const string LevelRename = "levels.renameSelected";
 
 	/// <summary>Removes the selected level of the Level Manager from the list (Delete in the list of levels, through <see cref="DeleteSelected"/>).</summary>
-	public const string LevelDelete = "levels.delete";
+	public const string LevelDelete = "levels.deleteSelected";
 
 	/// <summary>
 	/// Deletes or removes the item that is selected in the list of the page in front (Delete): the level in the Level Manager, the plugin in the Plugin Manager. The registry gives a chord to one

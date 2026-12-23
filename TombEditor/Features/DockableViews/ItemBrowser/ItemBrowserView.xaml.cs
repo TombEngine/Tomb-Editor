@@ -2,6 +2,7 @@
 
 using System.Windows.Controls;
 using TombEditor.Controls;
+using TombEditor.Settings;
 using TombLib.Rendering;
 using TombLib.Wad;
 
@@ -17,7 +18,7 @@ public partial class ItemBrowserView : UserControl
         InitializeComponent();
 
         _panelItem = new EditorItemPreview(Editor.Instance);
-        ItemPreviewHost.Child = _panelItem;
+        PreviewView.Preview = _panelItem;
 
         _viewModel = new ItemBrowserViewModel(Editor.Instance);
         _viewModel.SelectedItemChanged += OnSelectedItemChanged;
@@ -33,15 +34,15 @@ public partial class ItemBrowserView : UserControl
     private void OnEditorEvent(IEditorEvent editorEvent)
     {
         if (editorEvent is Editor.ConfigurationChangedEvent)
-            _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
+            _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
         else if (editorEvent is Editor.ChosenItemsChangedEvent && Editor.Instance.GetFirstWadObject() is not null)
             ActivationRequested?.Invoke(this, System.EventArgs.Empty);
     }
 
-    public void InitializeRendering(RenderingDevice device)
+    public void InitializeRendering()
     {
-        _panelItem.InitializeRendering(device, Editor.Instance.Configuration.RenderingItem_Antialias);
-        _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
+        _panelItem.InitializePreview();
+        _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
     }
 
     public void FocusSearch() => ItemsCombo.OpenAndFocusSearch();
@@ -55,9 +56,6 @@ public partial class ItemBrowserView : UserControl
 
     private void OnSelectedItemChanged(object? sender, IWadObject? wadObject)
     {
-        if (wadObject is null)
-            return;
-
         // For WadMoveable we delegate to WadObjectRenderHelper so Lara skin/joints are stitched
         // together correctly.
         if (wadObject is WadMoveable moveable && Editor.Instance.Level?.Settings is { } settings)

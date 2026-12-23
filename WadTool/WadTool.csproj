@@ -8,11 +8,6 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <!-- SharpDX.DXGI is needed to compile: the Format type of the Toolkit graphics API lives in it. -->
-    <SharpDXAssembly Include="SharpDX;SharpDX.Direct3D11;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Graphics" />
-  </ItemGroup>
-  <Import Project="..\Libs\SharpDX.targets" />
-  <ItemGroup>
     <Compile Update="Properties\Settings.Designer.cs">
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
       <AutoGen>True</AutoGen>
@@ -37,6 +32,7 @@
     <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\WadTool.Core\WadTool.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />

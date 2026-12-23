@@ -59,8 +59,34 @@ public class EnginePackageTests
 
 		Assert.IsTrue(offers.IsRemoteReachable, "There is no remote source to be offline from, so the page shows no Retry.");
 		Assert.AreEqual(EngineAvailability.Bundled, offers.Offers.Single(static offer => offer.Engine.Id == EngineIds.Ten).Availability);
-		Assert.IsTrue(offers.Offers.Where(static offer => offer.Engine.Id != EngineIds.Ten).All(static offer => offer.Availability == EngineAvailability.NotAvailable),
+		Assert.IsTrue(offers.Offers.Where(static offer => offer.Engine.Id is not (EngineIds.Ten or EngineIds.Trngce)).All(static offer => offer.Availability == EngineAvailability.NotAvailable),
 			string.Join(", ", offers.Offers.Select(static offer => offer.Engine.Id + "=" + offer.Availability)));
+	}
+
+	[TestMethod]
+	public async Task AnEngineThatIsDownloadedSeparatelyIsOfferedAsSuch_UntilItsPackageIsInstalledFromAFile()
+	{
+		string presets = Path.Combine(Root, "Presets");
+		var remote = new CountingRemoteSource();
+
+		// Every other engine has its bundled package, so only the community edition is without one; it is not looked up at the remote source.
+		foreach (EngineDefinition engine in s_catalog.Engines.Where(static engine => !engine.Install.DownloadedSeparately))
+			_ = Zips.Write(Path.Combine(presets, engine.Install.PresetArchive), "x", "Engine/");
+
+		var catalog = new EnginePackageCatalog(s_catalog, new BundledPackageSource(s_catalog, presets), new InstalledPackageSource(s_catalog, Path.Combine(Root, "Installed")), remote);
+		EngineOffer offer = (await catalog.GetOffersAsync()).Offers.Single(static offer => offer.Engine.Id == EngineIds.Trngce);
+
+		Assert.AreEqual(EngineAvailability.DownloadSeparately, offer.Availability);
+		Assert.IsFalse(offer.CanCreate);
+		Assert.AreEqual(0, remote.Lists, "A package that is downloaded separately is not one the remote source has.");
+
+		string file = WritePackage("TRNGCE.zip", """{ "formatVersion": 1, "id": "trngce", "version": "1.0.2" }""");
+
+		_ = await catalog.InstallFromFileAsync(file);
+		offer = (await catalog.GetOffersAsync()).Offers.Single(static offer => offer.Engine.Id == EngineIds.Trngce);
+
+		Assert.AreEqual(EngineAvailability.Installed, offer.Availability);
+		Assert.IsTrue(offer.CanCreate);
 	}
 
 	[TestMethod]
@@ -69,7 +95,7 @@ public class EnginePackageTests
 		// The file names in the catalog are the ones of the folder that ships with the IDE.
 		IReadOnlyList<EnginePackage> packages = await new BundledPackageSource(s_catalog, Path.Combine(RepositoryResources.TemplatesDirectory, "Presets")).ListAsync();
 
-		CollectionAssert.AreEquivalent(EngineIds.All.ToArray(), packages.Select(static package => package.Engine).ToArray());
+		CollectionAssert.AreEquivalent(EngineIds.All.Where(static id => !s_catalog.Get(id).Install.DownloadedSeparately).ToArray(), packages.Select(static package => package.Engine).ToArray());
 	}
 
 	[TestMethod]
@@ -78,7 +104,8 @@ public class EnginePackageTests
 	{
 		EngineDefinition engine = s_catalog.Get(engineId);
 		string templates = RepositoryResources.TemplatesDirectory;
-		string[] files = [Path.Combine("Presets", engine.Install.PresetArchive), .. engine.Install.Layers, .. engine.Install.FlepArchive is { } flep ? [flep] : Array.Empty<string>(), engine.Install.LauncherIcon];
+		string[] package = engine.Install.DownloadedSeparately ? [] : [Path.Combine("Presets", engine.Install.PresetArchive)];
+		string[] files = [.. package, .. engine.Install.Layers, .. engine.Install.FlepArchive is { } flep ? [flep] : Array.Empty<string>(), engine.Install.LauncherIcon];
 
 		foreach (string file in files)
 			Assert.IsTrue(File.Exists(Path.Combine(templates, file)), engineId + ": " + file);
@@ -375,6 +402,24 @@ public class EnginePackageTests
 
 		Assert.IsNotNull(version);
 		Assert.IsTrue(version >= new Version(1, 0, 9), version.ToString());
+	}
+
+	// A remote source that has no packages and counts how often it is asked.
+	private sealed class CountingRemoteSource : IEnginePackageSource
+	{
+		public int Lists { get; private set; }
+
+		public string Name => "Remote";
+
+		public Task<IReadOnlyList<EnginePackage>> ListAsync(CancellationToken cancellationToken = default)
+		{
+			Lists++;
+
+			return Task.FromResult<IReadOnlyList<EnginePackage>>([]);
+		}
+
+		public Task<string> AcquireAsync(EnginePackage package, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+			=> throw new PackageException(PackageProblem.SourceUnavailable, null, "The remote source has no packages.");
 	}
 
 	private string WritePackage(string name, string manifest)

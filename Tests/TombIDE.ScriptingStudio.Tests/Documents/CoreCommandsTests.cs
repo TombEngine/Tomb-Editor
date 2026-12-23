@@ -48,7 +48,7 @@ public class CoreCommandsTests
 		CollectionAssert.AreEqual(
 			new[] { "New File...", "Open File...", "Save", "Save As...", "Save All", "Preferences", "Close", "Close All", "Exit" },
 			Headers(MenuNamed(studio, "File")));
-		CollectionAssert.AreEqual(new[] { "Text Editor Settings..." }, Headers(MenuHeader.Shown(MenuNamed(studio, "File")).Single(static item => MenuHeader.Of(item.Header) == "Preferences")));
+		CollectionAssert.AreEqual(new[] { "Text Editor Settings...", "Let AI Agents Work in TombIDE", "Copy Agent Setup" }, Headers(MenuHeader.Shown(MenuNamed(studio, "File")).Single(static item => MenuHeader.Of(item.Header) == "Preferences")));
 
 		CollectionAssert.AreEqual(
 			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Find Next", "Find Previous", "Find in Files", "Replace in Files", "Comment Out Lines", "Uncomment Lines", "Format Document", "Trim Trailing Whitespace" },
@@ -117,7 +117,7 @@ public class CoreCommandsTests
 
 		CollectionAssert.AreEqual(new[] { "Transform Lines" }, Entries(MenuNamed(studio, "Selection")).Where(static entry => entry == "Transform Lines").ToArray());
 		CollectionAssert.AreEqual(new[] { "Sort Lines Ascending", "Sort Lines Descending", "Reverse Lines", "Remove Duplicate Lines" }, Entries(Sub("Selection", "Transform Lines")));
-		CollectionAssert.AreEqual(new[] { "Text Editor Settings..." }, Entries(Sub("File", "Preferences")));
+		CollectionAssert.AreEqual(new[] { "Text Editor Settings...", "Let AI Agents Work in TombIDE", "Copy Agent Setup" }, Entries(Sub("File", "Preferences")));
 		CollectionAssert.AreEqual(new[] { "Toggle Bookmark", "Next Bookmark", "Previous Bookmark", "Clear Bookmarks" }, Entries(Sub("Go", "Bookmarks")));
 	});
 

@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEnvironment;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -110,8 +111,12 @@ public partial class RoomOptionsViewModel : ObservableObject
     private readonly CommandArgs _commandArgs;
     private UnsupportedRoomTypeWarningKey? _lastUnsupportedRoomTypeWarning;
 
-    private IReadOnlyList<string> _rooms = [];
-    public IReadOnlyList<string> Rooms => _rooms;
+    private bool _isReplacingRooms;
+
+    private IReadOnlyList<RoomListItem> _rooms = [];
+
+    /// <summary>Gets every slot of the level, the empty ones included, in the order of the slots.</summary>
+    public IReadOnlyList<RoomListItem> Rooms => _rooms;
 
     private IReadOnlyList<string> _roomTypes = [];
     public IReadOnlyList<string> RoomTypes => _roomTypes;
@@ -128,19 +133,28 @@ public partial class RoomOptionsViewModel : ObservableObject
     private IReadOnlyList<string> _tagsAutoCompleteData = [];
     public IReadOnlyList<string> TagsAutoCompleteData => _tagsAutoCompleteData;
 
-    public int SelectedRoom
+    /// <summary>
+    /// Gets or sets the item of the selected room. Setting the item of an empty slot makes a room there, so only a choice of the user may set it: what the list box writes while its
+    /// items are being replaced is ignored.
+    /// </summary>
+    public RoomListItem? SelectedRoom
     {
-        get => Array.IndexOf(_editor.Level.Rooms, _editor.SelectedRoom);
+        get
+        {
+            int slot = Array.IndexOf(_editor.Level.Rooms, _editor.SelectedRoom);
+
+            return slot >= 0 && slot < _rooms.Count ? _rooms[slot] : null;
+        }
         set
         {
-            if (value < 0 || value >= _editor.Level.Rooms.Length)
+            if (_isReplacingRooms || value is null || value.Slot >= _editor.Level.Rooms.Length)
                 return;
 
-            var selectedRoom = _editor.Level.Rooms[value];
+            var selectedRoom = _editor.Level.Rooms[value.Slot];
 
             if (selectedRoom is null)
             {
-                EditorActions.MakeNewRoom(value);
+                EditorActions.MakeNewRoom(value.Slot);
                 return;
             }
 
@@ -436,22 +450,24 @@ public partial class RoomOptionsViewModel : ObservableObject
     public void Cleanup()
         => _editor.EditorEventRaised -= EditorEventRaised;
 
+    // The order of the options is the order of the indexes of SelectedRoomType: normal, water, quicksand, then the strengths of rain and of snow.
     private IReadOnlyList<string> BuildRoomTypeOptions(TRVersion.Game version)
     {
-        if (_editor.Level.IsNG)
+        IReadOnlyList<RoomType> types = RoomEnvironmentSupport.TypesOf(version);
+
+        if (types.Contains(RoomType.Rain))
         {
+            int strengths = RoomEnvironmentSupport.MaxWeatherStrength + 1;
+
             return
             [
                 .. LocalizeKeys(ExtendedRoomTypeKeys),
-                .. BuildIndexedLabels("RoomTypeRain", 4),
-                .. BuildIndexedLabels("RoomTypeSnow", 4)
+                .. BuildIndexedLabels("RoomTypeRain", strengths),
+                .. BuildIndexedLabels("RoomTypeSnow", strengths)
             ];
         }
 
-        if (version is TRVersion.Game.TR3 || _editor.Level.IsTRX || _editor.Level.IsTombEngine)
-            return LocalizeKeys(ExtendedRoomTypeKeys);
-
-        return LocalizeKeys(BaseRoomTypeKeys);
+        return LocalizeKeys(types.Contains(RoomType.Quicksand) ? ExtendedRoomTypeKeys : BaseRoomTypeKeys);
     }
 
     private IReadOnlyList<string> BuildIndexedLabels(string key, int count)
@@ -459,21 +475,11 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private int GetSelectedRoomTypeIndex()
     {
-        var level = _editor.Level;
         var room = _editor.SelectedRoom;
-        var version = level.Settings.GameVersion;
 
         // Map room types to UI indices while hiding engine-specific unsupported values.
         // TombEngine expects rain and snow to be configured through triggers or script.
-
-        if (room.Properties.Type is RoomType.Quicksand &&
-            version is not (TRVersion.Game.TR3 or TRVersion.Game.TRNG or TRVersion.Game.TombEngine) &&
-            !level.IsTRX)
-        {
-            return -1;
-        }
-
-        if (room.Properties.Type is RoomType.Rain or RoomType.Snow && version is not TRVersion.Game.TRNG)
+        if (!RoomEnvironmentSupport.TypesOf(_editor.Level.Settings.GameVersion).Contains(room.Properties.Type))
             return -1;
 
         return room.Properties.Type switch
@@ -509,7 +515,7 @@ public partial class RoomOptionsViewModel : ObservableObject
     }
 
     private void RefreshRooms()
-        => _rooms = [.. _editor.Level.Rooms.Select((room, index) => $"{index}: {room?.Name ?? _localizationService["EmptyRoom"]}")];
+        => _rooms = [.. _editor.Level.Rooms.Select((room, index) => new RoomListItem(index, $"{index}: {room?.Name ?? _localizationService["EmptyRoom"]}", room is null))];
 
     private void RefreshSelectedRoomLockState()
     {
@@ -541,7 +547,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         var version = level.Settings.GameVersion;
         bool isTR1 = version.Native() == TRVersion.Game.TR1;
         bool isTEN = version is TRVersion.Game.TombEngine;
-        bool isNgOrTEN = version is TRVersion.Game.TRNG or TRVersion.Game.TombEngine;
+        bool isNgOrTEN = version.IsNG() || version is TRVersion.Game.TombEngine;
 
         SupportsHorizon = !isTR1 || level.IsTRX;
         SupportsFlagOutside = !isTR1 || level.IsTRX;
@@ -549,19 +555,19 @@ public partial class RoomOptionsViewModel : ObservableObject
         SupportsFlagDamage = isNgOrTEN || level.IsTRX;
         SupportsNoLensflare = version.SupportsLensflare();
         SupportsNoCaustics = isTEN;
-        SupportsReverb = version.SupportsReverberation();
-        SupportsLightEffect = !isTR1;
-        SupportsLightEffectStrength = !isTR1;
+        SupportsReverb = RoomEnvironmentSupport.HasReverb(version);
+        SupportsLightEffect = RoomEnvironmentSupport.HasLightEffect(version);
+        SupportsLightEffectStrength = RoomEnvironmentSupport.HasLightEffect(version);
 
         _roomTypes = BuildRoomTypeOptions(version);
-        _reverbValues = BuildReverbValues(version, level.Settings.GameEnableExtraReverbPresets);
+        _reverbValues = BuildReverbValues(level.Settings);
         _effects = LocalizeKeys(version is TRVersion.Game.TR2 ? TR2EffectKeys : DefaultEffectKeys);
         _portalShades = LocalizeKeys(PortalShadeKeys);
     }
 
-    private IReadOnlyList<string> BuildReverbValues(TRVersion.Game version, bool enableExtraPresets)
+    private IReadOnlyList<string> BuildReverbValues(LevelSettings settings)
     {
-        if (version.Native() is not TRVersion.Game.TR4 || !enableExtraPresets)
+        if (RoomEnvironmentSupport.ReverbCount(settings) == ReverbTypeKeys.Count)
             return LocalizeKeys(ReverbTypeKeys);
 
         IReadOnlyList<string> localizedExtraReverbs = LocalizeKeys(ExtraReverbTypeKeys);
@@ -615,9 +621,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         var room = _editor.SelectedRoom;
         string input = value ?? string.Empty;
 
-        List<string> newTags = [.. input
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) // `null` = split on any whitespace
-            .Select(tag => tag.ToLowerInvariant())];
+        List<string> newTags = RoomTags.Parse(input);
 
         string normalizedTags = string.Join(' ', newTags);
 
@@ -686,12 +690,18 @@ public partial class RoomOptionsViewModel : ObservableObject
         // Update the room list.
         if (obj is Editor.InitEvent or Editor.LevelChangedEvent or Editor.RoomListChangedEvent)
         {
-            int cachedRoomIndex = SelectedRoom;
-
             RefreshRooms();
-            OnPropertyChanged(nameof(Rooms));
+            _isReplacingRooms = true;
 
-            SelectedRoom = cachedRoomIndex;
+            try
+            {
+                OnPropertyChanged(nameof(Rooms));
+            }
+            finally
+            {
+                _isReplacingRooms = false;
+            }
+
             OnPropertyChanged(nameof(SelectedRoom));
         }
 

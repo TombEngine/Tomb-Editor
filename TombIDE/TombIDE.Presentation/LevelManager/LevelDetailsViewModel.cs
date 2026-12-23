@@ -292,6 +292,14 @@ public sealed class LevelDetailsViewModel : ObservableObject
 		if (_level is not { } row)
 			return;
 
+		if (_session.RefuseWhileBusy(_services.Status, _text))
+		{
+			// The grid shows what the project holds again.
+			LoadFiles();
+
+			return;
+		}
+
 		_running++;
 
 		OnPropertyChanged(nameof(CanChooseFile));

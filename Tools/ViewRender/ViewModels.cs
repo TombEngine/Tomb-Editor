@@ -3,6 +3,7 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using TombEditor;
 using TombLib.LevelData;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -77,9 +78,9 @@ internal static class ViewModels
             return value is not null;
         }
 
-        if (type == typeof(Configuration))
+        if (type == typeof(ISettings))
         {
-            value = Editor.Instance?.Configuration;
+            value = Editor.Instance?.Settings;
 
             return value is not null;
         }

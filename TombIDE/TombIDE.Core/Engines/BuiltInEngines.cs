@@ -11,11 +11,24 @@ public static class BuiltInEngines
 	// The common files of every release archive.
 	private static readonly string[] s_commonReleaseFiles = ["splash.bmp", "splash.xml"];
 
-	// The audio that the classic level editor engines (TRLE, TRNG) and the Tomb Engine share, relative to the templates folder.
+	// The audio that the classic level editor engines (TRLE and the NG engines) and the Tomb Engine share, relative to the templates folder.
 	private const string SharedTr4TenAudio = "Shared/TR4-TEN Shared Audio.zip";
 
 	// The 32-bit and 64-bit executable folders of the Tomb Engine.
 	private static readonly PlatformFolders s_tenPlatform = new("Bin/x64", "Bin/x86");
+
+	// The plugins of the NG engines: TRNG and its community edition take the same plugins.
+	private static readonly PluginLayout s_ngPlugins = new()
+	{
+		DllPattern = "plugin_*.dll",
+		ScriptPattern = "plugin_*.script",
+		NameFileExtension = ".btn",
+		NameLinePrefix = "NAME#",
+		TextDescriptionExtension = ".txt",
+		MarkdownDescriptionExtension = ".md",
+		LegacyArchiveName = "plugins.parc",
+		DownloadSources = [new("Community forum thread", "https://www.tombraiderforums.com/showpost.php?p=7636390")]
+	};
 
 	/// <summary>All built-in engines, in the order of <see cref="EngineIds.All"/>.</summary>
 	public static readonly IReadOnlyList<EngineDefinition> All =
@@ -23,6 +36,7 @@ public static class BuiltInEngines
 		CreateTombEngine(),
 		CreateTrle(),
 		CreateTrng(),
+		CreateTrngCe(),
 		CreateTr1x(),
 		CreateTr2x(),
 		CreateTr3x(),
@@ -97,7 +111,7 @@ public static class BuiltInEngines
 		LevelFormat = "TR4",
 		ScriptProfile = "tr4",
 		DataFileExtension = ".tr4",
-		ListOrder = 8, // Last: TRLE is offered for its history, not as a recommendation.
+		ListOrder = 9, // Last: TRLE is offered for its history, not as a recommendation.
 		Executables = new(["tomb4.exe"]),
 		Script = ClassicScript(),
 		InstalledVersion = new() { Constant = new Version(1, 0) },
@@ -108,13 +122,7 @@ public static class BuiltInEngines
 			CompiledScriptFile = "script.dat"
 		},
 		Images = EngineImageSlots.Classic(),
-		Levels = new()
-		{
-			AmbientSoundId = 110,
-			ScriptTarget = LevelScriptTarget.ClassicScript,
-			RenameEntries = LevelRenameEntries.Both,
-			AudioFolder = "audio"
-		},
+		Levels = Tr4Levels(),
 		Install = Tr4Install("TR4.zip", "Defaults/Game Icons/TR4.ico"),
 		Release = Tr4Release(),
 		Logs = ClassicLogs()
@@ -128,37 +136,35 @@ public static class BuiltInEngines
 		LevelFormat = "TRNG",
 		ScriptProfile = "trng",
 		DataFileExtension = ".tr4",
-		ListOrder = 2,
+		ListOrder = 3,
 		Executables = new(["tomb4.exe"], CompanionFile: "Tomb_NextGeneration.dll"),
 		Script = ClassicScript(),
 		InstalledVersion = new() { FileName = "Tomb_NextGeneration.dll", Format = VersionFormat.SeparatorsNormalized },
-		Features = new()
-		{
-			PluginsFolder = "Plugins",
-			Plugins = new()
-			{
-				DllPattern = "plugin_*.dll",
-				ScriptPattern = "plugin_*.script",
-				NameFileExtension = ".btn",
-				NameLinePrefix = "NAME#",
-				TextDescriptionExtension = ".txt",
-				MarkdownDescriptionExtension = ".md",
-				LegacyArchiveName = "plugins.parc",
-				DownloadSources = [new("Community forum thread", "https://www.tombraiderforums.com/showpost.php?p=7636390")]
-			},
-			HorizonSetting = true,
-			Flep = true,
-			CompiledScriptFile = "script.dat"
-		},
+		Features = NgFeatures() with { Flep = true },
 		Images = EngineImageSlots.Classic(),
-		Levels = new()
-		{
-			AmbientSoundId = 110,
-			ScriptTarget = LevelScriptTarget.ClassicScript,
-			RenameEntries = LevelRenameEntries.Both,
-			AudioFolder = "audio"
-		},
+		Levels = Tr4Levels(),
 		Install = Tr4Install("TRNG.zip", "Defaults/Game Icons/TRNG.ico") with { FlepArchive = "Extras/FLEP.zip" },
+		Release = Tr4Release(),
+		Logs = ClassicLogs()
+	};
+
+	// TRNG Community Edition: the TR4 level, the script and the plugins of TRNG, with a library of its own and Lua files beside the script. Its package is not bundled.
+	private static EngineDefinition CreateTrngCe() => new()
+	{
+		Id = EngineIds.Trngce,
+		DisplayName = "TRNG Community Edition",
+		LevelBadge = "TRNGCE_LVL",
+		LevelFormat = "TRNGCE",
+		ScriptProfile = "trngce",
+		DataFileExtension = ".tr4",
+		ListOrder = 2,
+		Executables = new(["tomb4.exe"], CompanionFile: "TRNGCE.dll", Extends: EngineIds.Trng),
+		Script = ClassicScript(),
+		InstalledVersion = new() { FileName = "TRNGCE.dll", Field = VersionField.FileVersion, Format = VersionFormat.SeparatorsNormalized },
+		Features = NgFeatures(),
+		Images = EngineImageSlots.Classic(),
+		Levels = Tr4Levels(),
+		Install = Tr4Install("TRNGCE.zip", "Defaults/Game Icons/TRNG.ico") with { DownloadedSeparately = true },
 		Release = Tr4Release(),
 		Logs = ClassicLogs()
 	};
@@ -169,7 +175,7 @@ public static class BuiltInEngines
 		"TR1X",
 		".phd",
 		ambientSoundId: 57,
-		listOrder: 3,
+		listOrder: 4,
 		executableNames: ["TRX.exe", "TR1X.exe", "Tomb1Main.exe"], // TR1X.exe and Tomb1Main.exe are the names of older releases.
 		new("tr1", ["TR1X", "Tomb1Main"]),
 		legacyVersionPrefix: "TR1X ",
@@ -185,7 +191,7 @@ public static class BuiltInEngines
 		"TR2X",
 		".tr2",
 		ambientSoundId: 29,
-		listOrder: 4,
+		listOrder: 5,
 		executableNames: ["TRX.exe", "TR2X.exe"],
 		new("tr2", ["TR2X"]),
 		legacyVersionPrefix: null,
@@ -201,7 +207,7 @@ public static class BuiltInEngines
 		"TR3X",
 		".tr2",
 		ambientSoundId: 34,
-		listOrder: 6,
+		listOrder: 7,
 		executableNames: ["TRX.exe"],
 		new("tr3", ["TR3X"]),
 		legacyVersionPrefix: null,
@@ -219,7 +225,7 @@ public static class BuiltInEngines
 		LevelFormat = "TR2",
 		ScriptProfile = "tr2",
 		DataFileExtension = ".tr2",
-		ListOrder = 5,
+		ListOrder = 6,
 		OfferedForNewProjects = false, // Existing projects keep working; new ones are not created.
 		Executables = new(["Tomb2.exe"]),
 		Script = ClassicScript(),
@@ -249,7 +255,7 @@ public static class BuiltInEngines
 		LevelFormat = "TR3",
 		ScriptProfile = "tr3",
 		DataFileExtension = ".tr2",
-		ListOrder = 7,
+		ListOrder = 8,
 		OfferedForNewProjects = false,
 		Executables = new(["tomb3.exe"]),
 		Script = ClassicScript(),
@@ -344,7 +350,25 @@ public static class BuiltInEngines
 		LanguageFile = new(LanguageFileKind.PerLanguage, "{0}.txt")
 	};
 
-	// The classic level editor engines (TRLE, TRNG) share the files of the game, the audio and the sounds.
+	// The features of the NG engines (TRNG and its community edition): the plugins, the horizon setting and the compiled script.
+	private static EngineFeatures NgFeatures() => new()
+	{
+		PluginsFolder = "Plugins",
+		Plugins = s_ngPlugins,
+		HorizonSetting = true,
+		CompiledScriptFile = "script.dat"
+	};
+
+	// What a new level of a TR4 engine (TRLE and the NG engines) gets.
+	private static LevelDefaults Tr4Levels() => new()
+	{
+		AmbientSoundId = 110,
+		ScriptTarget = LevelScriptTarget.ClassicScript,
+		RenameEntries = LevelRenameEntries.Both,
+		AudioFolder = "audio"
+	};
+
+	// The classic level editor engines (TRLE and the NG engines) share the files of the game, the audio and the sounds.
 	private static InstallLayout Tr4Install(string presetArchive, string launcherIcon) => new()
 	{
 		PresetArchive = presetArchive,

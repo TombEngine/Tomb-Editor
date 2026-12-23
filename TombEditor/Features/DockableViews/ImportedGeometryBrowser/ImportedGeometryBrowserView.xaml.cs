@@ -3,7 +3,7 @@
 using System.Linq;
 using System.Windows.Controls;
 using TombEditor.Controls;
-using TombLib.Rendering;
+using TombEditor.Settings;
 
 namespace TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 
@@ -17,14 +17,13 @@ public partial class ImportedGeometryBrowserView : UserControl
         InitializeComponent();
 
         _panelItem = new EditorItemPreview(Editor.Instance);
-        ItemPreviewHost.Child = _panelItem;
+        PreviewView.Preview = _panelItem;
 
         _viewModel = new ImportedGeometryBrowserViewModel(Editor.Instance);
         _viewModel.SelectedGeometryChanged += (_, geo) =>
         {
-            // Mirror SelectedGeometry into the native preview's CurrentObject; the preview
-            // listens to Editor.ChosenItemsChangedEvent on its own to reset the camera.
             _panelItem.CurrentObject = geo;
+            _panelItem.ResetCamera();
         };
 
         DataContext = _viewModel;
@@ -37,15 +36,15 @@ public partial class ImportedGeometryBrowserView : UserControl
     private void OnEditorEvent(IEditorEvent editorEvent)
     {
         if (editorEvent is Editor.ConfigurationChangedEvent)
-            _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
+            _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
         else if (editorEvent is Editor.ChosenItemsChangedEvent { Current: { } chosen } && chosen.OfType<TombLib.LevelData.ImportedGeometry>().Any())
             ActivationRequested?.Invoke(this, System.EventArgs.Empty);
     }
 
-    public void InitializeRendering(RenderingDevice device)
+    public void InitializeRendering()
     {
-        _panelItem.InitializeRendering(device, Editor.Instance.Configuration.RenderingItem_Antialias);
-        _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
+        _panelItem.InitializePreview();
+        _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
     }
 
     public void FocusSearch() => GeometriesCombo.OpenAndFocusSearch();

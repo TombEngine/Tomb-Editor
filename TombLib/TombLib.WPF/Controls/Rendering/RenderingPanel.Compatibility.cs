@@ -20,21 +20,25 @@ namespace TombLib.WPF.Controls.Rendering;
 public partial class RenderingPanel : IWindowOwner
 {
     /// <summary>Gets whether the native surface owns keyboard focus.</summary>
-    public bool Focused => GetFocus() == _windowHandle;
+    public bool Focused => _windowHandle != IntPtr.Zero && GetFocus() == _windowHandle;
 
     /// <summary>Gets or sets native mouse capture for a viewport gesture.</summary>
     public bool Capture
     {
-        get => GetCapture() == _windowHandle;
+        get => _windowHandle != IntPtr.Zero && GetCapture() == _windowHandle;
         set
         {
-            if (value)
+            if (_windowHandle == IntPtr.Zero)
+                return;
+
+            _manualCapture = value;
+
+            if (value && !Capture)
                 SetCapture(_windowHandle);
-            else
+            else if (!value && Capture)
                 ReleaseCapture();
         }
     }
-
     /// <summary>Converts a device pixel screen point to viewport pixels.</summary>
     public DrawingPoint PointToClient(DrawingPoint point)
     {

@@ -180,12 +180,9 @@ public class OptionsThemeTests
             var picker = FindDescendants<ThemePickerView>(view).Single();
             var checkBoxes = FindDescendants<CheckBox>(view).Except(FindDescendants<CheckBox>(picker)).ToArray();
             var multipleInstances = checkBoxes.Single(box => box.GetBindingExpression(ToggleButton.IsCheckedProperty)?.ParentBinding.Path.Path == "AllowMultipleInstances");
-            var agentBridge = checkBoxes.Single(box => box.GetBindingExpression(ToggleButton.IsCheckedProperty)?.ParentBinding.Path.Path == "AgentBridgeEnabled");
 
             Assert.AreSame(options.ThemePicker, picker.DataContext);
             Assert.IsTrue(multipleInstances.TranslatePoint(default, view).Y > picker.TranslatePoint(default, view).Y, "the picker comes first");
-            Assert.IsTrue(agentBridge.TranslatePoint(default, view).Y > multipleInstances.TranslatePoint(default, view).Y, "the agent bridge comes after it");
-            Assert.IsFalse(options.AgentBridgeEnabled, "The bridge is off by default.");
             Assert.AreEqual(0, FindDescendants<NumericUpDown>(view).Count(), "no brightness box");
 
             options.OnClosed();
@@ -201,12 +198,10 @@ public class OptionsThemeTests
             var options = harness.CreateOptions();
 
             options.AllowMultipleInstances = true;
-            options.AgentBridgeEnabled = true;
             options.ResetPageCommand.Execute(null);
 
             Assert.AreEqual("darkui.dark", options.ThemePicker.SelectedItem?.Id);
             Assert.IsFalse(options.AllowMultipleInstances);
-            Assert.IsFalse(options.AgentBridgeEnabled, "Setting the page to default turns the bridge off.");
             Assert.AreEqual(0, harness.Saves, "Resetting previews; Apply stores.");
 
             options.OnClosed();

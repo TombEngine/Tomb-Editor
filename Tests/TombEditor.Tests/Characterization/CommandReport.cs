@@ -1,5 +1,6 @@
 using System.Text;
 using TestSupport;
+using TombEditor.Commands;
 
 namespace TombEditor.Tests.Characterization;
 

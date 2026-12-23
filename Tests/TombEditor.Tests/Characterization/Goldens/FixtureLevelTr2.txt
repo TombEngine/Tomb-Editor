@@ -24,6 +24,7 @@ settings GameVersion=TR2
 settings HasUnknownData=false
 settings LastSelectedRoom=0
 settings LevelFilePath=null
+settings MovementProfile=MovementProfile{ClimbHeight=1792 CrawlHeight=400 GrabGap=3.000 Headroom=762 JumpGrabRise=512 JumpLandingRise=256 LandingGap=2.000 SafeDropHeight=2560 StepHeight=384 SwimHeight=400 WaterExitHeight=511}
 settings OverrideIndividualLightQualitySettings=false
 settings RearrangeVerticalRooms=true
 settings RemapAnimatedTextures=true

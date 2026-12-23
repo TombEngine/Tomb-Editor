@@ -725,7 +725,7 @@ public class GamePageViewTests
 
 				// The launcher keeps its path; only the icon inside it changes.
 				string launcher = harness.Project.FindProjectLauncher() ?? throw new AssertFailedException("No launcher.");
-				string file = harness.UserFile("mine.ico", IcoCodec.Encode(new IconImageSet([IconImage.FromPng(TestImages.Gradient(256, 256, blue: 200)), IconImage.FromBitmap(TestImages.Gradient(48, 48, blue: 200)), IconImage.FromBitmap(TestImages.Gradient(32, 32, blue: 200)), IconImage.FromBitmap(TestImages.Gradient(16, 16, blue: 200))])));
+				string file = harness.UserFile("mine.ico", TestImages.Icon((256, 200), (48, 200), (32, 200), (16, 200)));
 
 				WpfTestHost.Await(page.Icon.ChooseFileAsync(file));
 

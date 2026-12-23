@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using AvalonDock;
 using DarkUI.WPF.AvalonDock;
 using Nickelony.Toolkit.KeyBindings;
@@ -43,9 +44,19 @@ namespace TombLib.Workbench.Wpf.Input;
 /// command ran, leave the key to the control that has the focus, or consume it. A router with no gate dispatches every key. The gate sees key presses only: the double tap of a modifier and the mouse
 /// gestures do not pass through it.
 /// </para>
+/// <para>
+/// One key press is routed once. WPF can raise the events of one key message more than once when a native window is hosted: for the window that hosts it, for the inner source of a floating dock
+/// window, and again when the hosted window gets the message and raises the key on the element that has the focus. A key that its command leaves unhandled would run the command each time, so the
+/// router takes the first event of a message and leaves the others to the controls. An event that no message brought (a test, a synthetic event) is always routed.
+/// </para>
 /// </remarks>
 public sealed class WorkbenchKeyRouter : IDisposable
 {
+    private const int WmKeyDown = 0x0100;
+    private const int WmKeyUp = 0x0101;
+    private const int WmSysKeyDown = 0x0104;
+    private const int WmSysKeyUp = 0x0105;
+
     private readonly WorkbenchKeyBindings _bindings;
     private readonly KeyDownHandlingOptions? _keyDownOptions;
     private readonly IWorkbenchKeyGate? _gate;
@@ -54,6 +65,8 @@ public sealed class WorkbenchKeyRouter : IDisposable
     private readonly List<IDisposable> _observations = [];
 
     private IDisposable? _layoutObservation;
+    private KeyPress? _press;
+    private bool _isObservingMessages;
     private bool _isDisposed;
 
     /// <summary>
@@ -86,6 +99,13 @@ public sealed class WorkbenchKeyRouter : IDisposable
 
         if (_attachments.Find(existing => ReferenceEquals(existing.Scope, scope)) is { } attached)
             return attached;
+
+        // The messages of the thread, seen before WPF raises any event of them. The event belongs to the thread that subscribes, which is the one of the scopes.
+        if (!_isObservingMessages)
+        {
+            _isObservingMessages = true;
+            ComponentDispatcher.ThreadFilterMessage += ObserveMessage;
+        }
 
         // The key bindings see every stroke of the window first, so a shortcut works in a list or a tree as well as in an editor.
         scope.PreviewKeyDown += HandleKeyDown;
@@ -153,9 +173,43 @@ public sealed class WorkbenchKeyRouter : IDisposable
 
         _layoutObservation?.Dispose();
         _layoutObservation = null;
+
+        if (_isObservingMessages)
+            ComponentDispatcher.ThreadFilterMessage -= ObserveMessage;
+    }
+
+    private void ObserveMessage(ref MSG message, ref bool handled)
+        => _press = message.message is WmKeyDown or WmKeyUp or WmSysKeyDown or WmSysKeyUp ? new KeyPress() : null;
+
+    // Routes the event of a key unless the key message that brought it has been routed.
+    private void RouteOnce(KeyEventArgs e, Action<KeyEventArgs> route)
+    {
+        KeyPress? press = _press;
+
+        if (press is { IsRouted: true })
+            return;
+
+        if (press is not null)
+            press.IsRouted = true;
+
+        try
+        {
+            route(e);
+        }
+        finally
+        {
+            // A command can handle other messages before it returns, such as one that shows a dialog, and the hosted window gets the message of this press only after that.
+            _press = press;
+        }
     }
 
     private void HandleKeyDown(object sender, KeyEventArgs e)
+        => RouteOnce(e, RouteKeyDown);
+
+    private void HandleKeyUp(object sender, KeyEventArgs e)
+        => RouteOnce(e, RouteKeyUp);
+
+    private void RouteKeyDown(KeyEventArgs e)
     {
         // Every key reaches the detector, so a key between the two taps of a modifier breaks the double tap.
         _doubleTaps.HandleKeyDown(e);
@@ -196,7 +250,7 @@ public sealed class WorkbenchKeyRouter : IDisposable
             e.Handled = true;
     }
 
-    private void HandleKeyUp(object sender, KeyEventArgs e)
+    private void RouteKeyUp(KeyEventArgs e)
     {
         if (_doubleTaps.HandleKeyUp(e) is { } stroke)
             _bindings.Dispatch(stroke);
@@ -217,6 +271,12 @@ public sealed class WorkbenchKeyRouter : IDisposable
         scope.MouseDown -= HandleMouseDown;
 
         _attachments.Remove(attachment);
+    }
+
+    // One key message of the thread.
+    private sealed class KeyPress
+    {
+        public bool IsRouted { get; set; }
     }
 
     private sealed class Attachment(WorkbenchKeyRouter router, FrameworkElement scope, IDisposable chordCancellation) : IDisposable

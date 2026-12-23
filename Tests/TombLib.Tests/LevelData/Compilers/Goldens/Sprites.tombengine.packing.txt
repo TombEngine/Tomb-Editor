@@ -1,0 +1,42 @@
+== padding 0 ==
+ids: 0 1 2 3 4 5 6 0 7 -1 8 9
+atlases: 1
+  512x512 fnv=e1673d8d23d1682d
+  0 atlas 0 at (332,0)
+  1 atlas 0 at (300,0)
+  2 atlas 0 at (356,20)
+  3 atlas 0 at (0,276)
+  4 atlas 0 at (0,376)
+  5 atlas 0 at (0,20)
+  6 atlas 0 at (0,0)
+  7 atlas 0 at (256,20)
+  8 atlas 0 at (200,276)
+  9 atlas 0 at (200,324)
+== padding 8 ==
+ids: 0 1 2 3 4 5 6 0 7 -1 8 9
+atlases: 1
+  512x512 fnv=d44756bec0c78485
+  0 atlas 0 at (364,0)
+  1 atlas 0 at (316,0)
+  2 atlas 0 at (0,424)
+  3 atlas 0 at (0,308)
+  4 atlas 0 at (272,36)
+  5 atlas 0 at (0,36)
+  6 atlas 0 at (0,0)
+  7 atlas 0 at (272,152)
+  8 atlas 0 at (80,424)
+  9 atlas 0 at (216,308)
+== padding 32 ==
+ids: 0 1 2 3 4 5 6 0 7 -1 8 9
+atlases: 1
+  768x768 fnv=8219fc8e4c579ccd
+  0 atlas 0 at (460,0)
+  1 atlas 0 at (364,0)
+  2 atlas 0 at (484,84)
+  3 atlas 0 at (0,404)
+  4 atlas 0 at (0,568)
+  5 atlas 0 at (0,84)
+  6 atlas 0 at (0,0)
+  7 atlas 0 at (320,84)
+  8 atlas 0 at (484,212)
+  9 atlas 0 at (612,84)

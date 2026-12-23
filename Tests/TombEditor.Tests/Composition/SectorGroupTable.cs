@@ -22,6 +22,8 @@ internal static class SectorGroupTable
         new(SectorCommandIds.Flatten, CommandKind.Action, "Geometry.Flatten"),
         new(SectorCommandIds.Reset, CommandKind.Action, "Geometry.Reset"),
         new(SectorCommandIds.AddPortal, CommandKind.Action, "Geometry.AddPortal"),
+        new(SectorCommandIds.DetachHalves, CommandKind.Action, "Geometry.DetachHalves"),
+        new(SectorCommandIds.JoinHalves, CommandKind.Action, "Geometry.JoinHalves"),
         new(SectorCommandIds.Get, CommandKind.Query, "Sectors.Get"),
         new(SectorCommandIds.SetKind, CommandKind.Action, "Sectors.SetKind"),
         new(SectorCommandIds.SetFlag, CommandKind.Action, "Sectors.SetFlag"),

@@ -1,8 +1,8 @@
-﻿using System.Numerics;
-using SharpDX.Toolkit.Graphics;
+#nullable enable
+
+using System.Numerics;
 using TombLib.Graphics;
 using WadTool.Controls;
-using TombLib;
 
 namespace WadTool
 {
@@ -15,12 +15,10 @@ namespace WadTool
         private Quaternion _pickQuaternion;
         private Vector3 _pickEuler;
 
-        public GizmoAnimationEditor(AnimationEditor editor, GraphicsDevice device,
-                                    Effect effect, PanelRenderingAnimationEditor control)
-            : base(device, effect)
+        internal GizmoAnimationEditor(AnimationEditor editor, PanelRenderingAnimationEditor control)
         {
             _editor = editor;
-            _configuration = editor.Tool.Configuration;
+            _configuration = control.Configuration;
             _control = control;
         }
 
@@ -88,24 +86,7 @@ namespace WadTool
             }
         }
 
-        protected override Vector3 Position
-        {
-            get
-            {
-                if (_control != null)
-                {
-                    var model = _control.Model;
-                    var animation = _editor.CurrentAnim;
-                    if (animation == null || _control.SelectedMesh == null)
-                        return Vector3.Zero;
-                    var meshIndex = model.Meshes.IndexOf(_control.SelectedMesh);
-                    var center = new Vector3(0, 0, 0);
-                    return MathC.HomogenousTransform(center, model.AnimationTransforms[meshIndex]);
-                }
-                else
-                    return Vector3.Zero;
-            }
-        }
+        protected override Vector3 Position => _control.GizmoPosition;
 
         protected override float RotationY
         {

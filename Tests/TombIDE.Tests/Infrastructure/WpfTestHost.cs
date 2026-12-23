@@ -25,6 +25,8 @@ internal static class WpfTestHost
 
 	private static AppThemeService? s_themes;
 
+	private static ServiceCollection? s_services;
+
 	/// <summary>Gets the folder that the renders of a run are written to, for a person to look at.</summary>
 	public static string RenderFolder { get; } = Path.Combine(Path.GetTempPath(), "tombide-renders");
 
@@ -48,6 +50,19 @@ internal static class WpfTestHost
 
 			return s_themes!;
 		}
+	}
+
+	/// <summary>Gets a copy of what the start of the application registered, for a test that adds the services of the program to it.</summary>
+	public static IServiceCollection CreateApplicationServices()
+	{
+		_ = s_dispatcher.Value;
+
+		IServiceCollection copy = new ServiceCollection();
+
+		foreach (ServiceDescriptor descriptor in s_services!)
+			copy.Add(descriptor);
+
+		return copy;
 	}
 
 	public static Dispatcher Dispatcher => s_dispatcher.Value;
@@ -191,8 +206,9 @@ internal static class WpfTestHost
 
 			ThemeManager.ThemeDefinitionChanged += CountApply;
 
-			ServiceCollection services = ShellApplication.Initialize(ThemingTestHost.CreateOptions(), registerDialogs: null);
+			ServiceCollection services = ShellApplication.Initialize(ThemingTestHost.CreateOptions(), ShellDialogs.Register);
 
+			s_services = services;
 			s_themes = (AppThemeService)services.Single(static descriptor => descriptor.ServiceType == typeof(AppThemeService)).ImplementationInstance!;
 
 			// The views read their texts through the Localize extension of the Toolkit, which reads this localizer.

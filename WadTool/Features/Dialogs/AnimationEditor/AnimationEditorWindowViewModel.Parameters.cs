@@ -221,7 +221,7 @@ public partial class AnimationEditorWindowViewModel
             return;
 
         // Block modifications during blend preview.
-        if (_blendState.IsActive && _editor.Tool.Configuration.AnimationEditor_ChainPlayback)
+        if (_blendState.IsActive && Configuration.AnimationEditor_ChainPlayback)
             return;
 
         // The editor pushes the undo entry itself on the first change.

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
-using TombLib.WPF;
+using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Moveable;
@@ -17,7 +17,7 @@ public partial class MoveableWindow : DialogView
         InitializeComponent();
         Loaded += (_, _) =>
         {
-            WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormMoveable");
+            SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "Moveable");
 
             // The OCB text is selected when the window opens.
             Dispatcher.BeginInvoke(new Action(() =>

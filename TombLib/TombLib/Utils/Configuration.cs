@@ -37,7 +37,7 @@ public abstract class ConfigurationBase
         set { Log_MinLevel = LogLevel.FromString(value); }
     }
     public bool Log_WriteToFile { get; set; } = true;
-    public int Log_ArchiveN { get; set; } = 0;
+    public int Log_ArchiveN { get; set; } = Logging.DefaultArchiveCount;
 
     public string GetVariable(VariableType variableType)
     {

@@ -28,25 +28,25 @@ public static class KeyboardDialogLauncher
     /// Reads the file of the keys again and shows the dialog. A failure is shown to the user and the dialog opens over the keys in force. While the dialog is being opened or is open, a second call does nothing.
     /// </summary>
     /// <param name="editor">The editor, which shows messages.</param>
-    /// <param name="owner">The owner window of the dialog.</param>
+    /// <param name="owner">The owner window of the dialog, or <see langword="null"/> for none.</param>
     /// <param name="keys">The key bindings.</param>
     /// <param name="messages">Tells the user a failure.</param>
     /// <param name="localization">The localization service, which words what the user is told.</param>
     /// <returns>A task that ends when the dialog is on the screen. It never faults.</returns>
-    public static Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, ILocalizationService localization)
+    public static Task ShowAsync(Editor editor, IWindowOwner? owner, WorkbenchKeyBindings keys, IMessageService messages, ILocalizationService localization)
         => ShowAsync(editor, owner, keys, messages, static (dialog, window) => DialogHost.Show(dialog, window), localization);
 
     /// <summary>
     /// Reads the file of the keys again and shows the dialog with a delegate; the delegate of a test does not open a window.
     /// </summary>
     /// <param name="editor">The editor, which shows messages.</param>
-    /// <param name="owner">The owner window of the dialog.</param>
+    /// <param name="owner">The owner window of the dialog, or <see langword="null"/> for none.</param>
     /// <param name="keys">The key bindings.</param>
     /// <param name="messages">Tells the user a failure.</param>
     /// <param name="show">Shows the dialog, modally.</param>
     /// <param name="localization">The localization service, which words what the user is told and which the dialog uses.</param>
     /// <returns>A task that ends when the dialog was shown. It never faults.</returns>
-    internal static async Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, Action<KeyboardLayoutWindowViewModel, IWindowOwner> show, ILocalizationService localization)
+    internal static async Task ShowAsync(Editor editor, IWindowOwner? owner, WorkbenchKeyBindings keys, IMessageService messages, Action<KeyboardLayoutWindowViewModel, IWindowOwner?> show, ILocalizationService localization)
     {
         // The reload can wait for the turn on the file, and the dialog is modal: a second command while either is under way would stack a second dialog on the first.
         if (Interlocked.Exchange(ref s_isOpening, 1) == 1)

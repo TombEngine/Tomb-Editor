@@ -73,9 +73,6 @@ public sealed class MainTextureMapView : WpfTextureMapView
             menu.IsOpen = true;
     }
 
-    // The panel view shows the missing texture message in its empty state instead of drawing it over the map.
-    protected override string GetMissingTextureMessage() => string.Empty;
-
     protected override void OnPaintSelection(DrawingContext drawingContext)
     {
         base.OnPaintSelection(drawingContext);

@@ -1,45 +1,52 @@
 # Work plan
 
-The plan of record for the open work in this repository, written so a cloud session (or anyone) can pick up an item
-without other notes. It covers how to work, the agent work in [agents.md](agents.md), the planned tooling changes, and
-the remaining cleanup lanes. Repository rules are in `AGENTS.md`.
+The plan of record for the larger planned work in this repository, written so a cloud session (or anyone) can pick up an
+item without other notes. It covers how to work, what is done and what comes next, the planned tooling changes, and the
+remaining cleanup lanes. Single faults, gaps, questions and unchecked things are in [open-work.md](open-work.md).
+Repository rules are in `AGENTS.md`.
 
 ## Working from a cloud session
 
 - A cloud session clones this repository and works on Linux. The WPF tools and the tests that start WPF cannot run
-  there, and `TombLib.Rendering` compiles its shaders with `fxc.exe`, which is Windows-only. Item AG-00 of
-  [agents.md](agents.md) adds a Linux compile check; until it lands, a session cannot build the solution.
+  there; [linux-builds.md](linux-builds.md) says how to build, which tests run and how.
 - Cloud work is best effort: write the code, make it compile on Linux, and leave the Windows checks (tests, the apps,
-  the GUI) for a later session on Windows. Say in the branch notes what was not verified.
+  the GUI) for a later session on Windows.
 - Push branches only, no pull requests: `ci.yml` builds every pull request, while pushes to working branches run no
   workflow. Never push to `master`, `develop`, `Nickelony/Cleanup` or an integration branch you do not own, and never
-  merge your own work.
-- Each branch carries `NOTES-<item>.md` at its root: what was built, what was checked, what is not verified, and what to
-  check by hand on Windows. The notes file is removed when the branch is merged.
+  merge your own work. Sessions write to GitHub issues only when the owner asks.
+- Report what was built, what was checked, what is not verified and what to check by hand on Windows with the branch,
+  not in a file of the repository. At the merge, what stays open goes into [open-work.md](open-work.md), what explains how
+  something works into the document of its area, and the Windows checks into [windows-checks.md](windows-checks.md).
+- Somebody other than the author reviews each branch against its item and `AGENTS.md` before it is merged.
 
-## Agent work: waves
+## Priorities
 
-The items of [agents.md](agents.md), one session per item, on branches `agents/<item>` cut from `agents/integration`
-(created from `Nickelony/Cleanup`). Items in one wave touch separate folders and run at the same time. Between waves a
-coordinator session reviews each pushed branch against agents.md and `AGENTS.md` (an independent reviewer, not the
-author), merges it into `agents/integration` and resolves conflicts (most are appends to
-`TombEditor/Agent/TombEditorAgentRules.cs` and the command id files).
+Done, in the order the owner set (2026-12-20):
 
-| Wave | Items |
-|---|---|
-| 1 | AG-00 (first: the Linux compile check the later waves use), AG-01, AG-11, AG-30 with AG-31, AG-40, AG-41 |
-| 2 | AG-10, AG-12, AG-13, AG-14, AG-15, AG-32 |
-| 3 | AG-16, AG-17, AG-20, AG-21, AG-22 with AG-23, AG-02 |
-| 4 | AG-50, AG-51, AG-52, AG-60 to AG-62 |
-| 5 | integration review of `agents/integration` and fixes; it stays a branch until it is verified on Windows |
+| Priority | Work | Described in |
+|---|---|---|
+| P1 | The MCP agent work; its gaps are in [open-work.md](open-work.md#agent-commands) | [agents.md](agents.md) |
+| P1.5 | Quick wins: small bugs from the GitHub issues that the WPF port would have carried over | the commits, with the issue number in the subject |
+| P2 | The TombLib cleanup and the lean split, with the shared compiler code | [tomblib.md](tomblib.md), [tomblib-architecture.md](tomblib-architecture.md) |
+| P3 | The selection rework: the selection mask, picking a diagonal half, the arrows on split sectors | [selection-mask.md](selection-mask.md) |
+| P3+ | Independent heights of diagonal halves and the smart raise | [diagonal-halves.md](diagonal-halves.md) |
+| P3.5 | The slices of the `Editor` object, up to its singleton; `Command.cs`; the tool object of WadTool | [editor-state.md](editor-state.md), [god-files.md](god-files.md), [wadtool-architecture.md](wadtool-architecture.md) |
 
-Prompt for an item session:
+Left:
 
-> Work on item AG-nn of docs/agents.md in this repository. Check out `agents/integration`, create the branch
-> `agents/AG-nn`, follow AGENTS.md (including the test rule and the design guideline on reshaping), and build what the
-> item says and nothing else. Run the Linux compile check from AG-00 and fix until it compiles, commit, push the branch
-> (no pull request), and write `NOTES-AG-nn.md` at the branch root: what was built, what is not verified, and what to
-> check on Windows. Never push to `Nickelony/Cleanup`, `master`, `develop` or `agents/integration`.
+- `EditorActions.cs`: lanes GF-20 to GF-37 of [god-files.md](god-files.md).
+- The rest of `Editor`: the subscribers of the legacy events, the forwarders and the singleton
+  ([editor-state.md](editor-state.md), section 5).
+- P4: the `Sector` rework and free-form geometry of [detail-geometry.md](detail-geometry.md), whose design has open questions.
+- Optional: the rest of the full TombLib split (TL-30 to TL-33 of [tomblib-architecture.md](tomblib-architecture.md)).
+- The planned tooling, the test sweep, the follow-ups and the lanes below.
+
+Rules that a bug fix from an issue keeps:
+
+- Read the issue and its comments in full first, and confirm the cause in the code; the suggested change is a lead. A
+  fix that rests on an engine fact that the engine sources (TombEngine, TRX) cannot confirm is left out and explained.
+- One commit per issue, with the issue number in the subject and no closing keyword; a regression test that runs on
+  Linux wherever the logic allows, with the fix in testable code rather than in code-behind.
 
 ## Planned tooling: formatters
 
@@ -86,6 +93,13 @@ that suite runs only on demand in CI (`studio-tests.yml`).
 - Measure Tomb Editor's startup and theme switch now that it registers the full Toolkit theme bridge at startup
   (it merges the code editor, Markdown and docking themes too). If the cost is noticeable, register only the palette's
   part (QuickPick) in Tomb Editor and leave the editor themes until Tomb Editor gets its Lua editor.
+
+## Planned later: Tomb Editor window chrome
+
+- Tomb Editor's window chrome is not its final design. It gets an overhaul like TombIDE's, with the command search
+  in the title bar of the chrome. That needs a larger UI pass, so it is not scheduled yet; nothing is built for it
+  now, and the command center box stays as it is until then. WadTool is not planned for it (it is not used in a way
+  that needs command search).
 
 ## Remaining cleanup lanes
 
@@ -248,6 +262,11 @@ lane L10. Everything under */Features and every project born on the rework branc
 reshape. Reason: develop is still active, and moves of its files create merge work for little
 gain.
 
+Exception (owner decision, 2026-12-20): TombLib core (`TombLib/TombLib`, and `TombLib/TombLib.Data` that the split
+made from it) may be moved, split and cleaned up by the lanes of [tomblib-architecture.md](tomblib-architecture.md). Moves still follow the move protocol (`git mv`, moves
+in commits of their own) so rename detection keeps working; conflicts with later fixes on `develop` are resolved by
+hand when it is merged.
+
 ### Phase 4: moves and namespace changes (move protocol, one lane at a time)
 
 #### L39. TombLib core, Rendering and the icon tool
@@ -264,6 +283,11 @@ gain.
 - Risk: medium [API] [PATH]. Check: B, T(TombLib.Tests, DarkUI.WPF.Tests), TOOLS (IconPipeline
     from its new path), OUT.
 - Depends on: L38, L29.
+- Superseded in part: the TombLib lanes moved LevelSettingsWatcher, TombEngineTexInfoManager,
+    BatchCompileList.cs and the install helpers (TL-03), and DeviceManager, the shader targets and
+    the fxc locator went with SharpDX. What is left is the icon tool items and the geometry preset
+    service; check its target against [tomblib.md](tomblib.md), which keeps settings and process
+    code out of TombLib.
 - Findings: tomblib-9, tomblib-10, tomblib-18, rendering-updates-8, rendering-updates-11, icons-5,
     build-config-17, icons-16, icons-10, icons-15, tomblib-wpf-1.
 

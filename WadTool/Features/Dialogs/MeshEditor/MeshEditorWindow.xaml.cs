@@ -3,11 +3,12 @@
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
-using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using WadTool.Controls;
+using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
 
@@ -38,7 +39,7 @@ public partial class MeshEditorWindow : DialogView
                 TombLib.WPF.WindowConfiguration.ConfigureWindow(this, _vm.Configuration, key: "FormMeshEditor");
 
             // The texture was first fitted while the map still had no size; fit it again once laid out.
-            Dispatcher.BeginInvoke(() => _panelTextureMap.ResetVisibleTexture(_vm?.SelectedTexture, true), System.Windows.Threading.DispatcherPriority.Loaded);
+            Dispatcher.BeginInvoke(() => _panelTextureMap.ResetVisibleTexture(_vm?.TextureList.SelectedTexture, true), System.Windows.Threading.DispatcherPriority.Loaded);
         };
         PreviewKeyDown += OnPreviewKeyDown;
         Closed += OnClosed;
@@ -48,16 +49,16 @@ public partial class MeshEditorWindow : DialogView
     {
         if (_vm is not null)
         {
-            _vm.MessageRaised -= OnMessageRaised;
-            _vm.EnsureSelectionVisible -= OnEnsureSelectionVisible;
+            _vm.Notifications.Posted -= OnNotificationPosted;
+            _vm.Tree.EnsureSelectionVisible -= OnEnsureSelectionVisible;
         }
 
         _vm = e.NewValue as MeshEditorWindowViewModel;
         if (_vm is null)
             return;
 
-        _vm.MessageRaised += OnMessageRaised;
-        _vm.EnsureSelectionVisible += OnEnsureSelectionVisible;
+        _vm.Notifications.Posted += OnNotificationPosted;
+        _vm.Tree.EnsureSelectionVisible += OnEnsureSelectionVisible;
         _vm.AttachPanels(_panelMesh, _panelTextureMap);
 
         // Columns of hidden panels collapse so the 3D view takes the room.
@@ -87,8 +88,8 @@ public partial class MeshEditorWindow : DialogView
 
         if (_vm is not null)
         {
-            _vm.MessageRaised -= OnMessageRaised;
-            _vm.EnsureSelectionVisible -= OnEnsureSelectionVisible;
+            _vm.Notifications.Posted -= OnNotificationPosted;
+            _vm.Tree.EnsureSelectionVisible -= OnEnsureSelectionVisible;
             _vm.Detach();
         }
     }
@@ -104,16 +105,36 @@ public partial class MeshEditorWindow : DialogView
 
     private void OnTextureSelectionChanged(object? sender, EventArgs e) => _vm?.NotifyTextureSelectionChanged();
 
-    private void OnMessageRaised(string message, PopupType type) => PopUpInfo.Show(_popup, null, _panelMesh, message, type);
+    private void OnNotificationPosted(Notification notification) => PopUpInfo.Show(_popup, null, _panelMesh, notification.Text, notification.Type);
 
     private void OnEnsureSelectionVisible()
     {
         // Best-effort: bring the selected tree item into view once the container exists.
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (meshTree.ItemContainerGenerator.ContainerFromItem(meshTree.SelectedItem) is FrameworkElement fe)
-                fe.BringIntoView();
+            meshTree.UpdateLayout();
+
+            if (meshTree.SelectedItem is not null)
+                FindContainer(meshTree, meshTree.SelectedItem)?.BringIntoView();
         }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    // Each open node makes the containers of its own children, so the way goes down through the open ones.
+    private static TreeViewItem? FindContainer(ItemsControl parent, object node)
+    {
+        foreach (object child in parent.Items)
+        {
+            if (parent.ItemContainerGenerator.ContainerFromItem(child) is not TreeViewItem container)
+                continue;
+
+            if (ReferenceEquals(child, node))
+                return container;
+
+            if (container.IsExpanded && FindContainer(container, node) is { } found)
+                return found;
+        }
+
+        return null;
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
@@ -139,7 +160,7 @@ public partial class MeshEditorWindow : DialogView
             Key.Y when control && _vm.RedoEnabled => _vm.RedoCommand,
             Key.F when control && _vm.IsFaceMode => _vm.FindTextureCommand,
             Key.OemMinus or Key.OemPlus or Key.OemTilde or Key.OemBackslash when _panelTextureMap.VisibleTexture is { IsAvailable: true } =>
-                shift ? _vm.MirrorTextureCommand : _vm.RotateTextureCommand,
+                shift ? _vm.TextureList.MirrorTextureCommand : _vm.TextureList.RotateTextureCommand,
             _ => null
         };
         if (command?.CanExecute(null) != true)

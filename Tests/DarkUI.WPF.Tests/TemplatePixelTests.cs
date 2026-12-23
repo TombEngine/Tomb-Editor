@@ -91,13 +91,14 @@ public class TemplatePixelTests
     public void TheHost_RendersAt96Dpi()
     {
         // The sizes and the pixels assume 96 dpi. A process that is aware of the display scale would round every layout to another grid, and
-        // the goldens would only pass on a machine at 100 percent.
+        // the goldens would only pass on a machine at 100 percent, so UnscaledWpfTestProcess makes the process unaware of it when the assembly loads.
         DarkUiTestHost.Run(() =>
         {
+            const string Message = "The test process is DPI-aware at a display scale other than 100 percent: something chose the awareness before UnscaledWpfTestProcess.";
             var dpi = VisualTreeHelper.GetDpi(new DrawingVisual());
 
-            Assert.AreEqual(1.0, dpi.DpiScaleX, 0.0001, "The test process is DPI-aware at a display scale other than 100 percent.");
-            Assert.AreEqual(1.0, dpi.DpiScaleY, 0.0001, "The test process is DPI-aware at a display scale other than 100 percent.");
+            Assert.AreEqual(1.0, dpi.DpiScaleX, 0.0001, Message);
+            Assert.AreEqual(1.0, dpi.DpiScaleY, 0.0001, Message);
         });
     }
 }

@@ -384,7 +384,7 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     private void ApplyEditorCameraPosition(FlybyCameraInstance cam, Room room)
     {
-        var editorCamera = _editor.GetViewportCamera?.Invoke();
+        var editorCamera = _editor.ViewportCamera;
 
         if (editorCamera is not null)
         {

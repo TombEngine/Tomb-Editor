@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Features.Panel3D.ObjectBrush;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -277,11 +279,11 @@ public class EraserBrushUndoTests
         editor.UndoManager.ClearAll();
 
         // Set the density so that one step of the eraser takes exactly 50 objects.
-        float radius = editor.Configuration.ObjectBrush_Radius;
-        var shape = editor.Configuration.ObjectBrush_Shape;
+        float radius = editor.Settings.Get(UiStateSettings.ObjectBrushRadius);
+        var shape = editor.Settings.Get(UiStateSettings.ObjectBrushShape);
         float density = 50.0f / (float)(Math.PI * 81.0 * 0.3);
 
-        editor.Configuration.ObjectBrush_Density = density;
+        _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushDensity, density).Result;
         Assert.AreEqual(50, Helpers.GetTargetObjectCount(radius, density * 0.3f, shape));
 
         var objects = Helpers.CollectObjectsToErase(editor, room, RoomCenter, RoomCenter);
@@ -385,13 +387,13 @@ public class EraserBrushUndoTests
 
     private static Editor CreateEditor(float radius, float density)
     {
-        EngineCatalog.EnsureLoaded();
+        CatalogSetup.EnsureLoaded();
 
         var editor = UndoTestSupport.CreateEditor();
 
-        editor.Configuration.ObjectBrush_Radius = radius;
-        editor.Configuration.ObjectBrush_Density = density;
-        editor.Configuration.ObjectBrush_PlaceInAdjacentRooms = false;
+        _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushRadius, radius).Result;
+        _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushDensity, density).Result;
+        _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushPlaceInAdjacentRooms, false).Result;
         editor.ChosenItems = [new WadStatic(new WadStaticId(0))];
         editor.Tool = new EditorTool { Tool = EditorToolType.Eraser };
 

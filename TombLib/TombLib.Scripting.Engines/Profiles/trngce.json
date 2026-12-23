@@ -1,0 +1,25 @@
+{
+	"$schema": "../Schemas/engine-profile.schema.json",
+	"id": "trngce",
+	"languages": [
+		{
+			"language": "irisScript",
+			"rootFolder": ".",
+			"include": [ "**/*.txt" ],
+			"options": { "dialect": "trng" }
+		},
+		{
+			"language": "lua",
+			"rootFolder": ".",
+			"include": [ "**/*.lua" ]
+		}
+	],
+	"builders": [
+		{ "builder": "ngScripter", "triggers": [ "**/*.txt" ] }
+	],
+	"requiredFiles": [ "Script.txt", "English.txt" ],
+	"integration": "trng",
+	"catalogs": [
+		{ "source": "ngReference", "language": "irisScript" }
+	]
+}

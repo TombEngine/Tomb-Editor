@@ -31,6 +31,34 @@ public class MovementTimerTests
     }
 
     [TestMethod]
+    public void AutomaticTransitionDiscardsHeldDirectionsAndIgnoresTheirReleases()
+    {
+        StaTest.Run(() =>
+        {
+            using var movement = new MovementTimer((_, _) => { });
+            movement.Engage(EditorKey.Left);
+            movement.Engage(EditorKey.Up);
+            movement.Engage(EditorKey.PageDown);
+            movement.Release(EditorKey.Up);
+            movement.Release(EditorKey.Left);
+            Assert.AreEqual(EditorKey.PageDown, movement.MoveKey);
+
+            movement.Engage(EditorKey.Right);
+            movement.Animate(AnimationMode.Snap, 1.0f);
+            movement.Release(EditorKey.PageDown);
+            Assert.IsTrue(movement.Animating);
+            Assert.AreEqual(EditorKey.None, movement.MoveKey);
+
+            movement.Stop(true);
+            movement.Engage(EditorKey.Down);
+            movement.Release(EditorKey.Right);
+            Assert.AreEqual(EditorKey.Down, movement.MoveKey);
+            movement.Release(EditorKey.Down);
+            Assert.AreEqual(AnimationMode.Idle, movement.Mode);
+        });
+    }
+
+    [TestMethod]
     public void AutomaticTransitionUsesSecondsForItsProgress()
     {
         StaTest.Run(() => {

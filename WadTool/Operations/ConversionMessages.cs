@@ -2,7 +2,7 @@
 
 namespace WadTool.Operations;
 
-/// <summary>The messages that tell the user what a conversion of the selected objects did. The operations of <see cref="WadActions"/> and the reporter of the commands show the same texts.</summary>
+/// <summary>The messages that tell the user what a conversion of the selected objects did. The reporter of the commands shows them.</summary>
 internal static class ConversionMessages
 {
     /// <summary>The message after a change of the lighting type.</summary>

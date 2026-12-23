@@ -1,0 +1,6 @@
+== TombEngine ==
+room Vault: vertices n=373 fnv=6a07c73862bfc64b, polygons n=418 fnv=98423328a2d0e09c
+room Loft: vertices n=48 fnv=a15b09ff519e78ec, polygons n=49 fnv=099bf92e9e984bea
+== TR5 ==
+room Vault: vertices n=373 fnv=1112fece0f2c0b49
+room Loft: vertices n=48 fnv=7964a70eae420f5b

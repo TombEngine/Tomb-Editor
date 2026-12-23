@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Dialogs;
+using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -22,6 +23,10 @@ internal sealed class DialogServiceScope : IDisposable
 
     public DialogServiceScope(bool strict = false)
     {
+        // The titles and labels of the view models come from the language files, whichever test runs first.
+        if (AppLocalization.Instance.LanguageTag is null)
+            _ = AppLocalization.Instance.LoadLanguage("en");
+
         MockBehavior behavior = strict ? MockBehavior.Strict : MockBehavior.Default;
 
         _messages = new(behavior);

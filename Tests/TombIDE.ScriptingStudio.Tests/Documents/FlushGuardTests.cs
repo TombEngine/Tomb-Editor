@@ -41,7 +41,9 @@ public sealed partial class FlushGuardTests
 	private static readonly string[] s_storeReaders =
 	[
 		"AgentChangeReview.cs",       // the agent's review of its own edits, which the applier made
+		"AgentCheckCommand.cs",       // flushes the open documents through the session, then compares the version of each with the version of its diagnostics
 		"AgentCommands.cs",           // flushes through the session before it reads the version
+		"AgentDocumentWriter.cs",     // flushes through the session before it reads the version, and hands its writes to the session's ApplyEditAsync
 		"DocumentAccess.cs",          // the text that a language server reads of an open document: the editors are asked first
 		"DocumentEditSink.cs",        // hands the edit of a shell request to the session's ApplyEditAsync
 		"DocumentEncodingService.cs", // flushes through the session before it reads

@@ -1,6 +1,5 @@
 #nullable enable
 
-using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows.Controls;
 using TombEditor.Commands;
@@ -18,9 +17,9 @@ internal static class SelectedGeometryWpfContextMenu
     {
         var menu = new ContextMenu();
 
-        menu.Items.Add(Item("Paste object", "General/clipboard",
+        menu.Items.Add(Item("Paste object", "General/paste",
             () => EditorActions.PasteObject(targetSector, targetRoom),
-            enabled: Clipboard.ContainsData(typeof(ObjectClipboardData).FullName)));
+            enabled: ClipboardHelper.Contains<ObjectClipboardData>()));
 
         menu.Items.Add(Item("Select objects", null,
             () => EditorActions.SelectObjectsInArea(owner, editor.SelectedSectors)));
@@ -45,6 +44,17 @@ internal static class SelectedGeometryWpfContextMenu
             () => HostedCommands.GetCommand("AddTrigger", editor).Execute(null)));
         menu.Items.Add(Item("Add portal", null,
             () => HostedCommands.GetCommand("AddPortal", editor).Execute(null)));
+
+        menu.Items.Add(Sep());
+
+        menu.Items.Add(Item("Detach floor halves", null,
+            () => HostedCommands.GetCommand("DetachFloorHalves", editor).Execute(null)));
+        menu.Items.Add(Item("Join floor halves", null,
+            () => HostedCommands.GetCommand("JoinFloorHalves", editor).Execute(null)));
+        menu.Items.Add(Item("Detach ceiling halves", null,
+            () => HostedCommands.GetCommand("DetachCeilingHalves", editor).Execute(null)));
+        menu.Items.Add(Item("Join ceiling halves", null,
+            () => HostedCommands.GetCommand("JoinCeilingHalves", editor).Execute(null)));
 
         menu.Items.Add(Sep());
 

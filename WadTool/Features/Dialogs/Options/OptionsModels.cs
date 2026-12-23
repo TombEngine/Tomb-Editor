@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Theming;
 
@@ -24,7 +25,9 @@ namespace WadTool.Features.Dialogs.Options
         ThemePicker,
 
         /// <summary>The page of the file types of the suite; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
-        FileTypes
+        FileTypes,
+        /// <summary>The AI agents of WadTool, which live in the agent settings of the suite and not in a <see cref="Configuration"/> property.</summary>
+        Agents
     }
 
     /// <summary>
@@ -43,6 +46,9 @@ namespace WadTool.Features.Dialogs.Options
 
         /// <summary>The page that a <see cref="OptionKind.FileTypes"/> row shows.</summary>
         public FileTypesViewModel? FileTypes { get; init; }
+
+        /// <summary>The agent settings that a <see cref="OptionKind.Agents"/> row shows.</summary>
+        public AgentToolOptionsViewModel? Agents { get; init; }
 
         // Numeric metadata.
         public double Minimum { get; init; }

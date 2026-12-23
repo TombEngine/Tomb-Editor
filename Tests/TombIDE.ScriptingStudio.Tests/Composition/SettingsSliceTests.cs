@@ -31,7 +31,7 @@ public class SettingsSliceTests
 		using ServiceProvider provider = BuildProvider();
 		ISettingsRegistry registry = provider.GetRequiredService<ISettingsRegistry>();
 
-		CollectionAssert.AreEqual(StudioSettings.All.Concat(EditorSettings.All).Concat(TombIDE.ScriptingStudio.Settings.FindWidgetSettings.All).Concat(TombIDE.ScriptingStudio.Agent.AgentSettings.All).Select(static descriptor => descriptor.Id).ToArray(), registry.Descriptors.Select(static descriptor => descriptor.Id).ToArray());
+		CollectionAssert.AreEqual(StudioSettings.All.Concat(EditorSettings.All).Concat(TombIDE.ScriptingStudio.Settings.FindWidgetSettings.All).Select(static descriptor => descriptor.Id).ToArray(), registry.Descriptors.Select(static descriptor => descriptor.Id).ToArray());
 		Assert.IsTrue(registry.Descriptors.Any(static descriptor => descriptor.Id == "documents.autoSave") && registry.Descriptors.Any(static descriptor => descriptor.Id == "editor.fontSize"));
 		Assert.IsFalse(StudioSettings.DocumentsAutoSave.Default, "Saving without being asked is off by default.");
 		Assert.IsTrue(StudioSettings.WorkbenchToolbarVisible.Default);
@@ -109,7 +109,7 @@ public class SettingsSliceTests
 		var services = new ServiceCollection();
 		services.AddLogging();
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
-		services.AddSingleton(new StudioSettingsOptions(userFile ?? Path.Combine(_folder, "Configs", StudioSettingsOptions.UserFileName)));
+		services.AddSingleton(new StudioSettingsOptions(userFile ?? Path.Combine(_folder, "Configs", StudioSettingsOptions.UserFileName), Path.Combine(_folder, "Account", "AgentSettings.json")));
 		services.AddStudioHosting().AddStudioProjectState().AddStudioSettings();
 
 		return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

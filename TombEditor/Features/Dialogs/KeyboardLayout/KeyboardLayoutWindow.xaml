@@ -45,8 +45,9 @@
                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
             <Button
                 Grid.Column="2"
-                Width="28"
+                Width="24"
                 Command="{Binding SearchCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
                 ToolTip="{tombLib:Localize ~Common.Search}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
             </Button>
@@ -153,13 +154,13 @@
                 Content="{tombLib:Localize SetToDefault}" />
             <Button
                 Grid.Column="2"
-                Width="{StaticResource Metric_StandardButtonWidth}"
+                Width="80"
                 Command="{Binding OkCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
                 IsDefault="True" />
             <Button
                 Grid.Column="3"
-                Width="{StaticResource Metric_StandardButtonWidth}"
+                Width="80"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />

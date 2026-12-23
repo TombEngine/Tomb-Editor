@@ -30,6 +30,8 @@ public class WorkbenchArchitectureTests
 		"Nickelony.Toolkit.Commands.Mcp",
 		"Nickelony.Toolkit.LocalPaths",
 		"Nickelony.Toolkit.OperationTracking",
+		// The per-user pipe of the agent bridge: a named pipe on Windows and a Unix socket elsewhere.
+		"Nickelony.Toolkit.UserPipes",
 		"System.Text.Json",
 		"Microsoft.Extensions.DependencyInjection.Abstractions",
 		"Microsoft.Extensions.Logging.Abstractions"

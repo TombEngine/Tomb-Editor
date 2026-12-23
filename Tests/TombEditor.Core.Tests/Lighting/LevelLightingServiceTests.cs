@@ -1,0 +1,212 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using System.Numerics;
+using TombEditor.Composition;
+using TombEditor.Lighting;
+using TombEditor.Modes;
+using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombLib.LevelData;
+using TombLib.Workbench.Settings;
+
+namespace TombEditor.Tests.Lighting;
+
+/// <summary>
+/// The lighting of the rooms of a level session: a change is lit at once in the lighting mode and marked as outdated in the other modes, a relight lights whatever the mode,
+/// entering the lighting mode lights what waits for it, a change of the preview quality updates every room, each lit room is announced once and in its order, and a
+/// lighting whose session ended does nothing.
+/// </summary>
+[TestClass]
+public sealed class LevelLightingServiceTests
+{
+    [TestMethod]
+    public void OutsideTheLightingMode_AChangeMarksTheRoomsAsOutdated_AndAnnouncesNothing()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+        Room other = rig.AddLitRoom();
+
+        room.RebuildLighting(highQualityLighting: false);
+        rig.Lighting.UpdateRoom(room);
+
+        Assert.IsTrue(room.PendingRelight);
+        Assert.IsFalse(other.PendingRelight);
+
+        room.RebuildLighting(highQualityLighting: false);
+        rig.Lighting.UpdateRooms([room, other]);
+
+        Assert.IsTrue(room.PendingRelight);
+        Assert.IsTrue(other.PendingRelight);
+        Assert.AreEqual(0, rig.Announced.Count);
+    }
+
+    [TestMethod]
+    public void InTheLightingMode_AChangeLightsEachRoomOnce_AndAnnouncesTheRoomsInTheirOrder()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+        Room other = rig.AddLitRoom();
+
+        rig.Modes.SwitchMode(EditorMode.Lighting);
+        room.InvalidateLighting();
+        other.InvalidateLighting();
+        rig.Lighting.UpdateRooms([other, room, other]);
+
+        Assert.IsFalse(room.PendingRelight);
+        Assert.IsFalse(other.PendingRelight);
+        Assert.AreEqual(1, rig.Announced.Count);
+        CollectionAssert.AreEqual(new[] { other, room }, rig.Announced[0].Rooms.ToArray());
+
+        room.InvalidateLighting();
+        rig.Lighting.UpdateRoom(room);
+
+        Assert.IsFalse(room.PendingRelight);
+        Assert.AreEqual(2, rig.Announced.Count);
+        CollectionAssert.AreEqual(new[] { room }, rig.Announced[1].Rooms.ToArray());
+    }
+
+    [TestMethod]
+    public void ARelightLightsEachRoomOnceWhateverTheMode_AndARelightOfNoRoomAnnouncesNothing()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+
+        room.InvalidateLighting();
+        rig.Lighting.Relight([room, room]);
+
+        Assert.AreNotEqual(EditorMode.Lighting, rig.Modes.Mode);
+        Assert.IsFalse(room.PendingRelight);
+        Assert.AreEqual(1, rig.Announced.Count);
+        CollectionAssert.AreEqual(new[] { room }, rig.Announced[0].Rooms.ToArray());
+
+        rig.Lighting.Relight([]);
+
+        Assert.AreEqual(1, rig.Announced.Count);
+    }
+
+    [TestMethod]
+    public void EnteringTheLightingModeLightsOnlyTheRoomsThatWaitForIt()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+        Room pending = rig.AddLitRoom();
+
+        room.RebuildLighting(highQualityLighting: false);
+        pending.InvalidateLighting();
+        rig.Lighting.RelightPending();
+
+        Assert.IsFalse(pending.PendingRelight);
+        Assert.AreEqual(1, rig.Announced.Count);
+        CollectionAssert.AreEqual(new[] { pending }, rig.Announced[0].Rooms.ToArray());
+
+        rig.Lighting.RelightPending();
+
+        Assert.AreEqual(1, rig.Announced.Count, "Nothing waits any more.");
+    }
+
+    [TestMethod]
+    public void AChangeOfThePreviewQualityUpdatesEveryRoom_OnlyWhenItDiffersFromTheQualityThatTheRoomsWereLitAt()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+        Room other = rig.AddLitRoom();
+
+        room.RebuildLighting(highQualityLighting: false);
+        rig.Lighting.FollowPreviewQuality();
+
+        Assert.IsFalse(room.PendingRelight, "The quality is the one that the session started with.");
+
+        rig.SetHighQualityPreview(true);
+        rig.Lighting.FollowPreviewQuality();
+
+        Assert.IsTrue(room.PendingRelight);
+        Assert.IsTrue(other.PendingRelight);
+        Assert.AreEqual(0, rig.Announced.Count);
+
+        rig.Modes.SwitchMode(EditorMode.Lighting);
+        rig.Lighting.RelightPending();
+        rig.Lighting.FollowPreviewQuality();
+
+        Assert.AreEqual(1, rig.Announced.Count, "The quality was followed already.");
+
+        rig.SetHighQualityPreview(false);
+        rig.Lighting.FollowPreviewQuality();
+
+        Assert.IsFalse(room.PendingRelight);
+        Assert.AreEqual(2, rig.Announced.Count);
+        CollectionAssert.AreEquivalent(new[] { room, other }, rig.Announced[1].Rooms.ToArray());
+    }
+
+    [TestMethod]
+    public void ALightingWhoseSessionEndedChangesNoRoom_AndAnnouncesNothing()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+        ILevelLighting ended = rig.Lighting;
+
+        _ = rig.Host.Open(Level.CreateSimpleLevel());
+        rig.Modes.SwitchMode(EditorMode.Lighting);
+        room.InvalidateLighting();
+
+        ended.UpdateRoom(room);
+        ended.UpdateRooms([room]);
+        ended.Relight([room]);
+        ended.RelightPending();
+
+        Assert.IsTrue(room.PendingRelight);
+        Assert.AreEqual(0, rig.Announced.Count);
+        Assert.AreNotSame(ended, rig.Lighting);
+    }
+
+    // The lighting as the program registers it, over settings in memory and the level session host (scope and build validation on), with a level open.
+    private sealed class Rig : IDisposable
+    {
+        private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
+        private readonly ServiceProvider _services;
+
+        public Rig()
+        {
+            var services = new ServiceCollection();
+
+            services.AddSingleton(_settingsHost.Settings);
+            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorLighting()
+                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+            Host = _services.GetRequiredService<ILevelSessionHost>();
+            Modes = _services.GetRequiredService<IModeService>();
+            _services.GetRequiredService<IMessenger>().Register<List<RoomsRelitMessage>, RoomsRelitMessage>(Announced, static (log, message) => log.Add(message));
+            _ = Host.Open(Level.CreateSimpleLevel());
+        }
+
+        public ILevelSessionHost Host { get; }
+
+        public IModeService Modes { get; }
+
+        public List<RoomsRelitMessage> Announced { get; } = [];
+
+        public Level Level
+            => Host.Current!.Level;
+
+        public ILevelLighting Lighting
+            => Host.Current!.Services.GetRequiredService<ILevelLighting>();
+
+        // Adds a second room to the level, with its lighting up to date.
+        public Room AddLitRoom()
+        {
+            var room = new Room(Level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.One, "Other");
+
+            Level.Rooms[1] = room;
+            room.RebuildLighting(highQualityLighting: false);
+
+            return room;
+        }
+
+        public void SetHighQualityPreview(bool value)
+            => _ = _settingsHost.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, value).Result;
+
+        public void Dispose()
+        {
+            _services.Dispose();
+            _settingsHost.Dispose();
+        }
+    }
+}

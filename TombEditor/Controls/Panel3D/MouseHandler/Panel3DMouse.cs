@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -21,15 +22,27 @@ namespace TombEditor.Controls.Panel3D
 {
     public partial class Panel3D
     {
+        private const float RightClickThresholdSquared = 4.0f * 4.0f;
+        private bool _rightClickPending;
+
         private void OnMouseButtonUp(MouseButtons button, Point location)
         {
+            if (_viewport.FlyMode)
+                return;
+
+            _lastMousePosition = location;
+
+            if ((PressedButtons & MouseButtons.Left) != 0)
+                return;
+
             switch (button)
             {
                 case MouseButtons.Left:
                     OnMouseButtonUpLeft(location);
                     break;
 
-                case MouseButtons.Right:
+                case MouseButtons.Right when _rightClickPending:
+                    _rightClickPending = false;
                     OnMouseButtonUpRight(location);
                     break;
             }
@@ -46,40 +59,53 @@ namespace TombEditor.Controls.Panel3D
                 _noSelectionConfirm = false;
             }
 
-            _toolHandler.Disengage();
+            EndGesture();
+        }
+
+        protected override void OnPointerCanceled()
+        {
+            _rightClickPending = false;
+            _noSelectionConfirm = false;
+            _objectPlaced = false;
+            EndGesture();
+        }
+
+        private void EndGesture()
+        {
+            _toolHandler?.Disengage();
             _doSectorSelection = false;
+            _sectorRegionDrag = null;
+            _sectorClick = null;
             _gizmoEnabled = false;
             _dragObjectMoved = false;
             _dragObjectPicked = false;
-
             HandleBrushMouseUp();
-
-            if (_gizmo.MouseUp())
-                Invalidate();
-
-            Capture = false;
+            _gizmo?.MouseUp();
             Invalidate();
         }
-
         private void OnMouseButtonDown(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode)
-                return;
-
-            _lastMousePosition = location;
-
-            // End camera preview on any mouse click
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
             {
-                ToggleCameraPreview(false);
+                CancelPointer();
+
+                if (_viewport.CameraPreview != CameraPreviewType.None)
+                    ToggleCameraPreview(false);
+
                 return;
             }
 
-            _doSectorSelection = false;
-            _objectPlaced = false;
+            _lastMousePosition = location;
+            _rightClickPending = button == MouseButtons.Right && PressedButtons == MouseButtons.Right;
 
-            //https://stackoverflow.com/questions/14191219/receive-mouse-move-even-cursor-is-outside-control
-            Capture = true; // Capture mouse for zoom and panning
+            // Secondary buttons must leave the active selection or placement gesture intact.
+            if (button != MouseButtons.Left && (PressedButtons & MouseButtons.Left) != 0)
+                return;
+
+            _doSectorSelection = false;
+            _sectorRegionDrag = null;
+            _sectorClick = null;
+            _objectPlaced = false;
 
             switch (button)
             {
@@ -95,12 +121,16 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseMoved(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             // Reset internal bool for deselection
             var distance = new Vector2(_startMousePosition.X, _startMousePosition.Y) - new Vector2(location.X, location.Y);
-            if (distance.Length() > 8.0f)
+
+            if (distance.LengthSquared() >= RightClickThresholdSquared)
+                _rightClickPending = false;
+
+            if (distance.LengthSquared() > 8.0f * 8.0f)
                 _noSelectionConfirm = false;
 
             bool redrawWindow = false;
@@ -159,16 +189,16 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseWheelScroll(int delta, Point location)
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             if (_movementTimer.Animating)
                 return;
 
-            if (HandleBrushWheelScroll(delta, location))
+            if (HandleBrushWheelScroll(delta, location, ModifierKeys))
                 return;
 
-            Camera.Zoom(-delta * _editor.Configuration.Rendering3D_NavigationSpeedMouseWheelZoom);
+            Camera.Zoom(-delta * _editor.Settings.Get(ViewportSettings.NavigationSpeedMouseWheelZoom));
             Invalidate();
         }
 
@@ -178,7 +208,7 @@ namespace TombEditor.Controls.Panel3D
             if (!Focused && GetForegroundWindow() == GetAncestor(Handle, GA_ROOT) && HoverFocus.MayTake(this))
             {
                 Focus(); // Enable keyboard interaction
-                _editor.ToggleHiddenSelection(false); // Restore hidden selection, if any
+                _viewport.HideSelection(false); // Restore hidden selection, if any
             }
         }
 
@@ -192,7 +222,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Now try to put data on pointed sector
             Point loc = PointToClient(new Point(e.X, e.Y));
-            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _editor.Configuration.Rendering3D_AutoswitchCurrentRoom);
+            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _editor.Settings.Get(ViewportSettings.AutoswitchCurrentRoom));
 
             if (newPicking is PickingResultSector)
             {

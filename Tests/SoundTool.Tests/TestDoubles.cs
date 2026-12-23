@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using SoundTool.Services;
 using SoundTool.Settings;
 using System;
@@ -9,6 +10,7 @@ using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
@@ -93,8 +95,11 @@ internal sealed class TestDialogs : ISoundToolDialogs
     }
 }
 
-/// <summary>The message boxes of the program with the answer a test sets, and the texts that were shown. A strict instance fails on every call.</summary>
-internal sealed class TestMessages : IMessageService
+/// <summary>
+/// The message boxes of the program with the answer a test sets, and the texts that were shown, for both services that show them (the one of the program and the one of the
+/// workbench, which the agent bridge uses). A strict instance fails on every call.
+/// </summary>
+internal sealed class TestMessages : IMessageService, IMessageBoxService
 {
     public int Answer { get; set; }
     public bool Strict { get; set; }
@@ -133,6 +138,34 @@ internal sealed class TestMessages : IMessageService
         Confirmations++;
         return (T)(object)Answer;
     }
+
+    public Task<MessageBoxOutcome> ShowAsync(
+        string message,
+        string? caption = null,
+        MessageBoxButtons buttons = MessageBoxButtons.OK,
+        MessageBoxIcon icon = MessageBoxIcon.None,
+        MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None,
+        CancellationToken cancellationToken = default)
+    {
+        if (icon == MessageBoxIcon.Error)
+            ShowError(message, caption ?? string.Empty);
+        else
+            ShowInformation(message, caption ?? string.Empty);
+
+        return Task.FromResult(MessageBoxOutcome.OK);
+    }
+
+    public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)
+        where TOutcome : struct
+        => throw new InvalidOperationException("A box with buttons of its own was asked for.");
+
+    public Task<MessageBoxPromptResult> PromptAsync(
+        string message,
+        string? caption = null,
+        MessageBoxPromptOptions? prompt = null,
+        MessageBoxIcon icon = MessageBoxIcon.Question,
+        CancellationToken cancellationToken = default)
+        => throw new InvalidOperationException("A prompt was asked for.");
 
     private void Count()
     {

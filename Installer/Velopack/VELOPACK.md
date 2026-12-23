@@ -36,14 +36,27 @@ The output folder then holds:
 
 | File | What it is |
 | --- | --- |
-| `TombEngine.TombEditor-<channel>-Setup.exe` | The installer. It installs the .NET 10 Desktop Runtime when it is missing, installs into `%LocalAppData%\TombEngine.TombEditor` and makes the Tomb Editor shortcuts. |
+| `TombEngine.TombEditor-<channel>-Setup.exe` | The installer. It installs the .NET 10 Desktop Runtime and the Visual C++ runtime (x64 and x86, 14.40 or later) when they are missing, installs into `%LocalAppData%\TombEngine.TombEditor` and makes the Tomb Editor shortcuts. |
 | `TombEngine.TombEditor-<version>-<channel>-full.nupkg` | The full package (about 360 MB, most of it the TombIDE templates and the assets). |
 | `TombEngine.TombEditor-<version>-<channel>-delta.nupkg` | The delta from the previous release, when the folder held one. A release that changes only code is a few hundred KB. |
 | `releases.<channel>.json`, `assets.<channel>.json`, `RELEASES-<channel>` | The feed files that the updater reads. |
-| `TombEngine.TombEditor-<channel>-Portable.zip` | A portable copy, which updates itself in place. |
+| `TombEngine.TombEditor-<channel>-Portable.zip` | A portable copy, which updates itself in place. It installs no runtime: a PC without the ones that Setup installs needs them by hand. |
 
 An install downloads the delta only when it holds the full package of its own version in its `packages` folder. Setup keeps it there. A
 freshly extracted portable copy does not, so its first update downloads the full package and later updates download deltas.
+
+## Checking Setup on a clean Windows
+
+Use a virtual machine or Windows Sandbox with Windows 10 or 11 and an internet connection, but without the .NET 10 Desktop Runtime and without
+any "Microsoft Visual C++ 2015-2022" or "Microsoft Visual C++ v14" Redistributable, x64 or x86 (Settings > Apps).
+
+1. Start `Setup.exe`. It names three missing parts: .NET 10 Desktop, Visual C++ 2022 Redist (x64) and Visual C++ 2022 Redist (x86). Accept; Windows
+   asks for administrator rights for them. If it asks for a restart, restart and start `Setup.exe` again.
+2. Settings > Apps lists both Visual C++ runtimes with version 14.40 or later, and Tomb Editor starts.
+3. Tomb Editor: export a room as `.dae` and import that file as geometry. WadTool: import an `.fbx` or `.dae` mesh.
+4. Tomb Editor: compile a TombEngine level with "Compress textures" on.
+5. TombIDE: build the script of a TR3 project whose `tomb3.exe` has product version 2.0 or later.
+6. Start `Setup.exe` once more: it asks for no runtime.
 
 ## Publishing a release by hand
 

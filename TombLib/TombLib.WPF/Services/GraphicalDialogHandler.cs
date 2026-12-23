@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -63,12 +64,12 @@ public sealed class GraphicalDialogHandler(IWindowOwner? owner) : IDialogHandler
             Logger.Warn(exception, "Unable to load {0} resource {1}.", resourceName, getPath());
             var choice = UserDialogs.Show(owner,
                 $"The {resourceName} file '{settings.MakeAbsolute(getPath())}' could not be loaded: {exception.Message}.\nDo you want to load a substituting file now?",
-                "Open project", DialogButtons.YesNoCancel, DialogIcon.Warning, DialogDefaultButton.Button2);
+                "Open project", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
 
-            if (choice == DialogChoice.No)
+            if (choice == MessageBoxOutcome.No)
                 return;
 
-            if (choice != DialogChoice.Yes)
+            if (choice != MessageBoxOutcome.Yes)
                 throw new OperationCanceledException($"Canceled because the {resourceName} file was not loadable.");
 
             var path = LevelFileDialog.BrowseFile(owner, settings, getPath(), title, formats, VariableType.LevelDirectory, false);

@@ -17,6 +17,12 @@
     "scriptGeneration": true,
     "isTrxProject": false
   },
+  "trngce": {
+    "ambientSoundId": 110,
+    "horizonSetting": true,
+    "scriptGeneration": true,
+    "isTrxProject": false
+  },
   "tr1x": {
     "ambientSoundId": 57,
     "horizonSetting": false,

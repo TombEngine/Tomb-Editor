@@ -4,8 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Numerics;
 using System.Windows.Media;
-using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.ObjectProperties;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
@@ -24,7 +24,7 @@ public partial class StaticWindowViewModel : DialogViewModel
     private short _newOcb;
     private bool _isApplying;
 
-    [ObservableProperty] private string _ocbText = "0";
+    [ObservableProperty] private string _ocbText;
 
     // Standard flag bits (non-scalable mode).
     [ObservableProperty] private bool _burnLaraOnCollision;
@@ -63,6 +63,7 @@ public partial class StaticWindowViewModel : DialogViewModel
         _staticMesh = staticMesh;
         _editor = editor ?? Editor.Instance;
         _newOcb = staticMesh.Ocb;
+        _ocbText = staticMesh.Ocb.ToString();
         _originalColor = staticMesh.Color;
         CanBeColored = staticMesh.CanBeColored();
 
@@ -113,35 +114,25 @@ public partial class StaticWindowViewModel : DialogViewModel
 
     private void EncodeOcb()
     {
-        ushort backupOcb = (ushort)(_newOcb & ~(ushort)StaticMeshFlags.All);
-        ushort ocb = 0;
+        var flags = StaticMeshFlags.None;
 
-        if (SpecificShatter)
-            ocb += (ushort)StaticMeshFlags.SpecificShatter;
+        if (SpecificShatter) flags |= StaticMeshFlags.SpecificShatter;
+        if (Scalable) flags |= StaticMeshFlags.Scalable;
+        if (BurnLaraOnCollision) flags |= StaticMeshFlags.BurnLaraOnCollision;
+        if (DamageLaraOnContact) flags |= StaticMeshFlags.DamageLaraOnCollision;
+        if (DisableCollision) flags |= StaticMeshFlags.DisableCollision;
+        if (ExplodeKillingOnCollision) flags |= StaticMeshFlags.ExplodeKillingOnCollision;
+        if (GlassTransparency) flags |= StaticMeshFlags.GlassTrasparency;
+        if (HardShatter) flags |= StaticMeshFlags.HardShatter;
+        if (HeavyTriggerOnCollision) flags |= StaticMeshFlags.EnableHeavyTriggerOnCollision;
+        if (HugeCollision) flags |= StaticMeshFlags.HugeCollision;
+        if (IceTransparency) flags |= StaticMeshFlags.IceTrasparency;
+        if (PoisonLaraOnCollision) flags |= StaticMeshFlags.PoisonLaraOnCollision;
 
-        if (Scalable)
-        {
-            ocb += (ushort)((ushort)StaticMeshFlags.Scalable + 4 * ScalableValue);
-        }
-        else
-        {
-            if (BurnLaraOnCollision) ocb += (ushort)StaticMeshFlags.BurnLaraOnCollision;
-            if (DamageLaraOnContact) ocb += (ushort)StaticMeshFlags.DamageLaraOnCollision;
-            if (DisableCollision) ocb += (ushort)StaticMeshFlags.DisableCollision;
-            if (ExplodeKillingOnCollision) ocb += (ushort)StaticMeshFlags.ExplodeKillingOnCollision;
-            if (GlassTransparency) ocb += (ushort)StaticMeshFlags.GlassTrasparency;
-            if (HardShatter) ocb += (ushort)StaticMeshFlags.HardShatter;
-            if (HeavyTriggerOnCollision) ocb += (ushort)StaticMeshFlags.EnableHeavyTriggerOnCollision;
-            if (HugeCollision) ocb += (ushort)StaticMeshFlags.HugeCollision;
-            if (IceTransparency) ocb += (ushort)StaticMeshFlags.IceTrasparency;
-            if (PoisonLaraOnCollision) ocb += (ushort)StaticMeshFlags.PoisonLaraOnCollision;
-        }
-
-        ushort encoded = (ushort)(ocb | backupOcb);
-        _newOcb = (short)encoded;
+        _newOcb = NgStaticMeshOcb.Encode(_newOcb, flags, ScalableValue);
 
         _isApplying = true;
-        OcbText = encoded.ToString();
+        OcbText = _newOcb.ToString();
         _isApplying = false;
     }
 
@@ -149,21 +140,21 @@ public partial class StaticWindowViewModel : DialogViewModel
     {
         _isApplying = true;
 
-        BurnLaraOnCollision = (_newOcb & (ushort)StaticMeshFlags.BurnLaraOnCollision) != 0;
-        DamageLaraOnContact = (_newOcb & (ushort)StaticMeshFlags.DamageLaraOnCollision) != 0;
-        DisableCollision = (_newOcb & (ushort)StaticMeshFlags.DisableCollision) != 0;
-        ExplodeKillingOnCollision = (_newOcb & (ushort)StaticMeshFlags.ExplodeKillingOnCollision) != 0;
-        GlassTransparency = (_newOcb & (ushort)StaticMeshFlags.GlassTrasparency) != 0;
-        HardShatter = (_newOcb & (ushort)StaticMeshFlags.HardShatter) != 0;
-        HeavyTriggerOnCollision = (_newOcb & (ushort)StaticMeshFlags.EnableHeavyTriggerOnCollision) != 0;
-        HugeCollision = (_newOcb & (ushort)StaticMeshFlags.HugeCollision) != 0;
-        IceTransparency = (_newOcb & (ushort)StaticMeshFlags.IceTrasparency) != 0;
-        PoisonLaraOnCollision = (_newOcb & (ushort)StaticMeshFlags.PoisonLaraOnCollision) != 0;
-        SpecificShatter = (_newOcb & (ushort)StaticMeshFlags.SpecificShatter) != 0;
-        Scalable = (_newOcb & (ushort)StaticMeshFlags.Scalable) != 0;
+        BurnLaraOnCollision = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.BurnLaraOnCollision);
+        DamageLaraOnContact = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.DamageLaraOnCollision);
+        DisableCollision = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.DisableCollision);
+        ExplodeKillingOnCollision = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.ExplodeKillingOnCollision);
+        GlassTransparency = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.GlassTrasparency);
+        HardShatter = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.HardShatter);
+        HeavyTriggerOnCollision = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.EnableHeavyTriggerOnCollision);
+        HugeCollision = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.HugeCollision);
+        IceTransparency = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.IceTrasparency);
+        PoisonLaraOnCollision = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.PoisonLaraOnCollision);
+        SpecificShatter = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.SpecificShatter);
+        Scalable = NgStaticMeshOcb.Has(_newOcb, StaticMeshFlags.Scalable);
 
         if (Scalable)
-            ScalableValue = (int)MathC.Clamp((_newOcb & 4095) / 4.0f, 0.0f, 1023.0f);
+            ScalableValue = NgStaticMeshOcb.ScaleOf(_newOcb);
 
         _isApplying = false;
     }

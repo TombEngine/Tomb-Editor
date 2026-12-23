@@ -102,8 +102,7 @@ $executables = @(
     'WadTool.exe',
     'SoundTool.exe',
     'TombIDE.exe',
-    'TombIDE Library Registration.exe',
-    'd3dcompiler_43.dll'
+    'TombIDE Library Registration.exe'
 )
 
 # The other files at the top of the folder, by pattern: assemblies and what the runtime reads beside them.
@@ -133,7 +132,9 @@ $required = [ordered]@{
     'WadTool.exe'                    = 'started by Tomb Editor and TombIDE (SuiteApp)'
     'SoundTool.exe'                  = 'started by Tomb Editor and TombIDE (SuiteApp)'
     'TombIDE.exe'                    = 'the WPF TombIDE (SuiteApp.TombIDE)'
-    'd3dcompiler_43.dll'             = 'the shader compiler that TombLib.Rendering loads'
+    'TombLib.Rendering.dll'          = 'the shared viewport renderer'
+    'TombLib.Rendering.Graphics.dll' = 'the rendering interfaces and shader loader'
+    'TombLib.Rendering.Graphics.Vulkan.dll' = 'the default backend and its SPIR-V shaders'
     'TombLib.Updates.dll'            = 'the update check and the install hooks of every tool (SuiteStartup)'
     'Velopack.dll'                   = 'VelopackApp.Run, called in the Main of every executable'
     # The OCX helper: TombLib.Scripting.IrisScript NGCompiler.AreLibrariesRegistered runs "TombIDE Library Registration.exe" (IrisScriptCompilerPaths.LibraryRegistrationExecutable) when the
@@ -183,8 +184,14 @@ $required = [ordered]@{
     'TIDE\GF3\TRGameflow.exe'       = 'GameFlowScript ScriptCompiler: the TR3 compiler (GameFlowCompilerPaths.GameFlow3Directory)'
 }
 
-# Files that must never be in the package: the File Association tool of older builds, which a build folder that was used before may still hold.
-$forbidden = @('File Association.exe')
+if ($env:VulkanOnly -ne 'true')
+{
+    $required['TombLib.Rendering.Graphics.DX11.dll'] = 'the Direct3D backend and its compiled shaders'
+    $required['TombLib.Rendering.Graphics.OpenGL.dll'] = 'the OpenGL backend and its GLSL shaders'
+}
+
+# Reject stale binaries left by older builds.
+$forbidden = @('File Association.exe', 'd3dcompiler_43.dll', 'SharpDX*.dll')
 
 function Reset-Folder([string]$path)
 {
@@ -299,7 +306,7 @@ foreach ($file in Get-ChildItem $publishDir -File)
 {
     $allowed = $executables -contains $file.Name -or @($topFilePatterns | Where-Object { $file.Name -like $_ }).Count -gt 0
 
-    if ($forbidden -contains $file.Name) { throw "$($file.Name) is in the publish but must never ship." }
+    if ($forbidden | Where-Object { $file.Name -like $_ }) { throw "$($file.Name) is in the publish but must never ship." }
 
     if (Test-Excluded $file.Name) { continue }
 
@@ -358,6 +365,10 @@ if ($SkipPack) { return }
 
 New-Item -ItemType Directory -Force $OutputDir | Out-Null
 
+# What Setup installs when it is missing. The C++ runtime serves native files of the package: assimp.dll and DirectXTexNetImpl.dll need the
+# x64 one, and the TR3 script compiler (TIDE\GF3\TRGameflow.exe) the x86 one.
+$framework = 'net10-x64-desktop,vcredist144-x64,vcredist144-x86'
+
 $packArguments = @(
     'pack',
     '--packId', $packId,
@@ -368,7 +379,7 @@ $packArguments = @(
     '--packAuthors', 'Tomb Engine Team',
     '--channel', $Channel,
     '--runtime', 'win-x64',
-    '--framework', 'net10-x64-desktop',
+    '--framework', $framework,
     '--icon', (Join-Path $repo 'TombEditor\TE.ico'),
     '--shortcuts', 'Desktop,StartMenuRoot',
     '--outputDir', $OutputDir

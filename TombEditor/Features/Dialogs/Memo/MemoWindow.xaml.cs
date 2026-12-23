@@ -1,7 +1,7 @@
 #nullable enable
 
 using System.Windows;
-using TombLib.WPF;
+using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Memo;
@@ -30,10 +30,9 @@ public partial class MemoWindow : DialogView
         base.OnPreviewKeyDown(e);
     }
 
-    // "FormMemo" key preserves existing user-config Window_FormMemo_Position/Size/Maximized.
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormMemo");
+        SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "Memo");
 
         // The dialog opens with the whole text selected.
         memoTextBox.Focus();

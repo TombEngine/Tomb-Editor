@@ -10,14 +10,13 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The Rooms command group: the legacy commands of the type <see cref="CommandType.Rooms"/> under their legacy ids (Interactive wrappers), and the Action cores <c>rooms.*</c> that work on rooms
+/// The Rooms command group: the interactive commands of the type <see cref="CommandType.Rooms"/> under their interactive ids (Interactive wrappers), and the Action cores <c>rooms.*</c> that work on rooms
 /// named by their slot in <c>Level.Rooms</c> (<see cref="IRoomServices"/>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// The commands that only show a dialog or a file dialog stay with <see cref="LegacyCommandContributor"/>: export and import of rooms (a file dialog, a settings dialog and a thread that writes the
-/// file), the ambient light and the room properties (a color picker and a tool window). The toggle of the classic portal mirror works on the selected portal, an object whose address belongs to the Objects
-/// group (a room slot and an index in the list of the room), so it stays as well.
+/// Two commands of the type are claimed by other groups: the ambient light by the Lights group, and the toggle of the classic portal mirror, which works on the selected portal, by the Sectors
+/// group. The entries of the type, and the bodies of the commands that ask the user in the middle of their work, are in <see cref="RoomInteractiveCommands"/>.
 /// </para>
 /// <para>
 /// The portal command (<c>AddPortal</c>) belongs to the Geometry group.
@@ -26,19 +25,19 @@ namespace TombEditor.Commands;
 public sealed class RoomsCommandContributor : CommandGroupContributor
 {
     private static readonly CommandGroupClaim s_claim = CommandGroupClaim.OfTypes(CommandType.Rooms)
-        .Excluding("ExportRooms", "ImportRooms", "EditAmbientLight", "ApplyRoomProperties", "ToggleClassicPortalMirror");
+        .Excluding("EditAmbientLight", "ToggleClassicPortalMirror");
 
     private readonly IRoomServices _services;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoomsCommandContributor"/> class.
     /// </summary>
-    /// <param name="editor">Gives the editor that the legacy commands run on.</param>
+    /// <param name="editor">Gives the editor that the interactive commands run on.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="services">The cores of the room commands.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
-    public RoomsCommandContributor(EditorAccessor editor, LegacyCommandStates states, IRoomServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
+    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
+    public RoomsCommandContributor(EditorAccessor editor, InteractiveCommandStates states, IRoomServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
         : base(s_claim, editor, states, text, getWindowOwner)
         => _services = services;
 
@@ -52,6 +51,7 @@ public sealed class RoomsCommandContributor : CommandGroupContributor
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return Query<RoomListResult>(RoomCommandIds.List, "Rooms.List", _services.List);
+        yield return Query<RoomArguments, RoomDetailsResult>(RoomCommandIds.Get, "Rooms.Get", _services.Get);
         yield return Core<AddRoomArguments, RoomResult>(RoomCommandIds.Add, "Rooms.Add", _services.Add);
         yield return Core<DeleteRoomsArguments, DeleteRoomsResult>(RoomCommandIds.Delete, "Rooms.Delete", _services.Delete);
         yield return Core<RoomArguments, RoomResult>(RoomCommandIds.Duplicate, "Rooms.Duplicate", _services.Duplicate);
@@ -60,8 +60,10 @@ public sealed class RoomsCommandContributor : CommandGroupContributor
         yield return Core<MergeRoomsArguments, RoomResult>(RoomCommandIds.Merge, "Rooms.Merge", _services.Merge);
         yield return Core<SplitRoomArguments, SplitRoomResult>(RoomCommandIds.Split, "Rooms.Split", _services.Split);
         yield return Core<CropRoomArguments, RoomResult>(RoomCommandIds.Crop, "Rooms.Crop", _services.Crop);
+        yield return Core<ResizeRoomArguments, RoomResizeResult>(RoomCommandIds.Resize, "Rooms.Resize", _services.Resize);
         yield return Core<CreateAdjoiningRoomArguments, RoomResult>(RoomCommandIds.CreateAdjoining, "Rooms.CreateAdjoining", _services.CreateAdjoining);
         yield return Core<SetRoomFlagArguments, RoomFlagResult>(RoomCommandIds.SetFlag, "Rooms.SetFlag", _services.SetFlag);
+        yield return Core<EditRoomArguments, RoomEditResult>(RoomCommandIds.Edit, "Rooms.Edit", _services.Edit);
         yield return Core<RenameRoomArguments, RoomResult>(RoomCommandIds.Rename, "Rooms.Rename", _services.Rename);
         yield return Core<RoomsArguments, RoomsResult>(RoomCommandIds.SelectConnected, "Rooms.SelectConnected", _services.SelectConnected);
         yield return Core<SelectRoomsWhereArguments, RoomsResult>(RoomCommandIds.SelectWhere, "Rooms.SelectWhere", _services.SelectWhere);

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TombLib.Workbench.Wpf.Options;
@@ -125,6 +126,13 @@ public interface IOptionsCustomPage
         => [];
 
     /// <summary>
+    /// Gets a value indicating whether the content fills the page and scrolls its own lists (the table of the keyboard shortcuts). The window scrolls the content of every other page
+    /// when it is taller than the window.
+    /// </summary>
+    bool FillsPage
+        => false;
+
+    /// <summary>
     /// Makes the content of the page.
     /// </summary>
     /// <param name="owner">The window, whose drafts the content can read.</param>
@@ -203,6 +211,7 @@ public sealed partial class OptionGroupViewModel : ObservableObject
 public sealed partial class OptionsPageViewModel : ObservableObject, IDisposable
 {
     private readonly Lazy<FrameworkElement?>? _content;
+    private readonly Lazy<FrameworkElement?>? _shownContent;
 
     [ObservableProperty]
     private bool _isVisible = true;
@@ -225,7 +234,15 @@ public sealed partial class OptionsPageViewModel : ObservableObject, IDisposable
         Groups = [];
         Order = custom.Order;
         Custom = custom;
-        _content = new Lazy<FrameworkElement?>(() => custom.CreateContent(owner));
+
+        var content = new Lazy<FrameworkElement?>(() => custom.CreateContent(owner));
+
+        _content = content;
+
+        // Each page has a scroll viewer of its own, so it keeps its place while the user looks at another page.
+        _shownContent = new Lazy<FrameworkElement?>(() => custom.FillsPage
+            ? content.Value
+            : new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = content.Value });
     }
 
     /// <summary>
@@ -254,9 +271,9 @@ public sealed partial class OptionsPageViewModel : ObservableObject, IDisposable
     public IOptionsCustomPage? Custom { get; }
 
     /// <summary>
-    /// Gets the content of a custom page, made when the page is first shown.
+    /// Gets the content of a custom page, made when the page is first shown, in a scroll viewer unless the page scrolls by itself (<see cref="IOptionsCustomPage.FillsPage"/>).
     /// </summary>
-    public FrameworkElement? CustomContent => _content?.Value;
+    public FrameworkElement? CustomContent => _shownContent?.Value;
 
     /// <summary>
     /// Gets the live preview under the settings of a generated page, made when the page is first shown, or <see langword="null"/> for a page with none.

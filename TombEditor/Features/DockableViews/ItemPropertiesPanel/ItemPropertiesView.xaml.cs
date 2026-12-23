@@ -4,9 +4,8 @@ using System;
 using System.Linq;
 using System.Windows.Controls;
 using TombLib.LevelData;
-using TombLib.LuaProperties;
+using TombLib.LevelData.ObjectProperties;
 using TombLib.Utils;
-using TombLib.Wad.Catalog;
 using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Features.DockableViews.ItemPropertiesPanel;
@@ -68,7 +67,7 @@ public partial class ItemPropertiesView : UserControl
     {
         var selected = _editor.SelectedObject;
 
-        if (!_editor.Level.IsTombEngine && !_editor.Level.IsTRX)
+        if (!ItemLuaProperties.IsSupported(_editor.Level.Settings.GameVersion))
         {
             _viewModel.Clear();
             _viewModel.Title = "Item Properties";
@@ -80,11 +79,8 @@ public partial class ItemPropertiesView : UserControl
         if (selected is MoveableInstance moveable)
         {
             _currentObject = moveable;
-            var typeId = _editor.Level.IsTombEngine
-                ? moveable.WadObjectId.TypeId
-                : TrCatalog.GetSubstituteID(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId);
-            var definitions = LuaPropertyCatalog.GetDefinitions(ObjectKind.Moveable, typeId, _editor.Level.Settings.GameVersion);
-            var globalDefaults = _editor.Level.Settings.WadTryGetMoveable(moveable.WadObjectId)?.LuaProperties;
+            var definitions = ItemLuaProperties.Definitions(moveable, _editor.Level.Settings);
+            var globalDefaults = ItemLuaProperties.WadDefaults(moveable, _editor.Level.Settings);
 
             _viewModel.Title = $"Properties: {moveable.ItemType}";
             _viewModel.Load(definitions, moveable.LuaProperties, globalDefaults, moveable.Ocb != 0);
@@ -104,8 +100,8 @@ public partial class ItemPropertiesView : UserControl
         else if (selected is StaticInstance staticObj)
         {
             _currentObject = staticObj;
-            var definitions = LuaPropertyCatalog.GetDefinitions(ObjectKind.Static, staticObj.WadObjectId.TypeId, _editor.Level.Settings.GameVersion);
-            var globalDefaults = _editor.Level.Settings.WadTryGetStatic(staticObj.WadObjectId)?.LuaProperties;
+            var definitions = ItemLuaProperties.Definitions(staticObj, _editor.Level.Settings);
+            var globalDefaults = ItemLuaProperties.WadDefaults(staticObj, _editor.Level.Settings);
 
             _viewModel.Title = $"Properties: {staticObj.ItemType}";
             _viewModel.Load(definitions, staticObj.LuaProperties, globalDefaults, staticObj.Ocb != 0);

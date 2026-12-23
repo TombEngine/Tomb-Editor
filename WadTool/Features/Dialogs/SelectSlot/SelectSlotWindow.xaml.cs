@@ -1,8 +1,10 @@
 #nullable enable
 
+using DarkUI.WPF.Extensions;
 using System;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.SelectSlot;
@@ -47,10 +49,10 @@ public partial class SelectSlotWindow : DialogView
             slotsList.ScrollIntoView(slotsList.SelectedItem);
     }
 
-    // A double-click anywhere in the list confirms.
+    // A double-click on a slot confirms; one on the scroll bar does not.
     private void OnSlotsListMouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (DataContext is SelectSlotWindowViewModel vm)
+        if ((e.OriginalSource as DependencyObject).FindAncestorOrSelf<ListBoxItem>() is not null && DataContext is SelectSlotWindowViewModel vm)
             vm.ConfirmCommand.Execute(null);
     }
 }

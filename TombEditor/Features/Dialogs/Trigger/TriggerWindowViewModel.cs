@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using Nickelony.Toolkit.Dialogs;
 using System;
@@ -10,7 +11,6 @@ using System.Windows;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.NG;
-using TombLib.Services;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
@@ -153,11 +153,11 @@ public partial class TriggerWindowViewModel : DialogViewModel
     }
 
     /// <summary>
-    /// Allocates new script IDs for the current parameters if they are missing (TRNG only).
+    /// Allocates new script IDs for the current parameters if they are missing (the NG engines only).
     /// </summary>
     public void AllocateNewScriptIds()
     {
-        if (_level.Settings.GameVersion != TRVersion.Game.TRNG)
+        if (!_level.Settings.GameVersion.IsNG())
             return;
 
         if (_target is IHasScriptID target && !target.ScriptId.HasValue)
@@ -273,9 +273,9 @@ public partial class TriggerWindowViewModel : DialogViewModel
         {
             // Ask with OK and Cancel and a warning icon.
             var choice = UserDialogs.Show(WPFUtils.GetWindowOwner(), _localizationService["TriggerInvalidMessage"],
-                _localizationService["TriggerInvalidTitle"], DialogButtons.OKCancel, DialogIcon.Warning);
+                _localizationService["TriggerInvalidTitle"], MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
 
-            if (choice != DialogChoice.OK)
+            if (choice != MessageBoxOutcome.OK)
                 return;
         }
 

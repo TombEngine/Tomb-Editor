@@ -1,8 +1,10 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
+using System;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
+using WadTool.Notifications;
 using WadTool.Operations;
 
 namespace WadTool.Commands;
@@ -18,33 +20,41 @@ namespace WadTool.Commands;
 /// </remarks>
 public sealed class ConversionResultReporter
 {
-    private readonly WadToolClass _tool;
+    private readonly INotificationService _notifications;
 
     /// <summary>Initializes a new instance of the <see cref="ConversionResultReporter"/> class and starts listening.</summary>
     /// <param name="host">The host whose runs are watched.</param>
-    /// <param name="tool">The tool object, whose popup shows the message.</param>
-    public ConversionResultReporter(CommandHost host, WadToolClass tool)
+    /// <param name="notifications">The notifications of the main window, whose popup shows the message.</param>
+    public ConversionResultReporter(CommandHost host, INotificationService notifications)
     {
-        _tool = tool;
+        _notifications = notifications;
 
         host.CommandRunCompleted += HandleCommandRunCompleted;
     }
 
     private void HandleCommandRunCompleted(object? sender, CommandRunCompletedEventArgs e)
     {
-        if (e.Result.Outcome is not CommandRunOutcome.Completed || e.Result.ReadValue<ConversionResult>() is not { } result)
-            return;
+        if (MessageOf(e.Request.CommandId, e.Result) is { } message)
+            _notifications.Notify(message, PopupType.Info);
+    }
 
-        string? message = e.Request.CommandId switch
+    /// <summary>Gets the message of a run of a conversion.</summary>
+    /// <param name="commandId">The command that ran.</param>
+    /// <param name="result">How the run ended.</param>
+    /// <returns>The message, or <see langword="null"/> for a run that did not complete and for a command that is no conversion, whose value has another shape and is not read.</returns>
+    internal static string? MessageOf(string commandId, CommandRunResult result)
+    {
+        Func<int, string>? message = commandId switch
         {
-            WadToolCommandIds.LightingToVertexColors or WadToolCommandIds.LightingToNormals => ConversionMessages.Lighting(result.Changed),
-            WadToolCommandIds.UvToTiled => ConversionMessages.UvMapping(result.Changed, uvMapped: false),
-            WadToolCommandIds.UvToUvMapped => ConversionMessages.UvMapping(result.Changed, uvMapped: true),
-            WadToolCommandIds.TexturesConsolidate => ConversionMessages.Consolidation(result.Changed),
+            WadToolCommandIds.LightingToVertexColors or WadToolCommandIds.LightingToNormals => ConversionMessages.Lighting,
+            WadToolCommandIds.UvToTiled => static changed => ConversionMessages.UvMapping(changed, uvMapped: false),
+            WadToolCommandIds.UvToUvMapped => static changed => ConversionMessages.UvMapping(changed, uvMapped: true),
+            WadToolCommandIds.TexturesConsolidate => ConversionMessages.Consolidation,
             _ => null
         };
 
-        if (message is not null)
-            _tool.SendMessage(message, PopupType.Info);
+        return message is not null && result.Outcome is CommandRunOutcome.Completed && result.ReadValue<ConversionResult>() is { } conversion
+            ? message(conversion.Changed)
+            : null;
     }
 }

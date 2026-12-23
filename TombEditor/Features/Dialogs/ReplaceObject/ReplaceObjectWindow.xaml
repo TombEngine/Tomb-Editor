@@ -35,7 +35,7 @@
 			Margin="{StaticResource Metric_MediumThickness}"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 			RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
-			RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto"
+			RowDefinitions="Auto,Auto,Auto,4,Auto,Auto,Auto,*,Auto"
 			ColumnDefinitions="*,Auto,Auto">
 			<Label
 				Grid.Row="0"
@@ -89,20 +89,21 @@
 					SelectedIndex="{Binding SelectedSearchTypeIndex, Mode=TwoWay}" />
 			</spaced:SpacedGrid>
 
+			<!--  Row 3 is empty: it sets the destination apart from the source.  -->
 			<Label
-				Grid.Row="3"
+				Grid.Row="4"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
 				Content="{tombLib:Localize DestLabel}" />
 
 			<TextBox
 				x:Name="tbDest"
-				Grid.Row="4"
+				Grid.Row="5"
 				Grid.Column="0"
 				IsReadOnly="True"
 				Text="{Binding DestText}" />
 			<Border
-				Grid.Row="4"
+				Grid.Row="5"
 				Grid.Column="1"
 				Width="60"
 				Background="{Binding DestColor}"
@@ -114,7 +115,7 @@
 				</Border.InputBindings>
 			</Border>
 			<Button
-				Grid.Row="4"
+				Grid.Row="5"
 				Grid.Column="2"
 				Width="100"
 				Command="{Binding SelectDestCommand}"
@@ -123,7 +124,7 @@
 				KeyboardNavigation.TabIndex="2" />
 
 			<spaced:SpacedGrid
-				Grid.Row="5"
+				Grid.Row="6"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
 				ColumnDefinitions="Auto,*"
@@ -142,11 +143,11 @@
 			</spaced:SpacedGrid>
 
 			<spaced:SpacedGrid
-				Grid.Row="7"
+				Grid.Row="8"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
 				ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"
-				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+				ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
 				<CheckBox
 					Grid.Column="0"
 					VerticalAlignment="Center"
@@ -155,7 +156,7 @@
 					KeyboardNavigation.TabIndex="4" />
 				<Button
 					Grid.Column="2"
-					Width="{StaticResource Metric_StandardButtonWidth}"
+					Width="80"
 					Command="{Binding NewSearchCommand}"
 					Content="{tombLib:Localize NewSearch}"
 					IsDefault="True"
@@ -168,14 +169,14 @@
 					KeyboardNavigation.TabIndex="6" />
 				<Button
 					Grid.Column="4"
-					Width="{StaticResource Metric_StandardButtonWidth}"
+					Width="80"
 					Command="{Binding ReplaceCommand}"
 					Content="{tombLib:Localize Replace}"
 					IsEnabled="{Binding IsReplaceEnabled}"
 					KeyboardNavigation.TabIndex="7" />
 				<Button
 					Grid.Column="5"
-					Width="{StaticResource Metric_StandardButtonWidth}"
+					Width="80"
 					Command="{Binding CloseCommand}"
 					Content="{tombLib:Localize ~Common.Close}"
 					IsCancel="True"

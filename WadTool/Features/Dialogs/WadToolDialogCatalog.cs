@@ -13,7 +13,7 @@ public static class WadToolDialogCatalog
     public static void Register(DialogCatalog catalog)
     {
         _ = catalog
-            .Add<AnimEditor.AnimationEditorWindowViewModel, AnimEditor.AnimationEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 906.0, MinHeight = 699.0 })
+            .Add<AnimEditor.AnimationEditorWindowViewModel, AnimEditor.AnimationEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 906.0, MinHeight = 600.0 })
             .Add<AnimationFixer.AnimationFixerWindowViewModel, AnimationFixer.AnimationFixerWindow>()
             .Add<AnimCommandsEditor.AnimCommandsEditorWindowViewModel, AnimCommandsEditor.AnimCommandsEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 397.0, MinHeight = 420.0 })
             .Add<BlendCurveEditor.BlendCurveEditorWindowViewModel, BlendCurveEditor.BlendCurveEditorWindow>()
@@ -25,7 +25,7 @@ public static class WadToolDialogCatalog
             .Add<SelectSlot.SelectSlotWindowViewModel, SelectSlot.SelectSlotWindow>(new DialogOptions { CanResize = true, MinWidth = 300.0, MinHeight = 280.0 })
             .Add<SkeletonEditor.SkeletonEditorWindowViewModel, SkeletonEditor.SkeletonEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 700.0, MinHeight = 500.0 })
             .Add<SpriteSequenceEditor.SpriteSequenceEditorWindowViewModel, SpriteSequenceEditor.SpriteSequenceEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 560.0, MinHeight = 420.0 })
-            .Add<StateChangesEditor.StateChangesEditorWindowViewModel, StateChangesEditor.StateChangesEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 596.0, MinHeight = 242.0 })
-            .Add<StaticEditor.StaticEditorWindowViewModel, StaticEditor.StaticEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 900.0, MinHeight = 765.0 });
+            .Add<StateChangesEditor.StateChangesEditorWindowViewModel, StateChangesEditor.StateChangesEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 596.0, MinHeight = 260.0 })
+            .Add<StaticEditor.StaticEditorWindowViewModel, StaticEditor.StaticEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 700.0, MinHeight = 500.0 });
     }
 }

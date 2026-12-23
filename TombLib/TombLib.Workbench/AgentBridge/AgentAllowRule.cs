@@ -13,7 +13,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// <para>
 /// The rule is the first of the bridge's two gates. A command that is not listed is left out of what the agent sees and answers
 /// "not found" to a call, so an agent cannot probe for ids the host hides. The second gate is the approval of the user, which asks
-/// before the first run of each listed command in a session (<see cref="IAgentApprovalPrompt"/>).
+/// before the first run in a session of each listed action that the mode of the tool does not run without a question (<see cref="IAgentApprovalPrompt"/>).
 /// </para>
 /// <para>
 /// The commands that control the bridge itself (<see cref="ReservedPrefix"/>) can never be listed: an agent must not start, stop or

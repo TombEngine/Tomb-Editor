@@ -28,7 +28,7 @@ public partial class ReplaceAnimCommandsWindow : DialogView
         Loaded += (_, _) =>
         {
             if (DataContext is ReplaceAnimCommandsWindowViewModel vm)
-                WindowConfiguration.ConfigureWindow(this, vm.Editor.Tool.Configuration, key: "FormReplaceAnimCommands");
+                WindowConfiguration.ConfigureWindow(this, vm.Editor.Configuration, key: "FormReplaceAnimCommands");
         };
 
         // The hosted editors can preview sounds (PlaySound anim command); stop any sample

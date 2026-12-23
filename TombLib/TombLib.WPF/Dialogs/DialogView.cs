@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Extensions;
 using Nickelony.Toolkit.Modal;
 using Nickelony.Toolkit.Windowing.Wpf;
 using System;
@@ -6,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
 
 namespace TombLib.WPF.Dialogs;
 
@@ -201,6 +203,12 @@ public class DialogView : UserControl, IModalContent
         if (WindowResizeMode is { } resizeMode)
             host.ResizeMode = resizeMode;
 
+        // On a small screen, or one with a large scale, the size of the dialog could put its buttons below the edge of the screen; the content scrolls or is cut off instead.
+        Size screen = GetScreenSize(host);
+
+        host.MinWidth = Math.Min(host.MinWidth, screen.Width);
+        host.MinHeight = Math.Min(host.MinHeight, screen.Height);
+
         host.MaxWidth = WindowMaxWidth;
         host.MaxHeight = WindowMaxHeight;
 
@@ -224,9 +232,9 @@ public class DialogView : UserControl, IModalContent
 
         host.WindowStartupLocation = location;
 
-        // The kept size applies before the window is centered, as it did before the window was shown; a kept position wins over the center.
+        // The kept size applies before the window is centered, as it did before the window was shown; a kept position, which is relative to the owner, wins over the center.
         if (DialogHost.GetPlacement(DataContext) is { } placement)
-            WindowConfiguration.ConfigureWindow(host, placement.Configuration, placement.Key);
+            WindowConfiguration.ConfigureWindow(host, placement.Store, placement.Key);
 
         // The window of the dialog service learns its size only once it is on screen, after the start location was applied with another size, so it is centered again now.
         _ = host.WindowStartupLocation switch
@@ -237,6 +245,10 @@ public class DialogView : UserControl, IModalContent
         };
     }
 
+    // The monitor of the owner, which the dialog opens over; it can have another size and scale than the primary one.
+    private static Size GetScreenSize(Window host)
+        => WindowWorkArea.GetSize(host.Owner is { } owner ? new WindowInteropHelper(owner).Handle : host.GetVisibleOwner()?.Handle ?? 0);
+
     private void ApplySize(Window host)
     {
         double width = WindowWidth;
@@ -245,12 +257,13 @@ public class DialogView : UserControl, IModalContent
             return;
 
         double height = WindowHeight;
+        Size screen = GetScreenSize(host);
 
         host.SizeToContent = double.IsNaN(height) ? SizeToContent.Height : SizeToContent.Manual;
-        host.Width = width;
+        host.Width = Math.Min(width, screen.Width);
 
         if (!double.IsNaN(height))
-            host.Height = height;
+            host.Height = Math.Min(height, screen.Height);
 
         host.UpdateLayout();
     }

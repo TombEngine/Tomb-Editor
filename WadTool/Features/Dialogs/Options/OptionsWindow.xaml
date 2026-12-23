@@ -7,6 +7,7 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:fileTypes="clr-namespace:TombLib.WPF.Controls.FileTypes;assembly=TombLib.WPF"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.Options"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -80,8 +81,8 @@
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />
                 <controls:ColorPickerButton
-                    Width="78"
-                    Height="22"
+                    Width="120"
+                    Height="20"
                     HorizontalAlignment="Left"
                     Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
                     CommandParameter="{Binding}"
@@ -102,8 +103,20 @@
             <fileTypes:FileTypesView Margin="0,3" DataContext="{Binding FileTypes}" />
         </DataTemplate>
 
+        <!--  The AI agents of WadTool: the switch, the mode and Advanced, which Apply writes to the agent settings of the suite, and the Copy agent setup of the suite.  -->
+        <DataTemplate x:Key="AgentsTemplate">
+            <spaced:SpacedStackPanel
+                Margin="0,3"
+                DataContext="{Binding Agents}"
+                Spacing="{StaticResource Metric_LargeThicknessWidth}">
+                <agentBridge:AgentToolOptionsView />
+                <agentBridge:AgentSetupView />
+            </spaced:SpacedStackPanel>
+        </DataTemplate>
+
         <local:OptionTemplateSelector
             x:Key="OptionSelector"
+            AgentsTemplate="{StaticResource AgentsTemplate}"
             BoolTemplate="{StaticResource BoolTemplate}"
             ColorTemplate="{StaticResource ColorTemplate}"
             ComboTemplate="{StaticResource ComboTemplate}"
@@ -136,7 +149,7 @@
         
 
         <!--  Buttons  -->
-        <Grid DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <Button Width="120" HorizontalAlignment="Left" Command="{Binding PageDefaultsCommand}" Content="{tombLib:Localize ResetPageToDefaults}" />
             <spaced:SpacedStackPanel
                 HorizontalAlignment="Right"

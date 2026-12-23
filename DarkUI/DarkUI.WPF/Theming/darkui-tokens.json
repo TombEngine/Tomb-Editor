@@ -190,6 +190,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
+        "SoundTool/Views/OptionsWindow.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs",
         "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
@@ -447,6 +448,7 @@
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/EventSetEditorWindow.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/LevelScriptView.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/Dialogs/ImportedGeometryEditor/ImportedGeometryWindow.xaml",
         "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
@@ -493,7 +495,6 @@
         "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
         "WadTool/Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml",
         "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml",
-        "WadTool/Features/DockableViews/AnimationEditor/AnimationBlendingPanel.xaml",
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
         "WadTool/MainWindow.xaml"
       ],
@@ -549,6 +550,7 @@
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombEditor/MainWindow.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Documents/ViewSwitch/EditorViewSwitchHost.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
@@ -562,8 +564,7 @@
         "TombIDE/TombIDE/Views/PluginListView.xaml",
         "TombIDE/TombIDE/Views/PublishView.xaml",
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
-        "TombIDE/TombIDE/Views/StartPageView.xaml",
-        "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml"
+        "TombIDE/TombIDE/Views/StartPageView.xaml"
       ],
       "notes": "Low-contrast separator. DarkUI-only. From Brush_Border_Low, which reads Color_Background_Low on Light (#DEDEDE), not Color_Border_Low (#B2B2B2); the color key keeps the Light quirk through Legacy_Color_Border_Low. A theme file takes the pane edge from sideBar.border, editorGroup.border or panel.border when it sets one, else 12 percent of the text color mixed into the sunken tone (the sunken tone itself drew no edge on a flat theme), a high contrast theme the default border; minContrast keeps it visible over Color_Surface (see ThemeResolver)."
     },
@@ -860,7 +861,9 @@
         "TombIDE/TombIDE/Views/StartPageView.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
-        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+        "TombLib/TombLib.Workbench.Wpf.Hosting/AgentBridge/AgentStatusIndicator.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml"
       ],
       "notes": "Keeps its old name; read by the hosts and the bridge only."
     },
@@ -2309,9 +2312,10 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarSurface.cs"
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarSurface.cs",
+        "TombLib/TombLib.Workbench.Wpf.Hosting/AgentBridge/AgentStatusIndicator.xaml"
       ],
-      "notes": "The hover fill of a button or link on a status bar (StatusBarButton, StatusBarLink). Read on the bar's own color, which is why it is not the list or button hover."
+      "notes": "The hover fill of a button or link on a status bar (StatusBarButton, StatusBarLink), and the fill of the Stop of a connected agent. Read on the bar's own color, which is why it is not the list or button hover."
     },
     {
       "name": "Color_Window_Frame",

@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombEditor.Settings;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -27,8 +28,8 @@ public class AlternateGroupUndoInstance : EditorUndoRedoInstance
             Room.AlternateGroup = _group;
             _alternateOpposite.AlternateGroup = _oppositeGroup;
 
-            Parent.Editor.RoomPropertiesChange(Room);
-            Parent.Editor.RoomPropertiesChange(_alternateOpposite);
+            Parent.Changes.RoomPropertiesChange(Room);
+            Parent.Changes.RoomPropertiesChange(_alternateOpposite);
         };
 
         RedoInstance = () => new AlternateGroupUndoInstance(Parent, Room, _alternateOpposite);
@@ -36,7 +37,7 @@ public class AlternateGroupUndoInstance : EditorUndoRedoInstance
 }
 
 /// <summary>
-/// Undoes a change of the opacity or the effect of a portal. Both are plain values of the portal object,
+/// Undoes a change of the opacity, the effect or the reflections of the mirror of a portal. They are plain values of the portal object,
 /// so the instance does not cover portals that were replaced by a clone or removed from their room.
 /// </summary>
 public class PortalPropertyUndoInstance : EditorUndoRedoInstance
@@ -44,12 +45,14 @@ public class PortalPropertyUndoInstance : EditorUndoRedoInstance
     private readonly PortalInstance _portal;
     private readonly PortalOpacity _opacity;
     private readonly PortalEffectType _effect;
+    private readonly PortalProperties _reflections;
 
     public PortalPropertyUndoInstance(EditorUndoManager parent, PortalInstance portal) : base(parent, portal.Room)
     {
         _portal = portal;
         _opacity = portal.Opacity;
         _effect = portal.Effect;
+        _reflections = CopyReflections(portal.Properties, new PortalProperties());
 
         Valid = () => Room is not null && Room.ExistsInLevel && _portal.Room == Room;
 
@@ -59,17 +62,26 @@ public class PortalPropertyUndoInstance : EditorUndoRedoInstance
 
             _portal.Opacity = _opacity;
             _portal.Effect = _effect;
+            CopyReflections(_reflections, _portal.Properties);
 
             if (opacityChanged)
             {
-                Room.Rebuild(Parent.Editor.ShouldRelight, Parent.Editor.Configuration.Rendering3D_HighQualityLightPreview);
-                Parent.Editor.RoomGeometryChange(Room);
+                Room.Rebuild(Parent.ShouldRelight, Parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
+                Parent.Changes.RoomGeometryChange(Room);
             }
 
-            Parent.Editor.ObjectChange(_portal, ObjectChangeType.Change);
+            Parent.Changes.ObjectChange(_portal, ObjectChangeType.Change);
         };
 
         RedoInstance = () => new PortalPropertyUndoInstance(Parent, _portal);
+    }
+
+    private static PortalProperties CopyReflections(PortalProperties from, PortalProperties to)
+    {
+        (to.ReflectLara, to.ReflectMoveables, to.ReflectStatics, to.ReflectSprites, to.ReflectLights) =
+            (from.ReflectLara, from.ReflectMoveables, from.ReflectStatics, from.ReflectSprites, from.ReflectLights);
+
+        return to;
     }
 }
 
@@ -91,8 +103,8 @@ public class RoomNameUndoInstance : EditorUndoRedoInstance
         {
             Room.Name = _name;
 
-            Parent.Editor.RoomPropertiesChange(Room);
-            Parent.Editor.RoomListChange();
+            Parent.Changes.RoomPropertiesChange(Room);
+            Parent.Changes.RoomListChange();
         };
 
         RedoInstance = () => new RoomNameUndoInstance(Parent, Room);

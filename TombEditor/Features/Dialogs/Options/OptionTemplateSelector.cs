@@ -22,6 +22,7 @@ namespace TombEditor.Features.Dialogs.Options
         public DataTemplate? BoolRowTemplate { get; set; }
         public DataTemplate? ThemePickerTemplate { get; set; }
         public DataTemplate? FileTypesTemplate { get; set; }
+        public DataTemplate? AgentsTemplate { get; set; }
 
         public override DataTemplate? SelectTemplate(object item, DependencyObject container)
         {
@@ -38,6 +39,7 @@ namespace TombEditor.Features.Dialogs.Options
                 OptionKind.BoolRow => BoolRowTemplate,
                 OptionKind.ThemePicker => ThemePickerTemplate,
                 OptionKind.FileTypes => FileTypesTemplate,
+                OptionKind.Agents => AgentsTemplate,
                 _ => base.SelectTemplate(item, container)
             };
         }

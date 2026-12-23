@@ -79,6 +79,10 @@ internal sealed class LuaModule : IStudioLanguageModule
 	}
 
 	/// <inheritdoc/>
+	public IReadOnlyList<string> GetLibraryFolders(ActiveBinding binding)
+		=> _libraries.TryGetValue(binding, out LuaLibraryFiles? library) ? library.GetFolders() : [];
+
+	/// <inheritdoc/>
 	public IDisposable Activate(ActiveBinding binding)
 	{
 		return DisposableList.Create(registrations =>

@@ -5,7 +5,7 @@ using TestSupport;
 namespace TombEditor.Tests.Undo;
 
 /// <summary>
-/// Measures whether the ambient group of the Toolkit reaches a push that a legacy command makes from the nested message loop of a dialog.
+/// Measures whether the ambient group of the Toolkit reaches a push that an interactive command makes from the nested message loop of a dialog.
 /// The tests record what the group does, so the choice of the bridge (it collects the pushes of the thread itself) rests on a measurement and not on the remark of the documentation.
 /// </summary>
 [TestClass]

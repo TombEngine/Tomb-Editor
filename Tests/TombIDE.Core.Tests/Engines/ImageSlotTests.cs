@@ -25,6 +25,7 @@ public class ImageSlotTests
 		CollectionAssert.AreEqual(new[] { "loading-screen", "title-loading-screen", "intro-image", "title-logo" }, Ids(EngineIds.Ten));
 		CollectionAssert.AreEqual(new[] { "loading-screen", "title-logo" }, Ids(EngineIds.Trle));
 		CollectionAssert.AreEqual(new[] { "loading-screen", "title-logo" }, Ids(EngineIds.Trng));
+		CollectionAssert.AreEqual(new[] { "loading-screen", "title-logo" }, Ids(EngineIds.Trngce));
 		CollectionAssert.AreEqual(new[] { "legal-screen", "menu-image" }, Ids(EngineIds.Tr1x));
 		CollectionAssert.AreEqual(new[] { "legal-screen", "menu-image" }, Ids(EngineIds.Tr2x));
 		CollectionAssert.AreEqual(new[] { "legal-screen", "menu-image" }, Ids(EngineIds.Tr3x));
@@ -46,6 +47,7 @@ public class ImageSlotTests
 	[TestMethod]
 	[DataRow(EngineIds.Trle)]
 	[DataRow(EngineIds.Trng)]
+	[DataRow(EngineIds.Trngce)]
 	public void TheClassicEnginesHaveALoadingScreenThatIsStretchedAndALogoThatIsNot(string engine)
 	{
 		ImageSlot loading = Slot(engine, "loading-screen");
@@ -214,7 +216,7 @@ public class ImageSlotTests
 			}
 		}
 
-		Assert.AreEqual(2 + 2 + 6 + 3, checkedDefaults, "TRLE and TRNG: two each; TR1X, TR2X and TR3X: two each; the Tomb Engine: three.");
+		Assert.AreEqual(2 + 2 + 2 + 6 + 3, checkedDefaults, "TRLE, TRNG and its community edition: two each; TR1X, TR2X and TR3X: two each; the Tomb Engine: three.");
 	}
 
 	[TestMethod]

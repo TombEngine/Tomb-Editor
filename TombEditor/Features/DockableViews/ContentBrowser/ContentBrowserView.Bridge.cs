@@ -5,8 +5,10 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Numerics;
 using System.Windows.Threading;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -36,7 +38,7 @@ public partial class ContentBrowserView
     private List<AssetItemViewModel>? _bridgeThumbnailQueue;
     private int _bridgeThumbnailQueueIndex;
     private bool _bridgeSuppressEditorSync;
-    private bool _bridgeRefreshPending;
+    private Vector4 _bridgeThumbnailBackground;
     private Action<object>? _bridgeStartDrag;
 
     public void AttachToEditor(Editor editor, Action<object> startDrag)
@@ -45,6 +47,7 @@ public partial class ContentBrowserView
             return;
 
         _bridgeEditor = editor;
+        _bridgeThumbnailBackground = ViewColorScheme.Get(editor.Settings, ThemeSettings.Background3D);
         _bridgeStartDrag = startDrag;
         _bridgeViewModel = new ContentBrowserViewModel();
         DataContext = _bridgeViewModel;
@@ -59,9 +62,9 @@ public partial class ContentBrowserView
         _bridgeViewModel.FilesDropped += BridgeOnFilesDropped;
         _bridgeViewModel.PropertyChanged += BridgeOnViewModelPropertyChanged;
 
-        _bridgeViewModel.TileWidth = (double)_bridgeEditor.Configuration.ContentBrowser_TileWidth;
+        _bridgeViewModel.TileWidth = (double)_bridgeEditor.Settings.Get(UiStateSettings.ContentBrowserTileWidth);
 
-        // Batched thumbnail rendering on the UI thread (D3D11 cannot be touched off-thread).
+        // The shared viewport device belongs to the UI dispatcher.
         _bridgeThumbnailTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
         {
             Interval = TimeSpan.FromMilliseconds(50),
@@ -69,7 +72,7 @@ public partial class ContentBrowserView
         _bridgeThumbnailTimer.Tick += BridgeOnThumbnailTimerTick;
 
 
-        ViewportScrolled += BridgeOnViewportScrolled;
+        ViewportScrolled += BridgeOnThumbnailRenderRequested;
 
         _bridgeEditor.EditorEventRaised += BridgeOnEditorEventRaised;
     }
@@ -96,20 +99,15 @@ public partial class ContentBrowserView
             _bridgeViewModel = null;
         }
 
-        ViewportScrolled -= BridgeOnViewportScrolled;
+        ViewportScrolled -= BridgeOnThumbnailRenderRequested;
+
+        BridgeResetThumbnailRenderer();
 
         if (_bridgeThumbnailTimer is not null)
         {
             _bridgeThumbnailTimer.Tick -= BridgeOnThumbnailTimerTick;
-            _bridgeThumbnailTimer.Stop();
             _bridgeThumbnailTimer = null;
         }
-
-        _bridgeThumbnailQueue = null;
-        _bridgeThumbnailQueueIndex = 0;
-
-        _bridgeRenderer?.Dispose();
-        _bridgeRenderer = null;
 
         _bridgeStartDrag = null;
     }
@@ -170,6 +168,15 @@ public partial class ContentBrowserView
 
     private void BridgeOnAddWadRequested(object? sender, EventArgs e)
     {
+        // An empty browser names the wad that could not be loaded, so the click on it looks for that file.
+        if (_bridgeViewModel is { HasLoadedWads: false }
+            && _bridgeEditor?.Level?.Settings is { } settings
+            && settings.Wads.FirstOrDefault(static wad => wad.LoadException is not null) is { } failed)
+        {
+            EditorActions.ReloadResource(WPFUtils.GetWindowOwner(), settings, failed);
+            return;
+        }
+
         EditorActions.AddWad(WPFUtils.GetWindowOwner(), null);
     }
 
@@ -210,36 +217,39 @@ public partial class ContentBrowserView
             && _bridgeViewModel is not null
             && e.PropertyName == nameof(ContentBrowserViewModel.TileWidth))
         {
-            _bridgeEditor.Configuration.ContentBrowser_TileWidth = (float)_bridgeViewModel.TileWidth;
+            _ = _bridgeEditor.Settings.SetAsync(UiStateSettings.ContentBrowserTileWidth, (float)_bridgeViewModel.TileWidth);
         }
     }
 
     private void BridgeOnThumbnailRenderRequested(object? sender, EventArgs e)
         => BridgeQueueVisibleThumbnails();
 
-    private void BridgeOnViewportScrolled(object? sender, EventArgs e)
-        => BridgeQueueVisibleThumbnails();
-
     private void BridgeQueueVisibleThumbnails()
     {
-        if (_bridgeViewModel is null)
-            return;
-
-        var visibleItems = GetVisibleItems()
-            .Where(i => i.Thumbnail is null && !_bridgeViewModel.HasCachedThumbnail(i))
-            .ToList();
-
-        if (visibleItems.Count == 0)
-            return;
-
-        _bridgeThumbnailQueue = visibleItems;
+        // Scroll and filter events can arrive together before WPF arranges the new rows.
+        // Resolve the final viewport once when the next thumbnail batch is due.
+        _bridgeThumbnailQueue = null;
         _bridgeThumbnailQueueIndex = 0;
-        _bridgeThumbnailTimer?.Stop();
         _bridgeThumbnailTimer?.Start();
+    }
+
+    private void BridgeResetThumbnailRenderer()
+    {
+        _bridgeThumbnailTimer?.Stop();
+        _bridgeThumbnailQueue = null;
+        _bridgeThumbnailQueueIndex = 0;
+        _bridgeRenderer?.Dispose();
+        _bridgeRenderer = null;
     }
 
     private void BridgeOnThumbnailTimerTick(object? sender, EventArgs e)
     {
+        if (_bridgeThumbnailQueue is null && _bridgeViewModel is { } model)
+        {
+            _bridgeThumbnailQueue = GetVisibleItems();
+            _bridgeThumbnailQueue.RemoveAll(item => item.Thumbnail is not null || model.HasCachedThumbnail(item));
+        }
+
         if (_bridgeThumbnailQueue is null || _bridgeThumbnailQueueIndex >= _bridgeThumbnailQueue.Count)
         {
             _bridgeThumbnailTimer?.Stop();
@@ -264,27 +274,49 @@ public partial class ContentBrowserView
             _bridgeRenderer ??= new OffscreenItemRenderer();
 
             int end = Math.Min(_bridgeThumbnailQueueIndex + ThumbnailBatchSize, _bridgeThumbnailQueue.Count);
+            var pending = new List<AssetItemViewModel>(ThumbnailBatchSize);
+            var objects = new List<IWadObject>(ThumbnailBatchSize);
+
             for (int i = _bridgeThumbnailQueueIndex; i < end; i++)
             {
                 var item = _bridgeThumbnailQueue[i];
 
+                if (item.Thumbnail is not null)
+                    continue;
+
                 try
                 {
-                    if (item.Thumbnail is not null)
-                        continue;
-
-                    var renderObject = WadObjectRenderHelper.GetRenderObject(item.WadObject, settings);
-                    var image = _bridgeRenderer.RenderThumbnail(
-                        renderObject,
-                        settings.GameVersion,
-                        _bridgeEditor.Configuration.UI_ColorScheme.Color3DBackground);
-
-                    var bitmapSource = ImageSourceFactory.FromImage(image);
-                    _bridgeViewModel.SetThumbnail(item, bitmapSource);
+                    objects.Add(WadObjectRenderHelper.GetRenderObject(item.WadObject, settings));
+                    pending.Add(item);
                 }
                 catch (Exception ex)
                 {
-                    _bridgeLogger.Warn(ex, "Failed to render thumbnail for {0}.", item.Name);
+                    _bridgeLogger.Warn(ex, "Failed to prepare thumbnail for {0}.", item.Name);
+                }
+            }
+
+            var background = ViewColorScheme.Get(_bridgeEditor.Settings, ThemeSettings.Background3D);
+            ImageC[]? images = null;
+
+            try
+            {
+                images = _bridgeRenderer.RenderThumbnails(objects, background);
+            }
+            catch (Exception ex)
+            {
+                _bridgeLogger.Warn(ex, "Retrying thumbnails individually to isolate the failed asset.");
+            }
+
+            for (int i = 0; i < pending.Count; i++)
+            {
+                try
+                {
+                    var image = images is null ? _bridgeRenderer.RenderThumbnail(objects[i], background) : images[i];
+                    _bridgeViewModel.SetThumbnail(pending[i], ImageSourceFactory.FromImage(image));
+                }
+                catch (Exception ex)
+                {
+                    _bridgeLogger.Warn(ex, "Failed to render thumbnail for {0}.", pending[i].Name);
                 }
             }
 
@@ -294,44 +326,38 @@ public partial class ContentBrowserView
         {
             _bridgeLogger.Error(ex, "Thumbnail renderer failed.");
 
-            _bridgeThumbnailTimer?.Stop();
-            _bridgeThumbnailQueue = null;
-            _bridgeThumbnailQueueIndex = 0;
-            _bridgeRenderer?.Dispose();
-            _bridgeRenderer = null;
+            BridgeResetThumbnailRenderer();
         }
     }
 
     private void BridgeOnEditorEventRaised(IEditorEvent obj)
     {
-        _bridgeRefreshPending = false;
+        bool refreshAssets = false;
 
         if (obj is Editor.LoadedWadsChangedEvent
             or Editor.LoadedImportedGeometriesChangedEvent
             or Editor.GameVersionChangedEvent
             or Editor.LevelChangedEvent)
         {
-            // Wads/geometries changed - drop any in-flight thumbnail work; meshes may differ.
-            if (obj is Editor.LoadedWadsChangedEvent or Editor.LoadedImportedGeometriesChangedEvent)
-            {
-                _bridgeThumbnailTimer?.Stop();
-                _bridgeThumbnailQueue = null;
-                _bridgeThumbnailQueueIndex = 0;
-
-                _bridgeRenderer?.Dispose();
-                _bridgeRenderer = null;
-            }
-
-            _bridgeRefreshPending = true;
+            // A replacement WAD can reuse the same ids and file timestamps.
+            BridgeResetThumbnailRenderer();
+            _bridgeViewModel?.InvalidateThumbnailCache();
+            refreshAssets = true;
         }
 
-        // Rebuilding the asset list is expensive (every wad object gets a view model), and the
-        // only configuration value it depends on is HideInternalObjects - skip the rebuild for
-        // unrelated config changes (e.g. the draw-flag toolbar toggles).
-        if (obj is Editor.ConfigurationChangedEvent
-            && _bridgeEditor?.Configuration.RenderingItem_HideInternalObjects != _bridgeLastHideInternalObjects)
+        if (obj is Editor.ConfigurationChangedEvent && _bridgeEditor is not null)
         {
-            _bridgeRefreshPending = true;
+            var background = ViewColorScheme.Get(_bridgeEditor.Settings, ThemeSettings.Background3D);
+            refreshAssets = _bridgeEditor.Settings.Get(ItemPreviewSettings.HideInternalObjects) != _bridgeLastHideInternalObjects;
+
+            if (_bridgeThumbnailBackground != background)
+            {
+                _bridgeThumbnailBackground = background;
+                _bridgeViewModel?.InvalidateThumbnailCache();
+
+                if (!refreshAssets)
+                    BridgeQueueVisibleThumbnails();
+            }
         }
 
         if (obj is Editor.ChosenItemsChangedEvent itemsChanged && !_bridgeSuppressEditorSync)
@@ -349,9 +375,9 @@ public partial class ContentBrowserView
         }
 
         if (obj is Editor.InitEvent)
-            _bridgeRefreshPending = true;
+            refreshAssets = true;
 
-        if (_bridgeRefreshPending)
+        if (refreshAssets)
             BridgeRefreshAssets();
     }
 
@@ -362,7 +388,7 @@ public partial class ContentBrowserView
         if (_bridgeEditor?.Level?.Settings is not { } settings || _bridgeViewModel is null)
             return;
 
-        _bridgeLastHideInternalObjects = _bridgeEditor.Configuration.RenderingItem_HideInternalObjects;
+        _bridgeLastHideInternalObjects = _bridgeEditor.Settings.Get(ItemPreviewSettings.HideInternalObjects);
         _bridgeViewModel.RefreshAssets(settings, _bridgeLastHideInternalObjects);
     }
 

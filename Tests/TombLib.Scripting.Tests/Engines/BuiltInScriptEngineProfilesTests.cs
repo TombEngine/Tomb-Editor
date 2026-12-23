@@ -16,7 +16,7 @@ namespace TombLib.Scripting.Tests.Engines;
 [TestClass]
 public class BuiltInScriptEngineProfilesTests
 {
-	private static readonly string[] s_expectedIds = ["ten", "tr2", "tr3", "tr4", "trng", "trx"];
+	private static readonly string[] s_expectedIds = ["ten", "tr2", "tr3", "tr4", "trng", "trngce", "trx"];
 
 	private static readonly ScriptEngineProfileReader s_reader = ScriptEngineProfileReader.CreateDefault();
 
@@ -128,6 +128,7 @@ public class BuiltInScriptEngineProfilesTests
 	[TestMethod]
 	[DataRow("tr4", true)]
 	[DataRow("trng", true)]
+	[DataRow("trngce", true)]
 	[DataRow("tr2", false)]
 	[DataRow("tr3", false)]
 	[DataRow("trx", false)]
@@ -175,6 +176,22 @@ public class BuiltInScriptEngineProfilesTests
 		Assert.AreEqual(IrisScriptIds.NgScripterBuilder, matcher.FindTriggeredBuilders(File("Script.txt")).Single().BuilderId);
 		Assert.AreEqual(IrisScriptIds.NgScripterBuilder, matcher.FindTriggeredBuilders(File(@"Includes\More.txt")).Single().BuilderId);
 		Assert.IsTrue(matcher.IsRequiredFile(File("Script.txt")));
+	}
+
+	[TestMethod]
+	public void Trngce_OwnsTextFilesLikeTrngAndLuaFilesBesideThem()
+	{
+		ScriptEngineProfile profile = Profile("trngce");
+		ScriptEngineProfileMatcher matcher = Matcher("trngce");
+		var options = (IrisScriptOptions)new IrisScriptLanguage().ParseOptions(profile.Languages.First(binding => binding.Language == IrisScriptIds.Language).Options).Options!;
+
+		Assert.AreEqual(IrisScriptDialect.Trng, options.Dialect);
+		Assert.AreEqual(IrisScriptIds.Language, matcher.FindBinding(File("Script.txt"))?.Language);
+		Assert.AreEqual(LuaIds.Language, matcher.FindBinding(File("Script.lua"))?.Language);
+		Assert.AreEqual(LuaIds.Language, matcher.FindBinding(File(@"Levels\Coastal.lua"))?.Language);
+		Assert.AreEqual(IrisScriptIds.NgScripterBuilder, matcher.FindTriggeredBuilders(File("Script.txt")).Single().BuilderId);
+		Assert.AreEqual(0, matcher.FindTriggeredBuilders(File("Script.lua")).Count);
+		Assert.AreEqual(Profile("trng").IntegrationId, profile.IntegrationId);
 	}
 
 	[TestMethod]

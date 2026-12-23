@@ -303,6 +303,7 @@ public class LevelCreationTests
 
 		Assert.AreEqual(1, settings.Wads.Count, "The default wad");
 		Assert.AreEqual(1, settings.Textures.Count, "The default texture");
+		StringAssert.StartsWith(settings.Textures[0].Path, LevelSettings.VariableCreate(VariableType.LevelDirectory), "A project that is moved keeps its texture.");
 	}
 
 	[TestMethod]

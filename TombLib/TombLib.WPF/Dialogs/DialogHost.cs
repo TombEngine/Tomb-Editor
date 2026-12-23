@@ -202,6 +202,14 @@ public sealed class DialogHost
 }
 
 /// <summary>Names where the window of a dialog keeps its size, position and maximized state between sessions.</summary>
-/// <param name="Configuration">The configuration that holds the <c>Window_&lt;key&gt;_*</c> properties.</param>
-/// <param name="Key">The key of the window in the configuration.</param>
-public sealed record DialogPlacement(ConfigurationBase Configuration, string Key);
+/// <param name="Store">Where the places of the windows are kept.</param>
+/// <param name="Key">The key of the window in the store.</param>
+public sealed record DialogPlacement(IWindowPlacementStore Store, string Key)
+{
+    /// <summary>Initializes a new instance of the <see cref="DialogPlacement"/> class over the <c>Window_&lt;key&gt;_*</c> properties of a configuration.</summary>
+    /// <param name="configuration">The configuration.</param>
+    /// <param name="key">The key of the window in the configuration.</param>
+    public DialogPlacement(ConfigurationBase configuration, string key)
+        : this(new ConfigurationWindowPlacementStore(configuration), key)
+    { }
+}

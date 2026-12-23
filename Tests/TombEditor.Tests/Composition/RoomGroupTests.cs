@@ -1,10 +1,14 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.Blueprints;
+using TombEditor.Commands.TextViews;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
@@ -14,14 +18,14 @@ using TombLib.Utils;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Rooms command group: the two ids of each command (the legacy id as an Interactive wrapper, the new id as an Action core), the cores with strict dialogs, the refusals and the wrong
-/// arguments, the equal effect of a core and of the legacy command, and the undo step of a core.
+/// The Rooms command group: the two ids of each command (the interactive id as an Interactive wrapper, the new id as an Action core), the cores with strict dialogs, the refusals and the wrong
+/// arguments, the equal effect of a core and of the interactive command, and the undo step of a core.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class RoomGroupTests
 {
-    // The commands whose bodies in the legacy table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core.
+    // The commands whose bodies in the command table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core, or open a window.
     private static readonly string[] s_wrapped =
     [
         "SelectPreviousRoom", "MoveRoomLeft", "MoveRoomRight", "MoveRoomForward", "MoveRoomBack", "MoveRoomUp", "MoveRoomDown", "MoveRoomUp4Clicks", "MoveRoomDown4Clicks", "AddNewRoom", "DuplicateRoom",
@@ -30,10 +34,15 @@ public class RoomGroupTests
         "SelectQuicksandRooms"
     ];
 
-    // The cores that only change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
+    // The rooms.* ids that other groups declare: the text views of a room belong to the text-views group, which TextViewQueryTests covers, and the build from a
+    // blueprint to the blueprints group, which BlueprintCommandTests covers.
+    private static readonly HashSet<string> s_ofOtherGroups = new(StringComparer.Ordinal) { TextViewCommandIds.Map, TextViewCommandIds.Section, BlueprintCommandIds.Build };
+
+    // The cores that only read the level or change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
     private static readonly Dictionary<string, (string Arguments, string Reason)> s_noStep = new(StringComparer.Ordinal)
     {
         [RoomCommandIds.List] = (string.Empty, "it only reads the rooms"),
+        [RoomCommandIds.Get] = ("{\"room\": 0}", "it only reads the room"),
         [RoomCommandIds.SelectConnected] = ("{\"rooms\": [0]}", "it changes the selection only"),
         [RoomCommandIds.SelectWhere] = ("{\"kind\": \"water\"}", "it changes the selection only"),
         [RoomCommandIds.SelectByTags] = ("{\"tags\": [\"main\"]}", "it changes the selection only"),
@@ -53,9 +62,11 @@ public class RoomGroupTests
             [RoomCommandIds.Merge, "{\"rooms\": [1, 2]}", "room", true],
             [RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", "room", true],
             [RoomCommandIds.Crop, "{\"room\": 4, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 4, \"z1\": 5}}", "room", true],
+            [RoomCommandIds.Resize, "{\"room\": 4, \"east\": 2, \"south\": 1}", "room", true],
             [RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", "room", true],
             [RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"outside\"}", "room", true],
             [RoomCommandIds.Rename, "{\"room\": 0, \"name\": \"Great hall\"}", "room", true],
+            [RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"water\", \"effect\": \"glow\", \"effectStrength\": 2, \"lightInterpolation\": \"noInterpolate\", \"reverberation\": 3, \"tags\": [\"wet\", \"Deep\"]}", "room", true],
             [RoomCommandIds.SelectConnected, "{\"rooms\": [0]}", "room", false],
             [RoomCommandIds.SelectWhere, "{\"kind\": \"water\"}", "room", false],
             [RoomCommandIds.SelectByTags, "{\"tags\": [\"main\"]}", "room", false],
@@ -63,7 +74,7 @@ public class RoomGroupTests
             [RoomCommandIds.SwitchFlip, "{\"room\": 0}", "room", false]
         ];
 
-    /// <summary>Gets the pairs of a legacy command and the core that does the same: the id of the legacy command, the core, and the arguments with {rooms}, {room} and {area} for the selection.</summary>
+    /// <summary>Gets the pairs of an interactive command and the core that does the same: the id of the interactive command, the core, and the arguments with {rooms}, {room} and {area} for the selection.</summary>
     public static IEnumerable<object[]> Pairs
         =>
         [
@@ -105,9 +116,11 @@ public class RoomGroupTests
             [RoomCommandIds.Merge, "{\"rooms\": [1, 2]}"],
             [RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"],
             [RoomCommandIds.Crop, "{\"room\": 4, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 4, \"z1\": 5}}"],
+            [RoomCommandIds.Resize, "{\"room\": 4, \"west\": 1, \"north\": -1}"],
             [RoomCommandIds.CreateAdjoining, "{\"room\": 1, \"side\": \"down\"}"],
             [RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"locked\"}"],
-            [RoomCommandIds.Rename, "{\"room\": 1, \"name\": \"Wing\"}"]
+            [RoomCommandIds.Rename, "{\"room\": 1, \"name\": \"Wing\"}"],
+            [RoomCommandIds.Edit, "{\"room\": 1, \"type\": \"quicksand\", \"reverberation\": 1, \"tags\": []}"]
         ];
 
     /// <summary>Gets the display name of a case: the first argument.</summary>
@@ -124,7 +137,7 @@ public class RoomGroupTests
             GroupCommandRow.Verify(rig.Host, RoomGroupTable.Rows);
             CollectionAssert.AreEquivalent(
                 RoomGroupTable.Rows.Select(static row => row.Id).ToArray(),
-                rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(static id => id.StartsWith("rooms.", StringComparison.Ordinal)).ToArray(),
+                rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(IsCoreOfTheGroup).ToArray(),
                 "The table names every core of the group, and the group has no other.");
 
             Assert.AreEqual(RoomGroupTable.Rows.Count, RoomGroupTable.Rows.Select(static row => row.TextKey).Distinct(StringComparer.Ordinal).Count());
@@ -132,19 +145,26 @@ public class RoomGroupTests
     }
 
     [TestMethod]
-    public void TheGroupDeclaresTheLegacyIdsOfTheTypeRooms_AsInteractiveWrappersWithTheTitlesOfBefore_AndLeavesTheOthersWithTheLegacyContributor()
+    public void TheGroupDeclaresTheInteractiveIdsOfTheTypeRooms_AsInteractiveWrappersWithTheTitlesOfBefore_AndLeavesTwoToOtherGroups()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null);
 
-            string[] claimed = [.. rig.Services.GetServices<ICommandGroup>().OfType<RoomsCommandContributor>().Single().ClaimedIds];
+            CommandGroupContributor[] groups = [.. rig.Services.GetServices<ICommandGroup>().OfType<CommandGroupContributor>()];
+            string[] claimed = [.. groups.OfType<RoomsCommandContributor>().Single().ClaimedIds];
             CommandObj[] rooms = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Rooms)];
-            CommandObj[] expected = [.. rooms.Where(static command => !RoomGroupTable.LeftLegacy.ContainsKey(command.Name))];
+            CommandObj[] expected = [.. rooms.Where(static command => !RoomGroupTable.OfOtherGroups.ContainsKey(command.Name))];
 
-            Assert.AreEqual(rooms.Length - RoomGroupTable.LeftLegacy.Count, claimed.Length);
+            Assert.AreEqual(rooms.Length - RoomGroupTable.OfOtherGroups.Count, claimed.Length);
             CollectionAssert.AreEquivalent(expected.Select(static command => command.Name).ToArray(), claimed);
             CollectionAssert.DoesNotContain(claimed, "AddPortal", "AddPortal belongs to the Geometry group.");
+
+            foreach ((string name, (string contributor, string reason)) in RoomGroupTable.OfOtherGroups)
+            {
+                Assert.IsTrue(rooms.Any(command => command.Name == name), name + " is a command of the type Rooms.");
+                Assert.AreEqual(contributor, groups.Single(group => ((ICommandGroup)group).ClaimedIds.Contains(name)).Contributor, name + " belongs to that group: " + reason + ".");
+            }
 
             foreach (CommandObj command in rooms)
             {
@@ -153,26 +173,25 @@ public class RoomGroupTests
                 Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, command.Name);
                 Assert.AreEqual(command.FriendlyName, descriptor.Title, command.Name);
                 Assert.AreEqual(command.Type.ToString(), descriptor.Category, command.Name);
-                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the legacy availability rules gate the surfaces only.");
+                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the availability rules of the interactive commands gate the surfaces only.");
                 Assert.IsTrue(descriptor.IsSupported(), command.Name);
             }
-
-            Assert.AreEqual(RoomGroupTable.LeftLegacy.Count, RoomGroupTable.LeftLegacy.Keys.Count(name => rooms.Any(command => command.Name == name)), "Each command that stays legacy is a command of the type Rooms.");
         });
     }
 
     [TestMethod]
-    public void TheBodyOfEveryWrappedLegacyCommandIsOneCallOfTheWrappers()
+    public void TheEntryOfEveryInteractiveCommandOfTheTypeIsOneLineOfTheRoomsBlock_AndAWrappedOneIsOneCallOfTheWrappers()
     {
-        string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "RoomInteractiveCommands.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-        foreach (string name in s_wrapped)
+        foreach (CommandObj command in CommandHandler.Commands.Where(static command => command.Type == CommandType.Rooms))
         {
-            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(name) + "\",[^\n]*\n\\s*\\{\n(?<body>.*?)\n\\s*\\}\\);", RegexOptions.Singleline);
+            Match match = Regex.Match(block, "table\\.Add\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\.Rooms, (?<body>[^\n]*)\\);\n");
 
-            Assert.IsTrue(match.Success, name);
-            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "RoomCommandWrappers.For(args.Editor).", name);
-            Assert.AreEqual(1, match.Groups["body"].Value.Trim().Split('\n').Length, name + ": a few lines, and here one.");
+            Assert.IsTrue(match.Success, command.Name + ": one line in the block of the type.");
+
+            if (s_wrapped.Contains(command.Name))
+                StringAssert.StartsWith(match.Groups["body"].Value, "args => For(args.Editor).", command.Name);
         }
     }
 
@@ -180,7 +199,7 @@ public class RoomGroupTests
     [DynamicData(nameof(Cores), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
     public void ACoreRunsWithStrictDialogs_AndShowsNothing(string id, string argumentsJson, string selectionName, bool changesLevel)
     {
-        Selection selection = selectionName == "previous" ? CommandCases.Find("SelectPreviousRoom").Selection : Selection.InRoom;
+        Characterization.Selection selection = selectionName == "previous" ? CommandCases.Find("SelectPreviousRoom").Selection : Characterization.Selection.InRoom;
         StrictCoreRun run = StrictCoreRuns.Run(selection, id, argumentsJson.Length == 0 ? null : argumentsJson);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, id + ": " + run.Result.Message);
@@ -211,7 +230,7 @@ public class RoomGroupTests
 
         foreach ((string id, string json, Func<StrictCoreRun, bool> check) in cases)
         {
-            StrictCoreRun run = StrictCoreRuns.Run(Selection.InRoom, id, json);
+            StrictCoreRun run = StrictCoreRuns.Run(Characterization.Selection.InRoom, id, json);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, id + " " + json + ": " + run.Result.Message);
 
@@ -227,7 +246,7 @@ public class RoomGroupTests
         string before = string.Empty;
         string after = string.Empty;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
 
@@ -252,45 +271,58 @@ public class RoomGroupTests
     {
         const string Area = "{\"x0\": 0, \"z0\": 0, \"x1\": 4, \"z1\": 5}";
 
-        (string Id, string Json, Selection Selection, CommandRunOutcome Outcome, string Message)[] cases =
+        (string Id, string Json, Characterization.Selection Selection, CommandRunOutcome Outcome, string Message)[] cases =
         [
-            (RoomCommandIds.Rename, "{\"room\": 99, \"name\": \"x\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
-            (RoomCommandIds.Rename, "{\"room\": 0}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
-            (RoomCommandIds.Rename, "{\"room\": 0, \"name\": null}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
-            (RoomCommandIds.Rename, "{\"room\": -1, \"name\": \"x\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room -1 does not exist"),
-            (RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 5000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
-            (RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -2147483648}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
-            (RoomCommandIds.Merge, "{\"rooms\": [0, 3]}", Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 0, \"z0\": 2, \"x1\": 0, \"z1\": 4}, \"depth\": 100000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 254}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 30}", Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 29"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 100}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"down\", \"depth\": 1000000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
-            (RoomCommandIds.Delete, "{\"rooms\": []}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one room"),
-            (RoomCommandIds.Delete, "{\"rooms\": [4, 4]}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "named twice"),
-            (RoomCommandIds.Delete, "{\"rooms\": [0, 1, 2, 3, 4]}", Selection.InRoom, CommandRunOutcome.Unavailable, "at least one room in your level"),
-            (RoomCommandIds.Add, "{\"slot\": 0}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "already holds a room"),
-            (RoomCommandIds.Add, "{\"slot\": 5000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "not a slot of the level"),
-            (RoomCommandIds.Move, "{\"rooms\": [4]}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "no distance"),
-            (RoomCommandIds.Move, "{\"rooms\": [1], \"x\": 1}", Selection.InRoom, CommandRunOutcome.Unavailable, "connected to selected"),
-            (RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"mirrorX\"}", Selection.InRoom, CommandRunOutcome.Unavailable, "portals to the outside"),
-            (RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"flip\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "transformation"),
-            (RoomCommandIds.Merge, "{\"rooms\": [1]}", Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
-            (RoomCommandIds.Merge, "{\"rooms\": [0, 2]}", Selection.InRoom, CommandRunOutcome.Unavailable, "overlap"),
-            (RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 500, \"z1\": 1}}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "is not inside room 0"),
-            (RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 5, \"z0\": 2, \"x1\": 2, \"z1\": 4}}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "is empty"),
-            (RoomCommandIds.Crop, "{\"room\": 4, \"area\": {\"x0\": 1, \"z0\": 1, \"x1\": 2, \"z1\": 2}}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least 3 by 3"),
-            (RoomCommandIds.Crop, "{\"room\": 0, \"area\": " + Area + "}", Selection.InRoom, CommandRunOutcome.Unavailable, "removeOutside"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 0}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "depth"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 4, \"z1\": 4}}", Selection.InRoom, CommandRunOutcome.Unavailable, "Select room border"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"roof\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "side"),
-            (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"noCaustics\"}", Selection.Legacy, CommandRunOutcome.Unavailable, "No caustics is not supported in current game version."),
-            (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"shiny\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "flag"),
-            (RoomCommandIds.SelectByTags, "{\"tags\": []}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one tag"),
-            (RoomCommandIds.SelectConnected, "{\"rooms\": [7]}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 7 does not exist")
+            (RoomCommandIds.Rename, "{\"room\": 99, \"name\": \"x\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
+            (RoomCommandIds.Rename, "{\"room\": 0}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
+            (RoomCommandIds.Rename, "{\"room\": 0, \"name\": null}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
+            (RoomCommandIds.Rename, "{\"room\": -1, \"name\": \"x\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room -1 does not exist"),
+            (RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 5000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
+            (RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -2147483648}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
+            (RoomCommandIds.Merge, "{\"rooms\": [0, 3]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 0, \"z0\": 2, \"x1\": 0, \"z1\": 4}, \"depth\": 100000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 254}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 30}", Characterization.Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 29"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 100}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"down\", \"depth\": 1000000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
+            (RoomCommandIds.Delete, "{\"rooms\": []}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one room"),
+            (RoomCommandIds.Delete, "{\"rooms\": [4, 4]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "named twice"),
+            (RoomCommandIds.Delete, "{\"rooms\": [0, 1, 2, 3, 4]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "at least one room in your level"),
+            (RoomCommandIds.Add, "{\"slot\": 0}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "already holds a room"),
+            (RoomCommandIds.Add, "{\"slot\": 5000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "not a slot of the level"),
+            (RoomCommandIds.Move, "{\"rooms\": [4]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "no distance"),
+            (RoomCommandIds.Move, "{\"rooms\": [1], \"x\": 1}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "connected to selected"),
+            (RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"mirrorX\"}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "portals to the outside"),
+            (RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"flip\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "transformation"),
+            (RoomCommandIds.Merge, "{\"rooms\": [1]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
+            (RoomCommandIds.Merge, "{\"rooms\": [0, 2]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "overlap"),
+            (RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 500, \"z1\": 1}}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "is not inside room 0"),
+            (RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 5, \"z0\": 2, \"x1\": 2, \"z1\": 4}}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "is empty"),
+            (RoomCommandIds.Crop, "{\"room\": 4, \"area\": {\"x0\": 1, \"z0\": 1, \"x1\": 2, \"z1\": 2}}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least 3 by 3"),
+            (RoomCommandIds.Crop, "{\"room\": 0, \"area\": " + Area + "}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "removeOutside"),
+            (RoomCommandIds.Resize, "{\"room\": 4}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one side"),
+            (RoomCommandIds.Resize, "{\"room\": 4, \"west\": -2, \"east\": -2}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least 3"),
+            (RoomCommandIds.Resize, "{\"room\": 4, \"east\": 300, \"allowOversized\": true}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at most 255"),
+            (RoomCommandIds.Resize, "{\"room\": 0, \"east\": 30}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "allowOversized"),
+            (RoomCommandIds.Resize, "{\"room\": 0, \"east\": -3}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "removeOutside"),
+            (RoomCommandIds.Resize, "{\"room\": 9}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "does not exist"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 0}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "depth"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 4, \"z1\": 4}}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "Select room border"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"roof\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "side"),
+            (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"noCaustics\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "No caustics is not supported in current game version."),
+            (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"shiny\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "flag"),
+            (RoomCommandIds.SelectByTags, "{\"tags\": []}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one tag"),
+            (RoomCommandIds.SelectConnected, "{\"rooms\": [7]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 7 does not exist"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"rain\"}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "rain and snow rooms are TRNG only"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"quicksand\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "The room types of TR2: normal, water"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"reverberation\": 1}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "from TR3 on"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"reverberation\": 5}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 0 to 4"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"water\", \"typeStrength\": 2}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "has no strength"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"effectStrength\": 5}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 0 to 4"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"tags\": [\"two words\"]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "two words")
         ];
 
-        foreach ((string id, string json, Selection selection, CommandRunOutcome outcome, string message) in cases)
+        foreach ((string id, string json, Characterization.Selection selection, CommandRunOutcome outcome, string message) in cases)
         {
             StrictCoreRun run = StrictCoreRuns.Run(selection, id, json);
             string what = id + " " + json;
@@ -308,7 +340,7 @@ public class RoomGroupTests
         CommandRunResult? refused = null;
         CommandRunResult? moved = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"locked\"}");
             refused = HostRuns.Run(editor, RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 1}", asAgent: true);
@@ -336,7 +368,7 @@ public class RoomGroupTests
         int steps = 0;
         CommandRunResult? result = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
 
@@ -359,10 +391,10 @@ public class RoomGroupTests
 
     [TestMethod]
     [DynamicData(nameof(Pairs), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
-    public void TheCoreChangesTheLevelAsTheLegacyCommandDoes(string legacy, string core, string template)
+    public void TheCoreChangesTheLevelAsTheInteractiveCommandDoes(string interactive, string core, string template)
     {
-        CommandCase commandCase = CommandCases.Find(legacy);
-        Selection selection = commandCase.Selection;
+        CommandCase commandCase = CommandCases.Find(interactive);
+        Characterization.Selection selection = commandCase.Selection;
         string area = selection.Sectors is { } sectors ? "{\"x0\": " + sectors.X0 + ", \"z0\": " + sectors.Y0 + ", \"x1\": " + sectors.X1 + ", \"z1\": " + sectors.Y1 + "}" : "null";
         string json = "{" + template
             .Replace("{rooms}", "[" + string.Join(", ", selection.Rooms) + "]", StringComparison.Ordinal)
@@ -374,8 +406,8 @@ public class RoomGroupTests
         StrictCoreRun run = StrictCoreRuns.Run(selection, core, json);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, core + ": " + run.Result.Message);
-        Assert.IsTrue(expected.Count > 0, legacy + " changes the level, so the comparison says something.");
-        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter).Where(static line => !line.Contains("settings LastSelectedRoom=", StringComparison.Ordinal)).ToList(), $"{core} {json} changed the level differently from {legacy}.");
+        Assert.IsTrue(expected.Count > 0, interactive + " changes the level, so the comparison says something.");
+        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter).Where(static line => !line.Contains("settings LastSelectedRoom=", StringComparison.Ordinal)).ToList(), $"{core} {json} changed the level differently from {interactive}.");
     }
 
     [TestMethod]
@@ -387,7 +419,7 @@ public class RoomGroupTests
         string undone = string.Empty;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
 
@@ -416,7 +448,7 @@ public class RoomGroupTests
         CommandRunResult? result = null;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
@@ -450,7 +482,7 @@ public class RoomGroupTests
         CommandRunResult? repeated = null;
         int[] selectedAfter = [];
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             byTags = HostRuns.Run(editor, RoomCommandIds.SelectByTags, "{\"tags\": [\"absent\"]}", asAgent: true);
 
@@ -475,8 +507,8 @@ public class RoomGroupTests
     [TestMethod]
     public void ASplitAnswersTheSlotsOfTheNewRoomAndOfTheNewFlipRoom()
     {
-        StrictCoreRun hall = StrictCoreRuns.Run(Selection.InRoom, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}");
-        StrictCoreRun island = StrictCoreRuns.Run(Selection.InRoom, RoomCommandIds.Split, "{\"room\": 4, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}");
+        StrictCoreRun hall = StrictCoreRuns.Run(Characterization.Selection.InRoom, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}");
+        StrictCoreRun island = StrictCoreRuns.Run(Characterization.Selection.InRoom, RoomCommandIds.Split, "{\"room\": 4, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}");
 
         Assert.AreEqual(CommandRunOutcome.Completed, hall.Result.Outcome, hall.Result.Message);
         Assert.AreEqual(5, hall.Result.ReadValue<SplitRoomResult>()?.Room);
@@ -513,7 +545,7 @@ public class RoomGroupTests
             string before = string.Empty;
             string after = string.Empty;
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
             {
                 RoomSlots.Fill(editor);
                 before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
@@ -540,7 +572,7 @@ public class RoomGroupTests
         CommandRunResult? hall = null;
         CommandRunResult? annex = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor, keepFree: 1);
             hall = HostRuns.Run(editor, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", asAgent: true);
@@ -560,11 +592,11 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor);
 
-            var wrappers = RoomCommandWrappers.For(editor);
+            var wrappers = RoomInteractiveCommands.For(editor);
 
             // The context menu of the sectors and the 3D view reach the same code as the key.
             EditorActions.SplitRoom(null);
@@ -616,12 +648,12 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.OnIsland, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (editor, _) =>
         {
             // The step height of the editor can be zero.
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-            RoomCommandWrappers.For(editor).MoveSelected(VectorInt3.Zero);
+            RoomInteractiveCommands.For(editor).MoveSelected(VectorInt3.Zero);
 
             Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
         });
@@ -638,10 +670,10 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor);
-            RoomCommandWrappers.For(editor).CreateAdjoining(RoomSide.Left);
+            RoomInteractiveCommands.For(editor).CreateAdjoining(RoomSide.Left);
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
@@ -655,7 +687,7 @@ public class RoomGroupTests
     public void MovingALockedRoomWithTheOldCommand_FollowsTheSettingAndTheAnswerOfTheQuestion()
     {
         // The small message: a toast, no question, nothing moves.
-        (string[] smallToasts, int smallQuestions, bool smallMoved, bool smallLocked) = RunLockedMove(small: true, answer: DialogChoice.Yes);
+        (string[] smallToasts, int smallQuestions, bool smallMoved, bool smallLocked) = RunLockedMove(small: true, answer: MessageBoxOutcome.Yes);
 
         Assert.IsTrue(smallToasts.Any(static toast => toast.Contains("Can't move rooms because some rooms are locked", StringComparison.Ordinal)), string.Join("; ", smallToasts));
         Assert.AreEqual(0, smallQuestions);
@@ -663,7 +695,7 @@ public class RoomGroupTests
         Assert.IsTrue(smallLocked);
 
         // The question answered with No: nothing moves, the room stays locked.
-        (string[] noToasts, int noQuestions, bool noMoved, bool noLocked) = RunLockedMove(small: false, answer: DialogChoice.No);
+        (string[] noToasts, int noQuestions, bool noMoved, bool noLocked) = RunLockedMove(small: false, answer: MessageBoxOutcome.No);
 
         Assert.AreEqual(0, noToasts.Length, string.Join("; ", noToasts));
         Assert.AreEqual(1, noQuestions);
@@ -671,7 +703,7 @@ public class RoomGroupTests
         Assert.IsTrue(noLocked);
 
         // The question answered with Yes: the room is unlocked and the command ends, as it always did; the next move goes.
-        (string[] yesToasts, int yesQuestions, bool yesMoved, bool yesLocked) = RunLockedMove(small: false, answer: DialogChoice.Yes);
+        (string[] yesToasts, int yesQuestions, bool yesMoved, bool yesLocked) = RunLockedMove(small: false, answer: MessageBoxOutcome.Yes);
 
         Assert.AreEqual(0, yesToasts.Length, string.Join("; ", yesToasts));
         Assert.AreEqual(1, yesQuestions);
@@ -689,7 +721,7 @@ public class RoomGroupTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            catalog = [.. rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(static id => id.StartsWith("rooms.", StringComparison.Ordinal))];
+            catalog = [.. rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(IsCoreOfTheGroup)];
         });
 
         foreach (string id in catalog)
@@ -702,7 +734,7 @@ public class RoomGroupTests
             CommandRunResult? result = null;
             int steps = -1;
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
             {
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
@@ -718,11 +750,15 @@ public class RoomGroupTests
         }
     }
 
+    // The cores of the catalog that the group declares: the rooms.* ids that no other group declares.
+    private static bool IsCoreOfTheGroup(string id)
+        => id.StartsWith("rooms.", StringComparison.Ordinal) && !s_ofOtherGroups.Contains(id);
+
     private static int? RunDeleteOfTheHall(bool withTrigger)
     {
         CommandRunResult? result = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, handles) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, handles) =>
         {
             if (withTrigger)
             {
@@ -746,17 +782,17 @@ public class RoomGroupTests
         return result?.ReadValue<DeleteRoomsResult>()?.TriggersRemoved;
     }
 
-    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomCommandWrappers> command)
+    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomInteractiveCommands> command)
     {
         int roomsBefore = 0;
         int roomsAfter = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             roomsBefore = editor.Level.ExistingRooms.Count;
             editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
 
-            command(RoomCommandWrappers.For(editor));
+            command(RoomInteractiveCommands.For(editor));
 
             roomsAfter = editor.Level.ExistingRooms.Count;
         });
@@ -766,18 +802,18 @@ public class RoomGroupTests
         return (toasts, roomsAfter - roomsBefore, failure);
     }
 
-    private static (string[] Toasts, int Questions, bool Moved, bool Locked) RunLockedMove(bool small, DialogChoice answer)
+    private static (string[] Toasts, int Questions, bool Moved, bool Locked) RunLockedMove(bool small, MessageBoxOutcome answer)
     {
         int questions = 0;
         bool moved = false;
         bool locked = false;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.OnIsland, Action: (editor, handles) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (editor, handles) =>
         {
             handles.Island.Properties.Locked = true;
-            editor.Configuration.UI_OnlyShowSmallMessageWhenRoomIsLocked = small;
+            _ = editor.Settings.SetAsync(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, small).Result;
 
-            var wrappers = new RoomCommandWrappers(
+            var wrappers = new RoomInteractiveCommands(
                 editor,
                 new RoomServices(new TombEditor.Composition.EditorAccessor(() => editor)),
                 question =>

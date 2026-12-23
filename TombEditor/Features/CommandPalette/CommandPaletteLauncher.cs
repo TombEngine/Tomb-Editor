@@ -16,7 +16,7 @@ namespace TombEditor.Features.CommandPalette;
 /// <remarks>
 /// <para>
 /// The window attaches itself once (<see cref="Attach"/>). The popup is made on the first <see cref="Show"/>, so a session that never opens the palette pays for none of it. It hangs from the
-/// content of the window and is centered on it, just below the row that the window names, and the palette lists the legacy commands of the command host
+/// content of the window and is centered on it, just below the row that the window names, and the palette lists the interactive commands of the command host
 /// in the command mode (<see cref="PaletteModes.Commands"/>), with the shortcut that each command has now. The theme of the Nickelony controls (<c>NickelonyThemeBridge</c>) is registered when the
 /// application starts, as in TombIDE.
 /// </para>
@@ -78,11 +78,10 @@ public sealed class CommandPaletteLauncher : IDisposable
         _ = _host.Open(PaletteModes.Commands);
     }
 
-    /// <inheritdoc />
-    public void Dispose()
-        => Detach();
-
-    private void Detach()
+    /// <summary>
+    /// Lets go of the window and closes the popup. The window does it when it closes, on the UI thread, so the end of the container that disposes the launcher touches no control.
+    /// </summary>
+    public void Detach()
     {
         _window = null;
         _getTopOffset = null;
@@ -94,6 +93,10 @@ public sealed class CommandPaletteLauncher : IDisposable
         _presenter.Dispose();
         _presenter = null;
     }
+
+    /// <inheritdoc />
+    public void Dispose()
+        => Detach();
 
     private WorkbenchPalettePresenter Start(UIElement placementTarget)
     {

@@ -66,7 +66,7 @@ public class AnimationEditorPanelTests
 
         string[] unregistered =
         [
-            .. typeof(WadToolClass).Assembly.GetTypes()
+            .. typeof(WadToolDialogCatalog).Assembly.GetTypes()
                 .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DialogViewModel)) && !catalog.Locator.CanLocate(type))
                 .Select(type => type.FullName!)
         ];
@@ -79,7 +79,7 @@ public class AnimationEditorPanelTests
     {
         var failures = new System.Collections.Generic.List<string>();
 
-        foreach (var type in typeof(WadToolClass).Assembly.GetTypes().Where(type => type.Name.EndsWith("Window") && type.Namespace?.StartsWith("WadTool.Features.Dialogs") == true))
+        foreach (var type in typeof(WadToolDialogCatalog).Assembly.GetTypes().Where(type => type.Name.EndsWith("Window") && type.Namespace?.StartsWith("WadTool.Features.Dialogs") == true))
         {
             StaUiThread.Run(() =>
             {

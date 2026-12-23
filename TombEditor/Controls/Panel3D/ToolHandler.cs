@@ -1,6 +1,9 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Drawing;
 using System.Linq;
+using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -23,7 +26,7 @@ namespace TombEditor.Controls.Panel3D
             private Point _referencePosition;
             private Point _newPosition;
 
-            private Point GetQuantizedPosition(int x, int y) => new Point((int)(x * _parent._editor.Configuration.Rendering3D_DragMouseSensitivity), (int)(y * _parent._editor.Configuration.Rendering3D_DragMouseSensitivity));
+            private Point GetQuantizedPosition(int x, int y) => new Point((int)(x * _parent.View.DragMouseSensitivity), (int)(y * _parent.View.DragMouseSensitivity));
 
             // Terrain map resolution must be ALWAYS POWER OF 2 PLUS 1 - this is the requirement of diamond square algorithm.
             public float[,] RandomHeightMap;
@@ -283,7 +286,8 @@ namespace TombEditor.Controls.Panel3D
                             break;
                     }
 
-                    var face = EditorActions.GetFaces(ReferenceRoom, ReferencePicking.Pos, direction, SectorFaceType.Wall).First(item => item.Key == ReferencePicking.Face);
+                    var faces = FaceTexturing.GetFaces(ReferenceRoom, ReferencePicking.Pos, direction, SectorFaceType.Wall) ?? throw new InvalidOperationException("The picked sector is outside its room.");
+                    var face = faces.First(item => item.Key == ReferencePicking.Face);
 
                     if (face.Value[0] - ReferencePicking.VerticalCoord > ReferencePicking.VerticalCoord - face.Value[1])
                         switch (ReferenceSector.Floor.DiagonalSplit)
@@ -314,12 +318,12 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            public void Engage(int refX, int refY, PickingResultSector refPicking, bool relocatePicking = true, Room refRoom = null)
+            public void Engage(int refX, int refY, PickingResultSector refPicking, bool relocatePicking = true, Room? refRoom = null)
             {
                 if (!Engaged)
                 {
                     Engaged = true;
-                    _referencePosition = new Point((int)(refX * _parent._editor.Configuration.Rendering3D_DragMouseSensitivity), (int)(refY * _parent._editor.Configuration.Rendering3D_DragMouseSensitivity));
+                    _referencePosition = new Point((int)(refX * _parent.View.DragMouseSensitivity), (int)(refY * _parent.View.DragMouseSensitivity));
                     _newPosition = _referencePosition;
                     ReferencePicking = refPicking;
                     ReferenceRoom = refRoom ?? _parent._editor.SelectedRoom;
@@ -349,13 +353,13 @@ namespace TombEditor.Controls.Panel3D
                     Engaged = false;
                     Dragged = false;
                     _parent._editor.HighlightedSectors = SectorSelection.None;
-                    _parent._renderingCachedRooms.Remove(ReferenceRoom); // To update highlight state
+                    _parent.InvalidateRoom(ReferenceRoom);
                 }
             }
 
             public bool Process(int x, int y)
             {
-                if ((_parent._editor.SelectedSectors.Valid && _parent._editor.SelectedSectors.Area.Contains(new VectorInt2(x, y)) || _parent._editor.SelectedSectors.Empty) && !_actionGrid[x, y].Processed)
+                if ((_parent._editor.SelectedSectors.Valid && _parent._editor.SelectedSectors.Region.Contains(x, y) || _parent._editor.SelectedSectors.Empty) && !_actionGrid[x, y].Processed)
                 {
                     _actionGrid[x, y].Processed = true;
                     return true;
@@ -379,7 +383,7 @@ namespace TombEditor.Controls.Panel3D
                     Dragged = true;
                     if (highlightSelection)
                         _parent._editor.HighlightedSectors = _parent._editor.SelectedSectors;
-                    _parent._renderingCachedRooms.Remove(ReferenceRoom); // To update highlight state
+                    _parent.InvalidateRoom(ReferenceRoom);
                     return delta;
                 }
                 else

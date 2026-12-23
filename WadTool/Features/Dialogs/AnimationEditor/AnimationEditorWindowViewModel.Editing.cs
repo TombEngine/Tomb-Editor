@@ -1,12 +1,14 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using System;
+using System.Linq;
 using TombLib.Graphics;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
+using TombLib.Wad.AnimationEditing;
 using TombLib.WPF;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
 using WadTool.Features.Dialogs.StateChangesEditor;
@@ -36,12 +38,6 @@ public partial class AnimationEditorWindowViewModel
             StatusText = string.Empty;
     }
 
-    private void FixEndFrame(int delta)
-    {
-        var v = Math.Max(0, _editor.CurrentAnim.WadAnimation.EndFrame + delta);
-        _editor.CurrentAnim.WadAnimation.EndFrame = (ushort)v;
-    }
-
     private bool ValidAndSelected(bool prompt = true)
     {
         if (_timeline is null) return false;
@@ -57,9 +53,9 @@ public partial class AnimationEditorWindowViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
-    private void Undo() => _editor.Tool.UndoManager.Undo();
+    private void Undo() => _editor.UndoManager.Undo();
     [RelayCommand(CanExecute = nameof(CanRedo))]
-    private void Redo() => _editor.Tool.UndoManager.Redo();
+    private void Redo() => _editor.UndoManager.Redo();
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
     {
@@ -101,59 +97,43 @@ public partial class AnimationEditorWindowViewModel
     private void AddFrame()
     {
         if (_timeline is null) return;
-        AddNewFrame(_timeline.Value + 1, true);
+        AddNewFrames(1, true);
     }
 
-    private void AddNewFrame(int index, bool undo)
+    // Inserts copies of the current keyframe after it, or keyframes in the rest pose when there is none.
+    private void AddNewFrames(int count, bool undo)
     {
         if (_editor.CurrentAnim is null || _timeline is null) return;
-        if (undo) _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        if (undo) _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
-        KeyFrame keyFrame;
-        if (_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0)
-        {
-            index = 0;
-            keyFrame = new KeyFrame();
-            foreach (var bone in _editor.Moveable.Bones)
-            {
-                keyFrame.Rotations.Add(System.Numerics.Vector3.Zero);
-                keyFrame.Quaternions.Add(System.Numerics.Quaternion.Identity);
-                keyFrame.Translations.Add(bone.Translation);
-                keyFrame.TranslationsMatrices.Add(System.Numerics.Matrix4x4.CreateTranslation(bone.Translation));
-            }
-        }
-        else
-            keyFrame = _editor.CurrentKeyFrame.Clone();
+        var keyFrame = _editor.CurrentKeyFrame?.ToWad() ?? KeyFrameEdits.CreateRestPose(_editor.Moveable.Bones.Count);
+        int index = Math.Min(_timeline.Value + 1, _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count);
 
-        _editor.CurrentAnim.DirectXAnimation.KeyFrames.Insert(index, keyFrame);
+        _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Insert(animation, index, [.. Enumerable.Range(0, count).Select(_ => keyFrame.Clone())]));
         OnKeyframesListChanged();
-        FixEndFrame(1);
     }
 
     [RelayCommand]
-    private void DeleteFrame() => DeleteFrames(true, true, true);
+    private void DeleteFrame() => DeleteFrames(true);
 
-    private void DeleteFrames(bool prompt, bool undo, bool updateGUI)
+    private void DeleteFrames(bool prompt)
     {
         if (_timeline is null || _panel is null || !ValidAndSelected(prompt)) return;
 
         if (prompt &&
             UserDialogs.Show(Owner, "Do you really want to delete frame" +
                 (_timeline.SelectionSize == 1 ? " " + _timeline.Value : "s " + _timeline.Selection.X + "-" + _timeline.Selection.Y) + "?",
-                "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
 
-        if (undo) _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int selectionStart = _timeline.Selection.X;
         int selectionEnd = _timeline.Selection.Y;
         int cursorPos = (_timeline.Value < _timeline.Selection.X || _timeline.Value > _timeline.Selection.Y) ? _timeline.Value : -1;
 
-        _editor.CurrentAnim.DirectXAnimation.KeyFrames.RemoveRange(_timeline.Selection.X, _timeline.SelectionSize);
+        _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Delete(animation, selectionStart, selectionEnd));
 
-        if (!updateGUI) return;
-
-        FixEndFrame(-_timeline.SelectionSize);
         _timeline.ResetSelection();
         OnKeyframesListChanged();
 
@@ -174,7 +154,7 @@ public partial class AnimationEditorWindowViewModel
     {
         if (!ValidAndSelected()) return;
         CopyFramesInternal(false);
-        DeleteFrames(false, true, true);
+        DeleteFrames(false);
     }
 
     [RelayCommand]
@@ -200,20 +180,18 @@ public partial class AnimationEditorWindowViewModel
             return;
         }
 
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int startIndex = _timeline.SelectionIsEmpty ? _timeline.Value : _timeline.Selection.X;
         int endIndex = _timeline.SelectionIsEmpty ? _timeline.Value : _timeline.Selection.Y;
         int cursorPos = (_timeline.SelectionIsEmpty || _timeline.Value < _timeline.Selection.X || _timeline.Value > _timeline.Selection.Y) ? _timeline.Value : -1;
 
-        if (!_timeline.SelectionIsEmpty)
-            DeleteFrames(false, false, false);
+        WadKeyFrame[] pasted = [.. _editor.ClipboardKeyFrames.Select(static keyFrame => keyFrame.ToWad())];
 
-        var pastedFrames = new System.Collections.Generic.List<KeyFrame>();
-        _editor.ClipboardKeyFrames.ForEach(frame => pastedFrames.Add(frame.Clone()));
-        _editor.CurrentAnim.DirectXAnimation.KeyFrames.InsertRange(startIndex, pastedFrames);
+        _editor.CurrentAnim.EditKeyFrames(_timeline.SelectionIsEmpty
+            ? animation => KeyFrameEdits.Insert(animation, startIndex, pasted)
+            : animation => KeyFrameEdits.Replace(animation, startIndex, endIndex, pasted));
         OnKeyframesListChanged();
-        FixEndFrame(pastedFrames.Count - _timeline.SelectionSize);
 
         int insertEnd = startIndex + _editor.ClipboardKeyFrames.Count - 1;
         if (cursorPos != -1 && cursorPos <= _timeline.Maximum)
@@ -235,16 +213,14 @@ public partial class AnimationEditorWindowViewModel
         if (_editor.CurrentAnim is null) return;
 
         // The window is modeless and follows the current animation live, so reuse an open one.
-        var dialogs = DialogHost.Current;
-
-        if (dialogs.FindTool<AnimCommandsEditorWindowViewModel>() is { } open && dialogs.ActivateTool(open))
+        if (_toolWindows.Find<AnimCommandsEditorWindowViewModel>() is { } open && _toolWindows.Activate(open))
         {
             open.SelectCommandOrAdd(command);
             return;
         }
 
         var vm = new AnimCommandsEditorWindowViewModel(_editor, _editor.CurrentAnim, command);
-        dialogs.ShowTool(vm, Owner, () => _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false));
+        _toolWindows.Show(vm, Owner);
     }
 
     [RelayCommand]
@@ -254,14 +230,17 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.CurrentAnim is null) return;
 
-        var dialogs = DialogHost.Current;
-
-        if (dialogs.FindTool<StateChangesEditorWindowViewModel>() is { } open && dialogs.ActivateTool(open))
+        if (_toolWindows.Find<StateChangesEditorWindowViewModel>() is { } open && _toolWindows.Activate(open))
             return;
 
         var vm = new StateChangesEditorWindowViewModel(_editor, _editor.CurrentAnim, newStateChange);
-        dialogs.ShowTool(vm, Owner);
+        _toolWindows.Show(vm, Owner);
     }
+
+    // The windows of the state changes and the commands hold copies, which they would write back over what the editor changed itself.
+    private void ReloadStateChangesWindow() => _toolWindows.Find<StateChangesEditorWindowViewModel>()?.Reload();
+
+    private void ReloadAnimCommandsWindow() => _toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.Reload();
 
     [RelayCommand]
     private void FixAnimation() => FixAnimations(AnimationFixScope.Current);
@@ -273,12 +252,12 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.CurrentAnim is null) return;
         if (UserDialogs.Show(Owner, "Do you really want to delete '" + _editor.CurrentAnim.WadAnimation.Name + "'?",
-                "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
         DeleteAnimationCore(_editor.CurrentAnim);
     }
 
-    private void DeleteAnimationCore(AnimationNode animToDelete, bool updateUi = true)
+    internal void DeleteAnimationCore(AnimationNode animToDelete, bool updateUi = true)
     {
         if (animToDelete is null || !_editor.Animations.Contains(animToDelete)) return;
 
@@ -296,9 +275,14 @@ public partial class AnimationEditorWindowViewModel
 
         _editor.Animations.Remove(animToDelete);
 
+        // An undo step puts an animation back by its index, which means another animation now.
+        _editor.UndoManager.ClearAll();
+        _editor.MadeChanges = false;
+
         if (!updateUi)
             return;
 
+        ReloadStateChangesWindow();
         RebuildAnimationsList();
         _panel?.Invalidate();
         SetSaved(false);
@@ -337,7 +321,7 @@ public partial class AnimationEditorWindowViewModel
     private void ReplaceAnimation()
     {
         if (_editor.ClipboardNode is null || _editor.CurrentAnim is null) { ShowPopup(L("MsgNoAnimationToReplace"), PopupType.Warning); return; }
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         int animationIndex = _editor.CurrentAnim.Index;
         var pastedAnim = _editor.ClipboardNode.Clone(animationIndex);
         _editor.Animations[animationIndex] = pastedAnim;
@@ -352,23 +336,29 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_timeline is null || _editor.CurrentAnim is null) { ShowPopup(L("MsgNoAnimationToSplit"), PopupType.Warning); return; }
 
-        if (_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count < 3)
+        if (_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count < AnimationSplit.MinKeyFrames)
         { ShowPopup(L("MsgSplitMinFrames"), PopupType.Error); return; }
 
         int numFrames = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
         if (_timeline.Value == 0 || _timeline.Value == numFrames - 1)
         { ShowPopup(L("MsgSplitBadFrame"), PopupType.Error); return; }
 
-        var newWadAnimation = _editor.CurrentAnim.WadAnimation.Clone();
-        var newDirectXAnimation = _editor.CurrentAnim.DirectXAnimation.Clone();
-        int numFrames2 = numFrames - _timeline.Value;
+        var node = _editor.CurrentAnim;
+        int secondIndex = _editor.Animations.Count;
+        int keyFrame = _timeline.Value;
+        int cut = AnimationSplit.GetCut(node.WadAnimation, keyFrame);
+        node.StoreKeyFrames();
+        var second = node.WadAnimation.Clone();
+        second.Name += AnimationSplit.SecondNameSuffix;
 
-        _editor.CurrentAnim.DirectXAnimation.KeyFrames.RemoveRange(_timeline.Value + 1, numFrames2 - 1);
-        newDirectXAnimation.KeyFrames.RemoveRange(0, _timeline.Value);
+        node.EditKeyFrames(animation => AnimationSplit.Divide(animation, keyFrame, second));
+        _editor.Animations.Add(new AnimationNode(second, Animation.FromWad2(_editor.Moveable.Bones, second), secondIndex));
 
-        newWadAnimation.Name += " - splitted";
-        _editor.Animations.Add(new AnimationNode(newWadAnimation, newDirectXAnimation, _editor.Animations.Count));
+        foreach (var animation in _editor.Animations)
+            _ = AnimationSplit.MoveLinks(animation.WadAnimation, node.Index, secondIndex, cut);
 
+        ReloadStateChangesWindow();
+        ReloadAnimCommandsWindow();
         RebuildAnimationsList();
         SelectAnimByIndex(_editor.Animations.Count - 1);
         SetSaved(false);

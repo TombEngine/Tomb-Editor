@@ -26,6 +26,7 @@
             TextWrapping="Wrap" />
 
         <ListBox
+            x:Name="roomList"
             Grid.Row="1"
             DisplayMemberPath="Name"
             ItemsSource="{Binding Rooms}"

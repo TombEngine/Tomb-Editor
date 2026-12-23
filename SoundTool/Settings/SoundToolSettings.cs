@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using TombLib.Utils;
 
 namespace SoundTool.Settings;
@@ -46,16 +47,15 @@ public sealed record SoundToolSettings
     public bool LogWriteToFile { get; init; } = true;
 
     /// <summary>Gets the number of old log files that are kept; zero keeps none.</summary>
-    public int LogArchiveCount { get; init; }
+    /// <remarks>The name in the file is new: under the old one, every file holds the 0 that was the default, which nobody chose.</remarks>
+    [JsonPropertyName("oldLogCount")]
+    public int LogArchiveCount { get; init; } = Logging.DefaultArchiveCount;
 
     /// <summary>
     /// Gets the catalogs that were saved or opened last, each with the time of that opening, at most <see cref="MaxRecentFiles"/>. The list is a set for the merge of two instances, which
     /// keeps no order, so the time in each entry carries it (see <see cref="RecentFileList"/>); the program shows the newest first.
     /// </summary>
     public IReadOnlyList<RecentFileEntry> RecentFiles { get; init; } = [];
-
-    /// <summary>Gets a value indicating whether the agent bridge starts with the program. It is off until the user turns it on.</summary>
-    public bool AgentBridgeEnabled { get; init; }
 }
 
 /// <summary>

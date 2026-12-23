@@ -698,7 +698,7 @@ public sealed class ShellViewModel : ObservableObject
 			if (!ReferenceEquals(_activeSession, session))
 				Activate(session);
 
-			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", session.Name, session.CurrentPage?.Title ?? string.Empty));
+			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", session.Name, session.BusyTitle));
 
 			return false;
 		}
