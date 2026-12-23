@@ -26,8 +26,6 @@
     </UserControl.Resources>
 
     <UserControl.InputBindings>
-        <KeyBinding Key="Up" Modifiers="Control" Command="{Binding MoveBoneUpCommand}" />
-        <KeyBinding Key="Down" Modifiers="Control" Command="{Binding MoveBoneDownCommand}" />
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding TogglePopCommand}" />
         <KeyBinding Key="P" Modifiers="Control" Command="{Binding TogglePushCommand}" />
     </UserControl.InputBindings>
@@ -58,8 +56,8 @@
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="{StaticResource Metric_MediumThicknessWidth}">
-                <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGrid}" IsChecked="{Binding DrawGrid, Mode=TwoWay}" />
-                <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGizmo}" IsChecked="{Binding DrawGizmo, Mode=TwoWay}" />
+                <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGrid}" IsChecked="{Binding DrawGrid, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGridTooltip}" />
+                <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGizmo}" IsChecked="{Binding DrawGizmo, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGizmoTooltip}" />
             </spaced:SpacedStackPanel>
         </DockPanel>
 
@@ -84,15 +82,15 @@
                     ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
                     RowDefinitions="Auto,Auto,Auto"
                     RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                    <Button Grid.Row="0" Grid.Column="0" Command="{Binding RenameBoneCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.Rename}" />
-                    <Button Grid.Row="0" Grid.Column="1" Command="{Binding EditMeshCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.EditMesh}" />
-                    <Button Grid.Row="0" Grid.Column="2" Command="{Binding DeleteBoneCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.Delete}" />
-                    <Button Grid.Row="1" Grid.Column="0" Command="{Binding AddChildBoneFromFileCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.AddNew}" />
-                    <Button Grid.Row="1" Grid.Column="1" Command="{Binding AddChildBoneFromWad2Command}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.AddExisting}" />
-                    <Button Grid.Row="1" Grid.Column="2" Command="{Binding ReplaceBoneFromWad2Command}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.ReplaceExisting}" />
-                    <Button Grid.Row="2" Grid.Column="0" Command="{Binding ReplaceBoneFromFileCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.ImportMesh}" />
-                    <Button Grid.Row="2" Grid.Column="1" Command="{Binding ExportMeshCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.ExportMesh}" />
-                    <Button Grid.Row="2" Grid.Column="2" Command="{Binding ReplaceAllBonesFromFileCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.ReplaceModel}" />
+                    <Button Grid.Row="0" Grid.Column="0" Command="{Binding RenameBoneCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.Rename}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.RenameTooltip}" />
+                    <Button Grid.Row="0" Grid.Column="1" Command="{Binding EditMeshCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.EditMesh}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.EditMeshTooltip}" />
+                    <Button Grid.Row="0" Grid.Column="2" Command="{Binding DeleteBoneCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.Delete}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.DeleteTooltip}" />
+                    <Button Grid.Row="1" Grid.Column="0" Command="{Binding AddChildBoneFromFileCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.AddNew}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.AddNewTooltip}" />
+                    <Button Grid.Row="1" Grid.Column="1" Command="{Binding AddChildBoneFromWad2Command}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.AddExisting}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.AddExistingTooltip}" />
+                    <Button Grid.Row="1" Grid.Column="2" Command="{Binding ReplaceBoneFromWad2Command}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.ReplaceExisting}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.ReplaceExistingTooltip}" />
+                    <Button Grid.Row="2" Grid.Column="0" Command="{Binding ReplaceBoneFromFileCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.ImportMesh}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.ImportMeshTooltip}" />
+                    <Button Grid.Row="2" Grid.Column="1" Command="{Binding ExportMeshCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.ExportMesh}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.ExportMeshTooltip}" />
+                    <Button Grid.Row="2" Grid.Column="2" Command="{Binding ReplaceAllBonesFromFileCommand}" Content="{tombLib:Localize ~WadTool.SkeletonEditor.ReplaceModel}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.ReplaceModelTooltip}" />
                 </spaced:SpacedGrid>
 
                 <!--  Skin (TEN only)  -->
@@ -102,13 +100,15 @@
                         Margin="4,0,0,0"
                         DockPanel.Dock="Right"
                         Command="{Binding ClearSkinCommand}"
-                        Content="{tombLib:Localize ~WadTool.SkeletonEditor.Clear}" />
+                        Content="{tombLib:Localize ~WadTool.SkeletonEditor.Clear}"
+                        ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.ClearSkinTooltip}" />
                     <Button
                         Width="60"
                         Margin="4,0,0,0"
                         DockPanel.Dock="Right"
                         Command="{Binding SetSkinCommand}"
-                        Content="{tombLib:Localize ~WadTool.SkeletonEditor.Add}" />
+                        Content="{tombLib:Localize ~WadTool.SkeletonEditor.Add}"
+                        ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.AddSkinTooltip}" />
                     <TextBox IsReadOnly="True" Text="{Binding SkinText, Mode=OneWay}" />
                 </DockPanel>
 
@@ -164,7 +164,8 @@
             <GroupBox Header="{tombLib:Localize ~WadTool.SkeletonEditor.MeshTree}">
                 <controls:AlternatingTreeView
                     x:Name="treeSkeleton" Style="{DynamicResource {x:Type TreeView}}"
-                    ItemsSource="{Binding RootNodes}">
+                    ItemsSource="{Binding RootNodes}"
+                    PreviewMouseRightButtonDown="OnTreeRightButtonDown">
                     <controls:AlternatingTreeView.ItemContainerStyle>
                         <Style TargetType="controls:AlternatingTreeViewItem" BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}">
                             <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />

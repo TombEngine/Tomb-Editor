@@ -136,6 +136,9 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
 | behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
 | fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |
+| fix | Skeleton editor: the right-click menu acted on the selected bone, not on the one you clicked | The click selects the bone first |
+| fix | Skeleton editor: Ctrl+Up and Ctrl+Down did not move the bone while the tree or a number box had the keyboard | They always do |
+| fix | Skeleton editor: the tooltips of the buttons were missing | They are back |
 
 ## TombIDE
 
