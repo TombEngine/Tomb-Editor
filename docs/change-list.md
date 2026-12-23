@@ -284,6 +284,9 @@ These differ from the classic tools and stay that way. A report about one of the
 - **Ctrl+Shift with a click or a drag** in the 3D view adds sectors to the selection or takes them out, so that sectors which
   are not next to each other can be selected. In the classic editor it did the same as Shift: rotate the sectors or the
   texture. Shift alone still does that, and Alt alone still flips the split.
+- **Chinese, Japanese and Korean names in the 3D view** are a quarter larger than the letters around them, and at small font sizes
+  always bold, because their thin strokes faded into the scene. On a Japanese, Korean or Taiwanese Windows they have the shapes
+  of that language. Latin and Cyrillic text is unchanged.
 - **Backups of a level that was never saved** are in the data folder of the tools, `TombEditor\Autosave`, and no longer
   beside the program.
 - **Enter confirms** the level settings and the trigger window, also from a number field, as in all other windows.
