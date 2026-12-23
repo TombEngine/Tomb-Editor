@@ -1120,7 +1120,7 @@ namespace TombLib.LevelData.IO
                         // Comment: this was VERY bad design choice to keep MistLevel/ReflectionLevel separately.
                         // Let's hope people won't be confused on opening their old prj2s.
 
-                        if (val > 0 && room.Properties.LightEffect != RoomLightEffect.Glow)
+                        if (val > 0 && room.Properties.LightEffect != RoomLightEffect.Mist)
                         {
                             room.Properties.LightEffect = RoomLightEffect.Reflection;
                             room.Properties.LightEffectStrength = val;

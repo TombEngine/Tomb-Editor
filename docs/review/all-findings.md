@@ -306,7 +306,7 @@ Details: [tomblib-data.md](tomblib-data.md)
 | 17 | The function list of the event editor can lose functions of a script | minor | S | open |
 | 18 | Decrypting a TRNG level writes next to the user's file | minor | S | open |
 | 19 | Negative numbers in the level file can get a wrong size | minor | S | open |
-| 20 | Old levels with mist and reflection get reflection instead of mist | minor | S | open |
+| 20 | Old levels with mist and reflection get reflection instead of mist | minor | S | **fixed** |
 | 21 | Extra textures with an upper-case ending cannot be loaded | minor | S | open |
 | 22 | The hand-written SIMD in `ImageC` replaces what the runtime does | cleanup | S to M | open |
 | 23 | Dialog types and unused reporters in the data library | cleanup | M | open |
