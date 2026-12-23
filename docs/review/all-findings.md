@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 63 of them fixed, 6 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 64 of them fixed, 6 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -345,7 +345,7 @@ Details: [compilers.md](compilers.md)
 | 10 | The new level file does not replace the old one in one step | minor | S | **fixed** |
 | 11 | Objects in several wads: the last Lua properties win, the editor shows the first | minor | S | open |
 | 12 | A TRX sound with 16 or more samples breaks the sound block | minor | S | open |
-| 13 | A custom bump map never loads in the TombEngine compiler | minor | S | open |
+| 13 | A custom bump map never loads in the TombEngine compiler | minor | S | **fixed** |
 | 14 | A merged static without normals ends the compile with an index error | minor | S | open |
 | 15 | Pictures larger than a page are placed cut, without a message | minor | S | open |
 | 16 | Cancel reacts slowly | minor | S | open |

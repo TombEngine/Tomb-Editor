@@ -59,7 +59,6 @@ Most of them are as old as the WinForms programs. In each group the first is the
 | Two one-colored texture areas with the same number of pixels but another shape count as one, so a face shows its neighbours on the page. Both compilers | compilers 3 | S |
 | A wad with a broken state change makes the classic engines read the entries of the next one | compilers 4 | S |
 | Large TombEngine levels stop at 65,535 trigger words, although the format allows more | compilers 6 | S |
-| A custom bump map never loads for TombEngine | compilers 13 | S |
 | A limit of the classic engines ends in "Arithmetic operation resulted in an overflow" instead of a sentence | compilers 7, 8, 9, 19 | M |
 | The converter to TombEngine leaves out the stopwatch and replaces files without a question | tomblib-data 11 | S |
 | Smoothing beside a portal ignores that the other room stands at another height | core-and-rendering 4 | S |

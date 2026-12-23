@@ -1264,25 +1264,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         // if no normal was provided with sidecar loading, and fill the cache.
                         if (cacheEntry.NormalMap is null && p.Texture is LevelTexture tex)
                         {
-                            if (!string.IsNullOrEmpty(tex.BumpPath))
-                            {
-                                // Load external custom bump map
-                                try
-                                {
-                                    var potentialImage = ImageC.FromFile(materialData.NormalMap);
-                                    if (potentialImage.Size == p.Texture.Image.Size)
-                                    {
-                                        cacheEntry.NormalMap = potentialImage;
-                                        cacheEntry.NormalMapPath = materialData.NormalMap;
-                                    }
-                                    else
-                                        _progressReporter.ReportWarn($"Texture file '{p.Texture}' has a normal map with a different size and was ignored.");
-                                }
-                                catch (Exception)
-                                {
-                                    _progressReporter.ReportWarn($"Error while loading custom external bump map: {tex.BumpPath}");
-                                }
-                            }
+                            string bumpPath = _level.Settings.MakeAbsolute(tex.BumpPath);
+
+                            TryLoadMap("Custom bump map", File.Exists(bumpPath), _ => bumpPath,
+                                img => cacheEntry.NormalMap = img, path => cacheEntry.NormalMapPath = path);
 
                             // If also no custom bump path was found, we'll automatically generate the normal map later
                         }

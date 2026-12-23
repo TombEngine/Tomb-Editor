@@ -33,6 +33,7 @@ Tomb Editor:
  * Fixed level settings failing when a merged static mesh is missing from the wads.
  * Fixed picked parts of group-textured animated textures not being animated on other faces.
  * Fixed levels and compiled levels getting broken or lost when the disk is full or the program ends during a save.
+ * Fixed custom bump maps of textures not being used with the TEN target.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.
