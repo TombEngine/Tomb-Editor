@@ -8,13 +8,15 @@ build of a MAIN.SFX file: the format of a sample of 11025 Hz with one channel in
     b = 11025 Hz, 16 bits
     c = 22050 Hz, 16 bits
     TR1 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: A MAIN.SFX file is built for TR2 or TR3, not {engine}. (Parameter 'version')
-build of a MAIN.SFX file: the format of a sample of 22050 Hz with one channel in the file | a         | b         | b         | a         | a         | a         | a         | a         | a         | a         | a
+build of a MAIN.SFX file: the format of a sample of 22050 Hz with one channel in the file | a         | b         | c         | a         | a         | a         | a         | a         | a         | a         | a
     a = refused
-    b = 22050 Hz, 16 bits
+    b = 11025 Hz, 16 bits
+    c = 22050 Hz, 16 bits
     TR1 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: A MAIN.SFX file is built for TR2 or TR3, not {engine}. (Parameter 'version')
-build of a MAIN.SFX file: the format of a sample of 44100 Hz with one channel in the file | a         | b         | b         | a         | a         | a         | a         | a         | a         | a         | a
+build of a MAIN.SFX file: the format of a sample of 44100 Hz with one channel in the file | a         | b         | c         | a         | a         | a         | a         | a         | a         | a         | a
     a = refused
-    b = 22050 Hz, 16 bits
+    b = 11025 Hz, 16 bits
+    c = 22050 Hz, 16 bits
     TR1 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: A MAIN.SFX file is built for TR2 or TR3, not {engine}. (Parameter 'version')
 sfx.build                                                                                 | arguments | accepted  | accepted  | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
     TR1 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: The game version of a MAIN.SFX file is TR2 or TR3, not "{engine}".

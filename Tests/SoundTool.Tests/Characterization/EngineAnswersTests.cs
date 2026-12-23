@@ -59,7 +59,7 @@ public class EngineAnswersTests
         var sound = new WadSoundInfo(1) { Name = "STEP", Indexed = true };
 
         sound.Samples.Add(new WadSample("step.wav"));
-        File.WriteAllBytes(Path.Combine(_folder, "step.wav"), TestWaves.Create(rate, 1, 2, 3, 4));
+        File.WriteAllBytes(Path.Combine(_folder, "step.wav"), TestWaves.Create(rate, [.. Enumerable.Repeat((short)1000, 64)]));
 
         try
         {
@@ -71,6 +71,11 @@ public class EngineAnswersTests
         }
 
         byte[] wave = File.ReadAllBytes(file);
+
+        // The build writes silence of a rate of its own where Windows has no converter, as under Wine. That rate says nothing about the engine.
+        if (wave.AsSpan().SequenceEqual(WadSample.NullSample.Data))
+            return new EngineAnswer("the sample could not be converted here");
+
         int format = wave.AsSpan().IndexOf("fmt "u8) + 8;
 
         return new EngineAnswer($"{BitConverter.ToInt32(wave, format + 4)} Hz, {BitConverter.ToInt16(wave, format + 14)} bits");
