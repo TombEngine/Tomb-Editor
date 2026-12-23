@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 49 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 50 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -130,7 +130,7 @@ Details: [tombeditor-commands.md](tombeditor-commands.md)
 | 9 | A failed background load is swallowed, and its undo step is recorded as if it had worked | minor | S | open |
 | 10 | "Convert all textures to PNG" stops halfway without telling the views | minor | S | open |
 | 11 | A second start with a `.prj` file does nothing | minor | S | open |
-| 12 | "Unlock and continue?" unlocks but does not continue | minor | S | open |
+| 12 | "Unlock and continue?" unlocks but does not continue | minor | S | **fixed** |
 | 13 | Undo of a new room has no redo and drops the redo list | minor | S to M | open |
 | 14 | Realign and convert to quads push an empty undo step when nothing changes | minor | S | open |
 | 15 | Two block-and-reset pairs are not safe against an exception | minor | S | open |

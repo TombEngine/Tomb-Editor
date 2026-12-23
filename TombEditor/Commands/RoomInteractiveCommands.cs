@@ -128,18 +128,18 @@ internal sealed class RoomInteractiveCommands
     public void Add()
         => CommandRefusedException.ReportOn(_editor, () => _services.Add(new AddRoomArguments()));
 
-    /// <summary>Moves the selected rooms, with their flip rooms. A locked room asks whether to unlock the rooms instead (the unlock ends the command, as it always did).</summary>
+    /// <summary>Moves the selected rooms, with their flip rooms. A locked room asks whether to unlock the rooms and go on; undo takes the move back first, and then locks the rooms again.</summary>
     /// <param name="delta">The distance: sectors on X and Z, units on Y.</param>
     public void MoveSelected(VectorInt3 delta)
     {
         if (_editor.SelectedRooms is null)
             return;
 
-        if (EditorActions.CheckForLockedRooms(null, [.. _editor.SelectedRooms.SelectMany(static room => room.Versions).Distinct()], _askToUnlock))
-            return;
-
         // The step height of the editor can be zero, and a move of no distance is no move.
         if (delta == VectorInt3.Zero)
+            return;
+
+        if (EditorActions.CheckForLockedRooms(null, [.. _editor.SelectedRooms.SelectMany(static room => room.Versions).Distinct()], _askToUnlock))
             return;
 
         CommandRefusedException.ReportOn(_editor, () => _services.Move(new MoveRoomsArguments(GetSlots(_editor.SelectedRooms), delta.X, delta.Y, delta.Z)));

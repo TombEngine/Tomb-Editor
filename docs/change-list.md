@@ -118,6 +118,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | Marks and numbers can be read in every theme and on every background. Locked rooms have the wide stripes of the classic editor again |
 | looks different | On a dark 2D background, such as the one of the preset **Dark**, the grid was glaring and the numbers and outlines were hard to see | They fit the background, also with **Classic (light)** |
 | fix | "Delete lights in selected rooms" asked whether to delete all lights in the level | The question names the selected rooms. What the command deletes is the same |
+| fix | Moving a locked room asked "Unlock and continue?", and Yes only unlocked it | Yes unlocks the room and moves it. Undo takes back the move first, and then locks the room again. A room that you drag in the 2D map moves as far as you had dragged it when the question came |
 
 ### Dialogs and event sets
 

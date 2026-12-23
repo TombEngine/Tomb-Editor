@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -79,6 +80,11 @@ namespace TombEditor.Features.Map2D
         /// The colors to draw with. The map that draws the bar sets them.
         /// </summary>
         internal Map2DPalette Palette { get; set; }
+
+        /// <summary>
+        /// Answers the question to unlock locked rooms before a move, or <see langword="null"/> to show the message box (a test answers it).
+        /// </summary>
+        internal Func<string, MessageBoxOutcome> AskToUnlock { get; init; }
 
         public class DepthProbe
         {
@@ -244,6 +250,7 @@ namespace TombEditor.Features.Map2D
         public void MouseMove(Point location, Size parentControlSize)
         {
             Rect barArea = GetBarArea(parentControlSize);
+            bool wasUnlocked = false;
 
             switch (_selectionMode)
             {
@@ -283,12 +290,15 @@ namespace TombEditor.Features.Map2D
                             roomsToMove = _editor.Level.GetConnectedRooms(_roomMouseClicked);
 
 
-                        if (EditorActions.CheckForLockedRooms(WPFUtils.GetWindowOwner(), roomsToMove))
+                        bool wasLocked = roomsToMove.Any(static room => room.Properties.Locked);
+
+                        if (EditorActions.CheckForLockedRooms(WPFUtils.GetWindowOwner(), roomsToMove, AskToUnlock))
                         {
                             _roomsToMove = null;
                             _selectionMode = SelectionMode.None;
                             break;
                         }
+                        wasUnlocked = wasLocked;
                         _roomsToMove = roomsToMove;
                         InvalidateParent?.Invoke();
                     }
@@ -360,6 +370,10 @@ namespace TombEditor.Features.Map2D
                     }
                     break;
             }
+
+            // The button was let go to answer the question to unlock the rooms, so the drag ends with this move.
+            if (wasUnlocked)
+                MouseUp();
         }
 
         public void MouseUp()
