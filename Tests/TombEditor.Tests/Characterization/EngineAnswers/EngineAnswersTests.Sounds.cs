@@ -115,7 +115,7 @@ public partial class EngineAnswersTests
                 string answer = Path.Combine(folder, engine + ".txt");
                 string game = Path.Combine(folder, engine + ".cmd");
 
-                File.WriteAllText(game, $"@echo [%*] > \"{answer}.new\"\r\n@move \"{answer}.new\" \"{answer}\" > nul\r\n");
+                File.WriteAllText(game, $"@echo [%*]> \"{answer}\"\r\n");
 
                 string? error = TombLauncher.TryLaunch(bench.Open(engine, settings =>
                 {
@@ -127,18 +127,42 @@ public partial class EngineAnswersTests
                 if (error is not null)
                     return "error";
 
-                var waited = Stopwatch.StartNew();
-
-                while (!File.Exists(answer) && waited.Elapsed < TimeSpan.FromSeconds(20.0))
-                    Thread.Sleep(20);
-
                 // The hash is the one of the name of the computer.
-                return System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(answer), @"(?<=/hash )\d+", "(computer)");
+                return System.Text.RegularExpressions.Regex.Replace(ReadAnswer(answer), @"(?<=/hash )\d+", "(computer)");
             });
         }
         finally
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    // Waits for the whole line of the script. Neither the script nor this method needs the file for itself alone: a virus scanner opens a new file at once, and would make a rename by the script fail.
+    private static string ReadAnswer(string path)
+    {
+        var limit = TimeSpan.FromSeconds(60.0);
+        var waited = Stopwatch.StartNew();
+        string found = "no file";
+
+        while (waited.Elapsed < limit)
+        {
+            try
+            {
+                using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+
+                found = reader.ReadToEnd();
+
+                if (found.EndsWith('\n'))
+                    return found;
+            }
+            catch (IOException exception)
+            {
+                found = exception.Message;
+            }
+
+            Thread.Sleep(20);
+        }
+
+        throw new TimeoutException($"The script that stands in for the game wrote no answer within {limit.TotalSeconds} seconds: {found}");
     }
 }

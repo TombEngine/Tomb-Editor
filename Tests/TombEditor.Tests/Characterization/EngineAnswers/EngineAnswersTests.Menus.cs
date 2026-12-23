@@ -21,13 +21,23 @@ public partial class EngineAnswersTests
 
         var states = bench.Services.GetRequiredService<InteractiveCommandStates>();
 
-        foreach (string command in states.StatefulCommands.Order(StringComparer.Ordinal))
+        string[] commands = [.. states.StatefulCommands.Order(StringComparer.Ordinal)];
+
+        // Asking for the state of a command changes nothing, so one level answers for all commands of an engine.
+        var answers = EngineTable.Engines.ToDictionary(static engine => engine, engine => new Lazy<Dictionary<string, (bool IsShown, bool InMenu, bool InToolbar)>>(() =>
+        {
+            SelectPortal(bench.Open(engine));
+
+            return commands.ToDictionary(static command => command, command => (states.IsVisible(command), states.IsEnabled(command, CommandSurface.Menu), states.IsEnabled(command, CommandSurface.Toolbar)));
+        }));
+
+        foreach (string command in commands)
         {
             string title = CommandHandler.GetCommand(command).FriendlyName;
 
-            table.AskIfDifferent($"shown: {title}", engine => Selected(bench.Open(engine), () => states.IsVisible(command)));
-            table.AskIfDifferent($"enabled in the menu: {title}", engine => Selected(bench.Open(engine), () => states.IsEnabled(command, CommandSurface.Menu)));
-            table.AskIfDifferent($"enabled in the toolbar: {title}", engine => Selected(bench.Open(engine), () => states.IsEnabled(command, CommandSurface.Toolbar)));
+            table.AskIfDifferent($"shown: {title}", engine => answers[engine].Value[command].IsShown);
+            table.AskIfDifferent($"enabled in the menu: {title}", engine => answers[engine].Value[command].InMenu);
+            table.AskIfDifferent($"enabled in the toolbar: {title}", engine => answers[engine].Value[command].InToolbar);
         }
 
         table.Ask("shown: the step height items, with step heights allowed in every engine",
@@ -84,12 +94,8 @@ public partial class EngineAnswersTests
     }
 
     // A portal is selected, so that the rules of the portal buttons only ask the engine.
-    private static object Selected(EngineBench bench, Func<bool> ask)
-    {
-        bench.Editor.SelectedObject = bench.Handles.WallPortal;
-
-        return ask();
-    }
+    private static void SelectPortal(EngineBench bench)
+        => bench.Editor.SelectedObject = bench.Handles.WallPortal;
 
     private static IEnumerable<string> ItemsOf(ContextMenu menu)
     {
