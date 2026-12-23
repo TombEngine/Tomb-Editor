@@ -281,6 +281,9 @@ These differ from the classic tools and stay that way. A report about one of the
 - **Text boxes keep the keyboard** when the mouse moves over the 3D view or the 2D map. Click into the view to use its keys.
 - **Alt while texturing**: a click with Alt picks the texture, also with Shift or Ctrl held. Shift or Ctrl alone rotates or
   mirrors.
+- **Ctrl+Shift with a click or a drag** in the 3D view adds sectors to the selection or takes them out, so that sectors which
+  are not next to each other can be selected. In the classic editor it did the same as Shift: rotate the sectors or the
+  texture. Shift alone still does that, and Alt alone still flips the split.
 - **Backups of a level that was never saved** are in the data folder of the tools, `TombEditor\Autosave`, and no longer
   beside the program.
 - **Enter confirms** the level settings and the trigger window, also from a number field, as in all other windows.
