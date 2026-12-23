@@ -74,7 +74,7 @@ local function ActivateKeypad(object)
     local keypad = TEN.Objects.GetMoveableByName(object)
 
     if keypad:GetItemFlags(0) == 0 then
-        Lara:Interact(keypad)
+        Lara:Interact(keypad, nil, nil, nil, nil, nil, nil, nil, nil, Objects.InteractionIcon.USE)
     end
 
     if Lara:GetAnim() == 197 and Lara:GetFrame() >= 22 and Lara:GetFrame() <= 22 then

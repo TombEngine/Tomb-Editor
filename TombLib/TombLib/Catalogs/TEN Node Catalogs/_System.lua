@@ -202,9 +202,9 @@ end
 LevelFuncs.Engine.Node.SetInteractionHighlightType = function(index)
 	local interactionIconType =
 	{
-		[0] = TEN.Objects.InteractionType.PICKUP,
-		[1] = TEN.Objects.InteractionType.TALK,
-		[2] = TEN.Objects.InteractionType.USE,
+		[0] = TEN.Objects.InteractionIcon.PICKUP,
+		[1] = TEN.Objects.InteractionIcon.TALK,
+		[2] = TEN.Objects.InteractionIcon.USE,
 	}
 	return interactionIconType[index]
 end
