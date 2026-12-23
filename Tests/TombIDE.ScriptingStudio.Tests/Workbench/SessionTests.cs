@@ -158,6 +158,42 @@ public class SessionTests
 	});
 
 	[TestMethod]
+	public void AProjectWithNoLayoutOfItsOwn_StartsInTheLayoutThatTheLayoutsFileNames() => WpfTestHost.RunAsync(async () =>
+	{
+		StudioHarness first = await StudioHarness.StartAsync();
+
+		Assert.IsTrue(first.Services.GetRequiredService<StudioLayoutService>().Switch("Classic"));
+
+		string root = await first.StopAsync();
+
+		File.Delete(Path.Combine(root, ".tide", "state", "layout.json"));
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		Assert.AreEqual("Classic", second.Services.GetRequiredService<StudioLayoutService>().ActiveName);
+	});
+
+	[TestMethod]
+	public void TheArrangementOfAProjectWhoseLayoutIsGone_IsNotKeptInAnotherLayoutOfTheUser() => WpfTestHost.RunAsync(async () =>
+	{
+		StudioHarness first = await StudioHarness.StartAsync();
+		var layouts = first.Services.GetRequiredService<StudioLayoutService>();
+		(EditorLayoutState editors, string panels) = layouts.Capture()!.Value;
+
+		Assert.IsTrue(layouts.Layouts.Save("Other", editors, panels));
+		Assert.IsTrue(layouts.Switch("Other"));
+
+		string root = await first.StopAsync();
+		string layoutFile = Path.Combine(root, ".tide", "state", "layout.json");
+
+		File.WriteAllText(layoutFile, File.ReadAllText(layoutFile).Replace("\"Other\"", "\"Not there\"", StringComparison.Ordinal));
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		Assert.AreEqual("Default", second.Services.GetRequiredService<StudioLayoutService>().ActiveName);
+	});
+
+	[TestMethod]
 	public void ADamagedLayoutFile_FallsBackToTheDefaultLayoutAndIsReplaced() => WpfTestHost.RunAsync(async () =>
 	{
 		string stateFolder = string.Empty;

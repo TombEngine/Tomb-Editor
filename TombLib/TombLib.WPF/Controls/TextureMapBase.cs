@@ -41,6 +41,12 @@ public abstract class TextureMapBase : Control
     protected abstract float NavigationMinZoom { get; }
     protected abstract bool DrawSelectionDirectionIndicators { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether a new selection loses the parent area of the one before it. A face of a level keeps the texture that it is a part of there, which says nothing about another
+    /// selection; a mesh can keep the whole picture there on purpose.
+    /// </summary>
+    protected virtual bool ResetParentAreaOnNewSelection => false;
+
     protected virtual bool DrawTriangle => true;
     protected virtual float MaxTextureSize => 1024.0f;
 
@@ -404,7 +410,16 @@ public abstract class TextureMapBase : Control
         }
 
         if (area.TriangleArea != 0 || area.QuadArea != 0)
-            SelectedTexture = area;
+            SelectNew(area);
+    }
+
+    // Selects what the user chose on the map, which was made from the selection before it.
+    private void SelectNew(TextureArea area)
+    {
+        if (ResetParentAreaOnNewSelection)
+            area.ClearParentArea();
+
+        SelectedTexture = area;
     }
 
     protected override void OnMouseEnter(MouseEventArgs e)
@@ -534,7 +549,9 @@ public abstract class TextureMapBase : Control
                     }
                 }
 
-                SelectedTexture = bestArea;
+                // A press on a corner that moves nothing is no new selection.
+                if (bestArea != SelectedTexture)
+                    SelectNew(bestArea);
             }
 
             if (_startPos.HasValue)

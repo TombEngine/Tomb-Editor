@@ -125,13 +125,12 @@ internal static class MaterialObjectWpfContextMenu
                 }));
         }
 
-        if (targetObject is IHasLuaName luaObject && luaObject.SupportsLuaName())
+        if (targetObject is PositionAndScriptBasedObjectInstance luaObject && luaObject.SupportsLuaName())
         {
             menu.Items.Add(Item("Copy Lua name to clipboard", null,
                 () =>
                 {
-                    if (string.IsNullOrEmpty(luaObject.LuaName))
-                        luaObject.AllocateNewLuaName();
+                    LuaNamesUndoInstance.GenerateMissing(editor, luaObject);
                     Clipboard.SetText(luaObject.LuaName);
                 }));
         }

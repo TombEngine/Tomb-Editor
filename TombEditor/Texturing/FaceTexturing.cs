@@ -404,7 +404,7 @@ public sealed class FaceTexturing
         if (!disableUndo)
             PushTextureUndo(room, texture);
 
-        texture.ParentArea = new Rectangle2();
+        texture = KeepParentAreaOfPart(texture);
 
         bool textureApplied = ApplyTextureToFace(room, pos, face, texture);
 
@@ -412,6 +412,21 @@ public sealed class FaceTexturing
             _editor.RoomTextureChange(room);
 
         return textureApplied;
+    }
+
+    // A part that a group tool cut out of a texture keeps the whole texture as its parent area on other faces too, so it plays the same animation there. An area that is not around the texture,
+    // which would show the face as out of bounds, and one that is the texture itself say nothing about it.
+    private static TextureArea KeepParentAreaOfPart(TextureArea texture)
+    {
+        // The corners of a part are rounded, so they can be a little outside.
+        const float margin = 0.01f;
+
+        Rectangle2 area = texture.GetRect();
+
+        if (!texture.ParentArea.Inflate(margin).Contains(area) || area.Inflate(margin).Contains(texture.ParentArea))
+            texture.ClearParentArea();
+
+        return texture;
     }
 
     /// <summary>
@@ -854,7 +869,7 @@ public sealed class FaceTexturing
         SectorRegion region = selection.Valid ? selection.Region : _editor.SelectedRoom.LocalArea;
         RectangleInt2 area = region.Bounds;
 
-        texture.ParentArea = new Rectangle2();
+        texture = KeepParentAreaOfPart(texture);
 
         for (int x = area.X0; x <= area.X1; x++)
             for (int z = area.Y0; z <= area.Y1; z++)

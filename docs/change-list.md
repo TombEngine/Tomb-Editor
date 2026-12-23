@@ -55,6 +55,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Animated textures: a change left the level without the mark for unsaved changes, so closing the editor lost it without a question. The same for a custom bump file that was picked or removed | Closing asks |
 | behaves differently | A project whose number for the game version names no engine was opened with wrong rules | It is refused with a message, in the editor and in a batch build |
 | behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
+| fix | A default texture, a color of the palette, a favorite of the content browser and the name that "Copy Lua name to clipboard" gives an object were lost when you closed the level without another change, because nothing asked to save | Each of them marks the level as changed. The new Lua name can be undone |
 
 ### Rooms, objects and selection
 
@@ -117,6 +118,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | looks different | The 2D map was white in every theme | Its sheet, grid, outlines, numbers and depth bar match the theme of the window. Rooms keep your view colors, and a 2D background that you set yourself is used as it is. For the old look, choose **Classic (light)** at **2D map colors** (Options, View colors) |
 | looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | Marks and numbers can be read in every theme and on every background. Locked rooms have the wide stripes of the classic editor again |
 | looks different | On a dark 2D background, such as the one of the preset **Dark**, the grid was glaring and the numbers and outlines were hard to see | They fit the background, also with **Classic (light)** |
+| fix | "Delete lights in selected rooms" asked whether to delete all lights in the level | The question names the selected rooms. What the command deletes is the same |
+| fix | Moving a locked room asked "Unlock and continue?", and Yes only unlocked it | Yes unlocks the room and moves it. Undo takes back the move first, and then locks the room again. A room that you drag in the 2D map moves as far as you had dragged it when the question came |
+| fix | A part of an animated texture that a group tool had put on a face stood still when you picked it from the face and painted it on another | The painted part plays the animation too. A new selection on the texture map is a texture of its own again. Existing levels are not changed; paint the still faces again to animate them |
 
 ### Dialogs and event sets
 
@@ -162,6 +166,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
 | fix | Animated textures, also in WadTool: the texture of a frame could not be picked in the list, which showed an empty box. Check boxes in lists turned into such a box while they were edited | The list of textures and the check boxes are shown |
 | fix | Flyby camera: closing with X keeps the changes, but lost a number typed without Enter | It keeps that number too |
+| fix | Closing the window of a moveable, a static or an imported geometry by its X kept the color that you had only tried out. Cancel took it back, but the 3D view kept showing it. The test sound of the sound source window went on after the X | The X does what Cancel does: the old color is back at once in the 3D view too, and the sound stops |
+| fix | OK or Apply in the level settings, pressed while an added wad or sound catalog was still loading, dropped it without a word | OK and Apply are available again when the files have loaded |
+| fix | The level settings closed with an error when the list of merged static meshes held one that its wad no longer had | The list names the slot of such a static mesh |
 
 ### Small sizes
 
@@ -285,6 +292,11 @@ meant them:
 | fix | The question before a deletion did not say how many objects are selected | It names the number |
 | fix | Sprite sequence editor: sprites could not be dragged to another place | They can, several at once too |
 | fix | Content browser: a search that hid the selected objects took the selection away, and the editor went to the first object of the wads | They stay selected and are shown again after the search |
+| fix | Save wrote over a wad that another program, or a second WadTool, had changed on disk since it was opened, without a word | It asks first. No saves nothing, so you can use Save As and keep both. An agent is refused until you agree |
+| fix | Skeleton editor: setting the light type of a bone and then editing its mesh put the old light type back, and the view did not show the light type | Both are kept and shown |
+| behaves differently | Skeleton editor, Lara with a skin: "Edit mesh" on a bone that shows a part of the skin opened that part, and OK wrote it into Lara | It opens the mesh of the bone itself, usually the placeholder. The skin stays in the view until the mesh of the bone changes |
+| fix | The window that asks for a slot opened without the keyboard in its search box | You can type the search at once |
+| fix | When a wad could not be saved, only a popup with a long technical text told it, and it went away by itself | A message box says which file could not be saved and why, and stays until you close it. The technical details are in the log file |
 
 ## TombIDE
 
@@ -307,6 +319,7 @@ meant them:
 | fix | List of the logo button: a search lost the selected row, Escape in the empty search box did nothing, and the hint named the wrong key for the projects in the Command Center | The row is selected again, Escape closes the list, and the hint names `project ` |
 | fix | Start page: a search selected the first project that it found, so "Open Selected Project" opened another project than the one you had selected | A search selects nothing. While it hides the selected project the button is off. After the search the project is selected again |
 | fix | Script catalog and problems: the selected row was lost after a search | It is selected again |
+| fix | With two projects open, choosing a layout in the Scripting Studio of one could save its panels over your own layout that was in use in the other | Each project has its own active layout. A project that is opened for the first time still starts in the layout you chose last |
 
 ## All tools
 
@@ -338,6 +351,9 @@ meant them:
 | fix | SoundTool: the tooltips of the sound parameters were missing | They are back |
 | looks different | The search icon and the cross of a search box were thicker and smaller than the icons of the buttons, and a notice had round outlined signs | They are the same icons as everywhere else |
 | fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
+| fix | Import and export of models: when the file with your own presets was damaged or in use, they were gone from the list without a word, and saving a new preset overwrote the file | A message says so. A damaged file is kept under another name (`.corrupt-` and the time), and a file in use stays as it is until it can be read |
+| fix | A preset that could not be saved was lost without a word | A message says so |
+| fix | SoundTool forgot its place when its window was on a monitor left of the main one or above it | The window opens where you left it, and comes back onto the screen when that monitor is gone |
 
 ## Undocked panels and several monitors
 

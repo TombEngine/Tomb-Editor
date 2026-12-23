@@ -34,6 +34,7 @@ public class WpfTextureMapView : TextureMapBase
 
     protected override float TileSelectionSize => _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
     protected override bool ResetAttributesOnNewSelection => _editor.Settings.Get(TextureMapSettings.ResetAttributesOnNewSelection);
+    protected override bool ResetParentAreaOnNewSelection => true;
     protected override bool MouseWheelMovesTheTextureInsteadOfZooming => _editor.Settings.Get(TextureMapSettings.MouseWheelMovesTheTextureInsteadOfZooming);
     protected override float NavigationSpeedKeyMove => _editor.Settings.Get(TextureMapSettings.NavigationSpeedKeyMove);
     protected override float NavigationSpeedKeyZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedKeyZoom);

@@ -35,7 +35,7 @@ namespace TombLib.LevelData.IO
             using (var fileStream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 // Nothing can write the file while it is open here.
-                LevelFileStamp file = LevelFileStamp.Read(filename);
+                DiskFileStamp file = DiskFileStamp.Read(filename);
                 Level level = LoadFromPrj2(filename, fileStream, progressReporter,cancelToken, loadSettings);
 
                 level.KnownFile = file;

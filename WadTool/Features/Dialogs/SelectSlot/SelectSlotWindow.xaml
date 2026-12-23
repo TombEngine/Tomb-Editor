@@ -12,7 +12,7 @@
 	d:DataContext="{d:DesignInstance Type=vm:SelectSlotWindowViewModel}"
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
-	FocusManager.FocusedElement="{Binding ElementName=searchTextBox}"
+	FocusManager.FocusedElement="{Binding ElementName=searchBox}"
 	WindowWidth="422"
 	WindowHeight="473">
 

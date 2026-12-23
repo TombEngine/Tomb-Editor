@@ -24,6 +24,14 @@ Tomb Editor:
  * Fixed hard and smooth edges of imported geometry in TEN, which now stay as they are in the file.
  * Fixed automatic key trigger for empty puzzle holes in TR1 and TR1X.
  * Fixed puzzle items and holes of TR1 and TR2 wads getting lost or mixed up when converting to TEN.
+ * Fixed custom presets of the model import and export getting lost without a message when their file is damaged or in use (WadTool as well).
+ * Corrected the question of "Delete all lights in selected rooms", which spoke of all lights in the level.
+ * Fixed "Unlock and continue?" not continuing with the move of a locked room.
+ * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
+ * Fixed object color and test sound staying when the window of an object is closed by its X.
+ * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
+ * Fixed level settings failing when a merged static mesh is missing from the wads.
+ * Fixed picked parts of group-textured animated textures not being animated on other faces.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.
@@ -31,6 +39,10 @@ WadTool:
  * Changed the Y fields of the static editor, so that Y min is always the lowest value. Boxes that are stored upside down are shown and can be put in order.
  * Changed image export, which no longer offers GIF.
  * Fixed end frames, state changes and sounds of animations after inserting, deleting, pasting or resampling frames.
+ * Fixed saving a wad without a question when something else had changed its file in the meantime.
+ * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing meshes of the skin into Lara.
+ * Fixed slot window not placing the cursor in its search box.
+ * Failed saves are now told in a message box instead of a popup which disappears.
 
 TombIDE:
  * Fixed wads and textures getting lost when a level is imported as a copy.
@@ -38,6 +50,10 @@ TombIDE:
  * The level registration of TombIDE now writes Level= last in the block of a TR4 or TRNG level, so the horizon of a new level follows its Horizon= setting (SCRIPT.EXE ignored a Horizon= line below Level=). Levels that an earlier TombIDE registered keep Horizon= and LoadCamera= below Level= and still ignore them: move those lines above Level= by hand to get the horizon.
  * F1 types the first available ID in the script editor again, as in the classic TombIDE. The Quick Pick and the command palette no longer open on F1; they keep Ctrl+Shift+P.
  * TombIDE now writes a small ".migrations" file beside each shortcut file (ShellKeyBindings.json.migrations and ScriptingStudioKeyBindings.json.migrations) that lists the one-time shortcut updates it has applied, so the F1 change runs once and a key you choose later is kept. Keep the file with your shortcuts when you copy them to another computer; deleting it only runs the update again.
+ * Fixed Scripting Studio overwriting a saved layout when a second project was open.
+
+SoundTool:
+ * Fixed window place being forgotten on a monitor left of the main one or above it.
 
 Version 2.0.2
 =============

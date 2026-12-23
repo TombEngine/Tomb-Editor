@@ -187,6 +187,11 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
     private readonly string _unsavedPresetName;
     private readonly string _customPresetConfigFilePath;
 
+    /// <summary>
+    /// The file of the custom presets could not be read when the window opened, so a save must read it first.
+    /// </summary>
+    private bool _customPresetsUnavailable;
+
     /* Services */
 
     private readonly ICustomGeometrySettingsPresetIOService _customPresetIOService;
@@ -228,10 +233,8 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
 
         _unsavedPresetName = _localizationService["CustomPresetName"];
 
-        var customPresets = _customPresetIOService.LoadPresets(_customPresetConfigFilePath);
-        var allPresets = builtInPresets.Concat(customPresets).ToHashSet();
-
-        AvailablePresets = new(allPresets);
+        AvailablePresets = [.. builtInPresets.Distinct()];
+        LoadCustomPresets();
         SelectedPreset = AvailablePresets.First();
     }
 
@@ -491,14 +494,40 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
     }
 
     /// <summary>
-    /// Saves custom presets to the configuration file.
+    /// Adds the custom presets of the configuration file, and tells the user when the file could not be read.
+    /// </summary>
+    private void LoadCustomPresets()
+    {
+        GeometryPresetsLoadResult result = _customPresetIOService.LoadPresets(_customPresetConfigFilePath);
+
+        _customPresetsUnavailable = result.IsUnavailable;
+
+        foreach (IOGeometrySettingsPreset preset in result.Presets)
+        {
+            if (!AvailablePresets.Contains(preset))
+                AvailablePresets.Add(preset);
+        }
+
+        if (result.SetAsideAs is not null)
+            _messageService.ShowError(_localizationService.Format("PresetsDamaged", _customPresetConfigFilePath, result.SetAsideAs));
+        else if (result.IsUnavailable)
+            _messageService.ShowError(_localizationService.Format("PresetsUnavailable", _customPresetConfigFilePath));
+    }
+
+    /// <summary>
+    /// Saves custom presets to the configuration file, and tells the user when that failed.
     /// </summary>
     private void SaveCustomPresets()
     {
-        _customPresetIOService.SavePresets(
-            _customPresetConfigFilePath,
-            AvailablePresets.Where(p => p.IsCustom)
-        );
+        // The file may hold presets that this window does not know. They join the list as soon as the file can be read.
+        if (_customPresetsUnavailable)
+            LoadCustomPresets();
+
+        if (_customPresetsUnavailable)
+            return;
+
+        if (!_customPresetIOService.SavePresets(_customPresetConfigFilePath, AvailablePresets.Where(p => p.IsCustom)))
+            _messageService.ShowError(_localizationService.Format("PresetsNotSaved", _customPresetConfigFilePath));
     }
 
     #endregion Private Methods

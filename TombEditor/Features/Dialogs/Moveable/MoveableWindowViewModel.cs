@@ -107,9 +107,15 @@ public partial class MoveableWindowViewModel : DialogViewModel
 
     [RelayCommand]
     private void Cancel()
+        => RequestClose(false);
+
+    /// <summary>
+    /// Takes back the color that was tried out when the window closes without confirmation.
+    /// </summary>
+    public override void OnClosed()
     {
-        _moveable.Color = _originalColor;
-        RequestClose(false);
+        if (DialogResult is not true && _moveable.Color != _originalColor)
+            EditorActions.ApplyObjectColor(_moveable, _originalColor);
     }
 
     private static Vector3 ColorToVector3(Color color)

@@ -45,8 +45,8 @@ public sealed class PanelRenderingSkeletonTests
                 });
             }
 
-            var first = new WadMeshBoneNode(mesh, new WadBone { Name = "Root", Mesh = mesh });
-            var second = new WadMeshBoneNode(mesh, new WadBone { Name = "Child", Mesh = mesh });
+            var first = new WadMeshBoneNode(new WadBone { Name = "Root", Mesh = mesh });
+            var second = new WadMeshBoneNode(new WadBone { Name = "Child", Mesh = mesh });
             using var panel = new PanelRenderingSkeleton();
             panel.InitializeRendering(scope.Configuration, TRVersion.Game.TombEngine);
             first.GlobalTransform = Matrix4x4.CreateTranslation(-128, 0, 0);

@@ -175,9 +175,15 @@ public partial class StaticWindowViewModel : DialogViewModel
 
     [RelayCommand]
     private void Cancel()
+        => RequestClose(false);
+
+    /// <summary>
+    /// Takes back the color that was tried out when the window closes without confirmation.
+    /// </summary>
+    public override void OnClosed()
     {
-        _staticMesh.Color = _originalColor;
-        RequestClose(false);
+        if (DialogResult is not true && _staticMesh.Color != _originalColor)
+            EditorActions.ApplyObjectColor(_staticMesh, _originalColor);
     }
 
     [RelayCommand]
