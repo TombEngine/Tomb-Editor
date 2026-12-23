@@ -351,8 +351,8 @@
     <moveable id="430" name="SETH_DOOR" />
     <moveable id="431" name="HORUS_STATUE" />
     <moveable id="432" name="STATUE_PLINTH" />
-    <moveable id="433" name="CLASSIC_ROLLINGBALL" />
-    <moveable id="434" name="BIG_ROLLINGBALL" />
+    <moveable id="433" name="CLASSIC_ROLLINGBALL|CLASSIC_ROLLING_BALL" />
+    <moveable id="434" name="BIG_ROLLINGBALL|BIG_ROLLING_BALL" />
     <moveable id="435" name="PUSHABLE_OBJECT_CLIMBABLE1" />
     <moveable id="436" name="PUSHABLE_OBJECT_CLIMBABLE2" />
     <moveable id="437" name="PUSHABLE_OBJECT_CLIMBABLE3" />
@@ -769,7 +769,7 @@
     <moveable id="1001" name="INVENTORY_SUNGLASSES" hidden="true" />
     <moveable id="1002" name="INVENTORY_KEYS" hidden="true" />
     <moveable id="1003" name="INVENTORY_HEADPHONES" hidden="true" />
-    <moveable id="1004" name="INVENTORY_POLAROID" hidden="true" />
+    <moveable id="1004" name="INVENTORY_POLAROID|INVENTORY_PHOTO" hidden="true" />
     <moveable id="1020" name="SMOKE_EMITTER_WHITE" freeRot="true" />
     <moveable id="1021" name="SMOKE_EMITTER_BLACK" freeRot="true" />
     <moveable id="1022" name="SMOKE_EMITTER" freeRot="true" />
@@ -805,7 +805,7 @@
     <moveable id="1053" name="FLOOR_LASERS" />
     <moveable id="1054" name="KILL_ALL_TRIGGERS" />
     <moveable id="1055" name="TRIGGER_TRIGGERER" />
-    <moveable id="1056" name="HIGH_OBJECT" />
+    <moveable id="1056" name="HIGH_OBJECT|HIGH_OBJECT1" />
     <moveable id="1057" name="EMBER_EMITTER" />
     <moveable id="1058" name="SMASH_OBJECT1" />
     <moveable id="1059" name="SMASH_OBJECT2" />
@@ -834,7 +834,7 @@
     <moveable id="1082" name="WATERFALLSS1" />
     <moveable id="1083" name="WATERFALLSS2" />
     <moveable id="1084" name="FISHTANK" />
-    <moveable id="1085" name="DOPPLEGANGER_ORIGIN" />
+    <moveable id="1085" name="DOPPLEGANGER_ORIGIN|DOPPELGANGER_ORIGIN" />
     <moveable id="1086" name="CORPSE" />
     <moveable id="1087" name="WRAITH_TRAP" />
 	<moveable id="1088" name="WATERFALL_EMITTER" />

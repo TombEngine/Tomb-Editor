@@ -34,6 +34,8 @@ public class PlaceableObjectsTests
             ["FLOOR_TRAPDOOR1"] = PlaceableCategory.Door,
             ["SLAMMING_DOORS"] = PlaceableCategory.Trap,
             ["THOR_HAMMER_HANDLE"] = PlaceableCategory.Trap,
+            ["CLASSIC_ROLLING_BALL"] = PlaceableCategory.Trap,
+            ["BIG_ROLLING_BALL"] = PlaceableCategory.Trap,
             ["HAMMER_ITEM"] = PlaceableCategory.Pickup,
             ["TRIBESMAN_WITH_DARTS"] = PlaceableCategory.Enemy,
             ["SMALLMEDI_ITEM"] = PlaceableCategory.Pickup,
@@ -96,6 +98,14 @@ public class PlaceableObjectsTests
         Assert.AreEqual(PlaceableCategory.KeyItem, offered.Single(static entry => entry.Name == "KEY_ITEM1").Category);
         Assert.AreEqual(traps.Length, offered.Count(static entry => entry.Category == PlaceableCategory.Trap));
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 38)]
+    [DataRow(TRVersion.Game.TR2, 60)]
+    [DataRow(TRVersion.Game.TR3, 88)]
+    [DataRow(TRVersion.Game.TR3, 89)]
+    public void TheBouldersOfTheClassicEnginesAreTraps(TRVersion.Game version, int id)
+        => Assert.AreEqual(PlaceableCategory.Trap, PlaceableCategories.OfMoveable(version, (uint)id));
 
     [TestMethod]
     public void EachObjectIsListedOnce_FromTheFirstLoadedWadThatHasIt_AndAWadThatIsNotLoadedOffersNothing()
