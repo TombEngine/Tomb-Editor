@@ -3,6 +3,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using DarkUI.WPF;
 using TombLib.WPF.Input;
 using WadTool.Features.Dialogs.AnimEditor;
 
@@ -11,6 +12,8 @@ namespace WadTool.Features.DockableViews.AnimationEditor;
 /// <summary>Dockable editor of the name, state and timing of the current animation.</summary>
 public partial class CurrentAnimationPanel : UserControl
 {
+    private readonly WheelStepCollector _stateSteps = new();
+
     public CurrentAnimationPanel()
     {
         InitializeComponent();
@@ -54,7 +57,9 @@ public partial class CurrentAnimationPanel : UserControl
         if (ViewModel is null || sender is not ComboBox { IsDropDownOpen: false })
             return;
 
-        ViewModel.StepState(e.Delta > 0 ? -1 : 1);
+        if (_stateSteps.Collect(e.Delta) is int step and not 0)
+            ViewModel.StepState(-step);
+
         e.Handled = true;
     }
 }

@@ -233,6 +233,51 @@ public class TombLibWpfViewTests
     }
 
     [TestMethod]
+    public void TheWheelOverAnEntryOfThePropertyGrid_StepsByOneNotch()
+    {
+        StaUiThread.Run(() =>
+        {
+            var viewModel = new LuaPropertyGridViewModel();
+
+            viewModel.Load(
+                [new LuaPropertyDefinition { DisplayName = "Kind", InternalName = "kind", Type = LuaPropertyType.Enum, EnumValues = ["A", "B", "C"] }],
+                container: null);
+
+            bool requiresFocus = WheelBehavior.RequireFocus;
+            var grid = new LuaPropertyGridControl { ViewModel = viewModel };
+            var window = Host(grid);
+
+            // As in the programs.
+            WheelBehavior.RequireFocus = false;
+
+            try
+            {
+                ComboBox list = Descendants<ComboBox>(grid).Single();
+
+                void Turn(int delta)
+                    => list.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
+
+                list.SelectedIndex = 0;
+                Turn(-120);
+                Assert.AreEqual(1, list.SelectedIndex);
+
+                for (int i = 0; i < 7; i++)
+                    Turn(15);
+
+                Assert.AreEqual(1, list.SelectedIndex);
+
+                Turn(15);
+                Assert.AreEqual(0, list.SelectedIndex);
+            }
+            finally
+            {
+                WheelBehavior.RequireFocus = requiresFocus;
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
     public void ACategoryOfThePropertyGrid_HasASectionHeaderWithMutedCaptionText()
     {
         StaUiThread.Run(() =>

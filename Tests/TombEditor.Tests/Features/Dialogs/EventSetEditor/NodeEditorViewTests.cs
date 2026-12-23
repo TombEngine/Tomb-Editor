@@ -11,6 +11,7 @@ using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
+using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
@@ -172,6 +173,28 @@ public class NodeEditorViewTests
             ShownView.Pump();
 
             Assert.AreNotEqual(before, view.canvasScroll.VerticalOffset);
+        });
+
+    [TestMethod]
+    public void CtrlAndTheSmallTurnsOfATouchpad_ZoomByOneStepOnceTheyAreANotch()
+        => RunWithNode(ArgumentEditorKind.List, view =>
+        {
+            using var keys = new PostedKeys();
+
+            keys.Hold(control: true);
+
+            var corner = new Point(view.canvasScroll.ActualWidth - 10.0, view.canvasScroll.ActualHeight - 10.0);
+
+            for (int i = 0; i < 7; i++)
+                WindowMouse.Wheel(view.canvasScroll, corner, 15);
+
+            Assert.AreEqual(1.0, view.zoomTransform.ScaleX);
+
+            WindowMouse.Wheel(view.canvasScroll, corner, 15);
+            Assert.AreEqual(1.1, view.zoomTransform.ScaleX, 0.0001);
+
+            WindowMouse.Wheel(view.canvasScroll, corner, -120);
+            Assert.AreEqual(1.0, view.zoomTransform.ScaleX, 0.0001);
         });
 
     // What the clips of the panels around an element take from its right end.

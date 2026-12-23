@@ -264,6 +264,7 @@ An old level can show these warnings for the first time. The level itself is the
 | looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |
 | new | Setup did not check the Visual C++ runtime | It installs it when it is missing, and Windows asks for administrator rights for that. The portable package does not |
 | fix | An update always downloaded the whole program | It downloads the difference to the release before |
+| fix | A touchpad changed numbers, drop-down lists and the zoom of the node editor much too fast: every small part of a wheel step counted as a whole one | They change once the parts are a whole step. A mouse wheel works as before |
 | fix | A rotation box that passed its end lost the rest of the step: 0 minus 1 gave 360 | It gives 359 |
 | fix | SoundTool: after a deletion the first sound of the list was selected | The next one is |
 | behaves differently | SoundTool: Enter in the search went to the next sound, with a button for it | The list shows only the matches. Down goes to them. The command "Find next sound" still goes to the next one |

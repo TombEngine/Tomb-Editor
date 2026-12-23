@@ -198,8 +198,7 @@
         <DataTemplate x:Key="EnumTemplate" DataType="{x:Type vm:LuaPropertyRowViewModel}">
             <ComboBox ItemsSource="{Binding EnumValues}"
                       SelectedIndex="{Binding EnumIndex, Mode=TwoWay}"
-                      HorizontalAlignment="Stretch"
-                      PreviewMouseWheel="ComboBox_PreviewMouseWheel" />
+                      HorizontalAlignment="Stretch" />
         </DataTemplate>
 
         <!-- Template selector for the value column -->

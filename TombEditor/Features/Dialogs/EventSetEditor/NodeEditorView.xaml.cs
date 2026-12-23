@@ -29,6 +29,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private const double GridLineOpacity = 0.08;
 
         private readonly RubberBandSelection _rubberBand;
+        private readonly WheelStepCollector _zoomSteps = new();
         private Vector _dragTotal;
 
         // Link drag started from a node grip.
@@ -278,8 +279,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             e.Handled = true;
 
             double oldScale = zoomTransform.ScaleX;
-            double factor = e.Delta > 0 ? 1.1 : 1.0 / 1.1;
-            double newScale = Math.Clamp(oldScale * factor, 0.3, 2.0);
+            double newScale = Math.Clamp(oldScale * Math.Pow(1.1, _zoomSteps.Collect(e.Delta)), 0.3, 2.0);
             if (newScale == oldScale)
                 return;
 
