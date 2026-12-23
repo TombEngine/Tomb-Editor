@@ -409,8 +409,8 @@ public sealed class PathfindingGenerator
         if (!FindFloor(x, z, out Room sectorRoom, out Room room, out Sector? sector))
             return _rules.NoHeight;
 
-        // Ghost blocks replace the floor for enemies.
-        SectorSurface surface = sector.HasGhostBlock ? sector.GhostBlock.Floor : sector.Floor;
+        // Enemies stand on the floor of the collision, which a ghost block moves.
+        SectorSurface surface = sector.GetCollisionSurface(floor: true);
         int xnZp = _rules.Height(surface.XnZp);
         int xpZp = _rules.Height(surface.XpZp);
         int xpZn = _rules.Height(surface.XpZn);
@@ -418,7 +418,7 @@ public sealed class PathfindingGenerator
 
         int average = _rules.Average(xnZp + xpZp + xpZn + xnZn);
         int floor = average + _rules.Height(room.Position.Y);
-        int ceiling = _rules.Height(sector.HasGhostBlock ? sector.GhostBlock.Ceiling.Max : sector.Ceiling.Max) + _rules.Height(room.Position.Y);
+        int ceiling = _rules.Height(sector.GetCollisionSurface(floor: false).Max) + _rules.Height(room.Position.Y);
         bool waterRoom = room.Properties.Type == RoomType.Water;
 
         if (_underwater && waterRoom && sector.CeilingPortal is not null && _rules.SurfaceOver(ceiling, average, floor) is WaterSurface waterSurface)

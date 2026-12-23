@@ -118,9 +118,6 @@ wall for one of them. The collision formats of all engines can hold it, because 
 to. It needs a new chunk in the level file (older editors would lose it, so the old chunk is still written when no diagonal is
 used), handles for the two corners on the diagonal, undo, the transform of rooms, and the agent commands.
 
-**Fix along with it:** the pathfinding generator reads the offsets of a ghost block as heights
-([pathfinding.md](pathfinding.md), quirk 1).
-
 **Question:** when the sector is already split along the other diagonal, the engines cannot hold both. Refuse it?
 
 ## 6. Fog (#42, #702)

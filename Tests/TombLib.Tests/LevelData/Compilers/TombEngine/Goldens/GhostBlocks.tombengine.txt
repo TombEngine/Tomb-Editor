@@ -8,7 +8,7 @@ rooms: 1
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 6
     NumXSectors: 12
-    Sectors: n=72 fnv=178669516a980893
+    Sectors: n=72 fnv=430f0b6011e54fae
     AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
     Lights: n=0 fnv=cbf29ce484222325
     StaticMeshes: n=0 fnv=cbf29ce484222325
@@ -25,9 +25,9 @@ moveables: n=2 fnv=18fca2ca356788b1
 static meshes: n=2 fnv=bec79e61295614e1
 sprite textures: n=2 fnv=9dc1becfbd10c5b3
 sprite sequences: n=1 fnv=78e9140efe6c63d4
-boxes: n=11 fnv=04b0311c179a3598
-overlaps: n=52 fnv=ab6623d64242d508
-zones: n=11 fnv=0a81b87ad867b673
+boxes: n=13 fnv=849ad1be3efd8309
+overlaps: n=78 fnv=488efcd88730eb9d
+zones: n=13 fnv=d9cda5a644586573
 mirrors: n=0 fnv=cbf29ce484222325
 items: n=1 fnv=6164cc71c621ca9c
 ai items: n=0 fnv=cbf29ce484222325
