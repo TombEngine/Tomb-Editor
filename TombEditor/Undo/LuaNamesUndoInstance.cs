@@ -42,10 +42,23 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
     /// previous names. Pushes nothing when no name changed. Returns the number of objects that were offered a name.
     /// </summary>
     public static int GenerateMissing(EditorUndoManager undo)
+        => GenerateMissing(undo, undo.Level.GetAllObjects().OfType<PositionAndScriptBasedObjectInstance>());
+
+    /// <summary>
+    /// Gives an object that has no Lua name a generated one, in one undo step, and announces the change. An object with a name stays as it is.
+    /// </summary>
+    /// <param name="editor">The editor that has the level of the object open.</param>
+    /// <param name="target">The object.</param>
+    public static void GenerateMissing(Editor editor, PositionAndScriptBasedObjectInstance target)
     {
-        var unnamed = undo.Level.GetAllObjects()
-            .OfType<PositionAndScriptBasedObjectInstance>()
-            .Where(instance => instance.SupportsLuaName() && string.IsNullOrEmpty(instance.LuaName))
+        if (GenerateMissing(editor.UndoManager, [target]) > 0)
+            editor.ObjectChange(target, ObjectChangeType.Change);
+    }
+
+    private static int GenerateMissing(EditorUndoManager undo, IEnumerable<PositionAndScriptBasedObjectInstance> objects)
+    {
+        var unnamed = objects
+            .Where(static instance => instance.SupportsLuaName() && string.IsNullOrEmpty(instance.LuaName))
             .ToList();
 
         var before = unnamed.Select(instance => instance.LuaName).ToList();

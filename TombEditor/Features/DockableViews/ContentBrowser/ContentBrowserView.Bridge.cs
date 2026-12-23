@@ -184,14 +184,8 @@ public partial class ContentBrowserView
 
     private void BridgeOnFavoriteToggled(object? sender, AssetItemViewModel item)
     {
-        var settings = _bridgeEditor?.Level?.Settings;
-        if (settings is null)
-            return;
-
-        if (item.IsFavorite)
-            settings.Favorites.Add(item.FavoriteKey);
-        else
-            settings.Favorites.Remove(item.FavoriteKey);
+        if (_bridgeEditor?.Level is not null)
+            _bridgeEditor.SetFavorite(item.FavoriteKey, item.IsFavorite);
     }
 
     private void BridgeOnFilesDropped(object? sender, string[] files)

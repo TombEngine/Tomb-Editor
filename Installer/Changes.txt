@@ -27,6 +27,7 @@ Tomb Editor:
  * Fixed custom presets of the model import and export getting lost without a message when their file is damaged or in use (WadTool as well).
  * Corrected the question of "Delete all lights in selected rooms", which spoke of all lights in the level.
  * Fixed "Unlock and continue?" not continuing with the move of a locked room.
+ * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.

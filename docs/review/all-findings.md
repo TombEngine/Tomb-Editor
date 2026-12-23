@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 50 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 51 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -82,7 +82,7 @@ Details: [tombeditor-views.md](tombeditor-views.md)
 | 3 | The event set editor hides the activators and the volume options when they are needed | serious | S | **fixed** |
 | 4 | Undo of a room move in the depth bar moves the room by the wrong height | serious | S | **fixed** |
 | 5 | Ctrl+drag in the 2D map leaves an undo step for a move that did not happen | minor | S | open |
-| 6 | Changes that are stored in the level but do not mark it as changed | minor | S | open |
+| 6 | Changes that are stored in the level but do not mark it as changed | minor | S | **fixed** |
 | 7 | Five object dialogs and the item properties panel make no undo step | minor | M | open |
 | 8 | Cancel in the event set editor restores the wrong volume | minor | S | **fixed** |
 | 9 | Closing a dialog by its X keeps the color that was tried out | minor | S | open |
