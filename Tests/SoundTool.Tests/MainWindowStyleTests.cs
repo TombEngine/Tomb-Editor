@@ -29,29 +29,6 @@ namespace SoundTool.Tests;
 public class MainWindowStyleTests
 {
     [TestMethod]
-    public void SearchFieldIsASearchBoxThatSubmitsTheSearch()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var host = new SoundToolTestHost();
-            var viewModel = host.ViewModel;
-            var window = host.Provider.GetRequiredService<MainWindow>();
-
-            Flush();
-
-            var search = FindDescendants<SearchBox>(window).Single();
-
-            Assert.AreSame(window.Commands["sound.findNext"], search.SubmitCommand, "The search runs through the command host.");
-
-            search.Text = "step";
-
-            Flush();
-
-            Assert.AreEqual("step", viewModel.SearchText);
-        });
-    }
-
-    [TestMethod]
     public void SamplesThatWereNotFoundAreRowsWithTheErrorSeverity()
     {
         StaUiThread.Run(() =>

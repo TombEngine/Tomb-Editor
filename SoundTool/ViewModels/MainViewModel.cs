@@ -18,6 +18,7 @@ using System.Xml.Serialization;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Wad;
 
@@ -59,6 +60,11 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<SoundInfoViewModel> Sounds { get; } = [];
     public ObservableCollection<string> RecentFiles { get; } = [];
+
+    /// <summary>Gets the sounds that the search shows and the selected one of them, for the list.</summary>
+    public FilteredSelection<SoundInfoViewModel> ShownSounds { get; }
+
+    /// <summary>Gets or sets the sounds that are selected in the list. The search can hide some of them.</summary>
     public IReadOnlyList<SoundInfoViewModel> SelectedSounds { get; set; } = [];
 
     /// <summary>Gets or sets what lists the sounds in the order that the user sees them, or <see langword="null"/> for the order of the ids.</summary>
@@ -66,6 +72,9 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>Gets or sets what takes over the number that is still being typed, before another sound is selected and before the catalog is saved or closed.</summary>
     public Action? CommitInput { get; set; }
+
+    /// <summary>Gets or sets the action that searches at once for a text that is still typed in the search box.</summary>
+    public Action? ApplySearch { get; set; }
 
     public IReadOnlyList<SampleViewModel> SelectedSamples { get; set; } = [];
     public IReadOnlyList<LoopBehaviourOption> LoopBehaviours => LoopBehaviourOption.All;
@@ -83,6 +92,7 @@ public partial class MainViewModel : ObservableObject
 
     public MainViewModel(ISoundToolSettingsStore settings, ISoundToolDialogs dialogs, IMessageService messages, ISoundClipboard clipboard, ISoundPlayer player, UndoHistory history, ILocalizationService text)
     {
+        ShownSounds = new FilteredSelection<SoundInfoViewModel>(Sounds, IsFound, () => SelectedSound, sound => SelectedSound = sound);
         _settings = settings;
         _dialogs = dialogs;
         _messages = messages;
@@ -415,7 +425,14 @@ public partial class MainViewModel : ObservableObject
 
     public void DeleteSounds()
     {
-        SoundInfoViewModel[] selected = SelectedSounds.Count > 0 ? [.. SelectedSounds] : SelectedSound is null ? [] : [SelectedSound];
+        // Nobody deletes a sound by hand that the list does not show.
+        if (SelectedSound is { } hidden && !ShownSounds.IsShown(hidden))
+        {
+            _messages.ShowInformation(_text["~SoundTool.Main.DeleteHidden"], "SoundTool");
+            return;
+        }
+
+        SoundInfoViewModel[] selected = SelectedSounds.Count > 0 ? [.. SelectedSounds.Where(ShownSounds.IsShown)] : SelectedSound is null ? [] : [SelectedSound];
         if (selected.Length == 0 || !_messages.ShowConfirmation("Do you really want to delete selected sound infos?", "Delete", defaultValue: true))
             return;
 
@@ -424,6 +441,8 @@ public partial class MainViewModel : ObservableObject
 
     public void FindNext()
     {
+        ApplySearch?.Invoke();
+
         if (Sounds.Count == 0)
         {
             _messages.ShowInformation("No sounds present. Nothing to search.", "SoundTool");
@@ -434,7 +453,7 @@ public partial class MainViewModel : ObservableObject
         for (int offset = 1; offset <= Sounds.Count; offset++)
         {
             var sound = Sounds[(start + offset) % Sounds.Count];
-            if (sound.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || sound.Id.ToString().Contains(SearchText))
+            if (IsFound(sound))
             {
                 SelectedSound = sound;
                 return;
@@ -660,6 +679,12 @@ public partial class MainViewModel : ObservableObject
 
     public void Exit() => _dialogs.Close();
 
+    // A sound that is renamed so that the search no longer finds it stays in the list until the text of the search changes.
+    private bool IsFound(SoundInfoViewModel sound)
+        => sound.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || sound.Id.ToString().Contains(SearchText);
+
+    partial void OnSearchTextChanged(string value) => ShownSounds.Refresh();
+
     // The number belongs to the sound that is left.
     partial void OnSelectedSoundChanging(SoundInfoViewModel? value) => CommitInput?.Invoke();
 
@@ -669,6 +694,11 @@ public partial class MainViewModel : ObservableObject
         EndEditRun();
         OnPropertyChanged(nameof(HasSelection));
         ResolveSamples();
+        ShownSounds.ShowChosen();
+
+        // The user chooses only sounds that the list shows, so this one is new, or a command or an undo step chose it.
+        if (value is not null && !ShownSounds.IsShown(value))
+            SearchText = string.Empty;
     }
 
     private bool ConfirmDiscard()
@@ -702,6 +732,7 @@ public partial class MainViewModel : ObservableObject
 
         Sounds.Clear();
         SelectedSound = null;
+        SearchText = string.Empty;
     }
 
     private void ReplaceSelected(WadSoundInfo sound)
@@ -741,13 +772,16 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
-    // The next sound of the list that stays, or the one before when none follows.
+    // The next sound of the list that stays, or the one before when none follows. A sound that the search hides comes last.
     private SoundInfoViewModel? FindSelectionWithout(IReadOnlyCollection<SoundInfoViewModel> removed)
     {
+        if (SelectedSound is { } selected && !removed.Contains(selected))
+            return selected;
+
         List<SoundInfoViewModel> shown = [.. GetShownSounds?.Invoke() ?? Sounds.OrderBy(static sound => sound.Id)];
         int index = SelectedSound is null ? 0 : Math.Max(0, shown.IndexOf(SelectedSound));
 
-        return shown.Skip(index).Concat(shown.Take(index).Reverse()).FirstOrDefault(sound => !removed.Contains(sound));
+        return shown.Skip(index).Concat(shown.Take(index).Reverse()).Concat(Sounds.OrderBy(static sound => sound.Id)).FirstOrDefault(sound => !removed.Contains(sound));
     }
 
     // Every id must name a sound, so a command that names one that is missing changes nothing.
