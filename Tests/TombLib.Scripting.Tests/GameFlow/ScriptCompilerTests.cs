@@ -22,7 +22,7 @@ public class ScriptCompilerTests
 	[TestMethod]
 	public void BuildClassicBatchContent_TR2_Paused_AppendsPause()
 	{
-		Assert.AreEqual("gameflow -Game 2\n@pause", ScriptCompiler.BuildClassicBatchContent(isTR3: false, pause: true));
+		Assert.AreEqual("gameflow -Game 2\n@echo done>compile.done\n@pause", ScriptCompiler.BuildClassicBatchContent(isTR3: false, pause: true));
 	}
 
 	[TestMethod]
@@ -40,7 +40,7 @@ public class ScriptCompilerTests
 	[TestMethod]
 	public void BuildTR3Version2PlusBatchContent_Paused_AppendsPause()
 	{
-		Assert.AreEqual("TRGameFlow Script.txt\n@pause", ScriptCompiler.BuildTR3Version2PlusBatchContent(pause: true));
+		Assert.AreEqual("TRGameFlow Script.txt\n@echo done>compile.done\n@pause", ScriptCompiler.BuildTR3Version2PlusBatchContent(pause: true));
 	}
 
 	// Compile result output detection and copying
