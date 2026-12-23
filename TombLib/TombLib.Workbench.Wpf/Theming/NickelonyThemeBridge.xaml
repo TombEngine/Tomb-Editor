@@ -176,8 +176,8 @@
 
 	<!--
 		The tab item and its close button are the library's own (the theme's LayoutDocumentTabItem no longer reaches editor tabs), so the size is the same in every state: the text stays where it is when
-		the tab is selected or hovered, with room on both sides, and the fixed 16 by 16 slot at the end shows the close button, the pin or the unsaved dot. The glyph is the 8 by 8 cross of DarkUI
-		(CloseMark) centered in the slot. The button hover and pressed fills are the toolbar button fills of DarkUI, which follow the palette like the toolbars do.
+		the tab is selected or hovered, with room on both sides, and the fixed 16 by 16 slot at the end shows the close button, the pin or the unsaved dot. The glyph is a cross
+		of 8 by 8 centered in the slot. The button hover and pressed fills are the toolbar button fills of DarkUI, which follow the palette like the toolbars do.
 	-->
 	<Thickness x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabPadding}">12,0,8,0</Thickness>
 	<Thickness x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabMargin}">0</Thickness>

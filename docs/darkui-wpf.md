@@ -221,6 +221,30 @@ rows), `SectionHeader` and the section group box styles, `DialogFooter`, `Numeri
 floating-window helpers. One XAML namespace, `http://schemas.darkui.wpf/xaml` with the prefix `darkUI`, reaches the controls,
 attached properties, converters and extensions; the CLR namespace prefixes keep working.
 
+### Icons
+
+DarkUI draws its own icons and references no icon library. Each has a name that the templates read with `DynamicResource`, so a host
+replaces it by defining the same name in the resources of its application, or of one window or control only:
+
+```xml
+<PathGeometry x:Key="SearchGlyph" Figures="M 2,2 H 14 V 14 H 2 Z" />
+<sys:Double x:Key="IconStrokeThickness">1.5</sys:Double>
+```
+
+| Names | What they are |
+| --- | --- |
+| `SearchGlyph`, `CloseMark` | lines in a box of 16 by 16, the shapes of the applications' `General/search` and `General/close`. The style `LineIcon` draws them with round ends in the line width `IconStrokeThickness` (1) |
+| `SeverityInfoGlyph`, `SeveritySuccessGlyph`, `SeverityWarningGlyph`, `SeverityErrorGlyph` | filled signs of `InfoBar` in a box of 16 by 16, the shapes of `General/severity-*` (the applications have no sign for success) |
+| `WindowMinimizeIcon`, `WindowMaximizeIcon`, `WindowRestoreIcon`, `WindowCloseIcon` | the caption buttons: a `ControlTemplate` for `Control`, 12 by 12, which strokes with the `Foreground` of the button |
+| `WideArrowUp`, `WideArrowDown`, `WideArrowLeft`, `WideArrowRight`, `NarrowArrowUp`, `NarrowArrowDown`, `NarrowArrowRight`, `DropDownArrow`, `ChevronRight`, `CheckMark`, `GripperPattern` | small arrows and marks, drawn on whole pixels at their own size |
+| `PinClose`, `PinAutoHide`, `PinMenu`, `PinDocMenu`, `PinMaximize`, `PinRestore`, `HTabGroup`, `VTabGroup`, `DockPaneEmpty`, `DockPaneLargeEmpty` | the icons of the dock, from the AvalonDock package |
+
+An icon in a button of its own takes the text color, as the icons of the applications do; an icon that only decorates a box (the
+search icon and the clear mark of `SearchBox`) takes the muted color of the watermark. A new icon gets a name here and in
+`Dictionaries/PathDefinitions.xaml`. When the applications draw one of the copied icons anew, copy it: a test compares the pixels.
+
+### Search in a drop-down list
+
 A search in `SearchableComboBox` never filters `Items`: the matches are shown in a list of their own, so the selection, its bindings
 and other lists over the same collection stay as they are until the user takes a match with Enter or a click. Text that is typed on
 the list goes to the search box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of

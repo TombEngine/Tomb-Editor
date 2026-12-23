@@ -241,6 +241,8 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | A rotation box that passed its end lost the rest of the step: 0 minus 1 gave 360 | It gives 359 |
 | fix | SoundTool: after a deletion the first sound of the list was selected | The next one is |
 | fix | SoundTool: the tooltips of the sound parameters were missing | They are back |
+| looks different | The search icon and the cross of a search box were thicker and smaller than the icons of the buttons, and a notice had round outlined signs | They are the same icons as everywhere else |
+| fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
 
 ## Undocked panels and several monitors
 
