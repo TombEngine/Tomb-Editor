@@ -91,6 +91,7 @@ namespace TombLib.LevelData
 
         public bool IsFullWall => Type == SectorType.BorderWall || (Type == SectorType.Wall && Floor.DiagonalSplit == DiagonalSplit.None);
         public bool IsAnyWall => Type != SectorType.Floor;
+        public bool IsDiagonalWall => IsAnyWall && !IsFullWall;
         public bool IsAnyPortal => FloorPortal != null || CeilingPortal != null || WallPortal != null;
         public bool HasGhostBlock => GhostBlock != null;
 

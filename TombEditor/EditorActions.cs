@@ -3643,11 +3643,9 @@ namespace TombEditor
                         return false;
                     }
 
-                    IReadOnlyList<string> warnings = LevelFileServices.For(_editor).Install(newLevel, fileName);
+                    LevelFileInteractiveCommands.InstallOpened(owner, _editor, newLevel, fileName);
                     newLevel = null;
 
-                    foreach (string warning in warnings)
-                        _editor.SendMessage(warning, PopupType.Warning);
                     return true;
                 }
             }

@@ -327,157 +327,157 @@ room Wall:
     TR4: 2 6c48 0000 | 11 1bea 0000
     TombEngine: X=Z wall/solid <0, -0, -512> <-0, 0, 0> | X=Z wall/solid <0, -0, -2816> <-0, 0, -3072>
   XnZp even: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 00fe | 11 0003 0001
-    TR2X: 2 6c48 0000 | 11 1bea 0000
-    TR4: 2 6c48 0000 | 11 1bea 0000
-    TombEngine: X=Z wall/solid <0, -0, -512> <-0, 0, 0> | X=Z wall/solid <0, -0, -2816> <-0, 0, -3072>
+    TR2: 1 0002 0000 | 11 0003 0000
+    TR2X: 1 6808 0000 | 11 180a 0000
+    TR4: 1 6808 0000 | 11 180a 0000
+    TombEngine: X=Z wall/solid <-0.25, 0.25, -768> <-0, 0, -256> | X=Z wall/solid <0.25, -0.25, -2560> <-0, 0, -2816>
   XnZp apex: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 00fe | 11 0003 0001
-    TR2X: 2 6c48 0000 | 11 1bea 0000
-    TR4: 2 6c48 0000 | 11 1bea 0000
-    TombEngine: X=Z wall/solid <0, -0, -512> <-0, 0, 0> | X=Z wall/solid <0, -0, -2816> <-0, 0, -3072>
+    TR2: 1 0002 ff01 | 11 0003 ffff
+    TR2X: 1 6008 1012 | 11 200a 2101
+    TR4: 1 6008 1012 | 11 200a 2101
+    TombEngine: X=Z wall/solid <0, -0, -512> <-0.25, 0.25, 0> | X=Z wall/solid <0, -0, -2816> <0.25, -0.25, -3072>
   XnZp main: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
     TR2: 2 0002 00fe | 11 0003 0001
     TR2X: 2 6c48 0000 | 11 1bea 0000
     TR4: 2 6c48 0000 | 11 1bea 0000
     TombEngine: X=Z wall/solid <0, -0, -512> <-0, 0, 0> | X=Z wall/solid <0, -0, -2816> <-0, 0, -3072>
   XnZp ends: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 00fe | 11 0003 0001
-    TR2X: 2 6c48 0000 | 11 1bea 0000
-    TR4: 2 6c48 0000 | 11 1bea 0000
-    TombEngine: X=Z wall/solid <0, -0, -512> <-0, 0, 0> | X=Z wall/solid <0, -0, -2816> <-0, 0, -3072>
+    TR2: 2 0002 01ff | 10 0003 0101
+    TR2X: 2 6408 1210 | 10 1c0a 0121
+    TR4: 2 6408 1210 | 10 1c0a 0121
+    TombEngine: X=Z wall/solid <-0.25, 0.25, -768> <0.25, -0.25, -256> | X=Z wall/solid <0.25, -0.25, -2560> <-0.25, 0.25, -2815.9998>
   XnZp twisted: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 00fe | 11 0003 0001
-    TR2X: 2 6c48 0000 | 11 1bea 0000
-    TR4: 2 6c48 0000 | 11 1bea 0000
-    TombEngine: X=Z wall/solid <0, -0, -512> <-0, 0, 0> | X=Z wall/solid <0, -0, -2816> <-0, 0, -3072>
+    TR2: 2 0002 ff02 | 10 0003 fffe
+    TR2X: 2 6008 2013 | 10 200a 3102
+    TR4: 2 6008 2013 | 10 200a 3102
+    TombEngine: X=Z wall/solid <-0.25, -0, -640> <-0.5, 0.25, -128> | X=Z wall/solid <0.25, -0, -2688> <0.5, -0.25, -2943.9998>
   XnZp level: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 00fe | 11 0003 0001
-    TR2X: 2 6c48 0000 | 11 1bea 0000
-    TR4: 2 6c48 0000 | 11 1bea 0000
-    TombEngine: X=Z wall/solid <0, -0, -512> <-0, 0, 0> | X=Z wall/solid <0, -0, -2816> <-0, 0, -3072>
+    TR2: 0 0002 fe02 | 12 0003 fefe
+    TR2X: 0 5408 2024 | 12 2c0a 4202
+    TR4: 0 5408 2024 | 12 2c0a 4202
+    TombEngine: X=Z wall/solid <0.5, -0.5, 0> <-0.5, 0.5, 512> | X=Z wall/solid <-0.5, 0.5, -3328.0002> <0.5, -0.5, -3584>
   XnZp turned: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 00fe | 11 0003 0001
-    TR2X: 2 6c48 0000 | 11 1bea 0000
-    TR4: 2 6c48 0000 | 11 1bea 0000
-    TombEngine: X=Z wall/solid <0, -0, -512> <-0, 0, 0> | X=Z wall/solid <0, -0, -2816> <-0, 0, -3072>
+    TR2: 2 0002 fc04 | 10 0003 fcfc
+    TR2X: 2 4c08 4048 | 10 340a 8404
+    TR4: 2 4c08 4048 | 10 340a 8404
+    TombEngine: X=Z wall/solid <0.5, -0.5, 0> <-1, 1, 512> | X=Z wall/solid <-0.5, 0.5, -3328.0002> <1, -1, -3583.9998>
   XpZp zero: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
     TR2: 0 0002 0000 | 12 0003 0000
     TR2X: 0 0327 0000 | 12 00e9 0000
     TR4: 0 0327 0000 | 12 00e9 0000
     TombEngine: X=-Z solid/wall <-0, -0, -512> <-0, -0, 0> | X=-Z solid/wall <-0, -0, -2816> <-0, -0, -3072>
   XpZp even: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0000 | 12 0003 0000
-    TR2X: 0 0327 0000 | 12 00e9 0000
-    TR4: 0 0327 0000 | 12 00e9 0000
-    TombEngine: X=-Z solid/wall <-0, -0, -512> <-0, -0, 0> | X=-Z solid/wall <-0, -0, -2816> <-0, -0, -3072>
+    TR2: 1 0002 0000 | 11 0003 0000
+    TR2X: 1 0347 0000 | 11 00c9 0000
+    TR4: 1 0347 0000 | 11 00c9 0000
+    TombEngine: X=-Z solid/wall <0.25, 0.25, -768> <-0, -0, -256> | X=-Z solid/wall <-0.25, -0.25, -2560> <-0, -0, -2816>
   XpZp apex: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0000 | 12 0003 0000
-    TR2X: 0 0327 0000 | 12 00e9 0000
-    TR4: 0 0327 0000 | 12 00e9 0000
-    TombEngine: X=-Z solid/wall <-0, -0, -512> <-0, -0, 0> | X=-Z solid/wall <-0, -0, -2816> <-0, -0, -3072>
+    TR2: 1 0002 ffff | 11 0003 ff01
+    TR2X: 1 0307 0121 | 11 0109 1210
+    TR4: 1 0307 0121 | 11 0109 1210
+    TombEngine: X=-Z solid/wall <-0, -0, -512> <0.25, 0.25, 0> | X=-Z solid/wall <-0, -0, -2816> <-0.25, -0.25, -3072>
   XpZp main: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
     TR2: 0 0002 0000 | 12 0003 0000
     TR2X: 0 0327 0000 | 12 00e9 0000
     TR4: 0 0327 0000 | 12 00e9 0000
     TombEngine: X=-Z solid/wall <-0, -0, -512> <-0, -0, 0> | X=-Z solid/wall <-0, -0, -2816> <-0, -0, -3072>
   XpZp ends: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0000 | 12 0003 0000
-    TR2X: 0 0327 0000 | 12 00e9 0000
-    TR4: 0 0327 0000 | 12 00e9 0000
-    TombEngine: X=-Z solid/wall <-0, -0, -512> <-0, -0, 0> | X=-Z solid/wall <-0, -0, -2816> <-0, -0, -3072>
+    TR2: 2 0002 0101 | 10 0003 01ff
+    TR2X: 2 0327 2101 | 10 00e9 1012
+    TR4: 2 0327 2101 | 10 00e9 1012
+    TombEngine: X=-Z solid/wall <0.25, 0.25, -768> <-0.25, -0.25, -256> | X=-Z solid/wall <-0.25, -0.25, -2560> <0.25, 0.25, -2815.9998>
   XpZp twisted: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0000 | 12 0003 0000
-    TR2X: 0 0327 0000 | 12 00e9 0000
-    TR4: 0 0327 0000 | 12 00e9 0000
-    TombEngine: X=-Z solid/wall <-0, -0, -512> <-0, -0, 0> | X=-Z solid/wall <-0, -0, -2816> <-0, -0, -3072>
+    TR2: 2 0002 feff | 10 0003 fe01
+    TR2X: 2 0307 0132 | 10 0109 2310
+    TR4: 2 0307 0132 | 10 0109 2310
+    TombEngine: X=-Z solid/wall <-0, 0.25, -640> <0.25, 0.5, -128.00002> | X=-Z solid/wall <-0, -0.25, -2688> <-0.25, -0.5, -2943.9998>
   XpZp level: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0000 | 12 0003 0000
-    TR2X: 0 0327 0000 | 12 00e9 0000
-    TR4: 0 0327 0000 | 12 00e9 0000
-    TombEngine: X=-Z solid/wall <-0, -0, -512> <-0, -0, 0> | X=-Z solid/wall <-0, -0, -2816> <-0, -0, -3072>
+    TR2: 0 0002 fefe | 12 0003 fe02
+    TR2X: 0 02a7 0242 | 12 0169 2420
+    TR4: 0 02a7 0242 | 12 0169 2420
+    TombEngine: X=-Z solid/wall <-0.5, -0.5, 0> <0.5, 0.5, 512> | X=-Z solid/wall <0.5, 0.5, -3328.0002> <-0.5, -0.5, -3584>
   XpZp turned: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0000 | 12 0003 0000
-    TR2X: 0 0327 0000 | 12 00e9 0000
-    TR4: 0 0327 0000 | 12 00e9 0000
-    TombEngine: X=-Z solid/wall <-0, -0, -512> <-0, -0, 0> | X=-Z solid/wall <-0, -0, -2816> <-0, -0, -3072>
+    TR2: 2 0002 fcfc | 10 0003 fc04
+    TR2X: 2 0267 0484 | 10 01a9 4840
+    TR4: 2 0267 0484 | 10 01a9 4840
+    TombEngine: X=-Z solid/wall <-0.5, -0.5, 0> <1, 1, 512> | X=-Z solid/wall <0.5, 0.5, -3328.0002> <-1, -1, -3583.9998>
   XpZn zero: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
     TR2: 0 0002 0002 | 12 0003 00ff
     TR2X: 0 0328 0000 | 12 00ea 0000
     TR4: 0 0328 0000 | 12 00ea 0000
     TombEngine: X=Z solid/wall <0, -0, 0> <-0, 0, -512> | X=Z solid/wall <0, -0, -3072> <-0, 0, -2816>
   XpZn even: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0002 | 12 0003 00ff
-    TR2X: 0 0328 0000 | 12 00ea 0000
-    TR4: 0 0328 0000 | 12 00ea 0000
-    TombEngine: X=Z solid/wall <0, -0, 0> <-0, 0, -512> | X=Z solid/wall <0, -0, -3072> <-0, 0, -2816>
+    TR2: 1 0002 0000 | 11 0003 0000
+    TR2X: 1 0348 0000 | 11 00ca 0000
+    TR4: 1 0348 0000 | 11 00ca 0000
+    TombEngine: X=Z solid/wall <0, -0, -256> <0.25, -0.25, -768> | X=Z solid/wall <0, -0, -2816> <-0.25, 0.25, -2560>
   XpZn apex: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0002 | 12 0003 00ff
-    TR2X: 0 0328 0000 | 12 00ea 0000
-    TR4: 0 0328 0000 | 12 00ea 0000
-    TombEngine: X=Z solid/wall <0, -0, 0> <-0, 0, -512> | X=Z solid/wall <0, -0, -3072> <-0, 0, -2816>
+    TR2: 1 0002 01ff | 11 0003 0101
+    TR2X: 1 0308 1210 | 11 010a 0121
+    TR4: 1 0308 1210 | 11 010a 0121
+    TombEngine: X=Z solid/wall <0.25, -0.25, 0> <-0, 0, -512> | X=Z solid/wall <-0.25, 0.25, -3072> <-0, 0, -2816>
   XpZn main: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
     TR2: 0 0002 0002 | 12 0003 00ff
     TR2X: 0 0328 0000 | 12 00ea 0000
     TR4: 0 0328 0000 | 12 00ea 0000
     TombEngine: X=Z solid/wall <0, -0, 0> <-0, 0, -512> | X=Z solid/wall <0, -0, -3072> <-0, 0, -2816>
   XpZn ends: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0002 | 12 0003 00ff
-    TR2X: 0 0328 0000 | 12 00ea 0000
-    TR4: 0 0328 0000 | 12 00ea 0000
-    TombEngine: X=Z solid/wall <0, -0, 0> <-0, 0, -512> | X=Z solid/wall <0, -0, -3072> <-0, 0, -2816>
+    TR2: 2 0002 ff01 | 10 0003 ffff
+    TR2X: 2 0328 1012 | 10 00ea 2101
+    TR4: 2 0328 1012 | 10 00ea 2101
+    TombEngine: X=Z solid/wall <-0.25, 0.25, -256> <0.25, -0.25, -768> | X=Z solid/wall <0.25, -0.25, -2815.9998> <-0.25, 0.25, -2560>
   XpZn twisted: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0002 | 12 0003 00ff
-    TR2X: 0 0328 0000 | 12 00ea 0000
-    TR4: 0 0328 0000 | 12 00ea 0000
-    TombEngine: X=Z solid/wall <0, -0, 0> <-0, 0, -512> | X=Z solid/wall <0, -0, -3072> <-0, 0, -2816>
+    TR2: 2 0002 02ff | 10 0003 0201
+    TR2X: 2 0308 2310 | 10 010a 0132
+    TR4: 2 0308 2310 | 10 010a 0132
+    TombEngine: X=Z solid/wall <0.25, -0.5, -128.00002> <-0, -0.25, -640> | X=Z solid/wall <-0.25, 0.5, -2943.9998> <-0, 0.25, -2688>
   XpZn level: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0002 | 12 0003 00ff
-    TR2X: 0 0328 0000 | 12 00ea 0000
-    TR4: 0 0328 0000 | 12 00ea 0000
-    TombEngine: X=Z solid/wall <0, -0, 0> <-0, 0, -512> | X=Z solid/wall <0, -0, -3072> <-0, 0, -2816>
+    TR2: 0 0002 02fe | 12 0003 0202
+    TR2X: 0 02a8 2420 | 12 016a 0242
+    TR4: 0 02a8 2420 | 12 016a 0242
+    TombEngine: X=Z solid/wall <0.5, -0.5, 512> <-0.5, 0.5, 0> | X=Z solid/wall <-0.5, 0.5, -3584> <0.5, -0.5, -3328.0002>
   XpZn turned: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 0 0002 0002 | 12 0003 00ff
-    TR2X: 0 0328 0000 | 12 00ea 0000
-    TR4: 0 0328 0000 | 12 00ea 0000
-    TombEngine: X=Z solid/wall <0, -0, 0> <-0, 0, -512> | X=Z solid/wall <0, -0, -3072> <-0, 0, -2816>
+    TR2: 2 0002 04fc | 10 0003 0404
+    TR2X: 2 0268 4840 | 10 01aa 0484
+    TR4: 2 0268 4840 | 10 01aa 0484
+    TombEngine: X=Z solid/wall <1, -1, 512> <-0.5, 0.5, 0> | X=Z solid/wall <-1, 1, -3583.9998> <0.5, -0.5, -3328.0002>
   XnZn zero: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
     TR2: 2 0002 0000 | 11 0003 0000
     TR2X: 2 6c47 0000 | 11 1be9 0000
     TR4: 2 6c47 0000 | 11 1be9 0000
     TombEngine: X=-Z wall/solid <-0, -0, 0> <-0, -0, -512> | X=-Z wall/solid <-0, -0, -3072> <-0, -0, -2816>
   XnZn even: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 0000 | 11 0003 0000
-    TR2X: 2 6c47 0000 | 11 1be9 0000
-    TR4: 2 6c47 0000 | 11 1be9 0000
-    TombEngine: X=-Z wall/solid <-0, -0, 0> <-0, -0, -512> | X=-Z wall/solid <-0, -0, -3072> <-0, -0, -2816>
+    TR2: 1 0002 0000 | 11 0003 0000
+    TR2X: 1 6807 0000 | 11 1809 0000
+    TR4: 1 6807 0000 | 11 1809 0000
+    TombEngine: X=-Z wall/solid <-0, -0, -256> <-0.25, -0.25, -768> | X=-Z wall/solid <-0, -0, -2816> <0.25, 0.25, -2560>
   XnZn apex: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 0000 | 11 0003 0000
-    TR2X: 2 6c47 0000 | 11 1be9 0000
-    TR4: 2 6c47 0000 | 11 1be9 0000
-    TombEngine: X=-Z wall/solid <-0, -0, 0> <-0, -0, -512> | X=-Z wall/solid <-0, -0, -3072> <-0, -0, -2816>
+    TR2: 1 0002 0101 | 11 0003 01ff
+    TR2X: 1 6007 2101 | 11 2009 1012
+    TR4: 1 6007 2101 | 11 2009 1012
+    TombEngine: X=-Z wall/solid <-0.25, -0.25, 0> <-0, -0, -512> | X=-Z wall/solid <0.25, 0.25, -3072> <-0, -0, -2816>
   XnZn main: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
     TR2: 2 0002 0000 | 11 0003 0000
     TR2X: 2 6c47 0000 | 11 1be9 0000
     TR4: 2 6c47 0000 | 11 1be9 0000
     TombEngine: X=-Z wall/solid <-0, -0, 0> <-0, -0, -512> | X=-Z wall/solid <-0, -0, -3072> <-0, -0, -2816>
   XnZn ends: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 0000 | 11 0003 0000
-    TR2X: 2 6c47 0000 | 11 1be9 0000
-    TR4: 2 6c47 0000 | 11 1be9 0000
-    TombEngine: X=-Z wall/solid <-0, -0, 0> <-0, -0, -512> | X=-Z wall/solid <-0, -0, -3072> <-0, -0, -2816>
+    TR2: 2 0002 ffff | 10 0003 ff01
+    TR2X: 2 6407 0121 | 10 1c09 1210
+    TR4: 2 6407 0121 | 10 1c09 1210
+    TombEngine: X=-Z wall/solid <0.25, 0.25, -256> <-0.25, -0.25, -768> | X=-Z wall/solid <-0.25, -0.25, -2815.9998> <0.25, 0.25, -2560>
   XnZn twisted: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 0000 | 11 0003 0000
-    TR2X: 2 6c47 0000 | 11 1be9 0000
-    TR4: 2 6c47 0000 | 11 1be9 0000
-    TombEngine: X=-Z wall/solid <-0, -0, 0> <-0, -0, -512> | X=-Z wall/solid <-0, -0, -3072> <-0, -0, -2816>
+    TR2: 2 0002 0102 | 10 0003 01fe
+    TR2X: 2 6007 3102 | 10 2009 2013
+    TR4: 2 6007 3102 | 10 2009 2013
+    TombEngine: X=-Z wall/solid <-0.5, -0.25, -128> <-0.25, 0, -640> | X=-Z wall/solid <0.5, 0.25, -2943.9998> <0.25, -0, -2688>
   XnZn level: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 0000 | 11 0003 0000
-    TR2X: 2 6c47 0000 | 11 1be9 0000
-    TR4: 2 6c47 0000 | 11 1be9 0000
-    TombEngine: X=-Z wall/solid <-0, -0, 0> <-0, -0, -512> | X=-Z wall/solid <-0, -0, -3072> <-0, -0, -2816>
+    TR2: 0 0002 0202 | 12 0003 02fe
+    TR2X: 0 5407 4202 | 12 2c09 2024
+    TR4: 0 5407 4202 | 12 2c09 2024
+    TombEngine: X=-Z wall/solid <-0.5, -0.5, 512> <0.5, 0.5, 0> | X=-Z wall/solid <0.5, 0.5, -3584> <-0.5, -0.5, -3328.0002>
   XnZn turned: floor NoPortal as NoPortal, ceiling NoPortal as NoPortal
-    TR2: 2 0002 0000 | 11 0003 0000
-    TR2X: 2 6c47 0000 | 11 1be9 0000
-    TR4: 2 6c47 0000 | 11 1be9 0000
-    TombEngine: X=-Z wall/solid <-0, -0, 0> <-0, -0, -512> | X=-Z wall/solid <-0, -0, -3072> <-0, -0, -2816>
+    TR2: 2 0002 0404 | 10 0003 04fc
+    TR2X: 2 4c07 8404 | 10 3409 4048
+    TR4: 2 4c07 8404 | 10 3409 4048
+    TombEngine: X=-Z wall/solid <-1, -1, 512> <0.5, 0.5, 0> | X=-Z wall/solid <1, 1, -3583.9998> <-0.5, -0.5, -3328.0002>

@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData
@@ -24,23 +25,52 @@ namespace TombLib.LevelData
         public bool FloorSplitToggled => Sector.Floor.SplitDirectionIsXEqualsZ;
         public bool CeilingSplitToggled => Sector.Ceiling.SplitDirectionIsXEqualsZ;
 
-        public bool Editable => !Sector.IsAnyWall;
-        public bool Valid => Editable && (ValidFloor || ValidCeiling);
-        public bool ValidFloor => Floor.XnZn != 0 || Floor.XpZn != 0 || Floor.XnZp != 0 || Floor.XpZp != 0;
-        public bool ValidCeiling => Ceiling.XnZn != 0 || Ceiling.XpZn != 0 || Ceiling.XnZp != 0 || Ceiling.XpZp != 0;
+        /// <summary>
+        /// Gets whether the offsets can move a floor and a ceiling of the sector. A full wall has none; on a diagonal wall they move the open half.
+        /// </summary>
+        public bool Editable => !Sector.IsFullWall;
+
+        /// <summary>Gets whether the ghost block moves the collision of its sector.</summary>
+        public bool Valid => ValidFloor || ValidCeiling;
+
+        /// <summary>Gets whether the ghost block moves the floor of the collision.</summary>
+        public bool ValidFloor => HasAnyOffset(GetActingOffsets(floor: true));
+
+        /// <summary>Gets whether the ghost block moves the ceiling of the collision.</summary>
+        public bool ValidCeiling => HasAnyOffset(GetActingOffsets(floor: false));
+
+        /// <summary>Gets whether the ghost block has any offset, also one that has no effect in its sector.</summary>
+        public bool HasOffsets => HasAnyOffset(Floor) || HasAnyOffset(Ceiling);
 
         /// <summary>
-        /// Gets the offsets that move the collision away from the drawn surface: none while the ghost block does not act (see <see cref="Valid"/>).
+        /// Gets the offsets that move the collision away from the drawn surface: none on a full wall, and on a diagonal wall only those of the three corners of
+        /// the open half (see <see cref="IsHiddenCorner"/>).
         /// </summary>
         /// <param name="floor">Whether to get the offsets of the floor instead of those of the ceiling.</param>
         /// <returns>The offsets of the four corners, in world units.</returns>
         public SectorSurface GetActingOffsets(bool floor)
         {
-            if (!Valid)
+            if (!Editable)
                 return default;
 
-            return floor ? Floor : Ceiling;
+            SectorSurface offsets = floor ? Floor : Ceiling;
+
+            if (Sector.IsDiagonalWall)
+                offsets.SetHeight(Sector.Floor.DiagonalSplit.GetMainCorner(), 0);
+
+            return offsets;
         }
+
+        /// <summary>
+        /// Gets whether a corner of the sector lies in the solid half of a diagonal wall only. The offset there has no effect; it is kept for when the wall is removed.
+        /// </summary>
+        /// <param name="corner">The corner.</param>
+        /// <returns><see langword="true"/> when the corner has no floor and no ceiling.</returns>
+        public bool IsHiddenCorner(SectorEdge corner)
+            => Sector.IsDiagonalWall && corner == Sector.Floor.DiagonalSplit.GetMainCorner();
+
+        private static bool HasAnyOffset(SectorSurface offsets)
+            => offsets.XnZp != 0 || offsets.XpZp != 0 || offsets.XpZn != 0 || offsets.XnZn != 0;
 
         public GhostBlockInstance() : base(new RectangleInt2()) { }
 

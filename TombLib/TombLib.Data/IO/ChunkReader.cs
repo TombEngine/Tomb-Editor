@@ -17,6 +17,9 @@ namespace TombLib.IO
 
         public bool UnknownChunksFound { get; private set; }
 
+        /// <summary>Marks the file as one with data that this version does not know, when a known chunk holds such data.</summary>
+        public void ReportUnknownData() => UnknownChunksFound = true;
+
         /// <summary>Gets whether a chunk could not be read, so that its data is missing from what was loaded.</summary>
         public bool DamagedChunksFound { get; private set; }
 
