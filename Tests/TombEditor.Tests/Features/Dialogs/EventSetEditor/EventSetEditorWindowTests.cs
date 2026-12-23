@@ -7,6 +7,7 @@ using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
+using TombLib.LevelData.VisualScripting;
 
 namespace TombEditor.Tests.Features.Dialogs.EventSetEditor;
 
@@ -79,6 +80,34 @@ public class EventSetEditorWindowTests
 
             list.Close();
             ShownView.Pump();
+        });
+
+    [TestMethod]
+    public void ARightClickInTheTextBoxThatIsEdited_LeavesItsOwnMenu()
+        => Run((view, viewModel) =>
+        {
+            NodeEditorViewModel nodes = NodesOf(viewModel);
+
+            nodes.AddNodeOfKind(false, true, false);
+
+            NodeViewModel node = nodes.Nodes.Single();
+
+            node.SelectedFunction = node.AvailableFunctions.First(static function => function.Arguments.Any(static argument => argument.Type is ArgumentType.String));
+            view.UpdateLayout();
+            ShownView.Pump();
+
+            NodeEditorView canvas = ShownView.Find<NodeEditorView>(view).Single();
+            TextBox box = ShownView.Find<TextBox>(canvas).First(static box => box is { DataContext: ArgumentViewModel, IsVisible: true, IsEnabled: true });
+
+            ShownView.Focus(box);
+
+            var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Right) { RoutedEvent = UIElement.PreviewMouseUpEvent };
+
+            box.RaiseEvent(click);
+            ShownView.Pump();
+
+            Assert.IsFalse(click.Handled);
+            Assert.AreEqual(0, Application.Current.Windows.OfType<FunctionListWindow>().Count());
         });
 
     private static NodeEditorViewModel NodesOf(EventSetEditorWindowViewModel viewModel)

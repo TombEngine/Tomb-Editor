@@ -42,6 +42,24 @@ public class ToolBarLayoutWindowViewModelTests
             Assert.AreEqual("AddItem | Undo | | Redo | SaveLevel", tokens());
         });
 
+    [TestMethod]
+    public void EverySeparatorThatIsAddedIsARowOfItsOwn()
+        => Run((viewModel, tokens) =>
+        {
+            viewModel.SelectedAvailable = viewModel.Available.First(static entry => entry.IsSeparator);
+            viewModel.AddCommand.Execute(null);
+            viewModel.AddCommand.Execute(null);
+
+            Assert.AreEqual(viewModel.Current.Count, viewModel.Current.Distinct(ReferenceEqualityComparer.Instance).Count());
+            Assert.IsFalse(viewModel.Current.Contains(viewModel.SelectedAvailable), "The one that can be added stays apart.");
+
+            viewModel.SelectedCurrent = viewModel.Current[4];
+            viewModel.MoveDownCommand.Execute(null);
+            viewModel.MoveDownCommand.Execute(null);
+
+            Assert.AreEqual("AddItem | Undo | | Redo | | SaveLevel", tokens());
+        });
+
     // The second separator is picked in the shown list.
     private static void Run(Action<ToolBarLayoutWindowViewModel, Func<string>> body)
         => StaUiThread.Run(() =>
