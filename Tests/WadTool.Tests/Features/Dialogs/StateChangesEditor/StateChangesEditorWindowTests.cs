@@ -1,0 +1,51 @@
+using System.Linq;
+using System.Windows.Controls;
+using System.Windows.Data;
+using TestSupport;
+using TombLib.Wad;
+using TombLib.WPF.Services;
+using WadTool.Features.Dialogs.StateChangesEditor;
+using WadTool.Tests.Characterization;
+using WadTool.Tests.Infrastructure;
+
+namespace WadTool.Tests.Features.Dialogs.StateChangesEditor;
+
+/// <summary>The grid of the state changes window: a number that was typed is in the animation as soon as its cell is left.</summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class StateChangesEditorWindowTests
+{
+    [TestMethod]
+    [DataRow("77", (ushort)77)]
+    [DataRow("99999", null)]
+    public void LeavingACellSavesItsNumber_WhileTheRowIsStillEdited(string typed, ushort? expected)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            scope.Wads.Destination = WadFixture.Create();
+            var editor = scope.EditAnimations(new WadMoveableId(35));
+            var states = editor.Animations[1].WadAnimation.StateChanges;
+            var viewModel = new StateChangesEditorWindowViewModel(editor, editor.Animations[1], localizationService: new LocalizationService());
+            var view = new StateChangesEditorWindow { DataContext = viewModel };
+            using var window = new InputWindow(view);
+            var grid = (DataGrid)view.FindName("dataGrid");
+            int before = viewModel.Rows[0].StateId;
+
+            grid.CurrentCell = new DataGridCellInfo(viewModel.Rows[0], grid.Columns.Single(static column => column is DataGridBoundColumn { Binding: Binding { Path.Path: "StateId" } }));
+            Assert.IsTrue(grid.BeginEdit());
+            InputWindow.Flush();
+
+            TextBox box = InputWindow.Find<TextBox>(grid).Single();
+            box.Text = typed;
+
+            // The next cell of the row takes the focus, as Tab or a click on it does.
+            DataGridCell next = InputWindow.Find<DataGridCell>(grid).First(cell => ReferenceEquals(cell.DataContext, viewModel.Rows[0]) && cell.Column.DisplayIndex > grid.CurrentCell.Column.DisplayIndex);
+            InputWindow.Focus(next);
+
+            Assert.AreEqual(expected ?? before, viewModel.Rows[0].StateId, "A number that does not fit goes back to the one before.");
+            Assert.AreEqual(expected is not null, states.Any(static state => state.StateId == 77));
+            Assert.AreEqual(expected is not null, editor.UndoManager.UndoPossible);
+        });
+    }
+}
