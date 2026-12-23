@@ -40,7 +40,7 @@ public sealed class EngineComparisonRatchetTests
         ("TombLib/TombLib.Data/LevelData/Enumerations.cs", 8, "The groups that the engines belong to: Native, IsNG and IsTRX."),
         ("TombLib/TombLib.Data/LevelData/Level.cs", 3, "The same groups, asked of a level."),
         ("TombLib/TombLib.Data/LevelData/LevelSettings.cs", 1, "The path of the executable of Tomb Engine that is brought up to date when an older level is opened."),
-        ("TombLib/TombLib.Data/LuaProperties/LuaPropertyCatalog.cs", 2, "The folder that the property catalogs of an engine are read from. The file is in a library below the specs."),
+        ("TombLib/TombLib.Data/LuaProperties/LuaPropertyCatalog.cs", 7, "The folder that the property catalogs of each game are read from. The file is in a library below the specs."),
         ("TombLib/TombLib.Data/Wad/Catalog/TrCatalog.cs", 7, "The sound map size of a level file that is read, the sounds of a wad that is converted to Tomb Engine, the catalogs of the older games that names and limits are looked up in, and which catalogs are only variants of another. The file is in a library below the specs.")
     ];
 

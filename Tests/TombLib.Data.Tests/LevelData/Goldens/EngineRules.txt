@@ -399,16 +399,10 @@ can a light have its own color: FogBulb                            | no        |
 can a group with one fog bulb have its own color                   | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | yes
 
 == Objects: Lua properties ==                                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-which catalogs hold the properties                                 | a         | a         | a         | a         | a         | b         | c         | d         | a         | a         | e
-    a = TR1X, TR2X and TR3X mixed
-    b = TR1X
-    c = TR2X
-    d = TR3X
-    e = TEN
-properties of the moveable in slot 99, asked of a placed one       | a         | b         | b         | b         | b         | c         | b         | b         | b         | b         | b
-    a = pickup_mode, show_pickup_aid, snap_to_sector, keep_simulated, rotation, glow_color, damage, requires_heavy_trigger
+which catalogs hold the properties                                 | TR1X      | TR2X      | TR3X      | none      | none      | TR1X      | TR2X      | TR3X      | none      | none      | TEN
+properties of the moveable in slot 99, asked of a placed one       | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
+    a = pickup_mode, show_pickup_aid, snap_to_sector, keep_simulated, rotation, glow_color
     b = none
-    c = pickup_mode, show_pickup_aid, snap_to_sector, keep_simulated, rotation, glow_color
 properties of the moveable in slot 99, asked of the one in the wad | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 is there a static mesh with properties                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 

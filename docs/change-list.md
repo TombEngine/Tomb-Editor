@@ -181,6 +181,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | changed | TombEngine: the level settings offered a texture for the font, which the engine never uses | The field is off for TombEngine, as it is for TR1 to TR3. A path that is stored in the level stays there |
 | new | TombEngine: nothing said that the engine loads 8192 samples at most | The level compiler warns when a level has more |
 | fix | "Autodetect" and "From wads" in the list of the sounds of the level settings read the level as it was before the changes in the window | They read what the window shows: a wad that was just added or taken out counts, and so does another game version |
+| fix | WadTool showed the Lua properties of TR1X, TR2X and TR3X mixed for the wads of every classic game | A TR1 wad shows those of TR1X, a TR2 wad those of TR2X and a TR3 wad those of TR3X. Wads of TR4 and TR5 show none, because their engines have none. Values that a wad already holds stay in it |
 
 ## Old levels
 

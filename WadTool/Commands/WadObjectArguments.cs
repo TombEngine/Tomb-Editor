@@ -213,5 +213,5 @@ public sealed record ObjectDetails(
     [property: Description("The details of a moveable; null for another kind.")] MoveableDetails? Moveable,
     [property: Description("The details of a static; null for another kind.")] StaticDetails? Static,
     [property: Description("The sprites of a sprite sequence; null for another kind.")] IReadOnlyList<SpriteSummary>? Sprites,
-    [property: Description("The Lua properties that are set on the object (TombEngine), as Lua text.")] IReadOnlyList<LuaPropertyValue> LuaProperties,
+    [property: Description("The Lua properties that are set on the object (for TombEngine and TRX), as Lua text.")] IReadOnlyList<LuaPropertyValue> LuaProperties,
     [property: Description("The Lua properties that the property catalogs define for the object; empty when the game version or the object has none.")] IReadOnlyList<LuaPropertyInfo> AvailableLuaProperties);
