@@ -177,7 +177,7 @@ TRNG chunk 8024: bytes=14 fnv=2ea786cc22cf7e4b
 end of the TRNG header: bytes=12 fnv=dc09ec5657349f58
 
 == a level with connected rooms, faces of all kinds and other options ==
-warnings: 14
+warnings: 15
   Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
@@ -186,6 +186,7 @@ warnings: 14
   Stray shiny effect found on Moveable BADDY_1, face 2. Ignoring data.
   Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
   Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  The animated texture set 'Compile' has 102 textures to scroll in this level, but TRNG has room for 16. The others stand still. Each frame counts again where a face shows it additive or mirrored.
   1 selected sounds are left out of the level, because no loaded sound catalog has them: #700. Check the sound catalogs in the level settings.
   1 of the 6 selected sounds are left out of the level, because none of their samples were found: #11 COMPILE_TONE. Check the sound sample folders in the level settings.
   TRNG object with ID 465 was found which uses missing hardcoded sound ID 1053 in embedded soundmap. Trying to remap sound ID from legacy ID (308).
@@ -264,8 +265,8 @@ sound sources: bytes=4 fnv=4d25767f9dce13f5
 boxes: bytes=540 fnv=b6f295c1bfa72f10
 overlaps: bytes=456 fnv=67b6beda3439f2de
 zones: bytes=1340 fnv=eba4f6407584b43d
-animated textures: bytes=314 fnv=c604e6ecab0d364d
-number of scrolling textures and mark of the texture infos: bytes=4 fnv=e38c94f5f01675fa
+animated textures: bytes=114 fnv=e91bf683d65d1509
+number of scrolling textures and mark of the texture infos: bytes=4 fnv=748ee4c0b2abcd44
 texture infos: bytes=9884 fnv=e6b7fcd224821846
 items: bytes=52 fnv=c6b8b76ef690d4d4
 AI objects: bytes=4 fnv=4d25767f9dce13f5
@@ -295,9 +296,9 @@ TRNG chunk 8048: bytes=6 fnv=5e3e4382e2aceabe
 TRNG chunk 800D: bytes=8 fnv=666b55e9b1903657
 TRNG chunk 8037: bytes=2052 fnv=db4971dbd2c6e0aa
 TRNG chunk 8025: bytes=14 fnv=373f0645b62e828a
-TRNG chunk 8018: bytes=534 fnv=03f946c50cd4b8a4
+TRNG chunk 8018: bytes=190 fnv=e9c79d3ce32c8ca9
 TRNG chunk 8024: bytes=14 fnv=2ea786cc22cf7e4b
-end of the TRNG header: bytes=12 fnv=52475b08904f3e00
+end of the TRNG header: bytes=12 fnv=f83889f1e9e760b3
 
 == the light map of a palette ==
 bytes=8192 fnv=e677d5b44ca88461

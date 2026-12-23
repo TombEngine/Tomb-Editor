@@ -1,6 +1,10 @@
 using System.Numerics;
+using System.Reflection;
 using TestSupport;
+using TombLib.IO;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers;
+using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Triggers;
 using TombLib.NG;
@@ -80,6 +84,60 @@ public sealed class TrngAnimationRangesTests
     }
 
     [TestMethod]
+    [DataRow(BlendMode.Additive, false)]
+    [DataRow(BlendMode.Normal, true)]
+    public void AScrollingSetThatIsOnlyShownAdditiveOrMirrored_AlsoHasAPlainSequence_AsTheLastOne(BlendMode blendMode, bool mirrored)
+    {
+        IReadOnlyList<ushort[]> sequences = SequencesOf(TRVersion.Game.TRNG, level => ShowFall(level, 1, blendMode, mirrored), out IReadOnlyList<(int BlendMode, bool Mirrored)> textures);
+
+        Assert.AreEqual(2, sequences.Count);
+        Assert.IsTrue(sequences[0].All(index => textures[index] == ((int)blendMode, mirrored)), "The one of the face.");
+        Assert.AreEqual(2, sequences[0].Length);
+        Assert.AreEqual(1, sequences[1].Length, "One plain texture is enough for the engine to find the others.");
+        Assert.AreEqual((0, false), textures[sequences[1][0]]);
+    }
+
+    [TestMethod]
+    public void AScrollingSetWithAPlainFace_GetsNoOtherSequence()
+    {
+        IReadOnlyList<ushort[]> sequences = SequencesOf(TRVersion.Game.TRNG, static level =>
+        {
+            ShowFall(level, 1, BlendMode.Normal, false);
+            Show(level, 2, level.Settings.AnimatedTextureSets[0].Frames[0], BlendMode.Additive);
+        }, out _);
+
+        Assert.AreEqual(2, sequences.Count);
+        Assert.IsTrue(sequences.All(static sequence => sequence.Length == 2));
+    }
+
+    [TestMethod]
+    public void Tr4_KeepsTheOneSequenceOfTheFace()
+        => Assert.AreEqual(1, SequencesOf(TRVersion.Game.TR4, static level => ShowFall(level, 1, BlendMode.Additive, false), out _).Count);
+
+    [TestMethod]
+    public void MoreTexturesThanTheEngineScrollsTogether_StandStillWithAWarning()
+    {
+        IReadOnlyList<string> warnings = [];
+
+        IReadOnlyList<ushort[]> sequences = SequencesOf(TRVersion.Game.TRNG, static level =>
+        {
+            AnimatedTextureSet fall = AddSet(level, "Fall", AnimatedTextureAnimationType.UVRotate, 0);
+
+            for (int i = 1; i < 3; i++)
+                fall.Frames.AddRange(AddSet(level, "Other", AnimatedTextureAnimationType.UVRotate, i).Frames);
+
+            level.Settings.AnimatedTextureSets.RemoveRange(1, 2);
+
+            Show(level, 1, fall.Frames[0], BlendMode.Normal);
+            Show(level, 2, fall.Frames[0], BlendMode.Additive);
+            Show(level, 3, Mirrored(fall.Frames[0]), BlendMode.Normal);
+        }, out _, result => warnings = result);
+
+        Assert.AreEqual(16, sequences.Sum(static sequence => sequence.Length), "Three times six frames without the last two.");
+        StringAssert.Contains(warnings.Single(static text => text.Contains("to scroll", StringComparison.Ordinal)), "'Fall' has 18 textures to scroll");
+    }
+
+    [TestMethod]
     [DataRow(TriggerType.Trigger, (ushort)56, TriggerField.Timer)]
     [DataRow(TriggerType.Trigger, (ushort)57, TriggerField.Timer)]
     [DataRow(TriggerType.Trigger, (ushort)60, TriggerField.Timer)]
@@ -138,6 +196,76 @@ public sealed class TrngAnimationRangesTests
 
         return (NgHeaderChunks.Find(compiled.File, RangesTag), compiled.Warnings);
     }
+
+    // Gives the texture infos of each animated sequence of the file, and the blend mode and the orientation of every texture info.
+    private static IReadOnlyList<ushort[]> SequencesOf(TRVersion.Game version, Action<Level> change, out IReadOnlyList<(int BlendMode, bool Mirrored)> textures, Action<IReadOnlyList<string>>? readWarnings = null)
+    {
+        Level level = CompileLevels.Build(static builder => builder.AddRoom("Hall", 10, 10), version);
+
+        level.Settings.AnimatedTextureSets.Clear();
+        change(level);
+
+        List<ushort[]> sequences = [];
+        List<(int, bool)> infos = [];
+
+        CompiledLevel compiled = CompiledLevel.Compile(level, compiler =>
+        {
+            object manager = typeof(LevelCompilerClassicTR).GetField("_textureInfoManager", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(compiler)
+                ?? throw new InvalidOperationException("The texture manager of the compiler was not found; the test has to follow the change.");
+
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriterEx(stream);
+            var texInfos = (TexInfoManager)manager;
+
+            texInfos.WriteAnimatedTextures(writer);
+            sequences = ReadSequences(stream.ToArray());
+
+            stream.SetLength(0);
+            texInfos.WriteTextureInfos(writer, level);
+            infos = ReadTextureInfos(stream.ToArray());
+
+            return string.Empty;
+        });
+
+        textures = infos;
+        readWarnings?.Invoke(compiled.Warnings);
+
+        return sequences;
+    }
+
+    private static List<ushort[]> ReadSequences(byte[] file)
+    {
+        const int SizeBytes = 4;
+        ushort[] words = [.. Enumerable.Range(0, (file.Length - SizeBytes) / 2).Select(index => BitConverter.ToUInt16(file, SizeBytes + (index * 2)))];
+        var sequences = new List<ushort[]>();
+
+        for (int i = 1; i < words.Length; i += words[i] + 2)
+            sequences.Add(words[(i + 1)..(i + words[i] + 2)]);
+
+        Assert.AreEqual(words[0], sequences.Count);
+
+        return sequences;
+    }
+
+    private static List<(int BlendMode, bool Mirrored)> ReadTextureInfos(byte[] file)
+    {
+        const int SizeBytes = 4;
+        const int InfoBytes = 38;
+
+        return [.. Enumerable.Range(0, BitConverter.ToInt32(file, 0))
+            .Select(index => SizeBytes + (index * InfoBytes))
+            .Select(offset => ((int)BitConverter.ToUInt16(file, offset), (BitConverter.ToUInt16(file, offset + 4) & 1) != 0))];
+    }
+
+    private static void ShowFall(Level level, int sector, BlendMode blendMode, bool mirrored)
+    {
+        AnimatedTextureSet fall = AddSet(level, "Fall", AnimatedTextureAnimationType.UVRotate, 1);
+
+        Show(level, sector, mirrored ? Mirrored(fall.Frames[0]) : fall.Frames[0], blendMode);
+    }
+
+    private static AnimatedTextureFrame Mirrored(AnimatedTextureFrame frame)
+        => new() { Texture = frame.Texture, TexCoord0 = frame.TexCoord1, TexCoord1 = frame.TexCoord0, TexCoord2 = frame.TexCoord3, TexCoord3 = frame.TexCoord2 };
 
     // A set of two frames that lie side by side in a strip of the texture of their own.
     private static AnimatedTextureSet AddSet(Level level, string name, AnimatedTextureAnimationType type, int column, int row = 8)

@@ -201,6 +201,8 @@ meant them:
 | new warning | Nothing said that a flip effect or an action has an extra value that the engine cannot read | A warning with the number that the engine reads |
 | behaves differently. **Look through your level** | The number of an animation range (flip effects 56, 57, 60 and 94, condition 32) counted the sequences of the finished level: every variant of a set (mirrored, additive, a part of a frame) took a number, and a set that no face shows took none | It counts the sets, as NGLE did: first those that scroll, then the others, each in the order of the "Animated textures" window. The trigger window shows the name of the set beside each number. A number that you found by trying may mean another set now |
 | fix | With more than 40 sequences, a set could play at a wrong speed, and flip effect 59, "second p-range", did nothing when the first set had several variants | Only the sets count |
+| fix. **Look through your level** | A scrolling texture that a level only shows additive or mirrored stood still, and other textures could flicker | It scrolls. If you added a plain face out of sight to make it move, you no longer need it |
+| behaves differently | A scrolling set with more than 16 textures in the finished level, where each frame counts again as additive and as mirrored, damaged data of the engine | The textures above 16 stand still, with a warning |
 
 ## WadTool
 
