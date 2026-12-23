@@ -71,7 +71,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             }
             else
             {
-                double fps = IsTombEngine && SelectedSet.AnimationType == AnimatedTextureAnimationType.UVRotate ? 30.0 : Math.Max(SelectedSet.Fps, 0.001);
+                double fps = Rules.HasUvRotateDirection && SelectedSet.AnimationType == AnimatedTextureAnimationType.UVRotate ? 30.0 : Math.Max(SelectedSet.Fps, 0.001);
                 var interval = TimeSpan.FromMilliseconds(Math.Clamp(Math.Round(1000.0 / fps), 1, int.MaxValue));
 
                 // Touching Interval (or Start) on a running DispatcherTimer resets its countdown:
@@ -94,9 +94,11 @@ namespace TombLib.WPF.Features.AnimatedTextures
                 foreach (var frame in SelectedSet.Frames)
                     totalFrames += frame.Repeat;
 
-            TooManyFrames = IsNg && totalFrames > MaxLegacyFrames;
+            int maxFrames = Rules.MaxAnimatedFrames ?? int.MaxValue;
+
+            TooManyFrames = totalFrames > maxFrames;
             if (TooManyFrames)
-                TooManyFramesText = _localizationService.Format("TooManyFrames", totalFrames, MaxLegacyFrames);
+                TooManyFramesText = _localizationService.Format("TooManyFrames", totalFrames, maxFrames);
         }
 
         private void PreviewTick()
@@ -155,7 +157,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             var visual = new DrawingVisual();
             using (DrawingContext dc = visual.RenderOpen())
             {
-                if (IsNg)
+                if (Rules.HasScriptedUvRotate)
                 {
                     double y = Math.Floor(_lastY) * 2.0;
                     dc.DrawImage(baseImage, new Rect(0, y - canvas, canvas, canvas));

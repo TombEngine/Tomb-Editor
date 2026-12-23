@@ -20,6 +20,7 @@ internal static class TombEngine
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasLightEffect = true,
+            HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,
             HasReverb = true,
@@ -40,6 +41,7 @@ internal static class TombEngine
             HasBeetle = true,
             HasTriggerTriggerer = true,
             HasMineCart = false,
+            HasMechanicalBeetle = true,
             HasTriangles = true,
             SlideRule = Sector.SlopeCalculationMode.TombEngine,
             HeightGrain = 1
@@ -86,11 +88,15 @@ internal static class TombEngine
             HasBumpMaps = true,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasMaterials = true,
             HasAlphaBlending = true,
             BlendModes = static _ => [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten, BlendMode.AlphaTest, BlendMode.Distortion],
             WadBlendModes = [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten, BlendMode.AlphaTest, BlendMode.Distortion],
             HighestCompiledBlendMode = null,
-            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate]
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate],
+            HasScriptedUvRotate = false,
+            HasUvRotateDirection = true,
+            MaxAnimatedFrames = null
         },
 
         Options = new()
@@ -113,6 +119,8 @@ internal static class TombEngine
             HasTintOnEveryMesh = true,
             MixesTintWithRoomLight = true,
             TintReplacesRoomLight = false,
+            HasNoReflectionFlag = true,
+            HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasVolumes = true,
@@ -155,6 +163,7 @@ internal static class TombEngine
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera, TriggerTargetType.VolumeEvent, TriggerTargetType.GlobalEvent],
             FlipEffects = FlipEffectSet.AnyNumber,
+            HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,

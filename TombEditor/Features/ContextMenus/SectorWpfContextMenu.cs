@@ -64,7 +64,7 @@ internal static class SectorWpfContextMenu
         menu.Items.Add(Item("Add memo", "Objects/Memo",
             () => EditorActions.PlaceObject(targetRoom, targetSector, new MemoInstance())));
 
-        if (editor.Level.IsTombEngine)
+        if (editor.Level.Settings.Engine.Objects.HasVolumes)
         {
             menu.Items.Add(Item("Add box volume", "Objects/volume-box",
                 () => EditorActions.PlaceObject(targetRoom, targetSector, new BoxVolumeInstance())));

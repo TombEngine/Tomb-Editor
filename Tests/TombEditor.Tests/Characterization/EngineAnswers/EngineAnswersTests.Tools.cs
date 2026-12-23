@@ -26,7 +26,7 @@ public partial class EngineAnswersTests
             return read(window);
         }
 
-        table.Ask("imported geometry window: the alpha test is shown", engine => Window(engine, static window => window.IsTombEngine));
+        table.Ask("imported geometry window: the alpha test is shown", engine => Window(engine, static window => window.HasAlphaTest));
         table.Ask("imported geometry window: the alpha test of an object that has it", engine => Window(engine, static window => window.UseAlphaTest));
         table.Ask("imported geometry window: the alpha test of an object that has it, after OK", engine =>
         {

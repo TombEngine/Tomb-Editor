@@ -62,7 +62,8 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         [ObservableProperty] private bool _hidden;
         [ObservableProperty] private bool _useAlphaTest;
 
-        public bool IsTombEngine => OldLevelSettings.GameVersion == TRVersion.Game.TombEngine;
+        /// <summary>Gets a value indicating whether the engine of the level has the alpha test of imported geometry.</summary>
+        public bool HasAlphaTest => OldLevelSettings.Engine.Objects.HasAlphaTestOfImportedGeometry;
 
         /// <summary>
         /// Raised when the user requests the material editor for the assigned model.
@@ -93,7 +94,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             _color = (instance.Color * 0.5f).ToWPFColor();
             _sharpEdges = instance.SharpEdges;
             _hidden = instance.Hidden;
-            _useAlphaTest = IsTombEngine && instance.UseAlphaTestInsteadOfAlphaBlend;
+            _useAlphaTest = HasAlphaTest && instance.UseAlphaTestInsteadOfAlphaBlend;
 
             foreach (var geometry in NewLevelSettings.ImportedGeometries)
                 Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry));

@@ -90,7 +90,7 @@ public partial class TriggerListViewModel : ObservableObject
     private void OnEditorEventRaised(IEditorEvent obj)
     {
         if (obj is Editor.InitEvent || obj is Editor.LevelChangedEvent || obj is Editor.GameVersionChangedEvent)
-            Title = _editor.Level?.IsTombEngine == true ? "Classic Triggers" : "Triggers";
+            Title = _editor.Level?.Settings.Engine.Objects.HasVolumes == true ? "Classic Triggers" : "Triggers";
 
         if (obj is Editor.SelectedSectorsChangedEvent
             || obj is Editor.SelectedRoomChangedEvent

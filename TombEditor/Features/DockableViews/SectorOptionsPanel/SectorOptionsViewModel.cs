@@ -154,15 +154,14 @@ public partial class SectorOptionsViewModel : ObservableObject
 
     private void UpdateVersionSpecificControls()
     {
-        LevelSettings settings = _editor.Level.Settings;
-        SectorRules rules = settings.Engine.Sectors;
+        SectorRules rules = _editor.Level.Settings.Engine.Sectors;
 
         SupportsClimbing = rules.HasClimbing;
         SupportsMonkeySwing = rules.HasMonkeySwing;
         SupportsBeetleCheckpoint = rules.HasBeetle;
         SupportsTriggerTriggerer = rules.HasTriggerTriggerer;
 
-        if (settings.GameVersion.Native() >= TRVersion.Game.TR4)
+        if (rules.HasMechanicalBeetle)
         {
             TriggerTriggererIcon = TriggerTriggererIconTR4;
             BeetleIcon = BeetleIconTR4;

@@ -26,7 +26,7 @@ int groups = engine.Rooms.MaxFlipGroup(level.Settings);
   answered for all of them.
 - **A new engine, such as a TR4X, gets a file of its own** that says what it does differently. It also needs its number in `TRVersion.Game`, an
   arm in `EngineSpec.Of` (`EngineSpecTests` fails without it), a place in `TRVersion.Native` and the groups (`IsNG`, `IsTRX`), the engine
-  catalogs, a compiler, and a look at the comparisons that `EngineComparisonRatchetTests` still counts.
+  catalogs, a compiler, and a look at the few comparisons that `EngineComparisonRatchetTests` names.
 - **A number that names no engine** is an error of the code that asks (`EngineSpec.Of` throws). Only a file can hold one, from damage or from a
   newer version of the suite. Code that reads such a number asks `EngineSpec.OfOrUnknown`, as `LevelSettings.Engine` does: the file opens
   and can be given an engine (`UnknownEngine`). A `.prj2` with an unknown number of 1 or higher is refused with a message.
@@ -56,6 +56,8 @@ not the engine of the level. The code that writes the data of TRX asks the same 
   method, the differences between their files are in `ClassicFileFormat` in `TombLib.Compilers`, one entry for each file.
 - The choice of a compiler, a launcher or a script profile stays one `switch` at one place each. The classic compiler chooses the writer of the
   level file in `LevelCompilerClassicTR.WriteLevel`.
+- The groups of the engines (`Native`, `IsNG`, `IsTRX`) stay with the enumeration, and so does the choice of the engine that a level gets from its wads.
+- A file in a library below the specs, such as `TrCatalog` or `LuaPropertyCatalog`, cannot ask them. The guard test names the comparisons that stay there.
 - The engines of TombIDE are data already.
 - The spec has the name of an engine for a text (`Name`), and a message that says which engines can do something lists them from the specs
   (`EngineNames`): the refusals of dynamic shadows, of the scale of a static mesh, of the mirror of a portal and of the glide out of a camera. Other names and
@@ -82,8 +84,8 @@ Both answers are in the spec, and the name says who asks:
    stay: the compiler that asks nothing goes on asking nothing.
 4. **The old helpers go** when nobody calls them. The `Supports...` methods of `TRVersion` and the helper classes for rooms, cameras, lights,
    options, object properties, flip groups and animated textures are gone.
-5. **A guard test** counts the comparisons of versions outside the spec and the file formats. The count can only go down
-   (`EngineComparisonRatchetTests`).
+5. **A guard test** finds the comparisons of versions outside the spec and the file formats. Only the places that it names, each with
+   its reason, may have one (`EngineComparisonRatchetTests`).
 
 Wrong answers are corrected afterward in a pull request of their own, each in a commit that changes the golden table on purpose. The list, and
 what must be checked before an entry is corrected, is in

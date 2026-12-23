@@ -85,6 +85,12 @@ public sealed record EngineSpec
     public bool RemapsSlotsOf(TRVersion.Game source)
         => Wads.HasTombEngineSlots && !OfOrUnknown(source).Wads.HasTombEngineSlots;
 
+    /// <summary>Tells whether a level of this engine is made for the wads of a game version. TRX takes the wads of the game that it extends, and TRNG those of TR4.</summary>
+    /// <param name="wad">The game version of the wad.</param>
+    /// <returns><see langword="true"/> when both belong to the same game.</returns>
+    public bool TakesWadsOf(TRVersion.Game wad)
+        => Version.Native() == wad.Native();
+
     /// <summary>Gets the specs of all engines, in the order of their numbers.</summary>
     public static IEnumerable<EngineSpec> All
         => TRVersion.AllVersions.Select(Of);

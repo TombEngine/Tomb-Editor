@@ -51,6 +51,9 @@ public sealed record TriggerRules
     /// <summary>Gets which flip effects a trigger can name.</summary>
     public required FlipEffectSet FlipEffects { get; init; }
 
+    /// <summary>Gets a value indicating whether the flip effect 2 plays the sound of a flood, so that a level with such a trigger needs the sound.</summary>
+    public required bool HasFloodSound { get; init; }
+
     /// <summary>Gets a value indicating whether a flip effect, an action or a condition can come from a plugin.</summary>
     public required bool HasPlugins { get; init; }
 

@@ -19,6 +19,7 @@ internal static class Tr4
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = true,
+            HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,
             HasReverb = true,
@@ -39,6 +40,7 @@ internal static class Tr4
             HasBeetle = true,
             HasTriggerTriggerer = true,
             HasMineCart = false,
+            HasMechanicalBeetle = true,
             HasTriangles = true,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
@@ -85,11 +87,15 @@ internal static class Tr4
             HasBumpMaps = true,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static settings => settings.GameEnableExtraBlendingModes == true ? [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten] : TextureRules.ClassicBlendModes,
             WadBlendModes = [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten],
             HighestCompiledBlendMode = null,
-            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate],
+            HasScriptedUvRotate = false,
+            HasUvRotateDirection = false,
+            MaxAnimatedFrames = null
         },
 
         Options = new()
@@ -119,6 +125,8 @@ internal static class Tr4
             HasTintOnEveryMesh = false,
             MixesTintWithRoomLight = false,
             TintReplacesRoomLight = false,
+            HasNoReflectionFlag = false,
+            HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasVolumes = false,
@@ -161,6 +169,7 @@ internal static class Tr4
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
             FlipEffects = FlipEffectSet.Tr4,
+            HasFloodSound = true,
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,

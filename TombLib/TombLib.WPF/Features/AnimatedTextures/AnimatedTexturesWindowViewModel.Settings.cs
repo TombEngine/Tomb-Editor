@@ -6,6 +6,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 
 namespace TombLib.WPF.Features.AnimatedTextures
 {
@@ -29,8 +30,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
         public List<NgSettingPair> NgFpsOptions { get; } = new();
         public List<NgSettingPair> NgUvRotateOptions { get; } = new();
 
-        public bool IsNg => _version.IsNG();
-        public bool IsTombEngine => _version == TRVersion.Game.TombEngine;
+        private TextureRules Rules => EngineSpec.OfOrUnknown(_version).Textures;
 
         private bool IsRotateEffect =>
             _selectedAnimationType is AnimatedTextureAnimationType.UVRotate
@@ -38,10 +38,10 @@ namespace TombLib.WPF.Features.AnimatedTextures
                 or AnimatedTextureAnimationType.RiverRotate;
 
         // Visibility / enablement of the settings widgets.
-        public bool ShowNgFpsCombo => IsNg && IsRotateEffect;
-        public bool ShowNgUvRotateCombo => IsNg;
-        public bool NgUvRotateEnabled => IsNg && IsRotateEffect;
-        public bool ShowTeUvRotate => IsTombEngine && _selectedAnimationType == AnimatedTextureAnimationType.UVRotate;
+        public bool ShowNgFpsCombo => Rules.HasScriptedUvRotate && IsRotateEffect;
+        public bool ShowNgUvRotateCombo => Rules.HasScriptedUvRotate;
+        public bool NgUvRotateEnabled => Rules.HasScriptedUvRotate && IsRotateEffect;
+        public bool ShowTeUvRotate => Rules.HasUvRotateDirection && _selectedAnimationType == AnimatedTextureAnimationType.UVRotate;
         public bool ShowFpsNumeric => !ShowNgFpsCombo && !ShowTeUvRotate;
 
         public bool FpsNumericEnabled =>
@@ -49,7 +49,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
 
         private void InitNgOptions()
         {
-            if (!IsNg)
+            if (!Rules.HasScriptedUvRotate)
                 return;
 
             for (int i = -64; i < 0; i++)
@@ -117,7 +117,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             _tenUvRotateSpeed = set.TenUvRotateSpeed;
             _tenUvRotateDirection = set.TenUvRotateDirection;
 
-            if (IsNg)
+            if (Rules.HasScriptedUvRotate)
             {
                 SelectedNgFps = ClosestNgValue(NgFpsOptions, set.Fps);
                 SelectedNgUvRotate = ClosestNgValue(NgUvRotateOptions, set.UvRotate);

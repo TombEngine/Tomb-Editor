@@ -224,7 +224,7 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void AddBoxVolumeInSelectedArea(CommandArgs args)
     {
-        if (!EditorActions.VersionCheck(args.Editor.Level.IsTombEngine, "Volume"))
+        if (!EditorActions.VersionCheck(args.Editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
             return;
         EditorActions.AddBoxVolumeInSelectedArea(args.Window);
     }
@@ -297,7 +297,7 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void MakeQuickItemGroup(CommandArgs args)
     {
-        if (!EditorActions.VersionCheck(args.Editor.Level.IsNG, "Item grouping"))
+        if (!EditorActions.VersionCheck(args.Editor.Level.Settings.Engine.Objects.HasItemGroups, "Item grouping"))
             return;
         EditorActions.MakeQuickItemGroup(args.Window);
     }

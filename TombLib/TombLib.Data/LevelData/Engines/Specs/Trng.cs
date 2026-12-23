@@ -33,7 +33,9 @@ internal static class Trng
 
         Textures = Tr4.Spec.Textures with
         {
-            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate, AnimatedTextureAnimationType.PFrames]
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate, AnimatedTextureAnimationType.PFrames],
+            HasScriptedUvRotate = true,
+            MaxAnimatedFrames = 16
         },
 
         Options = Tr4.Spec.Options with
@@ -48,6 +50,7 @@ internal static class Trng
         Objects = Tr4.Spec.Objects with
         {
             HasStaticOcb = true,
+            HasItemGroups = true,
             ShowsScriptIds = true,
             GivesPastedRoomsScriptIds = true,
             GivesScriptIdsOnRequest = true

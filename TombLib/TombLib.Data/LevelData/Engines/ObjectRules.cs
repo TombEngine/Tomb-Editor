@@ -49,6 +49,12 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether a moveable that takes a tint is drawn in the tint alone, without the light of the room.</summary>
     public required bool TintReplacesRoomLight { get; init; }
 
+    /// <summary>Gets a value indicating whether the flag of a moveable that clears its body in the classic engines keeps it out of the mirrors.</summary>
+    public required bool HasNoReflectionFlag { get; init; }
+
+    /// <summary>Gets a value indicating whether the script can name several objects as one group (<c>ItemGroup</c>).</summary>
+    public required bool HasItemGroups { get; init; }
+
     /// <summary>Gets a value indicating whether pickups are drawn as sprites, which take a tint whatever their mesh is.</summary>
     public required bool HasSpritePickups { get; init; }
 

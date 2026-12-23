@@ -45,6 +45,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.TombEngine;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -417,12 +418,12 @@ namespace TombEditor
                 trigger.TargetType = TriggerTargetType.Sink;
                 trigger.Target = firstObject;
             }
-            else if (firstObject is VolumeInstance volume && volume.EventSet != null && _editor.Level.IsTombEngine)
+            else if (firstObject is VolumeInstance volume && volume.EventSet != null && _editor.Level.Settings.Engine.Objects.HasVolumes)
             {
                 trigger.TargetType = TriggerTargetType.VolumeEvent;
                 trigger.Target = new TriggerParameterString(volume.EventSet.Name);
             }
-            else if (firstObject is StaticInstance && _editor.Level.IsNG)
+            else if (firstObject is StaticInstance && _editor.Level.Settings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended)
             {
                 trigger.TargetType = TriggerTargetType.FlipEffect;
                 trigger.Target = new TriggerParameterUshort(160);
@@ -471,7 +472,7 @@ namespace TombEditor
 
         public static void AddBoxVolumeInSelectedArea(IWindowOwner owner)
         {
-            if (!VersionCheck(_editor.Level.IsTombEngine, "Volume"))
+            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
                 return;
 
             if (!CheckForRoomAndSectorSelection(owner))
@@ -816,7 +817,7 @@ namespace TombEditor
             }
             else if (instance is VolumeInstance)
             {
-                if (!VersionCheck(_editor.Level.IsTombEngine, "Trigger volume"))
+                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasVolumes, "Trigger volume"))
                     return;
 
                 EditEventSets(owner, false, (VolumeInstance)instance);
@@ -1181,7 +1182,7 @@ namespace TombEditor
                                     break;
 
                                 case TextureSearchType.Broken:
-                                    float maxTexCoordSpan = _editor.Level?.IsTombEngine == true ? 1024.0f : 256.0f;
+                                    float maxTexCoordSpan = _editor.Level?.Settings.Engine.Textures.MaxFaceSpan ?? TextureRules.ClassicFaceSpan;
 
                                     if (tex.AreTriangleCoordsOutOfBounds(maxTexCoordSpan) || tex.AreQuadCoordsOutOfBounds(maxTexCoordSpan))
                                         result.Add(entry);
@@ -3858,7 +3859,7 @@ namespace TombEditor
 
         public static void MakeQuickItemGroup(IWindowOwner owner)
         {
-            if (!_editor.Level.Settings.GameVersion.IsNG())
+            if (!_editor.Level.Settings.Engine.Objects.HasItemGroups)
             {
                 _editor.SendMessage("Itemgroup is a feature of TRNG and TRNG Community Edition only.", PopupType.Info);
                 return;
@@ -3993,7 +3994,7 @@ namespace TombEditor
 
         public static void AssignTriggerSounds(LevelSettings settings)
         {
-            bool isTR4 = _editor.Level.Settings.GameVersion.Native() == TRVersion.Game.TR4;
+            bool hasFloodSound = _editor.Level.Settings.Engine.Triggers.HasFloodSound;
 
             foreach (var room in _editor.Level.Rooms)
                 if (room != null)
@@ -4007,7 +4008,7 @@ namespace TombEditor
                             switch (feNum)
                             {
                                 case 2: // FLOOD_FX, broken in TR5 onwards
-                                    if (isTR4) foundId = 238;
+                                    if (hasFloodSound) foundId = 238;
                                     break;
 
                                 case 3: // LARA_BUBBLES

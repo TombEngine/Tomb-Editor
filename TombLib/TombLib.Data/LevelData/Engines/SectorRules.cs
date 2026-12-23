@@ -22,6 +22,9 @@ public sealed record SectorRules
     /// <summary>Gets a value indicating whether the flags <see cref="SectorFlags.Beetle"/> and <see cref="SectorFlags.TriggerTriggerer"/> steer the minecart: one turns it right, the other left, and both stop it.</summary>
     public required bool HasMineCart { get; init; }
 
+    /// <summary>Gets a value indicating whether the flag <see cref="SectorFlags.Beetle"/> is for the mechanical beetle and <see cref="SectorFlags.TriggerTriggerer"/> makes a trigger wait for its triggerer.</summary>
+    public required bool HasMechanicalBeetle { get; init; }
+
     /// <summary>Gets a value indicating whether the floor data can hold a floor or a ceiling as two triangles. An engine without them gets one slope for the whole surface.</summary>
     public required bool HasTriangles { get; init; }
 
@@ -33,4 +36,8 @@ public sealed record SectorRules
     /// rounds every height to one), and 1 where any height counts.
     /// </summary>
     public required int HeightGrain { get; init; }
+
+    /// <summary>Gets a value indicating whether a height can be finer than a click (<see cref="HeightGrain"/>), so that the editor always offers the smaller steps.</summary>
+    public bool HasFineHeights
+        => HeightGrain < Level.FullClickHeight;
 }

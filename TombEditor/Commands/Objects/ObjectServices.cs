@@ -208,7 +208,7 @@ public sealed class ObjectServices : IObjectServices
 
             case AddableObjectKind.BoxVolume:
             case AddableObjectKind.SphereVolume:
-                RequireVersion(Level.IsTombEngine, "Volume");
+                RequireVersion(Level.Settings.Engine.Objects.HasVolumes, "Volume");
                 break;
         }
     }

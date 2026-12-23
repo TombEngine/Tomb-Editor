@@ -19,6 +19,7 @@ internal static class Tr2
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = true,
+            HasFlickerAndSunset = true,
             GlowsWaterItself = true,
             HasVertexEffects = false,
             HasReverb = false,
@@ -39,6 +40,7 @@ internal static class Tr2
             HasBeetle = false,
             HasTriggerTriggerer = false,
             HasMineCart = false,
+            HasMechanicalBeetle = false,
             HasTriangles = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
@@ -85,11 +87,15 @@ internal static class Tr2
             HasBumpMaps = false,
             GetsBumpMaps = false,
             HasDoubleSidedFaces = false,
+            HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static settings => settings.GameEnableExtraBlendingModes == true ? TextureRules.ClassicBlendModes : [BlendMode.Normal],
             WadBlendModes = TextureRules.ClassicBlendModes,
             HighestCompiledBlendMode = BlendMode.AlphaTest,
-            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames]
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames],
+            HasScriptedUvRotate = false,
+            HasUvRotateDirection = false,
+            MaxAnimatedFrames = null
         },
 
         Options = new()
@@ -115,6 +121,8 @@ internal static class Tr2
             HasTintOnEveryMesh = false,
             MixesTintWithRoomLight = false,
             TintReplacesRoomLight = true,
+            HasNoReflectionFlag = false,
+            HasItemGroups = false,
             HasSpritePickups = true,
             HasRoomSprites = true,
             HasVolumes = false,
@@ -157,6 +165,7 @@ internal static class Tr2
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
             FlipEffects = FlipEffectSet.AnyNumber,
+            HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,

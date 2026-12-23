@@ -52,6 +52,9 @@ public sealed record TextureRules
     /// <summary>Gets a value indicating whether a face can be drawn from both sides. Without it the compiler writes a double-sided face twice, once for each side.</summary>
     public required bool HasDoubleSidedFaces { get; init; }
 
+    /// <summary>Gets a value indicating whether a texture has a material: textures for its normals, its shine and the like beside the color.</summary>
+    public required bool HasMaterials { get; init; }
+
     /// <summary>
     /// Gets a value indicating whether a texture can be half transparent: pixels with an alpha between 0 and 255 make it <see cref="BlendMode.AlphaBlend"/>. Without it every pixel that is not
     /// opaque makes it <see cref="BlendMode.AlphaTest"/>.
@@ -76,6 +79,20 @@ public sealed record TextureRules
 
     /// <summary>Gets the kinds of animated texture sets that the engine plays, in the order the animated texture window offers them.</summary>
     public required IReadOnlyList<AnimatedTextureAnimationType> AnimatedTextureKinds { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the speed of an <see cref="AnimatedTextureAnimationType.UVRotate"/> set is one of a list, in which 0 takes the speed from the script. The frames per second of a
+    /// set that turns are one of a list too.
+    /// </summary>
+    public required bool HasScriptedUvRotate { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether an <see cref="AnimatedTextureAnimationType.UVRotate"/> set has a speed and a direction of its own instead of frames per second.
+    /// </summary>
+    public required bool HasUvRotateDirection { get; init; }
+
+    /// <summary>Gets the most frames of an animated set that the animated texture window takes without a warning, or <see langword="null"/> when it never warns.</summary>
+    public required int? MaxAnimatedFrames { get; init; }
 
     /// <summary>Tells whether the engine plays a kind of animated texture sets.</summary>
     /// <param name="kind">The kind.</param>

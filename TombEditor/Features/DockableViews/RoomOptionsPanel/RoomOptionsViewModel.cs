@@ -557,7 +557,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
         _roomTypes = BuildRoomTypeOptions(rules.Types);
         _reverbValues = BuildReverbValues(settings);
-        _effects = LocalizeKeys(settings.GameVersion is TRVersion.Game.TR2 ? TR2EffectKeys : DefaultEffectKeys);
+        _effects = LocalizeKeys(settings.Engine.Rooms.HasFlickerAndSunset ? TR2EffectKeys : DefaultEffectKeys);
         _portalShades = LocalizeKeys(PortalShadeKeys);
     }
 

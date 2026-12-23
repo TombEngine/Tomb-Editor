@@ -19,6 +19,7 @@ internal static class Tr3
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasLightEffect = true,
+            HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,
             HasReverb = true,
@@ -39,6 +40,7 @@ internal static class Tr3
             HasBeetle = true,
             HasTriggerTriggerer = true,
             HasMineCart = true,
+            HasMechanicalBeetle = false,
             HasTriangles = true,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
@@ -85,11 +87,15 @@ internal static class Tr3
             HasBumpMaps = false,
             GetsBumpMaps = false,
             HasDoubleSidedFaces = true,
+            HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static _ => TextureRules.ClassicBlendModes,
             WadBlendModes = TextureRules.ClassicBlendModes,
             HighestCompiledBlendMode = BlendMode.Additive,
-            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames]
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames],
+            HasScriptedUvRotate = false,
+            HasUvRotateDirection = false,
+            MaxAnimatedFrames = null
         },
 
         Options = new()
@@ -115,6 +121,8 @@ internal static class Tr3
             HasTintOnEveryMesh = false,
             MixesTintWithRoomLight = false,
             TintReplacesRoomLight = false,
+            HasNoReflectionFlag = false,
+            HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasVolumes = false,
@@ -157,6 +165,7 @@ internal static class Tr3
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
             FlipEffects = FlipEffectSet.AnyNumber,
+            HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,

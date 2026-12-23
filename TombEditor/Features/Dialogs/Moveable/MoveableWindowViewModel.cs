@@ -48,8 +48,7 @@ public partial class MoveableWindowViewModel : DialogViewModel
 
         IsOcbEnabled = _editor.Level.Settings.Engine.Objects.HasMoveableOcb;
 
-        // TombEngine repurposes the "Clear body" flag as "No reflection".
-        ClearBodyLabel = _editor.Level.IsTombEngine
+        ClearBodyLabel = _editor.Level.Settings.Engine.Objects.HasNoReflectionFlag
             ? _localizationService["NoReflection"]
             : _localizationService["ClearBody"];
 

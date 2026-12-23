@@ -262,7 +262,7 @@ public class PaletteGrid : FrameworkElement
             {
                 LightInstance light => light.Color * 0.5f,
                 StaticInstance staticInstance => staticInstance.Color * 0.5f,
-                MoveableInstance moveable when editor.Level.IsTombEngine => moveable.Color,
+                MoveableInstance moveable when editor.Level.Settings.Engine.Objects.HasTintOnEveryMesh => moveable.Color,
                 _ => initialColor
             };
         }

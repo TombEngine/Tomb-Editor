@@ -235,7 +235,7 @@ public partial class ContentBrowserViewModel : ObservableObject
         var previousFilterName = SelectedFilter?.DisplayName;
 
         var gameVersion = settings.GameVersion;
-        bool isTombEngine = gameVersion == TRVersion.Game.TombEngine;
+        bool hasShatterOnStatics = settings.Engine.Wads.HasShatterOnStatics;
 
         _gameVersion = gameVersion;
         _hideInternalObjects = hideInternalObjects;
@@ -313,7 +313,7 @@ public partial class ContentBrowserViewModel : ObservableObject
                 // WadStatic.Shatter flag takes priority for TombEngine, otherwise fall back to TrCatalog.IsStaticShatterable.
                 bool isShatterable = TrCatalog.IsStaticShatterable(gameVersion, staticMesh.Id.TypeId);
 
-                if (isTombEngine && staticMesh.Shatter)
+                if (hasShatterOnStatics && staticMesh.Shatter)
                     isShatterable = true;
 
                 if (isShatterable && !item.EffectiveCategories.Contains("Shatterable"))

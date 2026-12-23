@@ -16,6 +16,7 @@ internal static class Tr2X
         Rooms = Tr2.Spec.Rooms with
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
+            HasFlickerAndSunset = false,
             HasReverb = true,
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasCold = true,

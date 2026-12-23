@@ -21,6 +21,11 @@ public sealed record RoomRules
     /// <summary>Gets a value indicating whether a room has a light effect with a strength.</summary>
     public required bool HasLightEffect { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether two of the light effects of a room are a flicker and a sunset, as the room options panel names them. In the other engines the same numbers make the vertices move, and move and glow.
+    /// </summary>
+    public required bool HasFlickerAndSunset { get; init; }
+
     /// <summary>Gets a value indicating whether the engine makes the vertices of a water room glow by itself. A level then holds no glow for a water room that has the default light effect.</summary>
     public required bool GlowsWaterItself { get; init; }
 

@@ -383,7 +383,7 @@ public partial class TexturePanelViewModel : ObservableObject
 
         IsTextureSoundsEnabled = AreMainButtonsEnabled && level.Settings.Engine.Textures.HasFootStepSounds;
         IsBumpMapsEnabled = AreMainButtonsEnabled && level.Settings.Engine.Textures.HasBumpMaps;
-        IsMaterialsVisible = level.IsTombEngine;
+        IsMaterialsVisible = level.Settings.Engine.Textures.HasMaterials;
     }
 
     private void DeleteSelected()

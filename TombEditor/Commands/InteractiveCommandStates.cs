@@ -206,7 +206,7 @@ public sealed class InteractiveCommandStates
         Add(RuleKind.MenuEnabled, static editor => editor.BookmarkedObject is not null, [typeof(Editor.BookmarkedObjectChanged), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)], "SelectBookmarkedObject");
 
         // The dropdown of the toolbar that draws objects is a menu: the volumes only exist in levels of the new engine.
-        Add(RuleKind.MenuEnabled, static editor => editor.Level?.IsTombEngine ?? false, s_versionEvents, "DrawVolumes");
+        Add(RuleKind.MenuEnabled, static editor => editor.Level?.Settings.Engine.Objects.HasVolumes ?? false, s_versionEvents, "DrawVolumes");
     }
 
     private void AddToolbarRules()
@@ -221,7 +221,7 @@ public sealed class InteractiveCommandStates
         Add(RuleKind.ToolbarEnabled, static editor => editor.Mode != EditorMode.Map2D, [typeof(Editor.ModeChangedEvent), typeof(Editor.InitEvent)], "ResetCamera");
         Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedRoom?.Alternated ?? false, s_roomEvents, "ToggleFlipMap");
 
-        Add(RuleKind.ToolbarEnabled, static editor => editor.Level?.IsTombEngine ?? false, s_versionEvents, "AddBoxVolume", "AddSphereVolume");
+        Add(RuleKind.ToolbarEnabled, static editor => editor.Level?.Settings.Engine.Objects.HasVolumes ?? false, s_versionEvents, "AddBoxVolume", "AddSphereVolume");
         Add(RuleKind.ToolbarEnabled, static editor => editor.Level?.Settings.Engine.Objects.HasRoomSprites ?? false, s_versionEvents, "AddSprite");
 
         // The buttons of the portal: they act on the selected portal, and the mirror only exists where the engine has one.
@@ -238,8 +238,8 @@ public sealed class InteractiveCommandStates
     private void AddVisibilityRules()
     {
         Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasRoomSprites, s_versionEvents, "AddSprite");
-        Add(RuleKind.Visible, static editor => editor.Level.IsNG, s_versionEvents, "MakeQuickItemGroup");
-        Add(RuleKind.Visible, static editor => editor.Level.IsTombEngine, s_versionEvents, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
+        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasItemGroups, s_versionEvents, "MakeQuickItemGroup");
+        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasVolumes, s_versionEvents, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
         Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasLuaNames, s_versionEvents, "GenerateObjectNames");
         Add(RuleKind.Visible, static editor => ShowsStepHeight(editor), s_versionEvents, "IncreaseStepHeight", "DecreaseStepHeight");
     }
@@ -279,7 +279,7 @@ public sealed class InteractiveCommandStates
     }
 
     private static bool ShowsStepHeight(Editor editor)
-        => editor.Level.IsTombEngine || editor.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
+        => editor.Level.Settings.Engine.Sectors.HasFineHeights || editor.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
     private static Func<Editor, bool> CreateFlagRule(SettingDescriptor<bool> flag)
         => editor => editor.Settings.Get(flag);

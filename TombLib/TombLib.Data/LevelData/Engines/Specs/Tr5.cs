@@ -19,6 +19,7 @@ internal static class Tr5
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = true,
+            HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,
             HasReverb = true,
@@ -39,6 +40,7 @@ internal static class Tr5
             HasBeetle = true,
             HasTriggerTriggerer = true,
             HasMineCart = false,
+            HasMechanicalBeetle = true,
             HasTriangles = true,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
@@ -85,11 +87,15 @@ internal static class Tr5
             HasBumpMaps = false,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static _ => TextureRules.ClassicBlendModes,
             WadBlendModes = TextureRules.ClassicBlendModes,
             HighestCompiledBlendMode = BlendMode.Additive,
-            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
+            AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate],
+            HasScriptedUvRotate = false,
+            HasUvRotateDirection = false,
+            MaxAnimatedFrames = null
         },
 
         Options = new()
@@ -118,6 +124,8 @@ internal static class Tr5
             HasTintOnEveryMesh = false,
             MixesTintWithRoomLight = false,
             TintReplacesRoomLight = false,
+            HasNoReflectionFlag = false,
+            HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasVolumes = false,
@@ -160,6 +168,7 @@ internal static class Tr5
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Skeleton, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
             FlipEffects = FlipEffectSet.AnyNumber,
+            HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,
