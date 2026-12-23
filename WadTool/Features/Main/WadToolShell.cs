@@ -390,7 +390,7 @@ public sealed class WadToolShell : IDisposable
         if (ids.Count == 0 || _workspace.Destination is null)
             return;
 
-        if (!_objectPrompts.ConfirmDeleteObjects())
+        if (!_objectPrompts.ConfirmDeleteObjects(ids.Count))
             return;
 
         RemoveObjects(ids);

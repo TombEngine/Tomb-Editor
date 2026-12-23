@@ -42,6 +42,9 @@ public partial class WadTreeView : UserControl
     private readonly List<WadTreeNode> _selection = new();
     private WadTreeNode? _selectionAnchor;
 
+    // The other end of a range that starts at the anchor.
+    private WadTreeNode? _selectionEnd;
+
     public ObservableCollection<WadTreeNode> RootNodes { get; } = new();
 
     public event EventHandler? ClickOnEmpty;
@@ -229,7 +232,7 @@ public partial class WadTreeView : UserControl
     private void SetSelection(IReadOnlyList<WadTreeNode> nodes, WadTreeNode? anchor = null)
     {
         if (anchor != null)
-            _selectionAnchor = anchor;
+            _selectionAnchor = _selectionEnd = anchor;
 
         if (nodes.Count == _selection.Count && !nodes.Except(_selection).Any())
             return;
@@ -312,6 +315,7 @@ public partial class WadTreeView : UserControl
                 if (!newSelection.Remove(node))
                     newSelection.Add(node);
                 SetSelection(newSelection, node);
+                FocusNode(node);
                 e.Handled = true; // Keep the native single-selection from collapsing the set.
             }
             else if (MultiSelect && modifiers.HasFlag(ModifierKeys.Shift) && _selectionAnchor != null)
@@ -324,6 +328,8 @@ public partial class WadTreeView : UserControl
                     if (from > to)
                         (from, to) = (to, from);
                     SetSelection(allNodes.GetRange(from, to - from + 1));
+                    _selectionEnd = node;
+                    FocusNode(node);
                 }
                 e.Handled = true;
             }
@@ -341,6 +347,56 @@ public partial class WadTreeView : UserControl
             if (!_selection.Contains(node))
                 SetSelection(new[] { node }, node);
         }
+    }
+
+    // The nodes that the tree shows: the children of a closed node are left out.
+    private static IEnumerable<WadTreeNode> CollectShownNodes(IEnumerable<WadTreeNode> nodes)
+        => nodes.SelectMany(static node => node.IsExpanded ? CollectShownNodes(node.Children).Prepend(node) : [node]);
+
+    // Puts the keyboard focus on a node, so the arrow keys go on from there. The native selection follows the focus and must not replace the selected nodes.
+    private void FocusNode(WadTreeNode node)
+    {
+        bool wasChanging = _changing;
+        _changing = true;
+
+        try
+        {
+            GetContainer(node)?.Focus();
+        }
+        finally
+        {
+            _changing = wasChanging;
+        }
+    }
+
+    // Shift and an arrow key grow or shrink the range that starts at the anchor by one node.
+    private void tree_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!MultiSelect || e.KeyboardDevice.Modifiers != ModifierKeys.Shift || e.Key is not (Key.Up or Key.Down))
+            return;
+
+        List<WadTreeNode> shown = [.. CollectShownNodes(RootNodes)];
+        int end = _selectionEnd is null ? -1 : shown.IndexOf(_selectionEnd);
+
+        if (end < 0)
+            return;
+
+        e.Handled = true;
+
+        int next = e.Key == Key.Down ? end + 1 : end - 1;
+
+        if (next < 0 || next >= shown.Count)
+            return;
+
+        // The anchor can be in a branch that was closed since.
+        int anchor = _selectionAnchor is null ? -1 : shown.IndexOf(_selectionAnchor);
+
+        if (anchor < 0)
+            _selectionAnchor = shown[anchor = end];
+
+        SetSelection(shown.GetRange(Math.Min(anchor, next), Math.Abs(anchor - next) + 1));
+        _selectionEnd = shown[next];
+        FocusNode(shown[next]);
     }
 
     private void tree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)

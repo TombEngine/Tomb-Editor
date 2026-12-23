@@ -359,6 +359,7 @@ public class WadToolCommandTests
             Assert.IsNull(host.Workspace.MainSelection, "A deleted object does not stay the selected object.");
             Assert.IsTrue(host.Wads.HasUnsavedChanges);
             Assert.AreEqual(2, host.Dialogs.Requests.Count(request => request == "ConfirmDeleteObjects"));
+            CollectionAssert.AreEqual(new[] { 2, 2 }, host.Dialogs.DeletedCounts, "The question names the number of objects.");
         });
     }
 

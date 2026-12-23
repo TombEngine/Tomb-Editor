@@ -13,8 +13,9 @@ namespace WadTool.Features.Main;
 public interface IWadObjectPrompts
 {
     /// <summary>Asks whether the selected objects should be deleted.</summary>
+    /// <param name="count">The number of objects, which the question names.</param>
     /// <returns><see langword="true"/> when the user agrees.</returns>
-    bool ConfirmDeleteObjects();
+    bool ConfirmDeleteObjects(int count);
 
     /// <summary>Asks for a slot of the destination wad, for a new object, a moved object or a copy.</summary>
     /// <param name="wad">The wad whose free slots the dialog offers.</param>

@@ -63,6 +63,9 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
 
     public List<IReadOnlyList<IWadObjectId>> Selected { get; } = [];
 
+    /// <summary>Gets the number of objects that each question about a deletion named, in order.</summary>
+    public List<int> DeletedCounts { get; } = [];
+
     public IWindowOwner Owner { get; } = new NoOwner();
 
     public IDialogHandler LoadQuestions { get; } = new ProgressReporterSimple();
@@ -74,8 +77,9 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
         return SaveAnswer;
     }
 
-    public bool ConfirmDeleteObjects()
+    public bool ConfirmDeleteObjects(int count)
     {
+        DeletedCounts.Add(count);
         Count(nameof(ConfirmDeleteObjects));
 
         return DeleteAnswer;
