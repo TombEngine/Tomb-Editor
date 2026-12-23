@@ -56,7 +56,6 @@ Most of them are as old as the WinForms programs. In each group the first is the
 
 | What happens | Where | Effort |
 |---|---|---|
-| A wad with a broken state change makes the classic engines read the entries of the next one | compilers 4 | S |
 | Large TombEngine levels stop at 65,535 trigger words, although the format allows more | compilers 6 | S |
 | A limit of the classic engines ends in "Arithmetic operation resulted in an overflow" instead of a sentence | compilers 7, 8, 9, 19 | M |
 | The converter to TombEngine leaves out the stopwatch and replaces files without a question | tomblib-data 11 | S |

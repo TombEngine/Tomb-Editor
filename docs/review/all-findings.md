@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 65 of them fixed, 6 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 66 of them fixed, 6 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -336,7 +336,7 @@ Details: [compilers.md](compilers.md)
 | 1 | The size of the room geometry is cut to 16 bits | serious | S | **fixed** |
 | 2 | A cancelled classic compile can be reported as a success | serious | S | **fixed** |
 | 3 | Texture areas with equal pixels but another shape are merged | serious | S | **fixed** |
-| 4 | Counts of dispatches and animation commands include entries that are left out | serious | S | open |
+| 4 | Counts of dispatches and animation commands include entries that are left out | serious | S | **fixed** |
 | 5 | Every TombEngine compile warns that the engine is too old | minor | S | open |
 | 6 | Large TombEngine levels stop at 65,535 trigger words although the format allows more | minor | S | open |
 | 7 | Floor data over the classic limit: silent wrap or a message nobody understands | minor | S | open |

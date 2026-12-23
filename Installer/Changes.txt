@@ -34,6 +34,7 @@ Tomb Editor:
  * Fixed picked parts of group-textured animated textures not being animated on other faces.
  * Fixed levels and compiled levels getting broken or lost when the disk is full or the program ends during a save.
  * Fixed custom bump maps of textures not being used with the TEN target.
+ * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
  * Fixed faces with a one-colored texture area showing parts of other textures when an area of another shape has the same color.
 
 WadTool:
