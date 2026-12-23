@@ -75,6 +75,7 @@
                 x:Name="functionCombo"
                 darkUI:ComboBoxWheel.IsEnabled="False"
                 DisplayMemberPath="Name"
+                IsDropDownOpen="{Binding IsFunctionListOpen, Mode=TwoWay}"
                 IsEnabled="{Binding IsEditable}"
                 ItemsSource="{Binding AvailableFunctions}"
                 SelectedItem="{Binding SelectedFunction, Mode=TwoWay}"

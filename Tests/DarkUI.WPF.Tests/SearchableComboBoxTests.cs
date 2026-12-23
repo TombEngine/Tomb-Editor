@@ -58,6 +58,57 @@ public class SearchableComboBoxTests
         }
     }
 
+    /// <summary>A view model that uses an entry and clears its value at once, as a list that only fills another field does.</summary>
+    private sealed class ClearingModel : INotifyPropertyChanged
+    {
+        private object? _item;
+        private int _index = -1;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public List<string> Used { get; } = [];
+
+        public object? Item
+        {
+            get => _item;
+            set
+            {
+                if (Equals(_item, value))
+                    return;
+
+                _item = value;
+
+                if (value is not null)
+                {
+                    Used.Add(value.ToString()!);
+                    Item = null;
+                }
+
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Item)));
+            }
+        }
+
+        public int Index
+        {
+            get => _index;
+            set
+            {
+                if (_index == value)
+                    return;
+
+                _index = value;
+
+                if (value >= 0)
+                {
+                    Used.Add(s_names[value]);
+                    Index = -1;
+                }
+
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Index)));
+            }
+        }
+    }
+
     /// <summary>A list in a shown window, with the counts of what it reported.</summary>
     private sealed class Bench : IDisposable
     {
@@ -373,6 +424,242 @@ public class SearchableComboBoxTests
             _ = Bench.Press(Key.Enter);
             CollectionAssert.AreEqual(new[] { "Lion 3 -> Wolf 2" }, bench.Changes);
             Assert.IsFalse(bench.List.IsDropDownOpen);
+        });
+    }
+
+    [TestMethod]
+    public void AnArrowKeyAfterTyping_MarksTheFirstMatch_AndSelectsNothing()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench(selected: "Bear");
+
+            bench.Open();
+            bench.Search("cro");
+            _ = Bench.Press(Key.Down);
+
+            CollectionAssert.AreEqual(new[] { "Crocodile" }, bench.Shown);
+            bench.AssertNothingHappened("Down");
+
+            _ = Bench.Press(Key.Enter);
+            CollectionAssert.AreEqual(new[] { "Bear -> Crocodile" }, bench.Changes);
+            Assert.IsFalse(bench.List.IsDropDownOpen);
+
+            // The same after another search, whose matches are still shown.
+            bench.Changes.Clear();
+            bench.Open();
+            bench.Search("lion");
+            _ = Bench.Press(Key.Enter);
+            bench.Search("wol");
+            _ = Bench.Press(Key.Down);
+            _ = Bench.Press(Key.Enter);
+            CollectionAssert.AreEqual(new[] { "Crocodile -> Lion", "Lion -> Wolf" }, bench.Changes);
+
+            // Without a match nothing is marked, so Enter leaves the list open as it does without the arrow key.
+            bench.Changes.Clear();
+            bench.Model.Writes.Clear();
+            bench.Open();
+            bench.Search("zzzz");
+            _ = Bench.Press(Key.Down);
+            _ = Bench.Press(Key.Enter);
+            Assert.IsTrue(bench.List.IsDropDownOpen);
+            bench.AssertNothingHappened("No match");
+        });
+    }
+
+    [TestMethod]
+    [DataRow(nameof(ClearingModel.Item))]
+    [DataRow(nameof(ClearingModel.Index))]
+    public void AnEntryThatTheViewModelClearedAfterUse_CanBeFoundAndClickedAgain(string boundTo)
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var model = new ClearingModel();
+
+            using var bench = new Bench(boundTo: null);
+
+            bench.List.SetBinding(boundTo == nameof(ClearingModel.Item) ? Selector.SelectedItemProperty : Selector.SelectedIndexProperty,
+                new Binding(boundTo) { Source = model, Mode = BindingMode.TwoWay });
+
+            for (int i = 1; i <= 2; i++)
+            {
+                bench.Open();
+                bench.Search("croc");
+                _ = Bench.Press(Key.Enter);
+                Assert.AreEqual((2 * i) - 1, model.Used.Count, $"Enter, time {i}");
+                Click(bench.Rows.Single());
+                Assert.AreEqual(2 * i, model.Used.Count, $"Click, time {i}");
+            }
+
+            Assert.IsTrue(model.Used.All(static name => name == "Crocodile"));
+        });
+    }
+
+    [TestMethod]
+    [DataRow(nameof(Model.Item))]
+    [DataRow(nameof(Model.Index))]
+    public void AnEntryThatTheViewModelLeft_CanBeFoundAgain(string boundTo)
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench(boundTo: boundTo);
+
+            for (int i = 0; i < 3; i++)
+            {
+                bench.Model.Writes.Clear();
+                bench.Open();
+                bench.Search("croc");
+                _ = Bench.Press(Key.Enter);
+                bench.Close();
+                Assert.AreEqual(1, bench.Model.Writes.Count, $"Search {i}");
+                Assert.AreEqual("Crocodile", bench.List.SelectedItem);
+
+                // Another place of the window chooses another entry, or none.
+                bench.Model.Item = i == 0 ? "Bat" : null;
+                bench.Model.Index = i == 0 ? 3 : -1;
+                Settle();
+            }
+        });
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Tab_GoesFromTheSearchToTheEntries_AndEnterTakesTheOneItIsOn(bool searching)
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench();
+
+            bench.Open();
+
+            if (searching)
+            {
+                bench.Search("lion");
+                _ = Bench.Press(Key.Enter);
+                _ = Bench.Press(Key.Enter);
+                bench.Changes.Clear();
+                bench.Model.Writes.Clear();
+            }
+
+            _ = Bench.Press(Key.Tab);
+            Assert.AreSame(bench.List.SearchButton, Keyboard.FocusedElement);
+            _ = Bench.Press(Key.Tab);
+
+            var entry = Keyboard.FocusedElement as ComboBoxItem;
+
+            Assert.IsNotNull(entry, $"The focus is on {Keyboard.FocusedElement}.");
+            Assert.IsTrue(entry.IsHighlighted);
+
+            object item = entry.Content;
+
+            CollectionAssert.Contains(searching ? new[] { "Lion", "Lioness" } : s_names, item);
+            bench.AssertNothingHappened("Tab");
+
+            // The way back, and to the entry again.
+            _ = Bench.Press(Key.Tab, ModifierKeys.Shift);
+            Assert.AreSame(bench.List.SearchButton, Keyboard.FocusedElement);
+            _ = Bench.Press(Key.Tab);
+            Assert.AreSame(entry, Keyboard.FocusedElement);
+
+            _ = Bench.Press(Key.Enter);
+            Assert.AreEqual(item, bench.List.SelectedItem);
+            Assert.IsFalse(bench.List.IsDropDownOpen);
+
+            // An arrow key and text go back to the search box.
+            bench.Open();
+            _ = Bench.Press(Key.Tab);
+            _ = Bench.Press(Key.Tab);
+            Assert.IsInstanceOfType(Keyboard.FocusedElement, typeof(ComboBoxItem));
+            Bench.Type("w");
+            Settle();
+            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused);
+            Assert.AreEqual("w", bench.SearchBox.Text);
+        });
+    }
+
+    [TestMethod]
+    public void OnlyTab_TakesTheFocusOutOfTheSearchBox()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench();
+
+            bench.Open();
+            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused);
+
+            // WPF does this when it goes to an entry and when the mouse is over one.
+            _ = bench.Rows.First().Focus();
+            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused, "The whole list");
+
+            _ = Bench.Press(Key.Down);
+            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused, "After an arrow key");
+
+            bench.Search("lion");
+            _ = Bench.Press(Key.Enter);
+            _ = bench.Rows.First().Focus();
+            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused, "The matches");
+        });
+    }
+
+    [TestMethod]
+    public void AMatchThatIsTakenBeforeTheMatchesFollowTheItems_IsTheOneThatWasShown()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var items = new ObservableCollection<string>(s_names);
+
+            using var bench = new Bench(setUp: list => list.ItemsSource = items);
+
+            bench.Open();
+            bench.Search("lion");
+            _ = Bench.Press(Key.Enter);
+
+            ComboBoxItem lioness = bench.Rows.Last();
+
+            // No time for the matches to follow between the change of the items and the click.
+            items.Insert(0, "First");
+            Click(lioness);
+            Assert.AreEqual("Lioness", bench.List.SelectedItem);
+
+            bench.Open();
+            bench.Search("wolf");
+            _ = Bench.Press(Key.Enter);
+            bench.Search("lion");
+            _ = Bench.Press(Key.Enter);
+            bench.Changes.Clear();
+            bench.Model.Writes.Clear();
+            lioness = bench.Rows.Last();
+            _ = items.Remove("Lioness");
+            Click(lioness);
+            Assert.AreEqual("Lion", bench.List.SelectedItem, "The entry is gone, so nothing is taken.");
+            bench.AssertNothingHappened("A removed entry");
+        });
+    }
+
+    [TestMethod]
+    [DataRow(nameof(Model.Item))]
+    [DataRow(nameof(Model.Index))]
+    public void ASearch_KeepsAOneWayBinding(string boundTo)
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var model = new Model { Item = "Rat", Index = 7 };
+            DependencyProperty property = boundTo == nameof(Model.Item) ? Selector.SelectedItemProperty : Selector.SelectedIndexProperty;
+
+            using var bench = new Bench(boundTo: null);
+
+            bench.List.SetBinding(property, new Binding(boundTo) { Source = model, Mode = BindingMode.OneWay });
+            bench.Open();
+            bench.Search("lion");
+            _ = Bench.Press(Key.Enter);
+            Click(bench.Rows.Last());
+            Assert.AreEqual("Lioness", bench.List.SelectedItem);
+
+            model.Item = "Wolf";
+            model.Index = 1;
+            Assert.IsNotNull(bench.List.GetBindingExpression(property));
+            Assert.AreEqual("Wolf", bench.List.SelectedItem, "The list still follows the view model.");
         });
     }
 

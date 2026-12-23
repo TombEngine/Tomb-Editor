@@ -159,6 +159,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | After Enter in the search of a drop-down list, the list opened again when it was closed | It closes at the first try |
 | fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
 | fix | The search of the item lists and the imported geometry list did not look at the names | It does |
+| fix | Enter in the search of the function list of a node closed the list | The next Enter goes on to the next match. The node has the function at once and shows its new fields when the list closes |
 | fix | Letters typed on a drop-down list of a node added or linked nodes, and Delete deleted the node | These keys belong to the list |
 | fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
 | fix | Escape after typing in a number box only took back the number, and a second Escape closed the window | One Escape closes a window that has a Cancel button. Elsewhere Escape takes back the number, as before |
