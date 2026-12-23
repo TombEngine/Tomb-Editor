@@ -11,6 +11,8 @@
     <Compile Include="../Shared/Characterization/CatalogSetup.cs" Link="Shared/CatalogSetup.cs" />
     <Compile Include="../Shared/Characterization/EngineTable.cs" Link="Shared/EngineTable.cs" />
     <Compile Include="../Shared/Characterization/Golden.cs" Link="Shared/Golden.cs" />
+    <Compile Include="../Shared/Characterization/RandomRooms.cs" Link="Shared/RandomRooms.cs" />
+    <Compile Include="../Shared/Characterization/SectorText.cs" Link="Shared/SectorText.cs" />
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />
     <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />

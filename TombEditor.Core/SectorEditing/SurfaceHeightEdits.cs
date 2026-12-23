@@ -164,6 +164,8 @@ public static class SurfaceHeightEdits
                     room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
                         (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * step);
                 }
+
+                room.Sectors[area.X0 + x, area.Y0 + z].FixHeights(vertical);
             }
         }
     }
@@ -191,6 +193,8 @@ public static class SurfaceHeightEdits
                     room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
                         (int)Math.Round((float)rng.NextDouble() * strengthDirection) * step);
                 }
+
+                room.Sectors[area.X0 + x, area.Y0 + z].FixHeights(vertical);
             }
         }
     }
@@ -214,6 +218,8 @@ public static class SurfaceHeightEdits
 
             for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
                 sector.SetHeight(vertical, edge, sum / 4 * increments);
+
+            sector.FixHeights(vertical);
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Numerics;
 using TestSupport;
+using TombLib.Data.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
@@ -153,6 +154,23 @@ public sealed class DiagonalHalvesTests
                 CollectionAssert.AreEquivalent(flat, DrawnTriangles(room), $"{split}, {(floor ? "floor" : "ceiling")}: the flat step is back.");
             }
         }
+    }
+
+    [TestMethod]
+    public void AJoinedStepHalfDoesNotEndUpPastTheMainHalf()
+    {
+        // The step half rises from one click to an apex at six, and the main half has its corners on the diagonal at four and at eight.
+        Room room = BuildStep(DiagonalSplit.XpZn, floor: true);
+        Sector sector = room.Sectors[1, 1];
+        sector.Floor = new SectorSurface { XnZp = 6 * Click, XpZp = 4 * Click, XpZn = 8 * Click, XnZn = 8 * Click, DiagonalSplit = DiagonalSplit.XpZn };
+        sector.Floor.SetStepDiagonal(Click, Click);
+
+        Assert.IsTrue(DiagonalHalves.Join(sector, SectorVerticalPart.QA));
+        room.BuildGeometry();
+
+        Assert.AreEqual(4 * Click, sector.Floor.XnZp, "The flat step is level with the lower corner of the main half.");
+        Assert.AreEqual(1, RoomWalls.FacesOf(room, new VectorInt2(1, 1), Direction.Diagonal).Count, "The wall between the halves is drawn.");
+        Assert.AreEqual(0, RoomWalls.FindFaults(room).Count, "Nothing is open around the step.");
     }
 
     [TestMethod]
