@@ -1,7 +1,13 @@
 <animations>
     <!--LARA  -->
+    <anim item="0" id="45" name="HANG_IDLE" />
 	<anim item="0" id="46" name="UNDERWATER_USE_PUZZLE" />
 	<anim item="0" id="99" name="UNDERWATER_USE_KEY" />
+    <anim item="0" id="245" name="KNEE_DEATH" />
+    <anim item="0" id="265" name="TURN_180_START" />
+    <anim item="0" id="266" name="TURN_180_END" />
+    <anim item="0" id="268" name="MONKEY_TURN_180_END" />
+    <anim item="0" id="278" name="REMOVE_PUZZLE" />
 	<anim item="0" id="280" name="REMOVE_PUZZLE_UNDERWATER" />
     <anim item="0" id="343" name="PUSHABLE_OBJECT_PULL" />
     <anim item="0" id="345" name="PUSHABLE_OBJECT_PUSH" />
@@ -89,6 +95,12 @@
     <anim item="0" id="567" name="LEDGE_JUMP_BACK_START" />
     <anim item="0" id="568" name="LEDGE_JUMP_BACK_END" />
     <anim item="0" id="569" name="UNDERWATER_WALL_KICK" />
+    <anim item="0" id="570" name="WALL_PUSH" />
+    <anim item="0" id="571" name="WALL_LEVER_SWITCH" />
+    <anim item="0" id="572" name="UNDERWATER_PULLEY_GRAB" />
+    <anim item="0" id="573" name="UNDERWATER_PULLEY_PULL" />
+    <anim item="0" id="574" name="UNDERWATER_PULLEY_UNGRAB" />
+    <anim item="0" id="575" name="CEILING_LEVER_SWITCH" />
 
     <!--LARA EXTRA ANIMATIONS -->
     <anim item="1" id="0" name="PULL_DAGGER_FROM_DRAGON" />
@@ -136,6 +148,33 @@
     <anim item="113" id="1" name="RUN" />
     <anim item="113" id="2" name="JUMP_ATTACK" />
     <anim item="113" id="3" name="ATTACK" />
+
+    <!-- Huskie -->
+    <anim item="130" id="0" name="STOP_TO_SLEEP" />
+    <anim item="130" id="1" name="SLEEP_TO_STOP" />
+    <anim item="130" id="2" name="STOP_TO_WALK" />
+    <anim item="130" id="3" name="WALK" />
+    <anim item="130" id="4" name="WALK_TO_STALK" />
+    <anim item="130" id="5" name="STALK" />
+    <anim item="130" id="6" name="STALK_TO_RUN" />
+    <anim item="130" id="7" name="RUN" />
+    <anim item="130" id="8" name="STOP" />
+    <anim item="130" id="9" name="RUN_ATTACK" />
+    <anim item="130" id="10" name="CROUCH_TO_STALK" />
+    <anim item="130" id="11" name="STALK_TO_CROUCH_START" />
+    <anim item="130" id="12" name="STALK_TO_CROUCH_END" />
+    <anim item="130" id="13" name="CROUCH_TO_RUN" />
+    <anim item="130" id="14" name="CROUCH" />
+    <anim item="130" id="15" name="RUN_TO_CROUCH" />
+    <anim item="130" id="16" name="HOWL" />
+    <anim item="130" id="17" name="STOP_TO_CROUCH" />
+    <anim item="130" id="18" name="RUN_TURN" />
+    <anim item="130" id="19" name="WALK_TO_STOP" />
+    <anim item="130" id="20" name="DEATH_SIDE" />
+    <anim item="130" id="21" name="DEATH_180" />
+    <anim item="130" id="22" name="DEATH_BACK" />
+    <anim item="130" id="23" name="CROUCH_ATTACK" />
+    <anim item="130" id="24" name="CROUCH_TO_STOP" />
 
     <!-- SCUBA_DIVER -->
     <anim item="151" id="0" name="SWIM" />
@@ -471,7 +510,7 @@
     <anim item="247" id="27" name="CLIMB_4CLICKS" />
     <anim item="247" id="28" name="CLIMB_2CLICKS" />
     <anim item="247" id="29" name="CLIMB_3CLICKS" />
-    <anim item="247" id="31" name="FALL_4CLICKS" />
+    <anim item="247" id="30" name="FALL_4CLICKS" />
     <anim item="247" id="31" name="RUN_TO_WALK_RIGHT" />
     
     <!-- IMP -->			

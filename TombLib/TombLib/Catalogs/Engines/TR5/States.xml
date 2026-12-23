@@ -31,17 +31,17 @@
     <state item="77" id="7" name="DEATH" />
 
     <!-- Huskie -->
-    <state item="130" id="0" name="EMPTY" />
-    <state item="130" id="1" name="STOP" />
-    <state item="130" id="2" name="WALK" />
-    <state item="130" id="3" name="RUN" />
-    <state item="130" id="4" name="JUMP" />
-    <state item="130" id="5" name="STALK" />
-    <state item="130" id="6" name="RUN_ATTACK" />
-    <state item="130" id="7" name="HOWL" />
-    <state item="130" id="8" name="SLEEP" />
-    <state item="130" id="9" name="CROUCH" />
-    <state item="130" id="10" name="TURN" />
-    <state item="130" id="11" name="DEATH" />
-    <state item="130" id="12" name="CROUCH_ATTACK" />
+    <state item="85" id="0" name="EMPTY" />
+    <state item="85" id="1" name="STOP" />
+    <state item="85" id="2" name="WALK" />
+    <state item="85" id="3" name="RUN" />
+    <state item="85" id="4" name="JUMP" />
+    <state item="85" id="5" name="STALK" />
+    <state item="85" id="6" name="RUN_ATTACK" />
+    <state item="85" id="7" name="HOWL" />
+    <state item="85" id="8" name="SLEEP" />
+    <state item="85" id="9" name="CROUCH" />
+    <state item="85" id="10" name="TURN" />
+    <state item="85" id="11" name="DEATH" />
+    <state item="85" id="12" name="CROUCH_ATTACK" />
 </states>
