@@ -85,16 +85,16 @@
     <moveable id="86" name="Bounce pad" essential="false" ten="SPRINGBOARD" />
     <moveable id="87" name="Spiky ceiling segment" essential="false" ten="SPIKY_CEILING" />
     <moveable id="88" name="Tibetan bell" essential="false" ten="BELL" />
-    <moveable id="91" name="Lara and a snowmobile" ten="SNOWMOBILE_LARA_ANIMS" />
+    <moveable id="91" name="Snowmobile tracks" ten="SNOWMOBILE_TRACKS" />
     <moveable id="92" name="Wheel knob" essential="false" ten="SWITCH_TYPE1" />
     <moveable id="93" name="Above-water switch" essential="false" ten="SWITCH_TYPE2" />
     <moveable id="94" name="Underwater propeller" essential="false" ten="LARGE_FAN" />
-    <moveable id="95" name="Air fan" essential="false" ten="ANIMATING1" />
+    <moveable id="95" name="Air fan" essential="false" ten="FAN" />
     <moveable id="96" name="Swinging box / spiky ball" essential="false" ten="SWINGING_BOX,SWINGING_SPIKE_BAG" />
     <moveable id="97" name="Cutscene Object 1" ten="ANIMATING101" />
     <moveable id="98" name="Cutscene Object 2" ten="ANIMATING102" />
     <moveable id="99" name="Cutscene Object 3" ten="ANIMATING103" />
-    <moveable id="100" name="Cutscene Object 4" ten="ANIMATING104" />
+    <moveable id="100" name="Text box frame" ten="ANIMATING104" />
     <moveable id="101" name="Rolling storage drums" essential="false" ten="ROLLING_BARRELS" />
     <moveable id="102" name="Zipline handle" essential="false" ten="ZIPLINE_HANDLE" />
     <moveable id="103" name="Above-water switch" essential="false" ten="SWITCH_TYPE3" />
@@ -140,13 +140,13 @@
     <moveable id="161" name="Harpoon gun" id2="139" ten="HARPOON_ITEM"/>
     <moveable id="162" name="M16" id2="140" ten="HK_ITEM"/>
     <moveable id="163" name="Grenade launcher" id2="141" ten="GRENADE_GUN_ITEM"/>
-    <moveable id="164" name="Pistol ammo" id2="142" ten="PISTOL_AMMO_ITEM"/>
+    <moveable id="164" name="Pistol ammo" id2="142" ten="PISTOLS_AMMO_ITEM"/>
     <moveable id="165" name="Shotgun ammo" id2="143" ten="SHOTGUN_AMMO1_ITEM"/>
     <moveable id="166" name="Auto-pistol ammo" id2="144" ten="PISTOLS_AMMO_ITEM"/>
     <moveable id="167" name="Uzi ammo" id2="145" ten="UZI_AMMO_ITEM"/>
     <moveable id="168" name="Harpoons" id2="146" ten="HARPOON_AMMO_ITEM"/>
     <moveable id="169" name="M16 ammo" id2="147" ten="HK_AMMO_ITEM"/>
-    <moveable id="170" name="Grenades" id2="148" ten="GRENADE_GUN_AMMO1_ITEM"/>
+    <moveable id="170" name="Grenades" id2="148" ten="GRENADE_AMMO1_ITEM"/>
     <moveable id="171" name="Small medipack" id2="149" ten="SMALLMEDI_ITEM"/>
     <moveable id="172" name="Large medipack" id2="150" ten="BIGMEDI_ITEM"/>
     <moveable id="173" name="Flares (opening box)" id2="151" ten="FLARE_INV_ITEM" />
@@ -190,16 +190,16 @@
     <moveable id="227" name="Detonator box" essential="false" ten="ANIMATING1" />
     <moveable id="228" name="Helicopter (Diving Area)" essential="false" ten="ANIMATING1" />
     <moveable id="235" name="Flare burning?" hidden="true" />
-    <moveable id="240" name="Gunflare" hidden="true" />
-    <moveable id="241" name="Gunflare (spiky)" hidden="true" />
+    <moveable id="240" name="Gunflare" hidden="true" ten="GUN_FLASH" />
+    <moveable id="241" name="Gunflare (spiky)" hidden="true" ten="GUN_FLASH2" />
     <moveable id="243" name="Camera target" essential="false" ten="CAMERA_TARGET" />
     <moveable id="244" name="Waterfall mist" essential="false" ten="WATERFALLMIST" />
-    <moveable id="245" name="Harpoon (single)" hidden="true" ten="HARPOON" />
+    <moveable id="245" name="Harpoon (single)" hidden="true" ten="SCUBA_HARPOON" />
     <moveable id="247" name="Knife (Knifethrower)" ten="KNIFETHROWER_KNIFE" />
     <moveable id="248" name="Grenade (single)" hidden="true" ten="GRENADE" />
     <moveable id="249" name="Harpoon (flying)" hidden="true" ten="HARPOON" />
-    <moveable id="251" name="Spark emitter" essential="false" ten="KNIFETHROWER_KNIFE"/>
-    <moveable id="253" name="Flame emitter" essential="false" />
+    <moveable id="251" name="Spark emitter" essential="false" ten="EMBER_EMITTER"/>
+    <moveable id="253" name="Flame emitter" essential="false" ten="FLAME_EMITTER" />
     <moveable id="254" name="Skybox" hidden="true" ten="HORIZON" />
     <moveable id="256" name="Monk" essential="false" />
     <moveable id="257" name="Door bell" essential="false" />
@@ -208,5 +208,5 @@
     <moveable id="260" name="The butler" essential="false" ten="WINSTON" />
     <moveable id="262" name="Lara cutscene placement" ten="LARA_START_POS" />
     <moveable id="263" name="Shotgun animation (Home Sweet Home)" use_body_from="0" hidden="true" ten="ANIMATING1" />
-    <moveable id="264" name="Dragon explosion emitter" />
+    <moveable id="264" name="Earthquake" ten="EARTHQUAKE" />
 </moveables>
