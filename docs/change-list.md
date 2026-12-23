@@ -285,8 +285,9 @@ These differ from the classic tools and stay that way. A report about one of the
 - **Enter confirms** the level settings and the trigger window, also from a number field, as in all other windows.
 - **UVRotate** of Tomb Engine also takes negative directions.
 - **New trigger on a lock**: "Lock" and "Slot ... empty" objects start with the type Key too, alone and in a group.
-- **An open drop-down list with a search**: the arrow keys move through it, and only Enter or a click takes an entry. Escape or a click
-  elsewhere keeps the entry from before. The first click outside only closes the list, so OK needs a second one.
+- **An open drop-down list with a search**: the arrow keys move through it, and only Enter or a click takes an entry.
+  Escape or a click elsewhere keeps the entry from before. The first click outside only closes the list, so OK needs a
+  second one.
 - **Deleting an object** also deletes the triggers that name it as timer or extra. The question before it counts them.
 - **Split an animation** (WadTool) also divides the end frame, the speeds, the commands and the state changes, and links of
   other animations follow their frame. Commands without a frame are only in the second half. The first half still leads to
