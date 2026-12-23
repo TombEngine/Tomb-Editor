@@ -6,7 +6,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 - *New*: was not there. *Fix*: something was wrong. *Behaves differently*: it worked, and now it works another way. **Read
   these first: a report about one of them may be no fault.** *Looks different*: the same use, another look.
 - The small layout changes (100 of them) have a list of their own with numbers: [interface-suggestions.md](interface-suggestions.md).
-- What nobody has tried on Windows yet: run 7 and run 8 of [windows-checks.md](windows-checks.md).
+- What nobody has tried on Windows yet: run 7 to run 9 of [windows-checks.md](windows-checks.md).
 
 ## The ones people will notice first
 

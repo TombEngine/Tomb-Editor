@@ -1451,3 +1451,49 @@ The fixes of the final review ([review](review/README.md)):
     `Installer/Velopack/VELOPACK.md`. Leave it out and say so if there is none.
 
 26. All test projects once. The tests that fail on Linux only are in `Tools/CloudSession/linux-test-baseline.txt`; here they pass.
+
+## Run 9: the engine rules, the search in lists and what the rewrite had lost
+
+[change-list.md](change-list.md) says what is new; "Different on purpose" there is no fault. These points need a real mouse,
+keyboard or monitor, or a real game; the rest is covered by tests. Points 1 to 6 first.
+
+Trigger window (the rules of the older engines did not change; compare with the classic editor when in doubt):
+
+1. Select ONE switch, key hole, puzzle hole and bridge, then add a trigger: the type starts as Switch, Key, Key and Dummy.
+2. TRNG level: flipeffect 371 and its Timer list open quickly, scroll with the wheel and the bar, and keep their width. Flipeffect 54,
+   then 78: pick a timer, OK, open it again: the same value.
+3. Type in a closed list: the search starts with the first letter, also with a dead key or an input method. Enter steps through the
+   matches and does not press OK. Escape leaves the search, a second Escape closes the window. After Cancel nothing has changed.
+4. A level with your own `.trg` plugins: their triggers are in the lists, and the script text is as in the classic editor.
+
+Levels:
+
+5. Compile and play one level for each engine that you have. Compile an old TR5 level with packed samples.
+6. TombIDE, a TR2 or TR3 project: build the script. The game has the new script although the compiler window still waits for a key.
+
+Tomb Editor:
+
+7. Level settings, every list: Delete button and key, Up, Down, typing in cells with Tab, Enter and Escape; the preview and the tooltips.
+   The same typing in one list of WadTool, SoundTool and TombIDE. 100, 125 and 150 percent.
+8. Event sets: drag sets and folders (a line shows the place), right click on a node opens the function list, choose one.
+9. Fast right clicks on a sector with several triggers: each click selects the next one, its name stays visible.
+10. Scroll bars of the texture panel, footstep sounds, bump maps, texture remap and animated textures: drag, double click, and a selection
+    that is dragged past the edge. Dark and light theme.
+11. Animated textures and bump maps: change something, close, close the level: it asks about saving. With Cancel it does not.
+12. Load a wad while another panel is in front: that panel stays, the object brush and the key for "Add item" work at once.
+13. A sprite in TR1 or TR2 whose sequence is missing: its marker is visible and can be selected.
+14. Color picker, material editor and animated textures open where they were closed. Start once with the settings of the old version:
+    one message about changed keys.
+
+WadTool, SoundTool and TombIDE:
+
+15. Skeleton editor: type a position without Enter, then right click another bone, or press Ctrl+Up: the number goes to the first bone.
+    The same with the timeline (wheel), a shortcut and a click into another window.
+16. Animation editor: change a command and press OK in the editor: it is saved. The same with X: it asks. State list: open, search, pick.
+17. Sprite editor: drag sprites to another place; the marker shows where. Mesh editor: pick a vertex, type its number.
+18. Object lists: Shift+click over a closed group selects no hidden objects, and the question before Delete names the count.
+19. The toolbars of the mesh and animation editor: the separators are thin lines with even gaps (`ToolBarSeparatorTests` fails under Wine).
+20. TombIDE: a resource file opens with the programs of the side bar, with their icons.
+
+21. All test projects once. `SkeletonEditorWindowTests.ControlAndAnArrowKeyMoveTheBone_FromTheTreeAndFromANumberBox` lost the keyboard focus
+    twice in about twenty runs under Wine: note it if it fails here.
