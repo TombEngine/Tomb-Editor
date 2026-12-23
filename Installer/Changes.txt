@@ -31,6 +31,7 @@ Tomb Editor:
  * Fixed object color and test sound staying when the window of an object is closed by its X.
  * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
  * Fixed level settings failing when a merged static mesh is missing from the wads.
+ * Fixed picked parts of group-textured animated textures not being animated on other faces.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.

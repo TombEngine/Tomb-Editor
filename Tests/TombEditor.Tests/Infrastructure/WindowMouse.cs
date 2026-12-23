@@ -54,6 +54,42 @@ internal static class WindowMouse
         }
     }
 
+    /// <summary>Presses the left mouse button on a point, moves the mouse to another point and releases the button there.</summary>
+    /// <param name="element">The element, in a window that is shown.</param>
+    /// <param name="from">The point on the element where the button is pressed.</param>
+    /// <param name="to">The point on the element where the button is released.</param>
+    public static void Drag(Visual element, Point from, Point to)
+    {
+        PresentationSource source = PresentationSource.FromVisual(element);
+
+        Point ToClient(Point point)
+            => source.CompositionTarget.TransformToDevice.Transform(element.TransformToAncestor(source.RootVisual).Transform(point));
+
+        void MovePointer(Point point)
+        {
+            Point screen = element.PointToScreen(point);
+            SetCursorPos((int)screen.X, (int)screen.Y);
+        }
+
+        GetCursorPos(out ScreenPoint previous);
+        MovePointer(from);
+        SetButton(LeftButton, isDown: true);
+
+        try
+        {
+            Report(source, ToClient(from), "Activate, AbsoluteMove, Button1Press");
+            MovePointer(to);
+            Report(source, ToClient(to), "AbsoluteMove");
+            SetButton(LeftButton, isDown: false);
+            Report(source, ToClient(to), "Button1Release");
+        }
+        finally
+        {
+            SetButton(LeftButton, isDown: false);
+            SetCursorPos(previous.X, previous.Y);
+        }
+    }
+
     /// <summary>Moves the mouse to a point and turns the wheel there.</summary>
     /// <param name="element">The element, in a window that is shown.</param>
     /// <param name="point">The point on the element.</param>
