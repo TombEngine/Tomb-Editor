@@ -102,6 +102,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Sound source and "Choose room": a double click on the scroll bar pressed OK | Only a double click on a row does |
 | fix | Sound source: Play was off when the sound is missing | It says that the sound is missing |
 | fix | Flyby camera: Shift changed the depth of field values by 10 | By 128, as before |
+| fix | Toolbar layout: Remove, Move and Add always used the first separator | They use the separator that you picked |
 
 ### Small sizes
 
