@@ -130,6 +130,24 @@ public sealed class StepHalfLimitTests
     }
 
     [TestMethod]
+    public void DetachingAndJoining()
+    {
+        AssertHalvesDoNotCross((room, random) =>
+        {
+            Sector sector = RandomSector(room, random);
+
+            // The open half of a diagonal wall may lie past the wall, which is solid from the floor to the ceiling, and detaching keeps it there.
+            if (sector.Type == SectorType.Wall)
+                return;
+
+            if (random.Next(2) == 0)
+                DiagonalHalves.Detach(sector, RandomSurface(random), (SectorEdge)random.Next((int)SectorEdge.Count));
+            else
+                DiagonalHalves.Join(sector, RandomSurface(random));
+        });
+    }
+
+    [TestMethod]
     public void Pasting()
     {
         var rooms = new RandomRooms(seed: 29, maxSplits: 2);

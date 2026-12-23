@@ -99,7 +99,8 @@ public static class DiagonalHalves
     }
 
     /// <summary>
-    /// Joins the halves of a split surface: its step half drops its own heights and is flat at its apex again, as a diagonal step always was. The split stays.
+    /// Joins the halves of a split surface: its step half drops its own heights and is flat at its apex again, as a diagonal step always was. The split stays. An apex that is past the
+    /// main half at a diagonal corner moves to the main half first, because a flat step past the main half would leave a hole along the diagonal; the wall of a diagonal wall fills it.
     /// </summary>
     /// <param name="sector">The sector.</param>
     /// <param name="surface">The surface: <see cref="SectorVerticalPart.QA"/> for the floor, <see cref="SectorVerticalPart.WS"/> for the ceiling.</param>
@@ -109,8 +110,20 @@ public static class DiagonalHalves
         if (!CanJoin(sector, surface))
             return false;
 
-        ref SectorSurface target = ref IsFloor(surface) ? ref sector.Floor : ref sector.Ceiling;
+        bool isFloor = IsFloor(surface);
+        ref SectorSurface target = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
         target.JoinStepHalf();
+
+        if (sector.Type != SectorType.Wall)
+        {
+            SectorEdge apex = target.DiagonalSplit.GetApex();
+            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = target.DiagonalSplit.GetDiagonalCorners();
+            int first = target.GetHeight(atLowXEnd), second = target.GetHeight(atHighXEnd);
+
+            target.SetHeight(apex, isFloor ? Math.Min(target.GetHeight(apex), Math.Min(first, second)) : Math.Max(target.GetHeight(apex), Math.Max(first, second)));
+            sector.FixHeights(surface);
+        }
+
         return true;
     }
 
