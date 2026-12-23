@@ -1,5 +1,6 @@
 using DarkUI.WPF.CustomControls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Modal;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TestSupport;
@@ -16,6 +17,23 @@ namespace WadTool.Tests;
 [DoNotParallelize]
 public class SelectSlotWindowTests
 {
+    [TestMethod]
+    public void TheWindowOpensWithTheKeyboardInTheSearch()
+        => StaUiThread.Run(() =>
+        {
+            CatalogSetup.EnsureLoaded();
+
+            var viewModel = new SelectSlotWindowViewModel(new Wad2 { GameVersion = TRVersion.Game.TR4 }, WadMoveableId.Lara, localizationService: new LocalizationService());
+            var view = new SelectSlotWindow { DataContext = viewModel };
+
+            using var window = new InputWindow(view);
+
+            // The dialog host asks the view for its first focus when the window opens.
+            Assert.IsTrue(((IModalContent)view).TryFocusInitial());
+
+            Assert.AreSame(view.FindName("searchBox"), Keyboard.FocusedElement);
+        });
+
     [TestMethod]
     public void TheSearchKeepsTheChosenSlot_AndOkTakesIt()
         => StaUiThread.Run(() =>

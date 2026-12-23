@@ -269,6 +269,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Save wrote over a wad that another program, or a second WadTool, had changed on disk since it was opened, without a word | It asks first. No saves nothing, so you can use Save As and keep both. An agent is refused until you agree |
 | fix | Skeleton editor: setting the light type of a bone and then editing its mesh put the old light type back, and the view did not show the light type | Both are kept and shown |
 | behaves differently | Skeleton editor, Lara with a skin: "Edit mesh" on a bone that shows a part of the skin opened that part, and OK wrote it into Lara | It opens the mesh of the bone itself, usually the placeholder. The skin stays in the view until the mesh of the bone changes |
+| fix | The window that asks for a slot opened without the keyboard in its search box | You can type the search at once |
 
 ## TombIDE
 
