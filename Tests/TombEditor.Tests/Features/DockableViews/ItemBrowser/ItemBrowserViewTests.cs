@@ -14,6 +14,50 @@ namespace TombEditor.Tests.Features.DockableViews.ItemBrowser;
 public sealed class ItemBrowserViewTests
 {
     [TestMethod]
+    public void TheItemThatTheListShowsIsChosenWhenWadsAreLoaded_AndAChoiceOfTheUserStays()
+        => StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var editor = rig.Editor;
+            var settings = editor.Level.Settings;
+            settings.Wads.Clear();
+            settings.ImportedGeometries.Clear();
+            editor.ChosenItems = [];
+
+            ItemBrowserView view = rig.Window.itemBrowserView;
+            int activations = 0;
+            view.ActivationRequested += (_, _) => activations++;
+
+            var model = (ItemBrowserViewModel)view.DataContext;
+            var wad = new Wad2 { GameVersion = settings.GameVersion };
+
+            foreach (uint id in new uint[] { 3, 4 })
+                wad.Statics.Add(new WadStaticId(id), new WadStatic(new WadStaticId(id)));
+
+            settings.Wads.Add(InMemoryWad.Create(wad));
+            editor.LoadedWadsChange(false);
+
+            Assert.IsNotNull(model.SelectedItem);
+            Assert.AreSame(model.SelectedItem.WadObject, editor.ChosenItems.Single(), "The commands and the object brush use the item that the list shows.");
+            Assert.AreEqual(0, activations, "Loading a wad does not bring the panel to the front.");
+
+            var picked = model.Items.Last(item => item.WadObject is WadStatic);
+            model.SelectedItem = picked;
+            editor.LoadedWadsChange(false);
+            Assert.AreSame(picked.WadObject, editor.ChosenItems.Single());
+            Assert.AreEqual(1, activations);
+
+            wad.Statics.Remove(((WadStatic)picked.WadObject).Id);
+            editor.LoadedWadsChange(false);
+            Assert.AreSame(model.SelectedItem.WadObject, editor.ChosenItems.Single(), "The chosen item is gone, so the one that is shown takes its place.");
+
+            var geometry = new ImportedGeometry();
+            editor.ChosenItems = [geometry];
+            editor.LoadedWadsChange(false);
+            Assert.AreSame(geometry, editor.ChosenItems.Single());
+        });
+
+    [TestMethod]
     public void PreviewKeepsItsCameraAcrossGeometrySelectionsAndClearsWithTheItem()
     {
         StaUiThread.Run(() =>

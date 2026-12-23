@@ -36,6 +36,9 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
 
     public ObservableCollection<ImportedGeometryItem> Geometries { get; } = new();
 
+    /// <summary>Gets a value indicating whether the panel is choosing the geometry that it shows by itself, which is no reason to bring it to the front.</summary>
+    public bool IsChoosingShownGeometry { get; private set; }
+
     private ImportedGeometryItem? _selectedGeometry;
     public ImportedGeometryItem? SelectedGeometry
     {
@@ -96,6 +99,7 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
         if (obj is Editor.LoadedImportedGeometriesChangedEvent || obj is Editor.GameVersionChangedEvent)
         {
             RebuildList();
+            ChooseShownGeometry();
             return;
         }
 
@@ -159,7 +163,28 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
         }
     }
 
-    // The command places the chosen geometry of the editor. The list also selects a geometry that nobody chose (the first one after a load), and an item chosen in another browser
+    // The geometry that the list shows is chosen when nothing else is, or when the chosen geometries are gone.
+    private void ChooseShownGeometry()
+    {
+        if (SelectedGeometry?.Geometry is not { } shown)
+            return;
+
+        if (_editor.ChosenItems.Any(item => item is not ImportedGeometry geo || Geometries.Any(entry => entry.Geometry == geo)))
+            return;
+
+        IsChoosingShownGeometry = true;
+
+        try
+        {
+            _editor.ChosenItems = new IWadObject[] { shown };
+        }
+        finally
+        {
+            IsChoosingShownGeometry = false;
+        }
+    }
+
+    // The command places the chosen geometry of the editor. An item chosen in another browser
     // leaves the selection of the list as it is, so the geometry that the panel shows is chosen first.
     private void PlaceSelected(ICommand place)
     {
