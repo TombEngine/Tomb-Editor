@@ -13,12 +13,12 @@ namespace TombIDE.ScriptingStudio.Languages.GameFlow;
 public static class GameFlowSettings
 {
 	/// <summary>
-	/// Keeps the window of the GameFlow compiler open until the user closes it ("Show Logs After Build" of the old studio, which tied it to the pause of the compiler).
+	/// Keeps the window of the GameFlow compiler open until the user closes it ("Show Logs After Build" of the old studio, which tied it to the pause of the compiler). On unless the user turns it off: the window is the only place that says why a build failed.
 	/// </summary>
 	public static SettingDescriptor<bool> PauseCompiler { get; } = new(
 		"gameFlow.build.pauseCompiler",
 		"GameFlow",
-		defaultValue: false,
+		defaultValue: true,
 		new LocalizedText("~TombIDE.Settings.gameFlow.build.pauseCompiler.Title", "Keep the compiler window open after the build"),
 		new LocalizedText("~TombIDE.Settings.gameFlow.build.pauseCompiler.Description", "The window of the GameFlow compiler waits for a key when it finishes, so its messages can be read."));
 

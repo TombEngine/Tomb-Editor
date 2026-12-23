@@ -292,6 +292,27 @@ public class GameFlowBuilderTests
 	}
 
 	[TestMethod]
+	[DataRow(ScriptBuildTrigger.Command, true)]
+	[DataRow(ScriptBuildTrigger.Agent, false)]
+	public async Task ThePause_WaitsForTheUser_AndNeverHoldsTheBuildOfAnAgent(ScriptBuildTrigger trigger, bool pauses)
+	{
+		using var directories = Directories.Create();
+		string? batch = null;
+
+		var runner = new FakeProcessRunner(request =>
+		{
+			batch = File.ReadAllText(request.FileName);
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		_ = await new GameFlowBuilder(directories.Workspace, GameFlowIds.GameFlow2Builder, pauseCompiler: true, directories.Paths, runner, _ => null)
+			.BuildAsync(new ScriptBuildRequest(new BuilderBinding(GameFlowIds.GameFlow2Builder, []), trigger), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.AreEqual(pauses, batch!.Contains("@pause", StringComparison.Ordinal));
+	}
+
+	[TestMethod]
 	public void Constructor_NotAGameFlowBuilder_Throws()
 	{
 		using var directories = Directories.Create();

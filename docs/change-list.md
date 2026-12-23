@@ -157,6 +157,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Two TR2 or TR3 projects that built at the same time could get the script of the other | One build waits for the other. If that takes longer than two seconds, the output says so: close the compiler window of the other project |
 | fix | A level that got another file during a build stayed on "Building" | It shows the right state |
 | behaves differently | A damaged level was rewritten without the damaged parts when it was copied or imported | It is reported and left as it is |
+| behaves differently | The window of the TR2 and TR3 script compiler closed right after a build, with its messages | It stays open until you press a key. The option "Keep the compiler window open after the build" turns that off |
 
 ## All tools
 

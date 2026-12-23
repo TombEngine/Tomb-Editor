@@ -71,6 +71,21 @@ public class GameFlowModuleTests
 	});
 
 	[TestMethod]
+	public void TheCompilerWindowStaysOpenAfterABuild_UnlessTheUserTurnedItOff() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var settings = studio.Provider.GetRequiredService<ISettings>();
+
+		Assert.IsTrue(settings.Get(GameFlowSettings.PauseCompiler), "The window is the only place that says why a build failed.");
+
+		_ = await settings.SetAsync(GameFlowSettings.PauseCompiler, false);
+
+		Assert.IsFalse(settings.Get(GameFlowSettings.PauseCompiler));
+		Assert.IsTrue(settings.IsSet(GameFlowSettings.PauseCompiler, SettingScopes.User), "The choice is kept, although it was the default once.");
+	});
+
+	[TestMethod]
 	public void TheManuals_OpenThroughTheShell_AndAMissingOneSaysSo() => WpfTestHost.RunAsync(async () =>
 	{
 		var shell = new RecordingShell();
