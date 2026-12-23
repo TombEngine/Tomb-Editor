@@ -410,8 +410,8 @@ namespace TombLib.Wad
                             if (currentSample.BitsPerSample != supportedBitness)
                                 reporter?.ReportWarn("Sample " + samplePath + " is not " + supportedBitness + "-bit sample and is not supported in this game version. Crashes may occur.");
 
-                            if (buffer.Length > maxBufferLength)
-                                reporter?.ReportWarn("Sample " + samplePath + " is more than " + maxBufferLength / 1024 + " kbytes long. It may be too big for this game version, crashes may occur.");
+                            if (DescribeLongSample(samplePath, buffer.Length, currentSample.Data.Length, maxBufferLength) is string longSample)
+                                reporter?.ReportWarn(longSample);
                         }
                     }
                     // ... otherwise output null sample
@@ -437,6 +437,21 @@ namespace TombLib.Wad
 
             samplesMissing = missing;
             return loadedSamples;
+        }
+
+        /// <summary>Describes a sample that the engine has no room for. The converted sample goes into the level, so its file may be shorter or longer.</summary>
+        /// <param name="path">The path of the file.</param>
+        /// <param name="fileLength">The length of the file, in bytes.</param>
+        /// <param name="length">The length of the converted sample, in bytes.</param>
+        /// <param name="maxLength">The longest sample that the engine has room for, in bytes.</param>
+        /// <returns>The warning, or <see langword="null"/> when the sample fits.</returns>
+        internal static string DescribeLongSample(string path, int fileLength, int length, int maxLength)
+        {
+            if (length <= maxLength)
+                return null;
+
+            return "Sample " + path + " is more than " + maxLength / 1024 + " kbytes long" + (fileLength > maxLength ? string.Empty : " after its conversion")
+                + ". It may be too big for this game version, crashes may occur.";
         }
 
         public static readonly IEnumerable<FileFormat> FileFormatsToRead = new[]

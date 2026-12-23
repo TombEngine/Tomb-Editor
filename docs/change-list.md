@@ -205,6 +205,7 @@ meant them:
 | behaves differently | A scrolling set with more than 16 textures in the finished level, where each frame counts again as additive and as mirrored, damaged data of the engine | The textures above 16 stand still, with a warning |
 | fix | More than 2048 textures in animated sequences overran a table of the engine. The parts that a group texturing tool makes get there fast: 129 parts of 16 frames are enough. The last parts could then play at a wrong speed | They play at the speed of their set |
 | behaves differently | More than 1024 animated sequences overran another table, without a warning | The last ones stand still, with a warning |
+| fix (every engine) | The warning about a sound that is too long measured its file. 20 seconds at 11 kHz and 8 bit passed without one, although they are four times as long in the level, and a long stereo file gave one for nothing | It measures the sound as it goes into the level. The limit is the same: 256 KB, which are about 6 seconds, and 32 MB for Tomb Engine |
 
 ## WadTool
 

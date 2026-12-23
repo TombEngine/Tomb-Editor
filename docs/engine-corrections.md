@@ -30,7 +30,6 @@ original game.
 | 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
 | 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |
 | 9 | TRNG, TRNG CE | Rooms above 512 overwrite data of the engine when the level loads. The editor allows 1023 | Limit 512, for the room slots too | read |
-| 9b | TR4, TRNG | A long sound overruns a buffer. The warning measures the source file and not the converted sound: 20 seconds at 11 kHz and 8 bit pass without one | Measure the converted sound: 256 KB for TR4, 768 KB for TRNG | read |
 
 ## 2. The level does something else than the editor shows
 
