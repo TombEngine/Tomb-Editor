@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using TombEditor.Commands;
 using TombEditor.Settings;
 using TombLib.Icons;
 using TombLib.LevelData;
@@ -22,12 +23,18 @@ internal enum ToolbarButtonKind { Button, Toggle, DrawObjectsMenu }
 internal sealed record ToolbarButtonSpec(
     string Token,
     string Command,
-    string Icon,
     ToolbarButtonKind Kind = ToolbarButtonKind.Button,
     EditorMode? ActiveMode = null,
     SettingDescriptor<bool>? Flag = null,
     PortalOpacity? PortalOpacity = null,
-    PortalEffectType? PortalEffect = null);
+    PortalEffectType? PortalEffect = null)
+{
+    // The dropdown runs no command, so it has an icon of its own.
+    private const string DrawObjectsIcon = "Actions/DrawObjects";
+
+    /// <summary>Gets the path of the icon in <c>TombLib.Icons</c>: the one of the command (<see cref="CommandIcons"/>).</summary>
+    public string Icon => Kind == ToolbarButtonKind.DrawObjectsMenu ? DrawObjectsIcon : CommandIcons.All[Command];
+}
 
 /// <summary>
 /// Maps the toolbar tokens stored in <see cref="UiStateSettings.ToolbarButtons"/> to the controls that
@@ -41,76 +48,76 @@ internal static class ToolbarButtonRegistry
     private static readonly ToolbarButtonSpec[] _specs =
     {
         // Editor modes
-        new("2D", "Switch2DMode", "Actions/2DView", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.Map2D),
-        new("3D", "SwitchGeometryMode", "Actions/3DView", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.Geometry),
-        new("FaceEdit", "SwitchFaceEditMode", "Actions/TextureMode", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.FaceEdit),
-        new("ObjectPlacement", "SwitchObjectPlacementMode", "Toolbox/ObjectPlacement", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.ObjectPlacement),
-        new("LightingMode", "SwitchLightingMode", "Actions/light_on", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.Lighting),
+        new("2D", "Switch2DMode", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.Map2D),
+        new("3D", "SwitchGeometryMode", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.Geometry),
+        new("FaceEdit", "SwitchFaceEditMode", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.FaceEdit),
+        new("ObjectPlacement", "SwitchObjectPlacementMode", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.ObjectPlacement),
+        new("LightingMode", "SwitchLightingMode", ToolbarButtonKind.Toggle, ActiveMode: EditorMode.Lighting),
 
         // Undo / redo
-        new("Undo", "Undo", "General/undo"),
-        new("Redo", "Redo", "General/redo"),
+        new("Undo", "Undo"),
+        new("Redo", "Redo"),
 
         // Camera
-        new("CenterCamera", "ResetCamera", "Actions/center_direction"),
-        new("ToggleFlyMode", "ToggleFlyMode", "General/airplane"),
+        new("CenterCamera", "ResetCamera"),
+        new("ToggleFlyMode", "ToggleFlyMode"),
 
         // Draw flags
-        new("DrawPortals", "DrawPortals", "Actions/DrawPortals", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowPortals),
-        new("DrawAllRooms", "DrawAllRooms", "Actions/DrawAllRooms", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowAllRooms),
-        new("DrawHorizon", "DrawHorizon", "Actions/horizon", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowHorizon),
-        new("DrawRoomNames", "DrawRoomNames", "Actions/generic_text", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRoomNames),
-        new("DrawCardinalDirections", "DrawCardinalDirections", "Actions/DrawCardinalDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowCardinalDirections),
-        new("DrawExtraBlendingModes", "DrawExtraBlendingModes", "Texture/Transparent_1", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowExtraBlendingModes),
-        new("HideTransparentFaces", "HideTransparentFaces", "Actions/AlphaTest", ToolbarButtonKind.Toggle, Flag: ViewportSettings.HideTransparentFaces),
-        new("BilinearFilter", "BilinearFilter", "General/blur", ToolbarButtonKind.Toggle, Flag: ViewportSettings.BilinearFilter),
-        new("DrawWhiteLighting", "DrawWhiteTextureLightingOnly", "Actions/DrawUntexturedLights", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowLightingWhiteTextureOnly),
-        new("DrawStaticTint", "ShowRealTintForObjects", "Actions/StaticTint", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRealTintForObjects),
-        new("DrawIllegalSlopes", "DrawIllegalSlopes", "General/Warning", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowIllegalSlopes),
-        new("DrawSeamCracks", "DrawSeamCracks", "Misc/wireframe", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSeamCracks),
-        new("DrawSlideDirections", "DrawSlideDirections", "Actions/Slide", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSlideDirections),
-        new("DisableGeometryPicking", "DisableGeometryPicking", "Actions/HideCustomGeometry_1", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForImportedGeometry),
-        new("DisableHiddenRoomPicking", "DisableHiddenRoomPicking", "Actions/HideHiddenRooms", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForHiddenRooms),
-        new(DrawObjectsToken, "", "Actions/DrawObjects", ToolbarButtonKind.DrawObjectsMenu),
+        new("DrawPortals", "DrawPortals", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowPortals),
+        new("DrawAllRooms", "DrawAllRooms", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowAllRooms),
+        new("DrawHorizon", "DrawHorizon", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowHorizon),
+        new("DrawRoomNames", "DrawRoomNames", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRoomNames),
+        new("DrawCardinalDirections", "DrawCardinalDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowCardinalDirections),
+        new("DrawExtraBlendingModes", "DrawExtraBlendingModes", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowExtraBlendingModes),
+        new("HideTransparentFaces", "HideTransparentFaces", ToolbarButtonKind.Toggle, Flag: ViewportSettings.HideTransparentFaces),
+        new("BilinearFilter", "BilinearFilter", ToolbarButtonKind.Toggle, Flag: ViewportSettings.BilinearFilter),
+        new("DrawWhiteLighting", "DrawWhiteTextureLightingOnly", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowLightingWhiteTextureOnly),
+        new("DrawStaticTint", "ShowRealTintForObjects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRealTintForObjects),
+        new("DrawIllegalSlopes", "DrawIllegalSlopes", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowIllegalSlopes),
+        new("DrawSeamCracks", "DrawSeamCracks", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSeamCracks),
+        new("DrawSlideDirections", "DrawSlideDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSlideDirections),
+        new("DisableGeometryPicking", "DisableGeometryPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForImportedGeometry),
+        new("DisableHiddenRoomPicking", "DisableHiddenRoomPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForHiddenRooms),
+        new(DrawObjectsToken, "", ToolbarButtonKind.DrawObjectsMenu),
 
         // Flipmap + clipboard
-        new("FlipMap", "ToggleFlipMap", "General/copy_link", ToolbarButtonKind.Toggle),
-        new("Copy", "Copy", "General/copy"),
-        new("Paste", "Paste", "General/paste"),
-        new("Stamp", "StampObject", "Actions/rubber_stamp"),
+        new("FlipMap", "ToggleFlipMap", ToolbarButtonKind.Toggle),
+        new("Copy", "Copy"),
+        new("Paste", "Paste"),
+        new("Stamp", "StampObject"),
 
         // Portal opacity / effect
-        new("OpacityNone", "ToggleNoOpacity", "Texture/Solid", ToolbarButtonKind.Toggle, PortalOpacity: TombLib.LevelData.PortalOpacity.None),
-        new("OpacitySolidFaces", "ToggleOpacity", "Texture/ToggleOpacity", ToolbarButtonKind.Toggle, PortalOpacity: TombLib.LevelData.PortalOpacity.SolidFaces),
-        new("OpacityTraversableFaces", "ToggleOpacity2", "Texture/ToggleOpacity2", ToolbarButtonKind.Toggle, PortalOpacity: TombLib.LevelData.PortalOpacity.TraversableFaces),
-        new("Mirror", "ToggleClassicPortalMirror", "Texture/MirrorPortal", ToolbarButtonKind.Toggle, PortalEffect: PortalEffectType.ClassicMirror),
+        new("OpacityNone", "ToggleNoOpacity", ToolbarButtonKind.Toggle, PortalOpacity: TombLib.LevelData.PortalOpacity.None),
+        new("OpacitySolidFaces", "ToggleOpacity", ToolbarButtonKind.Toggle, PortalOpacity: TombLib.LevelData.PortalOpacity.SolidFaces),
+        new("OpacityTraversableFaces", "ToggleOpacity2", ToolbarButtonKind.Toggle, PortalOpacity: TombLib.LevelData.PortalOpacity.TraversableFaces),
+        new("Mirror", "ToggleClassicPortalMirror", ToolbarButtonKind.Toggle, PortalEffect: PortalEffectType.ClassicMirror),
 
         // Add object
-        new("AddCamera", "AddCamera", "Objects/Camera"),
-        new("AddSprite", "AddSprite", "Objects/Sprite"),
-        new("AddFlybyCamera", "AddFlybyCamera", "Objects/movie_projector"),
-        new("AddSink", "AddSink", "Objects/tornado"),
-        new("AddSoundSource", "AddSoundSource", "Objects/speaker"),
-        new("AddImportedGeometry", "AddImportedGeometry", "Objects/custom-geometry"),
-        new("AddGhostBlock", "AddGhostBlock", "Objects/geometry-override"),
-        new("AddMemo", "AddMemo", "Objects/Memo"),
-        new("AddBoxVolume", "AddBoxVolume", "Objects/volume-box"),
-        new("AddSphereVolume", "AddSphereVolume", "Objects/volume-sphere"),
+        new("AddCamera", "AddCamera"),
+        new("AddSprite", "AddSprite"),
+        new("AddFlybyCamera", "AddFlybyCamera"),
+        new("AddSink", "AddSink"),
+        new("AddSoundSource", "AddSoundSource"),
+        new("AddImportedGeometry", "AddImportedGeometry"),
+        new("AddGhostBlock", "AddGhostBlock"),
+        new("AddMemo", "AddMemo"),
+        new("AddBoxVolume", "AddBoxVolume"),
+        new("AddSphereVolume", "AddSphereVolume"),
 
         // Build
-        new("CompileLevel", "BuildLevel", "Actions/compile"),
-        new("CompileLevelAndPlay", "BuildAndPlay", "Actions/play"),
-        new("CompileAndPlayPreview", "BuildAndPlayPreview", "Actions/play_fast"),
+        new("CompileLevel", "BuildLevel"),
+        new("CompileLevelAndPlay", "BuildAndPlay"),
+        new("CompileAndPlayPreview", "BuildAndPlayPreview"),
 
         // Quick texture targets
-        new("TextureFloor", "TextureFloor", "Texture/Floor2"),
-        new("TextureCeiling", "TextureCeiling", "Texture/Ceiling2"),
-        new("TextureWalls", "TextureWalls", "Texture/Walls2"),
+        new("TextureFloor", "TextureFloor"),
+        new("TextureCeiling", "TextureCeiling"),
+        new("TextureWalls", "TextureWalls"),
 
         // Misc tools
-        new("EditLevelSettings", "EditLevelSettings", "General/settings"),
-        new("Search", "Search", "General/search"),
-        new("SearchAndReplaceObjects", "SearchAndReplaceObjects", "General/Find-and-replace"),
+        new("EditLevelSettings", "EditLevelSettings"),
+        new("Search", "Search"),
+        new("SearchAndReplaceObjects", "SearchAndReplaceObjects"),
     };
 
     // "Draw objects" dropdown sub-items: (command, the switch of the view that it flips).

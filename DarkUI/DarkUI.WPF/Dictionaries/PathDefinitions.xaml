@@ -1,4 +1,30 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+﻿<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+	<ResourceDictionary.MergedDictionaries>
+		<!--  The icons of the dock (PinClose, PinAutoHide and the others); they are here, not in the theme of the dock, so that an application can replace them  -->
+		<ResourceDictionary Source="/AvalonDock.Themes.VS2013;component/Themes/Icons/IconGeometry.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
+	<!--
+		The icons of DarkUI. Every template reads them by name with DynamicResource, so a host replaces one by defining the same name in the resources of its application, a window or a control.
+		docs/darkui-wpf.md lists the names. The icons of the caption buttons are in Styles/Window.xaml.
+	-->
+
+	<!--  Line icons in a box of 16 by 16, drawn by the LineIcon style of Styles/Icon.xaml with this line width and round ends  -->
+	<sys:Double x:Key="IconStrokeThickness">1</sys:Double>
+	<PathGeometry x:Key="SearchGlyph" Figures="M 11.5,6.5 C 11.5,9.26142 9.26142,11.5 6.5,11.5 C 3.73858,11.5 1.5,9.26142 1.5,6.5 C 1.5,3.73858 3.73858,1.5 6.5,1.5 C 9.26142,1.5 11.5,3.73858 11.5,6.5 Z M 10.1,10.1 L 14,14" />
+	<PathGeometry x:Key="CloseMark" Figures="M 3,3 L 13,13 M 13,3 L 3,13" />
+
+	<!--  Filled signs in a box of 16 by 16, in the color of their severity  -->
+	<PathGeometry x:Key="SeverityInfoGlyph" Figures="M 8,1 A 7,7 0 1 1 8,15 A 7,7 0 1 1 8,1 Z M 7,5 A 1,1 0 1 0 9,5 A 1,1 0 1 0 7,5 Z M 7,8 A 1,1 0 0 1 9,8 V 11 A 1,1 0 0 1 7,11 Z" />
+	<PathGeometry x:Key="SeveritySuccessGlyph" Figures="M 8,1 A 7,7 0 1 1 8,15 A 7,7 0 1 1 8,1 Z M 4.3,8 L 5.7,6.6 L 7.2,8.1 L 10.5,4.8 L 11.9,6.2 L 7.2,10.9 Z" />
+	<PathGeometry x:Key="SeverityWarningGlyph" Figures="M 8,1.5 L 15,14 H 1 Z M 7,6.5 A 1,1 0 0 1 9,6.5 V 8.5 A 1,1 0 0 1 7,8.5 Z M 7,12 A 1,1 0 1 0 9,12 A 1,1 0 1 0 7,12 Z" />
+	<PathGeometry x:Key="SeverityErrorGlyph" Figures="M 8,1 A 7,7 0 1 1 8,15 A 7,7 0 1 1 8,1 Z M 11.6,5.8 L 10.2,4.4 L 8,6.6 L 5.8,4.4 L 4.4,5.8 L 6.6,8 L 4.4,10.2 L 5.8,11.6 L 8,9.4 L 10.2,11.6 L 11.6,10.2 L 9.4,8 Z" />
+
+	<!--  Arrows and marks that are drawn on whole pixels at their own small size  -->
 	<PathGeometry x:Key="WideArrowUp" Figures="M 4 0 H 5 V 1 H 6 V 2 H 7 V 3 H 8 V 4 H 9 V 5 H 0 V 4 H 1 V 3 H 2 V 2 H 3 V 1 H 4 Z" />
 	<PathGeometry x:Key="WideArrowDown" Figures="M 0 0 H 9 V 1 H 8 V 2 H 7 V 3 H 6 V 4 H 5 V 5 H 4 V 4 H 3 V 3 H 2 V 2 H 1 V 1 H 0 Z" />
 	<PathGeometry x:Key="WideArrowLeft" Figures="M 5 0 V 9 H 4 V 8 H 3 V 7 H 2 V 6 H 1 V 5 H 0 V 4 H 1 V 3 H 2 V 2 H 3 V 1 H 4 V 0 Z" />
@@ -7,9 +33,7 @@
 	<PathGeometry x:Key="NarrowArrowDown" Figures="M 0 0 H 7 V 1 H 6 V 2 H 5 V 3 H 4 V 4 H 3 V 3 H 2 V 2 H 1 V 1 H 0 Z" />
 	<PathGeometry x:Key="NarrowArrowRight" Figures="M 0 0 L 0 7 L 4 3.5 Z" />
 	<PathGeometry x:Key="CheckMark" Figures="M 0 4 L 3 7 L 8 0" />
-	<PathGeometry x:Key="SearchGlyph" Figures="M 6.5,2 A 4.5,4.5 0 1 1 6.49,2 Z M 10,10 L 14.5,14.5" />
 	<PathGeometry x:Key="ChevronRight" Figures="M 2,1 L 6,4 L 2,7" />
-	<PathGeometry x:Key="CloseMark" Figures="M 0 0 L 8 8 M 8 0 L 0 8" />
 	<PathGeometry x:Key="DropDownArrow" Figures="M 0 0 L 8 0 L 4 4 Z" />
 	<PathGeometry x:Key="GripperPattern" Figures="M 0 0 0 1 1 1 1 0 Z M 2 2 2 3 3 3 3 2 Z" />
 </ResourceDictionary>

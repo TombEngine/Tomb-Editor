@@ -70,6 +70,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |
 | new | - | One line with the jump heights below the player movement values in the level settings |
 | looks different | "New room up" and "New room down" had no icon | They have one |
+| looks different | "Move room up", "Move room down", "Add portal" and "Add trigger" had an icon on their button but not in the menu | They have it in the menu too |
+| new | The command palette (Ctrl+Shift+P) showed names only | Commands that have an icon in the menu, the toolbar or a panel show it beside the name, also the ones that add a light |
 | fix | The lists of event sets and functions were white in the dark theme | Dark |
 | fix | A sprite whose picture is in no wad of the level was invisible and could not be clicked | It shows the marker of a missing object |
 | fix | After loading a wad or a model, the item browser and the imported geometry browser showed an item, but placing it with the key or the object brush did nothing until you picked one | The item shown is the chosen one |
@@ -243,6 +245,8 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | A rotation box that passed its end lost the rest of the step: 0 minus 1 gave 360 | It gives 359 |
 | fix | SoundTool: after a deletion the first sound of the list was selected | The next one is |
 | fix | SoundTool: the tooltips of the sound parameters were missing | They are back |
+| looks different | The search icon and the cross of a search box were thicker and smaller than the icons of the buttons, and a notice had round outlined signs | They are the same icons as everywhere else |
+| fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
 
 ## Undocked panels and several monitors
 

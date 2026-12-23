@@ -29,6 +29,26 @@
 		<Setter Property="Stretch" Value="Uniform" />
 	</Style>
 
+	<!--
+		A line icon of Dictionaries/PathDefinitions.xaml at its own size: a box of 16 by 16, no fill, round ends and the one line width of these icons (IconStrokeThickness). The user sets Data and Stroke.
+		It is centered, so a button that has less than 16 by 16 inside its border keeps the icon in its middle.
+	-->
+	<Style x:Key="LineIcon" TargetType="{x:Type Path}">
+		<Setter Property="Width" Value="{StaticResource Metric_Image_MaxIconWidth}" />
+		<Setter Property="Height" Value="{StaticResource Metric_Image_MaxIconHeight}" />
+		<Setter Property="HorizontalAlignment" Value="Center" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+
+		<Setter Property="Stretch" Value="None" />
+		<Setter Property="StrokeEndLineCap" Value="Round" />
+		<Setter Property="StrokeLineJoin" Value="Round" />
+		<Setter Property="StrokeStartLineCap" Value="Round" />
+		<Setter Property="StrokeThickness" Value="{DynamicResource IconStrokeThickness}" />
+
+		<Setter Property="FlowDirection" Value="LeftToRight" />
+		<Setter Property="SnapsToDevicePixels" Value="False" />
+	</Style>
+
 	<Style
 		x:Key="SmallPathIconForButtonsWithText"
 		BasedOn="{StaticResource SmallPathIcon}"

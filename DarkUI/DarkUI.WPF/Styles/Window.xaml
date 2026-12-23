@@ -18,6 +18,62 @@
 	<sys:String x:Key="Text_Caption_Restore">Restore</sys:String>
 	<sys:String x:Key="Text_Caption_Close">Close</sys:String>
 
+	<!--
+		The icons of the caption buttons, by name: a host replaces one by defining the same name in its resources. They are templates, not geometries, as a Rectangle keeps its lines on whole pixels at every
+		scale of the display and a Path does not. They stroke with the Foreground of the button.
+	-->
+	<ControlTemplate x:Key="WindowMinimizeIcon" TargetType="{x:Type Control}">
+		<Rectangle
+			Width="{StaticResource Metric_Path_MaxIconWidth}"
+			Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+			StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
+	</ControlTemplate>
+
+	<ControlTemplate x:Key="WindowMaximizeIcon" TargetType="{x:Type Control}">
+		<Rectangle Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
+	</ControlTemplate>
+
+	<!--
+		The restore glyph has no fill: the back window is the segments of its frame that the front window leaves visible (the top edge, the right edge and the stubs of the left and bottom edges),
+		stroked as the other glyphs are, so it looks right on any face and in any state. The coordinates are the middle of a 1 pixel line inside the 12 by 12 box, as a Rectangle strokes.
+	-->
+	<ControlTemplate x:Key="WindowRestoreIcon" TargetType="{x:Type Control}">
+		<Grid>
+			<Path
+				Data="M 2.5,2.5 V 0.5 H 11.5 V 9.5 H 9.5"
+				Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+				StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
+			<Rectangle Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
+				<Rectangle.Margin>
+					<StaticResource ResourceKey="Metric_TinyThickness_TopRight" />
+				</Rectangle.Margin>
+			</Rectangle>
+		</Grid>
+	</ControlTemplate>
+
+	<ControlTemplate x:Key="WindowCloseIcon" TargetType="{x:Type Control}">
+		<Grid>
+			<Grid.Margin>
+				<StaticResource ResourceKey="Metric_BorderThickness_Top" />
+			</Grid.Margin>
+
+			<Line
+				Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+				StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}"
+				X1="0"
+				X2="{StaticResource Metric_Path_MaxIconWidth}"
+				Y1="0"
+				Y2="{StaticResource Metric_Path_MaxIconHeight}" />
+			<Line
+				Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+				StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}"
+				X1="0"
+				X2="{StaticResource Metric_Path_MaxIconWidth}"
+				Y1="{StaticResource Metric_Path_MaxIconHeight}"
+				Y2="0" />
+		</Grid>
+	</ControlTemplate>
+
 	<Style x:Key="CustomWindowStyle" TargetType="{x:Type Window}">
 		<!--  Window properties  -->
 		<Setter Property="ResizeMode" Value="CanResizeWithGrip" />
@@ -121,10 +177,9 @@
 											AutomationProperties.Name="{DynamicResource Text_Caption_Minimize}"
 											Click="Minimize_Event"
 											Style="{DynamicResource CaptionButtonStyle}">
-											<Rectangle
-												Width="{StaticResource Metric_Path_MaxIconWidth}"
-												Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-												StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
+											<Control
+												Focusable="False"
+												Template="{DynamicResource WindowMinimizeIcon}" />
 										</Button>
 										<Button
 											x:Name="btnRestore"
@@ -132,23 +187,15 @@
 											Click="AutoMinimize_Event"
 											Style="{DynamicResource CaptionButtonStyle}">
 											<Grid Width="{StaticResource Metric_Path_MaxIconWidth}" Height="{StaticResource Metric_Path_MaxIconHeight}">
-												<Rectangle x:Name="iconMaximize" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
-												<!--
-													The restore glyph has no fill: the back window is the segments of its frame that the front window leaves visible (the top edge, the right edge and the stubs of the left and bottom edges),
-													stroked as the other glyphs are, so it looks right on any face and in any state. The coordinates are the middle of a 1 pixel line inside the 12 by 12 box, as a Rectangle strokes.
-												-->
-												<Grid x:Name="iconRestore" Visibility="Collapsed">
-													<Path
-														x:Name="iconRestoreBack"
-														Data="M 2.5,2.5 V 0.5 H 11.5 V 9.5 H 9.5"
-														Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-														StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
-													<Rectangle x:Name="iconRestoreFront" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
-														<Rectangle.Margin>
-															<StaticResource ResourceKey="Metric_TinyThickness_TopRight" />
-														</Rectangle.Margin>
-													</Rectangle>
-												</Grid>
+												<Control
+													x:Name="iconMaximize"
+													Focusable="False"
+													Template="{DynamicResource WindowMaximizeIcon}" />
+												<Control
+													x:Name="iconRestore"
+													Focusable="False"
+													Template="{DynamicResource WindowRestoreIcon}"
+													Visibility="Collapsed" />
 											</Grid>
 										</Button>
 										<Button
@@ -156,26 +203,9 @@
 											AutomationProperties.Name="{DynamicResource Text_Caption_Close}"
 											Click="CloseWindow_Event"
 											Style="{DynamicResource CloseCaptionButtonStyle}">
-											<Grid>
-												<Grid.Margin>
-													<StaticResource ResourceKey="Metric_BorderThickness_Top" />
-												</Grid.Margin>
-
-												<Line
-													Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-													StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}"
-													X1="0"
-													X2="{StaticResource Metric_Path_MaxIconWidth}"
-													Y1="0"
-													Y2="{StaticResource Metric_Path_MaxIconHeight}" />
-												<Line
-													Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-													StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}"
-													X1="0"
-													X2="{StaticResource Metric_Path_MaxIconWidth}"
-													Y1="{StaticResource Metric_Path_MaxIconHeight}"
-													Y2="0" />
-											</Grid>
+											<Control
+												Focusable="False"
+												Template="{DynamicResource WindowCloseIcon}" />
 										</Button>
 									</StackPanel>
 									<!--  The title bar border (titleBar.border; contrastBorder in the high contrast themes): a line inside the bottom of the bar, above its content, that takes no room.  -->

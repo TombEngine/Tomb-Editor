@@ -1,9 +1,12 @@
 #nullable enable
 
+using Nickelony.Toolkit.QuickPick.Wpf;
 using System;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
+using TombLib.Icons;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Wpf.Palette;
 using TombLib.WPF.Controls.Rendering;
@@ -28,6 +31,8 @@ namespace TombEditor.Features.CommandPalette;
 /// </remarks>
 public sealed class CommandPaletteLauncher : IDisposable
 {
+    private static readonly DrawingImage s_noIcon = CreateEmptyIcon();
+
     private readonly PaletteHost _host;
 
     private Window? _window;
@@ -42,6 +47,9 @@ public sealed class CommandPaletteLauncher : IDisposable
     /// <param name="host">The palette.</param>
     public CommandPaletteLauncher(PaletteHost host)
         => _host = host;
+
+    /// <summary>Gets the box of the popup, or <see langword="null"/> before the first <see cref="Show"/>.</summary>
+    internal QuickPickBox? Box => _presenter?.Box;
 
     /// <summary>
     /// Attaches the launcher to the window that it shows the palette over. The window does it once, when it is loaded; a second call moves the palette to the new window.
@@ -100,12 +108,25 @@ public sealed class CommandPaletteLauncher : IDisposable
 
     private WorkbenchPalettePresenter Start(UIElement placementTarget)
     {
-        var presenter = new WorkbenchPalettePresenter(_host, placementTarget);
+        var presenter = new WorkbenchPalettePresenter(_host, placementTarget, new QuickPickPresenterHooks { ResolveIcon = ResolveIcon });
 
         _presenter = presenter;
         _host.Controller.Changed += HandleChanged;
 
         return presenter;
+    }
+
+    // The palette asks for the icon of a row when it first shows the row. The images are shared with the menu and the toolbar and follow the theme.
+    private static ImageSource ResolveIcon(string key)
+        => key == CommandPaletteRows.NoIconKey ? s_noIcon : IconSources.LoadLive(key);
+
+    private static DrawingImage CreateEmptyIcon()
+    {
+        var image = new DrawingImage(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0.0, 0.0, 16.0, 16.0))));
+
+        image.Freeze();
+
+        return image;
     }
 
     private void HandleChanged(object? sender, EventArgs e)

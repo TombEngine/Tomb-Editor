@@ -24,7 +24,6 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
         <ResourceDictionary Source="/AvalonDock.Themes.VS2013;component/OverlayButtons.xaml" />
-        <ResourceDictionary Source="/AvalonDock.Themes.VS2013;component/Themes/Icons/IconGeometry.xaml" />
         <ResourceDictionary Source="/DarkUI.WPF;component/Styles/ContextMenu.xaml" />
         <ResourceDictionary Source="/DarkUI.WPF;component/Styles/TabControl.xaml" />
         <ResourceDictionary Source="/DarkUI.WPF;component/Styles/Menu.xaml" />

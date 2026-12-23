@@ -304,12 +304,10 @@ public class StatusSeverityTests
                 foreach ((StatusSeverity severity, string key) in expected)
                 {
                     var bar = (InfoBar)Realize(new InfoBar { Severity = severity, Message = "m" }, 300, 80);
-                    var mark = ElementKit.FindRequiredPart<System.Windows.Shapes.Path>(bar, "GlyphMark");
-                    var ring = ElementKit.FindRequiredPart<System.Windows.Shapes.Ellipse>(bar, "GlyphRing");
+                    var glyph = ElementKit.FindRequiredPart<System.Windows.Shapes.Path>(bar, "Glyph");
                     Color color = ElementKit.ColorOf((Brush)Application.Current.FindResource(key));
 
-                    Assert.AreEqual(color, ElementKit.ColorOf(mark.Stroke), $"{theme} {severity} mark");
-                    Assert.AreEqual(color, ElementKit.ColorOf(ring.Stroke), $"{theme} {severity} ring");
+                    Assert.AreEqual(color, ElementKit.ColorOf(glyph.Fill), $"{theme} {severity}");
                 }
             });
         }

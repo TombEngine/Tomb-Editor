@@ -44,9 +44,7 @@
 	<sys:Double x:Key="Metric_DialogButton_Width">75</sys:Double>
 	<sys:Double x:Key="Metric_DataGrid_CellButton_Height">20</sys:Double>
 	<sys:Double x:Key="Metric_EmptyState_IconSize">24</sys:Double>
-	<sys:Double x:Key="Metric_SearchBox_IconSize">14</sys:Double>
 	<sys:Double x:Key="Metric_SearchBox_ClearButton_Size">16</sys:Double>
-	<sys:Double x:Key="Metric_SearchBox_ClearMark_Size">8</sys:Double>
 
 	<Thickness x:Key="Metric_BorderThickness">1,1,1,1</Thickness>
 
@@ -190,7 +188,7 @@
 	<Thickness x:Key="Metric_Padding_TinyBySmall">4,2,4,2</Thickness>
 	<Thickness x:Key="Metric_Badge_Padding">6,0,6,1</Thickness>
 	<Thickness x:Key="Metric_Chip_Padding">5,0,5,1</Thickness>
-	<Thickness x:Key="Metric_SearchBox_IconMargin">2,0,4,0</Thickness>
+	<Thickness x:Key="Metric_SearchBox_IconMargin">0,0,4,0</Thickness>
 	<Thickness x:Key="Metric_SearchBox_StatusMargin">6,0,2,0</Thickness>
 	<Thickness x:Key="Metric_TinyThickness_Left">2,0,0,0</Thickness>
 	<Thickness x:Key="Metric_SmallThickness_Left">4,0,0,0</Thickness>

@@ -28,6 +28,9 @@ namespace TombEditor.Features.CommandPalette;
 /// </remarks>
 public sealed class CommandPaletteRows
 {
+    /// <summary>The icon key of a row whose command has no icon. The palette shows an empty picture for it, so the names of all rows start at the same place.</summary>
+    public const string NoIconKey = "";
+
     private const string SplitHighlightPrefix = "HighlightSplit";
 
     private static readonly HashSet<string> s_interactiveIds = [.. CommandHandler.Commands.Select(static command => command.Name)];
@@ -50,13 +53,16 @@ public sealed class CommandPaletteRows
     /// Refines the row of a command of the palette.
     /// </summary>
     /// <param name="item">The row, whose key is the id of the command.</param>
-    /// <returns>The row, dimmed when the menu would dim the command; <see langword="null"/> when the palette does not list the command.</returns>
+    /// <returns>The row with the icon of the command, dimmed when the menu would dim the command; <see langword="null"/> when the palette does not list the command.</returns>
     public QuickPickItem? Refine(QuickPickItem item)
     {
         if (!IsListed(item.Key))
             return null;
 
-        return _states.IsEnabled(item.Key, CommandSurface.Menu) ? item : item with { IsEnabled = false, Detail = GetUnavailableText() };
+        // The palette gives every row the category of its command as the icon key, which is no icon here.
+        QuickPickItem row = item with { IconKey = CommandIcons.GetPath(item.Key) ?? NoIconKey };
+
+        return _states.IsEnabled(item.Key, CommandSurface.Menu) ? row : row with { IsEnabled = false, Detail = GetUnavailableText() };
     }
 
     /// <summary>
