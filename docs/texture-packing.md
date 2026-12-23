@@ -55,6 +55,6 @@ No rewrite. The output is byte for byte the same after each step.
 Stop after step 5 when step 6 would need many special cases.
 
 **When.** Before decals (step 7 is their first part) and before the speed work on compiling, which wants to change the same search. It does not depend on the rework of `Room` and
-`RoomGeometry`, so it can be a pull request of its own.
+`RoomGeometry`. Decided: it is a pull request of its own, after the one with the fixes.
 
 **Check at the end:** the large TRNG level and a TombEngine level, compiled before and after, must be the same byte for byte.
