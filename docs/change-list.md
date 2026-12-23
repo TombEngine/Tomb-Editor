@@ -177,6 +177,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | TR2X: two light effects of a room were called "Move" and "Glow & Move" | They are called "Flicker" and "Sunset", as in TR2. The level is the same |
 | fix | TombEngine: floors between two clicks and 36 degrees counted as slides in some places and not in others | Lara slides from 36 degrees on, which is a rise of 744 units over a sector, and everything in the editor says the same: the slide arrows, the mark for illegal slopes, the check of where Lara can go, and the ramps and slopes of the agent commands. Slopes in whole clicks are judged as before |
 | fix | TombEngine: a water room with the light effect "Reflection" had no caustics | It has them, unless "No caustics" is on. Build the level again to get it |
+| fix | TombEngine: "Select all but shatters" in the level settings and the category "Shatterable" of the content browser went by the slot of a static mesh | They go by the option "Shatter" that the wad gives the static mesh, as the engine does. A static mesh that shatters is no longer merged into the room by that button |
 
 ## Old levels
 

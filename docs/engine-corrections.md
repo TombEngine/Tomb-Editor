@@ -53,7 +53,6 @@ original game.
 | 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
 | 20 | TR4, TR5 | Texture infos above 16384 show wrong textures on rooms | Limit 16384 | read |
 | 21 | TR4, TR5 | Footstep sounds Custom 1 and 2 play a random sound | Do not offer them without TRNG | read |
-| 22 | TEN | "Can shatter" follows the slot, the engine follows the flag of the wad | Ask the flag | read |
 | 23 | TR3, TR3X | Enemy zones are joined across monkey swings, which no enemy uses before TR4 | From TR4 on. It changes existing levels | read |
 
 ## 3. The editor shows or offers something wrong

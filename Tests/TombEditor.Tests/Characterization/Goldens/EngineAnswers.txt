@@ -320,8 +320,8 @@ content browser: static mesh 3 is shatterable, with the flag of the wad off     
 placeables.list: static mesh 3 is shatterable, with the flag of the wad off                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 content browser: static mesh 3 is shatterable, with the flag of the wad on                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 placeables.list: static mesh 3 is shatterable, with the flag of the wad on                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-content browser: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
-placeables.list: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+content browser: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+placeables.list: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
 content browser: static mesh 50 is shatterable, with the flag of the wad on                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 placeables.list: static mesh 50 is shatterable, with the flag of the wad on                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 can be colored: moveable                                                                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
@@ -1022,8 +1022,8 @@ level.new without an engine, with the default of the editor set to the engine   
     i = TRNG
     j = TRNGCE
     k = TombEngine
-level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad off | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | yes, no
-level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad on  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | yes, no
+level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad off | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | yes, yes
+level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad on  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | no, no
 
 == Wads of a level ==                                                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 wads.add of a wad of TR1, with TR4 for new levels: the engine afterwards              | TR1       | TR1       | TR1       | TR1       | TR1       | TR1X      | TR1       | TR1       | TR1       | TR1       | TR1

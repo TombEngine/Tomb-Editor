@@ -812,7 +812,7 @@ Tomb Engine slot of the sprite sequence in slot 463           | a         | a   
     a = none
     b = DEFAULT_SPRITES
 group of the static mesh in slot 5                            | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other
-group of the static mesh in slot 50                           | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | b
+group of the static mesh in slot 50                           | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
     a = Other
     b = Shatterable
 group of the static mesh in slot 5 that shatters in the wad   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
