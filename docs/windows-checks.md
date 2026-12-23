@@ -1500,3 +1500,49 @@ WadTool, SoundTool and TombIDE:
 
 21. All test projects once. `SkeletonEditorWindowTests.ControlAndAnArrowKeyMoveTheBone_FromTheTreeAndFromANumberBox` lost the keyboard focus
     twice in about twenty runs under Wine: note it if it fails here.
+
+## Run 10: the search box, the 2D map and the fixes of run 9
+
+Only what changed after the commit of run 9, and all test projects. [change-list.md](change-list.md) says what is new; "Different on
+purpose" there is no fault. These points need a real mouse, keyboard or monitor. Points 1 to 4 first.
+
+Fixed after run 9:
+
+1. Level settings, imported geometry: Delete asks. Yes deletes the model; No, Escape and the X of the question keep it.
+2. Animation editor: type a number, save, type another one without Enter, close: it asks. Save and open again: the last number is there. Undo
+   goes back one number at a time.
+3. Blend curve of WadTool: drag both handles into every corner. They stay whole and can be taken again.
+
+The search box:
+
+4. In each tool, one list with a search and one drop-down list: type, wait, clear with the cross and with Escape. Enter only filters. Down goes
+   into the list with a visible mark, and the arrow keys go on from there. The selected row is selected again after clearing.
+   - Tomb Editor: keyboard layout, sound source, function list of a node, sounds in the level settings, Options, content browser.
+   - WadTool: animation list, slot window. SoundTool: the list of sounds. TombIDE: start page, project switcher, script catalog, problems.
+5. These three go to the next match with Enter: mesh editor, search of the event sets, object tree of WadTool.
+6. Delete: in the search box of the keyboard layout it edits the text. In SoundTool and in the animation list it takes only rows that are
+   shown.
+7. The list of flipeffects in a TRNG level and the list of rooms in a large level: typing stays quick, the drop-down keeps its size and place
+   on both monitors.
+
+Tomb Editor:
+
+8. 2D map, with **Match the theme** and with **Classic (light)** (Options, View colors), in a dark and a light theme: rooms, holes, numbers and
+   the depth bar can be read. Change the theme while the map is open: it follows at once. The preset Dark and a 2D background of your own.
+9. 2D map at 100, 125 and 150 percent, zoomed far out and in: sharp outlines with closed corners. Moving and zooming in a large level stays
+   smooth.
+10. Node editor, at 100, 125 and 150 percent: drag the list of event sets as wide as it goes and make the window small: nothing is cut off.
+11. Node editor, wheel and touchpad: over a list and a number of a node it changes the value, over the empty canvas it moves the graph,
+    with Ctrl it zooms. No blue frame after a key, there and in the texture map, the flyby timeline and the bar of the animation editor.
+12. 3D view: names in Japanese, Chinese, Korean and Cyrillic, small and large font size.
+13. Icons at 100 and 150 percent, dark and light theme: search and close in the boxes, the notice bars, and the commands in the command
+    palette of Tomb Editor.
+
+Tests:
+
+14. All test projects once. Look at these: `PrimitiveSizeTests`, `EngineAnswersTests` of Tomb Editor and SoundTool (Tomb Editor three times),
+    and `SoundSourceWindowTests.DownInTheSearchGoesToTheFirstMatch`, which lost the keyboard focus once under Wine.
+15. Only to measure: `EngineTriggerWindowTests.TheTriggerWindowOfTheEngines_StaysAsItIs` takes 19 minutes in the build on GitHub and about one
+    minute under Wine. Run it alone and note the time. Then record its first two minutes with `dotnet-trace` (profile
+    `dotnet-sampled-thread-time`) and put the 40 most expensive functions into the report, with and without the ones that they call.
+    Note the memory and processor use of the test after 1, 3 and 6 minutes, and whether the virus scanner is busy.
