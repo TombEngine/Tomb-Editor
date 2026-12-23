@@ -547,7 +547,8 @@
         "PlayModeFlipmapsOn": "Only when flipmaps are on",
         "PlayModeAuto": "Auto-decide based on room type",
         "PlayFailedMessage": "Playing sound failed. {0}",
-        "PlayFailedTitle": "Unable to play sound."
+        "PlayFailedTitle": "Unable to play sound.",
+        "SoundMissingMessage": "This sound is missing."
     },
 
     "Memo": {

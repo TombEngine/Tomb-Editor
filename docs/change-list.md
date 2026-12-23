@@ -96,6 +96,12 @@ is here; changes that only an AI agent sees are summed up at the end.
 | behaves differently | A model that was just added had to be searched for in the list | It is selected, and the list scrolls to the selected model |
 | fix | Level settings: the paths no longer showed their absolute path, the pictures not their full size or why they could not be loaded, and the sound buttons had no explanation | Tooltips show them |
 | fix | Level settings: the preview of a texture or wad covered the rows and could leave the screen | It opens left of the button, inside the window |
+| fix | Search: Delete did nothing while a result had the focus | It deletes the selected results |
+| fix | Search: a further result that was added to the selection was not shown in the editor | It is shown |
+| fix | Replace object: an item could not be dropped on the text boxes | It can |
+| fix | Sound source and "Choose room": a double click on the scroll bar pressed OK | Only a double click on a row does |
+| fix | Sound source: Play was off when the sound is missing | It says that the sound is missing |
+| fix | Flyby camera: Shift changed the depth of field values by 10 | By 128, as before |
 
 ### Small sizes
 
