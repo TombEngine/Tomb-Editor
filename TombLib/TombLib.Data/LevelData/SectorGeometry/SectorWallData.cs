@@ -128,6 +128,9 @@ public readonly struct SectorWallData
 				int yNextSplitStart = ExtraFloorSplits[extraSplitIndex + 1].StartY,
 					yNextSplitEnd = ExtraFloorSplits[extraSplitIndex + 1].EndY;
 
+				if (yStartA == yNextSplitStart && yStartB == yNextSplitEnd)
+					continue; // The next split has the same heights, so it draws this part of the wall
+
 				if ((canHaveNonDiagonalFloorPart || isQaFullyAboveMaxY) && (yNextSplitStart > QA.StartY || yNextSplitEnd > QA.EndY))
 					continue; // Skip it, since it's above the flat, walkable triangle of a diagonal wall
 
@@ -197,6 +200,9 @@ public readonly struct SectorWallData
 			{
 				int yNextSplitStart = ExtraCeilingSplits[extraSplitIndex + 1].StartY,
 					yNextSplitEnd = ExtraCeilingSplits[extraSplitIndex + 1].EndY;
+
+				if (yStartA == yNextSplitStart && yStartB == yNextSplitEnd)
+					continue; // The next split has the same heights, so it draws this part of the wall
 
 				if ((canHaveNonDiagonalCeilingPart || isWsFullyBelowMinY) && (yNextSplitStart < WS.StartY || yNextSplitEnd < WS.EndY))
 					continue; // Skip it, since it's below the flat ceiling triangle

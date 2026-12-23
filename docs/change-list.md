@@ -68,6 +68,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A deleted room 0 came back as a new room | The slot stays empty |
 | fix | Raising several selected ghost blocks moved only the first one, without an undo step | All move, with one undo |
 | fix | Walls behind a portal beside pasted sectors stayed as they were | They follow at once |
+| fix | A wall of a sector could be drawn twice in one place, when an extra split was level with the floor (or the ceiling, or the split before it) and the floor of the next sector crossed it | It is drawn once, with the texture of the last of the level splits, which was the visible one in the 3D view before |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |
 | new | - | One line with the jump heights below the player movement values in the level settings |

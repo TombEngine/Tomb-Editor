@@ -21,6 +21,7 @@ public class SectorWallDataTests
         => WallCases.AssertNoFault(kind, floorSplits: 0, ceilingSplits: 0);
 
     [TestMethod]
+    [DataRow(WallKind.OpenSector)]
     [DataRow(WallKind.SolidWall)]
     [DataRow(WallKind.DiagonalWall)]
     [DataRow(WallKind.DiagonalFloorStep)]
