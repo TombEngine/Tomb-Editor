@@ -913,7 +913,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
             else
             {
-                SyncFoldersFromTree();
+                // The tree shows the sets of a folder together, which can be another order than the one of the level. That alone is no change.
+                if (!_undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_editor.Level)))
+                    SyncFoldersFromTree();
 
                 // One undo step per session, and none if the session changed nothing.
                 _editor.UndoManager.PushEventSetsChanged(_undoSnapshot);
