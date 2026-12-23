@@ -29,6 +29,7 @@ Tomb Editor:
  * Fixed "Unlock and continue?" not continuing with the move of a locked room.
  * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
  * Fixed object color and test sound staying when the window of an object is closed by its X.
+ * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.

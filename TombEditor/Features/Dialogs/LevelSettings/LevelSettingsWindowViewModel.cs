@@ -234,6 +234,32 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [RelayCommand(CanExecute = nameof(HasSelectedTexture))] private void MoveTextureUp() => SelectionListOperations.MoveUp(Textures, SelectedTextures);
         [RelayCommand(CanExecute = nameof(HasSelectedTexture))] private void MoveTextureDown() => SelectionListOperations.MoveDown(Textures, SelectedTextures);
 
+        // Counts the loads that run in the background. Their rows are not in the settings yet, so the settings are not applied meanwhile.
+        private int _runningLoads;
+
+        private bool IsNothingLoading => _runningLoads == 0;
+
+        private async Task TrackLoadAsync(Func<Task> load)
+        {
+            ChangeRunningLoads(1);
+
+            try
+            {
+                await load();
+            }
+            finally
+            {
+                ChangeRunningLoads(-1);
+            }
+        }
+
+        private void ChangeRunningLoads(int change)
+        {
+            _runningLoads += change;
+            ApplyCommand.NotifyCanExecuteChanged();
+            OkCommand.NotifyCanExecuteChanged();
+        }
+
         [RelayCommand]
         private async Task AddWadsAsync()
         {
@@ -244,11 +270,11 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         /// <summary>Loads object files and adds them, with the sound catalogs that belong to them.</summary>
         /// <param name="paths">The paths, which may hold variables of the level.</param>
-        internal async Task AddWadFilesAsync(IReadOnlyList<string> paths)
-        {
-            if (paths.Count == 0)
-                return;
+        internal Task AddWadFilesAsync(IReadOnlyList<string> paths)
+            => paths.Count == 0 ? Task.CompletedTask : TrackLoadAsync(() => LoadWadFilesAsync(paths));
 
+        private async Task LoadWadFilesAsync(IReadOnlyList<string> paths)
+        {
             // Loading happens off the UI thread so the dialog handler can still show prompts on it.
             var dialogHandler = new GraphicalDialogHandler(Owner);
             var loaded = await Task.Run(() => ReferencedWadLoader.Load(_settings, paths, dialogHandler));
@@ -317,11 +343,11 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         /// <summary>Loads sound catalogs and adds them.</summary>
         /// <param name="paths">The paths, which may hold variables of the level.</param>
-        internal async Task AddSoundCatalogFilesAsync(IReadOnlyList<string> paths)
-        {
-            if (paths.Count == 0)
-                return;
+        internal Task AddSoundCatalogFilesAsync(IReadOnlyList<string> paths)
+            => paths.Count == 0 ? Task.CompletedTask : TrackLoadAsync(() => LoadSoundCatalogFilesAsync(paths));
 
+        private async Task LoadSoundCatalogFilesAsync(IReadOnlyList<string> paths)
+        {
             // Loading happens off the UI thread so the dialog handler can still show prompts on it.
             var dialogHandler = new GraphicalDialogHandler(Owner);
             var catalogs = new ReferencedSoundCatalog[paths.Count];
@@ -796,25 +822,26 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         // Dialog commands.
 
-        [RelayCommand]
-        private void Apply()
-        {
-            if (!_editor.EnsureNoResourceChangePending())
-                return;
+        [RelayCommand(CanExecute = nameof(IsNothingLoading))]
+        private void Apply() => TryApply();
 
-            CommitCollections();
-            _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
-        }
-
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(IsNothingLoading))]
         private void Ok()
         {
-            if (!_editor.EnsureNoResourceChangePending())
-                return;
+            if (TryApply())
+                RequestClose(true);
+        }
+
+        private bool TryApply()
+        {
+            // A command that is run in code does not ask whether it can run.
+            if (!IsNothingLoading || !_editor.EnsureNoResourceChangePending())
+                return false;
 
             CommitCollections();
             _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
-            RequestClose(true);
+
+            return true;
         }
 
         [RelayCommand]
