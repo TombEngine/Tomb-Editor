@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
@@ -423,6 +422,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Add geometry imported objects
 
+                int firstImportedVertex = roomVertices.Count;
+
                 foreach (var geometry in room.Objects.OfType<ImportedGeometryInstance>())
                 {
                     if (geometry.Model?.LoadedModel == null)
@@ -433,6 +434,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                          Matrix4x4.CreateScale(geometry.Scale) *
                                          Matrix4x4.CreateTranslation(geometry.Position);
                     var normalTransform = geometry.RotationMatrix;
+                    var importedVertices = new TombEngineImportedGeometryVertices(geometry, roomVertices, firstImportedVertex);
                     var indexList = new List<int>();
                     int baseIndex = 0;
 
@@ -494,36 +496,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                             trVertex.Color = NormalizeColorRange(room.Properties.AmbientLight * geometry.Color);
                                         }
 
-                                        // HACK: Find a vertex with same coordinates and merge with it.
-                                        // This is needed to overcome disjointed vertices bug buried deep in geometry importer AND assimp's own
-                                        // strange behavior which splits imported geometry based on materials.
-                                        // We still preserve sharp edges if explicitly specified by flag though.
-
-                                        int existingIndex;
-                                        if (geometry.SharpEdges)
-                                        {
-                                            existingIndex = roomVertices.Count;
-                                            roomVertices.Add(trVertex);
-                                        }
-                                        else
-                                        {
-                                            existingIndex = -1;
-											var span = CollectionsMarshal.AsSpan(roomVertices);
-                                            for (int i = 0; (uint)i < (uint)span.Length; i++)
-                                                if (span[i].Position == trVertex.Position &&
-                                                    span[i].Color == trVertex.Color &&
-                                                    span[i].DoubleSided == trVertex.DoubleSided)
-                                                {
-                                                    existingIndex = i;
-                                                    break;
-                                                }
-                                            if (existingIndex == -1)
-                                            {
-                                                existingIndex = roomVertices.Count;
-                                                roomVertices.Add(trVertex);
-                                            }
-                                        }
-
+                                        int existingIndex = importedVertices.GetOrAdd(trVertex);
                                         indexList.Add(existingIndex);
                                         tempIndices[k] = existingIndex;
                                         currentMeshIndexCount++;
@@ -594,6 +567,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                         baseIndex += currentMeshIndexCount;
                     }
+
+                    importedVertices.SmoothAcrossColors();
                 }
 
                 newRoom.Vertices = roomVertices;
@@ -1170,7 +1145,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
 					if (helpers.Count == 0)
 						continue;
 
-					foreach (var helper in helpers)
+					var smoothedFaces = vertex.SmoothedFaces ?? helpers;
+
+					foreach (var helper in smoothedFaces)
 						normalSum += helper.Polygon.Normal;
 
 					var finalNormal = -Vector3.Normalize(normalSum);
@@ -1178,8 +1155,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 					if (float.IsNaN(finalNormal.X) || float.IsNaN(finalNormal.Y) || float.IsNaN(finalNormal.Z))
 					{
 						finalNormal = Vector3.Zero;
-						var reference = helpers[0].Polygon.Normal;
-						foreach (var helper in helpers)
+						var reference = smoothedFaces[0].Polygon.Normal;
+						foreach (var helper in smoothedFaces)
 						{
 							var n = helper.Polygon.Normal;
 							if (Vector3.Dot(reference, n) < 0)

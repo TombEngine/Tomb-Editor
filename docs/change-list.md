@@ -94,6 +94,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
 | fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
 | fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
+| fix (TR1, TR1X) | A new trigger on an empty puzzle hole started with the type "Trigger", because the catalog gave the four holes names that Tomb Engine does not have | It starts as a "Key" trigger. A level that is converted to Tomb Engine keeps these objects |
 | fix | A new trigger for a group with, for example, a switch and a key hole took the object of the one and the type of the other: a "Key" trigger on the switch | Object and type come from the first of these objects in the group |
 | fix (TRNG) | Trigger window: after a change from one flipeffect or action to another, a list could still show the entries of the first one, and what you picked was saved as 0. Flipeffect 78 after 54, for example | The list always belongs to the chosen flipeffect or action, and what you pick is saved |
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
@@ -205,6 +206,7 @@ A level compiles as before, with these exceptions:
 | fix (TR4, Tomb Engine) | A wall textured with a group tool from an animated frame did not animate, or not in step | All parts animate in step |
 | fix | A level last saved in 2018 or earlier: a room with both mist and reflection opened with reflection only | It opens with mist, as it did up to version 1.2.8 |
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
+| fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |
 | new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |
 | new warning | A trigger that the engine does not have was left out and nothing said so | "Trigger '...' was not included in the level because its type, target or values are not supported by ..." |

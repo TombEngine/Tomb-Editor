@@ -190,8 +190,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
   and EMF are offered but need GDI+, so they are read on Windows only. (GIF is settled: it can be opened and is no
   longer written, 2026-12-22.)
-- **The half of a pull request that was not ported.** #1197 also gives imported geometry a vertex for each normal, which adds vertices and hardens smooth
-  models; "Force sharp edges" does that already.
 
 ### Structure
 
