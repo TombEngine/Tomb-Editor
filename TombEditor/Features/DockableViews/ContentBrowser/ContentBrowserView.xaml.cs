@@ -58,11 +58,27 @@ public partial class ContentBrowserView : UserControl
         if (_suppressSelectionChanged)
             return;
 
-        if (DataContext is ContentBrowserViewModel vm)
+        // A tile that the search hides leaves the selection of the list, but not the one of the user.
+        if (DataContext is ContentBrowserViewModel vm && !vm.ShownItems.IsFiltering)
         {
             var selectedItems = AssetListBox.SelectedItems.OfType<AssetItemViewModel>().ToList();
             vm.UpdateSelectedItems(selectedItems);
         }
+    }
+
+    private void SelectChosenItemsAgain()
+    {
+        if (_bridgeViewModel is not { } model)
+            return;
+
+        foreach (AssetItemViewModel item in model.SelectedItems.Where(model.ShownItems.IsShown))
+        {
+            if (!AssetListBox.SelectedItems.Contains(item))
+                _ = AssetListBox.SelectedItems.Add(item);
+        }
+
+        if (AssetListBox.SelectedItem is { } selected)
+            AssetListBox.ScrollIntoView(selected);
     }
 
     /// <summary>

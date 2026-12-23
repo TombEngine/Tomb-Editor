@@ -93,6 +93,61 @@ public sealed class ContentBrowserViewTests
     }
 
     [TestMethod]
+    public void TheChosenItems_AreSelectedAgain_AfterASearchThatHidThem()
+    {
+        StaUiThread.Run(() =>
+        {
+            DarkUiTestApplication.Install(Application.Current);
+            using var services = new DialogServiceScope();
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+            var view = new ContentBrowserView();
+            view.AttachToEditor(editor, _ => { });
+            var model = (ContentBrowserViewModel)view.DataContext;
+            var window = new Window { Content = view, Width = 600, Height = 400, ShowActivated = false, ShowInTaskbar = false, Left = -10000 };
+
+            try
+            {
+                foreach (string name in new[] { "Alpha", "Bravo", "Charlie" })
+                {
+                    var asset = new WadStatic(new WadStaticId((uint)model.AllItems.Count + 1));
+                    model.AllItems.Add(new AssetItemViewModel(asset, name, AssetCategory.Statics, "Statics", "Test", false));
+                }
+
+                window.Show();
+                window.UpdateLayout();
+                view.AssetListBox.SelectedItem = model.AllItems[1];
+                _ = view.AssetListBox.SelectedItems.Add(model.AllItems[2]);
+
+                string[] Selected() => [.. view.AssetListBox.SelectedItems.Cast<AssetItemViewModel>().Select(static item => item.Name).Order()];
+                void AssertChosen(string when) =>
+                    CollectionAssert.AreEqual(new[] { model.AllItems[1].WadObject, model.AllItems[2].WadObject }, editor.ChosenItems.ToArray(), when);
+
+                AssertChosen("Selected");
+
+                foreach ((string text, string[] selected) in new (string, string[])[] { ("Charlie", ["Charlie"]), ("Alpha", []), ("", ["Bravo", "Charlie"]) })
+                {
+                    model.SearchText = text;
+                    window.UpdateLayout();
+                    CollectionAssert.AreEqual(selected, Selected(), text);
+                    AssertChosen(text);
+                    Assert.AreSame(model.AllItems[1], model.SelectedItem, text);
+                }
+
+                // An item that is chosen among the matches takes the place of the hidden ones.
+                model.SearchText = "Alpha";
+                view.AssetListBox.SelectedItem = model.AllItems[0];
+                model.SearchText = "";
+                CollectionAssert.AreEqual(new[] { "Alpha" }, Selected());
+            }
+            finally
+            {
+                window.Close();
+                view.Cleanup();
+            }
+        });
+    }
+
+    [TestMethod]
     [TestCategory("Vulkan")]
     public void RapidSearchChangesRenderTheFinalVisibleThumbnail()
     {

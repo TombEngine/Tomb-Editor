@@ -140,6 +140,10 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject
 	private readonly ILogger _logger;
 	private readonly IrisScriptLabels _irisScriptLabels;
 
+	// The row that the user chose, also while the search hides it.
+	private CatalogRowItem? _chosenRow;
+	private bool _isFiltering;
+
 	[ObservableProperty]
 	private CatalogCategory? _selectedCategory;
 
@@ -335,6 +339,15 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject
 	/// </summary>
 	public void ApplySearch()
 	{
+		// The grid drops its selection while its rows are made again.
+		_isFiltering = true;
+		FillRows();
+		SelectedRow = Rows.FirstOrDefault(row => ReferenceEquals(row, _chosenRow));
+		_isFiltering = false;
+	}
+
+	private void FillRows()
+	{
 		Rows.Clear();
 
 		if (SelectedCategory is not { } category)
@@ -483,6 +496,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject
 	partial void OnSelectedCategoryChanged(CatalogCategory? value)
 	{
 		SelectedRow = null;
+		_chosenRow = null;
 		CurrentColumnIndex = value?.DefaultCopyIndex ?? 0;
 
 		OnPropertyChanged(nameof(CanShowDescription));
@@ -493,6 +507,11 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject
 
 	partial void OnSelectedRowChanged(CatalogRowItem? value)
 	{
+		if (_isFiltering)
+			return;
+
+		_chosenRow = value;
+
 		// While the Description toggle is on, the reference split follows the selection.
 		if (IsDescriptionOpen && value is not null)
 			RequestDescription(isOpenRequest: false);

@@ -95,6 +95,10 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 	private readonly string _scriptFolder;
 
 	private List<ProblemRow> _all = [];
+
+	// The row that the user chose, also while the filters hide it.
+	private ProblemRow? _chosenRow;
+	private bool _isFiltering;
 	private IDisposable? _saveTimer;
 	private bool _refreshPending;
 	private bool _filterPending;
@@ -312,6 +316,12 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 	partial void OnSearchTextChanged(string value)
 		=> FilterChanged();
 
+	partial void OnSelectedRowChanged(ProblemRow? value)
+	{
+		if (!_isFiltering)
+			_chosenRow = value;
+	}
+
 	partial void OnGroupByFileChanged(bool value)
 		=> ScheduleSave();
 
@@ -353,12 +363,18 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 		string sourceFilter = Sources.Any(option => string.Equals(option.Value, SourceFilter, StringComparison.OrdinalIgnoreCase)) ? SourceFilter : string.Empty;
 		string text = SearchText.Trim();
 
+		// The grid drops its selection when it gets a new list without the row.
+		_isFiltering = true;
+
 		Rows =
 		[
 			.. inScope.Where(row => (row.Entry.Severity == DiagnosticSeverity.Error ? ShowErrors : row.Entry.Severity == DiagnosticSeverity.Warning ? ShowWarnings : ShowMessages)
 				&& (sourceFilter.Length == 0 || string.Equals(row.Source, sourceFilter, StringComparison.OrdinalIgnoreCase))
 				&& (text.Length == 0 || row.Message.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Code.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Source.Contains(text, StringComparison.OrdinalIgnoreCase) || row.File.Contains(text, StringComparison.OrdinalIgnoreCase)))
 		];
+
+		SelectedRow = Rows.FirstOrDefault(row => row == _chosenRow);
+		_isFiltering = false;
 
 		OnPropertyChanged(nameof(IsEmpty));
 		OnPropertyChanged(nameof(EmptyText));

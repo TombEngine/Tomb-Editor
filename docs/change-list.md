@@ -222,6 +222,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Shift and a click over a closed group also selected the objects hidden in it, and Delete removed them | Only the rows that you see are selected |
 | fix | The question before a deletion did not say how many objects are selected | It names the number |
 | fix | Sprite sequence editor: sprites could not be dragged to another place | They can, several at once too |
+| fix | Content browser: a search that hid the selected objects took the selection away, and the editor went to the first object of the wads | They stay selected and are shown again after the search |
 
 ## TombIDE
 
@@ -240,6 +241,8 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | Script catalog: Up, Down and Enter in the search moved through the list and opened the description | Down goes to the list, where the keys work. Enter only searches at once |
 | behaves differently | Enter in the search of the start page opened the selected project | It only searches at once. Down goes to the list, Enter opens there |
 | behaves differently | Enter in the search of the options pressed OK | It only searches at once |
+| fix | Start page: a search selected the first project that it found, so "Open Selected Project" opened another project than the one you had selected | A search selects nothing. While it hides the selected project the button is off. After the search the project is selected again |
+| fix | Script catalog and problems: the selected row was lost after a search | It is selected again |
 
 ## All tools
 

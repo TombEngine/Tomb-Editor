@@ -255,9 +255,9 @@ row of the list. Typing changes neither the selection nor the value of a list; `
 while the filter hides it.
 
 A search in `SearchableComboBox` never filters `Items`: the matches are shown in a list of their own, so the selection, its bindings
-and other lists over the same collection stay as they are until the user takes a match: a click, or an arrow key and Enter. Its search
-box is a `SearchBox`, set by the same `SearchMode` and `SearchDelay` on the list. Text that is typed on the list goes to the search
-box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of TombLib.WPF to keep the
+and other lists over the same collection stay as they are until the user takes a match: a click, or an arrow key and Enter. The open
+drop-down keeps the size and the place that the whole list gives it. Its search box is a `SearchBox`, set by the same `SearchMode` and
+`SearchDelay` on the list. Text that is typed on the list goes to the search box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of TombLib.WPF to keep the
 plain-letter shortcuts of a window away from drop-down lists.
 
 A drop-down list makes all its entries when it opens, which takes seconds for a list with thousands of them. Give such a list

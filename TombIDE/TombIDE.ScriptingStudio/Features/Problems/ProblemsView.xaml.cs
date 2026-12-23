@@ -27,6 +27,9 @@ internal sealed partial class ProblemsView : UserControl
 		{
 			if (e.PropertyName is nameof(ProblemsViewModel.Rows) or nameof(ProblemsViewModel.GroupByFile))
 				Dispatcher.BeginInvoke(() => ApplyGrouping(viewModel.GroupByFile), System.Windows.Threading.DispatcherPriority.DataBind);
+
+			if (e.PropertyName == nameof(ProblemsViewModel.SearchText) && viewModel.SelectedRow is { } row)
+				Grid.ScrollIntoView(row);
 		};
 
 		Loaded += (_, _) => ApplyGrouping(viewModel.GroupByFile);
