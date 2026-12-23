@@ -40,7 +40,6 @@ original game.
 | --- | --- | --- | --- | --- |
 | 10 | TRNG, TRNG CE | A negative timer in the first trigger of a sector sets one shot and all code bits. The timer byte also has a sign, so 200 means -56 | Keep the low byte, warn outside -128 to 127 | file |
 | 11 | TRNG, TRNG CE | An action with an odd extra that is first in its sector runs once for ever, and objects in that sector become one shot | The same line | file |
-| 11b | TRNG, TRNG CE | About 45 conditions without an extra value, such as "Present inventory item", never start an object in the same sector: the code bits are missing. Flip effects and actions there work | Write the code bits when the condition has no extra | read twice, needs the game |
 | 11d | TRNG, TRNG CE | Action 45 starts a wrong flyby: it holds the number of the camera, the engine expects the sequence | Write the sequence | read |
 | 11e | TRNG, TRNG CE | Flip effects 77 and 80 with a slot above 127 end the trigger list of the sector | Offer 0 to 127 | read |
 | 11f | TRNG, TRNG CE | Action 70 has no speed to choose, so nothing moves | Offer the extra 1 to 127 | read |

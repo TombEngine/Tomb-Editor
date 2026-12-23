@@ -8,6 +8,7 @@ using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.Triggers;
 using TombLib.NG;
 using TombLib.Wad.Catalog;
 
@@ -544,8 +545,7 @@ namespace TombLib.LevelData.Compilers
 
                 triggerSetup |= (ushort)(setupTrigger.OneShot ? 0x100 : 0);
 
-                // Omit writing bitmask for ConditionNg, because it uses these bits for keeping EXTRA param.
-                if (setupTrigger.TriggerType != TriggerType.ConditionNg)
+                if (SectorTriggerChain.HasCodeBits(_level.Settings, setupTrigger))
                     triggerSetup |= (ushort)((setupTrigger.CodeBits & 0x1f) << 9);
 
                 outFloorData.Add(trigger1);

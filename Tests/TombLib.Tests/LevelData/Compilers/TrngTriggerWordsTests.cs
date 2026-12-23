@@ -33,8 +33,40 @@ public sealed class TrngTriggerWordsTests
         Assert.AreEqual(Hex(0x8000 | DoorItem), Hex(words[^1]));
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TRNGCE)]
+    public void AConditionWithoutAnExtraValue_HasTheCodeBitsForTheObjectsOfItsSector(TRVersion.Game version)
+    {
+        ushort[] words = WordsOf(version, static things =>
+        {
+            things.Add(Condition(2, new TriggerParameterUshort(190)));
+            things.Add(ForObject(things.Door));
+        });
+
+        Assert.AreEqual(Hex(0x8C04, 0x3E02, 0x34BE, 0x800C), Hex(words), "Condition 2 about the inventory item 190 with all five bits, and the item 12.");
+    }
+
+    [TestMethod]
+    public void AConditionWithAnExtraValue_KeepsItInThePlaceOfTheCodeBits()
+    {
+        ushort[] words = WordsOf(TRVersion.Game.TRNG, static things =>
+        {
+            TriggerInstance condition = Condition(3, new TriggerParameterUshort(190));
+            condition.Extra = new TriggerParameterUshort(1);
+
+            things.Add(condition);
+            things.Add(ForObject(things.Door));
+        });
+
+        Assert.AreEqual(Hex(0x8C04, 0x0203, 0x34BE, 0x800C), Hex(words));
+    }
+
     private static TriggerInstance Condition(ushort number, ITriggerParameter target)
         => new(Things.Sector) { TriggerType = TriggerType.ConditionNg, TargetType = TriggerTargetType.ParameterNg, Target = target, Timer = new TriggerParameterUshort(number) };
+
+    private static TriggerInstance ForObject(MoveableInstance target)
+        => new(Things.Sector) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.Object, Target = target, Timer = new TriggerParameterUshort(0) };
 
     private static string Hex(params int[] words)
         => string.Join(" ", words.Select(static word => word.ToString("X4")));

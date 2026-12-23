@@ -192,6 +192,7 @@ meant them:
 | Kind | Before | Now |
 | --- | --- | --- |
 | fix | Condition 34, "Lara is touching the Static item": the engine also took the number of the static for the number of an object, and reset the timer of that object | The condition names the static only. The same goes for conditions of a plugin that name a static, a camera, a sink or a flyby camera |
+| fix. **Look through your level** | In a sector with a condition that has no extra value, such as "Present inventory item", the doors and other objects, the flip maps and the sound tracks never started. These are the conditions 1, 2, 15, 17 to 19, 26 to 28, 30, 31, 33 to 35, 46 to 51, 56 to 59, 81 and 85 to 92 | They start when the condition is true. An object, flip map or track that you left in such a sector because it did nothing works now. The code bits of the condition count too, and a trigger beside it with other bits gets a warning |
 
 ## WadTool
 

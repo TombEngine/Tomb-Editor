@@ -117,6 +117,23 @@ public class TriggerCheckTests
         Assert.AreEqual(0, rig.Run().Length, "A secret does not use the timer.");
     }
 
+    [TestMethod]
+    public void CodeBitsBesideAConditionAreNamed_WhenTheConditionHasNoExtraValueInTheirPlace()
+    {
+        NgCatalogLoader.EnsureLoaded();
+
+        Rig rig = Rig.Create(TRVersion.Game.TRNG);
+        TriggerInstance condition = rig.Add(TriggerTargetType.ParameterNg, TriggerType.ConditionNg, timer: 2, target: new TriggerParameterUshort(190));
+        rig.Add(TriggerTargetType.Object, codeBits: 0b00001);
+
+        StringAssert.Contains(rig.Run().Single().Message, "the code bits 1 (the game uses 31)");
+
+        condition.Timer = new TriggerParameterUshort(3);
+        condition.Extra = new TriggerParameterUshort(1);
+
+        Assert.AreEqual(0, rig.Run().Length, "The engine sets all five bits for a condition with an extra value.");
+    }
+
     // A level of one room whose triggers cover the sector (2, 2) unless a test says otherwise.
     private sealed record Rig(Level Level, RoomBuilder Room, MoveableInstance Object)
     {

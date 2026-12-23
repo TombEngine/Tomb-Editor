@@ -104,8 +104,7 @@ public sealed class TriggerCheck : ILevelCheck
         if (UsesOneShot(trigger, settings) && trigger.OneShot != setup.OneShot && !(leads && !trigger.OneShot))
             values.Add(trigger.OneShot ? "one-shot (the game uses no one-shot)" : "no one-shot (the game uses one-shot)");
 
-        // The bits of a condition hold its extra parameter.
-        if (UsesCodeBits(trigger) && setup.TriggerType != TriggerType.ConditionNg)
+        if (UsesCodeBits(trigger) && SectorTriggerChain.HasCodeBits(settings, setup))
         {
             int bits = trigger.CodeBits & AllCodeBits;
             int setupBits = setup.CodeBits & AllCodeBits;
