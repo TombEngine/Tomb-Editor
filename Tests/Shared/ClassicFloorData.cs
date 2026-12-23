@@ -15,18 +15,32 @@ namespace TestSupport;
 /// </summary>
 internal static class ClassicFloorData
 {
+    private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
+
     /// <summary>Builds the floor data of a sector and returns the words that the compiler writes for it.</summary>
     /// <param name="level">The level; the compiler looks every room up in the room table that this fills from the existing rooms.</param>
     /// <param name="room">The room of the sector.</param>
     /// <param name="position">The sector position in the room.</param>
     public static List<ushort> Build(Level level, Room room, VectorInt2 position)
     {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-
         using var compiler = new LevelCompilerClassicTR(level, Path.Combine(Path.GetTempPath(), "classic-floor-data.tr4"), new ProgressReporterSimple());
-        var remapping = (Dictionary<Room, int>)(typeof(LevelCompilerClassicTR).GetField("_roomRemapping", flags)?.GetValue(compiler)
+        var remapping = (Dictionary<Room, int>)(typeof(LevelCompilerClassicTR).GetField("_roomRemapping", Flags)?.GetValue(compiler)
             ?? throw new InvalidOperationException("The room table of the compiler was not found; the test has to follow the change."));
-        var build = typeof(LevelCompilerClassicTR).GetMethod("BuildFloorDataForSector", flags)
+
+        foreach (var existing in level.ExistingRooms)
+            remapping.Add(existing, remapping.Count);
+
+        return Build(compiler, room, position).Words;
+    }
+
+    /// <summary>Builds the floor data of a sector with a compiler that has compiled the level, so its tables hold the numbers of the objects.</summary>
+    /// <param name="compiler">The compiler, not disposed yet.</param>
+    /// <param name="room">The room of the sector.</param>
+    /// <param name="position">The sector position in the room.</param>
+    /// <returns>The words that the compiler writes for the sector, and the bytes that it writes beside them for the plugins of TRNG.</returns>
+    public static (List<ushort> Words, List<byte> PluginBytes) Build(LevelCompilerClassicTR compiler, Room room, VectorInt2 position)
+    {
+        var build = typeof(LevelCompilerClassicTR).GetMethod("BuildFloorDataForSector", Flags)
             ?? throw new InvalidOperationException("BuildFloorDataForSector was not found; the test has to follow the change.");
         var shapeType = typeof(LevelCompilerClassicTR).Assembly.GetType("TombLib.LevelData.Compilers.Collision.RoomSectorShape")
             ?? throw new InvalidOperationException("RoomSectorShape was not found; the test has to follow the change.");
@@ -36,20 +50,18 @@ internal static class ClassicFloorData
         var sector = room.Sectors[position.X, position.Y];
         var floor = Activator.CreateInstance(shapeType, sector, true, Room.RoomConnectionType.NoPortal, false, rules);
         var ceiling = Activator.CreateInstance(shapeType, sector, false, Room.RoomConnectionType.NoPortal, false, rules);
-        var floorData = new List<ushort>();
-
-        foreach (var existing in level.ExistingRooms)
-            remapping.Add(existing, remapping.Count);
+        var words = new List<ushort>();
+        var pluginBytes = new List<byte>();
 
         try
         {
-            build.Invoke(compiler, [room, sector, position, floor, ceiling, floorData, new List<byte>()]);
+            build.Invoke(compiler, [room, sector, position, floor, ceiling, words, pluginBytes]);
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)
         {
             ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
         }
 
-        return floorData;
+        return (words, pluginBytes);
     }
 }
