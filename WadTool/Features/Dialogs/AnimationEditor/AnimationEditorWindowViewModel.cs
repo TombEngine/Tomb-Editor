@@ -21,8 +21,6 @@ using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
-using WadTool.Features.Dialogs.AnimCommandsEditor;
-using WadTool.Features.Dialogs.StateChangesEditor;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
@@ -490,10 +488,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void Ok()
     {
-        // The tool windows close with the editor, and what they show is accepted with it.
-        _toolWindows.Find<StateChangesEditorWindowViewModel>()?.CanClose();
-        _toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.Accept();
-
+        _toolWindows.AcceptOpenChanges();
         RequestClose(true);
     }
 
@@ -513,10 +508,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         if (DialogResult == true)
             return true;
 
-        // A tool window with open changes comes first: what is saved there is a change of the animations, which the next question is about.
-        _toolWindows.Find<StateChangesEditorWindowViewModel>()?.CanClose();
-
-        if (_toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.TryClose() == false)
+        // What is saved in a tool window is a change of the animations, which the next question is about.
+        if (!_toolWindows.AskAboutOpenChanges())
             return false;
 
         if (_isSaved)

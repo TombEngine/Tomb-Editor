@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.WPF.Dialogs;
+using WadTool.Features.Dialogs.AnimCommandsEditor;
+using WadTool.Features.Dialogs.StateChangesEditor;
 using WadTool.Sessions;
 
 namespace WadTool.Editors;
@@ -57,6 +59,26 @@ public sealed class EditorToolWindows : IDisposable
         _open.Add(viewModel);
         _dialogs.ShowTool(viewModel, owner, () => _open.Remove(viewModel));
     }
+
+    /// <summary>Saves what is open in the tool windows, for an editor that closes with OK.</summary>
+    public void AcceptOpenChanges()
+    {
+        EndStateChangeEdit();
+        Find<AnimCommandsEditorWindowViewModel>()?.Accept();
+    }
+
+    /// <summary>Asks about what is open in the tool windows, before the editor asks about its own changes.</summary>
+    /// <returns><see langword="false"/> when the user wants to go on editing.</returns>
+    public bool AskAboutOpenChanges()
+    {
+        EndStateChangeEdit();
+
+        return Find<AnimCommandsEditorWindowViewModel>()?.TryClose() != false;
+    }
+
+    // The state changes are saved with each cell, so only the cell that is still edited is open.
+    private void EndStateChangeEdit()
+        => _ = Find<StateChangesEditorWindowViewModel>()?.CanClose();
 
     /// <summary>Closes every tool window of the editor that is still open.</summary>
     public void CloseAll()
