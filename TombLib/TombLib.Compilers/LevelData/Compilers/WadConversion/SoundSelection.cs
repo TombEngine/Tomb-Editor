@@ -25,11 +25,12 @@ internal sealed record SoundSelection(List<int> SoundIds, List<WadSoundInfo> Sou
     /// <param name="progressReporter">Takes the warnings.</param>
     public static SoundSelection Of(LevelSettings settings, IProgressReporter progressReporter)
     {
+        bool hasMainSfx = settings.Engine.Sounds.HasMainSfx;
         var soundInfos = new List<WadSoundInfo>();
-        var soundIds = settings.GameVersion.UsesMainSfx() ? new List<int>(settings.SelectedSounds) : new List<int>(settings.SelectedAndAvailableSounds);
+        var soundIds = hasMainSfx ? new List<int>(settings.SelectedSounds) : new List<int>(settings.SelectedAndAvailableSounds);
         var soundMap = settings.GlobalSoundMap;
 
-        if (!settings.GameVersion.UsesMainSfx())
+        if (!hasMainSfx)
         {
             WarnOfUnknownSounds(settings, soundMap, progressReporter);
             WarnOfMissingSamples(settings, soundMap, soundIds, progressReporter);
@@ -40,7 +41,7 @@ internal sealed record SoundSelection(List<int> SoundIds, List<WadSoundInfo> Sou
             if (!soundIds.Contains(soundInfo.Id))
                 continue;
 
-            if (settings.GameVersion.UsesMainSfx() && !soundInfo.Indexed)
+            if (hasMainSfx && !soundInfo.Indexed)
             {
                 progressReporter.ReportWarn("Sound info #" + soundInfo.Id +
                     " was selected but was not set as included for TR2-3 MAIN.SFX in SoundTool. It was removed.");

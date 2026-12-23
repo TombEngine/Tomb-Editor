@@ -59,6 +59,11 @@ internal static class Tr1X
         {
             HasLuaNames = true,
             HasLuaProperties = true
+        },
+
+        Sounds = Tr1.Spec.Sounds with
+        {
+            HasGrowingMap = true
         }
     };
 }

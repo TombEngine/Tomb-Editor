@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombLib.LevelData.LevelOptions;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Engines.Specs;
 
@@ -45,6 +46,12 @@ internal static class Trng
             ShowsScriptIds = true,
             GivesPastedRoomsScriptIds = true,
             GivesScriptIdsOnRequest = true
+        },
+
+        Sounds = Tr4.Spec.Sounds with
+        {
+            MapLimit = Limit.NG_SoundMapSize,
+            HasOwnBoatSounds = true
         }
     };
 }

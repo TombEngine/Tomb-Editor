@@ -392,7 +392,7 @@ public partial class LevelCompilerClassicTR
                 continue;
 
             var soundInfo = _finalSoundInfosList[_finalSoundMap[i]];
-            var data = _level.Settings.GameVersion == TRVersion.Game.TR3X
+            var data = _format.HasSoundRanges
                 ? TrxSFXData.Create(i, GetTR3SoundDetails(soundInfo))
                 : TrxSFXData.Create(i, GetTR12SoundDetails(soundInfo));
             data.Samples.AddRange(

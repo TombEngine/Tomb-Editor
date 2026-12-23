@@ -41,6 +41,12 @@ internal static class Tr3X
         {
             HasLuaNames = true,
             HasLuaProperties = true
+        },
+
+        Sounds = Tr3.Spec.Sounds with
+        {
+            HasMainSfx = false,
+            HasGrowingMap = true
         }
     };
 }

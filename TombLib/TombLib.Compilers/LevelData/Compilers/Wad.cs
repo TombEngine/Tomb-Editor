@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.IO;
 using TombLib.LevelData.Compilers.WadConversion;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -569,6 +570,8 @@ namespace TombLib.LevelData.Compilers
 
         private void PrepareSoundsData()
         {
+            SoundRules soundRules = _level.Settings.Engine.Sounds;
+
             // Step 1: create the real list of sounds and indices to compile
 
             (_finalSelectedSoundsList, _finalSoundInfosList) = SoundSelection.Of(_level.Settings, _progressReporter);
@@ -584,7 +587,7 @@ namespace TombLib.LevelData.Compilers
             foreach (var sound in _level.Settings.GlobalSoundMap)
             {
                 // Don't include indices for non-indexed sounds
-                if (_level.Settings.GameVersion.UsesMainSfx() && !sound.Indexed) continue;
+                if (soundRules.HasMainSfx && !sound.Indexed) continue;
 
                 if (_finalSoundInfosList.Contains(sound))
                     foreach (var sample in sound.Samples)
@@ -599,7 +602,7 @@ namespace TombLib.LevelData.Compilers
             // HACK: TRNG for some reason remaps certain legacy TR object sounds into extended soundmap array.
             // There is no other way of guessing it except looking if there is a specific object in any of wads.
 
-            if (_level.IsNG)
+            if (soundRules.HasOwnBoatSounds)
             {
                 Action<int, int, int> AddRemappedNGSound = delegate (int moveableTypeToCheck, int originalId, int remappedId)
                 {
@@ -631,17 +634,15 @@ namespace TombLib.LevelData.Compilers
             }
 
             // Step 3: create the sound map
-            if (_level.IsNG)
-                _soundMapSize = _limits[Limit.NG_SoundMapSize];
-            else if (_level.IsTRX)
-                _soundMapSize = Math.Max(_finalSoundInfosList.Select(s => s.Id).DefaultIfEmpty(-1).Max() + 1, _limits[Limit.SoundMapSize]);
-            else
-                _soundMapSize = _limits[Limit.SoundMapSize];
+            _soundMapSize = _limits[soundRules.MapLimit];
+
+            if (soundRules.HasGrowingMap)
+                _soundMapSize = Math.Max(_finalSoundInfosList.Select(s => s.Id).DefaultIfEmpty(-1).Max() + 1, _soundMapSize);
 
             _finalSoundMap = SoundDetails.MapOf(_finalSoundInfosList, _soundMapSize, _progressReporter);
 
             // Samples aren't needed for TR2-3, skip next step
-            if (_level.Settings.GameVersion.UsesMainSfx())
+            if (soundRules.HasMainSfx)
             {
                 // Additionally warn user if he uses several sound catalogs which is incompatible with MAIN.SFX workflow.
                 if (_level.Settings.SoundCatalogs.Count > 1)
@@ -656,7 +657,7 @@ namespace TombLib.LevelData.Compilers
 
         private void WriteSoundMetadata(BinaryWriter writer)
         {
-            if (_level.IsTRX)
+            if (_format.HasTrxData)
             {
                 // TRX levels embed all sound data at the end of the file. Avoid duplication here by writing an
                 // empty sound map at the original size limit.
@@ -665,17 +666,17 @@ namespace TombLib.LevelData.Compilers
                     writer.Write((short)-1);
                 }
                 writer.Write(0); // sound info count
-                if (_level.Settings.GameVersion != TRVersion.Game.TR1X)
+                if (_format.HasSampleIndices)
                 {
                     writer.Write(0); // sample indices count
                 }
                 return;
             }
 
-            if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR3)
+            if (_format.HasDemoDataSize)
             {
                 // In TRNG and TombEngine NumDemoData is used as sound map size
-                writer.Write((ushort)(_level.IsNG ? _soundMapSize : 0));
+                writer.Write((ushort)(_format.IsTrng ? _soundMapSize : 0));
             }
 
             using (var ms = new MemoryStream())
@@ -695,15 +696,15 @@ namespace TombLib.LevelData.Compilers
                         
                         SoundInfoSampleLimit.Check(soundDetail);
 
-                        if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
+                        if (_format.HasSoundRanges)
                         {
-                            var newSoundDetail = GetTR12SoundDetails(soundDetail);
+                            var newSoundDetail = GetTR3SoundDetails(soundDetail);
                             newSoundDetail.Sample = (ushort)lastSampleIndex;
                             bw.WriteBlock(newSoundDetail);
                         }
                         else
                         {
-                            var newSoundDetail = GetTR3SoundDetails(soundDetail);
+                            var newSoundDetail = GetTR12SoundDetails(soundDetail);
                             newSoundDetail.Sample = (ushort)lastSampleIndex;
                             bw.WriteBlock(newSoundDetail);
                         }
@@ -716,7 +717,7 @@ namespace TombLib.LevelData.Compilers
                             " samples, while maximum is " + maxSampleCount + ". Level may crash. Turn off some sounds to prevent that.");
 
                     // Write sample indices (not used but parsed in TR4-5)
-                    if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR1)
+                    if (_format.HasSampleIndices)
                     {
                         bw.Write((uint)_finalSoundIndicesList.Count);
                         for (int i = 0; i < _finalSoundIndicesList.Count; i++)
@@ -733,16 +734,16 @@ namespace TombLib.LevelData.Compilers
             var newSoundDetail = new tr_sound_details();
             newSoundDetail.Volume = (ushort)Math.Round(soundDetail.Volume / WadSoundInfo.MaxAttribValue * short.MaxValue);
             newSoundDetail.Chance = (ushort)Math.Floor((soundDetail.Chance == WadSoundInfo.MaxAttribValue ? 0 : soundDetail.Chance) / WadSoundInfo.MaxAttribValue * short.MaxValue);
-            newSoundDetail.Characteristics = SoundDetails.CharacteristicsOf(soundDetail, _level.Settings.GameVersion.Native() == TRVersion.Game.TR1);
+            newSoundDetail.Characteristics = SoundDetails.CharacteristicsOf(soundDetail, _format.HasTr1LoopCodes);
             return newSoundDetail;
         }
 
         private tr3_sound_details GetTR3SoundDetails(WadSoundInfo soundDetail)
-            => SoundDetails.Tr3Of(soundDetail, _level.Settings.GameVersion.Native() == TRVersion.Game.TR1);
+            => SoundDetails.Tr3Of(soundDetail, _format.HasTr1LoopCodes);
 
         private void WriteSoundData(BinaryWriter writer)
         {
-            if (_level.Settings.GameVersion == TRVersion.Game.TR1X)
+            if (_format.HasTrxData)
             {
                 writer.Write(0); // sample size
                 writer.Write(0); // sample count
@@ -751,7 +752,7 @@ namespace TombLib.LevelData.Compilers
 
             var sampleRate = _limits[Limit.SoundSampleRate];
 
-            if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR1)
+            if (_format.Samples == ClassicSampleLayout.OneBlock)
             {
                 // Calculate sum of all sample sizes
                 int sumSize = 0;
@@ -778,7 +779,7 @@ namespace TombLib.LevelData.Compilers
                     sumSize += sample.Data.Length;
                 }
             }
-            else if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR5)
+            else if (_format.Samples == ClassicSampleLayout.CompressedWaves)
             {
                 // Write sample count
                 writer.Write((uint)_finalSamplesList.Count);

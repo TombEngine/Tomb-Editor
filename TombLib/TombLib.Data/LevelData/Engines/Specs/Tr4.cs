@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombLib.LevelData.LevelOptions;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Engines.Specs;
 
@@ -109,6 +110,14 @@ internal static class Tr4
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false
+        },
+
+        Sounds = new()
+        {
+            HasMainSfx = false,
+            MapLimit = Limit.SoundMapSize,
+            HasGrowingMap = false,
+            HasOwnBoatSounds = false
         },
 
         Enemies = new()

@@ -56,6 +56,12 @@ internal static class Tr2X
         {
             HasLuaNames = true,
             HasLuaProperties = true
+        },
+
+        Sounds = Tr2.Spec.Sounds with
+        {
+            HasMainSfx = false,
+            HasGrowingMap = true
         }
     };
 }

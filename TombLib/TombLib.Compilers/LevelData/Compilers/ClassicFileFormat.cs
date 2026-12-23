@@ -82,14 +82,35 @@ internal sealed record ClassicFileFormat
     /// <summary>Gets a value indicating whether an animation has a sideways speed and acceleration.</summary>
     public required bool HasLateralSpeed { get; init; }
 
+    /// <summary>Gets a value indicating whether the data of TRX follows the level of the game that it extends. The sounds are there, so the lists of the level itself stay empty.</summary>
+    public required bool HasTrxData { get; init; }
+
+    /// <summary>Gets a value indicating whether the size of the demo data stands before the sounds. TRNG reads the size of its sound map there.</summary>
+    public required bool HasDemoDataSize { get; init; }
+
+    /// <summary>Gets a value indicating whether a sound has a range and a pitch, and one byte for its volume and its chance each, instead of a word for these two only.</summary>
+    public required bool HasSoundRanges { get; init; }
+
+    /// <summary>Gets a value indicating whether the loop behaviour of a sound has the codes of TR1, which order it differently.</summary>
+    public required bool HasTr1LoopCodes { get; init; }
+
+    /// <summary>Gets a value indicating whether a list follows the sounds that names the place of each sample in MAIN.SFX. TR4 and TR5 read the list and do nothing with it.</summary>
+    public required bool HasSampleIndices { get; init; }
+
+    /// <summary>Gets how the samples are written.</summary>
+    public required ClassicSampleLayout Samples { get; init; }
+
     /// <summary>Gets the file that an engine reads.</summary>
     /// <param name="version">The engine.</param>
     /// <returns>The file; that of TR4 for Tomb Engine, which has a compiler of its own and asks only where the room statistics measure its rooms as those of a classic level.</returns>
     public static ClassicFileFormat Of(TRVersion.Game version) => version switch
     {
-        TRVersion.Game.TR1 or TRVersion.Game.TR1X => s_tr1,
-        TRVersion.Game.TR2 or TRVersion.Game.TR2X => s_tr2,
-        TRVersion.Game.TR3 or TRVersion.Game.TR3X => s_tr3,
+        TRVersion.Game.TR1 => s_tr1,
+        TRVersion.Game.TR1X => s_tr1X,
+        TRVersion.Game.TR2 => s_tr2,
+        TRVersion.Game.TR2X => s_tr2X,
+        TRVersion.Game.TR3 => s_tr3,
+        TRVersion.Game.TR3X => s_tr3X,
         TRVersion.Game.TRNG or TRVersion.Game.TRNGCE => s_trng,
         TRVersion.Game.TR5 => s_tr5,
         _ => s_tr4
@@ -118,7 +139,18 @@ internal sealed record ClassicFileFormat
         CopiesStaticMeshFlags = false,
         HasLooseKeyFrames = true,
         HasFineKeyFrameRotations = false,
-        HasLateralSpeed = false
+        HasLateralSpeed = false,
+        HasTrxData = false,
+        HasDemoDataSize = false,
+        HasSoundRanges = false,
+        HasTr1LoopCodes = true,
+        HasSampleIndices = false,
+        Samples = ClassicSampleLayout.OneBlock
+    };
+
+    private static readonly ClassicFileFormat s_tr1X = s_tr1 with
+    {
+        HasTrxData = true
     };
 
     private static readonly ClassicFileFormat s_tr2 = new()
@@ -144,7 +176,18 @@ internal sealed record ClassicFileFormat
         CopiesStaticMeshFlags = false,
         HasLooseKeyFrames = false,
         HasFineKeyFrameRotations = false,
-        HasLateralSpeed = false
+        HasLateralSpeed = false,
+        HasTrxData = false,
+        HasDemoDataSize = false,
+        HasSoundRanges = false,
+        HasTr1LoopCodes = false,
+        HasSampleIndices = true,
+        Samples = ClassicSampleLayout.InMainSfx
+    };
+
+    private static readonly ClassicFileFormat s_tr2X = s_tr2 with
+    {
+        HasTrxData = true
     };
 
     private static readonly ClassicFileFormat s_tr3 = new()
@@ -170,7 +213,18 @@ internal sealed record ClassicFileFormat
         CopiesStaticMeshFlags = false,
         HasLooseKeyFrames = false,
         HasFineKeyFrameRotations = false,
-        HasLateralSpeed = false
+        HasLateralSpeed = false,
+        HasTrxData = false,
+        HasDemoDataSize = false,
+        HasSoundRanges = true,
+        HasTr1LoopCodes = false,
+        HasSampleIndices = true,
+        Samples = ClassicSampleLayout.InMainSfx
+    };
+
+    private static readonly ClassicFileFormat s_tr3X = s_tr3 with
+    {
+        HasTrxData = true
     };
 
     private static readonly ClassicFileFormat s_tr4 = new()
@@ -196,7 +250,13 @@ internal sealed record ClassicFileFormat
         CopiesStaticMeshFlags = true,
         HasLooseKeyFrames = false,
         HasFineKeyFrameRotations = true,
-        HasLateralSpeed = true
+        HasLateralSpeed = true,
+        HasTrxData = false,
+        HasDemoDataSize = true,
+        HasSoundRanges = true,
+        HasTr1LoopCodes = false,
+        HasSampleIndices = true,
+        Samples = ClassicSampleLayout.Waves
     };
 
     private static readonly ClassicFileFormat s_trng = s_tr4 with
@@ -228,6 +288,12 @@ internal sealed record ClassicFileFormat
         CopiesStaticMeshFlags = true,
         HasLooseKeyFrames = false,
         HasFineKeyFrameRotations = true,
-        HasLateralSpeed = true
+        HasLateralSpeed = true,
+        HasTrxData = false,
+        HasDemoDataSize = true,
+        HasSoundRanges = true,
+        HasTr1LoopCodes = false,
+        HasSampleIndices = true,
+        Samples = ClassicSampleLayout.CompressedWaves
     };
 }
