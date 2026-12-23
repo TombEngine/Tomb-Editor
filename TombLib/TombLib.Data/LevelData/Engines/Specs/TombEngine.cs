@@ -39,6 +39,7 @@ internal static class TombEngine
             HasMonkeySwing = true,
             HasBeetle = true,
             HasTriggerTriggerer = true,
+            HasMineCart = false,
             HasTriangles = true,
             HeightGrain = 1
         },

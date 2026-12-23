@@ -38,6 +38,7 @@ internal static class Tr5
             HasMonkeySwing = true,
             HasBeetle = true,
             HasTriggerTriggerer = true,
+            HasMineCart = false,
             HasTriangles = true,
             HeightGrain = Level.FullClickHeight
         },

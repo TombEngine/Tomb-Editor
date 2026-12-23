@@ -10,7 +10,8 @@ public sealed class EngineComparisonRatchetTests
 {
     // The specs of the engines, which answer for the version, and the readers and writers of a file format, which are laid out per version. The compilers hold formats and rules in the
     // same files, so they are counted, but for the files that only say how a level file is laid out:
-    // - ClassicFileFormat.cs has the differences between the files of the classic games, one entry for each file.
+    // - ClassicFileFormat.cs has the differences between the files of the classic games, one entry for each file. Three of its answers also record how the engine behaves when it reads the value:
+    //   CompensatesTextureAdjustment, HasNoMovementFlagInRoomVertices, and the light of a static mesh in TR5 (SecondStaticMeshLight). They only decide what is written, so they stay with the file.
     // - LevelCompilerClassicTR.WriteLevel.cs is the one place that chooses which writer runs.
     // - NgHeaderVersion.cs has the version number that the header of a TRNG file gets.
     private static readonly string[] s_exempt =

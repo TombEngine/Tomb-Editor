@@ -166,7 +166,7 @@ public partial class LevelCompilerClassicTR
 
     private TrxClimbEntry GetClimbEntry(Room teRoom, ushort x, ushort z)
     {
-        if (_fileEngine.Sectors.HasClimbing && _fileEngine.Sectors.HasMonkeySwing)
+        if (_fileEngine.Sectors.HasMonkeySwing)
             return null;
 
         var teSector = teRoom.Sectors[x, z];
@@ -193,7 +193,7 @@ public partial class LevelCompilerClassicTR
 
     private TrxMineCartEntry GetMineCartEntry(Room teRoom, ushort x, ushort z)
     {
-        if (_fileEngine.Sectors.HasTriggerTriggerer && _fileEngine.Sectors.HasBeetle)
+        if (_fileEngine.Sectors.HasMineCart)
             return null;
 
         var teSector = teRoom.Sectors[x, z];

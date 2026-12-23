@@ -29,6 +29,7 @@ internal static class Tr1X
             HasMonkeySwing = true,
             HasBeetle = true,
             HasTriggerTriggerer = true,
+            HasMineCart = true,
             HasTriangles = true
         },
 

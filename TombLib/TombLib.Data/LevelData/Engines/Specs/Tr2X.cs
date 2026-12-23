@@ -27,6 +27,7 @@ internal static class Tr2X
             HasMonkeySwing = true,
             HasBeetle = true,
             HasTriggerTriggerer = true,
+            HasMineCart = true,
             HasTriangles = true
         },
 
