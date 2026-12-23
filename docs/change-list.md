@@ -165,6 +165,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
 | fix | Animated textures, also in WadTool: the texture of a frame could not be picked in the list, which showed an empty box. Check boxes in lists turned into such a box while they were edited | The list of textures and the check boxes are shown |
 | fix | Flyby camera: closing with X keeps the changes, but lost a number typed without Enter | It keeps that number too |
+| fix | Closing the window of a moveable, a static or an imported geometry by its X kept the color that you had only tried out. Cancel took it back, but the 3D view kept showing it. The test sound of the sound source window went on after the X | The X does what Cancel does: the old color is back at once in the 3D view too, and the sound stops |
 
 ### Small sizes
 

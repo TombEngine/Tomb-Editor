@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 51 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 52 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -85,7 +85,7 @@ Details: [tombeditor-views.md](tombeditor-views.md)
 | 6 | Changes that are stored in the level but do not mark it as changed | minor | S | **fixed** |
 | 7 | Five object dialogs and the item properties panel make no undo step | minor | M | open |
 | 8 | Cancel in the event set editor restores the wrong volume | minor | S | **fixed** |
-| 9 | Closing a dialog by its X keeps the color that was tried out | minor | S | open |
+| 9 | Closing a dialog by its X keeps the color that was tried out | minor | S | **fixed** |
 | 10 | Null reference on imported geometry without a model | minor | S | open |
 | 11 | The clipboard is written directly in nine places | minor | S | open |
 | 12 | OK in the level settings while wads load drops them | minor | S | open |

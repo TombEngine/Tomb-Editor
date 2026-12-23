@@ -28,6 +28,7 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
     private readonly Editor _editor;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
+    private readonly Action _stopSound;
 
     [ObservableProperty] private string _searchText = string.Empty;
 
@@ -48,9 +49,11 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
         SoundSourceInstance soundSource,
         Editor? editor = null,
         IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        ILocalizationService? localizationService = null,
+        Action? stopSound = null)
     {
         _soundSource = soundSource;
+        _stopSound = stopSound ?? (static () => WadSoundPlayer.StopSample());
         _editor = editor ?? Editor.Instance;
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -109,14 +112,16 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
         // A sound that is missing from the current sound map keeps its id unless another sound is picked.
         _soundSource.SoundId = SelectedSound?.Info.Id ?? _originalSoundId;
         _soundSource.PlayMode = SelectedPlayMode.Mode;
-        WadSoundPlayer.StopSample();
         RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
-    {
-        WadSoundPlayer.StopSample();
-        RequestClose(false);
-    }
+        => RequestClose(false);
+
+    /// <summary>
+    /// Stops the test sound, however the window was closed.
+    /// </summary>
+    public override void OnClosed()
+        => _stopSound();
 }
