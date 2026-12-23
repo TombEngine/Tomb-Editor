@@ -91,10 +91,10 @@ public partial class EngineRulesGoldenTests
     private static void AskAboutWads(EngineTable table)
     {
         table.Section("Wads: slots with a meaning");
-        table.Ask("slot of the horizon", static game => WadMoveableId.GetHorizon(game)?.TypeId);
-        table.Ask("name of the slot of the horizon", static game => WadMoveableId.GetHorizon(game)?.ShortName(game));
-        table.Ask("slots that are waterfalls", static game => SlotsThat(id => id.IsWaterfall(game)));
-        table.Ask("slots that are binoculars or a target view", static game => SlotsThat(id => id.IsOptics(game)));
+        table.Ask("slot of the horizon", static game => EngineSpec.Of(game).Wads.HorizonSlot);
+        table.Ask("name of the slot of the horizon", static game => EngineSpec.Of(game).Wads.HorizonSlot is { } slot ? new WadMoveableId(slot).ShortName(game) : null);
+        table.Ask("slots that are waterfalls", static game => SlotsThat(id => EngineSpec.Of(game).Wads.WaterfallSlots.Contains(id.TypeId)));
+        table.Ask("slots that are binoculars or a target view", static game => SlotsThat(id => EngineSpec.Of(game).Wads.OpticsSlots.Contains(id.TypeId)));
         table.Ask("slot of the skin of Lara", static game => TrCatalog.GetMoveableSkin(game, 0));
         table.Ask("slots of AI objects", static game => SlotsThat(id => TrCatalog.IsMoveableAI(game, id.TypeId)));
         table.Ask("slot of the 3D form of the object in slot 99", static game => TrCatalog.GetSubstituteID(game, ClassicPistols));

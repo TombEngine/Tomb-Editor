@@ -58,10 +58,10 @@ public sealed partial class EngineAnswersTests
 
             window.Detach();
 
-            return window.IsTombEngine;
+            return window.HasBlending;
         }));
 
-        table.Ask("animation editor: shows the blending, the root motion and the option to draw the skin", engine => OfAnimations(bench, engine, static (_, editor) => editor.IsTombEngine));
+        table.Ask("animation editor: shows the blending, the root motion and the option to draw the skin", engine => OfAnimations(bench, engine, static (_, editor) => editor.HasBlending && editor.HasRootMotion && editor.HasSkinnedMeshes));
 
         foreach (SoundPreviewType condition in Enum.GetValues<SoundPreviewType>())
         {

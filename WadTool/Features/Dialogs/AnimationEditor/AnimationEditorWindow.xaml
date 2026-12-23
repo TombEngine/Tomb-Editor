@@ -95,7 +95,7 @@
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawGizmo}" IsCheckable="True" IsChecked="{Binding ShowGizmo, Mode=TwoWay}" />
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawGrid}" IsCheckable="True" IsChecked="{Binding ShowGrid, Mode=TwoWay}" />
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawCollisionBox}" IsCheckable="True" IsChecked="{Binding ShowCollisionBox, Mode=TwoWay}" />
-                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawSkinnedMesh}" IsCheckable="True" IsChecked="{Binding ShowSkin, Mode=TwoWay}" Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
+                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawSkinnedMesh}" IsCheckable="True" IsChecked="{Binding ShowSkin, Mode=TwoWay}" Visibility="{Binding HasSkinnedMeshes, Converter={StaticResource BoolToVis}}" />
                 <Separator />
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.SmoothAnimation}" IsCheckable="True" IsChecked="{Binding SmoothAnimation, Mode=TwoWay}" />
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.ScrollGrid}" IsCheckable="True" IsChecked="{Binding ScrollGrid, Mode=TwoWay}" />

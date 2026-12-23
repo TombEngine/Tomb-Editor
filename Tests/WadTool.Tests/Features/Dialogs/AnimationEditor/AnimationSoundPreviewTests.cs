@@ -32,13 +32,13 @@ public sealed class AnimationSoundPreviewTests
     [TestMethod]
     public void TheConditionButtonCyclesThroughTheConditionsOfTheGame()
     {
-        Assert.AreEqual(SoundPreviewType.LandWithMaterial, AnimationSoundPreview.Next(SoundPreviewType.Land, isTombEngine: false));
-        Assert.AreEqual(SoundPreviewType.Water, AnimationSoundPreview.Next(SoundPreviewType.LandWithMaterial, isTombEngine: false));
-        Assert.AreEqual(SoundPreviewType.Land, AnimationSoundPreview.Next(SoundPreviewType.Water, isTombEngine: false));
-        Assert.AreEqual(SoundPreviewType.Quicksand, AnimationSoundPreview.Next(SoundPreviewType.Water, isTombEngine: true));
-        Assert.AreEqual(SoundPreviewType.Underwater, AnimationSoundPreview.Next(SoundPreviewType.Quicksand, isTombEngine: true));
-        Assert.AreEqual(SoundPreviewType.Land, AnimationSoundPreview.Next(SoundPreviewType.Underwater, isTombEngine: true));
-        Assert.AreEqual(SoundPreviewType.Land, AnimationSoundPreview.Next(SoundPreviewType.Quicksand, isTombEngine: false), "A TombEngine condition left over from another wad starts the cycle again.");
+        Assert.AreEqual(SoundPreviewType.LandWithMaterial, AnimationSoundPreview.Next(SoundPreviewType.Land, hasLiquidConditions: false));
+        Assert.AreEqual(SoundPreviewType.Water, AnimationSoundPreview.Next(SoundPreviewType.LandWithMaterial, hasLiquidConditions: false));
+        Assert.AreEqual(SoundPreviewType.Land, AnimationSoundPreview.Next(SoundPreviewType.Water, hasLiquidConditions: false));
+        Assert.AreEqual(SoundPreviewType.Quicksand, AnimationSoundPreview.Next(SoundPreviewType.Water, hasLiquidConditions: true));
+        Assert.AreEqual(SoundPreviewType.Underwater, AnimationSoundPreview.Next(SoundPreviewType.Quicksand, hasLiquidConditions: true));
+        Assert.AreEqual(SoundPreviewType.Land, AnimationSoundPreview.Next(SoundPreviewType.Underwater, hasLiquidConditions: true));
+        Assert.AreEqual(SoundPreviewType.Land, AnimationSoundPreview.Next(SoundPreviewType.Quicksand, hasLiquidConditions: false), "A TombEngine condition left over from another wad starts the cycle again.");
     }
 
     private static WadAnimCommand Sound(int frame, int id, WadSoundEnvironmentType environment)

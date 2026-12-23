@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Wad;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
@@ -23,18 +24,24 @@ public sealed class AnimationSoundPreview
     private int _ticksSinceMaterialSwitch = MaterialSwitchInterval;
     private int _materialSoundId;
 
-    /// <summary>Gets the condition that follows <paramref name="condition"/> in the cycle of the condition button; quicksand and underwater are TombEngine conditions.</summary>
+    /// <summary>Tells whether a sound can play in quicksand or under water in a game version, so that the preview offers these conditions.</summary>
+    /// <param name="gameVersion">The game version of the wad.</param>
+    /// <returns><see langword="true"/> when the engine has these conditions.</returns>
+    public static bool HasLiquidConditions(TRVersion.Game gameVersion)
+        => EngineSpec.OfOrUnknown(gameVersion).Wads.SoundConditions.Contains(WadSoundEnvironmentType.Quicksand);
+
+    /// <summary>Gets the condition that follows <paramref name="condition"/> in the cycle of the condition button.</summary>
     /// <param name="condition">The current condition.</param>
-    /// <param name="isTombEngine">Whether the wad is a TombEngine wad.</param>
+    /// <param name="hasLiquidConditions">Whether the cycle has quicksand and underwater (<see cref="HasLiquidConditions"/>).</param>
     /// <returns>The next condition.</returns>
-    public static SoundPreviewType Next(SoundPreviewType condition, bool isTombEngine)
+    public static SoundPreviewType Next(SoundPreviewType condition, bool hasLiquidConditions)
     {
         return condition switch
         {
             SoundPreviewType.Land => SoundPreviewType.LandWithMaterial,
             SoundPreviewType.LandWithMaterial => SoundPreviewType.Water,
-            SoundPreviewType.Water => isTombEngine ? SoundPreviewType.Quicksand : SoundPreviewType.Land,
-            SoundPreviewType.Quicksand when isTombEngine => SoundPreviewType.Underwater,
+            SoundPreviewType.Water => hasLiquidConditions ? SoundPreviewType.Quicksand : SoundPreviewType.Land,
+            SoundPreviewType.Quicksand when hasLiquidConditions => SoundPreviewType.Underwater,
             _ => SoundPreviewType.Land
         };
     }
@@ -59,7 +66,7 @@ public sealed class AnimationSoundPreview
             {
                 id = command.Parameter2;
             }
-            else if (command.Type == WadAnimCommandType.FlipEffect && condition == SoundPreviewType.LandWithMaterial && gameVersion.Native() >= TRVersion.Game.TR3)
+            else if (command.Type == WadAnimCommandType.FlipEffect && condition == SoundPreviewType.LandWithMaterial && EngineSpec.OfOrUnknown(gameVersion).Textures.HasFootStepSounds)
             {
                 if (command.Parameter2 == 32 || command.Parameter2 == 33)
                     id = materialSoundId;

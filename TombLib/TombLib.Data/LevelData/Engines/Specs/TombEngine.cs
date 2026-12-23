@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombLib.LevelData.LevelOptions;
+using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Engines.Specs;
@@ -73,6 +74,7 @@ internal static class TombEngine
             HasFontTexture = true,
             HasSkyTexture = true,
             HasExtraSprites = false,
+            PageLimit = Limit.TexPageSize,
             HasBumpMaps = true,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
@@ -108,7 +110,30 @@ internal static class TombEngine
             GivesScriptIdsOnRequest = true,
             HasLuaNames = true,
             HasLuaNamesOnEveryObject = true,
-            HasLuaProperties = true
+            HasLuaProperties = true,
+            HasLuaPropertiesOfSubstitute = false
+        },
+
+        Wads = new()
+        {
+            HasTombEngineSlots = true,
+            HorizonSlot = 1350,
+            WaterfallSlots = [],
+            OpticsSlots = [],
+            HasSkinnedMeshes = true,
+            HasMeshLightingTypes = false,
+            HasVertexColors = true,
+            HasSkinJointVertexLimit = false,
+            HasShatterOnStatics = true,
+            HasMaterialsAndAnimatedTextures = true,
+            UvMappedPageSize = 4096,
+            HasAnimationBlending = true,
+            HasRootMotion = true,
+            HasKeyFrameLimit = false,
+            AnimCommands = [.. WadRules.ClassicAnimCommands, WadAnimCommandType.DisableInterpolation],
+            SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water, WadSoundEnvironmentType.Quicksand, WadSoundEnvironmentType.Underwater],
+            HasFootConditions = false,
+            BackwardStates = [5, 16, 23, 25, 32, 47, 86, 163]
         },
 
         Triggers = new()

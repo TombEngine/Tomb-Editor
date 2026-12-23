@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombLib.LevelData.Engines;
 using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.WadValidation;
@@ -26,8 +27,9 @@ internal static class WadMeshChecks
 
         CheckLighting(mesh, id, bone, name, version, problems);
 
-        if (version == TRVersion.Game.TombEngine)
-            return;
+        EngineSpec engine = EngineSpec.OfOrUnknown(version);
+        bool losesShine = engine.Wads.HasMeshLightingTypes && mesh.LightingType != WadMeshLightingType.Normals;
+        bool hasSmallPages = engine.Textures.PageLimit is null;
 
         List<int> shiny = [];
         List<int> tooLarge = [];
@@ -36,10 +38,10 @@ internal static class WadMeshChecks
         {
             var polygon = mesh.Polys[face];
 
-            if (polygon.ShineStrength > 0 && mesh.LightingType != WadMeshLightingType.Normals)
+            if (losesShine && polygon.ShineStrength > 0)
                 shiny.Add(face);
 
-            if (IsTextureTooLarge(polygon))
+            if (hasSmallPages && IsTextureTooLarge(polygon))
                 tooLarge.Add(face);
         }
 
@@ -76,8 +78,8 @@ internal static class WadMeshChecks
     // colors do not match its vertices; the TombEngine one recalculates normals whenever they do not match the vertices.
     private static void CheckLighting(WadMesh mesh, IWadObjectId id, int? bone, string name, TRVersion.Game version, List<WadProblem> problems)
     {
-        bool isTombEngine = version == TRVersion.Game.TombEngine;
-        bool lacksNormals = isTombEngine ? !mesh.HasNormals : mesh.LightingType == WadMeshLightingType.Normals && mesh.VertexNormals.Count == 0;
+        bool hasLightingTypes = EngineSpec.OfOrUnknown(version).Wads.HasMeshLightingTypes;
+        bool lacksNormals = hasLightingTypes ? mesh.LightingType == WadMeshLightingType.Normals && mesh.VertexNormals.Count == 0 : !mesh.HasNormals;
 
         if (lacksNormals)
         {
@@ -91,7 +93,7 @@ internal static class WadMeshChecks
             });
         }
 
-        if (!isTombEngine && mesh.LightingType != WadMeshLightingType.Normals && !mesh.HasColors)
+        if (hasLightingTypes && mesh.LightingType != WadMeshLightingType.Normals && !mesh.HasColors)
         {
             problems.Add(new WadProblem(
                 WadProblemSeverity.Warning,

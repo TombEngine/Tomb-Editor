@@ -46,7 +46,7 @@ public partial class StateChangesEditorWindow : DialogView
         _vm.RowAdded += OnRowAdded;
 
         // TEN-only columns.
-        var tenColumnVisibility = _vm.IsTombEngine ? Visibility.Visible : Visibility.Collapsed;
+        var tenColumnVisibility = _vm.HasBlending ? Visibility.Visible : Visibility.Collapsed;
         columnNextHighFrame.Visibility = tenColumnVisibility;
         columnBlendFrames.Visibility = tenColumnVisibility;
         columnBlendCurve.Visibility = tenColumnVisibility;

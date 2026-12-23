@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombLib.LevelData.Engines;
 using TombLib.Types;
 using TombLib.Wad;
 
@@ -61,11 +62,11 @@ internal static class WadStateChangeEdits
     /// <param name="moveable">The moveable.</param>
     /// <param name="index">The index of the animation.</param>
     /// <param name="rows">The new state changes, one row per dispatch; they replace all state changes of the animation.</param>
-    /// <param name="isTombEngine">Whether the wad is of TombEngine, the only game that has the next high frame and the blend of a dispatch.</param>
+    /// <param name="hasBlending">Whether the engine of the wad has the next high frame and the blend of a dispatch (<see cref="WadRules.HasAnimationBlending"/>).</param>
     /// <param name="clamp">Whether the frames and the next animation are held to the animations, as the option to clamp the state change values of the editor does.</param>
     /// <returns>The copy, or <see langword="null"/> when nothing would change.</returns>
     /// <exception cref="ArgumentException">The index or a value is out of its range, or a row gives a value that only TombEngine has.</exception>
-    public static WadMoveable? WithStateChanges(WadMoveable moveable, int index, IReadOnlyList<DispatchValues> rows, bool isTombEngine, bool clamp)
+    public static WadMoveable? WithStateChanges(WadMoveable moveable, int index, IReadOnlyList<DispatchValues> rows, bool hasBlending, bool clamp)
     {
         WadAnimationEdits.RequireIndex(moveable, index);
 
@@ -75,13 +76,13 @@ internal static class WadStateChangeEdits
         var dispatches = new List<(int, WadAnimDispatch)>();
 
         for (int i = 0; i < rows.Count; i++)
-            dispatches.Add((rows[i].StateId, ToDispatch(rows[i], i, moveable.Animations.Count, FramesOf(index), FramesOf, isTombEngine, clamp)));
+            dispatches.Add((rows[i].StateId, ToDispatch(rows[i], i, moveable.Animations.Count, FramesOf(index), FramesOf, hasBlending, clamp)));
 
         var original = moveable.Animations[index];
         var changes = Group(dispatches);
 
         // Another game has no use for the next high frame and the blend, so values of them that the wad kept are no change.
-        if (Same(original.StateChanges, changes, isTombEngine))
+        if (Same(original.StateChanges, changes, hasBlending))
             return null;
 
         var animation = original.Clone();
@@ -94,11 +95,11 @@ internal static class WadStateChangeEdits
         return copy;
     }
 
-    private static WadAnimDispatch ToDispatch(DispatchValues row, int number, int animationCount, int currentFrames, Func<int, int> framesOf, bool isTombEngine, bool clamp)
+    private static WadAnimDispatch ToDispatch(DispatchValues row, int number, int animationCount, int currentFrames, Func<int, int> framesOf, bool hasBlending, bool clamp)
     {
         string where = "State change " + number + ": ";
 
-        if (!isTombEngine && (row.NextHighFrame is not null || row.BlendFrames is not null || row.BlendCurve is not null))
+        if (!hasBlending && (row.NextHighFrame is not null || row.BlendFrames is not null || row.BlendCurve is not null))
             throw new ArgumentException(where + "nextHighFrame, blendFrames and blendCurve are only for a wad of TombEngine.");
 
         // A wad of another game keeps the next high frame at the next low frame, as a new dispatch has it.
@@ -111,7 +112,7 @@ internal static class WadStateChangeEdits
         {
             RequireRange(where, "low frame", row.LowFrame, WadStateChangeLimits.LowFrame(row.HighFrame, framesOf));
             RequireRange(where, "high frame", row.HighFrame, WadStateChangeLimits.HighFrame(currentFrames));
-            RequireRange(where, "next low frame", row.NextLowFrame, WadStateChangeLimits.NextLowFrame(isTombEngine ? nextHighFrame : 0, row.NextAnimation, framesOf));
+            RequireRange(where, "next low frame", row.NextLowFrame, WadStateChangeLimits.NextLowFrame(hasBlending ? nextHighFrame : 0, row.NextAnimation, framesOf));
             RequireRange(where, "next high frame", nextHighFrame, WadStateChangeLimits.NextHighFrame(row.NextAnimation, framesOf));
         }
         else
@@ -148,7 +149,7 @@ internal static class WadStateChangeEdits
     private static bool InUnitSquare(Vector2 point)
         => point.X is >= 0.0f and <= 1.0f && point.Y is >= 0.0f and <= 1.0f;
 
-    private static bool Same(IReadOnlyList<WadStateChange> first, IReadOnlyList<WadStateChange> second, bool isTombEngine)
+    private static bool Same(IReadOnlyList<WadStateChange> first, IReadOnlyList<WadStateChange> second, bool hasBlending)
     {
         if (first.Count != second.Count)
             return false;
@@ -158,19 +159,19 @@ internal static class WadStateChangeEdits
             if (first[i].StateId != second[i].StateId || first[i].Dispatches.Count != second[i].Dispatches.Count)
                 return false;
 
-            if (first[i].Dispatches.Where((dispatch, d) => !Same(dispatch, second[i].Dispatches[d], isTombEngine)).Any())
+            if (first[i].Dispatches.Where((dispatch, d) => !Same(dispatch, second[i].Dispatches[d], hasBlending)).Any())
                 return false;
         }
 
         return true;
     }
 
-    private static bool Same(WadAnimDispatch first, WadAnimDispatch second, bool isTombEngine)
+    private static bool Same(WadAnimDispatch first, WadAnimDispatch second, bool hasBlending)
         => first.InFrame == second.InFrame
             && first.OutFrame == second.OutFrame
             && first.NextAnimation == second.NextAnimation
             && first.NextLowFrame == second.NextLowFrame
-            && (!isTombEngine || SameBlend(first, second));
+            && (!hasBlending || SameBlend(first, second));
 
     private static bool SameBlend(WadAnimDispatch first, WadAnimDispatch second)
         => first.NextHighFrame == second.NextHighFrame

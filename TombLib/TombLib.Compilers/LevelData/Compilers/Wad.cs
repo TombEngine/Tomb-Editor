@@ -325,6 +325,8 @@ namespace TombLib.LevelData.Compilers
 
             int lastAnimation = 0;
             int lastAnimDispatch = 0;
+            WadRules wadRules = _level.Settings.Engine.Wads;
+
             foreach (WadMoveable oldMoveable in moveables.Values)
             {
                 var newMoveable = new tr_moveable();
@@ -480,7 +482,7 @@ namespace TombLib.LevelData.Compilers
                 {
                     var wadMesh = oldMoveable.Meshes[i];
                     ConvertWadMesh(wadMesh, false, oldMoveable.Id.ShortName(_level.Settings.GameVersion), i, 
-                        oldMoveable.Id.IsWaterfall(_level.Settings.GameVersion), oldMoveable.Id.IsOptics(_level.Settings.GameVersion));
+                        wadRules.WaterfallSlots.Contains(oldMoveable.Id.TypeId), wadRules.OpticsSlots.Contains(oldMoveable.Id.TypeId));
                 }
 
                 MeshTrees.Append(_meshTrees, oldMoveable, skin, boneIndex => IsSkinBoneValid(oldMoveable.Id.TypeId, boneIndex));

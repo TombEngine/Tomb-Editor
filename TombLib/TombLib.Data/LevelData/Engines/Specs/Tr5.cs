@@ -2,6 +2,7 @@
 
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Engines.Specs;
@@ -74,6 +75,7 @@ internal static class Tr5
             HasFontTexture = true,
             HasSkyTexture = true,
             HasExtraSprites = true,
+            PageLimit = null,
             HasBumpMaps = false,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
@@ -115,7 +117,30 @@ internal static class Tr5
             GivesScriptIdsOnRequest = false,
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
-            HasLuaProperties = false
+            HasLuaProperties = false,
+            HasLuaPropertiesOfSubstitute = true
+        },
+
+        Wads = new()
+        {
+            HasTombEngineSlots = false,
+            HorizonSlot = 459,
+            WaterfallSlots = [410, 411, 412, 413, 414, 415],
+            OpticsSlots = [456, 457],
+            HasSkinnedMeshes = false,
+            HasMeshLightingTypes = true,
+            HasVertexColors = false,
+            HasSkinJointVertexLimit = true,
+            HasShatterOnStatics = false,
+            HasMaterialsAndAnimatedTextures = false,
+            UvMappedPageSize = 256,
+            HasAnimationBlending = false,
+            HasRootMotion = false,
+            HasKeyFrameLimit = true,
+            AnimCommands = WadRules.ClassicAnimCommands,
+            SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water],
+            HasFootConditions = true,
+            BackwardStates = [5, 16, 23, 25, 32, 47]
         },
 
         Triggers = new()

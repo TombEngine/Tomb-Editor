@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.Engines;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Analysis.Playability;
@@ -36,7 +37,7 @@ public static class PlayabilityText
     public static PlayText NoFinish(TRVersion.Game game)
     {
         return new PlayText(
-            "No trigger finishes the level." + (game == TRVersion.Game.TombEngine ? " That is fine when a level script or an event ends it." : string.Empty),
+            "No trigger finishes the level." + (EngineSpec.OfOrUnknown(game).Objects.HasVolumes ? " That is fine when a level script or an event ends it." : string.Empty),
             "When the level is meant to be played to its end, add a trigger with the target type finishLevel where it ends.");
     }
 
@@ -66,7 +67,7 @@ public static class PlayabilityText
                 name + " stays shut: no loaded wad has the switch, hole or pickup that sets off its trigger, " + Openers(door.Openers, game) + ".",
                 "Load a wad that has the object that the trigger waits for, or replace that object with one that the wads have."),
             PlayProblem.NoTrigger => new PlayText(
-                name + " stays shut: no trigger names it" + (game == TRVersion.Game.TombEngine ? " (a volume or a level script may still open it)" : string.Empty) + ".",
+                name + " stays shut: no trigger names it" + (EngineSpec.OfOrUnknown(game).Objects.HasVolumes ? " (a volume or a level script may still open it)" : string.Empty) + ".",
                 "Add a trigger that names the door (a switch, a key trigger or a plain trigger), or remove the door if Lara is never meant to pass it."),
             PlayProblem.TriggerNotReached => new PlayText(
                 name + " stays shut: Lara gets to no sector of the triggers that open it, " + Openers(door.Openers, game) + ".",
@@ -99,7 +100,7 @@ public static class PlayabilityText
         {
             PlayProblem.Missing => Missing(hole.Hole, game),
             PlayProblem.NoTrigger => new PlayText(
-                name + " has no key trigger, so using it does nothing" + (game == TRVersion.Game.TombEngine ? " unless a volume or a level script reacts to it" : string.Empty) + ".",
+                name + " has no key trigger, so using it does nothing" + (EngineSpec.OfOrUnknown(game).Objects.HasVolumes ? " unless a volume or a level script reacts to it" : string.Empty) + ".",
                 "Add a key trigger that names the hole on the sector where Lara uses it, with the triggers it should fire (the door it opens) on the same sector."),
             PlayProblem.ItemMissing => new PlayText(
                 name + " takes " + item + ", which the level does not have.",

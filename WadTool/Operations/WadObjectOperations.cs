@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Wad;
 
 namespace WadTool.Operations;
@@ -85,7 +86,7 @@ internal static class WadObjectOperations
                 var poly = mesh.Polys[i];
 
                 if (uvMapped)
-                    poly.Texture.SetParentArea(wad.GameVersion == TRVersion.Game.TombEngine ? 4096 : 256);
+                    poly.Texture.SetParentArea(EngineSpec.OfOrUnknown(wad.GameVersion).Wads.UvMappedPageSize);
                 else
                     poly.Texture.ClearParentArea();
 

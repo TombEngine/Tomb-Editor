@@ -26,16 +26,22 @@ public sealed class EngineComparisonRatchetTests
         "TombLib/TombLib.Data/Wad/Wad2Writer.cs"
     ];
 
-    // The number of comparisons of each project; a project that is not listed has none.
+    // The comparisons that stay in files with other code: they ask nothing that an engine can or cannot do. Each file has exactly this many.
+    private static readonly (string File, int Count, string Reason)[] s_staying =
+    [
+        ("TombLib/TombLib.Data/LevelData/Analysis/WadValidation/WadAnimationChecks.cs", 1, "The words that a key frame takes in the level file of TR1, which the check measures as the compiler writes them."),
+        ("TombLib/TombLib.Data/Wad/Catalog/TrCatalog.cs", 7, "The sound map size of a level file that is read, the sounds of a wad that is converted to Tomb Engine, the catalogs of the older games that names and limits are looked up in, and which catalogs are only variants of another.")
+    ];
+
+    // The number of comparisons of the other files of each project; a project that is not listed has none.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
         ["TombEditor"] = 56,
         ["TombEditor.Core"] = 17,
         ["TombLib.Compilers"] = 3,
-        ["TombLib.Data"] = 67,
+        ["TombLib.Data"] = 32,
         ["TombLib.Rendering"] = 2,
-        ["TombLib.WPF"] = 2,
-        ["WadTool"] = 27
+        ["TombLib.WPF"] = 2
     };
 
     [TestMethod]
@@ -46,7 +52,7 @@ public sealed class EngineComparisonRatchetTests
 
         foreach (string project in places.Keys.Union(s_ceilings.Keys).Order(StringComparer.Ordinal))
         {
-            List<string> found = places.GetValueOrDefault(project) ?? [];
+            List<string> found = [.. (places.GetValueOrDefault(project) ?? []).Where(static place => !s_staying.Any(staying => IsIn(staying.File, place)))];
             int count = found.Count;
             int ceiling = s_ceilings.GetValueOrDefault(project);
 
@@ -56,6 +62,17 @@ public sealed class EngineComparisonRatchetTests
                 problems.Add($"{project} compares the game version in {count} places, fewer than its ceiling of {ceiling}: lower the ceiling to {count}, so that the count cannot grow back.");
         }
 
+        foreach ((string file, int expected, string reason) in s_staying)
+        {
+            string[] found = [.. places.Values.SelectMany(static project => project).Where(place => IsIn(file, place))];
+
+            if (found.Length != expected)
+                problems.Add($"{file} compares the game version in {found.Length} places and not in {expected}. Only these may stay there: {reason} The places are:\n{string.Join("\n", found)}");
+        }
+
         Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
     }
+
+    private static bool IsIn(string file, string place)
+        => place.StartsWith(file + ":", StringComparison.Ordinal);
 }

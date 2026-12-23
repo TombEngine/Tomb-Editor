@@ -11,6 +11,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
@@ -217,7 +218,7 @@ public class PanelRenderingMesh : RenderingPanel
     {
         get
         {
-            if (_gameVersion is null or TRVersion.Game.TombEngine)
+            if (_gameVersion is not { } version || !EngineSpec.OfOrUnknown(version).Wads.HasSkinJointVertexLimit)
                 return int.MaxValue;
 
             return SkinJointVertexLimit.GetHighestSafeIndex(_mesh.VertexPositions.Count);
@@ -364,7 +365,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (wireframeMesh || (!WireframeMode && !weights && !(faces && DrawExtraInfo)))
         {
-            viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
+            viewport.Objects.UseVertexLuminance = _gameVersion is { } version && !EngineSpec.OfOrUnknown(version).Wads.HasVertexColors;
             bool colors = EditingMode == MeshEditingMode.VertexColorsAndNormals || _previewTimer.IsEnabled;
 
             if (_previewTimer.IsEnabled)

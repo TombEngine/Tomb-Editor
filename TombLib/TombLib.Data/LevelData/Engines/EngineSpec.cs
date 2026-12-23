@@ -47,6 +47,9 @@ public sealed record EngineSpec
     /// <summary>Gets what the moveables, static meshes, room sprites and portals can have.</summary>
     public required ObjectRules Objects { get; init; }
 
+    /// <summary>Gets what the objects of a wad can have, and which slots are known by number.</summary>
+    public required WadRules Wads { get; init; }
+
     /// <summary>Gets what the triggers can be.</summary>
     public required TriggerRules Triggers { get; init; }
 
@@ -72,6 +75,12 @@ public sealed record EngineSpec
     /// <returns>The number; <see cref="int.MaxValue"/> where the catalog of the engine writes that there is none.</returns>
     public int LimitOf(Limit limit)
         => TrCatalog.GetLimit(Version, limit);
+
+    /// <summary>Tells whether the objects of a wad get other slots in a wad of this engine: those of Tomb Engine that the catalog names for them.</summary>
+    /// <param name="source">The game version of the wad that the objects come from.</param>
+    /// <returns><see langword="true"/> for a wad of another engine when this one has the slots of Tomb Engine.</returns>
+    public bool RemapsSlotsOf(TRVersion.Game source)
+        => Wads.HasTombEngineSlots && !OfOrUnknown(source).Wads.HasTombEngineSlots;
 
     /// <summary>Gets the specs of all engines, in the order of their numbers.</summary>
     public static IEnumerable<EngineSpec> All

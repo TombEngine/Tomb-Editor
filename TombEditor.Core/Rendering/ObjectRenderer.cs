@@ -152,9 +152,8 @@ internal sealed class ObjectRenderer : IDisposable
         if (level == null || atlas == null) return;
         _atlas = atlas;
 
-        var horizonId = WadMoveableId.GetHorizon(level.Settings.GameVersion);
-        if (!horizonId.HasValue) return;
-        var horizon = level.Settings.WadTryGetMoveable(horizonId.Value);
+        if (level.Settings.Engine.Wads.HorizonSlot is not { } horizonSlot) return;
+        var horizon = level.Settings.WadTryGetMoveable(new WadMoveableId(horizonSlot));
         if (horizon == null) return;
 
         var mesh = GetMoveable(horizon, level.Settings);

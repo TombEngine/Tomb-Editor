@@ -11,6 +11,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -258,7 +259,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         bool previous = _initializing;
         _initializing = true;
 
-        SkinVisible = _wad.GameVersion == TRVersion.Game.TombEngine;
+        SkinVisible = EngineSpec.OfOrUnknown(_wad.GameVersion).Wads.HasSkinnedMeshes;
         SkinText = "Skin: " + (_moveable.Skin?.Name ?? "None");
 
         if (SelectedBone is not null)

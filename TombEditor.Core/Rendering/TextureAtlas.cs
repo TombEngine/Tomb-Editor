@@ -157,10 +157,9 @@ public sealed class TextureAtlas : IDisposable
 
         if (level.Settings != null)
         {
-            var horizonId = WadMoveableId.GetHorizon(level.Settings.GameVersion);
-            if (horizonId.HasValue)
+            if (level.Settings.Engine.Wads.HorizonSlot is { } horizonSlot)
             {
-                var horizon = level.Settings.WadTryGetMoveable(horizonId.Value);
+                var horizon = level.Settings.WadTryGetMoveable(new WadMoveableId(horizonSlot));
                 if (horizon != null)
                     foreach (var bone in horizon.Bones)
                         CollectMesh(bone?.Mesh);

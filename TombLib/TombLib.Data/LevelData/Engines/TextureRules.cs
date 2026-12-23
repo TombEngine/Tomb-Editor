@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Utils;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Engines;
 
@@ -25,6 +26,9 @@ public sealed record TextureRules
 
     /// <summary>Gets a value indicating whether a level has a texture of extra sprites of its own, beside the font and the sky (<see cref="LevelSettings.Tr5ExtraSpritesFilePath"/>).</summary>
     public required bool HasExtraSprites { get; init; }
+
+    /// <summary>Gets the limit that says how large a texture page is, or <see langword="null"/> for the pages of 256 by 256 pixels of the classic games.</summary>
+    public required Limit? PageLimit { get; init; }
 
     /// <summary>Gets a value indicating whether the squares of a texture have bump mapping levels.</summary>
     public required bool HasBumpMaps { get; init; }

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Wad;
 
 namespace WadTool.Operations;
@@ -24,19 +25,19 @@ internal static class WadAnimCommandRules
     /// <param name="version">The game version of the wad.</param>
     /// <returns>The types, in the order of the editor.</returns>
     public static IReadOnlyList<WadAnimCommandType> Types(TRVersion.Game version)
-        => [.. Enum.GetValues<WadAnimCommandType>().Where(type => version == TRVersion.Game.TombEngine || type < WadAnimCommandType.DisableInterpolation)];
+        => EngineSpec.OfOrUnknown(version).Wads.AnimCommands;
 
     /// <summary>Gets the environments in which a sound of a game version can play.</summary>
     /// <param name="version">The game version of the wad.</param>
     /// <returns>The environments; quicksand and underwater are only for TombEngine.</returns>
     public static IReadOnlyList<WadSoundEnvironmentType> SoundConditions(TRVersion.Game version)
-        => [.. Enum.GetValues<WadSoundEnvironmentType>().Where(condition => version == TRVersion.Game.TombEngine || condition <= WadSoundEnvironmentType.Water)];
+        => EngineSpec.OfOrUnknown(version).Wads.SoundConditions;
 
     /// <summary>Gets whether an effect of a game version can be tied to a foot.</summary>
     /// <param name="version">The game version of the wad.</param>
     /// <returns><see langword="false"/> for TombEngine, whose effects always play.</returns>
     public static bool HasFootConditions(TRVersion.Game version)
-        => version != TRVersion.Game.TombEngine;
+        => EngineSpec.OfOrUnknown(version).Wads.HasFootConditions;
 
     /// <summary>Makes a copy of a moveable whose animation has other commands.</summary>
     /// <param name="moveable">The moveable.</param>

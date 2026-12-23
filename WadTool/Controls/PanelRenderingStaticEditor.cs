@@ -12,6 +12,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Lighting;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
@@ -207,7 +208,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
         var world = GizmoTransform;
         viewport.Begin();
-        viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
+        viewport.Objects.UseVertexLuminance = _gameVersion is { } version && !EngineSpec.OfOrUnknown(version).Wads.HasVertexColors;
 
         if (_lightingDirty)
         {

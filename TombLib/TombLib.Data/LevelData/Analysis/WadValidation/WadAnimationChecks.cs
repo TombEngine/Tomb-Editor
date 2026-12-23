@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Engines;
 using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.WadValidation;
@@ -128,7 +129,7 @@ internal static class WadAnimationChecks
             });
         }
 
-        if (version == TRVersion.Game.TombEngine || animation.KeyFrames.Count == 0)
+        if (!EngineSpec.OfOrUnknown(version).Wads.HasKeyFrameLimit || animation.KeyFrames.Count == 0)
             return;
 
         int longest = animation.KeyFrames.Max(frame => ClassicFrameWords(frame, version));
@@ -155,7 +156,7 @@ internal static class WadAnimationChecks
 
     private static void CheckCommands(WadMoveable moveable, int index, WadAnimation animation, TRVersion.Game version, List<WadProblem> problems)
     {
-        if (version == TRVersion.Game.TombEngine)
+        if (EngineSpec.OfOrUnknown(version).Wads.AnimCommands.Contains(WadAnimCommandType.DisableInterpolation))
             return;
 
         for (int position = 0; position < animation.AnimCommands.Count; position++)

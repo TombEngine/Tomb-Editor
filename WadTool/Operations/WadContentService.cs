@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
@@ -484,8 +485,8 @@ public sealed class WadContentService
 
         WadAnimationEdits.RequireFingerprint(moveable, fingerprint);
 
-        bool isTombEngine = wad.GameVersion == TRVersion.Game.TombEngine;
-        var replacement = WadStateChangeEdits.WithStateChanges(moveable, index, rows, isTombEngine, _configuration.AnimationEditor_ClampStateChangeValues);
+        bool hasBlending = EngineSpec.OfOrUnknown(wad.GameVersion).Wads.HasAnimationBlending;
+        var replacement = WadStateChangeEdits.WithStateChanges(moveable, index, rows, hasBlending, _configuration.AnimationEditor_ClampStateChangeValues);
 
         return replacement is not null && Commit("StepSetStateChanges", wad, replacement);
     }

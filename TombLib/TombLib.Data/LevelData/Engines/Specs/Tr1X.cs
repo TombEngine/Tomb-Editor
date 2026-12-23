@@ -61,6 +61,11 @@ internal static class Tr1X
             HasLuaProperties = true
         },
 
+        Wads = Tr1.Spec.Wads with
+        {
+            HorizonSlot = 184
+        },
+
         Triggers = Tr1.Spec.Triggers with
         {
             Types = [.. Tr1.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],

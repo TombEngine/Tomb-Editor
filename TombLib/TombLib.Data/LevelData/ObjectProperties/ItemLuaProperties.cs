@@ -35,7 +35,7 @@ public static class ItemLuaProperties
         {
             MoveableInstance moveable => LuaPropertyCatalog.GetDefinitions(
                 ObjectKind.Moveable,
-                version == TRVersion.Game.TombEngine ? moveable.WadObjectId.TypeId : TrCatalog.GetSubstituteID(version, moveable.WadObjectId.TypeId),
+                settings.Engine.Objects.HasLuaPropertiesOfSubstitute ? TrCatalog.GetSubstituteID(version, moveable.WadObjectId.TypeId) : moveable.WadObjectId.TypeId,
                 version),
             StaticInstance staticMesh => LuaPropertyCatalog.GetDefinitions(ObjectKind.Static, staticMesh.WadObjectId.TypeId, version),
             _ => []

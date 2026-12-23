@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Engines;
 
@@ -77,4 +78,9 @@ public sealed record ObjectRules
 
     /// <summary>Gets a value indicating whether moveables and static meshes have the Lua properties of a property catalog.</summary>
     public required bool HasLuaProperties { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a moveable has the Lua properties of the slot that it stands in for by the catalog (<see cref="TrCatalog.GetSubstituteID"/>), and not those of its own slot.
+    /// </summary>
+    public required bool HasLuaPropertiesOfSubstitute { get; init; }
 }

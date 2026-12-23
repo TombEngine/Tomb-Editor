@@ -13,6 +13,7 @@ using System.Numerics;
 using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -75,7 +76,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private bool _isSaved = true;
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _isPlaying;
-    [ObservableProperty] private bool _isTombEngine;
+    [ObservableProperty] private bool _hasBlending;
+    [ObservableProperty] private bool _hasRootMotion;
+    [ObservableProperty] private bool _hasSkinnedMeshes;
     [ObservableProperty] private AnimListItem? _selectedAnim;
 
     // Editable animation properties.
@@ -189,9 +192,13 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _editor.UndoManager.MessageSent += OnUndoMessageSent;
         Notifications.Posted += OnNotificationPosted;
 
-        IsTombEngine = _editor.Wad.GameVersion == TRVersion.Game.TombEngine;
+        WadRules rules = EngineSpec.OfOrUnknown(_editor.Wad.GameVersion).Wads;
 
-        if (!IsTombEngine && Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
+        HasBlending = rules.HasAnimationBlending;
+        HasRootMotion = rules.HasRootMotion;
+        HasSkinnedMeshes = rules.HasSkinnedMeshes;
+
+        if (!AnimationSoundPreview.HasLiquidConditions(_editor.Wad.GameVersion) && Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
             Configuration.AnimationEditor_SoundPreviewType = SoundPreviewType.Land;
 
         _allowUpdate = false;

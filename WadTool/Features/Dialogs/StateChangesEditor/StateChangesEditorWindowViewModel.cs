@@ -13,6 +13,7 @@ using System.Windows.Threading;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Types;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -37,8 +38,8 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
     public ObservableCollection<StateChangeRow> Rows { get; } = new();
 
-    /// <summary>TEN-only columns (next high frame, blend frames, blend curve) are shown only for TombEngine wads.</summary>
-    public bool IsTombEngine { get; }
+    /// <summary>Gets a value indicating whether the columns of the next high frame, the blend frames and the blend curve are shown.</summary>
+    public bool HasBlending { get; }
 
     /// <summary>Set when the ctor received a fresh state change to append; the window selects and reveals it on load.</summary>
     public bool CreatedNew { get; private set; }
@@ -74,7 +75,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
         _editor = editor;
         _animation = animation;
-        IsTombEngine = editor.Wad.GameVersion == TRVersion.Game.TombEngine;
+        HasBlending = EngineSpec.OfOrUnknown(editor.Wad.GameVersion).Wads.HasAnimationBlending;
 
         Rows.CollectionChanged += OnRowsChanged;
         Initialize(animation, newStateChange);
