@@ -253,8 +253,8 @@ So **a brush with many splits is cheap as long as each cell shows a whole tile.*
 - TombEngine: there is no limit (`Limits.xml`), and each polygon has its own coordinates in the level file. Pieces of
   one picture share its place on the page when the face names its `ParentArea`. Cheap. The time to search for an info
   grows with many pieces (not measured).
-- Trap: painting with Brush or Fill clears `ParentArea` today (`TombEditor/Texturing/FaceTexturing.cs:407`, `:857`,
-  also `docs/open-work.md`, "The editor half of #1124"). A subdivided face must set it again when it makes its pieces.
+- Trap: a face that is textured anew loses its `ParentArea`, unless the texture is a picked part
+  (`FaceTexturing.KeepParentAreaOfPart`). A subdivided face must set it when it makes its pieces.
 
 ### 5.3 Animation by frames
 
