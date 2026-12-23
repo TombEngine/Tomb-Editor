@@ -80,6 +80,18 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Room tags were kept only when the text box lost the focus, and a suggestion needed two clicks | Every letter counts, one click takes a suggestion, and one input is one undo step |
 | fix | Resize room: after "Allow rooms bigger than ..." was switched off, OK still used the larger numbers that the boxes no longer showed | The numbers go down to the limit. A room that is too large already opens with its size and the warning |
 
+### Dialogs and event sets
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | The lists in the nodes of the event set editor kept the objects of the moment the window opened, so a node for a new object got another object | They follow the level |
+| fix | Event sets could be dragged into folders only | They can be dragged between others and to the end of the list; a line shows the place |
+| fix | The keys for nodes did nothing while the list of the event sets had the focus | They work. Delete and Backspace still belong to the selected event set there |
+| fix | The function list of a node opened only with a right click on its function | It opens with a right click anywhere on the node |
+| fix | Typing in the search for event sets already changed the event set of the volume | Only Enter does |
+| fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
+| fix | Shift had no larger step for the vector values of a node | It has |
+
 ### Small sizes
 
 | Window or panel | Smallest size before | Now |

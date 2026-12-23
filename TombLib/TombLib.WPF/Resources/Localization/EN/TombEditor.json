@@ -732,7 +732,7 @@
         "DeleteFolderTitle": "Delete folder",
         "DeleteFolderConfirm": "Delete {0} event set(s) in folder '{1}'?",
         "SearchTooltip": "Search for event set",
-        "SearchBoxTooltip": "Type to find an event set. Press Enter to find the next match.",
+        "SearchBoxTooltip": "Type a name and press Enter to find an event set. Press Enter again for the next match.",
         "EventTooltip_OnVolumeEnter": "Occurs when something enters assigned volume. \nThis event performs once.",
         "EventTooltip_OnVolumeInside": "Occurs when something resides inside assigned volume. \nThis event performs continuously.",
         "EventTooltip_OnVolumeLeave": "Occurs when something leaves assigned volume. \nThis event performs once.",

@@ -674,6 +674,7 @@
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/SetDropLineAdorner.cs",
         "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
         "TombEditor/Features/Dialogs/Operation/OperationDialogWindow.xaml",
         "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
