@@ -83,6 +83,10 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable, IC
     private readonly HashSet<(string Id, SettingScopes Scope)> _removals = [];
     private readonly List<OptionsPageViewModel> _allPages = [];
 
+    // The page that the user chose, also while the search or the scope hides it and the first page that is left is shown.
+    private OptionsPageViewModel? _chosenPage;
+    private bool _isFiltering;
+
     [ObservableProperty]
     private OptionsPageViewModel? _selectedPage;
 
@@ -600,6 +604,9 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable, IC
 
     partial void OnSelectedPageChanged(OptionsPageViewModel? value)
     {
+        if (!_isFiltering)
+            _chosenPage = value;
+
         ResetPageCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChooseScope));
     }
@@ -631,13 +638,16 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable, IC
                 visible.Add(page);
         }
 
+        // The list of the window drops its selection while it is filled again.
+        _isFiltering = true;
         Pages.Clear();
 
         foreach (OptionsPageViewModel page in visible)
             Pages.Add(page);
 
-        if (SelectedPage is null || !visible.Contains(SelectedPage))
-            SelectedPage = visible.FirstOrDefault();
+        SelectedPage = _chosenPage is { } chosen && visible.Contains(chosen) ? chosen : visible.FirstOrDefault();
+        _isFiltering = false;
+        _chosenPage ??= SelectedPage;
 
         OnPropertyChanged(nameof(HasNoResults));
     }

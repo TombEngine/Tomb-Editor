@@ -263,12 +263,6 @@
 
             <!--  The pages  -->
             <Grid>
-                <controls:EmptyState
-                    Margin="20"
-                    VerticalAlignment="Top"
-                    Message="{Binding Labels.NoResults}"
-                    Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
-
                 <TabControl
                     x:Name="PageTabs"
                     ItemsSource="{Binding Pages}"
@@ -309,6 +303,13 @@
                         </DataTemplate>
                     </TabControl.ContentTemplate>
                 </TabControl>
+
+                <!--  Over the page area, which is empty then  -->
+                <controls:EmptyState
+                    Margin="20"
+                    VerticalAlignment="Top"
+                    Message="{Binding Labels.NoResults}"
+                    Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
             </Grid>
         </spaced:SpacedDockPanel>
     </DockPanel>
