@@ -81,6 +81,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Changing the game version left old sprites and overlays in the 3D view | It is drawn again |
 | fix | Room tags were kept only when the text box lost the focus, and a suggestion needed two clicks | Every letter counts, one click takes a suggestion, and one input is one undo step |
 | fix | Resize room: after "Allow rooms bigger than ..." was switched off, OK still used the larger numbers that the boxes no longer showed | The numbers go down to the limit. A room that is too large already opens with its size and the warning |
+| fix | A double click on the scroll bar of the object list, the trigger list or the function list of a node opened or took the selected row | Only a double click on a row does |
 
 ### Dialogs and event sets
 

@@ -3,7 +3,6 @@
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Controls;
-using System.Windows.Input;
 
 namespace TombEditor.Features.DockableViews.ObjectList;
 
@@ -59,11 +58,5 @@ public partial class ObjectListView : UserControl
 	{
 		if (!_isShowingSelection)
 			_viewModel.SelectRows([.. ObjectsList.SelectedItems.Cast<ObjectEntry>()]);
-	}
-
-	private void ObjectsList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-	{
-		if (_viewModel.EditObjectCommand.CanExecute(null))
-			_viewModel.EditObjectCommand.Execute(null);
 	}
 }

@@ -1,8 +1,10 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -78,6 +80,23 @@ public class ObjectListViewTests
 
             Assert.AreEqual(2, list.SelectedItems.Count);
             Assert.AreSame(group, scenario.Editor.SelectedObject);
+        });
+
+    [TestMethod]
+    public void OnlyADoubleClickOnARowEditsTheObject()
+        => Run((_, list) =>
+        {
+            list.SelectedIndex = 0;
+
+            var view = (ObjectListView)((FrameworkElement)list.Parent).Parent;
+
+            using (new ShownView(view, width: 300.0, height: 220.0))
+            {
+                list.Height = 30.0;
+                ShownView.Pump();
+
+                DoubleClickCheck.RowsOnly(list, ((ObjectListViewModel)list.DataContext).EditObjectCommand);
+            }
         });
 
     private static void Run(Action<RoomStructureScenario, ListBox> test)
