@@ -174,7 +174,8 @@ those of the base and they would flicker. They need a small distance from the wa
 
 ## Order of the work
 
-1. The condition in both packers, with tests: still, frames, scrolling, turned, two-sided, triangles.
+1. The condition in both packers, with tests: still, frames, scrolling, turned, two-sided, triangles. The packers should be cleaned up first, see
+   [texture-packing.md](texture-packing.md).
 2. The list in the sector, the file, copy and paste, turn, mirror and undo.
 3. The 3D view, the switch in the tool palette, the texture tools. Decals can ship here.
 4. Textures for single cells, together with the first feature that divides a face.
