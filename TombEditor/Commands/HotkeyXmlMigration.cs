@@ -84,7 +84,7 @@ internal static class HotkeyXmlMigration
     /// <param name="uiHotkeys">The element <c>UI_Hotkeys</c>, or <see langword="null"/> when the file has none.</param>
     /// <param name="layout">The keyboard layout of this machine, whose defaults a <c>UseDefault</c> means.</param>
     /// <param name="names">The names that this machine gives to keys (<see cref="Hotkey.FriendlyKeyNameTable"/>).</param>
-    /// <returns>The overrides and the warnings.</returns>
+    /// <returns>The overrides, the warnings and the keys that a command of the old version lost.</returns>
     public static HotkeyMigrationResult Convert(XElement? uiHotkeys, KeyboardLayout layout, IReadOnlyDictionary<Keys, string> names)
     {
         var warnings = new List<string>();
@@ -104,7 +104,16 @@ internal static class HotkeyXmlMigration
                 : ToChords(command.Name, defaults[command.Name], null);
         }
 
+        // The old version wrote every command it had into the file. A key of a command that it did not have was never a key of the user, so losing it is no news.
+        // The palette counts as known when the user gave a key to the menu search, which had none and which the palette replaced.
+        var known = (uiHotkeys?.Descendants() ?? [])
+            .Select(static element => (Name: (string?)element.Attribute("CommandName"), Keys: (string?)element.Attribute("Hotkeys")))
+            .Select(static set => IsMenuSearch(set.Name) && !IsDefault(set.Keys) ? CommandPaletteCommand.Name : set.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         ResolveSharedChords(commands, explicitSets.Keys.ToHashSet(StringComparer.Ordinal), final, warnings, lostKeys);
+
+        lostKeys.RemoveAll(lost => !known.Contains(lost.Command.Name));
 
         var overrides = new List<MigratedBinding>();
 
@@ -118,6 +127,12 @@ internal static class HotkeyXmlMigration
 
         return new HotkeyMigrationResult(overrides, warnings, lostKeys);
     }
+
+    private static bool IsMenuSearch(string? commandName)
+        => string.Equals(commandName, KeyBindingMigrations.MenuSearchCommandName, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsDefault(string? hotkeys)
+        => string.Equals(hotkeys, "UseDefault", StringComparison.OrdinalIgnoreCase);
 
     // The sets of the file that are not the default of the layout, by the name of the command as the table spells it.
     private static Dictionary<string, SortedSet<Hotkey>> ReadSets(
@@ -135,7 +150,7 @@ internal static class HotkeyXmlMigration
             string? text = (string?)element.Attribute("Hotkeys");
 
             // The menu search is gone and the command palette took its place, so the keys that the user set for the search are the keys of the palette.
-            if (string.Equals(commandName, KeyBindingMigrations.MenuSearchCommandName, StringComparison.OrdinalIgnoreCase))
+            if (IsMenuSearch(commandName))
                 commandName = CommandPaletteCommand.Name;
 
             if (commandName is null)
@@ -148,7 +163,7 @@ internal static class HotkeyXmlMigration
             {
                 // A file saved by an older version names every command of that version, among them the ones that were removed since. A removed command that kept its default has nothing
                 // to migrate; only the keys that the user set are lost, and that is reported.
-                if (!string.Equals(text, "UseDefault", StringComparison.OrdinalIgnoreCase))
+                if (!IsDefault(text))
                     warnings.Add($"The hotkeys of the unknown command '{commandName}' were skipped.");
 
                 continue;
@@ -161,7 +176,7 @@ internal static class HotkeyXmlMigration
             }
 
             // The loader lets a later set replace an earlier one; so does this. It skips a UseDefault, so an explicit set before it stays.
-            if (text.Equals("UseDefault", StringComparison.OrdinalIgnoreCase))
+            if (IsDefault(text))
                 continue;
 
             var errors = new List<string>();

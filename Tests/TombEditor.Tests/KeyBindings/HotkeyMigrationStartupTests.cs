@@ -114,6 +114,33 @@ public class HotkeyMigrationStartupTests
     }
 
     [TestMethod]
+    [DataRow(null, 1, DisplayName = "The old version had no palette")]
+    [DataRow("UseDefault", 1, DisplayName = "It had the search of the menus, which had no key")]
+    [DataRow("Ctrl+Shift+P", 2, DisplayName = "The user gave that search the key")]
+    public void AKeyThatTheOldVersionDidNotHaveIsNotReported(string? keysOfTheMenuSearch, int expected)
+    {
+        // The old version wrote every command it had into the file, also those with their default keys.
+        string xml = Path.Combine(_folder, "TombEditorConfiguration.xml");
+
+        File.WriteAllText(xml, $"""
+            <Configuration><UI_Hotkeys>
+              <HotkeySet CommandName="AddItem" Hotkeys="Ctrl+Shift+P, Ctrl+O" />
+              <HotkeySet CommandName="OpenLevel" Hotkeys="UseDefault" />
+              {(keysOfTheMenuSearch is null ? string.Empty : $"<HotkeySet CommandName='SearchMenus' Hotkeys='{keysOfTheMenuSearch}' />")}
+            </UI_Hotkeys></Configuration>
+            """);
+
+        var lostKeys = new List<LostHotkey>();
+        var log = new List<LogEventInfo>();
+
+        Assert.IsTrue(HotkeyMigrationStartup.RunWhenMissing(xml, Path.Combine(_folder, "TombEditorKeyBindings.json"), KeyboardLayout.Qwerty, s_names, log, lostKeys));
+
+        Assert.AreEqual(expected, lostKeys.Count);
+        Assert.IsTrue(lostKeys.Any(static lost => lost.Command.Name == "OpenLevel"));
+        Assert.AreEqual(2, log.Count(static line => line.Level == LogLevel.Warn), "The log names every key.");
+    }
+
+    [TestMethod]
     public void TheXmlIsNeverChanged_AndASecondRunWritesNothing()
     {
         string xml = CopyFixture("customized");
