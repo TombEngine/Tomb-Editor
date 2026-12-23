@@ -111,6 +111,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
 | fix | Shift had no larger step for the vector values of a node | It has |
 | fix | Level settings: textures, object files, imported geometry, sound catalogs and sample paths could be added, but not deleted or moved. Delete in the imported geometry window did nothing either | The buttons and the Delete key work, on all selected rows |
+| fix | The answers of the question before an imported geometry is deleted were reversed: Yes kept the model, and No or closing the question deleted it | Only Yes deletes it |
 | fix | A double click on a model in the window of an imported geometry did nothing | It assigns the model, as the text of the window says and as in the classic editor |
 | fix | An imported geometry could not be renamed | The name can be edited in the level settings and in the window of the object |
 | behaves differently | A model that was just added had to be searched for in the list | It is selected, and the list scrolls to the selected model |

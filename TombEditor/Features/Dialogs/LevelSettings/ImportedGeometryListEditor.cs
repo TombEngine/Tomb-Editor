@@ -82,7 +82,7 @@ public sealed class ImportedGeometryListEditor(
 
         string message = string.Format(GetText("DeleteConfirmation"), selectedRows.Count);
 
-        if (!messageService.ShowConfirmation(message, GetText("DeleteConfirmationTitle"), false, true))
+        if (!messageService.ShowConfirmation(message, GetText("DeleteConfirmationTitle"), defaultValue: false, isRisky: true))
             return;
 
         var removedGeometries = selectedRows.Select(row => row.Object).ToHashSet();

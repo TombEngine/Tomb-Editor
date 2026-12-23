@@ -1,11 +1,16 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using Moq;
+using Nickelony.Toolkit.Dialogs;
 using TestSupport;
 using TombEditor.Features.Dialogs.ImportedGeometryEditor;
+using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
+using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Tests.Features.Dialogs.ImportedGeometryEditor;
 
@@ -174,4 +179,53 @@ public class ImportedGeometryListTests
 
             viewModel.Dispose();
         });
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void OnlyYesRemovesTheModel(bool yes)
+        => StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var settings = rig.Editor.Level.Settings.Clone();
+            var geometry = new ImportedGeometry();
+
+            settings.ImportedGeometries.Clear();
+            settings.ImportedGeometryUpdate(geometry, ImportedGeometryInfo.Default with { Name = "Model", Path = "missing.obj" });
+            settings.ImportedGeometries.Add(geometry);
+
+            ObservableCollection<ImportedGeometryRow> rows = [new ImportedGeometryRow(settings, geometry)];
+            var messages = new AnsweringMessageService(yes);
+
+            new ImportedGeometryListEditor(settings, rows, rig.Editor, new Mock<IDialogService>().Object, messages).Delete(rows.ToList());
+
+            Assert.AreEqual(1, messages.Questions);
+            Assert.AreEqual(yes ? 0 : 1, rows.Count);
+            Assert.AreEqual(yes ? 0 : 1, settings.ImportedGeometries.Count);
+        });
+
+    // Answers as the message box does: each method gives the value that belongs to the button.
+    private sealed class AnsweringMessageService(bool yes) : IMessageService
+    {
+        public int Questions { get; private set; }
+
+        public void ShowInformation(string message, string caption = "Information")
+            => Assert.Fail(message);
+
+        public void ShowError(string message, string caption = "Error")
+            => Assert.Fail(message);
+
+        public bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false)
+            => Answer(true, false);
+
+        public T ShowConfirmation<T>(string message, string caption, T yesValue, T noValue, T? cancelValue = null, T? defaultValue = null, bool isRisky = false)
+            where T : struct
+            => Answer(yesValue, noValue);
+
+        private T Answer<T>(T yesValue, T noValue)
+        {
+            Questions++;
+            return yes ? yesValue : noValue;
+        }
+    }
 }

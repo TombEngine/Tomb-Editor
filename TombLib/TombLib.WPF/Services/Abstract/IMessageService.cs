@@ -1,4 +1,6 @@
-﻿namespace TombLib.WPF.Services.Abstract;
+﻿using System;
+
+namespace TombLib.WPF.Services.Abstract;
 
 /// <summary>
 /// Provides methods for displaying various types of messages to the user.
@@ -50,4 +52,11 @@ public interface IMessageService
 		T? defaultValue = null,
 		bool isRisky = false
 	) where T : struct;
+
+	/// <summary>
+	/// Refuses a call with two flags that have no names: the compiler would take them as the values for "Yes" and "No", and not as the default value and the risk.
+	/// </summary>
+	[Obsolete("Name the arguments: defaultValue and isRisky, or yesValue and noValue.", error: true)]
+	bool ShowConfirmation(string message, string caption, bool yesValue, bool noValue)
+		=> throw new NotSupportedException();
 }
