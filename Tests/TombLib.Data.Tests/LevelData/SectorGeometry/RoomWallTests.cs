@@ -104,6 +104,34 @@ public class RoomWallTests
         Assert.IsTrue(walls > 300, "The portals have faces.");
     }
 
+    [TestMethod]
+    public void TheWallsOfARoomAreCoveredExactly()
+    {
+        var rooms = new RandomRooms(seed: 17, maxSplits: 3);
+
+        for (int count = 0; count < 400; count++)
+        {
+            Room room = rooms.Create(Level.CreateSimpleLevel(), LevelOffset, LevelOffset);
+            room.BuildGeometry();
+
+            AssertNoFaults(room);
+        }
+    }
+
+    [TestMethod]
+    public void TheWallsOfARoomWithAPortalAreCoveredExactly()
+    {
+        var rooms = new RandomRooms(seed: 19, maxSplits: 3);
+
+        for (int count = 0; count < 300; count++)
+        {
+            (Room room, Room other) = CreateRoomsWithPortal(Level.CreateSimpleLevel(), rooms, (PortalOpacity)(count % 3));
+
+            AssertNoFaults(room);
+            AssertNoFaults(other);
+        }
+    }
+
     // The walls of a room with their corners in the order they are drawn, turned with the room.
     private static List<string> WallsOf(Room room, RectTransformation turn)
     {
@@ -174,5 +202,11 @@ public class RoomWallTests
             int x = index / RandomRooms.Size, z = index % RandomRooms.Size;
             return $"{room.Name} at {room.Position}, sector ({x}, {z}): {SectorText.Describe(room.Sectors[x, z])}";
         })));
+    }
+
+    private static void AssertNoFaults(Room room)
+    {
+        List<string> faults = RoomWalls.FindFaults(room);
+        Assert.AreEqual(0, faults.Count, string.Join("\n", faults));
     }
 }

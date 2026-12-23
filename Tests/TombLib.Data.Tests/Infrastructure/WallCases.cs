@@ -10,7 +10,10 @@ internal static class WallCases
     /// Gets every order of the heights at one end that a sector can have: the floor in front is not above the ceiling in front, the floor not above the ceiling, each extra floor split not
     /// above the one before it, and each extra ceiling split not below the one before it. The heights are the whole numbers from 0 with none left out.
     /// </summary>
-    public static List<WallEnd> OrdersOfOneEnd(int floorSplits, int ceilingSplits)
+    /// <param name="floorSplits">The number of extra floor splits.</param>
+    /// <param name="ceilingSplits">The number of extra ceiling splits.</param>
+    /// <param name="splitsInOrder">Whether the extra splits keep their order; otherwise they are at any height.</param>
+    public static List<WallEnd> OrdersOfOneEnd(int floorSplits, int ceilingSplits, bool splitsInOrder = true)
     {
         var orders = new List<WallEnd>();
         var heights = new int[4 + floorSplits + ceilingSplits];
@@ -44,7 +47,7 @@ internal static class WallCases
             if (index is 1 or 3)
                 return heights[index] >= heights[index - 1];
 
-            if (index < 4)
+            if (index < 4 || !splitsInOrder)
                 return true;
 
             if (index < 4 + floorSplits)
@@ -67,9 +70,10 @@ internal static class WallCases
     /// <param name="floorSplits">The number of extra floor splits.</param>
     /// <param name="ceilingSplits">The number of extra ceiling splits.</param>
     /// <param name="every">Checks every wall, or only one of so many, spread over all pairs of orders.</param>
-    public static void AssertNoFault(WallKind kind, int floorSplits, int ceilingSplits, int every = 1)
+    /// <param name="splitsInOrder">Whether the extra splits keep their order; otherwise they are at any height.</param>
+    public static void AssertNoFault(WallKind kind, int floorSplits, int ceilingSplits, int every = 1, bool splitsInOrder = true)
     {
-        List<WallEnd> ends = OrdersOfOneEnd(floorSplits, ceilingSplits);
+        List<WallEnd> ends = OrdersOfOneEnd(floorSplits, ceilingSplits, splitsInOrder);
         ends.RemoveAll(end => !IsPossible(kind, end));
 
         var gate = new object();

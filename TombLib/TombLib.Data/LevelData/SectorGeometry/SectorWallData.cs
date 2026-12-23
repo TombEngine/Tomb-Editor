@@ -297,9 +297,18 @@ public readonly struct SectorWallData
 
 		if (!isFloorSplitInFloorVoid)
 		{
+			WallSplitData previousSplit = QA;
+
 			for (int i = 0; i < ExtraFloorSplits.Count; i++)
 			{
-				WallSplitData normalizedSplit = NormalizeFloorSplit(ExtraFloorSplits[i], diagonalFloorSplit, out isFloorSplitInFloorVoid);
+				WallSplitData split = ExtraFloorSplits[i];
+
+				// The step half of a diagonal split and the sector behind a portal can leave a split above the one before it, which then takes its place
+				if (split.StartY > previousSplit.StartY || split.EndY > previousSplit.EndY)
+					split = previousSplit;
+
+				previousSplit = split;
+				WallSplitData normalizedSplit = NormalizeFloorSplit(split, diagonalFloorSplit, out isFloorSplitInFloorVoid);
 
 				if (isFloorSplitInFloorVoid)
 					break; // Stop the loop, since the rest of the splits will also be in the void, therefore not rendered
@@ -310,9 +319,18 @@ public readonly struct SectorWallData
 
 		if (!isCeilingSplitInCeilingVoid)
 		{
+			WallSplitData previousSplit = WS;
+
 			for (int i = 0; i < ExtraCeilingSplits.Count; i++)
 			{
-				WallSplitData normalizedSplit = NormalizeCeilingSplit(ExtraCeilingSplits[i], diagonalCeilingSplit, out isCeilingSplitInCeilingVoid);
+				WallSplitData split = ExtraCeilingSplits[i];
+
+				// The step half of a diagonal split and the sector behind a portal can leave a split below the one before it, which then takes its place
+				if (split.StartY < previousSplit.StartY || split.EndY < previousSplit.EndY)
+					split = previousSplit;
+
+				previousSplit = split;
+				WallSplitData normalizedSplit = NormalizeCeilingSplit(split, diagonalCeilingSplit, out isCeilingSplitInCeilingVoid);
 
 				if (isCeilingSplitInCeilingVoid)
 					break; // Stop the loop, since the rest of the splits will also be in the void, therefore not rendered
@@ -355,12 +373,6 @@ public readonly struct SectorWallData
 			startY = Start.MaxY;
 			endY = End.MaxY;
 		}
-		else if (startY > QA.StartY || endY > QA.EndY) // If either split point is above QA
-		{
-			// Snap points to the heights of QA
-			startY = QA.StartY;
-			endY = QA.EndY;
-		}
 
 		return new WallSplitData(startY, endY);
 	}
@@ -395,12 +407,6 @@ public readonly struct SectorWallData
 			// Snap points to floor
 			startY = Start.MinY;
 			endY = End.MinY;
-		}
-		else if (startY < WS.StartY || endY < WS.EndY) // If either split point is below WS
-		{
-			// Snap points to the heights of WS
-			startY = WS.StartY;
-			endY = WS.EndY;
 		}
 
 		return new WallSplitData(startY, endY);

@@ -35,4 +35,19 @@ public class SectorWallDataTests
         // Two splits on the floor and two on the ceiling make 1.9 million walls of a kind, so one in 53 is checked.
         WallCases.AssertNoFault(kind, floorSplits: 2, ceilingSplits: 2, every: 53);
     }
+
+    // The splits of a sector follow its main half, so on the sides of the step half, which has its own heights, one can be above the floor. Behind a portal, a split of the border wall that the
+    // sector behind has not can be above the splits of that sector.
+    [TestMethod]
+    [DataRow(WallKind.OpenSector)]
+    [DataRow(WallKind.OpenSectorWithDiagonalStep)]
+    [DataRow(WallKind.SolidWall)]
+    [DataRow(WallKind.OpenSideOfDiagonalWall)]
+    public void AWallWithASplitPastTheOneBeforeItIsCoveredExactly(WallKind kind)
+    {
+        WallCases.AssertNoFault(kind, floorSplits: 1, ceilingSplits: 0, every: 3, splitsInOrder: false);
+        WallCases.AssertNoFault(kind, floorSplits: 0, ceilingSplits: 1, every: 3, splitsInOrder: false);
+        WallCases.AssertNoFault(kind, floorSplits: 2, ceilingSplits: 0, every: 101, splitsInOrder: false);
+        WallCases.AssertNoFault(kind, floorSplits: 0, ceilingSplits: 2, every: 101, splitsInOrder: false);
+    }
 }
