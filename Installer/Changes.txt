@@ -41,6 +41,7 @@ WadTool:
  * Fixed saving a wad without a question when something else had changed its file in the meantime.
  * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing meshes of the skin into Lara.
  * Fixed slot window not placing the cursor in its search box.
+ * Failed saves are now told in a message box instead of a popup which disappears.
 
 TombIDE:
  * Fixed wads and textures getting lost when a level is imported as a copy.

@@ -519,7 +519,7 @@ public sealed class WadToolShell : IDisposable
         return losses.Count == 0 ? null : "The converted wad will not hold:\n\n" + string.Join("\n", losses) + "\n\nDo you want to convert it anyway?";
     }
 
-    // Saves a wad to its file with the wad2 extension, or to a file that the user chooses, through the file service. Tells the user what failed.
+    // Saves a wad to its file with the wad2 extension, or to a file that the user chooses, through the file service. Tells the user what failed; the details are in the log.
     private bool SaveWad(Wad2? wad, bool ask)
     {
         if (wad is null)
@@ -548,7 +548,7 @@ public sealed class WadToolShell : IDisposable
         catch (Exception exc)
         {
             s_logger.Warn(exc, "Unable to save to '" + outPath + "'");
-            _notifications.Notify("Unable to save to '" + outPath + "'.   " + exc, PopupType.Error);
+            _filePrompts.ShowSaveError(outPath, exc.Message);
             return false;
         }
 

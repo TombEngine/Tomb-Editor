@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 53 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 54 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -223,7 +223,7 @@ Details: [wadtool.md](wadtool.md)
 | 21 | Export of an animation deletes the old file before it writes the new one | minor | S | open |
 | 22 | Small wrong results in the editors, one line each | minor | S | open |
 | 23 | Selection conversions leave out the skin mesh | minor | S | open |
-| 24 | A save that failed is shown in a popup that goes away | minor | S | open |
+| 24 | A save that failed is shown in a popup that goes away | minor | S | **fixed** |
 | 25 | The animation editor is one large object over several files | cleanup | L | open |
 | 26 | List rules of animations exist twice | cleanup | M | open |
 | 27 | `WadToolShell` holds operations without any dialog | cleanup | S to M | open |

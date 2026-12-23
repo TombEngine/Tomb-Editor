@@ -258,6 +258,36 @@ public sealed class WadToolShellFileAndCopyTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ASaveThatFails_IsToldInOneBoxThatStays_AndTheWadStaysOpen(bool isFromSaveQuestion)
+    {
+        using var folder = new WadFolder();
+        string path = folder.WithWad("wad.wad2");
+        var dialogs = new TestWadToolDialogs { SaveAnswer = MessageBoxOutcome.Yes };
+        using var scope = new ToolScope(dialogs: dialogs);
+
+        scope.Shell.Load(WadArea.Destination, path);
+        WadDocumentState.Of(scope.Workspace.Destination!).MarkUnsaved();
+
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            if (isFromSaveQuestion)
+                Assert.IsFalse(scope.Shell.CanDiscardChanges());
+            else
+                scope.Shell.Save(saveAs: false);
+        }
+
+        string told = dialogs.Told.Single();
+
+        StringAssert.StartsWith(told, path + ": ");
+        Assert.IsFalse(told.Contains("   at ", StringComparison.Ordinal), "The stack goes to the log.");
+        Assert.AreEqual(1, dialogs.Requests.Count(static request => request == nameof(IWadFilePrompts.ShowSaveError)));
+        Assert.AreEqual(0, scope.Messages.Count, "No popup tells it a second time: " + string.Join("|", scope.Messages));
+        Assert.IsTrue(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
+    }
+
+    [TestMethod]
     public void ChangeSlotWithNothingSelected_SaysSo_AndAsksNothing()
     {
         var dialogs = new TestWadToolDialogs();

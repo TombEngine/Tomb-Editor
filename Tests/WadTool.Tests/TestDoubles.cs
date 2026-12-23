@@ -109,6 +109,12 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
         return ReplaceChangedFileAnswer;
     }
 
+    public void ShowSaveError(string path, string reason)
+    {
+        Count(nameof(ShowSaveError));
+        Told.Add(path + ": " + reason);
+    }
+
     public TRVersion.Game? PickNewWadGameVersion()
     {
         Count(nameof(PickNewWadGameVersion));

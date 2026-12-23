@@ -574,6 +574,8 @@
     },
     "WadFiles": {
         "ChangedFileCaption": "File has changed",
-        "MsgChangedFile": "The file \"{0}\" was written by something else since the wad was opened from it or saved to it, so saving the wad would replace those changes.\n\nDo you want to save the wad anyway? To keep both, choose No and save it to another file with Save As."
+        "MsgChangedFile": "The file \"{0}\" was written by something else since the wad was opened from it or saved to it, so saving the wad would replace those changes.\n\nDo you want to save the wad anyway? To keep both, choose No and save it to another file with Save As.",
+        "SaveFailedCaption": "The wad was not saved",
+        "MsgSaveFailed": "The wad could not be saved to \"{0}\":\n\n{1}\n\nYour changes are still open in WadTool. The log file has the details."
     }
 }
