@@ -1128,7 +1128,7 @@ namespace TombLib.LevelData.Compilers.Util
             if (ClassicFileFormat.Of(_level.Settings.GameVersion).IsTrng)
             {
                 AddPlainScrollingTextures();
-                _animTextureSequences = TrngScrollingTextures.Fit(_animTextureSequences, _progressReporter.ReportWarn);
+                _animTextureSequences = TrngScrollingTextures.Fit(TrngAnimationTables.Fit(_animTextureSequences, _progressReporter.ReportWarn), _progressReporter.ReportWarn);
             }
         }
 

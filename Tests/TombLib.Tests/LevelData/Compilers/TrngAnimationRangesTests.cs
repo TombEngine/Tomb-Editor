@@ -19,6 +19,7 @@ namespace TombLib.Tests.LevelData.Compilers;
 public sealed class TrngAnimationRangesTests
 {
     private const ushort RangesTag = 0x8002;
+    private const ushort NumbersTag = 0x8018;
     private const int Capacity = 40;
 
     // Two sets that change frames, one before and one behind a set that scrolls, and a last one that no face shows.
@@ -137,6 +138,37 @@ public sealed class TrngAnimationRangesTests
         StringAssert.Contains(warnings.Single(static text => text.Contains("to scroll", StringComparison.Ordinal)), "'Fall' has 18 textures to scroll");
     }
 
+    // The engine has room for the set numbers of 2048 textures, and it finds the set of a sequence that changes frames by its first one.
+    [TestMethod]
+    public void MoreTexturesThanTheTableHolds_HaveOneNumberForEachSequence_AndAllStillMove()
+    {
+        const int Parts = 130;
+
+        ushort[] numbers = [];
+        IReadOnlyList<string> warnings = [];
+
+        IReadOnlyList<ushort[]> sequences = SequencesOf(TRVersion.Game.TRNG, static level => ShowParts(level, Parts, 16), out _, result => warnings = result, file => numbers = NgHeaderChunks.Find(file, NumbersTag));
+
+        Assert.AreEqual(Parts, sequences.Count);
+        Assert.IsTrue(sequences.All(static sequence => sequence.Length == 16));
+        Assert.AreEqual(Parts, numbers[0], "Not 130 times 16 = 2080.");
+        CollectionAssert.AreEqual(sequences.SelectMany(static sequence => new ushort[] { 0, sequence[0] }).ToArray(), numbers[1..]);
+        Assert.IsFalse(warnings.Any(static text => text.Contains("sequences", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void MoreSequencesThanTheEngineHasRoomFor_StandStillWithAWarning()
+    {
+        ushort[] numbers = [];
+        IReadOnlyList<string> warnings = [];
+
+        IReadOnlyList<ushort[]> sequences = SequencesOf(TRVersion.Game.TRNG, static level => ShowParts(level, 1056, 2), out _, result => warnings = result, file => numbers = NgHeaderChunks.Find(file, NumbersTag));
+
+        Assert.AreEqual(1024, sequences.Count);
+        Assert.AreEqual(2048, numbers[0]);
+        StringAssert.Contains(warnings.Single(static text => text.Contains("sequences", StringComparison.Ordinal)), "Level has 1056 sequences of animated textures that change frames, but TRNG has room for 1024. The last 32 stand still.");
+    }
+
     [TestMethod]
     [DataRow(TriggerType.Trigger, (ushort)56, TriggerField.Timer)]
     [DataRow(TriggerType.Trigger, (ushort)57, TriggerField.Timer)]
@@ -198,9 +230,10 @@ public sealed class TrngAnimationRangesTests
     }
 
     // Gives the texture infos of each animated sequence of the file, and the blend mode and the orientation of every texture info.
-    private static IReadOnlyList<ushort[]> SequencesOf(TRVersion.Game version, Action<Level> change, out IReadOnlyList<(int BlendMode, bool Mirrored)> textures, Action<IReadOnlyList<string>>? readWarnings = null)
+    private static IReadOnlyList<ushort[]> SequencesOf(TRVersion.Game version, Action<Level> change, out IReadOnlyList<(int BlendMode, bool Mirrored)> textures, Action<IReadOnlyList<string>>? readWarnings = null,
+        Action<byte[]>? readFile = null)
     {
-        Level level = CompileLevels.Build(static builder => builder.AddRoom("Hall", 10, 10), version);
+        Level level = CompileLevels.Build(static builder => builder.AddRoom("Hall", 32, 32), version);
 
         level.Settings.AnimatedTextureSets.Clear();
         change(level);
@@ -229,6 +262,7 @@ public sealed class TrngAnimationRangesTests
 
         textures = infos;
         readWarnings?.Invoke(compiled.Warnings);
+        readFile?.Invoke(compiled.File);
 
         return sequences;
     }
@@ -262,6 +296,46 @@ public sealed class TrngAnimationRangesTests
         AnimatedTextureSet fall = AddSet(level, "Fall", AnimatedTextureAnimationType.UVRotate, 1);
 
         Show(level, sector, mirrored ? Mirrored(fall.Frames[0]) : fall.Frames[0], blendMode);
+    }
+
+    // Spreads a set of two frames of 128 by 128 pixels over the floor and the ceiling, in rows of 33 parts. The first frame counts as often as needed.
+    private static void ShowParts(Level level, int count, int frames)
+    {
+        const float Size = 128.0f;
+        const int Columns = 33;
+        const float Part = Size / Columns;
+
+        LevelTexture texture = level.Settings.Textures[0];
+        var set = new AnimatedTextureSet { Name = "Water", AnimationType = AnimatedTextureAnimationType.Frames, Fps = 10.0f };
+        var wholes = new Rectangle2[] { new(0.0f, Size, Size, 2 * Size), new(Size, Size, 2 * Size, 2 * Size) };
+
+        foreach (Rectangle2 whole in wholes)
+        {
+            set.Frames.Add(new AnimatedTextureFrame { Texture = texture, TexCoord0 = whole.TopLeft, TexCoord1 = whole.TopRight, TexCoord2 = whole.BottomRight, TexCoord3 = whole.BottomLeft });
+        }
+
+        set.Frames[0].Repeat = frames - 1;
+        level.Settings.AnimatedTextureSets.Add(set);
+
+        Room room = level.ExistingRooms.First();
+
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 start = wholes[0].TopLeft + (new Vector2(i % Columns, i / Columns) * Part);
+            int sector = i % 900;
+
+            var area = new TextureArea
+            {
+                Texture = texture,
+                TexCoord0 = start,
+                TexCoord1 = start + new Vector2(Part, 0.0f),
+                TexCoord2 = start + new Vector2(Part, Part),
+                TexCoord3 = start + new Vector2(0.0f, Part),
+                ParentArea = wholes[0]
+            };
+
+            room.Sectors[1 + (sector % 30), 1 + (sector / 30)].SetFaceTexture(i < 900 ? SectorFace.Floor : SectorFace.Ceiling, area);
+        }
     }
 
     private static AnimatedTextureFrame Mirrored(AnimatedTextureFrame frame)

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Triggers;
 using TombLib.Utils;
 
@@ -54,12 +55,8 @@ namespace TombLib.LevelData.Compilers
         {
             _remappedTiles = new Dictionary<ushort, ushort>();
 
-            foreach (var set in _textureInfoManager.AnimatedTextures)
-            {
-                foreach (var frame in set.Value)
-                    if (!_remappedTiles.ContainsKey(frame))
-                        _remappedTiles.Add(frame, (ushort)_level.Settings.AnimatedTextureSets.IndexOf(set.Key));
-            }
+            foreach ((ushort texture, AnimatedTextureSet set) in TrngAnimationTables.FindNumberedTextures(_textureInfoManager.AnimatedTextures))
+                _remappedTiles.TryAdd(texture, (ushort)_level.Settings.AnimatedTextureSets.IndexOf(set));
         }
 
         private void WriteNgChunkAnimatedTextures(BinaryWriter writer)
