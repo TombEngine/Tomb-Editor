@@ -81,7 +81,7 @@
     <moveable id="87" name="Spikes / Barbed wire" essential="false" ten="TEETH_SPIKES" /> 
     <moveable id="88" name="Boulder / Barrel" essential="false" ten="CLASSIC_ROLLINGBALL" />
     <moveable id="89" name="Giant boulder (Temple of Puna)" essential="false" ten="BIG_ROLLINGBALL" /> 
-    <moveable id="90" name="Disk (like dart)" essential="false" ten="DARTS,DISK" />
+    <moveable id="90" name="Disk (like dart)" ten="DARTS,DISK" />
     <moveable id="91" name="Dart emitter" essential="false" ten="DART_EMITTER" />
     <moveable id="94" name="Spiked frame / Slamming door" essential="false" ten="SPIKED_FRAME, SLAMMING_DOORS" />
     <moveable id="97" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE1" />
@@ -103,7 +103,7 @@
     <moveable id="119" name="Underwater propeller / Diver sitting on block / Underwater rotating knives / Meteorite" essential="false" ten="TURNING_CEILING_BLADE" /> 
     <moveable id="120" name="Fan" essential="false" ten="FAN"/>
     <moveable id="121" name="Heavy stamper / Grinding drum / Underwater rotating knives" essential="false" ten="TURNING_WALL_BLADE"/>
-    <moveable id="122" name="Temple statue (original petrified state)" essential="false" ten="SHIVA_STATUE"/>
+    <moveable id="122" name="Temple statue (original petrified state)" ten="SHIVA_STATUE"/>
     <moveable id="123" name="Monkey with medipack" use_body_from="71" ten="MESHSWAP_MONKEY_MEDIPACK"/> 
     <moveable id="124" name="Monkey with key" use_body_from="71" ten="MESHSWAP_MONKEY_KEY"/> 
     <moveable id="127" name="Zipline handle" essential="false" ten="ZIPLINE_HANDLE" />

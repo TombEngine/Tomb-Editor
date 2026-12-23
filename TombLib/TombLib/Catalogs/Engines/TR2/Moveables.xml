@@ -13,7 +13,7 @@
     <moveable id="10" name="Lara and the snowmobile" use_body_from="0" show_with="13" hidden="true" ten="SNOWMOBILE_LARA_ANIMS" />
     <moveable id="11" name="Lara and the boat" use_body_from="0" show_with="14" hidden="true" ten="SPEEDBOAT_LARA_ANIMS" />
     <moveable id="12" name="Lara misc animations" use_body_from="0" hidden="true" />
-    <moveable id="13" name="Red snowmobile (can go fast)" show_with="10" essential="false" ten="SNOWMOBILE" />
+    <moveable id="13" name="Red snowmobile (can go fast)" show_with="10" ten="SNOWMOBILE" />
     <moveable id="14" name="Boat" show_with="11" essential="false" ten="SPEEDBOAT" />
     <moveable id="15" name="Doberman" essential="false" ten="DOBERMAN" />
     <moveable id="16" name="Masked goon (white mask, jacket)" essential="false" ten="GOON_SILENCER1" />
@@ -22,8 +22,8 @@
     <moveable id="19" name="Knifethrower" essential="false" ten="KNIFETHROWER" />
     <moveable id="20" name="Shotgun goon" essential="false" ten="WORKER_DUAL_REVOLVER" />
     <moveable id="21" name="Rat" essential="false" ten="RAT" />
-    <moveable id="22" name="Dragon (front)" show_with="23" essential="false" ten="DRAGON_FRONT" />
-    <moveable id="23" name="Dragon (back)" show_with="22" essential="false" ten="DRAGON_BACK" />
+    <moveable id="22" name="Dragon (front)" show_with="23" ten="DRAGON_FRONT" />
+    <moveable id="23" name="Dragon (back)" show_with="22" ten="DRAGON_BACK" />
     <moveable id="24" name="Gondola (Venetian boat)" essential="false" ten="ANIMATING100" />
     <moveable id="25" name="Shark" essential="false" ten="SHARK" />
     <moveable id="26" name="Yellow moray eel" essential="false" ten="BARRACUDA" />
@@ -41,16 +41,16 @@
     <moveable id="39" name="Tiger / Snow leopard / White tiger" essential="false" ten="TIGER" />
     <moveable id="40" name="Marco Bartoli" essential="false" ten="MARCO_BARTOLI" />
     <moveable id="41" name="Spear-wielding Xian Guard" essential="false" ten="SPEAR_GUARDIAN" />
-    <moveable id="42" name="Spear-wielding Xian Guard statue" essential="false" ten="SPEAR_GUARDIAN_STATUE" />
+    <moveable id="42" name="Spear-wielding Xian Guard statue" ten="SPEAR_GUARDIAN_STATUE" />
     <moveable id="43" name="Sword-wielding Xian Guard" essential="false" ten="SWORD_GUARDIAN" />/>
-    <moveable id="44" name="Sword-wielding Xian Guard statue" essential="false" ten="SWORD_GUARDIAN_STATUE" />/>
+    <moveable id="44" name="Sword-wielding Xian Guard statue" ten="SWORD_GUARDIAN_STATUE" />/>
     <moveable id="45" name="Yeti" essential="false" ten="YETI" />
     <moveable id="46" name="Bird monster (guards Talion)" essential="false" ten="BIRDMONSTER" />
     <moveable id="47" name="Eagle" essential="false" ten="EAGLE" />
     <moveable id="48" name="Mercenary" essential="false" ten="MERCENARY_UZI" />
     <moveable id="49" name="Mercenary (black ski mask, gray jacket)" essential="false" ten="MERCENARY_AUTOPISTOLS1" />
     <moveable id="50" name="Mercenary (black ski mask, brown jacket)" essential="false" ten="MERCENARY_AUTOPISTOLS2" />
-    <moveable id="51" name="Black snowmobile (with guns)" show_with="52" essential="false" ten="SNOWMOBILE_GUN" />
+    <moveable id="51" name="Black snowmobile (with guns)" show_with="52" ten="SNOWMOBILE_GUN" />
     <moveable id="52" name="Mercenary snowmobile driver" show_with="51" essential="false" ten="SNOWMOBILE_DRIVER" />
     <moveable id="53" name="Monk with long stick" essential="false" ten="MONK1" />
     <moveable id="54" name="Monk with knife-end stick" essential="false" ten="MONK2" />
@@ -150,10 +150,10 @@
     <moveable id="171" name="Small medipack" id2="149" ten="SMALLMEDI_ITEM"/>
     <moveable id="172" name="Large medipack" id2="150" ten="BIGMEDI_ITEM"/>
     <moveable id="173" name="Flares (opening box)" id2="151" ten="FLARE_INV_ITEM" />
-    <moveable id="178" name="Puzzle 1" essential="false" id2="174" y_adjust="0.1" ten="PUZZLE_ITEM1" />
-    <moveable id="179" name="Puzzle 2" essential="false" id2="175" ten="PUZZLE_ITEM2" />
-    <moveable id="180" name="Puzzle 3" essential="false" id2="176" ten="PUZZLE_ITEM3" />
-    <moveable id="181" name="Puzzle 4" essential="false" id2="177" ten="PUZZLE_ITEM4" />
+    <moveable id="178" name="Puzzle 1" id2="174" y_adjust="0.1" ten="PUZZLE_ITEM1" />
+    <moveable id="179" name="Puzzle 2" id2="175" ten="PUZZLE_ITEM2" />
+    <moveable id="180" name="Puzzle 3" id2="176" ten="PUZZLE_ITEM3" />
+    <moveable id="181" name="Puzzle 4" id2="177" ten="PUZZLE_ITEM4" />
     <moveable id="182" name="Slot 1 empty" ten="PUZZLE_HOLE1" />
     <moveable id="183" name="Slot 2 empty" ten="PUZZLE_HOLE2" />
     <moveable id="184" name="Slot 3 empty ?" ten="PUZZLE_HOLE3" />
@@ -162,10 +162,10 @@
     <moveable id="187" name="Slot 2 full" ten="PUZZLE_DONE2" />
     <moveable id="188" name="Slot 3 full ?" ten="PUZZLE_DONE3" />
     <moveable id="189" name="Slot 4 full" ten="PUZZLE_DONE4" />
-    <moveable id="197" name="Key 1" id2="193" essential="false" ten="KEY_ITEM1" />
-    <moveable id="198" name="Key 2" id2="194" essential="false" ten="KEY_ITEM2" />
-    <moveable id="199" name="Key 3" id2="195" essential="false" ten="KEY_ITEM3" />
-    <moveable id="200" name="Key 4" id2="196" essential="false" ten="KEY_ITEM4" />
+    <moveable id="197" name="Key 1" id2="193" ten="KEY_ITEM1" />
+    <moveable id="198" name="Key 2" id2="194" ten="KEY_ITEM2" />
+    <moveable id="199" name="Key 3" id2="195" ten="KEY_ITEM3" />
+    <moveable id="200" name="Key 4" id2="196" ten="KEY_ITEM4" />
     <moveable id="201" name="Lock 1" ten="KEY_HOLE1" />
     <moveable id="202" name="Lock 2" ten="KEY_HOLE2" />
     <moveable id="203" name="Lock 3" ten="KEY_HOLE3" />
@@ -183,6 +183,7 @@
     <moveable id="217" name="Placeholder" essential="false" />
     <moveable id="218" name="Dragon bones (front)" show_with="219" ten="DRAGON_BONE_FRONT" />
     <moveable id="219" name="Dragon bones (back)" show_with="218" ten="DRAGON_BONE_BACK" />
+    <moveable id="221" name="Boat pieces" />
     <moveable id="222" name="Aquatic Mine (Venice)" essential="false" ten="ANIMATING10" />
     <moveable id="223" name="Menu background" hidden="true" />
     <moveable id="225" name="Gong-hammering animation" use_body_from="0" hidden="true" />
