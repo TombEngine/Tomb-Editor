@@ -8,8 +8,8 @@ using System.Windows.Media;
 namespace DarkUI.WPF.CustomControls;
 
 /// <summary>
-/// The matches of a search in the drop-down of a <see cref="SearchableComboBox"/>, which owns the list and tells it what to show. It looks like the entries of the drop-down, never takes the
-/// keyboard focus and reports no selection of its own.
+/// The matches of a search in the drop-down of a <see cref="SearchableComboBox"/>, which owns the list and tells it what to show. It looks like the entries of the drop-down, takes the
+/// keyboard focus only from Tab and reports no selection of its own.
 /// </summary>
 [TemplatePart(Name = "PART_ScrollViewer", Type = typeof(ScrollViewer))]
 public sealed class SearchMatchList : ListBox
@@ -88,6 +88,22 @@ public sealed class SearchMatchList : ListBox
         MarkedIndex = Math.Clamp(index, 0, Items.Count - 1);
         ScrollToMark();
     }
+
+    /// <summary>Marks the match whose row Tab went to; a row of another list is ignored.</summary>
+    /// <param name="row">The row.</param>
+    internal void MarkRow(ComboBoxItem row)
+    {
+        if (ItemContainerGenerator.IndexFromContainer(row) is >= 0 and var index)
+            MarkedIndex = index;
+    }
+
+    /// <summary>Does nothing: the drop-down list gives the keys their meaning, and the space key selects a row in an ordinary list.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    { }
+
+    /// <summary>Does nothing: the text belongs to the search box, and an ordinary list jumps to an entry.</summary>
+    protected override void OnTextInput(TextCompositionEventArgs e)
+    { }
 
     /// <summary>Raises nothing: the event would reach the listeners of the drop-down list as a selection of its own.</summary>
     protected override void OnSelectionChanged(SelectionChangedEventArgs e)
@@ -179,10 +195,7 @@ public sealed class SearchMatchList : ListBox
         private readonly SearchMatchList _list;
 
         public MatchRow(SearchMatchList list)
-        {
-            _list = list;
-            Focusable = false;
-        }
+            => _list = list;
 
         public bool IsMarked
         {

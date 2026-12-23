@@ -52,8 +52,11 @@ public class SearchableComboBox : ComboBox
 	// The items changed since the matches were found.
 	private bool _areMatchesStale;
 
-	// The arrow keys marked an entry since the last search or change of the text, so Enter means that entry.
+	// The arrow keys or Tab marked an entry since the last search or change of the text, so Enter means that entry.
 	private bool _isMarkedByKey;
+
+	// Tab is moving the focus, which may then go to an entry.
+	private bool _isTabbing;
 
 	/// <summary>Gets or sets the text in the search box.</summary>
 	public string SearchText
@@ -125,30 +128,17 @@ public class SearchableComboBox : ComboBox
 			return;
 		}
 
-		if (IsPerformingSearch && SearchText == _matchedText)
-		{
-			RefreshMatches();
-			_position = _position + 1 < _matches.Count ? _position + 1 : 0;
-		}
-		else
-		{
-			_matchedText = SearchText;
-			_position = 0;
-			FindMatches();
-		}
+		// The matches show before the selection changes: the selection scrolls in the whole list, which is hidden then.
+		ShowMatchesOfText();
+		_position = _position + 1 < _matches.Count ? _position + 1 : 0;
 
 		if (_matches.Count == 0)
 			_position = -1;
 
-		if (!IsPerformingSearch)
-			_matchList?.KeepWidth();
-
-		// The matches show before the selection changes: the selection scrolls in the whole list, which is hidden then.
-		IsPerformingSearch = true;
 		ShowMatches();
 
 		if (_position >= 0)
-			SetCurrentValue(SelectedIndexProperty, _matches[_position]);
+			SelectPlace(_matches[_position]);
 	}
 
 	/// <summary>
@@ -240,12 +230,13 @@ public class SearchableComboBox : ComboBox
 
 	/// <summary>
 	/// Keeps the keyboard focus in the search box: WPF gives it to the selected entry when the list opens and to the entry under the mouse, and the next typed key would go there.
+	/// Only Tab goes to the entries.
 	/// </summary>
 	protected override void OnPreviewGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
 	{
 		base.OnPreviewGotKeyboardFocus(e);
 
-		if (IsDropDownOpen && !IsEditable && SearchTextBox is not null && e.NewFocus is ComboBoxItem entry && ItemsControlFromItemContainer(entry) == this)
+		if (IsDropDownOpen && !IsEditable && !_isTabbing && SearchTextBox is not null && e.NewFocus is ComboBoxItem)
 			e.Handled = true;
 	}
 
@@ -308,6 +299,8 @@ public class SearchableComboBox : ComboBox
 			// The other keys of the open list were taken in the preview phase, and WPF would use the ones that are left on the whole list, which a search hides.
 			if (e.Key is Key.Escape)
 				base.OnKeyDown(e);
+			else if (e.Key is Key.Tab && e.KeyboardDevice.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
+				e.Handled = MoveFocusByTab(e.KeyboardDevice.Modifiers is ModifierKeys.Shift);
 			else if (e.Key is Key.Left or Key.Right or Key.Home or Key.End)
 				e.Handled = true;
 
@@ -359,7 +352,7 @@ public class SearchableComboBox : ComboBox
 
 		list._isMarkedByKey = false;
 
-		if (list.IsPerformingSearch && string.IsNullOrEmpty(list.SearchText))
+		if (list.IsPerformingSearch && !list.HasSearchText)
 			list.ClearFilter();
 	}
 
@@ -372,19 +365,49 @@ public class SearchableComboBox : ComboBox
 			SearchTextBox?.Focus();
 	}
 
+	private bool MoveFocusByTab(bool isBackward)
+	{
+		if (Keyboard.FocusedElement is not UIElement focused)
+			return false;
+
+		_isTabbing = true;
+
+		try
+		{
+			bool isMoved = focused.MoveFocus(new TraversalRequest(isBackward ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next));
+
+			if (Keyboard.FocusedElement is ComboBoxItem entry && IsKeyboardFocusWithin)
+			{
+				// WPF marks the entry of the whole list by itself.
+				_matchList?.MarkRow(entry);
+				_isMarkedByKey = true;
+			}
+
+			return isMoved;
+		}
+		finally
+		{
+			_isTabbing = false;
+		}
+	}
+
 	private void MarkEntry(Key key, KeyEventArgs e)
 	{
-		if (IsPerformingSearch)
+		// The key goes through the matches of the text that is there now, also when Enter did not search for it yet.
+		if (HasSearchText)
 		{
-			RefreshMatches();
+			ShowMatchesOfText();
 			_matchList?.MoveMark(key);
+			_isMarkedByKey = _matches.Count > 0;
 		}
 		else
 		{
 			base.OnKeyDown(e);
+			_isMarkedByKey = true;
 		}
 
-		_isMarkedByKey = true;
+		// The mark moves without the focus, which Tab can have left on an entry.
+		FocusSearchBox();
 	}
 
 	private void TakeMarkedEntry(KeyEventArgs e)
@@ -402,10 +425,39 @@ public class SearchableComboBox : ComboBox
 			int index = _areMatchesStale ? Items.IndexOf(_matchList.Items[position]) : _matches[position];
 
 			if (index >= 0)
-				SetCurrentValue(SelectedIndexProperty, index);
+				SelectPlace(index);
 		}
 
 		SetCurrentValue(IsDropDownOpenProperty, false);
+	}
+
+	// A view model can take the entry and clear or replace its value at once. The place stays then while the item is another one, so the same place is no change, but the item is.
+	private void SelectPlace(int index)
+	{
+		if (SelectedIndex == index && !Equals(SelectedItem, Items[index]))
+			SetCurrentValue(SelectedItemProperty, Items[index]);
+		else
+			SetCurrentValue(SelectedIndexProperty, index);
+	}
+
+	// Shows what the text in the search box finds. The search stands before the first match when the text is a new one.
+	private void ShowMatchesOfText()
+	{
+		if (IsPerformingSearch && SearchText == _matchedText)
+		{
+			RefreshMatches();
+			return;
+		}
+
+		_matchedText = SearchText;
+		_position = -1;
+		FindMatches();
+
+		if (!IsPerformingSearch)
+			_matchList?.KeepWidth();
+
+		IsPerformingSearch = true;
+		ShowMatches();
 	}
 
 	private void RefreshMatches()
@@ -419,7 +471,16 @@ public class SearchableComboBox : ComboBox
 	}
 
 	private void ShowMatches()
-		=> _matchList?.Show([.. _matches.Select(index => Items[index])], _matches.IndexOf(SelectedIndex), _position);
+	{
+		if (_matchList is null)
+			return;
+
+		// New rows take the place of the row that Tab gave the focus to.
+		if (_matchList.IsKeyboardFocusWithin)
+			FocusSearchBox();
+
+		_matchList.Show([.. _matches.Select(index => Items[index])], _matches.IndexOf(SelectedIndex), _position);
+	}
 
 	// Texts that contain the searched text, or texts with one wrong letter when there are none.
 	private void FindMatches()
