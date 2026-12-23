@@ -58,13 +58,8 @@
                     Grid.ColumnSpan="2"
                     DisplayMemberPath="DisplayName"
                     ItemsSource="{Binding Sounds}"
-                    SelectedItem="{Binding SelectedSound, Mode=TwoWay}">
-                    <b:Interaction.Triggers>
-                        <b:EventTrigger EventName="MouseDoubleClick">
-                            <b:InvokeCommandAction Command="{Binding ConfirmCommand}" />
-                        </b:EventTrigger>
-                    </b:Interaction.Triggers>
-                </ListBox>
+                    SelectedItem="{Binding SelectedSound, Mode=TwoWay}"
+                    tombLib:RowDoubleClick.Command="{Binding ConfirmCommand}" />
 
                 <spaced:SpacedGrid
                     Grid.Row="2"

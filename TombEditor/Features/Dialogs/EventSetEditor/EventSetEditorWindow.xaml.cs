@@ -4,6 +4,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using DarkUI.WPF.Extensions;
 using TombEditor.Settings;
@@ -21,6 +22,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         // Drag-drop state for the event-set tree.
         private Point _dragStart;
         private SetTreeNode? _dragCandidate;
+        private SetDropLineAdorner? _dropLine;
 
         public EventSetEditorWindow()
         {
@@ -88,8 +90,12 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            // The sets tree and the search box keep their own keys (Delete / Back on a set, typing).
-            if (Vm is not { IsNodeEditorShown: true } || e.OriginalSource is System.Windows.Media.Visual source && (setsTree.IsAncestorOf(source) || searchBox.IsAncestorOf(source)))
+            if (Vm is not { IsNodeEditorShown: true })
+                return;
+
+            // The search box keeps its keys (typing), and Delete / Back in the sets tree belong to the selected set.
+            if (e.OriginalSource is System.Windows.Media.Visual source
+                && (searchBox.IsAncestorOf(source) || (e.Key is Key.Delete or Key.Back && setsTree.IsAncestorOf(source))))
                 return;
 
             if (nodeEditorView.TryHandleWindowKey(e))
@@ -110,9 +116,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             searchBox.Focus();
             searchBox.SelectAll();
         }
-
-        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
-            => Vm?.FindSet(searchBox.Text, false);
 
         private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
         {
@@ -166,6 +169,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var node = _dragCandidate;
             _dragCandidate = null;
             DragDrop.DoDragDrop(setsTree, new DataObject(typeof(SetTreeNode), node), DragDropEffects.Move);
+            ShowDropLine(null);
         }
 
         private void SetsTree_DragOver(object sender, DragEventArgs e)
@@ -173,26 +177,66 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             e.Effects = DragDropEffects.None;
             e.Handled = true;
 
-            if (e.Data.GetData(typeof(SetTreeNode)) is not SetTreeNode dragged)
+            if (e.Data.GetData(typeof(SetTreeNode)) is not SetTreeNode dragged || Vm is not { } vm)
                 return;
 
-            // Only folders (or the empty area = root) accept drops.
-            var target = NodeFromPoint(e.OriginalSource);
-            if (target is null || (target.IsFolder && target != dragged && !target.IsDescendantOf(dragged)))
+            var (target, place, lineY) = GetDropTarget(e);
+            bool canMove = vm.CanMoveNode(dragged, target, place);
+
+            ShowDropLine(canMove ? lineY : null);
+
+            if (canMove)
                 e.Effects = DragDropEffects.Move;
         }
+
+        private void SetsTree_DragLeave(object sender, DragEventArgs e) => ShowDropLine(null);
 
         private void SetsTree_Drop(object sender, DragEventArgs e)
         {
             if (e.Data.GetData(typeof(SetTreeNode)) is not SetTreeNode dragged || Vm is not { } vm)
                 return;
 
-            var target = NodeFromPoint(e.OriginalSource);
-            if (target is not null && !target.IsFolder)
-                return;
+            var (target, place, _) = GetDropTarget(e);
 
-            vm.MoveNode(dragged, target);
+            ShowDropLine(null);
+            vm.MoveNode(dragged, target, place);
             e.Handled = true;
+        }
+
+        // The edge quarters of a folder row are the places beside it, the rest is the folder itself. A set row has only its two halves.
+        private (SetTreeNode? Target, SetDropPlace Place, double? LineY) GetDropTarget(DragEventArgs e)
+        {
+            var container = (e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<TreeViewItem>();
+
+            if (container?.DataContext is not SetTreeNode node || container.Template.FindName("Chrome", container) is not FrameworkElement row)
+                return (null, SetDropPlace.Into, null);
+
+            double y = e.GetPosition(row).Y;
+            double edge = row.ActualHeight / (node.IsFolder ? 4.0 : 2.0);
+            double top = row.TranslatePoint(default, setsTree).Y;
+
+            if (y < edge)
+                return (node, SetDropPlace.Before, top);
+
+            // Below the title of an open folder are its own rows, so the place after the folder is not there.
+            if (y < row.ActualHeight - edge || (node.IsExpanded && node.Children.Count > 0))
+                return (node, SetDropPlace.Into, null);
+
+            return (node, SetDropPlace.After, top + row.ActualHeight);
+        }
+
+        private void ShowDropLine(double? lineY)
+        {
+            if (_dropLine is null)
+            {
+                if (lineY is null || AdornerLayer.GetAdornerLayer(setsTree) is not { } layer)
+                    return;
+
+                _dropLine = new SetDropLineAdorner(setsTree);
+                layer.Add(_dropLine);
+            }
+
+            _dropLine.LineY = lineY;
         }
 
         private static SetTreeNode? NodeFromPoint(object originalSource)

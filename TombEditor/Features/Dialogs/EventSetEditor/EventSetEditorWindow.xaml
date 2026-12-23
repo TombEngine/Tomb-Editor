@@ -81,6 +81,7 @@
                     x:Name="setsTree"
                     Style="{DynamicResource {x:Type TreeView}}"
                     AllowDrop="True"
+                    DragLeave="SetsTree_DragLeave"
                     DragOver="SetsTree_DragOver"
                     Drop="SetsTree_Drop"
                     ItemsSource="{Binding TreeRoots}"
@@ -127,7 +128,6 @@
                         x:Name="searchBox"
                         Width="200"
                         PreviewKeyDown="SearchBox_PreviewKeyDown"
-                        TextChanged="SearchBox_TextChanged"
                         ToolTip="{tombLib:Localize SearchBoxTooltip}" />
                 </Border>
             </Popup>

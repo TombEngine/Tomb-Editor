@@ -44,24 +44,33 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private readonly Level _level;
         private readonly IReadOnlyList<string> _luaFunctions;
 
-        private readonly List<MoveableInstance> _moveables;
-        private readonly List<StaticInstance> _statics;
-        private readonly List<CameraInstance> _cameras;
-        private readonly List<SinkInstance> _sinks;
-        private readonly List<FlybyCameraInstance> _flybys;
-        private readonly List<VolumeInstance> _volumes;
-        private readonly List<string> _wadSlots;
-        private readonly List<string> _spriteSlots;
-        private readonly List<string> _soundTracks;
-        private readonly List<string> _videos;
-        private readonly IReadOnlyList<WadSoundInfo> _soundInfos;
-        private readonly IReadOnlyList<Room> _rooms;
+        private List<MoveableInstance> _moveables = [];
+        private List<StaticInstance> _statics = [];
+        private List<CameraInstance> _cameras = [];
+        private List<SinkInstance> _sinks = [];
+        private List<FlybyCameraInstance> _flybys = [];
+        private List<VolumeInstance> _volumes = [];
+        private List<string> _wadSlots = [];
+        private List<string> _spriteSlots = [];
+        private List<string> _soundTracks = [];
+        private List<string> _videos = [];
+        private IReadOnlyList<WadSoundInfo> _soundInfos = [];
+        private IReadOnlyList<Room> _rooms = [];
+        private bool _isStale = true;
 
         public ArgumentDataProvider(Editor editor, IReadOnlyList<string> luaFunctions)
         {
             _editor = editor;
             _level = editor.Level;
             _luaFunctions = luaFunctions;
+        }
+
+        /// <summary>Has the lists read from the level again before the next use, after the level changed.</summary>
+        public void Invalidate() => _isStale = true;
+
+        private void ReadLists()
+        {
+            _isStale = false;
 
             var allObjects = _level.GetAllObjects();
             _moveables = allObjects.OfType<MoveableInstance>().Where(o => !string.IsNullOrEmpty(o.LuaName) &&
@@ -102,6 +111,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         public List<ArgumentListItem> GetItems(ArgumentType type, ArgumentLayout layout)
         {
+            if (_isStale)
+                ReadLists();
+
             var items = new List<ArgumentListItem>();
 
             switch (type)

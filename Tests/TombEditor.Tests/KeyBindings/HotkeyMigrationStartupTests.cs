@@ -72,6 +72,48 @@ public class HotkeyMigrationStartupTests
     }
 
     [TestMethod]
+    public void TheUserHearsOnceWhichKeysTheMigrationChanged()
+    {
+        string xml = Path.Combine(_folder, "TombEditorConfiguration.xml");
+        string json = Path.Combine(_folder, "TombEditorKeyBindings.json");
+
+        File.WriteAllText(xml, """
+            <Configuration><UI_Hotkeys>
+              <HotkeySet CommandName="AddItem" Hotkeys="F9" />
+              <HotkeySet CommandName="SaveLevel" Hotkeys="F9" />
+              <HotkeySet CommandName="SwitchBlendMode" Hotkeys="CapsLock" />
+            </UI_Hotkeys></Configuration>
+            """);
+
+        var lostKeys = new List<LostHotkey>();
+
+        Assert.IsTrue(HotkeyMigrationStartup.RunWhenMissing(xml, json, KeyboardLayout.Qwerty, s_names, [], lostKeys));
+
+        LostHotkey shared = lostKeys.Single(static lost => lost.Command.Name is "AddItem" or "SaveLevel");
+
+        Assert.AreEqual(shared.Command.Name == "AddItem" ? "SaveLevel" : "AddItem", shared.Owner?.Name);
+        Assert.IsNull(lostKeys.Single(static lost => lost.Command.Name == "SwitchBlendMode").Owner, "No command has the key.");
+
+        using var scope = new DialogServiceScope();
+
+        HotkeyMigrationStartup.ShowLostKeys(lostKeys, scope.Messages);
+
+        string message = (string)Moq.Mock.Get(scope.Messages).Invocations.Single().Arguments[0];
+
+        StringAssert.Contains(message, shared.Key);
+        StringAssert.Contains(message, shared.Command.FriendlyName);
+        Assert.IsFalse(message.Contains('{'), message);
+
+        lostKeys.Clear();
+
+        Assert.IsFalse(HotkeyMigrationStartup.RunWhenMissing(xml, json, KeyboardLayout.Qwerty, s_names, [], lostKeys));
+
+        HotkeyMigrationStartup.ShowLostKeys(lostKeys, scope.Messages);
+
+        Assert.AreEqual(1, scope.Calls, "The next start says nothing.");
+    }
+
+    [TestMethod]
     public void TheXmlIsNeverChanged_AndASecondRunWritesNothing()
     {
         string xml = CopyFixture("customized");

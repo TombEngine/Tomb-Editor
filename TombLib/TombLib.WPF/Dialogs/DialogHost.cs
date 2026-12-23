@@ -110,11 +110,12 @@ public sealed class DialogHost
     /// <param name="viewModel">The view model of the dialog.</param>
     /// <param name="owner">A WPF <see cref="Window"/> or an <see cref="IWindowOwner"/> that owns the window, or <see langword="null"/> for the owner of the application.</param>
     /// <param name="closed">Runs once the window has closed, or when it fails to show.</param>
+    /// <param name="placement">Where the size and the position of the window are kept between sessions, or <see langword="null"/> to keep none.</param>
     /// <remarks>A window that fails to show throws to the caller, as <c>Window.Show</c> did.</remarks>
-    public void ShowTool(IDialogViewModel<bool> viewModel, object? owner = null, Action? closed = null)
+    public void ShowTool(IDialogViewModel<bool> viewModel, object? owner = null, Action? closed = null, DialogPlacement? placement = null)
     {
         Type type = viewModel.GetType();
-        (INotifyPropertyChanged? ownerWindow, DialogOptions options) = Prepare(viewModel, owner, placement: null);
+        (INotifyPropertyChanged? ownerWindow, DialogOptions options) = Prepare(viewModel, owner, placement);
         Task<bool> shown;
 
         _tools[type] = viewModel;
@@ -138,13 +139,14 @@ public sealed class DialogHost
     /// <param name="create">Creates the view model when no window is open.</param>
     /// <param name="owner">A WPF <see cref="Window"/> or an <see cref="IWindowOwner"/> that owns the window, or <see langword="null"/> for the owner of the application.</param>
     /// <param name="closed">Runs once the window has closed.</param>
-    public void ShowOrActivateTool<TViewModel>(Func<TViewModel> create, object? owner = null, Action? closed = null)
+    /// <param name="placement">Where the size and the position of the window are kept between sessions, or <see langword="null"/> to keep none.</param>
+    public void ShowOrActivateTool<TViewModel>(Func<TViewModel> create, object? owner = null, Action? closed = null, DialogPlacement? placement = null)
         where TViewModel : class, IDialogViewModel<bool>
     {
         if (FindTool<TViewModel>() is { } open && ActivateTool(open))
             return;
 
-        ShowTool(create(), owner, closed);
+        ShowTool(create(), owner, closed, placement);
     }
 
     /// <summary>Gets where the window of a dialog that the host shows keeps its size and position, if anywhere.</summary>

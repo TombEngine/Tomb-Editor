@@ -5,6 +5,7 @@ using System;
 using TombLib.Rendering;
 using TombLib.Services;
 using TombLib.Services.Abstract;
+using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -21,11 +22,16 @@ public static class TombEditorDialogServicesServiceCollectionExtensions
     /// <param name="services">The service collection.</param>
     /// <param name="getColorScheme">Returns the color scheme of the settings, read each time the picker opens.</param>
     /// <param name="customColorsChosen">Keeps the custom colors of the scheme after the user confirmed the picker.</param>
+    /// <param name="placements">Where the position of the picker is kept.</param>
     /// <returns>The service collection.</returns>
-    public static IServiceCollection AddTombEditorDialogServices(this IServiceCollection services, Func<ColorScheme?> getColorScheme, Action<ColorScheme>? customColorsChosen = null)
+    public static IServiceCollection AddTombEditorDialogServices(
+        this IServiceCollection services,
+        Func<ColorScheme?> getColorScheme,
+        Action<ColorScheme>? customColorsChosen = null,
+        IWindowPlacementStore? placements = null)
     {
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
-        services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(getColorScheme, customColorsChosen));
+        services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(getColorScheme, customColorsChosen, placements));
 
         return services;
     }

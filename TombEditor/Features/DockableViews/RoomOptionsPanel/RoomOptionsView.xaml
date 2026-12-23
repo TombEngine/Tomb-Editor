@@ -35,6 +35,7 @@
 				<spaced:SpacedGrid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Label VerticalAlignment="Center" Content="{tombLib:Localize Tags}" />
 					<controls:AutoCompleteBox
+						x:Name="tagsBox"
 						Grid.Column="1"
 						CharacterCasing="Lower"
 						ItemsSource="{Binding TagsAutoCompleteData}"

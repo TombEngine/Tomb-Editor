@@ -142,7 +142,8 @@ internal static class TexturingInteractiveCommands
             },
             System.Windows.Application.Current.MainWindow,
             // The window is modeless; the context listens to editor events and must be released on close.
-            closed: () => context?.Dispose());
+            closed: () => context?.Dispose(),
+            placement: new DialogPlacement(new SettingsWindowPlacementStore(editor.Settings), "AnimatedTextures"));
     }
 
     /// <summary>Asks for image files and loads them as level textures.</summary>

@@ -47,6 +47,12 @@ namespace TombLib.WPF.Features.AnimatedTextures
         public bool FpsNumericEnabled =>
             _selectedAnimationType is not (AnimatedTextureAnimationType.PFrames or AnimatedTextureAnimationType.Video);
 
+        /// <summary>Gets the caption of the speed of a set: the UVRotate effect of TombEngine counts cycles, not frames.</summary>
+        public string SpeedCaption => _localizationService[ShowTeUvRotate ? "CyclesPerSecond" : "Fps"];
+
+        /// <summary>Gets the caption of the UVRotate setting: TombEngine takes an angle.</summary>
+        public string UvRotateCaption => _localizationService[ShowTeUvRotate ? "UvRotateDegrees" : "UvRotate"];
+
         private void InitNgOptions()
         {
             if (!IsNg)
@@ -142,6 +148,8 @@ namespace TombLib.WPF.Features.AnimatedTextures
             OnPropertyChanged(nameof(ShowNgUvRotateCombo));
             OnPropertyChanged(nameof(NgUvRotateEnabled));
             OnPropertyChanged(nameof(ShowTeUvRotate));
+            OnPropertyChanged(nameof(SpeedCaption));
+            OnPropertyChanged(nameof(UvRotateCaption));
             OnPropertyChanged(nameof(ShowFpsNumeric));
             OnPropertyChanged(nameof(FpsNumericEnabled));
             OnPropertyChanged(nameof(TenUvRotateSpeed));

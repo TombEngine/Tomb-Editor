@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using TombLib.Wad;
 
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
@@ -38,6 +39,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             OnPropertyChanged(nameof(HasSelectedNode));
             OnPropertyChanged(nameof(HasMultipleSelectedNodes));
             RefreshSelectionCommands();
+
+            // A sound that a node played ends with the next pick, as a track can be long.
+            WadSoundPlayer.StopSample();
         }
 
         public void SelectSingle(NodeViewModel? node) => SetSelection(node is null ? [] : [node]);

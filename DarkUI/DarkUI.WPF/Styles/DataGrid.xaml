@@ -212,10 +212,11 @@
 					<Setter.Value>
 						<ControlTemplate TargetType="{x:Type DataGridCell}">
 							<Border Padding="{StaticResource Metric_TinyThickness}">
+								<!--  The box shows the editor of the column, which must hold every letter: the grid reads it when the cell ends  -->
 								<TextBox
 									FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}"
 									Style="{StaticResource EditableDataGridCell}"
-									Text="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Content.Text, Mode=TwoWay, UpdateSourceTrigger=Default}" />
+									Text="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Content.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 							</Border>
 						</ControlTemplate>
 					</Setter.Value>

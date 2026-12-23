@@ -547,7 +547,8 @@
         "PlayModeFlipmapsOn": "Only when flipmaps are on",
         "PlayModeAuto": "Auto-decide based on room type",
         "PlayFailedMessage": "Playing sound failed. {0}",
-        "PlayFailedTitle": "Unable to play sound."
+        "PlayFailedTitle": "Unable to play sound.",
+        "SoundMissingMessage": "This sound is missing."
     },
 
     "Memo": {
@@ -732,7 +733,7 @@
         "DeleteFolderTitle": "Delete folder",
         "DeleteFolderConfirm": "Delete {0} event set(s) in folder '{1}'?",
         "SearchTooltip": "Search for event set",
-        "SearchBoxTooltip": "Type to find an event set. Press Enter to find the next match.",
+        "SearchBoxTooltip": "Type a name and press Enter to find an event set. Press Enter again for the next match.",
         "EventTooltip_OnVolumeEnter": "Occurs when something enters assigned volume. \nThis event performs once.",
         "EventTooltip_OnVolumeInside": "Occurs when something resides inside assigned volume. \nThis event performs continuously.",
         "EventTooltip_OnVolumeLeave": "Occurs when something leaves assigned volume. \nThis event performs once.",
@@ -972,6 +973,14 @@
         "SoundCatalog": "Specifiy sound catalog (sounds.txt or xml file). If not specified, legacy SFX/SAM files provided with specified WAD will be used."
     },
 
+    "HotkeyMigration": {
+        "Title": "Changed keys",
+        "Message": "Your own keys were taken over from the older version. One key now runs one command only, so these keys changed:\n\n{0}\n\nTo set other keys, use Edit keyboard layout in the Tools menu.",
+        "SharedKey": "{0} runs \"{1}\" and no longer \"{2}\"",
+        "UnusableKey": "{0} cannot be used any more, so \"{1}\" lost it",
+        "MoreKeys": "and {0} more"
+    },
+
     "KeyboardLayout": {
         "Title": "Keyboard layout",
         "SearchCommand": "Search for command:",
@@ -1070,7 +1079,9 @@
         "LuaPathLabel": "Path of Lua level script file:",
         "GameExecutableLabel": "Target executable that is started with the `Build and Play` button:",
         "ShowExtraBlendingModes": "Show extra blending modes",
+        "ExtraBlendingModesTooltip": "Adds the blending modes that the matching FLEP patch enables.",
         "ShowFlepReverbPresets": "Show FLEP reverb presets",
+        "FlepReverbPresetsTooltip": "Adds the reverb presets that the matching FLEP patch enables.",
         "EnableQuickStartFeature": "Enable Tomb4.exe quick start feature",
         "AddTooltip": "Add...",
         "DeleteTooltip": "Delete",
@@ -1108,12 +1119,21 @@
         "SoundStatistics": "Total sounds: {0} | Selected sounds: {1}",
         "SoundStatisticsMissing": " | Missing sounds: {0}",
         "CopyCell": "Copy",
+        "SelectAllSoundsTooltip": "Selects all available sounds.",
+        "DeselectAllSoundsTooltip": "Deselects all sounds.",
         "ClearMissing": "Clear missing",
+        "ClearMissingTooltip": "Hides the sounds that are in none of the catalogs.",
         "FromCatalog": "From selected catalogs",
+        "FromCatalogTooltip": "Selects the sounds of the selected catalogs.",
         "FromWads": "From wads",
+        "FromWadsTooltip": "Selects the sounds of the wads.",
         "FromSources": "From sound sources",
+        "FromSourcesTooltip": "Selects the sounds of the sound sources that are placed in the level.",
         "Hardcoded": "Hardcoded & global",
+        "HardcodedTooltip": "Selects the hardcoded sounds and all sounds that a catalog marks as global.",
         "Autodetect": "Autodetect",
+        "AutodetectTooltip": "Finds and selects all sounds that the level uses: hardcoded and global sounds and those of animations, sound sources and flipeffects.\nSounds of scripts are not included.",
+        "PreviewFailed": "The image could not be loaded.\n\n{0}",
         "ColumnNumSounds": "Num. sounds",
         "ColumnId": "ID",
         "ColumnFromCatalog": "From catalog",

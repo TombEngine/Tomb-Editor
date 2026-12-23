@@ -2,6 +2,7 @@
 
 using System;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.ViewModels;
@@ -69,6 +70,13 @@ namespace TombLib.WPF.Features.AnimatedTextures
                 _viewModel.AddFrameCommand.Execute(null);
 
             e.Handled = true;
+        }
+
+        // The number reaches the frame when the cell is left, not when the whole row is, so a window that closes meanwhile does not lose it.
+        private void FramesGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+        {
+            if (e.EditAction == DataGridEditAction.Commit && e.EditingElement is TextBox textBox)
+                textBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         }
 
         private void FramesGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

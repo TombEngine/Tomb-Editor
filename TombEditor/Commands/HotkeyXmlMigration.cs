@@ -18,7 +18,14 @@ internal sealed record MigratedBinding(string CommandId, IReadOnlyList<KeyChord>
 /// <summary>The result of the migration of the hotkeys.</summary>
 /// <param name="Overrides">The commands whose keys are not their default keys, in the order of their names.</param>
 /// <param name="Warnings">What was left out or changed, as sentences for the log.</param>
-internal sealed record HotkeyMigrationResult(IReadOnlyList<MigratedBinding> Overrides, IReadOnlyList<string> Warnings);
+/// <param name="LostKeys">The keys that worked for a command before and do not any more.</param>
+internal sealed record HotkeyMigrationResult(IReadOnlyList<MigratedBinding> Overrides, IReadOnlyList<string> Warnings, IReadOnlyList<LostHotkey> LostKeys);
+
+/// <summary>A key that ran a command in the old editor and does not run it any more.</summary>
+/// <param name="Key">The key as text.</param>
+/// <param name="Command">The command that lost the key.</param>
+/// <param name="Owner">The command that keeps the key, or <see langword="null"/> when the key bindings cannot hold the key at all.</param>
+internal sealed record LostHotkey(string Key, CommandObj Command, CommandObj? Owner);
 
 /// <summary>
 /// Turns the hotkeys that the user saved in the XML configuration (the element <c>UI_Hotkeys</c>) into the overrides of the key bindings. It is a pure function of the element, the
@@ -81,6 +88,7 @@ internal static class HotkeyXmlMigration
     public static HotkeyMigrationResult Convert(XElement? uiHotkeys, KeyboardLayout layout, IReadOnlyDictionary<Keys, string> names)
     {
         var warnings = new List<string>();
+        var lostKeys = new List<LostHotkey>();
         var defaults = new HotkeySets(layout);
         Dictionary<string, CommandObj> commands = CommandHandler.Commands.ToDictionary(static command => command.Name, StringComparer.OrdinalIgnoreCase);
 
@@ -92,11 +100,11 @@ internal static class HotkeyXmlMigration
         foreach (CommandObj command in CommandHandler.Commands)
         {
             final[command.Name] = explicitSets.TryGetValue(command.Name, out SortedSet<Hotkey>? set)
-                ? ToChords(command.Name, set, warnings)
+                ? ToChords(command.Name, set, warnings, hotkey => lostKeys.Add(new LostHotkey(hotkey.ToString(), command, null)))
                 : ToChords(command.Name, defaults[command.Name], null);
         }
 
-        ResolveSharedChords(commands, explicitSets.Keys.ToHashSet(StringComparer.Ordinal), final, warnings);
+        ResolveSharedChords(commands, explicitSets.Keys.ToHashSet(StringComparer.Ordinal), final, warnings, lostKeys);
 
         var overrides = new List<MigratedBinding>();
 
@@ -108,7 +116,7 @@ internal static class HotkeyXmlMigration
                 overrides.Add(new MigratedBinding(command.Name, chords));
         }
 
-        return new HotkeyMigrationResult(overrides, warnings);
+        return new HotkeyMigrationResult(overrides, warnings, lostKeys);
     }
 
     // The sets of the file that are not the default of the layout, by the name of the command as the table spells it.
@@ -172,7 +180,8 @@ internal static class HotkeyXmlMigration
     }
 
     // The strokes of a set. Warnings are given for the hotkeys of the user's file only: a default hotkey that cannot be mapped would be a defect of the table, which a test pins.
-    private static List<KeyChord> ToChords(string commandName, IEnumerable<Hotkey> hotkeys, List<string>? warnings)
+    // The action gets the hotkeys that worked in the old editor and cannot be held; a camera key never ran a command there.
+    private static List<KeyChord> ToChords(string commandName, IEnumerable<Hotkey> hotkeys, List<string>? warnings, Action<Hotkey>? reportLost = null)
     {
         var chords = new List<KeyChord>();
 
@@ -191,10 +200,12 @@ internal static class HotkeyXmlMigration
             else if (!EditorKeyMap.TryGetKeyCode(hotkey.MainKey, out _))
             {
                 warnings?.Add($"The hotkey '{hotkey}' of '{commandName}' is on a key that the key bindings cannot hold ({hotkey.MainKey}) and was left out.");
+                reportLost?.Invoke(hotkey);
             }
             else if (!EditorKeyMap.TryCreateStroke(keys, out KeyStroke stroke))
             {
                 warnings?.Add($"The hotkey '{hotkey}' of '{commandName}' is not a valid stroke and was left out.");
+                reportLost?.Invoke(hotkey);
             }
             else if (!chords.Contains(new KeyChord(stroke)))
             {
@@ -205,9 +216,14 @@ internal static class HotkeyXmlMigration
         return chords;
     }
 
-    private static void ResolveSharedChords(Dictionary<string, CommandObj> commands, HashSet<string> customized, Dictionary<string, List<KeyChord>> final, List<string> warnings)
+    private static void ResolveSharedChords(
+        Dictionary<string, CommandObj> commands,
+        HashSet<string> customized,
+        Dictionary<string, List<KeyChord>> final,
+        List<string> warnings,
+        List<LostHotkey> lostKeys)
     {
-        var owners = new Dictionary<KeyChord, string>();
+        var owners = new Dictionary<KeyChord, CommandObj>();
 
         foreach (CommandObj command in commands.Values
             .OrderBy(command => customized.Contains(command.Name) ? 0 : 1)
@@ -216,14 +232,15 @@ internal static class HotkeyXmlMigration
         {
             foreach (KeyChord chord in final[command.Name].ToArray())
             {
-                if (!owners.TryGetValue(chord, out string? owner))
+                if (!owners.TryGetValue(chord, out CommandObj? owner))
                 {
-                    owners[chord] = command.Name;
+                    owners[chord] = command;
                     continue;
                 }
 
                 final[command.Name].Remove(chord);
-                warnings.Add($"The key {chord} of '{command.Name}' is also the key of '{owner}', which has it first, so '{command.Name}' lost it.");
+                warnings.Add($"The key {chord} of '{command.Name}' is also the key of '{owner.Name}', which has it first, so '{command.Name}' lost it.");
+                lostKeys.Add(new LostHotkey(chord.ToString() ?? string.Empty, command, owner));
             }
         }
     }
