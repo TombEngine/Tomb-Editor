@@ -181,15 +181,18 @@ namespace TombLib.LevelData
 
                     if (!useFloor.HasValue)
                     {
-                        RaiseSector(oldSectorVec.X, oldSectorVec.Y, SectorVerticalPart.QA, floor);
+                        // The whole floor and the whole ceiling move, with both halves of a diagonal split and every corner of the extra splits.
+                        oldSector.Floor.Offset(floor);
+                        oldSector.Ceiling.Offset(ceiling);
 
-                        for (int i = 0; i < oldSector.ExtraFloorSplits.Count; i++)
-                            RaiseSector(oldSectorVec.X, oldSectorVec.Y, SectorVerticalPartExtensions.GetExtraFloorSplit(i), floor);
+                        for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
+                        {
+                            foreach (SectorSplit split in oldSector.ExtraFloorSplits)
+                                split.SetEdge(edge, split.GetEdge(edge) + floor);
 
-                        RaiseSector(oldSectorVec.X, oldSectorVec.Y, SectorVerticalPart.WS, ceiling);
-
-                        for (int i = 0; i < oldSector.ExtraCeilingSplits.Count; i++)
-                            RaiseSector(oldSectorVec.X, oldSectorVec.Y, SectorVerticalPartExtensions.GetExtraCeilingSplit(i), ceiling);
+                            foreach (SectorSplit split in oldSector.ExtraCeilingSplits)
+                                split.SetEdge(edge, split.GetEdge(edge) + ceiling);
+                        }
                     }
 
                     if (x == 0 || z == 0 || x == numXSectors - 1 || z == numZSectors - 1)
