@@ -197,6 +197,9 @@ namespace WadTool
 
             Moveable.Version = DataVersion.GetNext();
             Session.Target.Document.MarkUnsaved();
+
+            // The next edit is a change since this save, so it must not join the undo step from before it.
+            MadeChanges = false;
             return true;
         }
 
