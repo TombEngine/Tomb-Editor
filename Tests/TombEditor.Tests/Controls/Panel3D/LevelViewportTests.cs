@@ -299,6 +299,45 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ASpriteWithoutAPictureIsPickedLikeAMissingMoveable(bool icons)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            editor.Level.Settings.GameVersion = TRVersion.Game.TR2;
+            rig.Editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, icons).Wait();
+            var room = editor.SelectedRoom;
+            PositionBasedObjectInstance[] objects =
+            [
+                new SpriteInstance { Sequence = 99, Position = room.GetLocalCenter() },
+                new MoveableInstance { WadObjectId = new WadMoveableId(9999), Position = room.GetLocalCenter() }
+            ];
+
+            foreach (PositionBasedObjectInstance instance in objects)
+            {
+                room.AddObject(editor.Level, instance);
+                panel.ShowOtherObjects = true;
+                panel.ShowMoveables = true;
+
+                foreach ((float offset, bool hit) in new[] { (0.0f, true), (900.0f, false) })
+                {
+                    editor.SelectedObject = null;
+                    panel.Camera = new ArcBallCamera(instance.WorldPosition + Vector3.UnitX * offset, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+                    SampleCamera(panel);
+                    ClickCenter(panel);
+                    Assert.AreEqual(hit, editor.SelectedObject == instance, $"{instance.GetType().Name}, {offset}");
+                }
+
+                editor.SelectedObject = null;
+                room.RemoveObject(editor.Level, instance);
+            }
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SpritePickingRequiresAPackedFrameAndUsesTheDisplayedCamera()
     {
         WithViewport((rig, panel, _) =>

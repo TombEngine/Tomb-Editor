@@ -218,7 +218,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
                         bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true,
-                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480, int selectedFlybySequence = -1)
+                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480, int selectedFlybySequence = -1, TextureAtlas? atlas = null)
     {
         if (visibleRooms.IsEmpty)
             return default;
@@ -231,7 +231,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         _markers.Clear();
         int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, projection, useSprites, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
-                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor, selectedFlybySequence, out var selectedMarker);
+                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor, selectedFlybySequence, atlas, out var selectedMarker);
         int spriteN = 0;
         int selectedVertices = 0;
 
@@ -447,7 +447,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     internal static bool HasIconCoverage(PositionBasedObjectInstance instance, Level level, Vector2 uv, float distance, int viewportHeight, bool bilinear)
     {
-        if (!TryGetServiceIcon(instance, level, true, true, true, out var icon, out _))
+        if (!TryGetServiceIcon(instance, level, null, true, true, true, out var icon, out _))
             return false;
 
         return ServiceIconAtlas.Shared.HasCoverage(icon, distance / IconDistanceStep(viewportHeight), uv, bilinear);
@@ -493,7 +493,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                                           HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
                                           bool showVolumes, Vector4 volumeColor, bool showOtherObjects, ReadOnlySpan<GhostBlockInstance> ghosts, Vector4 ghostColor,
-                                          int selectedFlybySequence, out Marker selectedMarker)
+                                          int selectedFlybySequence, TextureAtlas? atlas, out Marker selectedMarker)
     {
         selectedMarker = default;
         int shadows = 0;
@@ -536,7 +536,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 if (obj is VolumeInstance ? !showVolumes : !showOtherObjects)
                     continue;
 
-                if (!TryGetServiceIcon(obj, level, showMoveables, showStatics, showImportedGeometry,
+                if (!TryGetServiceIcon(obj, level, atlas, showMoveables, showStatics, showImportedGeometry,
                                        out ServiceObjectTexture icon, out Vector3 position))
                 {
                     continue;
@@ -632,8 +632,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // its world-space position. Returns false for objects that aren't drawn
     // by the service pass (portals, triggers, ghost block, volumes, plus
     // moveables/statics/imported with a valid asset - those are handled by
-    // the ObjectRenderer).
-    private static bool TryGetServiceIcon(ObjectInstance obj, Level level,
+    // the ObjectRenderer). Sprites that have a picture in the atlas are drawn
+    // by the SpriteRenderer; without an atlas none has.
+    private static bool TryGetServiceIcon(ObjectInstance obj, Level level, TextureAtlas? atlas,
                                            bool showMoveables, bool showStatics, bool showImportedGeometry,
                                            out ServiceObjectTexture icon, out Vector3 pos)
     {
@@ -663,8 +664,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 icon = ServiceObjectTexture.sound_source; pos = snd.Position; return true;
             case MemoInstance memo:
                 icon = ServiceObjectTexture.memo; pos = memo.Position; return true;
-            // SpriteInstance is drawn by SpriteRenderer (actual TR1/TR2 sprite
-            // frame), so the service-object placeholder is skipped here.
             case VolumeInstance volume:
                 // Central billboard sprite for box / sphere / prism volumes,
                 // tinted at the call site by the volume's state colour.
@@ -684,6 +683,10 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 if (ig.Model?.LoadedModel == null ||
                     ig.Model.LoadedModel.Meshes.Count == 0 || ig.Hidden)
                 { icon = ServiceObjectTexture.imp_geo; pos = ig.Position; return true; }
+                break;
+            case SpriteInstance sprite:
+                if (atlas is null || !atlas.HasPicture(sprite))
+                { icon = ServiceObjectTexture.unknown; pos = sprite.Position; return true; }
                 break;
         }
 

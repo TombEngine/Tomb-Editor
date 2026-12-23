@@ -40,6 +40,7 @@ namespace TombEditor.Controls.Panel3D
         {
             public ObjectInstance ObjectInstance { get; set; }
             public bool IsServiceIcon { get; init; }
+            public bool IsSpritePicture { get; init; }
 
             public PickingResultObject(float distance, ObjectInstance objectPtr)
             {
@@ -204,7 +205,7 @@ namespace TombEditor.Controls.Panel3D
         // At equal depth icons follow game sprites, with selected icons in the final overlay.
         private bool DrawnAbove(PositionBasedObjectInstance icon, PickingResult previous)
         {
-            if (previous is PickingResultObject { ObjectInstance: SpriteInstance })
+            if (previous is PickingResultObject { IsSpritePicture: true })
                 return true;
 
             return previous is PickingResultObject { IsServiceIcon: true } marker &&
@@ -218,15 +219,15 @@ namespace TombEditor.Controls.Panel3D
 
             float distance;
 
-            if (instance is SpriteInstance sprite)
+            if (instance is SpriteInstance sprite && (_levelRenderer is null || _levelRenderer.ShowsPicture(sprite)))
             {
                 // Equal-depth sprites blend in draw order, so the last visible texel wins.
                 if (_levelRenderer is not null &&
                     _levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, out distance) &&
                     (result is null || distance < result.Distance ||
-                     (distance == result.Distance && result is PickingResultObject { ObjectInstance: SpriteInstance })))
+                     (distance == result.Distance && result is PickingResultObject { IsSpritePicture: true })))
                 {
-                    return new PickingResultObject(distance, sprite);
+                    return new PickingResultObject(distance, sprite) { IsSpritePicture = true };
                 }
             }
             else if (_viewport.CameraPreview == CameraPreviewType.None)

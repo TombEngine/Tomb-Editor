@@ -65,6 +65,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | new | - | One line with the jump heights below the player movement values in the level settings |
 | looks different | "New room up" and "New room down" had no icon | They have one |
 | fix | The lists of event sets and functions were white in the dark theme | Dark |
+| fix | A sprite whose picture is in no wad of the level was invisible and could not be clicked | It shows the marker of a missing object |
 | looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
 
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |

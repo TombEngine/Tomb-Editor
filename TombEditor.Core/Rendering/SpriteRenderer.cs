@@ -114,6 +114,8 @@ internal sealed class SpriteRenderer : IDisposable
 
     internal void ClearDisplayedSprites() => _displayed.Clear();
 
+    internal bool IsDisplayed(SpriteInstance sprite) => _displayed.ContainsKey(sprite);
+
     internal bool TryPick(SpriteInstance sprite, TextureAtlas atlas, in BillboardProjection projection, Ray ray, Vector3 camera, out float distance)
     {
         distance = 0.0f;
