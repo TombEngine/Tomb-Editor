@@ -57,7 +57,7 @@ public sealed class MovementRules(LevelSpace space, MovementProfile profile)
     /// <param name="place">The place.</param>
     /// <returns><see langword="true"/> for a slope she slides on.</returns>
     public static bool IsSlope(RoomCell place)
-        => !place.IsWater && place.Sector.Type == SectorType.Floor && place.Floor.IsSteep;
+        => !place.IsWater && place.Sector.Type == SectorType.Floor && place.Floor.IsSteep(place.Room.Level.Settings.Engine.Sectors.SlideRule);
 
     /// <summary>Gets whether a place has a climbable wall on one side.</summary>
     /// <param name="place">The place.</param>

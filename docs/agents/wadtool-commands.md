@@ -236,7 +236,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -624,7 +624,7 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -2284,7 +2284,7 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -2484,7 +2484,7 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -2594,7 +2594,7 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -2723,7 +2723,7 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -2840,7 +2840,7 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -2958,7 +2958,7 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -3081,7 +3081,7 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -3193,7 +3193,7 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |
@@ -3306,7 +3306,7 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
-| `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
+| `luaProperties` | array of object | The Lua properties that are set on the object (for TombEngine and TRX), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
 | `availableLuaProperties` | array of object | The Lua properties that the property catalogs define for the object; empty when the game version or the object has none. |

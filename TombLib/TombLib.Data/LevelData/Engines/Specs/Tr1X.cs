@@ -12,6 +12,7 @@ internal static class Tr1X
     {
         Version = TRVersion.Game.TR1X,
         Name = "TR1X",
+        OwnLimits = TrxLimits.OfTr1X,
 
         Rooms = Tr1.Spec.Rooms with
         {
@@ -20,7 +21,9 @@ internal static class Tr1X
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasSkyAndOutsideInRoomPanel = true,
             HasCold = true,
-            HasDamage = true
+            HasDamage = true,
+            HasVerticalPortalsToEveryRoom = true,
+            PlaysPipeAsLarge = true
         },
 
         Sectors = Tr1.Spec.Sectors with
@@ -33,10 +36,16 @@ internal static class Tr1X
             HasTriangles = true
         },
 
+        Lara = Tr1.Spec.Lara with
+        {
+            CanCrawl = true
+        },
+
         Cameras = Tr1.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
-            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
+            FlybyStopCamera = FlybyStopCamera.Last
         },
 
         Textures = Tr1.Spec.Textures with

@@ -202,10 +202,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 case RoomLightEffect.Mist:
                     newRoom.Flags |= 0x0100;
                     break;
-
-                case RoomLightEffect.Reflection:
-                    newRoom.Flags |= 0x0200;
-                    break;
             }
 
             // Generate geometry

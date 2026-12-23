@@ -26,7 +26,7 @@ flags of a room with damage, in hex                                             
 flags of a cold room, in hex                                                             | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 1040      | 1040      | 1040
 flags of a room without lens flare, in hex                                               | 0040      | 0040      | 0040      | 00C0      | 00C0      | 0040      | 0040      | 0040      | 00C0      | 00C0      | 00C0
 flags of a room without caustics, in hex                                                 | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0240
-flags of a room with reflection, in hex                                                  | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240
+flags of a room with reflection, in hex                                                  | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0040
 flags of a room with glow, in hex                                                        | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140
 flags of a room with movement or flicker, in hex                                         | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040
 flags of a room with glow and movement or sunset, in hex                                 | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140
@@ -590,6 +590,10 @@ warnings with 1004 samples                                | a         | a       
     b = none
     c = 1004 samples included - limit is 1000. This may lead to crashes.
     d = nothing
+warnings of Tomb Engine with 8192 samples                 | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | nothing
+warnings of Tomb Engine with 8196 samples                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = none
+    b = Level contains 8196 samples, while maximum is 8192. The engine doesn't load the rest, and the level may crash. Turn off some sounds to prevent that.
 
 == Compiled files ==                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 first four bytes of the file              | 20000000  | 2D000000  | 380018FF  | 54523400  | 54523400  | 20000000  | 2D000000  | 380018FF  | 54523400  | 54523400  | 54454E00
@@ -603,27 +607,27 @@ warnings about a plain level              | a         | b         | b         | 
 
 == Compiled level: limits ==                                   | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 warnings with 255 moveables                                    | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
-warnings with 256 moveables                                    | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+warnings with 256 moveables                                    | a         | a         | a         | b         | a         | c         | c         | c         | b         | b         | c
     a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
     b = Moveable count is beyond 256, which may lead to savegame handling issues.
     c = nothing
-warnings with 1023 moveables                                   | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+warnings with 1023 moveables                                   | a         | a         | a         | b         | a         | c         | c         | c         | b         | b         | c
     a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
     b = Moveable count is beyond 256, which may lead to savegame handling issues.
     c = nothing
-warnings with 1024 moveables                                   | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+warnings with 1024 moveables                                   | a         | a         | a         | b         | a         | c         | c         | c         | b         | b         | c
     a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
     b = Level has more than 1024 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
     c = nothing
 warnings with 20 lights in a room                              | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
-warnings with 21 lights in a room                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+warnings with 21 lights in a room                              | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | b
     a = Room '21 lights' has more than 20 dynamic lights (count is 21). This may cause crashes.
     b = nothing
 warnings with a room of 31 sectors                             | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
 warnings with a room of 32 sectors                             | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
     a = Room '32 sectors' is very big! Rooms bigger than 32 sectors per side may cause trouble with rendering.
     b = nothing
-warnings with a floor portal between the last two of 258 rooms | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+warnings with a floor portal between the last two of 258 rooms | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | b
     a = Passable floor and ceiling portals are only possible in the first 255 rooms. Portal Portal (On Ceiling) in room ... on sectors [1, 1 to 1, 1] to Room ... can't be added., Passable floor and ceiling portals are only possible in the first 255 rooms. Portal Portal (On Floor) in room ... on sectors [1, 1 to 1, 1] to Room ... can't be added.
     b = nothing
 room below the last one, in the level                          | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 256
@@ -719,7 +723,7 @@ text about the engine: Flyer                                        | a         
 
 == Views ==                                                                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 smallest rise over one sector, in units, that gets the arrow of a slide                         | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 744
-smallest rise over one sector, in units, against a wall, that gets the mark of an illegal slope | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592
+smallest rise over one sector, in units, against a wall, that gets the mark of an illegal slope | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 744
 does a portal that is a mirror get its own color on the map                                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 slots that are drawn with the meshes of another slot                                            | a         | b         | c         | d         | e         | a         | b         | c         | d         | d         | f
     a = 1, 2, 3, 4, 5

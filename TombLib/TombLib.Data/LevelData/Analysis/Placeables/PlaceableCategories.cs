@@ -33,7 +33,7 @@ namespace TombLib.LevelData.Analysis.Placeables;
 /// </list>
 /// <para>
 /// So the categories reach as far as the catalogs do: an enemy that neither catalog describes, or a trap that neither catalog describes and whose slot name is in no trap family, is Other. A static mesh takes the category that the engine catalog names in the same way;
-/// otherwise it is Shatterable when the engine catalog says so, or in Tomb Engine when the wad marks it to shatter (as the content browser shows it), and Other otherwise.
+/// otherwise it is Shatterable when it shatters in the game (<see cref="IsShatterable"/>), as the content browser shows it, and Other otherwise.
 /// </para>
 /// </remarks>
 public static class PlaceableCategories
@@ -91,10 +91,18 @@ public static class PlaceableCategories
         if (Named(TrCatalog.GetStaticCategory(version, staticMesh.Id.TypeId)) is { } named)
             return named;
 
-        bool shatters = TrCatalog.IsStaticShatterable(version, staticMesh.Id.TypeId) || (EngineSpec.OfOrUnknown(version).Wads.HasShatterOnStatics && staticMesh.Shatter);
-
-        return shatters ? PlaceableCategory.Shatterable : PlaceableCategory.Other;
+        return IsShatterable(version, staticMesh) ? PlaceableCategory.Shatterable : PlaceableCategory.Other;
     }
+
+    /// <summary>
+    /// Tells whether a static mesh shatters in the game: as the static mesh itself says in an engine that reads it from there (<see cref="WadRules.HasShatterOnStatics"/>), as the catalog says of its slot in
+    /// every other engine.
+    /// </summary>
+    /// <param name="version">The engine of the level.</param>
+    /// <param name="staticMesh">The static mesh, as the wad that the level uses has it.</param>
+    /// <returns><see langword="true"/> when it shatters.</returns>
+    public static bool IsShatterable(TRVersion.Game version, WadStatic staticMesh)
+        => EngineSpec.OfOrUnknown(version).Wads.HasShatterOnStatics ? staticMesh.Shatter : TrCatalog.IsStaticShatterable(version, staticMesh.Id.TypeId);
 
     /// <summary>Gets the name of the Tomb Engine slot that the catalog maps a moveable of a classic engine to.</summary>
     /// <param name="version">The engine of the level.</param>

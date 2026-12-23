@@ -24,13 +24,15 @@ internal static class Tr2
             HasVertexEffects = false,
             HasReverb = false,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
+            PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 14,
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = false,
             HasCold = false,
             HasDamage = false,
-            HasCausticsSwitch = false
+            HasCausticsSwitch = false,
+            HasVerticalPortalsToEveryRoom = false
         },
 
         Sectors = new()
@@ -48,7 +50,8 @@ internal static class Tr2
 
         Lara = new()
         {
-            CanCrawl = false
+            CanCrawl = false,
+            StartsWithCrawling = false
         },
 
         Lights = new()
@@ -68,9 +71,11 @@ internal static class Tr2
             HasGlideOut = false,
             HasFlybys = static _ => false,
             HasFlybyVignette = false,
+            DrawsFlybyVignette = false,
             CanHideLaraInFlybys = false,
             HasFlybyFadeIn = false,
             HasFlybyFadeOut = false,
+            FlybyStopCamera = FlybyStopCamera.None,
             HasSmoothPause = false,
             HasDepthOfField = false
         },

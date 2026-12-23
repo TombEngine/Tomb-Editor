@@ -20,9 +20,8 @@ namespace TombLib.LevelData.Building;
 /// walks up from. A step is at most <see cref="MovementProfile.StepHeight"/>, or she would climb instead of walking.
 /// </para>
 /// <para>
-/// A slope rises evenly from the base at the low edge of the area to the base plus the rise at the high edge. Lara walks on a slope whose rise over one
-/// sector is two clicks or less, and slides on a steeper one: the rule of <see cref="SurfaceShape.IsSteep"/> (<c>SectorSurface.HasSlope</c> of the editor),
-/// which matches the tilt test of the engines, where a floor tilted by more than two clicks across a sector makes Lara slide.
+/// A slope rises evenly from the base at the low edge of the area to the base plus the rise at the high edge. Whether Lara walks on it or slides is the
+/// rule of the engine (<see cref="SectorRules.SlideRule"/>): she slides on more than two clicks over one sector, in TombEngine from 36 degrees on.
 /// </para>
 /// <para>
 /// Without a base height, the ramp starts from the floor just before the first row (the highest corner on the edge it touches), or, when a wall or the border
@@ -67,7 +66,7 @@ public static class RampPlanner
         BuildSite.RequireOpenFloor(room, area);
 
         int rows = up is Direction.PositiveX or Direction.NegativeX ? area.Width + 1 : area.Height + 1;
-        int perRow = RisePerRow(rise, rows, kind, profile, grain);
+        int perRow = RisePerRow(rise, rows, kind, profile, grain, room.Level.Settings.Engine.Sectors.SlideRule);
         (int Min, int Max)? approach = BuildSite.EdgeFloor(room, area, down);
         (int Min, int Max)? exit = BuildSite.EdgeFloor(room, area, up);
         int start = baseHeight ?? approach?.Max ?? FirstRowLowest(room, area, up);
@@ -110,7 +109,7 @@ public static class RampPlanner
     }
 
     // The rise of one row, checked against the kind of ramp: a step Lara walks, a slope she walks, or a slope she slides on.
-    private static int RisePerRow(int rise, int rows, RampKind kind, MovementProfile profile, int grain)
+    private static int RisePerRow(int rise, int rows, RampKind kind, MovementProfile profile, int grain, Sector.SlopeCalculationMode slideRule)
     {
         int unit = rows * Math.Max(grain, 1);
 
@@ -125,7 +124,8 @@ public static class RampPlanner
 
         int perRow = rise / rows;
 
-        bool steep = new SurfaceShape(perRow, perRow, 0, 0, DiagonalSplit.None, false).IsSteep;
+        bool steep = new SurfaceShape(perRow, perRow, 0, 0, DiagonalSplit.None, false).IsSteep(slideRule);
+        string slides = slideRule == Sector.SlopeCalculationMode.TombEngine ? "that is 36 degrees steep or more" : $"that rises more than {2 * Level.FullClickHeight} over a sector";
 
         switch (kind)
         {
@@ -135,11 +135,11 @@ public static class RampPlanner
 
             case RampKind.Slope when steep:
                 throw new BuildRefusedException(
-                    $"The slope would rise {perRow} units over each sector; Lara slides on a floor that rises more than {2 * Level.FullClickHeight} over a sector. Make the area longer or the rise smaller, or ask for a slide.");
+                    $"The slope would rise {perRow} units over each sector; Lara slides on a floor {slides}. Make the area longer or the rise smaller, or ask for a slide.");
 
             case RampKind.SlideSlope when !steep:
                 throw new BuildRefusedException(
-                    $"The slope would rise only {perRow} units over each sector; Lara slides only on a floor that rises more than {2 * Level.FullClickHeight} over a sector. Make the area shorter or the rise bigger, or ask for a walkable slope.");
+                    $"The slope would rise only {perRow} units over each sector; Lara slides only on a floor {slides}. Make the area shorter or the rise bigger, or ask for a walkable slope.");
         }
 
         return perRow;

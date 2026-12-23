@@ -26,20 +26,22 @@ Not repeated here:
 Agreed with the owner, in this order. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
 request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
 
-1. **TR3X, more than 255 rooms: wrong pathfinding boxes**, and an enemy there can crash the game.
-   [engine-corrections.md](engine-corrections.md), 1.
-2. **TRNG, more than 2048 texture infos of animated textures** overrun a table while the level loads. New with the port of
+1. **TRNG, more than 2048 texture infos of animated textures** overrun a table while the level loads. New with the port of
    [#1124](https://github.com/TombEngine/Tomb-Editor/pull/1124): 128 different parts of a frame in a set of 16 frames are enough, and
-   nothing warns. Warn, and leave further parts still. engine-corrections.md, 8.
-3. **TRNG, more than 40 animated sequences** can play at a wrong speed, and flip effect 59 (second p-range) can find nothing. Write
+   nothing warns. Warn, and leave further parts still. [engine-corrections.md](engine-corrections.md), 8.
+2. **TRNG, more than 40 animated sequences** can play at a wrong speed, and flip effect 59 (second p-range) can find nothing. Write
    one entry in the header for each set. engine-corrections.md, 8b.
-4. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
+3. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
    is painted with Brush or Fill stands still. The pull request keeps it. `TexturingServices.Texture` does the same for the agent
    command.
-5. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
+4. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
    and a look at it in a game ([windows-checks.md](windows-checks.md), the entry "#1124").
 
 The other wrong engine rules follow, see engine-corrections.md.
+
+Still open from the rules that are corrected: a setting of the level for crawling in TR1X and TR2X. The engines let Lara crawl by default, but
+every check of such a level counts without it (`LaraRules.StartsWithCrawling`). The setting would turn that answer for one level, so old levels
+stay as they are.
 
 ### From the seventh Windows run
 

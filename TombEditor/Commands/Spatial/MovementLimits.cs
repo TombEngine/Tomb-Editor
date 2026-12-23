@@ -20,7 +20,7 @@ namespace TombEditor.Commands.Spatial;
 public sealed record MovementLimits(
     [property: Description("The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb.")] int StepHeight,
     [property: Description("The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks.")] int ClimbHeight,
-    [property: Description("The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2).")] int? CrawlHeight,
+    [property: Description("The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0).")] int? CrawlHeight,
     [property: Description("The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough.")] int Headroom,
     [property: Description("The least room in water that Lara swims through, in world units.")] int SwimHeight,
     [property: Description("The longest fall that does not hurt Lara, in world units; ten clicks in the engines.")] int SafeDropHeight,

@@ -14,6 +14,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.Analysis.Sounds;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Services;
@@ -616,7 +617,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             foreach (var row in StaticMeshMerges)
             {
-                if (value && bypassShatterable && TrCatalog.IsStaticShatterable(_settings.GameVersion, row.MeshId))
+                if (value && bypassShatterable && IsShatterable(row.MeshId))
                 {
                     row.Merge = false;
                     continue;
@@ -627,6 +628,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
                     row.InterpretShadesAsEffect = false;
             }
         }
+
+        private bool IsShatterable(uint meshId)
+            => _settings.WadTryGetStatic(new WadStaticId(meshId)) is { } staticMesh && PlaceableCategories.IsShatterable(_settings.GameVersion, staticMesh);
 
         private void BuildStaticMeshMerges()
         {

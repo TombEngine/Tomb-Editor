@@ -91,10 +91,10 @@ public enum RoomEffect
     /// <summary>A glow.</summary>
     Glow,
 
-    /// <summary>Moving light; a flicker in TR2.</summary>
+    /// <summary>Moving light; a flicker in TR2 and TR2X.</summary>
     Movement,
 
-    /// <summary>A glow and moving light; a sunset in TR2.</summary>
+    /// <summary>A glow and moving light; a sunset in TR2 and TR2X.</summary>
     GlowAndMovement,
 
     /// <summary>Mist.</summary>
@@ -283,10 +283,10 @@ public sealed record EditRoomArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The type of the room: normal, water, quicksand (TR3, TRX, TRNG and Tomb Engine), rain or snow (TRNG only; Tomb Engine sets rain and snow by triggers or the script). A type that the game version of the level lacks is refused. A new type starts at strength 0 unless typeStrength is given.")] RoomType? Type = null,
     [property: Description("The strength of a rain or snow room, from 0 (the room options panel shows 1) to 3 (shown as 4). Other types have no strength: only 0 is taken.")] int? TypeStrength = null,
-    [property: Description("The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. TR1 and TR1X rooms have none, so it is refused there.")] RoomEffect? Effect = null,
+    [property: Description("The light effect of the room: none, default, reflection, glow, movement (flicker in TR2 and TR2X), glowAndMovement (sunset in TR2 and TR2X) or mist. TR1 and TR1X rooms have none, so it is refused there.")] RoomEffect? Effect = null,
     [property: Description("The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. Refused in TR1 and TR1X.")] int? EffectStrength = null,
     [property: Description("How the game blends the light of the room across its faces: default, interpolate or noInterpolate (the portal shade of the room options panel).")] RoomLightInterpolationMode? LightInterpolation = null,
-    [property: Description("The number of the reverb preset (TR3 and later): 0 none, 1 small, 2 medium, 3 large, 4 pipe; in a TR4 or TRNG level with the extra reverb presets of the level settings on, 0 none and 1 to 46 the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate, 31 to 46 custom 1 to 16). rooms.get reads it back.")] int? Reverberation = null,
+    [property: Description("The number of the reverb preset (TR3 and later): 0 none, 1 small, 2 medium, 3 large, 4 pipe (TRX plays it as large); in a TR4 or TRNG level with the extra reverb presets of the level settings on, 0 none and 1 to 46 the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate, 31 to 46 custom 1 to 16). rooms.get reads it back.")] int? Reverberation = null,
     [property: Description("The tags of the room, which replace the tags it has; an empty list removes them all. Each tag is one word without spaces and is stored in lower case. rooms.list and rooms.get read them back.")] IReadOnlyList<string>? Tags = null);
 
 /// <summary>What <c>rooms.edit</c> answers: the room as <c>rooms.get</c> reads it after the edit, and the values that changed.</summary>
@@ -364,10 +364,10 @@ public sealed record RoomDetailsResult(
     [property: Description("The type of the room: normal, rain, snow, water or quicksand.")] RoomType Type,
     [property: Description("The strength of the rain or the snow (TRNG), from 0.")] int TypeStrength,
     [property: Description("The ambient light of the room, each component from 0 to 2 where 1 is normal brightness.")] ColorValue AmbientLight,
-    [property: Description("The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist.")] RoomEffect Effect,
+    [property: Description("The light effect of the room: none, default, reflection, glow, movement (flicker in TR2 and TR2X), glowAndMovement (sunset in TR2 and TR2X) or mist.")] RoomEffect Effect,
     [property: Description("The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it.")] int EffectStrength,
     [property: Description("How the game blends the light of the room: default, interpolate or noInterpolate.")] RoomLightInterpolationMode LightInterpolation,
-    [property: Description("The number of the reverb preset of the room: 0 none, 1 small, 2 medium, 3 large, 4 pipe; with the FLEP reverb presets of the level settings, the numbers from 1 to 30 name the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate).")] int Reverberation,
+    [property: Description("The number of the reverb preset of the room: 0 none, 1 small, 2 medium, 3 large, 4 pipe (TRX plays it as large); with the FLEP reverb presets of the level settings, the numbers from 1 to 30 name the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate).")] int Reverberation,
     [property: Description("The height of the lowest floor corner of the room, in units (256 per click), relative to the y of the room.")] int LowestFloor,
     [property: Description("The height of the highest ceiling corner of the room, in units, relative to the y of the room.")] int HighestCeiling,
     [property: Description("The portals of the room, in the order of the object list: each with its address, its sectors, its direction, the slot of the room it leads to and its faces.")] IReadOnlyList<PortalEntry> Portals,

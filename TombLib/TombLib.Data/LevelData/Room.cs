@@ -20,7 +20,7 @@ namespace TombLib.LevelData
 
     public enum RoomLightEffect : byte
     {
-        // Movement and GlowAndMovement are respectively remapped to Flicker and Sunset exclusively for TR2.
+        // Movement and GlowAndMovement are respectively remapped to Flicker and Sunset exclusively for TR2 and TR2X.
         None, Default, Reflection, Glow, Movement, GlowAndMovement, Mist, Flicker = Movement, Sunset = GlowAndMovement
     }
 
@@ -666,15 +666,16 @@ namespace TombLib.LevelData
         public bool IsIllegalSlope(int x, int z)
         {
             Sector sector = GetSectorTry(x, z);
+            Sector.SlopeCalculationMode slideRule = Level.Settings.Engine.Sectors.SlideRule;
 
-            if (Properties.Type == RoomType.Water || sector == null || sector.IsAnyWall || !sector.Floor.HasSlope())
+            if (Properties.Type == RoomType.Water || sector == null || sector.IsAnyWall || !sector.Floor.HasSlope(slideRule))
                 return false;
 
             const int lowestPassableHeight = 4 * Level.FullClickHeight;
             const int lowestPassableStep = 2 * Level.FullClickHeight;  // Lara still can bug out of 2-click step heights
 
             var normals = sector.GetFloorTriangleNormals();
-            var slopeDirections = sector.GetFloorTriangleSlopeDirections(Sector.SlopeCalculationMode.Legacy);
+            var slopeDirections = sector.GetFloorTriangleSlopeDirections(slideRule);
 
             if (slopeDirections[0] != Direction.None && slopeDirections[1] != Direction.None &&
                 slopeDirections[0] != slopeDirections[1])
@@ -830,7 +831,7 @@ namespace TombLib.LevelData
                         slopeIsIllegal = true;
                     else
                     {
-                        var lookupSectorSlopeDirections = lookupSector.Sector.GetFloorTriangleSlopeDirections(Sector.SlopeCalculationMode.Legacy);
+                        var lookupSectorSlopeDirections = lookupSector.Sector.GetFloorTriangleSlopeDirections(slideRule);
 
                         for (int j = 0; j < 2; j++)
                         {

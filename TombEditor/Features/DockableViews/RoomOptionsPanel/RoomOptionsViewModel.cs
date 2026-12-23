@@ -582,7 +582,7 @@ public partial class RoomOptionsViewModel : ObservableObject
     private IReadOnlyList<string> BuildReverbValues(LevelSettings settings)
     {
         if (settings.Engine.Rooms.ReverbCount(settings) == ReverbTypeKeys.Count)
-            return LocalizeKeys(ReverbTypeKeys);
+            return LocalizeKeys(settings.Engine.Rooms.PlaysPipeAsLarge ? [.. ReverbTypeKeys.SkipLast(1), "ReverbPipeAsLarge"] : ReverbTypeKeys);
 
         IReadOnlyList<string> localizedExtraReverbs = LocalizeKeys(ExtraReverbTypeKeys);
         int customPresetCount = StringEnums.ExtraReverberationTypes.Count - ExtraReverbTypeKeys.Count;

@@ -223,11 +223,10 @@ namespace TombLib.LevelData.Compilers
                 tr_room tempRoom = _tempRooms[instance.Room];
                 EnginePosition position = EnginePosition.Of(instance);
 
-                ushort boxIndex;
+                ushort boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
+
                 if (_format.SharesBoxWithFootStepSound)
-                    boxIndex = (ushort)((tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex & 0x7FF0) >> 4);
-                else
-                    boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
+                    boxIndex = SectorBoxWord.BoxOf(boxIndex);
 
                 _cameras.Add(new tr_camera
                 {

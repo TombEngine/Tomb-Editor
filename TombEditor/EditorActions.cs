@@ -3982,7 +3982,7 @@ namespace TombEditor
 
         public static void AssignWadSounds(LevelSettings settings)
         {
-            foreach (var wad in _editor.Level.Settings.Wads.Where(w => w.Wad != null))
+            foreach (var wad in settings.Wads.Where(w => w.Wad != null))
                 foreach (var item in wad.Wad.Moveables)
                     foreach (var anim in item.Value.Animations)
                         foreach (var cmd in anim.AnimCommands)
@@ -3993,7 +3993,7 @@ namespace TombEditor
 
         public static void AssignTriggerSounds(LevelSettings settings)
         {
-            bool hasFloodSound = _editor.Level.Settings.Engine.Triggers.HasFloodSound;
+            bool hasFloodSound = settings.Engine.Triggers.HasFloodSound;
 
             foreach (var room in _editor.Level.Rooms)
                 if (room != null)

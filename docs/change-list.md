@@ -175,6 +175,26 @@ is here; changes that only an AI agent sees are summed up at the end.
 | Sector Options and Room Options | 285 wide | 290 wide |
 | All other panels | none | between 140 x 90 and 360 x 120 |
 
+### What the engines can do
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | TR1X, TR2X and TR3X: warnings at the limits of the old games, such as 256 moveables, 20 lights or 2800 faces in a room, and 1800 texture infos | The limits of TRX count: 10240 moveables, 1024 rooms, 32767 lights, vertices and faces in a room, and 32768 texture infos |
+| fix | TR1X, TR2X and TR3X: "Portal ... can't be added" for a floor or ceiling portal to one of the last rooms of a level with more than 255 rooms, although the portal works in the game | No warning. The order of the rooms in the level is as before |
+| fix | TR3X, a level with more than 255 rooms: a sector with a floor or ceiling portal to one of the last rooms had a wrong pathfinding box. Enemies went wrong ways, and the game could crash. TR1X and TR2X were right | The box is right. Build the level again to get it |
+| fix | TR1X and TR2X: the level settings said that Lara cannot crawl there | The hint of the crawl height says how it is: TRX lets her crawl by default, a player can switch crawling off or on, and `enable_crawling` under `enforced_config` in the game files decides it for your game. The check of where Lara can go still counts without crawling, as before |
+| fix | TR2X: two light effects of a room were called "Move" and "Glow & Move" | They are called "Flicker" and "Sunset", as in TR2. The level is the same |
+| fix | TombEngine: floors between two clicks and 36 degrees counted as slides in some places and not in others | Lara slides from 36 degrees on, which is a rise of 744 units over a sector, and everything in the editor says the same: the slide arrows, the mark for illegal slopes, the check of where Lara can go, and the ramps and slopes of the agent commands. Slopes in whole clicks are judged as before |
+| fix | TombEngine: a water room with the light effect "Reflection" had no caustics | It has them, unless "No caustics" is on. Build the level again to get it |
+| fix | TombEngine: "Select all but shatters" in the level settings and the category "Shatterable" of the content browser went by the slot of a static mesh | They go by the option "Shatter" that the wad gives the static mesh, as the engine does. A static mesh that shatters is no longer merged into the room by that button |
+| changed | TombEngine: the level settings offered a texture for the font, which the engine never uses | The field is off for TombEngine, as it is for TR1 to TR3. A path that is stored in the level stays there |
+| new | TombEngine: nothing said that the engine loads 8192 samples at most | The level compiler warns when a level has more |
+| fix | "Autodetect" and "From wads" in the list of the sounds of the level settings read the level as it was before the changes in the window | They read what the window shows: a wad that was just added or taken out counts, and so does another game version |
+| fix | WadTool showed the Lua properties of TR1X, TR2X and TR3X mixed for the wads of every classic game | A TR1 wad shows those of TR1X, a TR2 wad those of TR2X and a TR3 wad those of TR3X. Wads of TR4 and TR5 show none, because their engines have none. Values that a wad already holds stay in it |
+| fix | TombEngine: the flag "Vignette" of a flyby camera | It is called "Hide Lara (the vignette is not drawn yet)", because that is all it does today |
+| fix | The last flag of a flyby camera, 15, was called "Unused" | It can keep a sequence from starting. The name says on which camera of the sequence: the last one in TRX, the first one in TR5 and TombEngine |
+| fix | TRX: the reverb "Pipe" of a room | It is called "Pipe (as Large)", because TRX plays it so |
+
 ## Old levels
 
 A level compiles as before, with these exceptions:

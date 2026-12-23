@@ -12,15 +12,17 @@ internal static class Tr2X
     {
         Version = TRVersion.Game.TR2X,
         Name = "TR2X",
+        OwnLimits = TrxLimits.OfTr2X,
 
         Rooms = Tr2.Spec.Rooms with
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
-            HasFlickerAndSunset = false,
             HasReverb = true,
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasCold = true,
-            HasDamage = true
+            HasDamage = true,
+            HasVerticalPortalsToEveryRoom = true,
+            PlaysPipeAsLarge = true
         },
 
         Sectors = Tr2.Spec.Sectors with
@@ -32,10 +34,16 @@ internal static class Tr2X
             HasTriangles = true
         },
 
+        Lara = Tr2.Spec.Lara with
+        {
+            CanCrawl = true
+        },
+
         Cameras = Tr2.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
-            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
+            FlybyStopCamera = FlybyStopCamera.Last
         },
 
         Textures = Tr2.Spec.Textures with
