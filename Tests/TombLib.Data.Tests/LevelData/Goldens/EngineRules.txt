@@ -125,8 +125,10 @@ can Lara crawl                                       | no        | no        | y
 lowest passage that Lara gets through, in units      | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
 
 == Slides: the smallest rise over one sector, in units, that counts as a slide == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-asked of the surface of a sector                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513
-asked by the mark for illegal slopes, against a wall                              | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592
+asked of the surface of a sector                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked of the shape that Lara collides with                                        | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked of a triangle of the floor                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked by the mark for illegal slopes, against a wall                              | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 744
 asked of the direction of a slide, by the rule Legacy                             | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592
 asked of the direction of a slide, by the rule TombEngine                         | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744
 asked of the direction of a slide, by the rule FreeAngles                         | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none

@@ -211,10 +211,10 @@ public class SectorSurfaceTests
     {
         SectorSurface surface = new() { DiagonalSplit = DiagonalSplit.XpZn };
 
-        Assert.IsFalse(surface.HasSlope(), "A flat surface.");
+        Assert.IsFalse(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "A flat surface.");
 
         surface.SetStepDiagonal(0, 0);
-        Assert.IsFalse(surface.HasSlope(), "A step half with heights of its own that is still flat.");
+        Assert.IsFalse(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "A step half with heights of its own that is still flat.");
 
         surface.SetHeight(SectorEdge.XnZn, SurfaceHalf.Step, -4 * Click);
 
@@ -222,14 +222,14 @@ public class SectorSurfaceTests
         Assert.AreEqual(0, surface.Max);
         Assert.AreEqual(-4 * Click, surface.GetActualMin(SectorEdge.XnZn), "The low end of the diagonal has two heights.");
         Assert.AreEqual(0, surface.GetActualMax(SectorEdge.XnZn));
-        Assert.IsTrue(surface.HasSlope(), "The step half tilts four clicks over the sector.");
+        Assert.IsTrue(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "The step half tilts four clicks over the sector.");
 
         surface.SetHeight(SectorEdge.XnZn, SurfaceHalf.Step, -2 * Click);
-        Assert.IsFalse(surface.HasSlope(), "Two clicks over a sector is walkable.");
+        Assert.IsFalse(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "Two clicks over a sector is walkable.");
 
         surface.SetHeight(SectorEdge.XpZp, SurfaceHalf.Step, 3 * Click);
         Assert.AreEqual(3 * Click, surface.Max, "The highest point is on the step half.");
-        Assert.IsTrue(surface.HasSlope(), "The step half tilts three clicks between the apex and the high end of the diagonal.");
+        Assert.IsTrue(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "The step half tilts three clicks between the apex and the high end of the diagonal.");
     }
 
     [TestMethod]

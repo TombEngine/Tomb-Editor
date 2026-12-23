@@ -53,7 +53,7 @@ public sealed record SurfaceTriangle(
     [property: Description("solid; portal (it opens into the other room of a floor or ceiling portal; drawn only when the portal has textured faces, as a water surface); or wall (the solid half of a diagonal wall, which has no floor and no ceiling).")] TriangleKind Kind,
     [property: Description("Its lowest corner, in units (256 per click), relative to the y of the room.")] int Lowest,
     [property: Description("Its highest corner, in units.")] int Highest,
-    [property: Description("Whether it tilts by more than 2 clicks across the sector, so that Lara slides on it.")] bool IsSteep);
+    [property: Description("Whether it tilts so much that Lara slides on it: by more than 2 clicks across the sector along X or along Z, or in TombEngine by 36 degrees or more.")] bool IsSteep);
 
 /// <summary>
 /// The two triangles of the floor or the ceiling of a sector, as the room geometry draws them: each is a face with a texture of its own, and each can have its own height and slope, or
@@ -76,9 +76,6 @@ public sealed record SurfaceTriangles(
     [property: Description("Whether the room draws both triangles as one square with the first face, so that one texture covers both. With the difference portal that is a water surface that also covers the solid triangle: split the surface with sectors.set-diagonal to texture the two apart.")] bool IsOneFace,
     [property: Description("The face of the higher triangle; null when neither is higher.")] SectorFace? Higher)
 {
-    // Two clicks across a sector: the steepest tilt that Lara walks on.
-    private const int SteepestWalk = 512;
-
     /// <summary>Reads the two triangles of the floor or the ceiling of a sector.</summary>
     /// <param name="room">The room.</param>
     /// <param name="x">The sector on X, in the room.</param>
@@ -122,7 +119,7 @@ public sealed record SurfaceTriangles(
                 : IsOpen(connection.AnyType, corner) ? TriangleKind.Portal
                 : TriangleKind.Solid;
 
-            return (new SurfaceTriangle(face, corner, kind, heights.Lowest, heights.Highest, heights.Tilt > SteepestWalk), heights);
+            return (new SurfaceTriangle(face, corner, kind, heights.Lowest, heights.Highest, heights.IsSlide(room.Level.Settings.Engine.Sectors.SlideRule)), heights);
         }
     }
 
@@ -192,7 +189,7 @@ public sealed record SurfaceTriangles(
 
         public bool IsFlat => Lowest == Highest;
 
-        // The two sides at the own corner run along X and along Z, so the larger of their rises is the tilt.
-        public int Tilt => Math.Max(Math.Abs(AtLowX - Own), Math.Abs(AtHighX - Own));
+        // The two sides at the own corner run along X and along Z, and the rule treats both axes alike.
+        public bool IsSlide(Sector.SlopeCalculationMode rule) => SectorSurface.IsSlide(AtLowX - Own, AtHighX - Own, rule);
     }
 }

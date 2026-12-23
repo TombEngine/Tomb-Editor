@@ -70,26 +70,22 @@ public readonly record struct SurfaceShape(int XnZp, int XpZp, int XpZn, int XnZ
     }
 
     /// <summary>
-    /// Gets whether the surface is steep enough for Lara to slide on: a triangle of it tilts by more than two clicks along X or along Z, the rule of
-    /// <see cref="SectorSurface.IsSlide"/>. The step half of a diagonal step does not tilt unless it is detached; a detached step half is tested as a plane
-    /// of its own, as <see cref="SectorSurface.HasSlope"/> does.
+    /// Gets whether the surface is steep enough for Lara to slide on, by the rule of <see cref="SectorSurface.HasSlope"/>. The step half of a diagonal step does
+    /// not tilt unless it is detached; a detached step half is tested as a plane of its own.
     /// </summary>
-    public bool IsSteep
+    /// <param name="rule">The rule of the engine (<see cref="Engines.SectorRules.SlideRule"/>).</param>
+    /// <returns><see langword="true"/> when Lara slides on the surface.</returns>
+    public bool IsSteep(Sector.SlopeCalculationMode rule)
     {
-        get
-        {
-            const int maxTilt = 2 * Level.FullClickHeight;
+        if (SectorSurface.IsSlide(XnZp, XpZp, XpZn, XnZn, DiagonalSplit, SplitXEqualsZ, rule))
+            return true;
 
-            if (SectorSurface.IsSlide(XnZp, XpZp, XpZn, XnZn, DiagonalSplit, SplitXEqualsZ, maxTilt))
-                return true;
+        if (DetachedStepHalf is null)
+            return false;
 
-            if (DetachedStepHalf is null)
-                return false;
-
-            // The step half is the main half of the opposite split along the same diagonal.
-            SurfaceShape step = StepTriangle();
-            return SectorSurface.IsSlide(step.XnZp, step.XpZp, step.XpZn, step.XnZn, DiagonalSplit.GetOpposite(), SplitXEqualsZ, maxTilt);
-        }
+        // The step half is the main half of the opposite split along the same diagonal.
+        SurfaceShape step = StepTriangle();
+        return SectorSurface.IsSlide(step.XnZp, step.XpZp, step.XpZn, step.XnZn, DiagonalSplit.GetOpposite(), SplitXEqualsZ, rule);
     }
 
     /// <summary>Gets the height of a corner.</summary>

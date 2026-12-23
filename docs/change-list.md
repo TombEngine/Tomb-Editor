@@ -175,6 +175,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | TR3X, a level with more than 255 rooms: a sector with a floor or ceiling portal to one of the last rooms had a wrong pathfinding box. Enemies went wrong ways, and the game could crash. TR1X and TR2X were right | The box is right. Build the level again to get it |
 | fix | TR1X and TR2X: the level settings said that Lara cannot crawl there | The hint of the crawl height says how it is: TRX lets her crawl by default, a player can switch crawling off or on, and `enable_crawling` under `enforced_config` in the game files decides it for your game. The check of where Lara can go still counts without crawling, as before |
 | fix | TR2X: two light effects of a room were called "Move" and "Glow & Move" | They are called "Flicker" and "Sunset", as in TR2. The level is the same |
+| fix | TombEngine: floors between two clicks and 36 degrees counted as slides in some places and not in others | Lara slides from 36 degrees on, which is a rise of 744 units over a sector, and everything in the editor says the same: the slide arrows, the mark for illegal slopes, the check of where Lara can go, and the ramps and slopes of the agent commands. Slopes in whole clicks are judged as before |
 
 ## Old levels
 

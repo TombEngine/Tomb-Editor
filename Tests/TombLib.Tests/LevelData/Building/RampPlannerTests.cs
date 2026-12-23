@@ -145,8 +145,8 @@ public class RampPlannerTests
 
         MovementRules rules = BuildingLevels.RulesOf(level);
 
-        Assert.IsFalse(SurfaceShape.CollisionFloor(hall.Room.Sectors[5, 2]).IsSteep, "Lara walks the walkable slope.");
-        Assert.IsTrue(SurfaceShape.CollisionFloor(hall.Room.Sectors[8, 2]).IsSteep, "Lara slides on the slide.");
+        Assert.IsFalse(SurfaceShape.CollisionFloor(hall.Room.Sectors[5, 2]).IsSteep(level.Settings.Engine.Sectors.SlideRule), "Lara walks the walkable slope.");
+        Assert.IsTrue(SurfaceShape.CollisionFloor(hall.Room.Sectors[8, 2]).IsSteep(level.Settings.Engine.Sectors.SlideRule), "Lara slides on the slide.");
         Assert.AreEqual(768, hall.Room.Sectors[5, 3].Floor.XnZp, "The slope rising north is highest at the north edge of the area.");
         Assert.AreEqual(0, hall.Room.Sectors[5, 1].Floor.XnZn, "And lowest at its south edge.");
         Assert.IsTrue(rules.MovesToward(new RoomCell(hall.Room, 5, 1), Direction.PositiveZ).Any(move => move.Kind == MoveKind.Walk));

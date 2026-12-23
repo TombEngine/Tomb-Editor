@@ -37,7 +37,7 @@ public enum FaceSlope
     Sloped,
 
     /// <summary>
-    /// The steep faces: tilted by more than two clicks (512 units) along X or along Z across one sector (1024 units), the tilt on which Lara slides.
+    /// The steep faces, on which Lara slides: tilted by more than two clicks (512 units) along X or along Z across one sector (1024 units), in TombEngine by 36 degrees or more.
     /// </summary>
     Steep
 }

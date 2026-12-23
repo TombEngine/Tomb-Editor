@@ -95,7 +95,7 @@ public sealed record SlopeArguments(
     [property: Description("The sectors of the slope, in the room: open floor inside the border walls, at most 256 sectors.")] SectorRect Area,
     [property: Description("The direction in which the slope rises: north (+Z), east (+X), south (-Z) or west (-X).")] Heading Up,
     [property: Description("The height from the low edge to the high edge of the area, in world units (256 per click), the same over every sector of the way.")] int Rise,
-    [property: Description("Whether the slope is one that Lara slides down: more than two clicks (512) over a sector. Without it the slope must be walkable: two clicks or less over a sector.")] bool Slide = false,
+    [property: Description("Whether the slope is one that Lara slides down: more than two clicks (512) over a sector, in TombEngine 744 units (36 degrees) or more. Without it the slope must be walkable, so less than that.")] bool Slide = false,
     [property: Description("The height of the low edge, in world units relative to the y of the room; without it the floor just before the first row. A base below the floor of the area is refused when the new floor would reach into the space of a room below.")] int? Base = null);
 
 /// <summary>The arguments of <c>build.pit</c>.</summary>

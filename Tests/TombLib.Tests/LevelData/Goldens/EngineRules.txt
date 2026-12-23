@@ -719,7 +719,7 @@ text about the engine: Flyer                                        | a         
 
 == Views ==                                                                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 smallest rise over one sector, in units, that gets the arrow of a slide                         | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 744
-smallest rise over one sector, in units, against a wall, that gets the mark of an illegal slope | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592
+smallest rise over one sector, in units, against a wall, that gets the mark of an illegal slope | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 744
 does a portal that is a mirror get its own color on the map                                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 slots that are drawn with the meshes of another slot                                            | a         | b         | c         | d         | e         | a         | b         | c         | d         | d         | f
     a = 1, 2, 3, 4, 5

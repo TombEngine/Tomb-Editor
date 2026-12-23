@@ -658,7 +658,7 @@ namespace TombLib.LevelData
 
             var slopeDirections = new Direction[2] { Direction.None, Direction.None };
 
-            if (!Floor.HasSlope())
+            if (!Floor.HasSlope(mode))
                 return slopeDirections;
 
             if (Floor.StepHalfDetached)
@@ -761,7 +761,7 @@ namespace TombLib.LevelData
 
                 // TEN does additional slope angle calculation to account for sub-click geometry.
 
-                if (Math.Acos(Vector3.Dot(normal, Vector3.UnitY)) * 180.0 / Math.PI > 36.0f)
+                if (SectorSurface.IsSlide(scaledNormal.X * Level.SectorSizeUnit, scaledNormal.Z * Level.SectorSizeUnit, mode))
                 {
                     if (tilt.X > 2)
                         direction = Direction.NegativeX;
