@@ -1,0 +1,126 @@
+using System;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+
+namespace DarkUI.WPF.CustomControls;
+
+/// <summary>
+/// Moves the keyboard focus from a search box into the list that it filters: to the selected row, or to the first row, which is selected then, when no row that the list shows is
+/// selected. An empty list does not take the focus.
+/// </summary>
+internal static class ListEntry
+{
+    /// <summary>Enters a list.</summary>
+    /// <param name="list">A list box, a data grid, a tree view, or another control, which only takes the focus.</param>
+    public static void Enter(FrameworkElement list)
+    {
+        switch (list)
+        {
+            case DataGrid grid:
+                EnterGrid(grid);
+                break;
+
+            case ListBox box:
+                EnterListBox(box);
+                break;
+
+            case TreeView tree:
+                EnterTree(tree);
+                break;
+
+            default:
+                _ = list.Focus();
+                break;
+        }
+    }
+
+    private static void EnterListBox(ListBox box)
+    {
+        if (box.SelectedIndex >= 0)
+        {
+            _ = GetContainer(box, box.SelectedIndex)?.Focus();
+
+            return;
+        }
+
+        // A row that cannot be chosen, such as a heading, is passed over.
+        for (int i = 0; i < box.Items.Count; i++)
+        {
+            if (GetContainer(box, i) is not { Focusable: true, IsEnabled: true } row)
+                continue;
+
+            box.SetCurrentValue(Selector.SelectedIndexProperty, i);
+            _ = row.Focus();
+
+            return;
+        }
+    }
+
+    private static void EnterGrid(DataGrid grid)
+    {
+        if (grid.Items.Count == 0)
+            return;
+
+        if (grid.SelectedIndex < 0)
+            grid.SetCurrentValue(Selector.SelectedIndexProperty, 0);
+
+        // The focus of a grid is in a cell: the current column stays when the grid shows it.
+        DataGridColumn? column = grid.CurrentColumn is { Visibility: Visibility.Visible } current
+            ? current
+            : grid.Columns.Where(static column => column.Visibility == Visibility.Visible).MinBy(static column => column.DisplayIndex);
+
+        if (column is null)
+            return;
+
+        object item = grid.SelectedItem;
+
+        grid.ScrollIntoView(item, column);
+        grid.UpdateLayout();
+        grid.CurrentCell = new DataGridCellInfo(item, column);
+
+        if (column.GetCellContent(item)?.Parent is DataGridCell cell)
+            _ = cell.Focus();
+        else
+            _ = grid.Focus();
+    }
+
+    // The branches of a tree are open while it is filtered, and the first row that is no branch is the first match. A tree view selects the row that takes the focus.
+    private static void EnterTree(TreeView tree)
+    {
+        TreeViewItem? row = FindRow(tree, static row => row.IsSelected)
+            ?? FindRow(tree, static row => !row.HasItems)
+            ?? FindRow(tree, static _ => true);
+
+        row?.BringIntoView();
+        _ = row?.Focus();
+    }
+
+    private static TreeViewItem? FindRow(ItemsControl parent, Func<TreeViewItem, bool> matches)
+    {
+        parent.UpdateLayout();
+
+        for (int i = 0; i < parent.Items.Count; i++)
+        {
+            if (parent.ItemContainerGenerator.ContainerFromIndex(i) is not TreeViewItem row)
+                continue;
+
+            if (matches(row))
+                return row;
+
+            if (row.IsExpanded && FindRow(row, matches) is { } found)
+                return found;
+        }
+
+        return null;
+    }
+
+    private static ListBoxItem? GetContainer(ListBox box, int index)
+    {
+        box.ScrollIntoView(box.Items[index]);
+        box.UpdateLayout();
+
+        return box.ItemContainerGenerator.ContainerFromIndex(index) as ListBoxItem;
+    }
+}
