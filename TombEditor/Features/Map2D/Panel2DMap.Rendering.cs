@@ -68,24 +68,9 @@ namespace TombEditor.Features.Map2D
                 if (drewAny)
                     dc.DrawRectangle(_palette.SheetVeil, null, fullRect); // Make the rooms in the background appear faded
 
-                // Draw grid lines
-                Vector2 GridLines0 = FromVisualCoord(new Point());
-                Vector2 GridLines1 = FromVisualCoord(new Point(ActualWidth, ActualHeight));
-                Vector2 GridLinesStart = Vector2.Min(GridLines0, GridLines1);
-                Vector2 GridLinesEnd = Vector2.Max(GridLines0, GridLines1);
-                GridLinesStart = Vector2.Clamp(GridLinesStart, new Vector2(0.0f), new Vector2(_mapSize));
-                GridLinesEnd = Vector2.Clamp(GridLinesEnd, new Vector2(0.0f), new Vector2(_mapSize));
-                System.Drawing.Point GridLinesStartInt = new((int)Math.Floor(GridLinesStart.X), (int)Math.Floor(GridLinesStart.Y));
-                System.Drawing.Point GridLinesEndInt = new((int)Math.Ceiling(GridLinesEnd.X), (int)Math.Ceiling(GridLinesEnd.Y));
-
-                Point gridStart = ToVisualCoord(new Vector2(0.0f));
-                Point gridEnd = ToVisualCoord(new Vector2(_mapSize));
-
-                for (int x = GridLinesStartInt.X; x <= GridLinesEndInt.X; ++x)
-                    lines.DrawVertical(GetGridBrush(x), GetGridThickness(x), ToVisualCoord(new Vector2(x, 0)).X, gridStart.Y, gridEnd.Y);
-
-                for (int y = GridLinesStartInt.Y; y <= GridLinesEndInt.Y; ++y)
-                    lines.DrawHorizontal(GetGridBrush(y), GetGridThickness(y), gridStart.X, gridEnd.X, ToVisualCoord(new Vector2(0, y)).Y);
+                // The line at each tenth sector comes last: far out, the other lines are so close to it that they would cover it
+                DrawGridLines(lines, _palette.GridLine, _lineThickness, 1);
+                DrawGridLines(lines, _palette.TenthGridLine, _palette.TenthGridLineThickness, 10);
 
                 // Draw visible rooms
                 foreach (Room room in sortedRoomList)
@@ -271,14 +256,33 @@ namespace TombEditor.Features.Map2D
                 ToVisualCoord(new Vector2((float)sectors.Left + room.SectorPos.X, (float)sectors.Top + room.SectorPos.Y)),
                 ToVisualCoord(new Vector2((float)sectors.Right + room.SectorPos.X, (float)sectors.Bottom + room.SectorPos.Y)));
 
-        private double GetGridThickness(int line)
-            => IsTenthLine(line) ? _palette.TenthGridLineThickness : _lineThickness;
+        // Lines that come close together fade away, or they would fill the map with an uneven gray. Thick ones get thinner before.
+        private void DrawGridLines(PixelLines lines, SolidColorBrush brush, double thickness, int step)
+        {
+            double distance = step * _viewScale;
+            double opacity = Math.Clamp((distance / _nearestGridLines) - 1.0, 0.0, 1.0);
 
-        private Brush GetGridBrush(int line)
-            => IsTenthLine(line) ? _palette.TenthGridLine : _palette.GridLine;
+            if (opacity == 0.0)
+                return;
 
-        private static bool IsTenthLine(int line)
-            => line % 10 == 0;
+            if (opacity < 1.0)
+                brush = Map2DPalette.Fade(brush, opacity);
+
+            thickness = Math.Min(thickness, distance / (_nearestGridLines * 2.0));
+
+            Vector2 corner0 = Vector2.Clamp(FromVisualCoord(new Point()), new Vector2(0.0f), new Vector2(_mapSize));
+            Vector2 corner1 = Vector2.Clamp(FromVisualCoord(new Point(ActualWidth, ActualHeight)), new Vector2(0.0f), new Vector2(_mapSize));
+            Vector2 start = Vector2.Min(corner0, corner1);
+            Vector2 end = Vector2.Max(corner0, corner1);
+            Point gridStart = ToVisualCoord(new Vector2(0.0f));
+            Point gridEnd = ToVisualCoord(new Vector2(_mapSize));
+
+            for (int x = (int)(start.X / step) * step; x <= Math.Ceiling(end.X); x += step)
+                lines.DrawVertical(brush, thickness, ToVisualCoord(new Vector2(x, 0)).X, gridStart.Y, gridEnd.Y);
+
+            for (int y = (int)(start.Y / step) * step; y <= Math.Ceiling(end.Y); y += step)
+                lines.DrawHorizontal(brush, thickness, gridStart.X, gridEnd.X, ToVisualCoord(new Vector2(0, y)).Y);
+        }
 
         private Brush GetRoomBrush(Room room, Brush baseBrush)
         {
