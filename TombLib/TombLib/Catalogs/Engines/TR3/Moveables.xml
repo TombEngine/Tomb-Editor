@@ -6,20 +6,20 @@
     <moveable id="3" name="Lara shotgun animation" use_body_from="315" hidden="true" ten="SHOTGUN_ANIM"/>
     <moveable id="4" name="Lara Desert-Eagle animation" use_body_from="315" hidden="true" ten="REVOLVER_ANIM" />
     <moveable id="5" name="Lara Uzi animation" use_body_from="315" hidden="true" ten="UZI_ANIM"/>
-    <moveable id="6" name="Lara MP5 animation" use_body_from="315" hidden="true" />
+    <moveable id="6" name="Lara MP5 animation" use_body_from="315" hidden="true" ten="HK_ANIM" />
     <moveable id="7" name="Lara rocket-launcher animation" use_body_from="315" hidden="true" ten="ROCKET_ANIM" />
     <moveable id="8" name="Lara grenade-launcher animation" use_body_from="315" hidden="true" ten="GRENADE_ANIM"/>
     <moveable id="9" name="Lara harpoon-gun animation" use_body_from="315" hidden="true" ten="HARPOON_ANIM"  />
     <moveable id="10" name="Lara flare animation" use_body_from="315" hidden="true" ten="FLARE_ANIM"/>
     <moveable id="11" name="Lara UPV animation" use_body_from="315" hidden="true" ten="UPV_LARA_ANIMS"/>
-    <moveable id="12" name="UPV" show_with="11" essential="false" ten="UPV"/>
+    <moveable id="12" name="Vehicle extra" show_with="11" essential="false"/>
     <moveable id="13" name="Lara misc animations" use_body_from="315" hidden="true" />
     <moveable id="14" name="Kayak" show_with="11" essential="false" ten="KAYAK"/>
     <moveable id="15" name="Inflatable boat" show_with="11" essential="false" ten="RUBBER_BOAT"/>
     <moveable id="16" name="Quadbike" show_with="11" essential="false" ten="QUAD"/>
     <moveable id="17" name="Mine cart" show_with="11" essential="false" ten="MINECART"/>
     <moveable id="18" name="Big gun" show_with="11" essential="false" ten="BIGGUN"/>
-    <moveable id="19" name="Hydro propeller" show_with="11" essential="false" />
+    <moveable id="19" name="UPV" show_with="11" essential="false" ten="UPV" />
     <moveable id="20" name="Tribesman with spiked ax" essential="false" ten="TRIBESMAN_WITH_AX"/>
     <moveable id="21" name="Tribesman with poison-dart gun" essential="false" ten="TRIBESMAN_WITH_DARTS"/>
     <moveable id="22" name="Dog" essential="false" ten="DOG"/>
@@ -75,7 +75,7 @@
     <moveable id="79" ai="true" name="AI Patrol 2" essential="false" ten="AI_PATROL2"/>
     <moveable id="80" ai="true" name="AI Path" essential="false" ten="AI_X1"/> 
     <moveable id="81" ai="true" name="AI Check" essential="false" ten="AI_X2"/>
-    <moveable id="82" name="Unknown Id #82" essential="false" />
+    <moveable id="82" name="AI marker X3" essential="false" />
     <moveable id="83" name="Collapsible floor" essential="false" ten="CRUMBLING_FLOOR" />
     <moveable id="86" name="Heavy swinging thing / Drill bit / Swinging brazier" essential="false" ten="SWINGING_IRON_ANCHOR, DRILL_BIT, FIRE_PENDULUM" />
     <moveable id="87" name="Spikes / Barbed wire" essential="false" ten="TEETH_SPIKES" /> 
@@ -83,19 +83,19 @@
     <moveable id="89" name="Giant boulder (Temple of Puna)" essential="false" ten="BIG_ROLLINGBALL" /> 
     <moveable id="90" name="Disk (like dart)" essential="false" ten="DARTS,DISK" />
     <moveable id="91" name="Dart emitter" essential="false" ten="DART_EMITTER" />
-    <moveable id="94" name="Spiked frame / Slamming door" essential="false" ten="SPIKED_FRAME, SLAMMING_DOOR" />
+    <moveable id="94" name="Spiked frame / Slamming door" essential="false" ten="SPIKED_FRAME, SLAMMING_DOORS" />
     <moveable id="97" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE1" />
     <moveable id="98" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE2"/>
 	<moveable id="99" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE3"/>
 	<moveable id="100" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE4"/>
     <moveable id="101" name="Destroyable boarded-up window" essential="false" ten="SMASH_OBJECT1" />
     <moveable id="102" name="Destroyable boarded-up window / wall" essential="false" ten="SMASH_OBJECT2" />
-    <moveable id="106" name="Overhead pulley hook" essential="false" ten="MOVING_BLADE" />
+    <moveable id="106" name="Overhead pulley hook" essential="false" ten="OVERHEAD_PULLEY_HOOK" />
     <moveable id="107" name="Falling fragments" essential="false" ten="FALLING_CEILING" />
     <moveable id="108" name="Rolling spindle" essential="false" ten="ROLLING_SPINDLE" />
     <moveable id="110" name="Subway train" essential="false" ten="TRAIN" />
     <moveable id="111" name="Wall-mounted knife blade / Knife disk" essential="false" ten="WALL_MOUNTED_BLADE,ROTATING_KNIFE_DISK"/>
-    <moveable id="113" name="Detachable stalacites" essential="false" ten="FALLING_BLOCK" />
+    <moveable id="113" name="Detachable stalacites" essential="false" ten="FALLING_SPIKES" />
     <moveable id="114" name="Spiky moveable wall" essential="false" ten="SPIKY_WALL" />
     <moveable id="116" name="Spiky moveable vertical wall / Tunnel borer" essential="false" ten="SPIKY_CEILING,TUNNEL_BORER"/>
     <moveable id="117" name="Valve wheel / Pulley" essential="false" ten="SWITCH_TYPE1"/>
@@ -125,7 +125,7 @@
     <moveable id="143" name="Bridge (tilt = 1)" essential="false" ten="BRIDGE_TILT1" />
     <moveable id="144" name="Bridge (tilt = 2)" essential="false" ten="BRIDGE_TILT2" />
     <moveable id="145" name="Passport (opening up)" ten="INVENTORY_PASSPORT" hidden="true" />
-    <moveable id="146" name="Stopwatch" hidden="true" />
+    <moveable id="146" name="Stopwatch" hidden="true" ten="STOPWATCH_ITEM" />
     <moveable id="147" name="Lara and butler picture" ten="INVENTORY_POLAROID" hidden="true" />
     <moveable id="148" name="Cutscene Object 1" ten="ANIMATING101" />
     <moveable id="149" name="Cutscene Object 2" ten="ANIMATING102" />
@@ -138,26 +138,26 @@
     <moveable id="156" name="Cutscene Object 9" ten="ANIMATING109" />
     <moveable id="158" name="Passport (closed)" hidden="true" />
     <moveable id="159" name="Bar with 'N' logo" hidden="true" />
-    <moveable id="160" name="Pistols (pickup)" essential="false" ten="PISTOL_ITEM"  />
+    <moveable id="160" name="Pistols (pickup)" essential="false" ten="PISTOLS_ITEM"  />
     <moveable id="161" name="Shotgun (pickup)" essential="false" ten="SHOTGUN_ITEM" />
     <moveable id="162" name="Desert Eagle (pickup)" essential="false" ten="REVOLVER_ITEM" />
     <moveable id="163" name="Uzis (pickup)" essential="false" ten="UZI_ITEM" />
     <moveable id="164" name="Harpoon gun (pickup)" essential="false" ten="HARPOON_ITEM"/>
-    <moveable id="165" name="MP5 (pickup)" essential="false" />
+    <moveable id="165" name="MP5 (pickup)" essential="false" ten="HK_ITEM" />
     <moveable id="166" name="Rocket launcher (pickup)" essential="false" ten="ROCKET_LAUNCHER_ITEM" />
     <moveable id="167" name="Grenade launcher (pickup)" essential="false" ten="GRENADE_GUN_ITEM"/>
-    <moveable id="168" name="Pistol ammo (pickup)" essential="false" ten="PISTOL_AMMO_ITEM"/>
+    <moveable id="168" name="Pistol ammo (pickup)" essential="false" ten="PISTOLS_AMMO_ITEM"/>
     <moveable id="169" name="Shotgun ammo (pickup)" essential="false" ten="SHOTGUN_AMMO1_ITEM"/>
     <moveable id="170" name="Desert Eagle ammo (pickup)" essential="false" ten="REVOLVER_AMMO_ITEM"/>
     <moveable id="171" name="Uzi ammo (pickup)" essential="false" ten="UZI_AMMO_ITEM"/>
     <moveable id="172" name="Harpoons (pickup)" essential="false" ten="HARPOON_AMMO_ITEM"/>
-    <moveable id="173" name="MP5 ammo (pickup)" essential="false" />
+    <moveable id="173" name="MP5 ammo (pickup)" essential="false" ten="HK_AMMO_ITEM" />
     <moveable id="174" name="Rockets (pickup)" essential="false"  ten="ROCKET_LAUNCHER_AMMO_ITEM" />
-    <moveable id="175" name="Grenades (pickup)" essential="false" ten="GRENADE_GUN_AMMO1_ITEM"/>
+    <moveable id="175" name="Grenades (pickup)" essential="false" ten="GRENADE_AMMO1_ITEM"/>
     <moveable id="176" name="Small medipack (pickup)" essential="false" ten="SMALLMEDI_ITEM"/>
     <moveable id="177" name="Large medipack (pickup)" essential="false" ten="BIGMEDI_ITEM"/>
-    <moveable id="178" name="Flares (pickup)" essential="false" ten="FLARE_ITEM"/>
-    <moveable id="179" name="Flare (pickup)" ten="FLARE" />
+    <moveable id="178" name="Flares (pickup)" essential="false" ten="FLARE_INV_ITEM"/>
+    <moveable id="179" name="Flare (pickup)" ten="FLARE_ITEM" />
     <moveable id="180" name="Savegame crystal (pickup)" essential="false" />
     <moveable id="181" name="Sunglasses" ten="INVENTORY_SUNGLASSES" hidden="true" />
     <moveable id="182" name="Portable CD Player" ten="INVENTORY_HEADPHONES" hidden="true" />
@@ -230,7 +230,7 @@
     <moveable id="278" name="Eye of Isis" />
     <moveable id="279" name="Ora dagger" />
     <moveable id="282" name="Fire-breathing dragon statue" essential="false" ten="ANIMATING2" /> 
-    <moveable id="285" name="Unknown visible #285" />
+    <moveable id="285" name="Alarm sound" />
     <moveable id="287" name="Tyrannosaur" essential="false" ten="TYRANNOSAUR"/>
     <moveable id="288" name="Raptor" essential="false" ten="RAPTOR"/>
     <moveable id="291" name="Laser sweeper" essential="false" ten="MOVING_LASER" />
@@ -249,26 +249,26 @@
     <moveable id="314" name="Movable Boom" essential="false" />
     <moveable id="315" name="Lara true appearance" hidden="true" ten="LARA_SKIN"/>
     <moveable id="317" name="Unknown visible #317" />
-    <moveable id="318" name="Alarm light" essential="false" ten="COLOR_LIGHT" /> 
-    <moveable id="319" name="Light" essential="false" /> 
-    <moveable id="321" name="Light #2" essential="false" /> 
+    <moveable id="318" name="Alarm light" essential="false" ten="STROBE_LIGHT" /> 
+    <moveable id="319" name="Light" essential="false" ten="ELECTRICAL_LIGHT" /> 
+    <moveable id="321" name="Light #2" essential="false" ten="PULSE_LIGHT" /> 
     <moveable id="322" name="Pulsating Light" essential="false" ten="PULSE_LIGHT" />
     <moveable id="324" name="Red Light" essential="false" ten="COLOR_LIGHT" /> 
     <moveable id="325" name="Green Light" essential="false" ten="COLOR_LIGHT" />
     <moveable id="326" name="Blue Light" essential="false" ten="COLOR_LIGHT" /> 
     <moveable id="327" name="Light #3" essential="false" ten="COLOR_LIGHT" /> 
     <moveable id="328" name="Light #4" essential="false" ten="COLOR_LIGHT" /> 
-    <moveable id="330" name="Flame emitter" essential="false"   ten="FLAME_EMIITER1"  />
-    <moveable id="331" name="Flame emitter 2" essential="false" ten="FLAME_EMIITER2" />
+    <moveable id="330" name="Flame emitter" essential="false"   ten="FLAME_EMITTER"  />
+    <moveable id="331" name="Flame emitter 2" essential="false" ten="FLAME_EMITTER2" />
     <moveable id="332" name="Flame emitter 3" essential="false" ten="FLAME_EMIITER3" />
     <moveable id="333" name="Flame emitter 4" essential="false" />
-    <moveable id="334" name="Smoke #2" essential="false" />
-    <moveable id="335" name="Smoke #3" essential="false" />
-    <moveable id="336" name="Smoke #4" essential="false" />
+    <moveable id="334" name="Smoke #2" essential="false" ten="SMOKE_EMITTER_WHITE" />
+    <moveable id="335" name="Smoke #3" essential="false" ten="SMOKE_EMITTER_BLACK" />
+    <moveable id="336" name="Smoke #4" essential="false" ten="SMOKE_EMITTER" />
     <moveable id="337" name="Greenish Smoke" essential="false" />
     <moveable id="338" name="Pirahnas" essential="false" /> 
     <moveable id="339" name="Fish" essential="false" ten="FISH_EMITTER" />
-    <moveable id="347" name="Bat swarm" essential="false" ten="BAT_EMMITER" />
+    <moveable id="347" name="Bat swarm" essential="false" ten="BATS_EMITTER_TR3" />
     <moveable id="349" name="Animating 1" essential="false" ten="ANIMATING5" />
     <moveable id="350" name="Animating 2" essential="false" ten="ANIMATING6" />
     <moveable id="351" name="Animating 3" essential="false" ten="ANIMATING7" />
@@ -276,13 +276,13 @@
     <moveable id="353" name="Animating 5" essential="false" ten="ANIMATING9" />
     <moveable id="354" name="Animating 6" essential="false" ten="ANIMATING10" />
     <moveable id="355" name="Skybox" hidden="true" ten="HORIZON" />
-    <moveable id="357" name="Unknown id #357" />
-    <moveable id="358" name="Unknown id #358" />
+    <moveable id="357" name="Door bell" />
+    <moveable id="358" name="Lara alarm" />
     <moveable id="360" name="The butler" essential="false" ten="WINSTON" />
     <moveable id="361" name="The butler in military outfit and target" essential="false" ten="MESHSWAP_WINSTON_ARMY_OUTFIT" />
     <moveable id="365" name="Earthquake" essential="false" ten="EARTHQUAKE" />
-    <moveable id="366" name="Yellow shell casing" hidden="true" />
-    <moveable id="367" name="Red shell casing" hidden="true" />
+    <moveable id="366" name="Yellow shell casing" hidden="true" ten="GUNSHELL" />
+    <moveable id="367" name="Red shell casing" hidden="true" ten="SHOTGUNSHELL" />
     <moveable id="370" name="Tinnos light shaft" essential="false" ten="WATERFALL1" />
     <moveable id="373" name="Electrical switch box" essential="false" ten="FUSEBOX_SWITCH" /> 
 </moveables>
