@@ -137,9 +137,9 @@ public partial class PlayerMovementViewModel : ObservableObject
         }
     }
 
-    /// <summary>Gets whether the engine of the game version has crawling; the crawl row is off without it.</summary>
+    /// <summary>Gets whether a level of the game version is judged with crawling; the crawl row is off without it.</summary>
     public bool CanCrawl
-        => _settings.Engine.Lara.CanCrawl;
+        => _settings.Engine.Lara.StartsWithCrawling;
 
     /// <summary>Gets whether the values do not fit together, which <see cref="Problems"/> explains.</summary>
     public bool HasProblems
@@ -171,7 +171,7 @@ public partial class PlayerMovementViewModel : ObservableObject
         OnPropertyChanged(nameof(Problems));
     }
 
-    // The values as the engine uses them, like rules.set-movement judges them: a game without crawling ignores the crawl height, so it is no problem there.
+    // The values as the engine uses them, like rules.set-movement judges them: a level that is judged without crawling ignores the crawl height, so it is no problem there.
     private IReadOnlyList<string> FindProblems()
         => Profile.ForGame(_settings.GameVersion).FindProblems();
 

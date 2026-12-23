@@ -46,10 +46,16 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
 
         LevelSettings settings = Current.Level.Settings;
 
-        if (arguments.CrawlHeight is not null && !settings.Engine.Lara.CanCrawl)
-            throw new CommandRefusedException($"The engine of {settings.GameVersion} has no crawling, so the level has no crawl height. Leave crawlHeight out.", PopupType.Info);
+        if (arguments.CrawlHeight is not null && !settings.Engine.Lara.StartsWithCrawling)
+        {
+            string reason = settings.Engine.Lara.CanCrawl
+                ? $"Lara can crawl in {settings.GameVersion}, but a level for it is judged without crawling, because a player can switch it off"
+                : $"The engine of {settings.GameVersion} has no crawling";
 
-        // The values are judged as the engine uses them, so the crawl height that a game without crawling ignores does not count.
+            throw new CommandRefusedException(reason + ", so the level has no crawl height. Leave crawlHeight out.", PopupType.Info);
+        }
+
+        // The values are judged as the level uses them, so the crawl height that a level without crawling ignores does not count.
         MovementProfile profile = Apply(settings.MovementProfile, arguments);
         IReadOnlyList<string> problems = profile.ForGame(settings.GameVersion).FindProblems();
 

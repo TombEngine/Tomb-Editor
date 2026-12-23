@@ -1196,7 +1196,8 @@ rules.get: the limit overlapCount                                               
 rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
 rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | none
 rules.set-movement of the crawl height                                           | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
-    TR1 TR2 TR1X TR2X: The engine of {engine} has no crawling, so the level has no crawl height. Leave crawlHeight out.
+    TR1 TR2: The engine of {engine} has no crawling, so the level has no crawl height. Leave crawlHeight out.
+    TR1X TR2X: Lara can crawl in {engine}, but a level for it is judged without crawling, because a player can switch it off, so the level has no crawl height. Leave crawlHeight out.
 build.stairs with steps of an eighth of a click                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: A rise of 32 units does not divide into 4 equal rows of whole clicks. Pass a rise such as 1024, or change the length of the area.
 pathfinding.summary: the kinds of enemy                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b

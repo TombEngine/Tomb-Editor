@@ -51,8 +51,8 @@ public class LevelBuildingGuideTests
         string tr2 = LevelBuildingGuide.Embedded.Render(MovementProfile.Default.ForGame(TRVersion.Game.TR2));
         string tr4 = LevelBuildingGuide.Embedded.Render(MovementProfile.Default.ForGame(TRVersion.Game.TR4));
 
-        StringAssert.Contains(tr2, "none (this engine has no crawling)");
-        Assert.IsFalse(tr4.Contains("no crawling", StringComparison.Ordinal));
+        StringAssert.Contains(tr2, "none (this level is judged without crawling)");
+        Assert.IsFalse(tr4.Contains("none (this level", StringComparison.Ordinal));
         Assert.IsTrue(Count(tr4, "400 units") > Count(tr2, "400 units"), "The crawl height of the profile is a limit of TR4 and not of TR2.");
     }
 

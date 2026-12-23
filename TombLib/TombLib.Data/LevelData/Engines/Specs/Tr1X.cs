@@ -35,6 +35,11 @@ internal static class Tr1X
             HasTriangles = true
         },
 
+        Lara = Tr1.Spec.Lara with
+        {
+            CanCrawl = true
+        },
+
         Cameras = Tr1.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],

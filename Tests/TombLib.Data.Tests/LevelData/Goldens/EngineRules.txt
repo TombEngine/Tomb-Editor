@@ -120,6 +120,7 @@ can a ceiling be a monkey swing                      | no        | no        | y
 does the engine know the split of a floor or ceiling | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 smallest step of a height, in units                  | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1
 is a floor at half a click reported                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the engine let Lara crawl                       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 can Lara crawl                                       | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 lowest passage that Lara gets through, in units      | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
 

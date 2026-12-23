@@ -19,7 +19,7 @@ namespace TombEditor.Commands.Rules;
 public sealed record SetMovementArguments(
     [property: Description("The highest step Lara walks up or down, in world units (256 per click), from 1 to 8192. Engine default 384.")] int? StepHeight = null,
     [property: Description("The highest ledge Lara climbs from the floor, in world units, from the step height to 8192. Engine default 1792 (seven clicks).")] int? ClimbHeight = null,
-    [property: Description("The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, whose engines have no crawling.")] int? CrawlHeight = null,
+    [property: Description("The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, which have no crawling, and for TR1X and TR2X, whose levels are judged without it.")] int? CrawlHeight = null,
     [property: Description("The least room that Lara stands and walks in, in world units, from 1 to 8192. Engine default 762.")] int? Headroom = null,
     [property: Description("The least room in water that Lara swims through, in world units, from 1 to 8192. Engine default 400.")] int? SwimHeight = null,
     [property: Description("The longest fall that does not hurt Lara, in world units, from 0 to 8192. Engine default 2560 (ten clicks).")] int? SafeDropHeight = null,

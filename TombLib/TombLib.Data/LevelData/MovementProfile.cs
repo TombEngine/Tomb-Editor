@@ -14,6 +14,7 @@ namespace TombLib.LevelData;
 /// <para>
 /// The heights come from the engines; the comments of the properties name the file and the function they are read from (TRX for the classic engines,
 /// TombEngine for TEN). The movement rules are the same in every engine that Tomb Editor builds for; only crawling differs, which the third game added.
+/// TRX lets Lara crawl in the first two games too, but a level for them is judged without it (<see cref="LaraRules.StartsWithCrawling"/>).
 /// </para>
 /// <para>
 /// The jump gaps are the rules of thumb of the builders, counted as empty sectors between the edge Lara runs off and the edge she reaches: she lands on
@@ -94,12 +95,12 @@ public sealed record MovementProfile(
         => CrawlHeight > 0;
 
     /// <summary>
-    /// Gets the profile that a game version uses: this one, without crawling when the engine has none.
+    /// Gets the profile that a level of a game version is judged by: this one, or the same without crawling (<see cref="LaraRules.StartsWithCrawling"/>).
     /// </summary>
     /// <param name="game">The game version of the level.</param>
     /// <returns>The profile.</returns>
     public MovementProfile ForGame(TRVersion.Game game)
-        => EngineSpec.OfOrUnknown(game).Lara.CanCrawl ? this : this with { CrawlHeight = 0 };
+        => EngineSpec.OfOrUnknown(game).Lara.StartsWithCrawling ? this : this with { CrawlHeight = 0 };
 
     /// <summary>
     /// Finds what makes the profile unusable: a height outside 0 to <see cref="MaxHeight"/>, a gap outside 0 to <see cref="MaxGap"/>, a step, headroom or swim

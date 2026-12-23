@@ -49,7 +49,8 @@ internal static class Tr2
 
         Lara = new()
         {
-            CanCrawl = false
+            CanCrawl = false,
+            StartsWithCrawling = false
         },
 
         Lights = new()

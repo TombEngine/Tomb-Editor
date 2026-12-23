@@ -57,7 +57,7 @@ steps, and `edit.session-summary` lists the steps you made in this session.
 | Step: walked up or down | {{stepHeight}} | 384, `STEPUP_HEIGHT` (TRX `game/lara/const.h`; TombEngine `Game/Lara/lara.h`) |
 | Climb: highest ledge from the floor | {{climbHeight}} | 7 clicks, `M_MAX_HIGH_CLICKS` in `M_IsHighVault` (TRX `game/lara/col/vault.c`); TombEngine `TestLaraLedgeAutoJump` (`Game/Lara/lara_tests.cpp`) takes up to 7.5 |
 | Headroom: room to stand and walk | {{headroom}} | 762, `LARA_HEIGHT` (TRX `game/lara/const.h`; TombEngine `CLICK(3) - 1`) |
-| Crawl: room to crawl (TR3 and later) | {{crawlHeight}} | 400, `LARA_HEIGHT_CROUCH` (TRX); TombEngine `LARA_HEIGHT_CRAWL` 350 |
+| Crawl: room to crawl (see Crawlspace) | {{crawlHeight}} | 400, `LARA_HEIGHT_CROUCH` (TRX); TombEngine `LARA_HEIGHT_CRAWL` 350 |
 | Swim: room in water | {{swimHeight}} | 400, `LARA_HEIGHT_UW` (TRX `game/lara/const.h`) |
 | Safe drop: longest fall without harm | {{safeDropHeight}} | 10 clicks: falls speed up by `GRAVITY` 6 a frame (`Lara_Animate`, TRX `game/lara/common.c`) and a landing hurts above `DAMAGE_START` 140 (`game/lara/col/jump.c`) |
 | Water exit: floor above the surface she climbs onto | {{waterExitHeight}} | just under 2 clicks, `M_TestWaterClimbOut` (TRX `game/lara/col/swim.c`) |
@@ -72,7 +72,7 @@ steps, and `edit.session-summary` lists the steps you made in this session.
   4 clicks (`build.corridor` makes 1024 by default) and give jumps more (see Jumps).
 - **Width.** One sector is enough for Lara (her radius is 100 units, `LARA_RADIUS`); two sectors read as a corridor
   rather than a slot.
-- **Crawlspace** (TR3 and later; `rules.get` `moves.crawl`): room at least the crawl height, {{crawlHeight}}, and
+- **Crawlspace** (where `rules.get` `moves.crawl` is true: TR3 and later): room at least the crawl height, {{crawlHeight}}, and
   below the headroom: {{crawlHeight:clicksUp}} of room makes one. Keep its floor level: in a crawl Lara takes no
   step of a click or more (`M_CRAWL_BAD_POS` 255 in TRX `game/lara/col/crouch.c`, `CRAWL_STEPUP_HEIGHT` in
   TombEngine `Game/Lara/lara.h`). She enters one by crouching on a floor at the same height and can lower herself
@@ -80,6 +80,9 @@ steps, and `edit.session-summary` lists the steps you made in this session.
   `CrawlExtended` setting, `TestLaraVault1StepToCrouch` and the next tests in `Game/Lara/lara_tests.cpp`).
   `build.corridor` with a height below the headroom makes a crawlspace; `build.ledge` reports whether Lara crawls
   on top.
+- **Crawling in TRX**: TR1X, TR2X and TR3X let Lara crawl by default. A player can switch crawling off or on, and
+  `enforced_config` with `enable_crawling` in the game files fixes it for a game. A level for TR1X or TR2X is judged
+  without crawling: `moves.crawl` is false, and a passage needs the headroom.
 - **Doorway.** An opening between rooms is a wall portal: `build.connect-rooms` for rooms whose border walls overlap,
   `build.corridor` for rooms apart. Its height is the smaller room of the two sides at the portal; the answers say
   whether Lara gets through. A door needs an open sector just inside the doorway (see Doors).
@@ -232,7 +235,7 @@ room alone. Never treat such a sector as one block:
 
 ## Ladders: climbable walls
 
-- TR2 and later (`rules.get` `moves.climbableWalls`).
+- TR2 and later, and TR1X (`rules.get` `moves.climbableWalls`).
 - Set `sectors.set-flag` `climbNorth`, `climbEast`, `climbSouth` or `climbWest` on the sectors in front of the wall,
   the side toward the wall: the engine reads the flag of the sector Lara is in for the way she faces
   (`M_TestSectorTrigger`, TRX `game/rooms/floor_data.c`). A tall wall spans rooms: flag the sectors in front of it
@@ -247,7 +250,7 @@ room alone. Never treat such a sector as one block:
 
 ## Monkey swings
 
-- TR3 and later (`rules.get` `moves.monkeySwing`).
+- TR3 and later, and TR1X and TR2X (`rules.get` `moves.monkeySwing`).
 - Set `sectors.set-flag` `monkeyswing` on the sectors under the ceiling she hangs from.
 - Keep the ceiling level: she does not swing to a ceiling that differs by more than 50 units
   (`M_MONKEY_CEILING_SHIFT`, TRX `game/lara/col/monkey.c`).
@@ -267,7 +270,8 @@ room alone. Never treat such a sector as one block:
   TombEngine `SWIM_WATER_DEPTH` 704): make pools 3 clicks deep or more. Under water she needs {{swimHeight}}
   of room.
 - **Wading**: shallower water she wades, from 1 click deep (TR3 and later, `M_WADE_DEPTH` in TRX
-  `game/lara/control.c`; 1.5 clicks in TR2 and TombEngine, `WADE_WATER_DEPTH`). TR1 has no wading.
+  `game/lara/control.c`; 1.5 clicks in TR2, TR1X, TR2X and TombEngine, `WADE_WATER_DEPTH`). TR1 has
+  no wading. A player of TRX can switch it off (`enable_wading`).
 - **Climbing out**: the floor at the edge at most {{waterExitHeight}} above the surface, level across, with room
   above it (`M_TestWaterClimbOut`). A higher edge needs steps or a ledge out of the water.
 - **Air**: 1800 frames at 30 a second, one minute under water (`LARA_MAX_AIR`, the countdown in TRX

@@ -969,7 +969,7 @@ Plays the level through from Lara's start and answers what she reaches and what 
 | `limits` | object | The movement limits of the level (rules.get) that Lara's moves were judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1088,7 +1088,7 @@ Reads a sector as Lara meets it: the place she is in (the sector, or the floor o
 | `limits` | object | The movement limits the moves were judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1224,7 +1224,7 @@ Finds a route that Lara can take from one sector to another: walking, crawling, 
 | `limits` | object | The movement limits the route was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1291,7 +1291,7 @@ Judges a running jump from a take-off sector to a target sector: whether Lara la
 | `limits` | object | The movement limits the jump was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1346,7 +1346,7 @@ Checks whether the straight line between two world points runs through open spac
 
 **Level rules**. Query: it reads and never asks.
 
-Reads the rules the level is built against, so nothing has to be guessed: the movement limits of Lara that the level is judged by (step, climb, crawl and standing heights, swim room, safe drop, water exit, and the running jump gaps in sectors and rises in world units, 256 per click), whether they are the engine defaults or a setting of this level, the engine defaults, the jumps of Lara as her animations give them (jumps: how high she rises jumping up, running and standing, how high the ceiling must be for her not to hit it, the highest edge she grabs, and the longest gaps by the height of the target and of a low ceiling), which moves the engine has (crawling, climbable walls, monkey swings), and the limits of the engine as the level compiler checks them (room size in sectors, counts of rooms, moveables, lights per room, faces, pathfinding boxes, texture pages). Call it before building, and build within the limits. The answer has a fingerprint of its values. Changes nothing.
+Reads the rules the level is built against, so nothing has to be guessed: the movement limits of Lara that the level is judged by (step, climb, crawl and standing heights, swim room, safe drop, water exit, and the running jump gaps in sectors and rises in world units, 256 per click), whether they are the engine defaults or a setting of this level, the engine defaults, the jumps of Lara as her animations give them (jumps: how high she rises jumping up, running and standing, how high the ceiling must be for her not to hit it, the highest edge she grabs, and the longest gaps by the height of the target and of a low ceiling), which moves Lara has (crawling, climbable walls, monkey swings), and the limits of the engine as the level compiler checks them (room size in sectors, counts of rooms, moveables, lights per room, faces, pathfinding boxes, texture pages). Call it before building, and build within the limits. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -1360,7 +1360,7 @@ None.
 | `movement` | object | The movement limits of Lara that the level is judged by: space.sector, space.route, space.jump and the level-building rules follow them. They are a setting of the level, saved with it (rules.set-movement changes them). |
 | `movement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `movement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `movement.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `movement.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `movement.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1373,7 +1373,7 @@ None.
 | `defaultMovement` | object | The engine defaults of the movement limits, for this game version (rules.reset-movement puts them back). |
 | `defaultMovement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `defaultMovement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `defaultMovement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `defaultMovement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `defaultMovement.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `defaultMovement.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `defaultMovement.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1405,10 +1405,10 @@ None.
 | `jumps.standing.clearCeiling` | integer | How high above the take-off the ceiling must be for her not to hit it, in world units; a lower one cuts the jump short (underLowCeilings). |
 | `jumps.standing.longestGaps` | same shape as jumps.running.longestGaps | The longest gap under a high ceiling, by how much higher the target is than the take-off. |
 | `jumps.standing.underLowCeilings` | same shape as jumps.running.underLowCeilings | The longest gap to a target at the height of the take-off when the ceiling is low all the way. |
-| `moves` | object | The moves that the engine of the level has. |
-| `moves.crawl` | boolean | Whether Lara crawls (the third game and later); without it a passage needs the full headroom. |
+| `moves` | object | The moves that Lara has in the level. |
+| `moves.crawl` | boolean | Whether the level is judged with Lara crawling, as movement.crawlHeight is: from the third game on. Without it a passage needs the full headroom. TR1X and TR2X let her crawl by default too, but a player can switch that off, so their levels are judged without it. |
 | `moves.climbableWalls` | boolean | Whether the editor offers climbable walls (the climbable sector flags) for this game version; TR1 has none. |
-| `moves.monkeySwing` | boolean | Whether the editor offers monkey swing ceilings (the monkey sector flag) for this game version; the third game added them. |
+| `moves.monkeySwing` | boolean | Whether the editor offers monkey swing ceilings (the monkey sector flag) for this game version; the third game added them, and TR1X and TR2X have them too. |
 | `limits` | object | The limits of the engine of the level, as the level compiler checks them. |
 | `limits.roomSize` | integer or null | The size, in sectors with the border walls, that each side of a room must stay below; the compiler warns that a room of this size or larger may not draw right (32 in the classic engines: at most 31 sectors, 29 inside the walls). Null for no limit. |
 | `limits.roomCount` | integer or null | The most rooms a level holds, flip rooms included. |
@@ -1437,7 +1437,7 @@ Changes some of the movement limits of Lara for this level, saved with the level
 |---|---|---|---|---|
 | `stepHeight` | integer or null | no |  | The highest step Lara walks up or down, in world units (256 per click), from 1 to 8192. Engine default 384. |
 | `climbHeight` | integer or null | no |  | The highest ledge Lara climbs from the floor, in world units, from the step height to 8192. Engine default 1792 (seven clicks). |
-| `crawlHeight` | integer or null | no |  | The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, whose engines have no crawling. |
+| `crawlHeight` | integer or null | no |  | The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, which have no crawling, and for TR1X and TR2X, whose levels are judged without it. |
 | `headroom` | integer or null | no |  | The least room that Lara stands and walks in, in world units, from 1 to 8192. Engine default 762. |
 | `swimHeight` | integer or null | no |  | The least room in water that Lara swims through, in world units, from 1 to 8192. Engine default 400. |
 | `safeDropHeight` | integer or null | no |  | The longest fall that does not hurt Lara, in world units, from 0 to 8192. Engine default 2560 (ten clicks). |
@@ -1455,7 +1455,7 @@ Changes some of the movement limits of Lara for this level, saved with the level
 | `movement` | object | The movement limits of the level after the change, which the spatial queries and the route and jump checks now use. |
 | `movement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `movement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `movement.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `movement.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `movement.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1485,7 +1485,7 @@ None.
 | `movement` | object | The movement limits of the level after the change, which the spatial queries and the route and jump checks now use. |
 | `movement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `movement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `movement.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `movement.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `movement.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1513,7 +1513,7 @@ Reads the guide for building a level that Lara can play, once per session before
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level: the text has the movement limits this version uses (no crawling in TR1 and TR2), and its notes on the engines say which moves and limits apply to it. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level: the text has the movement limits this version uses (no crawl height for TR1, TR2, TR1X and TR2X), and its notes on the engines say which moves and limits apply to it. |
 | `movementIsDefault` | boolean | Whether the movement limits filled into the text are the engine defaults; false when the builder changed them for this level (rules.get reads them). |
 | `sections` | array of object | The sections of the guide, in their order. |
 | `sections[].id` | string | The id of the section, to pass as section to read it on its own. |
@@ -8166,7 +8166,7 @@ Reads the wads, the sound catalogs or the level textures of the level again from
 
 **Build corridor**. Action, recommended: Auto runs it without asking.
 
-Carves a straight corridor between two rooms that face each other across a gap along X or Z: a new room with a flat floor and ceiling, joined to both rooms by wall portals, made as rooms.create-adjoining and geometry.add-portal make them. Give the width in sectors and the height in world units; the floor is that of the first room in front of the corridor unless given, and the corridor sits in the middle of where the rooms face each other unless told where. Refuses, changing nothing, when the rooms touch already (use build.connect-rooms) or do not face each other, when the corridor would cut through another room or be bigger than a room may be, when the sectors where it joins a room are walls or portals, when it is lower than Lara needs (762 to stand, a crawlspace of 400 from TR3 on), or when the floor at an end differs from the room's by more than her climb of seven clicks. The limits are those of the level, as rules.get reads them; the numbers here are the defaults. Heights are whole clicks (256 units) in the classic engines. The corridor takes the room type, ambient light and flags of the first room. Answers the corridor room as rooms.get reads it, both new portals, the openings at the ends and what Lara meets there (a step, a climb or a drop), with the movement limits it was checked by. One undo step.
+Carves a straight corridor between two rooms that face each other across a gap along X or Z: a new room with a flat floor and ceiling, joined to both rooms by wall portals, made as rooms.create-adjoining and geometry.add-portal make them. Give the width in sectors and the height in world units; the floor is that of the first room in front of the corridor unless given, and the corridor sits in the middle of where the rooms face each other unless told where. Refuses, changing nothing, when the rooms touch already (use build.connect-rooms) or do not face each other, when the corridor would cut through another room or be bigger than a room may be, when the sectors where it joins a room are walls or portals, when it is lower than Lara needs (762 to stand, a crawlspace of 400 where rules.get has a crawl height), or when the floor at an end differs from the room's by more than her climb of seven clicks. The limits are those of the level, as rules.get reads them; the numbers here are the defaults. Heights are whole clicks (256 units) in the classic engines. The corridor takes the room type, ambient light and flags of the first room. Answers the corridor room as rooms.get reads it, both new portals, the openings at the ends and what Lara meets there (a step, a climb or a drop), with the movement limits it was checked by. One undo step.
 
 **Arguments**
 
@@ -8175,7 +8175,7 @@ Carves a straight corridor between two rooms that face each other across a gap a
 | `from` | integer | yes |  | The slot of the first room. Not a flip room: the portals reach the flip rooms by themselves. |
 | `to` | integer | yes |  | The slot of the second room, which must face the first across a gap along X or Z (rooms that touch already take build.connect-rooms). Not a flip room. |
 | `width` | integer | no | `1` | The width of the corridor across its way, in sectors; default 1 (two metres). |
-| `height` | integer | no | `1024` | The room between the floor and the ceiling of the corridor, in world units (256 per click); default 1024 (four clicks). Less than Lara's headroom (762 by default, rules.get gives the level's) makes a crawlspace (TR3 and later). |
+| `height` | integer | no | `1024` | The room between the floor and the ceiling of the corridor, in world units (256 per click); default 1024 (four clicks). Less than Lara's headroom (762 by default, rules.get gives the level's) makes a crawlspace, where the level is judged with crawling (rules.get moves.crawl). |
 | `floor` | integer or null | no |  | The world height of the flat floor of the corridor (Y up, 256 per click); without it the floor of the first room in front of the corridor. At each end the floor may differ from the room's by at most Lara's climb. |
 | `at` | integer or null | no |  | The first sector of the corridor across its way, in the sector coordinates of the first room: its Z for a corridor along X, its X for one along Z. Without it the corridor is in the middle of where the rooms face each other. |
 
@@ -8264,7 +8264,7 @@ Carves a straight corridor between two rooms that face each other across a gap a
 | `limits` | object | The movement limits of Lara that the corridor was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8337,7 +8337,7 @@ Joins two rooms that touch with a portal over where they touch: side by side, wh
 | `limits` | object | The movement limits of Lara that the opening was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8469,7 +8469,7 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `limits` | object | The movement limits of Lara that the doorway was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8522,7 +8522,7 @@ Makes the floor of an area of a room into stairs that rise toward a direction: o
 | `limits` | object | The movement limits of Lara that the ramp was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8577,7 +8577,7 @@ Makes the floor of an area of a room into an even slope that rises toward a dire
 | `limits` | object | The movement limits of Lara that the ramp was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8629,7 +8629,7 @@ Sinks the floor of an area of a room into a pit with a flat bottom, a depth belo
 | `limits` | object | The movement limits of Lara that the pit was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8644,7 +8644,7 @@ Sinks the floor of an area of a room into a pit with a flat bottom, a depth belo
 
 **Build ledge**. Action, recommended: Auto runs it without asking.
 
-Raises the floor of an area of a room into a ledge with a flat top, a height above the floor around it (its lowest corner). By default Lara must be able to get up from the floor around it (at most her climb of seven clicks); pass reachable false for a ledge she reaches from above or by a jump. Refuses, changing nothing, when the area is not open floor, when the height is not whole clicks in the classic engines, when the ledge is out of reach and must not be, when the ceiling over the top is less than Lara needs (762 to stand, 400 to crawl from TR3 on), or when the top would rise above a ceiling portal into the room above. The limits are those of the level, as rules.get reads them; the numbers here are the defaults. Answers the top, whether getting up is a step or a climb, whether Lara crawls on top, the movement limits and the fingerprint of the sectors. Objects in the area keep their heights. One undo step.
+Raises the floor of an area of a room into a ledge with a flat top, a height above the floor around it (its lowest corner). By default Lara must be able to get up from the floor around it (at most her climb of seven clicks); pass reachable false for a ledge she reaches from above or by a jump. Refuses, changing nothing, when the area is not open floor, when the height is not whole clicks in the classic engines, when the ledge is out of reach and must not be, when the ceiling over the top is less than Lara needs (762 to stand, 400 to crawl where rules.get has a crawl height), or when the top would rise above a ceiling portal into the room above. The limits are those of the level, as rules.get reads them; the numbers here are the defaults. Answers the top, whether getting up is a step or a climb, whether Lara crawls on top, the movement limits and the fingerprint of the sectors. Objects in the area keep their heights. One undo step.
 
 **Arguments**
 
@@ -8678,7 +8678,7 @@ Raises the floor of an area of a room into a ledge with a flat top, a height abo
 | `limits` | object | The movement limits of Lara that the ledge was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |

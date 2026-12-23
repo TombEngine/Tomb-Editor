@@ -39,6 +39,10 @@ request for the corrections and pass its checks ([engine-corrections.md](engine-
 
 The other wrong engine rules follow, see engine-corrections.md.
 
+Still open from the rules that are corrected: a setting of the level for crawling in TR1X and TR2X. The engines let Lara crawl by default, but
+every check of such a level counts without it (`LaraRules.StartsWithCrawling`). The setting would turn that answer for one level, so old levels
+stay as they are.
+
 ### From the seventh Windows run
 
 The numbers are those of `docs/windows-report-7.md` on the branch `claude/windows-checks`. The white faces after the first save (34.1) are fixed

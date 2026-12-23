@@ -110,6 +110,7 @@ public partial class EngineRulesGoldenTests
             RoomBuilder room = RoomIn(game).Floor(new RectangleInt2(2, 2, 2, 2), 128);
             return new WholeClicksCheck().Run(room.Room.Level).Any();
         });
+        table.Ask("does the engine let Lara crawl", static game => EngineSpec.Of(game).Lara.CanCrawl);
         table.Ask("can Lara crawl", static game => MovementProfile.Default.ForGame(game).CanCrawl);
         table.Ask("lowest passage that Lara gets through, in units", static game => MovementProfile.Default.ForGame(game).LeastHeight);
 
