@@ -19,7 +19,7 @@ repair needs to know. In rooms made of sectors these are always **vertical edges
 
 ## The setting
 
-- One box in the options of a room, for example "Close seams when compiling". **Per room, and off in new and old rooms.** Some builders use a seam on purpose, because the light breaks there.
+- One box in the Room Options panel, beside the others there, for example "Close seams when compiling". **Per room, and off in new and old rooms.** Some builders use a seam on purpose, because the light breaks there.
 - It cuts only the faces of that room. The corners of the rooms behind its portals count too. An edge that belongs to the neighbor needs the box in the neighbor.
 - The level in the editor does not change: no split is used up, no texture is touched, collision stays the same. Without the box, a level compiles to the same bytes as before.
 - A room with the box is left out of the seam warnings and of "Draw seam cracks", except for the faces that could not be repaired.
@@ -49,8 +49,11 @@ For sculpted surfaces the rule "the edge takes the lower resolution" does this j
 
 ## When
 
-After the rework of `Room`, `Sector` and `RoomGeometry`. The cut then happens in the common list of faces, so the 3D view can show it and both compilers get it from one place. The list must allow
-faces with any number of triangles, which is one of the points in [face-overlays.md](face-overlays.md), "What the refactor must leave behind".
+It does not have to wait for the rework of `Room`, `Sector` and `RoomGeometry`. Both compilers already take the faces of a room from one list
+(`Compilers/Geometry/RoomGeometryFaces.cs`), so the cut can happen right behind it, in one place. The room setting is one more like "Exclude from pathfinding": room, file, undo, panel, agent command.
+
+- **First:** the box, the cut, the light, the message, still textures and animations by frames. Medium to small.
+- **After the rework:** the 3D view shows the closed seams too, because it then uses the same list. Subdivided floors and brushes.
 
 Tests: each kind of wall with one and with several corners on one and on both edges, across a portal, an animated and a scrolling wall; `SeamCheck` finds nothing in the result; the texture is at the same place at
 every point of the wall. In a game: a water room with and without the box, seen from above the water.
