@@ -1589,7 +1589,7 @@ Reads one room in full: what rooms.list gives for it (with the flip room or base
 | `ambientLight.r` | number | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
 | `ambientLight.g` | number | The green component, from 0; 1 is the full color. |
 | `ambientLight.b` | number | The blue component, from 0; 1 is the full color. |
-| `effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. |
+| `effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2 and TR2X), glowAndMovement (sunset in TR2 and TR2X) or mist. |
 | `effectStrength` | integer | The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. |
 | `lightInterpolation` | one of: default, interpolate, noInterpolate | How the game blends the light of the room: default, interpolate or noInterpolate. |
 | `reverberation` | integer | The number of the reverb preset of the room: 0 none, 1 small, 2 medium, 3 large, 4 pipe; with the FLEP reverb presets of the level settings, the numbers from 1 to 30 name the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate). |
@@ -1904,7 +1904,7 @@ Changes the environment of a room, as the room options panel does: its type (nor
 | `room` | integer | yes |  | The slot of the room in the level. |
 | `type` | one of: normal, rain, snow, water, quicksand, null | no |  | The type of the room: normal, water, quicksand (TR3, TRX, TRNG and Tomb Engine), rain or snow (TRNG only; Tomb Engine sets rain and snow by triggers or the script). A type that the game version of the level lacks is refused. A new type starts at strength 0 unless typeStrength is given. |
 | `typeStrength` | integer or null | no |  | The strength of a rain or snow room, from 0 (the room options panel shows 1) to 3 (shown as 4). Other types have no strength: only 0 is taken. |
-| `effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist, null | no |  | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. TR1 and TR1X rooms have none, so it is refused there. |
+| `effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist, null | no |  | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2 and TR2X), glowAndMovement (sunset in TR2 and TR2X) or mist. TR1 and TR1X rooms have none, so it is refused there. |
 | `effectStrength` | integer or null | no |  | The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. Refused in TR1 and TR1X. |
 | `lightInterpolation` | one of: default, interpolate, noInterpolate, null | no |  | How the game blends the light of the room across its faces: default, interpolate or noInterpolate (the portal shade of the room options panel). |
 | `reverberation` | integer or null | no |  | The number of the reverb preset (TR3 and later): 0 none, 1 small, 2 medium, 3 large, 4 pipe; in a TR4 or TRNG level with the extra reverb presets of the level settings on, 0 none and 1 to 46 the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate, 31 to 46 custom 1 to 16). rooms.get reads it back. |
@@ -1935,7 +1935,7 @@ Changes the environment of a room, as the room options panel does: its type (nor
 | `room.ambientLight.r` | number | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
 | `room.ambientLight.g` | number | The green component, from 0; 1 is the full color. |
 | `room.ambientLight.b` | number | The blue component, from 0; 1 is the full color. |
-| `room.effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. |
+| `room.effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2 and TR2X), glowAndMovement (sunset in TR2 and TR2X) or mist. |
 | `room.effectStrength` | integer | The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. |
 | `room.lightInterpolation` | one of: default, interpolate, noInterpolate | How the game blends the light of the room: default, interpolate or noInterpolate. |
 | `room.reverberation` | integer | The number of the reverb preset of the room: 0 none, 1 small, 2 medium, 3 large, 4 pipe; with the FLEP reverb presets of the level settings, the numbers from 1 to 30 name the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate). |
@@ -8204,7 +8204,7 @@ Carves a straight corridor between two rooms that face each other across a gap a
 | `corridor.ambientLight.r` | number | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
 | `corridor.ambientLight.g` | number | The green component, from 0; 1 is the full color. |
 | `corridor.ambientLight.b` | number | The blue component, from 0; 1 is the full color. |
-| `corridor.effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. |
+| `corridor.effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2 and TR2X), glowAndMovement (sunset in TR2 and TR2X) or mist. |
 | `corridor.effectStrength` | integer | The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. |
 | `corridor.lightInterpolation` | one of: default, interpolate, noInterpolate | How the game blends the light of the room: default, interpolate or noInterpolate. |
 | `corridor.reverberation` | integer | The number of the reverb preset of the room: 0 none, 1 small, 2 medium, 3 large, 4 pipe; with the FLEP reverb presets of the level settings, the numbers from 1 to 30 name the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate). |

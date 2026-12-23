@@ -20,7 +20,7 @@ namespace TombLib.LevelData
 
     public enum RoomLightEffect : byte
     {
-        // Movement and GlowAndMovement are respectively remapped to Flicker and Sunset exclusively for TR2.
+        // Movement and GlowAndMovement are respectively remapped to Flicker and Sunset exclusively for TR2 and TR2X.
         None, Default, Reflection, Glow, Movement, GlowAndMovement, Mist, Flicker = Movement, Sunset = GlowAndMovement
     }
 

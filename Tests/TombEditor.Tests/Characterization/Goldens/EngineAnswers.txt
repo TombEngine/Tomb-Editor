@@ -14,7 +14,7 @@ no lens flare: enabled in the room panel                                  | no  
 no caustics: enabled in the room panel                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 light effect: enabled in the room panel                                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
 strength of the light effect: enabled in the room panel                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
-names of the light effects in the room panel                              | a         | b         | a         | a         | a         | a         | a         | a         | a         | a         | a
+names of the light effects in the room panel                              | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | a
     a = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectMove, EffectGlowAndMove, EffectMist
     b = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectFlicker, EffectSunset, EffectMist
 portal shades that the room panel offers                                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
