@@ -92,7 +92,6 @@ public partial class TriggerWindow : DialogView
 
     private void Initialize(TriggerInstance trigger)
     {
-        _vm?.AllocateNewScriptIds();
         UpdateDialog();
 
         // The assignments below must NOT be suppressed:

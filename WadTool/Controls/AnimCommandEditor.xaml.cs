@@ -166,20 +166,12 @@ namespace WadTool
             comboSound.SelectedIndex = 0;
         }
 
-        // While a search filter is active the view indices don't match the sound list, so both
-        // sync directions go through the unfiltered _soundItems list instead of SelectedIndex.
         private void SyncSoundComboToId(int soundId)
         {
-            if (_soundItems.Count == 0 || comboSound.Items.Filter is not null)
+            if (_soundItems.Count == 0)
                 return;
 
             comboSound.SelectedItem = _soundItems[Math.Min(soundId, _soundItems.Count - 1)];
-        }
-
-        private void butSoundSearch_Click(object sender, RoutedEventArgs e)
-        {
-            comboSound.Focus();
-            comboSound.IsDropDownOpen = true;
         }
 
         private void comboCommandType_SelectionChanged(object sender, SelectionChangedEventArgs e)

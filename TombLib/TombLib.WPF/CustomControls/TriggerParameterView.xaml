@@ -6,7 +6,6 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	MinWidth="100"
 	Height="24"
 	d:DesignWidth="315"
@@ -19,8 +18,6 @@
 			<!--  colorPreview  -->
 			<ColumnDefinition Width="Auto" />
 			<!--  butView / butReset  -->
-			<ColumnDefinition Width="Auto" />
-			<!--  search  -->
 		</Grid.ColumnDefinitions>
 
 		<controls:SearchableComboBox
@@ -28,7 +25,13 @@
 			Grid.Column="0"
 			VerticalAlignment="Stretch"
 			SelectionChanged="OnComboSelectionChanged"
-			Visibility="Collapsed" />
+			Visibility="Collapsed">
+			<ComboBox.ItemsPanel>
+				<ItemsPanelTemplate>
+					<controls:TextListPanel VirtualizationMode="Recycling" />
+				</ItemsPanelTemplate>
+			</ComboBox.ItemsPanel>
+		</controls:SearchableComboBox>
 
 		<controls:NumericUpDown
 			x:Name="numericPart"
@@ -59,7 +62,7 @@
 
 		<Button
 			x:Name="butViewPart"
-			Grid.Column="3"
+			Grid.Column="2"
 			Width="55"
 			Margin="2,0,0,0"
 			Click="OnViewClick"
@@ -68,31 +71,12 @@
 
 		<Button
 			x:Name="butResetPart"
-			Grid.Column="3"
+			Grid.Column="2"
 			Width="55"
 			Margin="2,0,0,0"
 			darkUI:Status.Severity="Error"
 			Click="OnResetClick"
 			Content="Reset"
 			Visibility="Collapsed" />
-		<Button
-			Grid.Column="2"
-			Width="24"
-			Margin="2,0,0,0"
-			Click="OnSearchClick"
-			ToolTip="Search">
-			<Button.Style>
-				<Style BasedOn="{StaticResource ButtonWithIconOnly}" TargetType="Button">
-					<!--  Keeps its space while hidden, like the previous control, so numeric boxes end where the combos end.  -->
-					<Setter Property="Visibility" Value="Hidden" />
-					<Style.Triggers>
-						<DataTrigger Binding="{Binding Visibility, ElementName=comboPart}" Value="Visible">
-							<Setter Property="Visibility" Value="Visible" />
-						</DataTrigger>
-					</Style.Triggers>
-				</Style>
-			</Button.Style>
-			<Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
-		</Button>
 	</Grid>
 </UserControl>

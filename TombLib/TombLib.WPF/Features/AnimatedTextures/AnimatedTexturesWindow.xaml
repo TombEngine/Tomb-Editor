@@ -300,20 +300,11 @@
 
 			<!--  ========================  RIGHT: texture map  ========================  -->
 			<spaced:SpacedDockPanel Grid.Column="2" VerticalSpacing="4">
-				<spaced:SpacedDockPanel DockPanel.Dock="Top" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
-					<Button Style="{DynamicResource ButtonWithIconOnly}"
-						DockPanel.Dock="Right"
-						Width="24"
-						Command="{x:Static tombLib:ComboSearch.OpenCommand}"
-						CommandParameter="{Binding ElementName=textureCombo}"
-						ToolTip="Search">
-						<Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
-					</Button>
-					<controls:SearchableComboBox
-						x:Name="textureCombo"
-						ItemsSource="{Binding AvailableTextures}"
-						SelectedItem="{Binding CurrentTexture, Mode=TwoWay}" />
-				</spaced:SpacedDockPanel>
+				<controls:SearchableComboBox
+					x:Name="textureCombo"
+					DockPanel.Dock="Top"
+					ItemsSource="{Binding AvailableTextures}"
+					SelectedItem="{Binding CurrentTexture, Mode=TwoWay}" />
 				<Border
 					x:Name="textureMapContainer"
 					Background="{DynamicResource Brush_Surface_Sunken}"

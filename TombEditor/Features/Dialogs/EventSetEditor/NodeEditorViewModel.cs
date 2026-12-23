@@ -7,6 +7,7 @@ using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -150,9 +151,25 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             nodeViewModel.Node.Arguments.Clear();
             nodeViewModel.Node.FixArguments(function);
 
-            // Rebuilding inside the combo's own selection change would dispose the combo, so defer it.
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(Rebuild));
+            // Rebuilding makes a new combo. Its list stays open while a search goes through the functions, so the new arguments show when it closes.
+            if (nodeViewModel.IsFunctionListOpen)
+                nodeViewModel.PropertyChanged += OnFunctionListClosed;
+            else
+                RebuildLater();
         }
+
+        private void OnFunctionListClosed(object? sender, PropertyChangedEventArgs e)
+        {
+            if (sender is not NodeViewModel nodeViewModel || e.PropertyName != nameof(NodeViewModel.IsFunctionListOpen))
+                return;
+
+            nodeViewModel.PropertyChanged -= OnFunctionListClosed;
+            RebuildLater();
+        }
+
+        // Rebuilding inside the combo's own selection change would dispose the combo, so it is deferred.
+        private void RebuildLater()
+            => System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(Rebuild));
 
         private void SyncRootsAndRebuild(IEnumerable<TriggerNode>? knownNodes = null)
         {

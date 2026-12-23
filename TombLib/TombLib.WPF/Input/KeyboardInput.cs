@@ -5,6 +5,7 @@ using DarkUI.WPF.Extensions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using TombLib.Input;
 
 namespace TombLib.WPF.Input;
@@ -28,5 +29,22 @@ public static class KeyboardInput
                source.FindVisualAncestorOrSelf<PasswordBox>() is not null ||
                source.FindVisualAncestorOrSelf<NumericUpDown>() is not null ||
                source.FindVisualAncestorOrSelf<ComboBox>() is { IsEditable: true };
+    }
+
+    /// <summary>
+    /// Gets whether a key belongs to the drop-down list that it is pressed on, open or closed: such a list takes letters to find an entry, so they must not run a plain-letter shortcut.
+    /// </summary>
+    /// <remarks>
+    /// Keys with Ctrl, Alt or the Windows key stay shortcuts, and Escape belongs to the list only while it is open.
+    /// </remarks>
+    /// <param name="source">The element that the key is pressed on, which can be in the drop-down.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="modifiers">The modifier keys that are held.</param>
+    public static bool IsListKey(DependencyObject? source, Key key, ModifierKeys modifiers)
+    {
+        if ((modifiers & ~ModifierKeys.Shift) is not ModifierKeys.None)
+            return false;
+
+        return source.FindAncestorOrSelf<ComboBox>() is { } list && (key is not Key.Escape || list.IsDropDownOpen);
     }
 }

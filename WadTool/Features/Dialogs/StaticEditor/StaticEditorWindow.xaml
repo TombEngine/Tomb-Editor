@@ -178,6 +178,7 @@
                         <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0">
                             <Button
                                 Width="24"
+                                Margin="4,0,0,0"
                                 DockPanel.Dock="Right"
                                 Command="{Binding PlaySoundCommand}"
                                 IsEnabled="{Binding PlayEnabled}"
@@ -185,7 +186,6 @@
                                 Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
                             </Button>
-                            <Button Width="24" Margin="4,0,4,0" Click="ShatterSearch_Click" DockPanel.Dock="Right" IsEnabled="{Binding SoundEnabled}" ToolTip="{tombLib:Localize ~WadTool.StaticEditor.Search}" Style="{DynamicResource ButtonWithIconOnly}"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
                             <controls:SearchableComboBox x:Name="shatterSoundCombo"
                                 IsEnabled="{Binding SoundEnabled}"
                                 ItemsSource="{Binding SoundIds}"

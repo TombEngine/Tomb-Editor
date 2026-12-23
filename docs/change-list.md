@@ -5,7 +5,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 
 - *New*: was not there. *Fix*: something was wrong. *Behaves differently*: it worked, and now it works another way. **Read
   these first: a report about one of them may be no fault.** *Looks different*: the same use, another look.
-- The small layout changes (102 of them) have a list of their own with numbers: [interface-suggestions.md](interface-suggestions.md).
+- The small layout changes (100 of them) have a list of their own with numbers: [interface-suggestions.md](interface-suggestions.md).
 - What nobody has tried on Windows yet: run 7 and run 8 of [windows-checks.md](windows-checks.md).
 
 ## The ones people will notice first
@@ -24,6 +24,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | All | behaves differently | Closing a question with X or Alt+F4 counted as "yes, go on" | It counts as No or Cancel |
 | Tomb Editor | behaves differently | After an unexpected error the question was whether to go on | The question is "Do you want to close Tomb Editor?". No, or X, keeps it running |
 | All | new | A damaged part of a level or wad was left out with only a line in the log | A message says so. The file still opens; save it only under another name |
+| All | fix | A search in a drop-down list changed the chosen entry while it ran. In the trigger window a search without a match could throw away the other values | A search changes nothing until you press Enter on a match or click one. Without a match everything stays as it was |
+| All | behaves differently | A letter typed on a drop-down list with a search jumped to an entry and chose it | Typing opens the list and searches. Enter goes to the next match |
+| Tomb Editor, WadTool | looks different | A search button beside many drop-down lists | The buttons are gone and the lists are wider: click the list or go to it and type |
 | All | behaves differently | Pictures could be saved as GIF | GIF can still be opened, but no longer saved |
 
 ## Tomb Editor
@@ -75,6 +78,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
 | fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
+| fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
+| fix (TRNG) | Trigger window: after a change from one flipeffect or action to another, a list could still show the entries of the first one, and what you picked was saved as 0. Flipeffect 78 after 54, for example | The list always belongs to the chosen flipeffect or action, and what you pick is saved |
+| fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
 | fix | OK in the window of a static set its OCB to 0 | The OCB is shown and kept |
 | fix | In the event set editor, a click on a folder took the event set from the volume, and deleting a folder gave it another one | The volume keeps its set. Picking or finding another set, deleting the set itself and "Unassign" change it, as before |
 | fix | Cancel in the event set editor could switch a volume off | Every volume is as before |
@@ -157,7 +163,13 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | A double-click on the empty part or the scroll bar of some lists chose the selected row (SoundTool, WadTool) | Only a double-click on a row does |
 
 | fix | The texture maps of Tomb Editor and WadTool had no scroll bars | They have, as in the classic tools |
+| fix | After Enter in the search of a drop-down list, the list opened again when it was closed | It closes at the first try |
+| fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
+| fix | The search of the item lists and the imported geometry list did not look at the names | It does |
+| fix | Enter in the search of the function list of a node closed the list | The next Enter goes on to the next match. The node has the function at once and shows its new fields when the list closes |
+| fix | Letters typed on a drop-down list of a node added or linked nodes, and Delete deleted the node | These keys belong to the list |
 | fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
+| fix | Escape after typing in a number box only took back the number, and a second Escape closed the window | One Escape closes a window that has a Cancel button. Elsewhere Escape takes back the number, as before |
 | behaves differently | The next start deleted the log of a crash | The logs of the last three starts are kept. A batch build has a log of its own, `TombEditorBatchLog.txt` |
 | looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |
 | new | Setup did not check the Visual C++ runtime | It installs it when it is missing, and Windows asks for administrator rights for that. The portable package does not |

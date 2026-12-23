@@ -9,6 +9,37 @@
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
+	<!--  The matches of a search: the entries of the drop-down list without a frame of their own; the rows are made as they scroll into view  -->
+	<Style TargetType="{x:Type controls:SearchMatchList}">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+		<Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+
+		<Setter Property="ItemsPanel">
+			<Setter.Value>
+				<ItemsPanelTemplate>
+					<VirtualizingStackPanel />
+				</ItemsPanelTemplate>
+			</Setter.Value>
+		</Setter>
+
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type controls:SearchMatchList}">
+					<ScrollViewer
+						x:Name="PART_ScrollViewer"
+						Background="{TemplateBinding Background}"
+						CanContentScroll="True"
+						Focusable="False"
+						HorizontalScrollBarVisibility="Auto"
+						VerticalScrollBarVisibility="Auto">
+						<ItemsPresenter />
+					</ScrollViewer>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
 	<Style TargetType="{x:Type controls:SearchableComboBox}">
 		<!--  Control properties: the wheel steps through the items of a closed combo box  -->
 		<Setter Property="extensions:ComboBoxWheel.IsEnabled" Value="True" />
@@ -120,9 +151,21 @@
 										</controls:ControlChrome.Margin>
 
 										<Grid>
-											<ScrollViewer>
+											<ScrollViewer x:Name="wholeList">
 												<ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
 											</ScrollViewer>
+
+											<!--  A search shows its matches here, so the whole list keeps its items and its selection  -->
+											<controls:SearchMatchList
+												x:Name="PART_MatchList"
+												AlternationCount="{TemplateBinding AlternationCount}"
+												HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+												ItemContainerStyle="{TemplateBinding ItemContainerStyle}"
+												ItemStringFormat="{TemplateBinding ItemStringFormat}"
+												ItemTemplate="{TemplateBinding ItemTemplate}"
+												ItemTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+												VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+												Visibility="Collapsed" />
 											<TextBlock
 												HorizontalAlignment="Center"
 												VerticalAlignment="Center"
@@ -138,6 +181,14 @@
 															<DataTrigger Binding="{Binding HasItems, RelativeSource={RelativeSource TemplatedParent}}" Value="False">
 																<Setter Property="Visibility" Value="Visible" />
 															</DataTrigger>
+															<MultiDataTrigger>
+																<MultiDataTrigger.Conditions>
+																	<Condition Binding="{Binding IsPerformingSearch, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
+																	<Condition Binding="{Binding HasItems, ElementName=PART_MatchList}" Value="False" />
+																</MultiDataTrigger.Conditions>
+
+																<Setter Property="Visibility" Value="Visible" />
+															</MultiDataTrigger>
 														</Style.Triggers>
 													</Style>
 												</TextBlock.Style>
@@ -176,6 +227,20 @@
 						<Trigger Property="HasItems" Value="False">
 							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{StaticResource Metric_ComboBox_Popup_NoItemsHeight}" />
 						</Trigger>
+
+						<Trigger Property="IsPerformingSearch" Value="True">
+							<Setter TargetName="wholeList" Property="Visibility" Value="Collapsed" />
+							<Setter TargetName="PART_MatchList" Property="Visibility" Value="Visible" />
+						</Trigger>
+
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsPerformingSearch" Value="True" />
+								<Condition SourceName="PART_MatchList" Property="HasItems" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{StaticResource Metric_ComboBox_Popup_NoItemsHeight}" />
+						</MultiTrigger>
 
 						<!--  A grouped list scrolls by pixel, as the ListBox does: scrolling by item would move a whole group per wheel notch  -->
 						<MultiTrigger>

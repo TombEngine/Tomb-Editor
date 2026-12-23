@@ -169,7 +169,6 @@
 						Minimum="0"
 						DockPanel.Dock="Right"
 						ValueChanged="nudSoundId_ValueChanged" />
-					<Button Width="24" Margin="0,0,6,0" Style="{DynamicResource ButtonWithIconOnly}" Click="butSoundSearch_Click" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
 					<controls:SearchableComboBox
 						x:Name="comboSound"
 						Margin="0,0,6,0"
