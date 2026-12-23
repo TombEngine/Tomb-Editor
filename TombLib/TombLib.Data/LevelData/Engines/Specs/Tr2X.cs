@@ -58,6 +58,12 @@ internal static class Tr2X
             HasLuaProperties = true
         },
 
+        Triggers = Tr2.Spec.Triggers with
+        {
+            Types = [.. Tr2.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
+            TargetTypes = [.. Tr2.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera]
+        },
+
         Sounds = Tr2.Spec.Sounds with
         {
             HasMainSfx = false,

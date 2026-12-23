@@ -47,6 +47,9 @@ public sealed record EngineSpec
     /// <summary>Gets what the moveables, static meshes, room sprites and portals can have.</summary>
     public required ObjectRules Objects { get; init; }
 
+    /// <summary>Gets what the triggers can be.</summary>
+    public required TriggerRules Triggers { get; init; }
+
     /// <summary>Gets what the sounds need in a level.</summary>
     public required SoundRules Sounds { get; init; }
 

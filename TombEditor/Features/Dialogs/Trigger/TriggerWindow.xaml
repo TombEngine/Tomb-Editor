@@ -64,13 +64,13 @@
             Grid.Column="6"
             VerticalAlignment="Center"
             Content="{tombLib:Localize PluginEngine}"
-            Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}" />
+            Visibility="{Binding HasPlugins, Converter={StaticResource BoolToVis}}" />
         <tombLibControls:TriggerParameterView
             x:Name="paramPlugin"
             KeyboardNavigation.TabIndex="17"
             Grid.Row="0"
             Grid.Column="7"
-            Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}" />
+            Visibility="{Binding HasPlugins, Converter={StaticResource BoolToVis}}" />
 
         <!--  Row 1: Target Type  -->
         <Label
@@ -168,7 +168,7 @@
             ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"
             VerticalAlignment="Center"
             KeyboardNavigation.TabIndex="12"
-            Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}">
+            Visibility="{Binding HasScriptText, Converter={StaticResource BoolToVis}}">
             <Label
                 Grid.Column="0"
                 VerticalAlignment="Center"

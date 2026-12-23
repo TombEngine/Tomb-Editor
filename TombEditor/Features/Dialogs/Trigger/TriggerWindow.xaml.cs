@@ -60,7 +60,7 @@ public partial class TriggerWindow : DialogView
         _level = _vm.Level;
 
         // Without the NG plugin box the trigger type uses the full row.
-        if (!_level.IsNG)
+        if (!_vm.HasPlugins)
             Grid.SetColumnSpan(paramTriggerType, 7);
 
         foreach (var ctl in new[] { paramTriggerType, paramPlugin, paramTargetType, paramTarget, paramTimer, paramExtra })
@@ -137,7 +137,7 @@ public partial class TriggerWindow : DialogView
             bool isEvent = CurrentTargetType is TriggerTargetType.VolumeEvent or TriggerTargetType.GlobalEvent;
             bool isConditionNg = isEvent || CurrentTriggerType == TriggerType.ConditionNg || CurrentTargetType == TriggerTargetType.ActionNg;
 
-            if (_level.IsNG)
+            if (_level.Settings.Engine.Triggers.HasPlugins)
                 paramPlugin.ParameterRange = NgParameterInfo.GetPluginRange(_level.Settings);
 
             if (isConditionNg)

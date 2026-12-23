@@ -48,6 +48,9 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether a room can have sprites.</summary>
     public required bool HasRoomSprites { get; init; }
 
+    /// <summary>Gets a value indicating whether a room can hold volumes, which run event sets when something enters or leaves them. The triggers are the classic way to do so there, and the editor calls them that.</summary>
+    public required bool HasVolumes { get; init; }
+
     /// <summary>Gets a value indicating whether a portal can be a classic mirror.</summary>
     public required bool HasPortalMirror { get; init; }
 

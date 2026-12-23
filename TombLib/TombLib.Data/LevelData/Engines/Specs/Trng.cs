@@ -48,6 +48,19 @@ internal static class Trng
             GivesScriptIdsOnRequest = true
         },
 
+        Triggers = Tr4.Spec.Triggers with
+        {
+            Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.ConditionNg],
+            TargetTypes = [.. Tr4.Spec.Triggers.TargetTypes, TriggerTargetType.ActionNg, TriggerTargetType.FmvNg, TriggerTargetType.TimerfieldNg],
+            FlipEffects = FlipEffectSet.Extended,
+            HasPlugins = true,
+            HasExtraValue = true,
+            HasScriptText = true,
+            NamesObjectsByScriptId = true,
+            KeepsTimerOfEffects = true,
+            HasOneShotEffects = true
+        },
+
         Sounds = Tr4.Spec.Sounds with
         {
             MapLimit = Limit.NG_SoundMapSize,

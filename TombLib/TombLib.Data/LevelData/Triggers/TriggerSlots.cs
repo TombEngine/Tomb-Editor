@@ -51,7 +51,7 @@ public sealed record TriggerSlots(TriggerSlot Target, TriggerSlot Timer, Trigger
     public static TriggerSlots For(LevelSettings settings, TriggerType type, TriggerTargetType targetType, ITriggerParameter? target, ITriggerParameter? timer, ITriggerParameter? plugin)
     {
         NgParameterRange extra = NgParameterInfo.GetExtraRange(settings, type, targetType, target, timer, plugin, out _);
-        NgParameterRange plugins = settings.GameVersion.IsNG() ? NgParameterInfo.GetPluginRange(settings) : new NgParameterRange(NgParameterKind.Empty);
+        NgParameterRange plugins = settings.Engine.Triggers.HasPlugins ? NgParameterInfo.GetPluginRange(settings) : new NgParameterRange(NgParameterKind.Empty);
 
         return new TriggerSlots(
             new TriggerSlot(NgParameterInfo.GetTargetRange(settings, type, targetType, timer, plugin), TargetLimit),

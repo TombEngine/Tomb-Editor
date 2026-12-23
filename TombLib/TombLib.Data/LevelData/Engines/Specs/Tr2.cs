@@ -104,6 +104,7 @@ internal static class Tr2
             HasTintOnEveryMesh = false,
             HasSpritePickups = true,
             HasRoomSprites = true,
+            HasVolumes = false,
             HasPortalMirror = false,
             ShowsScriptIds = false,
             GivesNewObjectsScriptIds = false,
@@ -112,6 +113,21 @@ internal static class Tr2
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false
+        },
+
+        Triggers = new()
+        {
+            Types = TriggerRules.ClassicTypes,
+            TargetTypes = TriggerRules.ClassicTargetTypes,
+            FlipEffects = FlipEffectSet.AnyNumber,
+            HasPlugins = false,
+            HasExtraValue = false,
+            HasScriptText = false,
+            NamesObjectsByScriptId = false,
+            KeepsTimerOfEffects = false,
+            HasFinishTimer = false,
+            HasOneShotEffects = false,
+            HasOneShotAudio = true
         },
 
         Sounds = new()

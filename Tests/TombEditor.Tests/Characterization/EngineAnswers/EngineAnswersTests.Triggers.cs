@@ -17,7 +17,7 @@ public partial class EngineAnswersTests
             => new(bench.Open(engine).Handles.SwitchTrigger, bench.Level);
 
         table.Ask("trigger window: the title", engine => Window(engine).Title);
-        table.Ask("trigger window: the plugin and the script export of TRNG are shown", engine => Window(engine).IsNG);
+        table.Ask("trigger window: the plugin and the script export of TRNG are shown", engine => Same(Window(engine).HasPlugins, Window(engine).HasScriptText));
         table.Ask("trigger list: the title", Of(bench, static opened => new TriggerListViewModel(opened.Editor), static list => list.Cleanup(), static list => list.Title));
         table.Ask("trigger list: the title after a level of the engine was opened", engine =>
         {

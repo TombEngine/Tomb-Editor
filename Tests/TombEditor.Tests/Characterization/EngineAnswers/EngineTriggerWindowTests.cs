@@ -109,7 +109,7 @@ public class EngineTriggerWindowTests
         }
 
         public string Title
-            => $"{_viewModel.Title}, {_viewModel.IsNG}";
+            => $"{_viewModel.Title}, {(_viewModel.HasPlugins == _viewModel.HasScriptText ? _viewModel.HasPlugins : "one of them")}";
 
         public TriggerParameterView this[string field]
             => (TriggerParameterView)_view.FindName(field);

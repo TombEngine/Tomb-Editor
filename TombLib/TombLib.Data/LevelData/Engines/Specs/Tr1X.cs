@@ -61,6 +61,12 @@ internal static class Tr1X
             HasLuaProperties = true
         },
 
+        Triggers = Tr1.Spec.Triggers with
+        {
+            Types = [.. Tr1.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
+            TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera]
+        },
+
         Sounds = Tr1.Spec.Sounds with
         {
             HasGrowingMap = true

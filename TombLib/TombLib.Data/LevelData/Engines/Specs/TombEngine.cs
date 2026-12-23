@@ -100,6 +100,7 @@ internal static class TombEngine
             HasTintOnEveryMesh = true,
             HasSpritePickups = false,
             HasRoomSprites = false,
+            HasVolumes = true,
             HasPortalMirror = true,
             ShowsScriptIds = false,
             GivesNewObjectsScriptIds = false,
@@ -108,6 +109,21 @@ internal static class TombEngine
             HasLuaNames = true,
             HasLuaNamesOnEveryObject = true,
             HasLuaProperties = true
+        },
+
+        Triggers = new()
+        {
+            Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
+            TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera, TriggerTargetType.VolumeEvent, TriggerTargetType.GlobalEvent],
+            FlipEffects = FlipEffectSet.AnyNumber,
+            HasPlugins = false,
+            HasExtraValue = false,
+            HasScriptText = false,
+            NamesObjectsByScriptId = false,
+            KeepsTimerOfEffects = false,
+            HasFinishTimer = true,
+            HasOneShotEffects = false,
+            HasOneShotAudio = false
         },
 
         Sounds = new()

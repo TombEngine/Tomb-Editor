@@ -127,24 +127,22 @@ public sealed class TriggerCheck : ILevelCheck
     private static int TimerOf(TriggerInstance trigger)
         => trigger.Timer is TriggerParameterUshort number ? number.Key : 0;
 
-    // A finish trigger holds the start position of the next level in the timer since TR4. A flip effect of the extended trigger set stores its timer itself.
     private static bool UsesTimer(TriggerInstance trigger, LevelSettings settings) => trigger.TargetType switch
     {
         TriggerTargetType.Object => true,
-        TriggerTargetType.FinishLevel => settings.GameVersion.Native() >= TRVersion.Game.TR4,
-        TriggerTargetType.FlipEffect => !settings.GameVersion.IsNG(),
+        TriggerTargetType.FinishLevel => settings.Engine.Triggers.HasFinishTimer,
+        TriggerTargetType.FlipEffect => !settings.Engine.Triggers.KeepsTimerOfEffects,
         _ => false
     };
 
-    // In the extended trigger set, the timer of a condition, a flip effect or an action is a parameter of it and not the timer of the sector.
     private static bool StoresTimerElsewhere(TriggerInstance setup, LevelSettings settings)
-        => settings.GameVersion.IsNG() && (setup.TriggerType == TriggerType.ConditionNg || setup.TargetType is TriggerTargetType.FlipEffect or TriggerTargetType.ActionNg);
+        => settings.Engine.Triggers.KeepsTimerOfEffects && (setup.TriggerType == TriggerType.ConditionNg || setup.TargetType is TriggerTargetType.FlipEffect or TriggerTargetType.ActionNg);
 
     private static bool UsesOneShot(TriggerInstance trigger, LevelSettings settings) => trigger.TargetType switch
     {
         TriggerTargetType.Object or TriggerTargetType.FlipMap => true,
-        TriggerTargetType.PlayAudio => settings.GameVersion != TRVersion.Game.TombEngine,
-        TriggerTargetType.FlipEffect or TriggerTargetType.ActionNg => settings.GameVersion.IsNG(),
+        TriggerTargetType.PlayAudio => settings.Engine.Triggers.HasOneShotAudio,
+        TriggerTargetType.FlipEffect or TriggerTargetType.ActionNg => settings.Engine.Triggers.HasOneShotEffects,
         _ => false
     };
 

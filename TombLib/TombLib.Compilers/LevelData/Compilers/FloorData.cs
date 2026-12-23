@@ -522,19 +522,6 @@ namespace TombLib.LevelData.Compilers
                         throw new Exception("Unknown trigger type found '" + setupTrigger + "'");
                 }
 
-                // Do some warnings in case user switches targets and some incompatible triggers are left behind
-
-                if(!_level.Settings.GameVersion.IsNG() && setupTrigger.TriggerType == TriggerType.ConditionNg)
-                    _progressReporter.ReportWarn("Level uses 'Condition' trigger type, which is not supported in this game engine.");
-
-                if(_level.IsNG && setupTrigger.TriggerType == TriggerType.Monkey)
-                    _progressReporter.ReportWarn("Level uses 'Monkey' trigger type, which was replaced with 'Condition' in this game engine.");
-
-                if ((_level.Settings.GameVersion != TRVersion.Game.TR5) &&
-                    (setupTrigger.TriggerType > TriggerType.ConditionNg && setupTrigger.TriggerType < TriggerType.Monkey)
-                    && (!_level.Settings.GameVersion.IsTRX() || setupTrigger.TriggerType == TriggerType.Skeleton  || setupTrigger.TriggerType == TriggerType.TightRope))
-                    _progressReporter.ReportWarn("Level uses trigger type '" + setupTrigger.TriggerType + "', which is not supported in this game engine.");
-
                 ushort triggerSetup;
 
                 if (_format.IsTrng)

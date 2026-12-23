@@ -107,6 +107,7 @@ internal static class Tr5
             HasTintOnEveryMesh = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
+            HasVolumes = false,
             HasPortalMirror = false,
             ShowsScriptIds = false,
             GivesNewObjectsScriptIds = false,
@@ -115,6 +116,21 @@ internal static class Tr5
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false
+        },
+
+        Triggers = new()
+        {
+            Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Skeleton, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
+            TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
+            FlipEffects = FlipEffectSet.AnyNumber,
+            HasPlugins = false,
+            HasExtraValue = false,
+            HasScriptText = false,
+            NamesObjectsByScriptId = false,
+            KeepsTimerOfEffects = false,
+            HasFinishTimer = true,
+            HasOneShotEffects = false,
+            HasOneShotAudio = true
         },
 
         Sounds = new()
