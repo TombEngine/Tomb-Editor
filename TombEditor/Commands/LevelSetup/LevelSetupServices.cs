@@ -643,7 +643,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             (LevelOption.CompressTextures, arguments.CompressTextures is not null, "compressTextures"),
             (LevelOption.RemapAnimatedTextures, arguments.RemapAnimatedTextures is not null, "remapAnimatedTextures"),
             (LevelOption.RearrangeVerticalRooms, arguments.RearrangeVerticalRooms is not null, "rearrangeVerticalRooms"),
-            (LevelOption.FontAndSky, arguments.FontTextureFilePath is not null || arguments.SkyTextureFilePath is not null, "fontTextureFilePath and skyTextureFilePath"),
+            (LevelOption.FontAndSky, arguments.SkyTextureFilePath is not null, "skyTextureFilePath"),
             (LevelOption.Tr5LaraType, arguments.Tr5LaraType is not null || arguments.Tr5ExtraSpritesFilePath is not null, "tr5LaraType and tr5ExtraSpritesFilePath"),
             (LevelOption.Tr5WeatherType, arguments.Tr5WeatherType is not null, "tr5WeatherType"),
             (LevelOption.TrxTextureBitDepth, arguments.TrxTextureBitDepth is not null, "trxTextureBitDepth"),
@@ -651,10 +651,14 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             (LevelOption.TrxUseAlternateGroups, arguments.TrxUseAlternateGroups is not null, "trxUseAlternateGroups")
         ];
 
-        OptionRules rules = EngineSpec.OfOrUnknown(version).Options;
-        string[] unused = [.. given.Where(entry => entry.Given && !rules.IsUsed(entry.Option)).Select(static entry => entry.Name)];
+        EngineSpec engine = EngineSpec.OfOrUnknown(version);
+        List<string> unused = [.. given.Where(entry => entry.Given && !engine.Options.IsUsed(entry.Option)).Select(static entry => entry.Name)];
 
-        if (unused.Length > 0)
+        // The font shares its option with the sky, and an engine can use the sky alone.
+        if (arguments.FontTextureFilePath is not null && !engine.Textures.HasFontTexture)
+            unused.Add("fontTextureFilePath");
+
+        if (unused.Count > 0)
         {
             throw new CommandRefusedException(
                 $"{version} does not use {string.Join(", ", unused)}; nothing was changed. Leave them out, or switch the game version in the same call with engine.", PopupType.Info);

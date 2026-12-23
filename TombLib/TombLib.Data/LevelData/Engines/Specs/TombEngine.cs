@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.IO;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
@@ -15,6 +16,12 @@ internal static class TombEngine
     {
         Version = TRVersion.Game.TombEngine,
         Name = "Tomb Engine",
+
+        // SOUND_MAX_SAMPLES in Sound/sound.h of the engine, which loads no sample above it.
+        OwnLimits = new Dictionary<Limit, int>
+        {
+            [Limit.SoundSampleCount] = 8192
+        },
 
         Rooms = new()
         {
@@ -82,7 +89,7 @@ internal static class TombEngine
         {
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom8,
-            HasFontTexture = true,
+            HasFontTexture = false,
             HasSkyTexture = true,
             HasExtraSprites = false,
             PageLimit = Limit.TexPageSize,

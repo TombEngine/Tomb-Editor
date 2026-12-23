@@ -7839,7 +7839,7 @@ Changes the game version (the compiled file extension follows it), the paths, th
 | `gameExecutableFilePath` | string or null | no |  | The game executable that the editor starts, which may start with $(GameDirectory). |
 | `scriptDirectory` | string or null | no |  | The folder of the script of the game. |
 | `tenLuaScriptFile` | string or null | no |  | The Lua script of a Tomb Engine level. |
-| `fontTextureFilePath` | string or null | no |  | The font texture (from TR4); an empty text means the default. |
+| `fontTextureFilePath` | string or null | no |  | The font texture (TR4, TR5 and TRNG; TombEngine has a font of its own); an empty text means the default. |
 | `skyTextureFilePath` | string or null | no |  | The sky texture (from TR4); an empty text means the default. |
 | `tr5ExtraSpritesFilePath` | string or null | no |  | The extra sprites texture of TR5; an empty text means the default. |
 | `defaultAmbientLight` | object or null | no |  | The ambient light that new rooms get, each component from 0 to 2. |

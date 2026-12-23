@@ -590,6 +590,10 @@ warnings with 1004 samples                                | a         | a       
     b = none
     c = 1004 samples included - limit is 1000. This may lead to crashes.
     d = nothing
+warnings of Tomb Engine with 8192 samples                 | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | nothing
+warnings of Tomb Engine with 8196 samples                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = none
+    b = Level contains 8196 samples, while maximum is 8192. The engine doesn't load the rest, and the level may crash. Turn off some sounds to prevent that.
 
 == Compiled files ==                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 first four bytes of the file              | 20000000  | 2D000000  | 380018FF  | 54523400  | 54523400  | 20000000  | 2D000000  | 380018FF  | 54523400  | 54523400  | 54454E00
