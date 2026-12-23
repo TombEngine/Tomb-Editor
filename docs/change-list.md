@@ -77,6 +77,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A single drawing failure switched the 3D view to low quality for good | Only a lack of memory does. The switch is under Options > 3D window: **a tester whose editor is stuck in low quality turns it off there once** |
 | fix | After a failure of the graphics driver the message asked to report an error, and closing could fail | The message says to save and start again, and closing works |
 | fix | Changing the game version left old sprites and overlays in the 3D view | It is drawn again |
+| fix | Room tags were kept only when the text box lost the focus, and a suggestion needed two clicks | Every letter counts, one click takes a suggestion, and one input is one undo step |
 
 ### Small sizes
 

@@ -17,13 +17,6 @@ public partial class CurrentAnimationPanel : UserControl
         AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnParameterLostFocus), true);
         stateIdBox.AddHandler(KeyUpEvent, new KeyEventHandler(OnStateIdKeyUp), true);
         stateIdBox.AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnStateIdLostFocus), true);
-
-        // The text was set before the box template existed; dock panels apply it only when first shown.
-        stateIdBox.Loaded += (_, _) =>
-        {
-            if (stateIdBox.InputTextBox is not null)
-                stateIdBox.InputTextBox.Text = stateIdBox.Text;
-        };
     }
 
     private AnimationEditorWindowViewModel? ViewModel => DataContext as AnimationEditorWindowViewModel;
@@ -42,15 +35,15 @@ public partial class CurrentAnimationPanel : UserControl
     /// <summary>Enter accepts a suggestion and commits the typed state in one go.</summary>
     private void OnStateIdKeyUp(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && stateIdBox.InputTextBox is not null)
-            stateIdBox.Text = stateIdBox.InputTextBox.Text;
+        if (e.Key == Key.Enter)
+            stateIdBox.CommitText();
     }
 
     /// <summary>WinForms commits the typed state when the field is left (Validated), not only on Enter.</summary>
     private void OnStateIdLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (!stateIdBox.IsKeyboardFocusWithin && stateIdBox.InputTextBox is not null && stateIdBox.Text != stateIdBox.InputTextBox.Text)
-            stateIdBox.Text = stateIdBox.InputTextBox.Text;
+        if (!stateIdBox.IsKeyboardFocusWithin)
+            stateIdBox.CommitText();
     }
 
     // Like the WinForms combo box, the wheel over a closed State list steps through the known states.
