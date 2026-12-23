@@ -103,6 +103,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         OnPropertyChanged(nameof(IsCustomMapped));
         OnPropertyChanged(nameof(CustomPathText));
         OnPropertyChanged(nameof(IsAssignEnabled));
+        _editor.BumpmapsChange();
     }
 
     // The path of the picked file, relative to the level where it can be; empty when the user picks none or the image does not have the size of the texture.

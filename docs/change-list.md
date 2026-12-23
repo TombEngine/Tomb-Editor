@@ -48,6 +48,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | An animated texture with a high negative scroll speed, from an imported .prj, was damaged by saving | It is saved right |
 | fix | Tomb Editor did not start while TombIDE compiled a level, after a crashed copy, or with a damaged `user.config` | It starts. If a running copy does not answer, a message says so |
 | fix | Keys of the older version that two commands shared, or that cannot be used any more, were dropped without a word at the first start | A message at the first start names them |
+| fix | Animated textures: a change left the level without the mark for unsaved changes, so closing the editor lost it without a question. The same for a custom bump file that was picked or removed | Closing asks |
 
 ### Rooms, objects and selection
 
