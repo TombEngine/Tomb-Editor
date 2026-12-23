@@ -59,6 +59,42 @@ public sealed class WadTreeViewTests
     }
 
     [TestMethod]
+    public void ShiftAndAClickPassTheObjectsOfAClosedGroup_AndTheKeysGoOnFromTheClickedRow()
+    {
+        Run((view, window) =>
+        {
+            WadTreeNode first = view.RootNodes[0].Children[^1];
+            view.RootNodes[1].IsExpanded = false;
+            Select(view, first);
+
+            ShiftClick(view, view.RootNodes[2]);
+            CollectionAssert.AreEqual(new[] { first, view.RootNodes[1], view.RootNodes[2] }, Selected(view), "The hidden objects are not selected, so Delete leaves them.");
+            Assert.AreSame(view.RootNodes[2], Focused());
+
+            window.Press(Key.Up, ModifierKeys.Shift);
+            CollectionAssert.AreEqual(new[] { first, view.RootNodes[1] }, Selected(view), "The next key goes on from the end of the range.");
+        });
+    }
+
+    [TestMethod]
+    public void ARangeWhoseStartWasHidden_StartsAtTheClosedGroup()
+    {
+        Run((view, _) =>
+        {
+            Select(view, view.RootNodes[1].Children[0]);
+            view.RootNodes[1].IsExpanded = false;
+            InputWindow.Flush();
+
+            ShiftClick(view, view.RootNodes[2]);
+
+            CollectionAssert.AreEqual(new[] { view.RootNodes[1], view.RootNodes[2] }, Selected(view));
+        });
+    }
+
+    private static void ShiftClick(WadTreeView view, WadTreeNode node)
+        => InputWindow.Hold(ModifierKeys.Shift, () => InputWindow.Click(InputWindow.Find<TextBlock>(InputWindow.Find<TreeViewItem>(view).Single(item => ReferenceEquals(item.DataContext, node))).First()));
+
+    [TestMethod]
     public void AListForOneObjectSelectsNoRange()
     {
         Run((view, window) =>

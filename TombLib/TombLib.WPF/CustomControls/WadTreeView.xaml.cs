@@ -320,17 +320,7 @@ public partial class WadTreeView : UserControl
             }
             else if (MultiSelect && modifiers.HasFlag(ModifierKeys.Shift) && _selectionAnchor != null)
             {
-                var allNodes = CollectAllNodes(RootNodes).ToList();
-                int from = allNodes.IndexOf(_selectionAnchor);
-                int to = allNodes.IndexOf(node);
-                if (from >= 0 && to >= 0)
-                {
-                    if (from > to)
-                        (from, to) = (to, from);
-                    SetSelection(allNodes.GetRange(from, to - from + 1));
-                    _selectionEnd = node;
-                    FocusNode(node);
-                }
+                SelectRangeTo(node, [.. CollectShownNodes(RootNodes)]);
                 e.Handled = true;
             }
             else
@@ -388,15 +378,23 @@ public partial class WadTreeView : UserControl
         if (next < 0 || next >= shown.Count)
             return;
 
-        // The anchor can be in a branch that was closed since.
-        int anchor = _selectionAnchor is null ? -1 : shown.IndexOf(_selectionAnchor);
+        SelectRangeTo(shown[next], shown);
+    }
 
-        if (anchor < 0)
-            _selectionAnchor = shown[anchor = end];
+    // Selects the nodes that the tree shows between the anchor and a node, so no object goes along that the user does not see.
+    private void SelectRangeTo(WadTreeNode node, List<WadTreeNode> shown)
+    {
+        int end = shown.IndexOf(node);
 
-        SetSelection(shown.GetRange(Math.Min(anchor, next), Math.Abs(anchor - next) + 1));
-        _selectionEnd = shown[next];
-        FocusNode(shown[next]);
+        // The anchor can be in a branch that was closed since. The range then starts at its other end.
+        if (_selectionAnchor is null || !shown.Contains(_selectionAnchor))
+            _selectionAnchor = _selectionEnd is not null && shown.Contains(_selectionEnd) ? _selectionEnd : node;
+
+        int anchor = shown.IndexOf(_selectionAnchor);
+
+        SetSelection(shown.GetRange(Math.Min(anchor, end), Math.Abs(anchor - end) + 1));
+        _selectionEnd = node;
+        FocusNode(node);
     }
 
     private void tree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
