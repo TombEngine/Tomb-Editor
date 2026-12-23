@@ -184,6 +184,7 @@
 						Drop="OnSpritesDrop"
 						ItemsSource="{Binding Sprites}"
 						PreviewMouseLeftButtonDown="OnSpritesMouseDown"
+						PreviewMouseLeftButtonUp="OnSpritesMouseUp"
 						PreviewMouseMove="OnSpritesMouseMove"
 						RowHeight="50"
 						SelectedItem="{Binding SelectedSprite, Mode=TwoWay}"

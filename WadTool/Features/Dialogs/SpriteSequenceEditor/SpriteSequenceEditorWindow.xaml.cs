@@ -61,14 +61,17 @@ public partial class SpriteSequenceEditorWindow : DialogView
             spritesGrid.ScrollIntoView(spritesGrid.SelectedItem);
     }
 
-    // A press on one of several selected rows drags all of them. The grid leaves only that row selected, so the rows are remembered here.
+    // A press on one of several selected rows drags all of them. The grid leaves only that row selected, so the rows are remembered here. A press with a modifier changes the selection and drags nothing.
     private void OnSpritesMouseDown(object sender, MouseButtonEventArgs e)
     {
         _dragStart = e.GetPosition(null);
-        _dragRows = (e.OriginalSource as DependencyObject)?.FindAncestorOrSelf<DataGridRow>()?.Item is not SpriteRowViewModel row
+        _dragRows = Keyboard.Modifiers is not ModifierKeys.None || (e.OriginalSource as DependencyObject)?.FindAncestorOrSelf<DataGridRow>()?.Item is not SpriteRowViewModel row
             ? null
             : spritesGrid.SelectedItems.Contains(row) ? [.. spritesGrid.SelectedItems.OfType<SpriteRowViewModel>()] : [row];
     }
+
+    private void OnSpritesMouseUp(object sender, MouseButtonEventArgs e)
+        => _dragRows = null;
 
     private void OnSpritesMouseMove(object sender, MouseEventArgs e)
     {
@@ -132,10 +135,12 @@ public partial class SpriteSequenceEditorWindow : DialogView
             spritesGrid.SelectedItems.Add(row);
     }
 
-    // The place that rows dropped at this point take: above the row whose middle is below the pointer, or below the last row. The marker is drawn at the edge of that place.
+    // The place that rows dropped at this point take: above the row whose middle is below the pointer, or below the last row that the grid shows, which need not be the last of the list. The
+    // marker is drawn at the edge of that place.
     private int FindInsertion(Point pointer, out double markerY)
     {
         markerY = 0.0;
+        int place = spritesGrid.Items.Count;
 
         for (int i = 0; i < spritesGrid.Items.Count; i++)
         {
@@ -152,8 +157,9 @@ public partial class SpriteSequenceEditorWindow : DialogView
             }
 
             markerY = top + container.ActualHeight;
+            place = i + 1;
         }
 
-        return spritesGrid.Items.Count;
+        return place;
     }
 }
