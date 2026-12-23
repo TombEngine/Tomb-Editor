@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Tests.Characterization;
@@ -55,6 +57,62 @@ public sealed class MeshEditorKeyTests
 
             Assert.IsTrue(window.Press(key));
         });
+    }
+
+    [TestMethod]
+    public void UndoAndRedoWorkFromTheBoxOfTheVertexNumber()
+    {
+        Run((editor, view, window) =>
+        {
+            editor.EditingModeIndex = (int)MeshEditingMode.VertexRemap - 1;
+            PanelOf<PanelRenderingMesh>(view, "_panelMesh").CurrentElement = 1;
+            InputWindow.Flush();
+
+            editor.VertexTools.VertexNum = 0;
+            editor.VertexTools.RemapVertexCommand.Execute(null);
+            InputWindow.Flush();
+            Assert.IsTrue(editor.UndoEnabled);
+
+            InputWindow.Focus(((NumericUpDown)view.FindName("vertexNumberBox")).TextBox!);
+
+            Assert.IsTrue(window.Press(Key.Z, ModifierKeys.Control), "The key is one of the mesh, not of the text.");
+            Assert.IsFalse(editor.UndoEnabled);
+            Assert.IsTrue(window.Press(Key.Y, ModifierKeys.Control));
+            Assert.IsTrue(editor.UndoEnabled);
+        });
+    }
+
+    [TestMethod]
+    public void ADoubleClickRenamesTheMeshOnItsRowOnly()
+    {
+        Run((editor, view, _) =>
+        {
+            var tree = (TreeView)view.FindName("meshTree");
+            MethodInfo doubleClick = typeof(TreeView).GetMethod("OnMouseDoubleClick", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            int renames = 0;
+            RowDoubleClick.SetCommand(tree, new CountingCommand(RowDoubleClick.GetCommand(tree)!, () => renames++));
+
+            foreach ((DependencyObject source, int expected) in new (DependencyObject, int)[] { (InputWindow.Find<ScrollViewer>(tree).First(), 0), (InputWindow.Find<TreeViewItem>(tree).Last(), 1) })
+            {
+                doubleClick.Invoke(tree, [new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Control.MouseDoubleClickEvent, Source = source }]);
+
+                Assert.AreEqual(expected, renames);
+            }
+        });
+    }
+
+    // Stands before the command of the tree, which would open the box for the name.
+    private sealed class CountingCommand(ICommand command, Action executed) : ICommand
+    {
+        public event EventHandler? CanExecuteChanged
+        {
+            add => command.CanExecuteChanged += value;
+            remove => command.CanExecuteChanged -= value;
+        }
+
+        public bool CanExecute(object? parameter) => command.CanExecute(parameter);
+
+        public void Execute(object? parameter) => executed();
     }
 
     private static T PanelOf<T>(MeshEditorWindow view, string field)

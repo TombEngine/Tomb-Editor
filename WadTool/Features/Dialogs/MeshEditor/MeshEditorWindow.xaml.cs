@@ -1,10 +1,12 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Input;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using WadTool.Controls;
@@ -32,7 +34,7 @@ public partial class MeshEditorWindow : DialogView
         _panelTextureMap.SelectedTextureChanged += OnTextureSelectionChanged;
 
         meshTree.SelectedItemChanged += OnTreeSelectedItemChanged;
-        meshTree.MouseDoubleClick += OnTreeMouseDoubleClick;
+        RowDoubleClick.SetCommand(meshTree, new RelayCommand(RenameSelectedMesh));
 
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) =>
@@ -87,7 +89,6 @@ public partial class MeshEditorWindow : DialogView
 
         _panelTextureMap.SelectedTextureChanged -= OnTextureSelectionChanged;
         meshTree.SelectedItemChanged -= OnTreeSelectedItemChanged;
-        meshTree.MouseDoubleClick -= OnTreeMouseDoubleClick;
 
         if (_vm is not null)
         {
@@ -100,7 +101,7 @@ public partial class MeshEditorWindow : DialogView
     private void OnTreeSelectedItemChanged(object? sender, RoutedPropertyChangedEventArgs<object> e)
         => _vm?.SelectTreeNode(e.NewValue as MeshEditorTreeNode);
 
-    private void OnTreeMouseDoubleClick(object? sender, MouseButtonEventArgs e)
+    private void RenameSelectedMesh()
     {
         if (meshTree.SelectedItem is MeshEditorTreeNode { IsMesh: true } && _vm?.RenameCommand.CanExecute(null) == true)
             _vm.RenameCommand.Execute(null);
