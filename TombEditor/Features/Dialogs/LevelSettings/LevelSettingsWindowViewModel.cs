@@ -106,6 +106,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             SoundCatalogs.CollectionChanged += (_, _) => OnSoundSourcesChanged();
             SampleRows.CollectionChanged += (_, _) => OnSoundSourcesChanged();
 
+            ShownSoundInfos = new FilteredSelection<SoundInfoRow>(SoundInfos, row => LevelSounds.HasName(row.Name, SoundFilter), () => _markedSoundInfo, row => _markedSoundInfo = row);
             PopulateSoundInfoList();
             _editor.EditorEventRaised += OnEditorEvent;
         }
@@ -671,10 +672,22 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         public ObservableCollection<SoundInfoRow> SoundInfos { get; } = new();
 
+        /// <summary>Gets the sounds whose names hold the filter text, for the list. The filter changes neither the selected sounds of the level nor the marked row.</summary>
+        public FilteredSelection<SoundInfoRow> ShownSoundInfos { get; }
+
+        private SoundInfoRow? _markedSoundInfo;
         private string _soundFilter = string.Empty;
 
-        /// <summary>Gets or sets the filter text; it is applied by <see cref="ApplySoundFilterCommand"/> only.</summary>
-        public string SoundFilter { get => _soundFilter; set => SetProperty(ref _soundFilter, value); }
+        /// <summary>Gets or sets the filter text of the sound list.</summary>
+        public string SoundFilter
+        {
+            get => _soundFilter;
+            set
+            {
+                if (SetProperty(ref _soundFilter, value))
+                    ShownSoundInfos.Refresh();
+            }
+        }
 
         /// <summary>Gets the totals shown below the sound list; missing sounds are only mentioned when there are any.</summary>
         public string SoundStatistics
@@ -690,7 +703,6 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         public bool HasMissingSounds => _settings.SelectedAndMissingSounds.Count > 0;
 
-        [RelayCommand] private void ApplySoundFilter() => PopulateSoundInfoList();
         [RelayCommand] private void AssignFromWads() { EditorActions.AssignWadSounds(_settings); PopulateSoundInfoList(); }
         [RelayCommand] private void AssignFromSoundSources() { EditorActions.AssignSoundSourcesSounds(_settings); PopulateSoundInfoList(); }
         [RelayCommand] private void AssignHardcodedSounds() { EditorActions.AssignHardcodedSounds(_settings); PopulateSoundInfoList(); }
@@ -741,7 +753,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             SoundInfos.Clear();
             var paths = _settings.GetRecursiveListOfSoundPaths();
 
-            foreach (LevelSound sound in LevelSounds.Of(_settings, SoundFilter))
+            foreach (LevelSound sound in LevelSounds.Of(_settings))
             {
                 string area = GetNgDescription(sound.Id, out int originalId);
 

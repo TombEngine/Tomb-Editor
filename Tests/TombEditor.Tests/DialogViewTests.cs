@@ -64,22 +64,6 @@ public class DialogViewTests
     }
 
     [TestMethod]
-    public void TheKeyboardLayoutSearchIsASearchBoxThatSubmitsTheSearchAndKeepsEscapeForTheDialog()
-        => StaUiThread.Run(() =>
-        {
-            var window = new KeyboardLayoutWindow();
-            var search = Descendants(window).OfType<SearchBox>().Single();
-
-            Assert.AreEqual("SearchCommand", BindingOperations.GetBinding(search, SearchBox.SubmitCommandProperty)?.Path.Path, "Enter runs the search, as the key binding did.");
-            Assert.IsFalse(search.ClearsOnEscape, "Escape was never the clear of this box, so it stays with the dialog.");
-
-            Binding? text = BindingOperations.GetBinding(search, TextBox.TextProperty);
-
-            Assert.AreEqual("SearchText", text?.Path.Path);
-            Assert.AreEqual(UpdateSourceTrigger.PropertyChanged, text?.UpdateSourceTrigger);
-        });
-
-    [TestMethod]
     public void EnterConfirmsTheTriggerAndTheSoundSourceDialog()
         => StaUiThread.Run(() =>
         {
@@ -95,7 +79,7 @@ public class DialogViewTests
     public void TheDialogsWithOneThingToTypeOrPickGiveItTheFocus()
         => StaUiThread.Run(() =>
         {
-            Assert.AreEqual("SearchText", BindingOperations.GetBinding(FocusedOnLoad<TextBox>(new SoundSourceWindow()), TextBox.TextProperty)?.Path.Path);
+            Assert.AreEqual("SearchText", BindingOperations.GetBinding(FocusedOnLoad<SearchBox>(new SoundSourceWindow()), SearchBox.SearchTextProperty)?.Path.Path);
             Assert.AreEqual("OcbText", BindingOperations.GetBinding(FocusedOnLoad<TextBox>(new StaticWindow()), TextBox.TextProperty)?.Path.Path);
             FocusedOnLoad<SearchableComboBox>(new QuickItemGroupWindow());
         });

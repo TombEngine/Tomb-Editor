@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Tests.Infrastructure;
@@ -51,4 +53,99 @@ public class FunctionListWindowTests
                 ShownView.Pump();
             }
         });
+
+    [TestMethod]
+    public void TheSearchShowsTheMatches_KeepsTheSelectedFunction_AndDownAndEnterChooseOne()
+        => StaUiThread.Run(() =>
+        {
+            using var scope = new DialogServiceScope();
+            NodeFunction[] functions =
+            [
+                new NodeFunction { Name = "Open door", Section = "Doors", Description = "Opens it." },
+                new NodeFunction { Name = "Close door", Section = "Doors", Description = "Closes it." },
+                new NodeFunction { Name = "Play sound", Section = "Sounds", Description = "Plays it." }
+            ];
+            var window = new FunctionListWindow(functions, new Point(20.0, 20.0));
+
+            window.Show();
+            _ = window.Activate();
+            ShownView.Pump();
+
+            try
+            {
+                var tree = (TreeView)window.FindName("functionTree");
+                var search = (SearchBox)window.FindName("searchBox");
+                var description = (TextBlock)window.FindName("descriptionText");
+
+                RowOf(tree, 0).IsExpanded = true;
+                ShownView.Pump();
+                ShownView.Find<TreeViewItem>(tree).ElementAt(1).IsSelected = true;
+                ShownView.Pump();
+                Assert.AreEqual("Opens it.", description.Text);
+
+                Search(search, "sound");
+                CollectionAssert.AreEqual(new[] { "Sounds", "Play sound" }, TextsOf(tree));
+                Assert.IsNull(tree.SelectedItem, "Nothing that the search shows is selected.");
+                Assert.AreEqual(string.Empty, description.Text);
+
+                Search(search, string.Empty);
+                CollectionAssert.AreEqual(new[] { "Doors", "Open door", "Close door", "Sounds" }, TextsOf(tree), "The section that the search opened is closed again.");
+                Assert.IsTrue(ShownView.Find<TreeViewItem>(tree).ElementAt(1).IsSelected);
+                Assert.AreEqual("Opens it.", description.Text);
+
+                // Without an exact match the search accepts a wrong letter.
+                Search(search, "soumd");
+                CollectionAssert.AreEqual(new[] { "Sounds", "Play sound" }, TextsOf(tree));
+
+                ShownView.Focus(search);
+                Assert.IsTrue(ShownView.Press(search, Key.Enter));
+                Assert.IsNull(tree.SelectedItem);
+                Assert.IsTrue(window.IsVisible);
+
+                Assert.IsTrue(ShownView.Press(search, Key.Down));
+                Assert.IsTrue(tree.IsKeyboardFocusWithin);
+                _ = ShownView.Press((TreeViewItem)Keyboard.FocusedElement, Key.Enter);
+                Assert.AreEqual("Play sound", window.ChosenFunction?.Name);
+            }
+            finally
+            {
+                window.Close();
+                ShownView.Pump();
+            }
+        });
+
+    [TestMethod]
+    public void EscapeClearsTheSearch_AndThenClosesTheList()
+        => StaUiThread.Run(() =>
+        {
+            using var scope = new DialogServiceScope();
+            var window = new FunctionListWindow([new NodeFunction { Name = "Open door", Section = "Doors" }], new Point(20.0, 20.0));
+
+            window.Show();
+            _ = window.Activate();
+            ShownView.Pump();
+
+            var search = (SearchBox)window.FindName("searchBox");
+
+            search.Text = "door";
+            _ = ShownView.Press(search, Key.Escape);
+            Assert.AreEqual(string.Empty, search.Text);
+            Assert.IsTrue(window.IsVisible);
+
+            _ = ShownView.Press(search, Key.Escape);
+            Assert.IsFalse(window.IsVisible);
+        });
+
+    private static TreeViewItem RowOf(TreeView tree, int index) => (TreeViewItem)tree.ItemContainerGenerator.ContainerFromIndex(index);
+
+    private static void Search(SearchBox box, string text)
+    {
+        box.Text = text;
+        box.ApplySearchText();
+        ShownView.Pump();
+    }
+
+    // The texts of the rows that the tree shows.
+    private static string[] TextsOf(TreeView tree)
+        => [.. ShownView.Find<TreeViewItem>(tree).Where(static row => row.IsVisible).Select(static row => ShownView.Find<TextBlock>(row).First(static text => text.Text.Length > 1).Text)];
 }

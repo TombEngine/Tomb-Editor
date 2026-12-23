@@ -21,25 +21,21 @@ public partial class SoundSourceWindow : DialogView
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ScrollToSelection();
-        if (DataContext is INotifyPropertyChanged vm)
+        if (DataContext is SoundSourceWindowViewModel vm)
         {
             // Unsubscribe first so a repeated Loaded never double-subscribes.
-            vm.PropertyChanged -= OnVmPropertyChanged;
-            vm.PropertyChanged += OnVmPropertyChanged;
+            vm.ShownSounds.PropertyChanged -= OnShownSoundsChanged;
+            vm.ShownSounds.PropertyChanged += OnShownSoundsChanged;
         }
     }
 
     private void OnClosed(object? sender, EventArgs e)
     {
-        if (DataContext is INotifyPropertyChanged vm)
-            vm.PropertyChanged -= OnVmPropertyChanged;
+        if (DataContext is SoundSourceWindowViewModel vm)
+            vm.ShownSounds.PropertyChanged -= OnShownSoundsChanged;
     }
 
-    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(SoundSourceWindowViewModel.SelectedSound))
-            ScrollToSelection();
-    }
+    private void OnShownSoundsChanged(object? sender, PropertyChangedEventArgs e) => ScrollToSelection();
 
     private void ScrollToSelection()
     {

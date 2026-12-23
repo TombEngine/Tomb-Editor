@@ -117,20 +117,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             searchBox.SelectAll();
         }
 
-        private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void SearchBox_KeyDown(object sender, KeyEventArgs e)
         {
-            switch (e.Key)
-            {
-                case Key.Enter:
-                    Vm?.FindSet(searchBox.Text, true);
-                    e.Handled = true;
-                    break;
+            if (e.Key != Key.Escape)
+                return;
 
-                case Key.Escape:
-                    searchPopup.IsOpen = false;
-                    e.Handled = true;
-                    break;
-            }
+            searchPopup.IsOpen = false;
+            e.Handled = true;
         }
 
         private void SetsTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)

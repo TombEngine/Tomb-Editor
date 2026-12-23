@@ -1,9 +1,11 @@
 using System.Collections;
+using System.IO;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
+using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using TestSupport;
@@ -12,6 +14,7 @@ using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
+using TombLib.Wad;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
@@ -65,6 +68,52 @@ public class LevelSettingsGridTests
             window.AddSampleFolder("NewSounds");
 
             return Task.CompletedTask;
+        });
+
+    [TestMethod]
+    public void TheFilterOfTheSoundList_ChangesNeitherTheSoundsOfTheLevelNorTheMarkedRow()
+        => Run((view, viewModel) =>
+        {
+            viewModel.SelectAllSoundsCommand.Execute(null);
+
+            DataGrid grid = ShowGrid(view, viewModel.ShownSoundInfos.Items);
+            SearchBox filter = ShownView.Find<SearchBox>(view).Single(static box => box.Name == "SoundFilterBox");
+            SoundInfoRow[] rows = [.. viewModel.SoundInfos];
+            SoundInfoRow marked = rows[1];
+
+            Assert.AreEqual(3, rows.Length);
+            Select(grid, marked);
+            marked.Selected = false;
+
+            filter.Text = rows[0].Name;
+            Assert.AreEqual(3, grid.Items.Count, "The filter waits for the end of the typing.");
+            ShownView.Focus(filter);
+            Assert.IsTrue(ShownView.Press(filter, Key.Enter));
+            ShownView.Pump();
+
+            Assert.AreSame(rows[0], grid.Items.Cast<object>().Single());
+            Assert.AreEqual(0, grid.SelectedItems.Count);
+            CollectionAssert.AreEqual(new[] { true, false, true }, rows.Select(static row => row.Selected).ToArray());
+
+            filter.Clear();
+            ShownView.Pump();
+            CollectionAssert.AreEqual(rows, grid.Items);
+            Assert.AreSame(marked, grid.SelectedItem, "The row is marked again.");
+            CollectionAssert.AreEqual(new[] { true, false, true }, rows.Select(static row => row.Selected).ToArray());
+        }, static settings =>
+        {
+            string file = Path.GetTempFileName();
+
+            try
+            {
+                File.WriteAllText(file, "WOLF: wolf VOL60\nBEAR: bear VOL60\nLION: lion VOL60\n");
+                File.Move(file, file + ".txt");
+                settings.SoundCatalogs.Add(new ReferencedSoundCatalog(settings, file + ".txt"));
+            }
+            finally
+            {
+                File.Delete(file + ".txt");
+            }
         });
 
     // Of several new rows the last one is selected, whatever was selected before.
@@ -126,7 +175,7 @@ public class LevelSettingsGridTests
             Assert.AreEqual(0, list.Rows.Count, "The button takes both rows.");
         });
 
-    private static DataGrid ShowGrid(LevelSettingsWindow view, IList rows)
+    private static DataGrid ShowGrid(LevelSettingsWindow view, IEnumerable rows)
     {
         TabControl tabs = ShownView.Find<TabControl>(view).First();
 
@@ -163,7 +212,7 @@ public class LevelSettingsGridTests
         ShownView.Pump();
     }
 
-    private static void Run(Action<LevelSettingsWindow, LevelSettingsWindowViewModel> body)
+    private static void Run(Action<LevelSettingsWindow, LevelSettingsWindowViewModel> body, Action<TombLib.LevelData.LevelSettings>? change = null)
         => StaUiThread.Run(() =>
         {
             using var scope = new DialogServiceScope();
@@ -187,6 +236,8 @@ public class LevelSettingsGridTests
                 settings.SoundCatalogs.Add(new ReferencedSoundCatalog());
                 settings.WadSoundPaths.Add(new WadSoundPath("Sounds" + index));
             }
+
+            change?.Invoke(settings);
 
             using ServiceProvider provider = new ServiceCollection().AddDialogHost(EditorDialogCatalog.Register).BuildServiceProvider();
             var viewModel = new LevelSettingsWindowViewModel(editor);

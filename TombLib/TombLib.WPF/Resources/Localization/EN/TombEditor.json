@@ -993,7 +993,7 @@
 
     "KeyboardLayout": {
         "Title": "Keyboard layout",
-        "SearchCommand": "Search for command:",
+        "SearchCommand": "Search for command",
         "TypeCommand": "Type",
         "Command": "Command",
         "AddCommand": "Add Command",
@@ -1124,8 +1124,7 @@
         "ColumnClearShades": "Clear vertex shades",
         "Tr5WeatherLabel": "TR5 weather:",
         "LaraTypeLabel": "Lara type:",
-        "FilterLabel": "Filter by name:",
-        "FilterTooltip": "Apply filter",
+        "FilterLabel": "Filter by name",
         "SoundStatistics": "Total sounds: {0} | Selected sounds: {1}",
         "SoundStatisticsMissing": " | Missing sounds: {0}",
         "CopyCell": "Copy",

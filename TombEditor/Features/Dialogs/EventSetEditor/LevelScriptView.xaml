@@ -6,7 +6,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.EventSetEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:LevelScriptViewModel}"
     d:DesignHeight="300"
@@ -51,14 +50,18 @@
             <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
                 <!--  Filter and unassign  -->
-                <Grid DockPanel.Dock="Top" Margin="0,0,0,6" Visibility="{Binding HasFunctions, Converter={StaticResource BoolToVis}}" ColumnDefinitions="Auto,*,Auto">
-                    <Image Grid.Column="0" Width="16" Height="16" Margin="0,0,6,0" Source="{tomb:Icon General/search}" />
-                    <TextBox
-                        Grid.Column="1"
-                        Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        ToolTip="{tombLib:Localize SearchTooltip}" />
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,6" Visibility="{Binding HasFunctions, Converter={StaticResource BoolToVis}}" ColumnDefinitions="*,Auto">
+                    <controls:SearchBox
+                        x:Name="searchBox"
+                        Grid.Column="0"
+                        AutomationProperties.Name="{tombLib:Localize SearchTooltip}"
+                        ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                        FilteredList="{Binding ElementName=functionList}"
+                        SearchText="{Binding SearchText}"
+                        ToolTip="{tombLib:Localize SearchTooltip}"
+                        Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
                     <Button
-                        Grid.Column="2"
+                        Grid.Column="1"
                         Margin="6,0,0,0"
                         Command="{Binding UnassignCommand}"
                         Content="{tombLib:Localize Unassign}"
@@ -76,6 +79,7 @@
                     Visibility="{Binding HasMissingFunction, Converter={StaticResource BoolToVis}}" />
 
                 <ListBox
+                    x:Name="functionList"
                     ItemsSource="{Binding FilteredFunctions}"
                     SelectedItem="{Binding SelectedFunction, Mode=TwoWay}"
                     Visibility="{Binding HasFunctions, Converter={StaticResource BoolToVis}}" />

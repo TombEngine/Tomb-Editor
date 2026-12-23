@@ -349,19 +349,18 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             return SelectedNode.Parent?.FolderPath ?? string.Empty;
         }
 
-        /// <summary>Selects the row matching the search text (search popup); returns false when nothing matches.</summary>
-        public bool FindSet(string text, bool skipCurrent)
+        /// <summary>Selects the next row after the selected one that matches the search text (search popup).</summary>
+        [RelayCommand]
+        private void FindNextSet(string text)
         {
-            var match = SetTreeSearch.FindNext(AllNodes().ToList(), SelectedNode, text, skipCurrent);
+            var match = SetTreeSearch.FindNext(AllNodes().ToList(), SelectedNode, text, true);
             if (match is null)
-                return false;
+                return;
 
             if (match.IsFolder)
                 SelectFolderNode(match);
             else
                 SelectedSet = match.Set;
-
-            return true;
         }
 
         private bool FolderNameExists(IEnumerable<SetTreeNode> siblings, string name, SetTreeNode? exclude = null)
