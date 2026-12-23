@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 45 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 47 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -20,7 +20,7 @@ Details: [across-shipping.md](across-shipping.md)
 | 7 | A sound catalog .txt that is in use breaks the level settings and the compile | serious | S | **fixed** |
 | 8 | Saving a level or a wad deletes the old file before the new one is in place | serious | S | open |
 | 9 | XML files of the user are written in place | serious | S | open |
-| 10 | A damaged file of geometry presets is replaced without a word | minor | S | open |
+| 10 | A damaged file of geometry presets is replaced without a word | minor | S | **fixed** |
 | 11 | The clean-up of autosaves can delete the backups of another level | minor | S | **fixed** |
 | 12 | The autosave reads the level while the user edits it | minor | S | open |
 | 13 | Closing Tomb Editor during an autosave can end in a crash | minor | S | open |
@@ -245,7 +245,7 @@ Details: [soundtool-and-shared-ui.md](soundtool-and-shared-ui.md)
 | 1 | NumericUpDown rounds a value that nobody edited | serious | S | **fixed** |
 | 2 | A second start loses the file while an agent relay runs, or when the path has certain characters | serious | S | **fixed** |
 | 3 | Saving a sound catalog can destroy the only copy | serious | S | open |
-| 4 | Custom geometry presets vanish without a word | serious | S | open |
+| 4 | Custom geometry presets vanish without a word | serious | S | **fixed** |
 | 5 | WadTreeView edits wads that should be read only | minor | S | open |
 | 6 | Undo overwrites a sound in a catalog with duplicate ids | minor | S | open |
 | 7 | A sound file that cannot be read opens silently as nothing | minor | S | in part: only .txt catalogs |

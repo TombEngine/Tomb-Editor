@@ -316,6 +316,8 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | SoundTool: the tooltips of the sound parameters were missing | They are back |
 | looks different | The search icon and the cross of a search box were thicker and smaller than the icons of the buttons, and a notice had round outlined signs | They are the same icons as everywhere else |
 | fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
+| fix | Import and export of models: when the file with your own presets was damaged or in use, they were gone from the list without a word, and saving a new preset overwrote the file | A message says so. A damaged file is kept under another name (`.corrupt-` and the time), and a file in use stays as it is until it can be read |
+| fix | A preset that could not be saved was lost without a word | A message says so |
 
 ## Undocked panels and several monitors
 

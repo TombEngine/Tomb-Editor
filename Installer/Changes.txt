@@ -24,6 +24,7 @@ Tomb Editor:
  * Fixed hard and smooth edges of imported geometry in TEN, which now stay as they are in the file.
  * Fixed automatic key trigger for empty puzzle holes in TR1 and TR1X.
  * Fixed puzzle items and holes of TR1 and TR2 getting lost or mixed up when converting to TEN.
+ * Fixed custom presets of the model import and export getting lost without a message when their file is damaged or in use (WadTool as well).
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.

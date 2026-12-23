@@ -11,11 +11,11 @@ namespace TombLib.Services.Abstract;
 public interface ICustomGeometrySettingsPresetIOService
 {
     /// <summary>
-    /// Loads geometry settings presets from a file.
+    /// Loads geometry settings presets from a file. A damaged file is moved aside, so nothing overwrites it.
     /// </summary>
     /// <param name="filePath">Path to the file containing the presets.</param>
-    /// <returns>A collection of geometry settings presets.</returns>
-    IReadOnlyList<IOGeometrySettingsPreset> LoadPresets(string filePath);
+    /// <returns>The presets, and what is wrong with the file.</returns>
+    GeometryPresetsLoadResult LoadPresets(string filePath);
 
     /// <summary>
     /// Saves geometry settings presets to a file.
