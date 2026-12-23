@@ -54,4 +54,17 @@ internal static class SectorTriggers
                                         ") was not included in the level because its type, target or values are not supported by " + settings.GameVersion + ".");
         }
     }
+
+    /// <summary>Warns once about each timer that the game reads as another number (<see cref="SectorTimer"/>).</summary>
+    /// <param name="settings">The level settings.</param>
+    /// <param name="rooms">The rooms in the order of the level file.</param>
+    /// <param name="progressReporter">Takes the warnings.</param>
+    public static void ReportMisreadTimers(LevelSettings settings, IEnumerable<Room> rooms, IProgressReporter progressReporter)
+    {
+        foreach (Room room in rooms)
+        {
+            foreach (SectorTimer timer in SectorTimer.MisreadIn(settings, room))
+                progressReporter.ReportWarn(timer.Describe(settings) + " It is at sector (" + timer.Sector.X + "," + timer.Sector.Y + ") of room " + room + ".");
+        }
+    }
 }

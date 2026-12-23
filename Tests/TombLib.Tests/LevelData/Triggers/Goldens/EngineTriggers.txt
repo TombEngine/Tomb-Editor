@@ -471,7 +471,7 @@ the triggers of all families, and how many words they are        | a         | a
     b = b346da3f 3039
     c = d9666c1e 3191
     d = e7faab9a 3115
-    e = 243fa9e7 5639
+    e = efda2166 5639
     f = 199b9834 3256
 the warnings about them                                          | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
     a = f904dd38 809
@@ -529,16 +529,16 @@ flip effects 390 to 399                                          | 4e867575  | 4
 flip effects 400 to 409                                          | 16f21609  | 16f21609  | 16f21609  | 0b6aab82  | 16f21609  | 16f21609  | 16f21609  | 16f21609  | 558ed2e9  | 558ed2e9  | none
 flip effects 410 to 419                                          | 9a18e5d5  | 9a18e5d5  | 9a18e5d5  | 8a12f364  | 9a18e5d5  | 9a18e5d5  | 9a18e5d5  | 9a18e5d5  | 16534d14  | 16534d14  | none
 flip effects that nobody knows                                   | 2da48958  | 2da48958  | 2da48958  | 1bd6337d  | 2da48958  | 2da48958  | 2da48958  | 2da48958  | e0503179  | e0503179  | none
-actions 0 to 9                                                   | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | dcaa4015  | dcaa4015  | none
-actions 10 to 19                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 13524de5  | 13524de5  | none
-actions 20 to 29                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | a3364dc1  | a3364dc1  | none
-actions 30 to 39                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 2145aacf  | 2145aacf  | none
-actions 40 to 49                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | ecb5e7ad  | ecb5e7ad  | none
-actions 50 to 59                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 152e02b4  | 152e02b4  | none
-actions 60 to 69                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | a0ff38fc  | a0ff38fc  | none
-actions 70 to 79                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 2e3597ee  | 2e3597ee  | none
-actions 80 to 89                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | bd869d40  | bd869d40  | none
-actions 90 to 99                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | f98f5b41  | f98f5b41  | none
+actions 0 to 9                                                   | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 9348a3c6  | 9348a3c6  | none
+actions 10 to 19                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 967a9376  | 967a9376  | none
+actions 20 to 29                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | bb045a41  | bb045a41  | none
+actions 30 to 39                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | cb63b0f9  | cb63b0f9  | none
+actions 40 to 49                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 28ec06db  | 28ec06db  | none
+actions 50 to 59                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 5b713807  | 5b713807  | none
+actions 60 to 69                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 689cc03e  | 689cc03e  | none
+actions 70 to 79                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 8a99c791  | 8a99c791  | none
+actions 80 to 89                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 03e8c5dc  | 03e8c5dc  | none
+actions 90 to 99                                                 | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 04ea66d4  | 04ea66d4  | none
 actions that nobody knows                                        | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 9911fa93  | 9911fa93  | none
 conditions 0 to 9                                                | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 0eb7cab4  | 0eb7cab4  | none
 conditions 10 to 19                                              | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 3f206274  | 3f206274  | none
@@ -553,7 +553,7 @@ conditions 90 to 99                                              | 802cc585  | 8
 conditions that nobody knows                                     | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | 78de30f5  | a1b96179  | a1b96179  | none
 a plugin: flip effects 0 to 9                                    | 2ec5847d  | 2ec5847d  | 2ec5847d  | ff0b31b5  | 2ec5847d  | 2ec5847d  | 2ec5847d  | 2ec5847d  | f0212904  | f0212904  | none
 a plugin: flip effects 10 to 19                                  | a49592a5  | a49592a5  | a49592a5  | abf2ddb1  | a49592a5  | a49592a5  | a49592a5  | a49592a5  | 52e8e1eb  | 52e8e1eb  | none
-a plugin: actions 0 to 9                                         | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 8bfc54e7  | 8bfc54e7  | none
+a plugin: actions 0 to 9                                         | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 93166c79  | 93166c79  | none
 a plugin: actions 10 to 19                                       | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 0c2e10f5  | 0c2e10f5  | none
 a plugin: conditions 0 to 9                                      | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | c283921f  | c283921f  | none
 a plugin: conditions 10 to 19                                    | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 403ebfb5  | 403ebfb5  | none

@@ -95,6 +95,7 @@ namespace TombLib.LevelData.Compilers
         {
             ReportProgress(53, "Building floordata");
             SectorTriggers.ReportUnsupported(_level.Settings, _sortedRooms.Where(room => room != null), _progressReporter);
+            SectorTriggers.ReportMisreadTimers(_level.Settings, _sortedRooms.Where(room => room != null), _progressReporter);
 
             // Get limits from catalog
             int heightLimit = _limits[Limit.FloorHeight];
@@ -523,23 +524,17 @@ namespace TombLib.LevelData.Compilers
                         throw new Exception("Unknown trigger type found '" + setupTrigger + "'");
                 }
 
+                bool isNGFlipEffectRange = setupTrigger.Target is TriggerParameterUshort { Key: > 46 }; // 46 is the last original tomb4 flip effect
+                bool isPluginTrigger = setupTrigger.Plugin is TriggerParameterUshort { Key: > 0 }; // 0 is Tomb_NextGeneration
                 ushort triggerSetup;
 
-                if (_format.IsTrng)
-                {
-                    bool isNGFlipEffectRange = setupTrigger.Target is TriggerParameterUshort { Key: > 46 }; // 46 is the last original tomb4 flip effect
-                    bool isPluginTrigger = setupTrigger.Plugin is TriggerParameterUshort { Key: > 0 }; // 0 is Tomb_NextGeneration
-
-                    // NG flipeffects store timer and extra in additional ushort
-                    if (setupTrigger.TargetType == TriggerTargetType.FlipEffect && (isNGFlipEffectRange || isPluginTrigger))
-                        triggerSetup = 0;
-                    // NG condition trigger uses timer in low byte and extra stored as bits in the high byte
-                    else if (setupTrigger.TriggerType == TriggerType.ConditionNg)
-                        triggerSetup = GetTriggerRealTimer(setupTrigger, 0xffff);
-                    // all other triggers work as usual
-                    else
-                        triggerSetup = GetTriggerRealTimer(setupTrigger, 0xff);
-                }
+                // NG flipeffects store timer and extra in additional ushort
+                if (_format.IsTrng && setupTrigger.TargetType == TriggerTargetType.FlipEffect && (isNGFlipEffectRange || isPluginTrigger))
+                    triggerSetup = 0;
+                // NG condition trigger uses timer in low byte and extra stored as bits in the high byte
+                else if (_format.IsTrng && setupTrigger.TriggerType == TriggerType.ConditionNg)
+                    triggerSetup = GetTriggerRealTimer(setupTrigger);
+                // all other triggers have the timer in the low byte only: the high byte holds one shot and the code bits
                 else
                     triggerSetup = TriggerParameters.Encode(setupTrigger.Timer, setupTrigger, 0xff);
 
@@ -647,7 +642,7 @@ namespace TombLib.LevelData.Compilers
                             // TRNG stores flipeffect timer as an extra ushort
                             if (_format.IsTrng)
                             {
-                                trigger3 = GetTriggerRealTimer(trigger, 0xffff);
+                                trigger3 = GetTriggerRealTimer(trigger);
                                 outFloorData.Add(trigger3);
 
                                 addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
@@ -669,7 +664,7 @@ namespace TombLib.LevelData.Compilers
                                 trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (11 << 10));
                                 outFloorData.Add(trigger2);
 
-                                trigger2 = GetTriggerRealTimer(trigger, 0xffff);
+                                trigger2 = GetTriggerRealTimer(trigger);
                                 outFloorData.Add(trigger2);
 
                                 addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
@@ -726,7 +721,7 @@ namespace TombLib.LevelData.Compilers
                 outFloorData[lastFloorDataFunction] |= 0x8000;
         }
 
-        private ushort GetTriggerRealTimer(TriggerInstance trigger, ushort upperBound)
+        private ushort GetTriggerRealTimer(TriggerInstance trigger)
         {
             return NgParameterInfo.EncodeNGRealTimer(_level.Settings,
                 trigger.TargetType, trigger.TriggerType, trigger.Plugin,

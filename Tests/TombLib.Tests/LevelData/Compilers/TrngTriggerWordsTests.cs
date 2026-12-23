@@ -62,11 +62,78 @@ public sealed class TrngTriggerWordsTests
         Assert.AreEqual(Hex(0x8C04, 0x0203, 0x34BE, 0x800C), Hex(words));
     }
 
+    [TestMethod]
+    [DataRow(-5, 0b00001, 0x02FB, DisplayName = "a negative timer sets neither one shot nor the other code bits")]
+    [DataRow(-5, 0b11111, 0x3EFB, DisplayName = "a negative timer with all code bits")]
+    [DataRow(300, 0b11111, 0x3E2C, DisplayName = "a timer that does not fit does not set one shot")]
+    [DataRow(127, 0b11111, 0x3E7F, DisplayName = "the longest timer")]
+    public void TheTimerOfASector_IsOnlyTheLowByte(int timer, int codeBits, int setup)
+    {
+        ushort[] words = WordsOf(TRVersion.Game.TRNG, things => things.Add(ForObject(things.Door, timer, codeBits)));
+
+        Assert.AreEqual(Hex(0x8004, setup, 0x800C), Hex(words));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TRNGCE)]
+    public void TheExtraValueOfAnAction_DoesNotMakeItsSectorOneShot(TRVersion.Game version)
+    {
+        ushort[] words = WordsOf(version, static things => things.Add(Action(1, things.Door, 1)));
+
+        Assert.AreEqual(Hex(0x8004, 0x3E01, 0x2C0C, 0x8101), Hex(words), "Action 1 with the extra value 1, which only the last word holds.");
+    }
+
+    [TestMethod]
+    public void ATimerField_KeepsItsTenBits()
+    {
+        ushort[] words = WordsOf(TRVersion.Game.TRNG, static things => things.Add(TimerField(-10)));
+
+        Assert.AreEqual(Hex(0x8004, 0x3E00, 0xBFF6), Hex(words));
+    }
+
+    [TestMethod]
+    [DataRow(200, "is 200, but TRNG reads it as -56")]
+    [DataRow(300, "is 300, but TRNG reads it as 44")]
+    [DataRow(-129, "is -129, but TRNG reads it as 127")]
+    public void ATimerThatDoesNotFit_IsAWarningOnce(int timer, string message)
+    {
+        // The trigger covers four sectors.
+        string warning = WarningsOf(TRVersion.Game.TRNG, things => things.Add(ForObject(things.Door, timer, area: new RectangleInt2(2, 2, 3, 3)))).Single(static text => text.Contains("timer", StringComparison.Ordinal));
+
+        StringAssert.Contains(warning, message);
+    }
+
+    [TestMethod]
+    public void ATimerThatFitsOrIsNotUsed_IsNoWarning()
+    {
+        Assert.IsFalse(WarningsOf(TRVersion.Game.TRNG, static things => things.Add(ForObject(things.Door, -128))).Any(IsAboutTimers));
+        Assert.IsFalse(WarningsOf(TRVersion.Game.TR4, static things => things.Add(ForObject(things.Door, 200))).Any(IsAboutTimers), "Only TRNG reads a sign.");
+        Assert.IsFalse(WarningsOf(TRVersion.Game.TRNG, static things =>
+        {
+            things.Add(ForObject(things.Door, 300));
+            things.Add(TimerField(300));
+        }).Any(IsAboutTimers), "The timer field holds the timer of the sector.");
+
+        static bool IsAboutTimers(string warning)
+            => warning.Contains("timer", StringComparison.Ordinal);
+    }
+
     private static TriggerInstance Condition(ushort number, ITriggerParameter target)
         => new(Things.Sector) { TriggerType = TriggerType.ConditionNg, TargetType = TriggerTargetType.ParameterNg, Target = target, Timer = new TriggerParameterUshort(number) };
 
-    private static TriggerInstance ForObject(MoveableInstance target)
-        => new(Things.Sector) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.Object, Target = target, Timer = new TriggerParameterUshort(0) };
+    private static TriggerInstance ForObject(MoveableInstance target, int timer = 0, int codeBits = 0b11111, RectangleInt2? area = null)
+        => new(area ?? Things.Sector) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.Object, Target = target, Timer = Number(timer), CodeBits = (byte)codeBits };
+
+    private static TriggerInstance Action(ushort number, ITriggerParameter target, ushort extra)
+        => new(Things.Sector) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.ActionNg, Target = target, Timer = Number(number), Extra = Number(extra) };
+
+    private static TriggerInstance TimerField(int timer)
+        => new(Things.Sector) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.TimerfieldNg, Target = Number(timer), Timer = null };
+
+    // A negative number as the trigger window stores it.
+    private static TriggerParameterUshort Number(int number)
+        => new(unchecked((ushort)number));
 
     private static string Hex(params int[] words)
         => string.Join(" ", words.Select(static word => word.ToString("X4")));
@@ -76,18 +143,24 @@ public sealed class TrngTriggerWordsTests
 
     // Compiles a level of one flat room and reads the words of the sector that has the triggers.
     private static ushort[] WordsOf(TRVersion.Game version, Action<Things> addTriggers)
+        => Compile(version, addTriggers).Words;
+
+    private static IReadOnlyList<string> WarningsOf(TRVersion.Game version, Action<Things> addTriggers)
+        => Compile(version, addTriggers).Warnings;
+
+    private static (ushort[] Words, IReadOnlyList<string> Warnings) Compile(TRVersion.Game version, Action<Things> addTriggers)
     {
         Things? things = null;
         List<ushort> words = [];
         Level level = CompileLevels.Build(builder => addTriggers(things = new Things(builder)), version);
 
-        _ = CompiledLevel.Compile(level, compiler =>
+        CompiledLevel compiled = CompiledLevel.Compile(level, compiler =>
         {
             words = ClassicFloorData.Build((LevelCompilerClassicTR)compiler, things!.Hall.Room, Things.Sector.Start).Words;
             return string.Empty;
         });
 
-        return [.. words];
+        return ([.. words], compiled.Warnings);
     }
 
     // A room with a door that is the item 12 of the level and a static mesh with the script ID 5.

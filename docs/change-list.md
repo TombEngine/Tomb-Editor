@@ -193,6 +193,9 @@ meant them:
 | --- | --- | --- |
 | fix | Condition 34, "Lara is touching the Static item": the engine also took the number of the static for the number of an object, and reset the timer of that object | The condition names the static only. The same goes for conditions of a plugin that name a static, a camera, a sink or a flyby camera |
 | fix. **Look through your level** | In a sector with a condition that has no extra value, such as "Present inventory item", the doors and other objects, the flip maps and the sound tracks never started. These are the conditions 1, 2, 15, 17 to 19, 26 to 28, 30, 31, 33 to 35, 46 to 51, 56 to 59, 81 and 85 to 92 | They start when the condition is true. An object, flip map or track that you left in such a sector because it did nothing works now. The code bits of the condition count too, and a trigger beside it with other bits gets a warning |
+| fix. **Look through your level** | An action whose extra value is odd (1, 3, 5 and so on) and that is the first trigger of its sector ran once and never again, and the other triggers of the sector worked once too | It runs each time, as long as Lara stands there, unless "One shot" is checked. If your level needs it once, check "One shot" |
+| fix | A negative timer in the first trigger of a sector switched "One shot" and all code bits on, so a door did not wait for its other triggers | The timer changes nothing but the time |
+| new warning | The engine reads the timer of a sector as a number from -128 to 127, so 200 is -56 for it, and 300 is 44. Nothing said so | A warning with both numbers. For a longer time add a trigger with the target type "TimerfieldNg" to the sector |
 
 ## WadTool
 
