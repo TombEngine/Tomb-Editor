@@ -14,6 +14,7 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.Icons;
+using TombLib.LevelData;
 using TombLib.Workbench.Palette;
 
 namespace TombEditor.Tests.Commands;
@@ -101,6 +102,30 @@ public partial class CommandIconsTests
         Assert.IsTrue(found >= 25, "The panels have buttons with an icon that run a command: " + found);
         Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, wrong));
     }
+
+    [TestMethod]
+    public void TheLightTypesOfTheLightingPanel_ShowTheIconOfTheCommandThatAddsThem()
+    {
+        string file = Path.Combine(Golden.RepositoryRoot, "TombEditor", "Features", "DockableViews", "LightingPanel", "LightingView.xaml");
+        XElement list = XElement.Load(file).Descendants().Single(static element => element.Name.LocalName == "ComboBox" && element.Attribute("SelectedIndex")?.Value == "{Binding SelectedLightType}");
+        string[] shown = [.. list.Descendants().Where(static element => element.Name.LocalName == "Image").Select(static image => IconPath().Match(image.Attribute("Source")?.Value ?? string.Empty).Groups["path"].Value)];
+
+        // The panel lists the types in the order of the enum.
+        string?[] expected = [.. Enum.GetValues<LightType>().Select(static type => CommandIcons.GetPath(GetAddCommand(type)))];
+
+        CollectionAssert.AreEqual(expected, shown);
+    }
+
+    private static string GetAddCommand(LightType type) => type switch
+    {
+        LightType.Point => "AddPointLight",
+        LightType.Shadow => "AddShadow",
+        LightType.Spot => "AddSpotLight",
+        LightType.Effect => "AddEffectLight",
+        LightType.Sun => "AddSunLight",
+        LightType.FogBulb => "AddFogBulb",
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+    };
 
     private static void AssertIcon(string command, ImageSource? shown, string surface)
         => Assert.AreSame(CommandIcons.GetPath(command) is { } path ? IconSources.LoadLive(path) : null, shown, $"{command} in the {surface}");

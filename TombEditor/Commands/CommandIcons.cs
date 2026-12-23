@@ -9,7 +9,7 @@ namespace TombEditor.Commands;
 /// The icon of each command that has one. The main menu, the toolbar and the command palette read it here, so a command has the same icon everywhere.
 /// </summary>
 /// <remarks>
-/// An icon stands here when a menu item or a button that runs exactly this command shows it. A command without a picture of its own is left out and shows none.
+/// An icon stands here when a menu item or a button that runs exactly this command shows it, or the list of light types in the lighting panel shows it for the light that the command adds. A command without a picture of its own is left out and shows none.
 /// The icon is the one of the resting state: a button may show another while the state of the editor changes what it does (<see cref="InteractiveCommandStates.GetToolbarIconKey"/>).
 /// </remarks>
 internal static class CommandIcons
@@ -99,6 +99,14 @@ internal static class CommandIcons
         ["AddBoxVolume"] = "Objects/volume-box",
         ["AddSphereVolume"] = "Objects/volume-sphere",
         ["AddTrigger"] = "General/plus_math",
+
+        // Lights
+        ["AddPointLight"] = "Objects/LightPoint",
+        ["AddShadow"] = "Objects/Shadow",
+        ["AddSpotLight"] = "Objects/Spotlight",
+        ["AddEffectLight"] = "Objects/Effect",
+        ["AddSunLight"] = "Objects/sun",
+        ["AddFogBulb"] = "Objects/Fog",
 
         // Sectors
         ["SetFloor"] = "Sectortype/Floor_1",

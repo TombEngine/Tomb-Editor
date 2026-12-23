@@ -71,7 +71,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | new | - | One line with the jump heights below the player movement values in the level settings |
 | looks different | "New room up" and "New room down" had no icon | They have one |
 | looks different | "Move room up", "Move room down", "Add portal" and "Add trigger" had an icon on their button but not in the menu | They have it in the menu too |
-| new | The command palette (Ctrl+Shift+P) showed names only | Commands that have an icon in the menu, the toolbar or a panel show it beside the name |
+| new | The command palette (Ctrl+Shift+P) showed names only | Commands that have an icon in the menu, the toolbar or a panel show it beside the name, also the ones that add a light |
 | fix | The lists of event sets and functions were white in the dark theme | Dark |
 | fix | A sprite whose picture is in no wad of the level was invisible and could not be clicked | It shows the marker of a missing object |
 | fix | After loading a wad or a model, the item browser and the imported geometry browser showed an item, but placing it with the key or the object brush did nothing until you picked one | The item shown is the chosen one |
