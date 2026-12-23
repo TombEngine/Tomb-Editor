@@ -68,6 +68,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A deleted room 0 came back as a new room | The slot stays empty |
 | fix | Raising several selected ghost blocks moved only the first one, without an undo step | All move, with one undo |
 | fix | Turning a diagonal step or a sector turned its ghost block too, but Undo left the ghost block turned | Undo brings the ghost block back |
+| new | A ghost block on a diagonal wall had no effect, and "Add ghost blocks to selected area" left such walls out | It moves the floor and ceiling in front of the wall, in the game too. It has three handles for each, none in the solid half. The offset of the hidden corner is kept for when the wall is removed. For ghost blocks of older levels see "Old levels" |
+| behaves differently | A ghost block could be placed in a full wall, where it did nothing | A message says to make it a diagonal wall first. One that is there already keeps its offsets, shows only its marker and acts when the wall is removed |
 | fix | Walls behind a portal beside pasted sectors stayed as they were | They follow at once |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |

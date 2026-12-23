@@ -307,9 +307,11 @@ public sealed record CornerOffsets(
 /// <summary>What a ghost block holds.</summary>
 /// <param name="Floor">The offsets of the floor.</param>
 /// <param name="Ceiling">The offsets of the ceiling.</param>
+/// <param name="CornersWithoutEffect">The corners that are hidden in a wall.</param>
 public sealed record GhostBlockDetails(
     [property: Description("The offsets of the floor corners from the floor of the sector.")] CornerOffsets Floor,
-    [property: Description("The offsets of the ceiling corners from the ceiling of the sector.")] CornerOffsets Ceiling);
+    [property: Description("The offsets of the ceiling corners from the ceiling of the sector.")] CornerOffsets Ceiling,
+    [property: Description("The corners whose offsets have no effect because they are hidden in a wall, separated by commas: the one in the solid half of a diagonal wall, all four of a full wall. The offsets are kept for when the wall is removed. Null when all four act.")] string? CornersWithoutEffect);
 
 /// <summary>What <c>objects.get</c> answers: one object in full. Only the parts that the kind of the object has are set; the others are null.</summary>
 /// <param name="Object">The summary of the object, with its address.</param>

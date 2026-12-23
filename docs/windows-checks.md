@@ -1546,3 +1546,26 @@ Tests:
     minute under Wine. Run it alone and note the time. Then record its first two minutes with `dotnet-trace` (profile
     `dotnet-sampled-thread-time`) and put the 40 most expensive functions into the report, with and without the ones that they call.
     Note the memory and processor use of the test after 1, 3 and 6 minutes, and whether the virus scanner is busy.
+
+## Ghost blocks on diagonal walls
+
+Tests: `LevelRendererTests` and `LevelViewportTests` (with `TOMBEDITOR_VK_VALIDATION=1`), `GhostBlockGeometryUndoTests`, `ObjectsCommandTests`,
+`LevelFileCommandTests`.
+
+By hand, in Tomb Editor:
+
+1. Make a diagonal wall, place a ghost block on it and select it: three handles at the floor and three at the ceiling, none in the solid
+   half. Move one with the arrow and with Q and A, then all of them with no handle selected. The body covers only the open half and does
+   not flicker along the wall. Undo takes each step back.
+2. Give the wall another corner with a second click on its button while the ghost block has offsets: the offsets turn with it, and one
+   Undo brings both back. Make it a full wall: only the marker stays. Remove the wall: four handles.
+3. Place a ghost block in a full wall: a message, and nothing is placed.
+4. Open a level of an older version that has moved ghost blocks on diagonal walls: one message lists the rooms and sectors, and the list
+   can be read to the end. Save the level and open it again: no message.
+
+In the game (Tomb Engine, and TR4 or TRNG):
+
+5. A diagonal wall with a ghost block that raises the floor in front of it by one click, one that tilts it, and one that lowers the
+   ceiling: Lara stands, slides and bumps her head there as the ghost block shows, and the wall itself stays solid.
+6. A diagonal step with a ghost block without offsets over a triangle floor portal: Lara falls through the open half.
+7. An enemy that walks over a floor with a moved ghost block, in a room whose floor is not at height 0: it takes the same way as Lara.

@@ -385,7 +385,10 @@ internal static class GeometryInteractiveCommands
         else if (editor.SelectedObject is GhostBlockInstance)
         {
             // No group holds ghost blocks, so several of them are selected beside each other.
-            GhostBlockInstance[] ghostBlocks = [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>()];
+            GhostBlockInstance[] ghostBlocks = [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>().Where(static ghostBlock => ghostBlock.Editable)];
+
+            if (ghostBlocks.Length == 0)
+                return;
 
             editor.UndoManager.Push([.. ghostBlocks.Select(ghostBlock => new TransformGhostBlockUndoInstance(editor.UndoManager, ghostBlock))]);
 

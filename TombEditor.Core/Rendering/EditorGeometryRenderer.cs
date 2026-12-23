@@ -688,7 +688,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
             for (int i = 0; i < corners.Length; i++)
             {
-                if (ghost.SelectedFloor == floor && ghost.SelectedCorner is { } selected && (int)selected == i)
+                if (ghost.IsHiddenCorner((SectorEdge)i) || (ghost.SelectedFloor == floor && ghost.SelectedCorner is { } selected && (int)selected == i))
                     continue;
 
                 var center = opening ? Vector3.Lerp(origin, corners[i], unfold) : corners[i];
@@ -716,6 +716,12 @@ internal sealed class EditorGeometryRenderer : IDisposable
         {
             bool floor = f == 0;
             if ((floor && !ghost.ValidFloor) || (!floor && !ghost.ValidCeiling)) continue;
+
+            if (ghost.Sector.IsDiagonalWall)
+            {
+                EmitGhostBlockOpenHalf(v, ref n, ghost, floor, p1c, p2c);
+                continue;
+            }
 
             var split   = floor ? ghost.Sector.Floor.DiagonalSplit : ghost.Sector.Ceiling.DiagonalSplit;
             bool tog    = floor ? ghost.FloorSplitToggled          : ghost.CeilingSplitToggled;
@@ -848,6 +854,37 @@ internal sealed class EditorGeometryRenderer : IDisposable
             EmitTriRgba(v, ref n, d0, d1, d2, dc1, dc2, dc1);
             EmitTriRgba(v, ref n, d2, d3, d0, dc1, dc2, dc1);
         }
+    }
+
+    // The body over the open half of a diagonal wall: its triangle and the three sides below or above it.
+    private static void EmitGhostBlockOpenHalf(Span<LineVertex> v, ref int n, GhostBlockInstance ghost, bool floor, uint front, uint back)
+    {
+        DiagonalSplit split = ghost.Sector.Floor.DiagonalSplit;
+        (SectorEdge first, SectorEdge second) = split.GetDiagonalCorners();
+        int[] corners = [(int)first, (int)second, (int)split.GetApex()];
+        Vector3[] moved = ghost.ControlPositions(floor);
+        Vector3[] drawn = ghost.ControlPositions(floor, original: true);
+
+        // The side along the wall stands as far in front of it as the other sides stand inside the sector.
+        Vector3 middle = (drawn[corners[0]] + drawn[corners[1]]) / 2.0f;
+        Vector3 inward = drawn[corners[2]] - middle;
+        inward = Vector3.Normalize(inward with { Y = 0.0f }) * 16.0f;
+
+        for (int i = 0; i < 2; i++)
+        {
+            moved[corners[i]] += inward;
+            drawn[corners[i]] += inward;
+        }
+
+        for (int i = 0; i < 3; i++)
+        {
+            int a = corners[i], b = corners[(i + 1) % 3];
+
+            EmitTriRgba(v, ref n, drawn[a], drawn[b], moved[a], front, front, back);
+            EmitTriRgba(v, ref n, drawn[b], moved[b], moved[a], front, front, back);
+        }
+
+        EmitTriRgba(v, ref n, moved[corners[0]], moved[corners[1]], moved[corners[2]], back, back, back);
     }
 
     // Triangle emitter with per-vertex colours - same fast-path as EmitTri,

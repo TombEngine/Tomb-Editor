@@ -14,7 +14,7 @@ phases and a design that the owner approves first.
 | 1 | Fast lighting in large rooms | medium | yes | now, no refactor needed |
 | 2 | Animation import fault, then animation and whole model export | small, then medium | yes | now |
 | 3 | A panel with the problems of the level | medium | yes | now |
-| 4 | Ghost blocks on diagonal walls | small | yes | after the engine rules |
+| 4 | Ghost blocks on diagonal walls | small | yes | done |
 | 5 | Ghost blocks that are diagonal steps or walls themselves | medium | yes | after 4 |
 | 6 | Fog in the 3D view | medium | yes | after the engine rules |
 | 7 | Animated textures in the 3D view | medium | yes | after the engine rules |
@@ -107,18 +107,21 @@ visible crack ([agent-bridge-report-2.md](agent-bridge-report-2.md), 7); a panel
 
 ## 4 and 5. Diagonal ghost blocks (#774)
 
-**What happens today** (read in the code, not tried in the game). On a diagonal *step* a ghost block can be placed, drawn and compiled, but it moves both halves
-together. On a diagonal *wall* it is refused (`ObjectServices.AddGhostBlocks`, `GhostBlockInstance.Editable`), although the
-compiler code for the open half already adds its heights. A ghost block on a plain sector cannot be diagonal at all.
+**What works:** on a diagonal *step* a ghost block moves both halves together. On a diagonal *wall* it moves the floor and
+ceiling of the open half; the offset of the corner in the solid half is kept without effect
+(`GhostBlockInstance.IsHiddenCorner`). Full walls are refused. A ghost block on a plain sector cannot be diagonal at all.
 
-**Step 4, small:** allow ghost blocks on sectors with a diagonal wall; they move the open half. Full walls stay refused.
+A level file marks a ghost block with offsets on a diagonal wall with the chunk `TeGhostDiag` beside `TeGhost2`. Without the mark
+the file is from a version where it had no effect, and the loader sets its offsets to zero with a message
+(`LegacyRepair.ResetGhostBlocksOnDiagonalWalls`). The flags of the chunk are the place for the diagonal of its own below.
 
 **Step 5, medium:** give the ghost block a diagonal of its own, with separate heights for the two halves and the choice of a
 wall for one of them. The collision formats of all engines can hold it, because it is what a real diagonal step compiles
-to. It needs a new chunk in the level file (older editors would lose it, so the old chunk is still written when no diagonal is
-used), handles for the two corners on the diagonal, undo, the transform of rooms, and the agent commands.
+to. It needs flags and data in the chunk `TeGhostDiag` of the level file (older editors show the ghost block without it),
+handles for the two corners on the diagonal, undo, the transform of rooms, and the agent commands.
 
-**Question:** when the sector is already split along the other diagonal, the engines cannot hold both. Refuse it?
+**Decided:** when the sector is already split along the other diagonal, the engines cannot hold both. It is allowed, with a warning.
+The diagonal buttons and the context menu work on a selected ghost block as they do on a floor, a ceiling and a wall.
 
 ## 6. Fog (#42, #702)
 

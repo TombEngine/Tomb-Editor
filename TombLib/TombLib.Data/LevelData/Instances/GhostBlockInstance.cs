@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Linq;
+using System.Numerics;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -11,7 +12,16 @@ namespace TombLib.LevelData
         public SectorSurface Ceiling;
 
         public bool SelectedFloor = true;
-        public SectorEdge? SelectedCorner { get; set; }
+        private SectorEdge? _selectedCorner;
+
+        /// <summary>
+        /// Gets or sets the corner whose handle is selected, or <see langword="null"/> when the whole ghost block is. A corner that a change of the sector hides counts as not selected.
+        /// </summary>
+        public SectorEdge? SelectedCorner
+        {
+            get => _selectedCorner is { } corner && IsHiddenCorner(corner) ? null : _selectedCorner;
+            set => _selectedCorner = value;
+        }
 
         public VectorInt2 SectorPosition
         {
@@ -50,24 +60,25 @@ namespace TombLib.LevelData
         /// <returns>The offsets of the four corners, in world units.</returns>
         public SectorSurface GetActingOffsets(bool floor)
         {
-            if (!Editable)
-                return default;
-
             SectorSurface offsets = floor ? Floor : Ceiling;
 
-            if (Sector.IsDiagonalWall)
-                offsets.SetHeight(Sector.Floor.DiagonalSplit.GetMainCorner(), 0);
+            for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+            {
+                if (IsHiddenCorner(corner))
+                    offsets.SetHeight(corner, 0);
+            }
 
             return offsets;
         }
 
         /// <summary>
-        /// Gets whether a corner of the sector lies in the solid half of a diagonal wall only. The offset there has no effect; it is kept for when the wall is removed.
+        /// Gets whether a corner of the sector has no floor and no ceiling: each corner of a full wall, and the corner that lies only in the solid half of a diagonal wall. The offset there
+        /// has no effect and no handle; it is kept for when the wall is removed.
         /// </summary>
         /// <param name="corner">The corner.</param>
-        /// <returns><see langword="true"/> when the corner has no floor and no ceiling.</returns>
+        /// <returns><see langword="true"/> when the corner is hidden in a wall.</returns>
         public bool IsHiddenCorner(SectorEdge corner)
-            => Sector.IsDiagonalWall && corner == Sector.Floor.DiagonalSplit.GetMainCorner();
+            => Room is not null && Sector.IsAnyWall && (Sector.IsFullWall || corner == Sector.Floor.DiagonalSplit.GetMainCorner());
 
         private static bool HasAnyOffset(SectorSurface offsets)
             => offsets.XnZp != 0 || offsets.XpZp != 0 || offsets.XpZn != 0 || offsets.XnZn != 0;
@@ -83,18 +94,16 @@ namespace TombLib.LevelData
 
         public string InfoMessage()
         {
-            float
-                floorXnZp = Floor.XnZp / (float)Level.FullClickHeight,
-                floorXpZp = Floor.XpZp / (float)Level.FullClickHeight,
-                floorXpZn = Floor.XpZn / (float)Level.FullClickHeight,
-                floorXnZn = Floor.XnZn / (float)Level.FullClickHeight,
-                ceilingXnZp = Ceiling.XnZp / (float)Level.FullClickHeight,
-                ceilingXpZp = Ceiling.XpZp / (float)Level.FullClickHeight,
-                ceilingXpZn = Ceiling.XpZn / (float)Level.FullClickHeight,
-                ceilingXnZn = Ceiling.XnZn / (float)Level.FullClickHeight;
+            if (Room is not null && !Editable)
+                return "no effect in a full wall";
 
-            return "floor: (" + floorXnZp + ", " + floorXpZp + ", " + floorXpZn + ", " + floorXnZn + ")\n" +
-                   "ceiling: (" + ceilingXnZp + ", " + ceilingXpZp + ", " + ceilingXpZn + ", " + ceilingXnZn + ")";
+            return "floor: (" + Clicks(Floor) + ")\n" +
+                   "ceiling: (" + Clicks(Ceiling) + ")";
+
+            string Clicks(SectorSurface offsets) => string.Join(", ", Enumerable.Range(0, 4)
+                .Select(i => (SectorEdge)i)
+                .Where(corner => !IsHiddenCorner(corner))
+                .Select(corner => offsets.GetHeight(corner) / (float)Level.FullClickHeight));
         }
 
         public void Move(int delta, bool? forceSurface = null)
@@ -108,6 +117,9 @@ namespace TombLib.LevelData
 
         private void Move (SectorEdge edge, int delta, bool floor)
         {
+            if (IsHiddenCorner(edge))
+                return;
+
             if (floor)
                 switch (edge)
                 {
@@ -126,17 +138,24 @@ namespace TombLib.LevelData
                 }
         }
 
+        /// <summary>
+        /// Gets the points of the four handles in the world, in the order of <see cref="SectorEdge"/>. On a diagonal wall they follow the open half, on a diagonal step the main half; the
+        /// point of a hidden corner (see <see cref="IsHiddenCorner"/>) has no handle.
+        /// </summary>
+        /// <param name="floor">Whether to get the points of the floor instead of those of the ceiling.</param>
+        /// <param name="original">Whether to leave the offsets out, which gives the drawn corners.</param>
+        /// <param name="margin">How far the points are away from the corner of the sector; a negative value moves them into the sector.</param>
         public Vector3[] ControlPositions(bool floor, bool original = false, float margin = -16.0f)
         {
             var result = new Vector3[4];
 
             var localCenter = new Vector3(SectorPosition.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, 0, SectorPosition.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit);
-            var type = floor ? SectorVerticalPart.QA : SectorVerticalPart.WS;
+            SectorSurface surface = floor ? Sector.Floor : Sector.Ceiling;
+            SectorSurface offsets = floor ? Floor : Ceiling;
+            SurfaceHalf half = Sector.IsDiagonalWall ? SurfaceHalf.Step : SurfaceHalf.Main;
 
-            var hXnZn = Sector.GetHeight(type, SectorEdge.XnZn) + (original ? 0 : (floor ? Floor : Ceiling).XnZn) + (floor ? -margin : margin);
-            var hXpZp = Sector.GetHeight(type, SectorEdge.XpZp) + (original ? 0 : (floor ? Floor : Ceiling).XpZp) + (floor ? -margin : margin);
-            var hXnZp = Sector.GetHeight(type, SectorEdge.XnZp) + (original ? 0 : (floor ? Floor : Ceiling).XnZp) + (floor ? -margin : margin);
-            var hXpZn = Sector.GetHeight(type, SectorEdge.XpZn) + (original ? 0 : (floor ? Floor : Ceiling).XpZn) + (floor ? -margin : margin);
+            float Height(SectorEdge corner)
+                => surface.GetHeight(corner, half) + (original ? 0 : offsets.GetHeight(corner)) + (floor ? -margin : margin);
 
             var shift = new Vector3();
 
@@ -144,20 +163,29 @@ namespace TombLib.LevelData
             {
                 switch (i)
                 {
-                    case 0: shift.X = -Level.HalfSectorSizeUnit - margin; shift.Y = hXnZp; shift.Z =  Level.HalfSectorSizeUnit + margin; break;
-                    case 1: shift.X =  Level.HalfSectorSizeUnit + margin; shift.Y = hXpZp; shift.Z =  Level.HalfSectorSizeUnit + margin; break;
-                    case 2: shift.X =  Level.HalfSectorSizeUnit + margin; shift.Y = hXpZn; shift.Z = -Level.HalfSectorSizeUnit - margin; break;
-                    case 3: shift.X = -Level.HalfSectorSizeUnit - margin; shift.Y = hXnZn; shift.Z = -Level.HalfSectorSizeUnit - margin; break;
+                    case 0: shift.X = -Level.HalfSectorSizeUnit - margin; shift.Y = Height(SectorEdge.XnZp); shift.Z =  Level.HalfSectorSizeUnit + margin; break;
+                    case 1: shift.X =  Level.HalfSectorSizeUnit + margin; shift.Y = Height(SectorEdge.XpZp); shift.Z =  Level.HalfSectorSizeUnit + margin; break;
+                    case 2: shift.X =  Level.HalfSectorSizeUnit + margin; shift.Y = Height(SectorEdge.XpZn); shift.Z = -Level.HalfSectorSizeUnit - margin; break;
+                    case 3: shift.X = -Level.HalfSectorSizeUnit - margin; shift.Y = Height(SectorEdge.XnZn); shift.Z = -Level.HalfSectorSizeUnit - margin; break;
                 }
                 result[i] = (Room?.WorldPos ?? new Vector3()) + (localCenter + shift);
             }
             return result;
         }
 
+        /// <summary>
+        /// Gets the point of the marker of the ghost block, above the middle of its handles.
+        /// </summary>
+        /// <param name="floor">Whether to get the point at the floor instead of the one at the ceiling.</param>
         public Vector3 Center(bool floor)
         {
             var pos = ControlPositions(floor);
-            return (pos[0] + pos[1] + pos[2] + pos[3]) / 4.0f + new Vector3(0, 96.0f, 0);
+
+            // The corner in the solid half would pull the marker to the wall.
+            if (Sector.IsDiagonalWall)
+                pos = [.. pos.Where((_, corner) => !IsHiddenCorner((SectorEdge)corner))];
+
+            return pos.Aggregate(Vector3.Add) / pos.Length + new Vector3(0, 96.0f, 0);
         }
 
         public Matrix4x4[] ControlMatrixes(bool floor)
