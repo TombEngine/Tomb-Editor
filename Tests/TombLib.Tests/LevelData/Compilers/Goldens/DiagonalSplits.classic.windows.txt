@@ -33,12 +33,12 @@ file: bytes=615387 fnv=6165bb12b25f42f6
 file: bytes=614493 fnv=7bdf99cacc524755
 
 == TRNG ==
-file: bytes=216166 fnv=bfa60c490de536b1
+file: bytes=216166 fnv=a7b0b4becc232ec3
 32-bit textures: bytes=786432 fnv=60df74746ee13eb0
 16-bit textures: bytes=393216 fnv=5976100a66aa0d3f
 font and sky textures: bytes=524288 fnv=6d24267f703527fe
 geometry: bytes=19082 fnv=9889ece7fb8b2795
-sounds and trailer: bytes=38498 fnv=1d1c61e91001a64c
+sounds and trailer: bytes=38498 fnv=f7a248499bb81fee
 
 == TRNGCE ==
-file: bytes=216166 fnv=6ebb977c07c076b1
+file: bytes=216166 fnv=d530444bb314ca03
