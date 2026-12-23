@@ -205,3 +205,15 @@ triggers, a stricter check whether a level can be finished, and more commands fo
 - Single wrong light spots beside a portal between two rooms (the idea of PR #1210) are as before.
 - Changing the level file inside the level settings (not with "Save as") does not adjust the other paths.
 - Everything else that is known: [open-work.md](open-work.md).
+
+## Different on purpose
+
+- **Split an animation** (WadTool) also divides the end frame, the speeds, the commands and the state changes, and links of
+  other animations follow their frame. Commands without a frame are only in the second half. The first half still leads to
+  the animation that followed before.
+- **Keys of the script editor**: F9 no longer builds, F7 and Ctrl+Shift+B do. The keys of the bookmarks start with Ctrl+K. The
+  preset "Classic TombIDE keys" brings the old ones back.
+- **Script editor**: the font, the spacing, the colors and the bookmarks of the older version are not taken over.
+- **F3 in TombIDE** finds the next match. The project folder opens with Shift+Alt+R. Both keys can be changed.
+- **The list of projects** is in the order of the last opening. Projects cannot be moved up or down.
+- **"Remember project"** is now "Open the last project at startup" in the options.
