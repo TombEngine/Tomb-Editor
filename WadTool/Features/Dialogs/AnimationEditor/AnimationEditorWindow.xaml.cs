@@ -1,6 +1,7 @@
 #nullable enable
 
 using DarkUI.WPF.AvalonDock;
+using DarkUI.WPF.Extensions;
 using System;
 using System.Linq;
 using System.Windows;
@@ -86,6 +87,10 @@ public partial class AnimationEditorWindow : DialogView
         if (textInput && !(control && e.Key is Key.S or Key.Z or Key.Y or Key.I))
             return;
 
+        // The arrow keys move through the list that has the focus.
+        if (e.Key is Key.Up or Key.Down && IsInList(Keyboard.FocusedElement as DependencyObject))
+            return;
+
         if (HandleSelectionKey(e, control, none))
             return;
 
@@ -111,6 +116,9 @@ public partial class AnimationEditorWindow : DialogView
         command.Execute(null);
         e.Handled = true;
     }
+
+    private static bool IsInList(DependencyObject? element)
+        => element?.FindAncestorOrSelf<ListBox>() is not null || element?.FindAncestorOrSelf<DataGrid>() is not null;
 
     private bool HandleSelectionKey(KeyEventArgs e, bool control, bool none)
     {

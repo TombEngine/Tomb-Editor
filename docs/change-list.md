@@ -132,6 +132,10 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
 | fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
 | fix | The commands window selected nothing after another animation was picked | It selects the first command |
+| fix | Animation editor: Up and Down jumped to the first or last frame while a list had the keyboard | They move through the list |
+| fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
+| behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
+| fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |
 
 ## TombIDE
 

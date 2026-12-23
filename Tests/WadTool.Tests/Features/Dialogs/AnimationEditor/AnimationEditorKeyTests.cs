@@ -1,0 +1,61 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using System.Linq;
+using System.Reflection;
+using System.Windows.Controls;
+using System.Windows.Input;
+using TestSupport;
+using TombLib.Graphics;
+using TombLib.Wad;
+using TombLib.WPF.CustomControls;
+using WadTool.Controls;
+using WadTool.Features.Dialogs.AnimEditor;
+using WadTool.Services;
+using WadTool.Tests.Characterization;
+using WadTool.Tests.Infrastructure;
+
+namespace WadTool.Tests.Features.Dialogs.AnimationEditor;
+
+/// <summary>The arrow keys of the animation editor: they go through a list that has the focus, and to the ends of the animation elsewhere.</summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class AnimationEditorKeyTests
+{
+    [TestMethod]
+    public void UpAndDownStayWithTheListThatHasTheFocus_AndGoToTheEndsFromTheTimeline()
+    {
+        StaUiThread.Run(() => InputWindow.WithoutRendering(() =>
+        {
+            using var host = new WadToolTestHost();
+            host.Wads.Destination = WadFixture.Create();
+            using var session = host.OpenEditor(new WadMoveableId(35));
+            var editor = new AnimationEditorWindowViewModel(session, host.Session.Configuration, host.Provider.GetRequiredService<IReferenceLevelService>(), host.Provider.GetRequiredService<IMessenger>());
+            var view = new AnimationEditorWindow();
+
+            // A design time view has no model to pose.
+            object panel = typeof(AnimationEditorWindow).GetField("_panel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(view)!;
+            typeof(PanelRenderingAnimationEditor).GetField("_model", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(panel, new AnimationPose(editor.Editor.Moveable));
+            view.DataContext = editor;
+
+            using var window = new InputWindow(view, 1250.0, 900.0);
+            ListBox animations = InputWindow.Find<ListBox>(view).Single(static list => list.Name == "animationList");
+
+            InputWindow.Focus(InputWindow.Find<ListBoxItem>(animations).First());
+
+            Assert.IsFalse(window.Press(Key.Down), "The list moves to the next animation.");
+            Assert.IsFalse(window.Press(Key.Up));
+
+            foreach (DataGrid bones in InputWindow.Find<DataGrid>(view).Where(static grid => grid.IsVisible && grid.Items.Count > 0))
+            {
+                InputWindow.Focus(InputWindow.Find<DataGridCell>(bones).First());
+
+                Assert.IsFalse(window.Press(Key.Down), "The grid moves to the next row.");
+            }
+
+            InputWindow.Focus(InputWindow.Find<AnimationTrackBar>(view).First());
+
+            Assert.IsTrue(window.Press(Key.Down));
+            Assert.IsTrue(window.Press(Key.Up));
+        }));
+    }
+}

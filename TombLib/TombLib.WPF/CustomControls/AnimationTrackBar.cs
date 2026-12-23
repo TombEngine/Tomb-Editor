@@ -316,6 +316,9 @@ public class AnimationTrackBar : FrameworkElement
     {
         base.OnMouseDown(e);
 
+        // A click takes the keyboard from a text field, so the keys of the frames work on the timeline.
+        Focus();
+
         if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
         {
             OnDoubleClickAt(e.GetPosition(this).X);
