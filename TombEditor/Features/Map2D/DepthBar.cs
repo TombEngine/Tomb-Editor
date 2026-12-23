@@ -68,16 +68,6 @@ namespace TombEditor.Features.Map2D
         private float _barMouseOffset;
         private int _overallDelta;
 
-        public static readonly Color[] ProbeColors =
-        {
-            Colors.Crimson,
-            Colors.Purple,
-            Colors.DarkGreen,
-            Colors.Maroon,
-            Colors.DarkOrange,
-            Colors.MidnightBlue
-        };
-
         public static readonly Typeface ProbeTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
         public const double ProbeFontSize = 14.0;
 
@@ -85,10 +75,10 @@ namespace TombEditor.Features.Map2D
         private const double _heightStringFontSize = 11.0;
         private static readonly double _heightStringFontHeight = _heightStringTypeface.FontFamily.LineSpacing * _heightStringFontSize;
 
-        private readonly DepthBarPalette _palette = DepthBarPalette.Default;
-
-        private Brush _roomsNormalBrush;
-        private Brush _roomsWallBrush;
+        /// <summary>
+        /// The colors to draw with. The map that draws the bar sets them.
+        /// </summary>
+        internal Map2DPalette Palette { get; set; }
 
         public class DepthProbe
         {
@@ -122,13 +112,6 @@ namespace TombEditor.Features.Map2D
         public DepthBar(Editor editor)
         {
             _editor = editor;
-            UpdateBrushes();
-        }
-
-        public void UpdateBrushes()
-        {
-            _roomsNormalBrush = BrushHelpers.CreateFrozenBrush(ViewColorScheme.Get(_editor.Settings, ThemeSettings.Floor).ToWPFColor());
-            _roomsWallBrush = BrushHelpers.CreateFrozenBrush(ViewColorScheme.Get(_editor.Settings, ThemeSettings.Wall).ToWPFColor());
         }
 
         public Rect GetBarArea(Size parentControlSize)
@@ -143,7 +126,7 @@ namespace TombEditor.Features.Map2D
         {
             return DepthProbes
                 .Select(probe => probe.Color)
-                .Concat(ProbeColors) // Make a list of *all* colors
+                .Concat(Map2DPalette.ProbeColors) // Make a list of *all* colors
                 .GroupBy(color => color) // Group same colors
                 .OrderBy(group => group.Count()) // Sort color groups after how often they appeared
                 .First().First(); // Use first color of the least occurring color group.
@@ -400,13 +383,13 @@ namespace TombEditor.Features.Map2D
             double selectedLimit1PosY = ToVisualY(barArea, _selectedLimit1);
 
             // Draw box
-            lines.Fill(_palette.Background, barArea.TopLeft, barArea.BottomRight);
+            lines.Fill(Palette.BarFace, barArea.TopLeft, barArea.BottomRight);
 
             // Draw height lines; these stay smooth, because there can be more of them than the bar has pixels.
             for (int depth = (int)MinDepth; depth <= (int)MaxDepth; ++depth)
             {
                 double posY = ToVisualY(barArea, depth);
-                dc.DrawLine(_palette.HeightLine, new Point(barArea.Left, posY), new Point(barArea.Right, posY));
+                dc.DrawLine(Palette.HeightLine, new Point(barArea.Left, posY), new Point(barArea.Right, posY));
             }
 
             // Draw height strings
@@ -422,35 +405,29 @@ namespace TombEditor.Features.Map2D
 
                 if (distance > _heightStringFadeDistance)
                 {
-                    DrawHeightString(dc, barArea, _palette.Outline, (float)Math.Round(depth), pixelsPerDip);
+                    DrawHeightString(dc, barArea, Palette.Number, (float)Math.Round(depth), pixelsPerDip);
 
                     if (i > 0 && i < _heightStringCount)
-                        DrawHeightMark(lines, _palette.HeightMark, barArea, posY);
+                        DrawHeightMark(lines, Palette.HeightMark, barArea, posY);
                 }
                 else if (distance > 0.0)
                 {
                     double alpha = distance / _heightStringFadeDistance;
-                    Color baseColor = _palette.Outline.Color;
-                    Brush alphaBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb((byte)(baseColor.A * alpha), baseColor.R, baseColor.G, baseColor.B));
-                    DrawHeightString(dc, barArea, alphaBrush, (float)Math.Round(depth), pixelsPerDip);
+                    DrawHeightString(dc, barArea, Map2DPalette.Fade(Palette.Number, alpha), (float)Math.Round(depth), pixelsPerDip);
 
                     if (i > 0 && i < _heightStringCount)
-                    {
-                        Color markColor = _palette.HeightMark.Color;
-                        Brush markBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb((byte)(markColor.A * alpha), markColor.R, markColor.G, markColor.B));
-                        DrawHeightMark(lines, markBrush, barArea, posY);
-                    }
+                        DrawHeightMark(lines, Map2DPalette.Fade(Palette.HeightMark, alpha), barArea, posY);
                 }
             }
 
             // Draw common selection range
-            DrawHeightString(dc, barArea, _palette.SelectionLimit.Brush, _selectedLimit0, pixelsPerDip, true);
-            DrawHeightString(dc, barArea, _palette.SelectionLimit.Brush, _selectedLimit1, pixelsPerDip, true);
+            DrawHeightString(dc, barArea, Palette.RangeLimit.Brush, _selectedLimit0, pixelsPerDip, true);
+            DrawHeightString(dc, barArea, Palette.RangeLimit.Brush, _selectedLimit1, pixelsPerDip, true);
 
             Rect selectionRect = new(
                 new Point(barArea.Left, Math.Min(selectedLimit1PosY, selectedLimit0PosY)),
                 new Size(_barWidth, Math.Abs(selectedLimit0PosY - selectedLimit1PosY)));
-            lines.Fill(_palette.Selection, selectionRect.TopLeft, selectionRect.BottomRight);
+            lines.Fill(Palette.Range, selectionRect.TopLeft, selectionRect.BottomRight);
 
             // Draw probe selection ranges
             for (int groupIndex = 0; groupIndex < DepthProbes.Count; ++groupIndex)
@@ -460,9 +437,7 @@ namespace TombEditor.Features.Map2D
                     new Point(groupArea.Left, Math.Min(selectedLimit1PosY, selectedLimit0PosY)),
                     new Size(groupArea.Width, Math.Abs(selectedLimit0PosY - selectedLimit1PosY)));
 
-                Color pc = DepthProbes[groupIndex].Color;
-                Brush b = BrushHelpers.CreateFrozenBrush(Color.FromArgb(60, pc.R, pc.G, pc.B));
-                lines.Fill(b, selectionRect.TopLeft, selectionRect.BottomRight);
+                lines.Fill(Palette.GetProbe(DepthProbes[groupIndex].Color).Range, selectionRect.TopLeft, selectionRect.BottomRight);
             }
 
             // Draw depth bar content
@@ -492,16 +467,16 @@ namespace TombEditor.Features.Map2D
                             continue;
 
                         // Draw fill color for room
-                        Brush colorBrush = _roomsNormalBrush;
+                        Brush colorBrush = Palette.BarRoom;
                         Rect roomRect = new(posX0, posY0, posX1 - posX0, posY1 - posY0);
                         if (room.Sector != null && room.Sector.Type != SectorType.Floor)
-                            colorBrush = _roomsWallBrush;
+                            colorBrush = Palette.BarWall;
                         Brush colorBrush2 = getRoomBrush(room.Room, colorBrush);
                         lines.Fill(colorBrush2, roomRect.TopLeft, roomRect.BottomRight);
                         if (!CheckRoom(room.MinDepth, room.MaxDepth))
-                            lines.Fill(_palette.OutsideVeil, roomRect.TopLeft, roomRect.BottomRight);
+                            lines.Fill(Palette.OutsideRangeVeil, roomRect.TopLeft, roomRect.BottomRight);
                         if (room.Room.Properties.Locked)
-                            lines.Fill(_palette.LockedHatch, roomRect.TopLeft, roomRect.BottomRight);
+                            lines.Fill(Palette.LockedHatch, roomRect.TopLeft, roomRect.BottomRight);
 
                         // Find portals on the selected sector
                         bool isPortalBelow = false;
@@ -520,8 +495,8 @@ namespace TombEditor.Features.Map2D
                         //Draw room borders
                         DrawRoomEnd(lines, isPortalBelow, posX0, posX1, posY1);
                         DrawRoomEnd(lines, isPortalAbove, posX0, posX1, posY0);
-                        lines.DrawVertical(_palette.Outline, 1.0, posX0, posY0, posY1);
-                        lines.DrawVertical(_palette.Outline, 1.0, posX1, posY0, posY1);
+                        lines.DrawVertical(Palette.BarOutline, 1.0, posX0, posY0, posY1);
+                        lines.DrawVertical(Palette.BarOutline, 1.0, posX1, posY0, posY1);
                     }
                 }
             }
@@ -530,7 +505,7 @@ namespace TombEditor.Features.Map2D
             for (int groupIndex = 0; groupIndex < GroupCount; ++groupIndex)
             {
                 Rect groupArea = groupGetArea(barArea, groupIndex);
-                lines.DrawOutline(_palette.Outline, 1.0, groupArea);
+                lines.DrawOutline(Palette.BarOutline, 1.0, groupArea);
             }
         }
 
@@ -541,9 +516,9 @@ namespace TombEditor.Features.Map2D
         private void DrawRoomEnd(PixelLines lines, bool isPortal, double x0, double x1, double y)
         {
             if (isPortal)
-                lines.DrawHorizontal(_palette.Portal, x0, x1, y);
+                lines.DrawHorizontal(Palette.BarPortal, x0, x1, y);
             else
-                lines.DrawHorizontal(_palette.Outline, 1.0, x0, x1, y);
+                lines.DrawHorizontal(Palette.BarOutline, 1.0, x0, x1, y);
         }
 
         private void DrawHeightString(DrawingContext dc, Rect barArea, Brush brush, float depth, double pixelsPerDip, bool selection = false)
@@ -560,7 +535,7 @@ namespace TombEditor.Features.Map2D
                     ctx.LineTo(new Point(barArea.X - 4, screenPosY), true, false);
                 }
                 geometry.Freeze();
-                Pen pen = brush == _palette.SelectionLimit.Brush ? _palette.SelectionLimit : BrushHelpers.CreateFrozenPen(brush, 1.0);
+                Pen pen = brush == Palette.RangeLimit.Brush ? Palette.RangeLimit : BrushHelpers.CreateFrozenPen(brush, 1.0);
                 dc.DrawGeometry(null, pen, geometry);
             }
             else

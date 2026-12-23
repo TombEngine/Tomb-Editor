@@ -5,15 +5,18 @@ using System.Windows.Media.Imaging;
 using DarkUI.WPF;
 using TestSupport;
 using TombEditor.Features.Map2D;
+using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.WPF.Theming;
 
 namespace TombEditor.Tests.Features.Map2D;
 
 /// <summary>
-/// The lines of the 2D map are whole pixels with closed corners at any zoom and scale of the screen, and the depth bar has the same readable colors in every theme.
+/// The lines of the 2D map are whole pixels with closed corners at any zoom and scale of the screen. The classic look is the same in every theme, and the other look follows the theme at once.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -21,8 +24,6 @@ public class Panel2DMapDrawingTests
 {
     private const int Width = 480;
     private const int Height = 400;
-
-    private static readonly Color s_grid = Colors.LightGray;
 
     [TestMethod]
     [DataRow(1.0, 4.3f)]
@@ -34,6 +35,8 @@ public class Panel2DMapDrawingTests
     public void OutlinesAndGridLines_AreWholePixelsWithClosedCorners(double scale, float zoom)
         => WithMap((map, room) =>
         {
+            SetLook(Map2DColors.Classic);
+
             Picture picture = Render(map, scale, zoom);
 
             // The room without its walls, with some of the sheet around it.
@@ -59,7 +62,7 @@ public class Panel2DMapDrawingTests
             }
 
             // The sheet, the grid, the room over each of them and the outline: a smeared line would add mixed colors.
-            Assert.IsTrue(colors.Contains(s_grid), "The grid is there.");
+            Assert.IsTrue(colors.Contains(Colors.LightGray), "The grid is there.");
             Assert.AreEqual(5, colors.Count, string.Join(", ", colors));
 
             foreach ((int x, int y) in new[] { (left, top), (right, top), (left, bottom), (right, bottom) })
@@ -70,9 +73,11 @@ public class Panel2DMapDrawingTests
         });
 
     [TestMethod]
-    public void TheDepthBar_HasTheSameReadableColorsInEveryTheme()
+    public void TheClassicLook_IsTheSameInEveryTheme()
         => WithMap((map, _) =>
         {
+            SetLook(Map2DColors.Classic);
+
             var pictures = new List<Picture>();
 
             try
@@ -93,6 +98,8 @@ public class Panel2DMapDrawingTests
             foreach (Picture other in pictures)
                 CollectionAssert.AreEqual(first.Pixels, other.Pixels);
 
+            Assert.AreEqual(Colors.White, first[2, 2]);
+
             // The face of the bar is light, with marks that are darker, and the numbers beside it are dark on the white sheet.
             int[] face = [.. Enumerable.Range(40, Height - 80).Select(y => (int)first[Width - 28, y].G)];
 
@@ -105,9 +112,60 @@ public class Panel2DMapDrawingTests
         });
 
     [TestMethod]
+    public void AShownMap_FollowsTheThemeAndTheSettingAtOnce()
+        => WithMap((map, _) =>
+        {
+            Editor editor = Editor.Instance;
+
+            editor.Mode = EditorMode.Map2D;
+
+            // The bitmap of a test starts at the corner of the window.
+            (map.HorizontalAlignment, map.VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Top);
+
+            using var shown = new ShownView(map);
+
+            try
+            {
+                ThemeManager.Apply(Theme.Dark);
+                AssertSheet(map, Theme.Dark, isDark: true);
+
+                ThemeManager.Apply(Theme.Light);
+                AssertSheet(map, Theme.Light, isDark: false);
+
+                ThemeManager.Apply(Theme.Black);
+                AssertSheet(map, Theme.Black, isDark: true);
+
+                SetLook(Map2DColors.Classic);
+                Assert.AreEqual(Colors.White, Snapshot(map)[2, 2], "Classic is white on Black too.");
+
+                SetLook(Map2DColors.MatchTheme);
+                editor.Settings.SetAsync(ThemeSettings.Background2D, "#336699").Wait();
+                editor.ConfigurationChange();
+                Assert.AreEqual(Color.FromRgb(0x33, 0x66, 0x99), Snapshot(map)[2, 2], "A background of the user is used as it is.");
+
+                // The map is hidden in the other modes.
+                editor.Mode = EditorMode.Geometry;
+                map.Visibility = Visibility.Collapsed;
+                ShownView.Pump();
+                SetLook(Map2DColors.Classic);
+                editor.Settings.SetAsync(ThemeSettings.Background2D, ThemeSettings.Background2D.Default).Wait();
+                editor.ConfigurationChange();
+                map.Visibility = Visibility.Visible;
+                editor.Mode = EditorMode.Map2D;
+                Assert.AreEqual(Colors.White, Snapshot(map)[2, 2], "A change while the map was hidden.");
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+
+    [TestMethod]
     public void TwoPortalRooms_HaveDotsOfWholePixelsBetweenThem()
         => WithMap((map, room) =>
         {
+            SetLook(Map2DColors.Classic);
+
             Level level = Editor.Instance.Level;
             var above = new Room(level, 10, 8, Vector3.One) { Position = new VectorInt3(room.Position.X, 0, room.Position.Z + room.NumZSectors - 2) };
 
@@ -123,6 +181,16 @@ public class Panel2DMapDrawingTests
             for (int i = 1; i < dots.Length; i++)
                 Assert.AreNotEqual(dots[i - 1], dots[i], $"The dots and the gaps are one pixel each ({string.Concat(dots.Select(static dot => dot ? '#' : '.'))}).");
         });
+
+    private static void AssertSheet(Panel2DMap map, Theme theme, bool isDark)
+        => Assert.AreEqual(isDark, ColorContrast.GetLuminance(Snapshot(map)[2, 2]) < 0.18, $"The sheet of {theme}.");
+
+    // The change of the settings as the Options window makes it.
+    private static void SetLook(Map2DColors look)
+    {
+        Editor.Instance.Settings.SetAsync(ThemeSettings.Map2D, look).Wait();
+        Editor.Instance.ConfigurationChange();
+    }
 
     private static void WithMap(Action<Panel2DMap, Room> body)
         => StaUiThread.Run(() =>
@@ -158,6 +226,13 @@ public class Panel2DMapDrawingTests
         map.ViewScale = zoom;
         map.ViewPosition = new Vector2(48.37f, 48.61f);
         map.InvalidateVisual();
+
+        return Snapshot(map, scale);
+    }
+
+    // What the map shows; it draws again only when it asked for that.
+    private static Picture Snapshot(Panel2DMap map, double scale = 1.0)
+    {
         map.UpdateLayout();
 
         var bitmap = new RenderTargetBitmap((int)(Width * scale), (int)(Height * scale), 96.0 * scale, 96.0 * scale, PixelFormats.Pbgra32);

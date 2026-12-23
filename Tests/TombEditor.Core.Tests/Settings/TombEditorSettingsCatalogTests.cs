@@ -62,7 +62,7 @@ public sealed class TombEditorSettingsCatalogTests
     }
 
     [TestMethod]
-    public void TheReaderFindsEveryProperty_AndCoversEverySettingButTheRecentFiles()
+    public void TheReaderFindsEveryProperty_AndCoversEverySettingButTheOnesItNeverHeld()
     {
         var reader = new ConfigurationShapeReader(typeof(LegacyConfigurationShape));
 
@@ -70,7 +70,7 @@ public sealed class TombEditorSettingsCatalogTests
 
         SettingDescriptor[] notRead = [.. TombEditorSettingsCatalog.All.Except(reader.Descriptors)];
 
-        CollectionAssert.AreEqual(new SettingDescriptor[] { UiStateSettings.RecentLevelFiles }, notRead, "The recent files were kept outside the configuration file.");
+        CollectionAssert.AreEqual(new SettingDescriptor[] { ThemeSettings.Map2D, UiStateSettings.RecentLevelFiles }, notRead, "The look of the 2D map is newer than the configuration file, and the recent files were kept outside of it.");
     }
 
     [TestMethod]

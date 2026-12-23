@@ -100,7 +100,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A double click on the scroll bar of the object list, the trigger list or the function list of a node opened or took the selected row | Only a double click on a row does |
 | fix | A click into the tags box of a room and out of it wrote existing tags in lower case, with an undo step | Nothing changes until you type |
 | looks different | The lines of the 2D map were soft, and the outlines of rooms had round corners at a small zoom | Outlines, grid and dotted portal lines are sharp with closed corners at every zoom and screen scale, as in the classic editor |
-| looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | It has the light face, the marks and the dark numbers of the classic editor in every theme. Locked rooms have the wide stripes of the classic editor again |
+| looks different | The 2D map was white in every theme | Its sheet, grid, outlines, numbers and depth bar match the theme of the window. Rooms keep your view colors, and a 2D background that you set yourself is used as it is. For the old look, choose **Classic (light)** at **2D map colors** (Options, View colors) |
+| looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | Marks and numbers can be read in every theme and on every background. Locked rooms have the wide stripes of the classic editor again |
+| looks different | On a dark 2D background, such as the one of the preset **Dark**, the grid was glaring and the numbers and outlines were hard to see | They fit the background, also with **Classic (light)** |
 
 ### Dialogs and event sets
 

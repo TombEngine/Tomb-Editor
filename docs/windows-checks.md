@@ -434,6 +434,8 @@ Run at a display scale of 125 percent, then once at 100 percent.
 - Options dialog: same look and pages; change a value on every page (including a view color and a color preset),
   Apply and OK apply at once; Page defaults resets the page; a restart keeps the values; the JSON holds only the
   values that differ from the defaults.
+- 2D map colors (Options, View colors): with **Match the theme** the open map follows a change of the theme at once; **Classic
+  (light)** is the white map in every theme; the preset Dark and a 2D background of your own stay readable in both.
 - Window places: move and resize the main window and several dialogs (Search, Level settings, Options, Material
   editor, Event set editor); close and reopen them and restart: each opens where it was.
 - Layouts: switch, save as, delete and restore layouts; toolbox positions, Statistics and the flyby timeline follow
