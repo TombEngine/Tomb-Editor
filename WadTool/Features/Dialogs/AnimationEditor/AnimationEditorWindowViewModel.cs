@@ -15,6 +15,7 @@ using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -368,6 +369,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             RootRotY = node.WadAnimation.RootMotion.RotationY;
             RootRotZ = node.WadAnimation.RootMotion.RotationZ;
         }
+        else if (_bezier is not null)
+            _bezier.Value = BezierCurve2.Linear.Clone(); // The curve of an animation that is gone must not change any more.
 
         _timeline.Animation = node;
 

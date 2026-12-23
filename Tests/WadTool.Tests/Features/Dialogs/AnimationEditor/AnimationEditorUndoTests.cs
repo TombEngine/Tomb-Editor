@@ -7,7 +7,9 @@ using System.Windows;
 using System.Windows.Input;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.Types;
 using TombLib.WPF.CustomControls;
+using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
 using WadTool.Features.Dialogs.AnimEditor;
@@ -268,6 +270,77 @@ public sealed class AnimationEditorUndoTests
         });
     }
 
+    [TestMethod]
+    public void EveryDragAndDoubleClickAndPresetOfTheBlendCurve_IsOneStep()
+    {
+        AnimationEditorInWindow.Run((editor, view, _) =>
+        {
+            editor.Select(1);
+            InputWindow.Flush();
+            BezierCurveEditor curve = InputWindow.Find<BezierCurveEditor>(view).First();
+
+            UndoSteps.Check(editor,
+                () => Drag(curve, 1),
+                () => Drag(curve, 2),
+                () => editor.BlendPresetIndex = 1,
+                () => editor.BlendPresetIndex = 2,
+                () => curve.RaiseEvent(DoubleClick()));
+
+            Assert.AreEqual(BezierCurve2.Linear, editor.Editor.CurrentAnim.WadAnimation.BlendCurve);
+            Assert.AreEqual(BezierCurve2.Linear, curve.Value);
+        }, TRVersion.Game.TombEngine);
+    }
+
+    [TestMethod]
+    public void AClickOnTheBlendCurveThatMovesNothing_IsNoStep()
+    {
+        AnimationEditorInWindow.Run((editor, view, _) =>
+        {
+            BezierCurveEditor curve = InputWindow.Find<BezierCurveEditor>(view).First();
+
+            Assert.IsTrue(curve.BeginDrag(curve.GetScreenPoints()[1]));
+            curve.EndDrag();
+            curve.RaiseEvent(DoubleClick());
+            editor.BlendPresetIndex = 0;
+
+            Assert.IsFalse(editor.UndoCommand.CanExecute(null), "The curve is linear already.");
+            Assert.IsFalse(editor.SaveCommand.CanExecute(null));
+        }, TRVersion.Game.TombEngine);
+    }
+
+    [TestMethod]
+    public void APresetOfTheBlendCurve_IsAChangeToSave()
+    {
+        AnimationEditorInWindow.Run((editor, _, _) =>
+        {
+            editor.BlendPresetIndex = 1;
+
+            Assert.IsTrue(editor.SaveCommand.CanExecute(null));
+        });
+    }
+
+    [TestMethod]
+    public void AnUndoWhileAHandleIsDragged_LeavesTheRestOfTheDragAStep()
+    {
+        AnimationEditorInWindow.Run((editor, view, _) =>
+        {
+            BezierCurveEditor curve = InputWindow.Find<BezierCurveEditor>(view).First();
+            string before = editor.Editor.Describe();
+
+            Assert.IsTrue(curve.BeginDrag(curve.GetScreenPoints()[1]));
+            curve.DragTo(new Point(40.0, 40.0));
+            editor.UndoCommand.Execute(null);
+            Assert.AreEqual(before, editor.Editor.Describe());
+
+            curve.DragTo(new Point(50.0, 50.0));
+            curve.EndDrag();
+            Assert.AreNotEqual(before, editor.Editor.Describe());
+
+            editor.UndoCommand.Execute(null);
+            Assert.AreEqual(before, editor.Editor.Describe());
+        }, TRVersion.Game.TombEngine);
+    }
+
     private static IRelayCommand CommandOf(AnimationEditorWindowViewModel editor, string way) => way switch
     {
         "insert" => editor.InsertFramesAfterCurrentCommand,
@@ -290,5 +363,24 @@ public sealed class AnimationEditorUndoTests
 
         Assert.IsFalse(window.Press(Key.Enter));
         box.TextBox!.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+    }
+
+    private static void Drag(BezierCurveEditor curve, int handle)
+    {
+        Point start = curve.GetScreenPoints()[handle];
+
+        Assert.IsTrue(curve.BeginDrag(start));
+        curve.DragTo(new Point(start.X + (handle == 1 ? 10.0 : -10.0), 40.0));
+        curve.DragTo(new Point(start.X + (handle == 1 ? 20.0 : -20.0), 50.0));
+        curve.EndDrag();
+    }
+
+    private static MouseButtonEventArgs DoubleClick()
+    {
+        var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonDownEvent };
+
+        typeof(MouseButtonEventArgs).GetProperty(nameof(MouseButtonEventArgs.ClickCount))!.GetSetMethod(true)!.Invoke(click, [2]);
+
+        return click;
     }
 }

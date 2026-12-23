@@ -281,15 +281,29 @@ public partial class AnimationEditorWindowViewModel
 
     partial void OnBlendPresetIndexChanged(int value)
     {
-        if (_bezier is null || value < 0) return;
-        _bezier.Value.Set(value switch
+        if (_bezier is null || value < 0 || _editor.CurrentAnim is null) return;
+
+        BezierCurve2 preset = value switch
         {
             0 => BezierCurve2.Linear,
             1 => BezierCurve2.EaseIn,
             2 => BezierCurve2.EaseOut,
             _ => BezierCurve2.EaseInOut
-        });
+        };
+
+        if (_bezier.Value == preset) return;
+
+        _editor.Edit.End();
+        PushUndoOnce();
+        _bezier.Value.Set(preset);
         _bezier.UpdateUI();
+    }
+
+    /// <summary>Called by the window before the blend-curve editor changes the curve, which it shares with the animation.</summary>
+    public void OnBlendCurveChanging()
+    {
+        if (_editor.CurrentAnim is not null)
+            PushUndoOnce();
     }
 
     /// <summary>Called by the window when the blend-curve editor value changes; the preset combo is reset.</summary>
@@ -301,6 +315,5 @@ public partial class AnimationEditorWindowViewModel
         _allowUpdate = false;
         BlendPresetIndex = -1;
         _allowUpdate = true;
-        SetSaved(false);
     }
 }
