@@ -41,6 +41,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
+        /// <summary>Gets the settings that the window edits, a copy of the ones of the level.</summary>
+        public LevelSettingsData Settings => _settings;
+
         public IReadOnlyList<Game> GameVersions { get; } = AllVersions.ToList();
         public IReadOnlyList<PathVariableRow> PathVariables { get; }
 
@@ -598,10 +601,13 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [NotifyCanExecuteChangedFor(nameof(DeleteImportedGeometryCommand))]
         private IList? _selectedImportedGeometries;
 
+        [ObservableProperty] private ImportedGeometryRow? _selectedImportedGeometry;
+
         public bool HasSelectedImportedGeometry => SelectedImportedGeometries is { Count: > 0 };
 
         [RelayCommand]
-        private Task AddImportedGeometryAsync() => _importedGeometryEditor.AddAsync(this);
+        private async Task AddImportedGeometryAsync()
+            => SelectedImportedGeometry = await _importedGeometryEditor.AddAsync(this) ?? SelectedImportedGeometry;
 
         [RelayCommand(CanExecute = nameof(HasSelectedImportedGeometry))]
         private void DeleteImportedGeometry() => _importedGeometryEditor.Delete(SelectedImportedGeometries);

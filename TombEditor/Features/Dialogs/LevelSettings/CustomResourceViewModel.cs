@@ -32,6 +32,9 @@ public partial class CustomResourceViewModel : ObservableObject
     [ObservableProperty] private BitmapSource? _preview;
     [ObservableProperty] private bool _isPreviewValid = true;
 
+    /// <summary>Gets why the picture could not be loaded; empty when it is shown.</summary>
+    [ObservableProperty] private string _previewError = string.Empty;
+
     public CustomResourceViewModel(
         LevelSettingsData settings,
         string defaultFile,
@@ -133,12 +136,14 @@ public partial class CustomResourceViewModel : ObservableObject
             string? path = _settings.MakeAbsolute(_getPath());
             Preview = ImageSourceFactory.FromImage(_loadImage(string.IsNullOrEmpty(path) ? null : path));
             IsPreviewValid = true;
+            PreviewError = string.Empty;
         }
         catch (Exception exception)
         {
             Logger.Info(exception, "Unable to load texture preview.");
             Preview = null;
             IsPreviewValid = false;
+            PreviewError = string.Format(LevelSettingsStrings.Get("PreviewFailed"), exception.Message);
         }
     }
 }

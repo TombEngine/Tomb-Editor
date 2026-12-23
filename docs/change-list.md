@@ -91,6 +91,11 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Typing in the search for event sets already changed the event set of the volume | Only Enter does |
 | fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
 | fix | Shift had no larger step for the vector values of a node | It has |
+| fix | Level settings: textures, object files, imported geometry, sound catalogs and sample paths could be added, but not deleted or moved. Delete in the imported geometry window did nothing either | The buttons and the Delete key work, on all selected rows |
+| fix | An imported geometry could not be renamed | The name can be edited in the level settings and in the window of the object |
+| behaves differently | A model that was just added had to be searched for in the list | It is selected, and the list scrolls to the selected model |
+| fix | Level settings: the paths no longer showed their absolute path, the pictures not their full size or why they could not be loaded, and the sound buttons had no explanation | Tooltips show them |
+| fix | Level settings: the preview of a texture or wad covered the rows and could leave the screen | It opens left of the button, inside the window |
 
 ### Small sizes
 

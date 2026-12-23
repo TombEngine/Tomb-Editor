@@ -140,7 +140,8 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         }
 
         [RelayCommand]
-        private Task AddImportedGeometryAsync() => _geometryListEditor.AddAsync(this);
+        private async Task AddImportedGeometryAsync()
+            => SelectedGeometry = await _geometryListEditor.AddAsync(this) ?? SelectedGeometry;
 
         [RelayCommand]
         private void DeleteImportedGeometry() => _geometryListEditor.Delete(SelectedGeometries);
