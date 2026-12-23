@@ -143,6 +143,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Mesh editor: the backslash key did not rotate the texture on a US keyboard | It does, with Shift it mirrors |
 | fix | Shift with an arrow key did not extend the selection in the object lists | It does |
 | fix | The question before a deletion did not say how many objects are selected | It names the number |
+| fix | Sprite sequence editor: sprites could not be dragged to another place | They can, several at once too |
 
 ## TombIDE
 

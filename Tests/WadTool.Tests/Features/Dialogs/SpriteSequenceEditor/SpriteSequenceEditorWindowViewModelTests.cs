@@ -47,6 +47,34 @@ public sealed class SpriteSequenceEditorWindowViewModelTests
         });
     }
 
+    [TestMethod]
+    [DataRow(new[] { 0 }, 3, new[] { 1, 2, 0, 3 })]
+    [DataRow(new[] { 3 }, 0, new[] { 3, 0, 1, 2 })]
+    [DataRow(new[] { 2, 0 }, 4, new[] { 1, 3, 0, 2 })]
+    [DataRow(new[] { 0, 2 }, 1, new[] { 0, 2, 1, 3 })]
+    [DataRow(new[] { 1 }, 1, new[] { 0, 1, 2, 3 })]
+    [DataRow(new[] { 1 }, 2, new[] { 0, 1, 2, 3 })]
+    public void DraggedSpritesGoBeforeTheRowThatTheyAreDroppedOn(int[] dragged, int index, int[] expected)
+    {
+        Run((_, _, editor) =>
+        {
+            WadSprite sprite = editor.Sprites[0].Sprite;
+
+            while (editor.Sprites.Count < 4)
+                editor.Sprites.Add(new SpriteRowViewModel(sprite, editor.Sprites.Count, static _ => null!));
+
+            SpriteRowViewModel[] rows = [.. editor.Sprites.Take(4)];
+
+            while (editor.Sprites.Count > 4)
+                editor.Sprites.RemoveAt(4);
+
+            editor.MoveTo([.. dragged.Select(place => rows[place])], index);
+
+            CollectionAssert.AreEqual(expected.Select(place => rows[place]).ToArray(), editor.Sprites);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, editor.Sprites.Select(static row => row.Index).ToArray(), "The rows are numbered again.");
+        });
+    }
+
     private static void Run(Action<WadToolTestHost, WadSpriteSequence, SpriteSequenceEditorWindowViewModel> body)
     {
         StaUiThread.Run(() =>

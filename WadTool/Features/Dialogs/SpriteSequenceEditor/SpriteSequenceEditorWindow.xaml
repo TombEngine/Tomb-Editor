@@ -168,17 +168,23 @@
 				</GroupBox>
 
 				<!--  Sprite list + vertical button strip  -->
-				<Grid ColumnDefinitions="*,Auto">
+				<Grid x:Name="spritesHost" ColumnDefinitions="*,Auto">
 					<DataGrid
 						x:Name="spritesGrid"
 						Grid.Column="0"
 						Width="280"
+						AllowDrop="True"
 						AutoGenerateColumns="False"
 						CanUserAddRows="False"
 						CanUserDeleteRows="False"
 						HeadersVisibility="Column"
 						IsReadOnly="True"
+						DragLeave="OnSpritesDragLeave"
+						DragOver="OnSpritesDragOver"
+						Drop="OnSpritesDrop"
 						ItemsSource="{Binding Sprites}"
+						PreviewMouseLeftButtonDown="OnSpritesMouseDown"
+						PreviewMouseMove="OnSpritesMouseMove"
 						RowHeight="50"
 						SelectedItem="{Binding SelectedSprite, Mode=TwoWay}"
 						SelectionMode="Extended"
@@ -214,6 +220,16 @@
 								IsReadOnly="True" />
 						</DataGrid.Columns>
 					</DataGrid>
+
+					<!--  The insertion marker of a drag, as in the level list of TombIDE  -->
+					<Border
+						x:Name="insertionMarker"
+						Grid.Column="0"
+						Height="2"
+						VerticalAlignment="Top"
+						Background="{DynamicResource Brush_Focus}"
+						IsHitTestVisible="False"
+						Visibility="Collapsed" />
 
 					<!--  Add / delete / export / replace at the top, move up / down at the bottom  -->
 					<Grid Grid.Column="1" Margin="4,0,0,0">
