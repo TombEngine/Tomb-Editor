@@ -53,7 +53,11 @@ Levels without overlays compile byte for byte as before, because then there is n
 |---|---|---|
 | TombEngine | passes the depth test (less or equal); see-through faces are drawn after the solid ones | works; same condition on the turn, texture infos are no concern |
 | TR3, TR4, TRNG | less or equal; faces with holes or blending are drawn after the solid ones | works with the condition |
-| TR1X, TR2X, TR3X | the depth test is "less" and nothing sets another one for rooms (`batcher.c`) | the overlay would probably not show; needs a small change in TRX |
+| TR1X, TR2X, TR3X | in the code of December 2026 the depth test is "less" for rooms (`batcher.c`); in July 2025 it was "less or equal" | **open**: try it in today's TRX, see below |
+
+**TRX.** Going by the code alone, today's TRX would leave out a second face at the same depth. Decals may well have been seen working there: older versions accepted the same
+depth, and the first branch (`Nickelony/Decals`) moved each decal 8 units off its face, which passes either test. So one test level per game comes first. If the decal is missing, "less or
+equal" for room faces in TRX is the small fix.
 
 A decal needs a texture with holes or a blend mode. A solid one hides its base, and the order of two solid faces is not certain.
 
