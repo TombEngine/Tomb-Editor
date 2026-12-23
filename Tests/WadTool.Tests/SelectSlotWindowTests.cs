@@ -20,6 +20,8 @@ public class SelectSlotWindowTests
     public void TheSearchKeepsTheChosenSlot_AndOkTakesIt()
         => StaUiThread.Run(() =>
         {
+            CatalogSetup.EnsureLoaded();
+
             var viewModel = new SelectSlotWindowViewModel(new Wad2 { GameVersion = TRVersion.Game.TR4 }, WadMoveableId.Lara, localizationService: new LocalizationService());
             SlotEntry chosen = viewModel.Slots[2];
             int count = viewModel.Slots.Count;
@@ -33,6 +35,7 @@ public class SelectSlotWindowTests
 
             search.Text = "lara_";
             Assert.AreEqual(count, list.Items.Count, "The search waits for the end of the typing.");
+
             search.Text = "no slot has this name";
             Assert.IsTrue(SyntheticKeyEvents.Press(search, Key.Enter));
             Assert.AreEqual(0, list.Items.Count);
