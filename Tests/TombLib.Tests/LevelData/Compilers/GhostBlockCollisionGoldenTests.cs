@@ -26,7 +26,8 @@ public class GhostBlockCollisionGoldenTests
     private static readonly TRVersion.Game[] s_games = [TRVersion.Game.TR2, TRVersion.Game.TR2X, TRVersion.Game.TR4, TRVersion.Game.TombEngine];
     private static readonly DiagonalSplit[] s_splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
 
-    // The offsets of a ghost block in clicks: at the main corner, at the two ends of the diagonal and at the apex of the split of its sector.
+    // The offsets of a ghost block in clicks: at the main corner, at the two ends of the diagonal and at the apex of the split of its sector. The last two bring
+    // the main half of the floor steps down to the lower half, the second of them with the lower half raised.
     private static readonly (string Name, int Main, int Low, int High, int Apex)[] s_offsets =
     [
         ("zero", 0, 0, 0, 0),
@@ -34,7 +35,9 @@ public class GhostBlockCollisionGoldenTests
         ("apex", 0, 0, 0, 1),
         ("main", 9, 0, 0, 0),
         ("ends", 0, 1, 1, 0),
-        ("twisted", 0, 0, 1, 2)
+        ("twisted", 0, 0, 1, 2),
+        ("level", -2, -2, -2, 0),
+        ("turned", -2, -2, -2, 2)
     ];
 
     [TestMethod]
