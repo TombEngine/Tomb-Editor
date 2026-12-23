@@ -115,6 +115,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Trigger window: importing a script line gave the objects that were shown before a script ID, even when you cancelled | Nothing changes before OK |
 | fix | A new order of the event sets could not be undone | It is one undo step. OK without a change leaves the order in the level alone |
 | fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
+| fix | Animated textures, also in WadTool: the texture of a frame could not be picked in the list, which showed an empty box. Check boxes in lists turned into such a box while they were edited | The list of textures and the check boxes are shown |
 
 ### Small sizes
 

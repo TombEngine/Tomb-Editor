@@ -75,6 +75,32 @@ public class AnimatedTexturesWindowTests
         });
 
     [TestMethod]
+    public void TheTextureOfAFrameIsPickedInItsCell()
+        => Run((rig, viewModel, grid) =>
+        {
+            var other = new LevelTexture(rig.Editor.Level.Settings, string.Empty);
+
+            rig.Editor.Level.Settings.Textures.Add(other);
+            grid.CurrentCell = new DataGridCellInfo(viewModel.Frames[0], grid.Columns[2]);
+            ShownView.Focus(grid);
+
+            Assert.IsTrue(grid.BeginEdit());
+            ShownView.Pump();
+
+            ComboBox textures = ShownView.Find<ComboBox>(grid).Single();
+
+            Assert.IsTrue(textures.IsVisible);
+            Assert.AreEqual(0, ShownView.Find<TextBox>(grid).Count(static box => box.IsVisible && box.TemplatedParent is DataGridCell));
+            Assert.AreSame(rig.Handles.Texture, textures.SelectedItem);
+
+            textures.SelectedItem = other;
+            Assert.IsTrue(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
+            ShownView.Pump();
+
+            Assert.AreSame(other, rig.Editor.Level.Settings.AnimatedTextureSets[0].Frames[0].Texture);
+        });
+
+    [TestMethod]
     public void TheNumbersOfALevelThatAreHigh_StayAsTheyAre()
         => Run((rig, viewModel, _) =>
         {
