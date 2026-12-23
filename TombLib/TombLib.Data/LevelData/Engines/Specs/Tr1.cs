@@ -18,6 +18,7 @@ internal static class Tr1
         Rooms = new()
         {
             Types = [RoomType.Normal, RoomType.Water],
+            MaxCount = null,
             HasLightEffect = false,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,

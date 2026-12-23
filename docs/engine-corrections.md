@@ -29,7 +29,6 @@ original game.
 | 5 | TR2, TR3, TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
 | 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
 | 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |
-| 9 | TRNG, TRNG CE | Rooms above 512 overwrite data of the engine when the level loads. The editor allows 1023 | Limit 512, for the room slots too | read |
 
 ## 2. The level does something else than the editor shows
 

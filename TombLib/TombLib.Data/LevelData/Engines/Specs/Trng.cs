@@ -16,6 +16,7 @@ internal static class Trng
         Rooms = Tr4.Spec.Rooms with
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand, RoomType.Rain, RoomType.Snow],
+            MaxCount = 512,
             HasCold = true,
             HasDamage = true
         },

@@ -19,6 +19,7 @@ internal static class TombEngine
         Rooms = new()
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
+            MaxCount = null,
             HasLightEffect = true,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,

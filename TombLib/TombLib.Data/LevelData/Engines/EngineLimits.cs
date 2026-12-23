@@ -20,7 +20,8 @@ namespace TombLib.LevelData.Engines;
 /// <para>
 /// The engines agree where they can be checked: <c>MAX_ROOMS</c> is 1024 in TRX (<c>game/rooms/const.h</c>) and in TombEngine (<c>Game/control/control.h</c>),
 /// and the editor holds 1024 rooms at most (<see cref="Level.MaxNumberOfRooms"/>). TRX raises <c>MAX_ITEMS</c> to 10240 (<c>game/items/const.h</c>), but its
-/// catalogs keep the moveable limits of the classic games, so the compiler warns at the classic count.
+/// catalogs keep the moveable limits of the classic games, so the compiler warns at the classic count. TRNG has room for fewer rooms than the catalog of TR4 says
+/// (<see cref="RoomRules.MaxCount"/>), so its number comes from its spec.
 /// </para>
 /// </remarks>
 /// <param name="RoomSize">The size, in sectors with the border walls, that a side of a room must stay below: a room of the limit or larger may not draw right.</param>
@@ -52,15 +53,15 @@ public sealed record EngineLimits(
     int? TextureInfos)
 {
     /// <summary>
-    /// Reads the limits of a game version from the engine catalogs, which must be loaded.
+    /// Reads the limits of an engine from the engine catalogs, which must be loaded, and from its spec.
     /// </summary>
-    /// <param name="game">The game version.</param>
+    /// <param name="engine">The engine.</param>
     /// <returns>The limits.</returns>
-    internal static EngineLimits Read(TRVersion.Game game)
+    internal static EngineLimits Read(EngineSpec engine)
     {
         int? Known(Limit limit)
         {
-            int value = TrCatalog.GetLimit(game, limit);
+            int value = engine.LimitOf(limit);
 
             // The catalogs write int.MaxValue for no limit, and int.MinValue is what a catalog that lacks the limit gives.
             return value is int.MaxValue or int.MinValue ? null : value;

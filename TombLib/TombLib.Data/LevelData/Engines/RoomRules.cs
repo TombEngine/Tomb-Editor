@@ -18,6 +18,12 @@ public sealed record RoomRules
     /// <summary>Gets the types that a room can be given, in the order they are offered. An engine that sets rain and snow by triggers or the script does not list them.</summary>
     public required IReadOnlyList<RoomType> Types { get; init; }
 
+    /// <summary>
+    /// Gets the most rooms of a level, and the number of room slots that a script can name, where the engine has room for fewer than its catalog says. <see langword="null"/> where the catalog is right.
+    /// Code that asks for the limit of an engine takes <see cref="EngineLimits.RoomCount"/>, which looks at both.
+    /// </summary>
+    public required int? MaxCount { get; init; }
+
     /// <summary>Gets a value indicating whether a room has a light effect with a strength.</summary>
     public required bool HasLightEffect { get; init; }
 

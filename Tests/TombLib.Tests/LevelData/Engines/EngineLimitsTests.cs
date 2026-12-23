@@ -1,6 +1,7 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.Tests.LevelData.Engines;
 
@@ -43,6 +44,19 @@ public class EngineLimitsTests
         Assert.IsNull(tombEngine.RoomSize);
         Assert.IsNull(tombEngine.MoveableCount);
         Assert.AreEqual(Level.MaxNumberOfRooms, tombEngine.RoomCount, "With no limit of the engine, the rooms the editor holds are the limit.");
+    }
+
+    [TestMethod]
+    public void TrngHoldsFewerRoomsThanTheCatalogOfItsGameSays()
+    {
+        foreach (TRVersion.Game game in new[] { TRVersion.Game.TRNG, TRVersion.Game.TRNGCE })
+        {
+            Assert.AreEqual(512, EngineSpec.Of(game).Limits.RoomCount);
+            Assert.AreEqual(512, EngineSpec.Of(game).LimitOf(Limit.RoomMaxCount));
+        }
+
+        Assert.AreEqual(1023, EngineSpec.Of(TRVersion.Game.TR4).Limits.RoomCount);
+        Assert.AreEqual(1023, EngineSpec.Of(TRVersion.Game.TR4).LimitOf(Limit.RoomMaxCount));
     }
 
     [TestMethod]

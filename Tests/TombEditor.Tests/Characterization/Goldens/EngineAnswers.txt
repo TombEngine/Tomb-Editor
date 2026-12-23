@@ -1163,7 +1163,7 @@ the lowest number of overlaps that is marked                                    
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Overlap count is exceeded. Reduce level complexity.
 the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 32768     | 32768     | 1801      | 2001      | 4001      | 32768     | 32768     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: TexInfo count is exceeded. Simplify level texturing.
-the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | 1024      | 1024      | 1024      | 1024      | none
+the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | 1024      | 1024      | 513       | 513       | none
     TR2 TR3 TR4 TR5 TR2X TR3X TRNG TRNGCE: Maximum room count is exceeded.
 the lowest number of rooms with portals in the floor or the ceiling that is marked | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Vertically connected room count is exceeded.
@@ -1180,7 +1180,7 @@ rules.get: the engine has the move crawl                                        
 rules.get: the engine has the move climbableWalls                                | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 rules.get: the engine has the move monkeySwing                                   | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 rules.get: the limit roomSize                                                    | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
-rules.get: the limit roomCount                                                   | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1023      | 1023      | 1023      | 1023      | 1024
+rules.get: the limit roomCount                                                   | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1023      | 1023      | 512       | 512       | 1024
 rules.get: the limit verticalRoomCount                                           | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | none
 rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 1024      | 256       | 256       | 256       | 256       | 1024      | 1024      | none
 rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
