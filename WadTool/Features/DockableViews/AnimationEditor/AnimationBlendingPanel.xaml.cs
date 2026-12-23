@@ -15,11 +15,9 @@ public partial class AnimationBlendingPanel : UserControl
         InitializeComponent();
 
         TypedNumber.CommitWithoutKeyboard(this);
-        AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnParameterLostFocus), true);
+        PanelHelper.EndEditsWithTheirField(this);
     }
 
     /// <summary>The curve editor hosted by the panel.</summary>
     public BezierCurveEditor Curve => bezierEditor;
-
-    private void OnParameterLostFocus(object sender, KeyboardFocusChangedEventArgs e) => PanelHelper.ResetUndoCoalescing(this);
 }

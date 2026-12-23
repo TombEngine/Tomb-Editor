@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 55 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 55 of them fixed, 6 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -214,7 +214,7 @@ Details: [wadtool.md](wadtool.md)
 | 12 | "Next frame" check of the animation editor reads old key frames | minor | S | open |
 | 13 | Batch import exists twice, and the one of the window has no limit | minor | M | open |
 | 14 | The animation import fails for `.ANIM` and for a file without key frames | minor | S | open |
-| 15 | Rejected input leaves an empty undo step and an unsaved mark | minor | S | open |
+| 15 | Rejected input leaves an empty undo step and an unsaved mark | minor | S | in part: "Insert (n) frames after current one" still says that the number must be greater than 1 |
 | 16 | Replace animation commands reports a wrong number of animations | minor | S | open |
 | 17 | Changing a command with a negative value to Play sound shows an exception | minor | S | open |
 | 18 | Remap vertex marks the wad unsaved before the editor is accepted | minor | S | open |

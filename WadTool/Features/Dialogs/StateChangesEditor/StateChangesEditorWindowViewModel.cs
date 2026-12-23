@@ -179,7 +179,8 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
     private void SaveChanges()
     {
-        if (_initializing)
+        // A number that is committed late belongs to no animation when an undo step just replaced the one it was typed for.
+        if (_initializing || !_editor.Animations.Contains(_animation))
             return;
 
         _initializing = true;
