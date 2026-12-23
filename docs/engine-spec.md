@@ -73,8 +73,9 @@ Both answers are in the spec, and the name says who asks:
 
 1. **The golden tables come first.** They hold what the code answers today, for each engine, faults included. They were written by
    running the code. No line of them changes during the move.
-2. **The spec is filled from the tables,** and the tests compare them: `EngineRulesGoldenTests` asks the spec itself, and
-   `EngineAnswersTests` the commands and windows of each program.
+2. **The spec is filled from the tables,** and the tests compare them: `EngineRulesGoldenTests` asks the spec itself,
+   `EngineAnswersTests` the commands and windows of each program, and `EngineLevelGoldenTests` compiles one level for each engine and compares
+   its file part by part.
 3. **The callers move topic by topic,** first the data, then the compilers, then the programs. Where two places disagree today, both answers
    stay: the compiler that asks nothing goes on asking nothing.
 4. **The old helpers go** when nobody calls them. The `Supports...` methods of `TRVersion` and the helper classes for rooms, cameras, lights,
