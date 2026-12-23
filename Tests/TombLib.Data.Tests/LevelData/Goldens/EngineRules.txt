@@ -706,9 +706,9 @@ name of the state 2 of Lara                  | STOP      | STOP      | STOP     
 slot of LARA                                                  | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
 slot of KEY_ITEM1                                             | 133       | 197       | 224       | 203       | 196       | 133       | 197       | 224       | 203       | 203       | 548
 slot of KEY_HOLE1                                             | 137       | 201       | 232       | 284       | 258       | 137       | 201       | 232       | 284       | 284       | 700
-slot of PUZZLE_ITEM1                                          | none      | 178       | 205       | 175       | 172       | none      | 178       | 205       | 175       | 175       | 500
-slot of PUZZLE_HOLE1                                          | none      | 182       | 213       | 260       | 242       | none      | 182       | 213       | 260       | 260       | 668
-slot of PUZZLE_DONE1                                          | none      | none      | 217       | 272       | 250       | none      | none      | 217       | 272       | 272       | 684
+slot of PUZZLE_ITEM1                                          | 114       | 178       | 205       | 175       | 172       | 114       | 178       | 205       | 175       | 175       | 500
+slot of PUZZLE_HOLE1                                          | 118       | 182       | 213       | 260       | 242       | 118       | 182       | 213       | 260       | 260       | 668
+slot of PUZZLE_DONE1                                          | 122       | 186       | 217       | 272       | 250       | 122       | 186       | 217       | 272       | 272       | 684
 slot of SWITCH_TYPE1                                          | none      | 92        | 117       | 306       | 266       | none      | 92        | 117       | 306       | 306       | 800
 slot of DOOR_TYPE1                                            | 57        | 106       | 131       | 322       | 284       | 57        | 106       | 131       | 322       | 322       | 850
 slot of SMALLMEDI_ITEM                                        | 108       | 171       | 176       | 369       | 350       | 108       | 171       | 176       | 369       | 369       | 979
@@ -718,15 +718,12 @@ slot of BRIDGE_FLAT                                           | 68        | 117 
 group of LARA                                                 | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara
 group of KEY_ITEM1                                            | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem
 group of KEY_HOLE1                                            | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole
-group of PUZZLE_ITEM1                                         | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PuzzleItem
-group of PUZZLE_HOLE1                                         | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PuzzleHole
-group of PUZZLE_DONE1                                         | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
-    a = none
-    b = PuzzleHole
+group of PUZZLE_ITEM1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleItem
+group of PUZZLE_HOLE1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
+group of PUZZLE_DONE1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
 group of SWITCH_TYPE1                                         | none      | Switch    | Switch    | Switch    | Switch    | none      | Switch    | Switch    | Switch    | Switch    | Switch
 group of DOOR_TYPE1                                           | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door
 group of SMALLMEDI_ITEM                                       | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup
@@ -736,15 +733,15 @@ group of BRIDGE_FLAT                                          | Other     | Othe
 Tomb Engine slot of LARA                                      | LARA      | LARA_SKIN | LARA      | LARA      | LARA      | LARA      | LARA_SKIN | LARA      | LARA      | LARA      | none
 Tomb Engine slot of KEY_ITEM1                                 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | none
 Tomb Engine slot of KEY_HOLE1                                 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | none
-Tomb Engine slot of PUZZLE_ITEM1                              | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | a
-    a = none
-    b = PUZZLE_ITEM1
-Tomb Engine slot of PUZZLE_HOLE1                              | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | a
-    a = none
-    b = PUZZLE_HOLE1
-Tomb Engine slot of PUZZLE_DONE1                              | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | a
-    a = none
-    b = PUZZLE_DONE1
+Tomb Engine slot of PUZZLE_ITEM1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_ITEM1
+    b = none
+Tomb Engine slot of PUZZLE_HOLE1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_HOLE1
+    b = none
+Tomb Engine slot of PUZZLE_DONE1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_DONE1
+    b = none
 Tomb Engine slot of SWITCH_TYPE1                              | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | a
     a = none
     b = SWITCH_TYPE1
@@ -764,13 +761,11 @@ Tomb Engine slot of BRIDGE_FLAT                               | a         | a   
 part that it plays in the way through a level: LARA           | None      | None      | None      | None      | None      | None      | None      | None      | None      | None      | None
 part that it plays in the way through a level: KEY_ITEM1      | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem
 part that it plays in the way through a level: KEY_HOLE1      | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole
-part that it plays in the way through a level: PUZZLE_ITEM1   | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PuzzleItem
-part that it plays in the way through a level: PUZZLE_HOLE1   | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PuzzleHole
-part that it plays in the way through a level: PUZZLE_DONE1   | none      | none      | None      | None      | None      | none      | none      | None      | None      | None      | None
+part that it plays in the way through a level: PUZZLE_ITEM1   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleItem
+part that it plays in the way through a level: PUZZLE_HOLE1   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
+part that it plays in the way through a level: PUZZLE_DONE1   | None      | None      | None      | None      | None      | None      | None      | None      | None      | None      | None
 part that it plays in the way through a level: SWITCH_TYPE1   | none      | None      | None      | None      | None      | none      | None      | None      | None      | None      | None
 part that it plays in the way through a level: DOOR_TYPE1     | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door
 part that it plays in the way through a level: SMALLMEDI_ITEM | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup
@@ -780,15 +775,12 @@ part that it plays in the way through a level: BRIDGE_FLAT    | None      | None
 quest item: LARA                                              | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 quest item: KEY_ITEM1                                         | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1
 quest item: KEY_HOLE1                                         | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1
-quest item: PUZZLE_ITEM1                                      | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PUZZLE_ITEM1
-quest item: PUZZLE_HOLE1                                      | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PUZZLE_HOLE1
-quest item: PUZZLE_DONE1                                      | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
-    a = none
-    b = PUZZLE_DONE1
+quest item: PUZZLE_ITEM1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_ITEM1
+quest item: PUZZLE_HOLE1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_HOLE1
+quest item: PUZZLE_DONE1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_DONE1
 quest item: SWITCH_TYPE1                                      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 quest item: DOOR_TYPE1                                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 quest item: SMALLMEDI_ITEM                                    | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
@@ -799,7 +791,7 @@ type of a new trigger for LARA                                | none      | none
 type of a new trigger for KEY_ITEM1                           | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 type of a new trigger for KEY_HOLE1                           | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key
 type of a new trigger for PUZZLE_ITEM1                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
-type of a new trigger for PUZZLE_HOLE1                        | none      | Key       | Key       | Key       | Key       | none      | Key       | Key       | Key       | Key       | Key
+type of a new trigger for PUZZLE_HOLE1                        | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key
 type of a new trigger for PUZZLE_DONE1                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 type of a new trigger for SWITCH_TYPE1                        | none      | none      | Switch    | Switch    | Switch    | none      | none      | Switch    | Switch    | Switch    | Switch
 type of a new trigger for DOOR_TYPE1                          | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
