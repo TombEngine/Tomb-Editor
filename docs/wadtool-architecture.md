@@ -134,8 +134,8 @@ Every command is a workbench descriptor; there is no legacy table to retire:
   `StaticLighting` of TombLib.Data with the editors.
 - `WadLibraryCommandContributor`: what belongs to a wad as a whole: `wad.convertToTombEngine` over `WadFileService`,
   `animatedSets.*` over `WadMeshService`, and `reference.open` and `reference.sounds` over `IReferenceLevelService`.
-  A step of the history holds copies of the animated texture sets when a command changed them; the window of the
-  animated textures still records no step.
+  A step of the history holds copies of the animated texture sets when a command or the window of the animated
+  textures changed them.
 - `WadToolUndoContributor`: `edit.undo` and `edit.redo` over the Toolkit `UndoTracker`; every command run is one
   group, a `run_batch` one step.
 - `WadToolShell` (`WadTool/Features/Main/WadToolShell.cs`): the operations of the main window. Its interactive half
