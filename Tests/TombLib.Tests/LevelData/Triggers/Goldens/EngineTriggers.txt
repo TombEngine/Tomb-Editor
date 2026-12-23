@@ -471,7 +471,7 @@ the triggers of all families, and how many words they are        | a         | a
     b = b346da3f 3039
     c = d9666c1e 3191
     d = e7faab9a 3115
-    e = 28775447 5639
+    e = 47aa53f7 5639
     f = 199b9834 3256
 the warnings about them                                          | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
     a = f904dd38 809
@@ -543,7 +543,7 @@ actions that nobody knows                                        | 78de30f5  | 7
 conditions 0 to 9                                                | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 69975bc0  | 69975bc0  | none
 conditions 10 to 19                                              | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 4f508560  | 4f508560  | none
 conditions 20 to 29                                              | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | d0a97253  | d0a97253  | none
-conditions 30 to 39                                              | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 6747179f  | 6747179f  | none
+conditions 30 to 39                                              | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | b15e31d3  | b15e31d3  | none
 conditions 40 to 49                                              | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 4cdbd3a9  | 4cdbd3a9  | none
 conditions 50 to 59                                              | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 8d947532  | 8d947532  | none
 conditions 60 to 69                                              | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 94de34a6  | 94de34a6  | none
@@ -555,5 +555,5 @@ a plugin: flip effects 0 to 9                                    | 2ec5847d  | 2
 a plugin: flip effects 10 to 19                                  | a49592a5  | a49592a5  | a49592a5  | abf2ddb1  | a49592a5  | a49592a5  | a49592a5  | a49592a5  | 52e8e1eb  | 52e8e1eb  | none
 a plugin: actions 0 to 9                                         | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 8bfc54e7  | 8bfc54e7  | none
 a plugin: actions 10 to 19                                       | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 0c2e10f5  | 0c2e10f5  | none
-a plugin: conditions 0 to 9                                      | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | c78518b7  | c78518b7  | none
+a plugin: conditions 0 to 9                                      | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | b8d7e76b  | b8d7e76b  | none
 a plugin: conditions 10 to 19                                    | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 802cc585  | 11699931  | 11699931  | none

@@ -184,6 +184,15 @@ A level compiles as before, with these exceptions:
 
 An old level can show these warnings for the first time. The level itself is the same as before.
 
+### TRNG and TRNG Community Edition
+
+Here the next build makes something else of an old level, because the engine read some values in another way than the editor
+meant them:
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | Condition 34, "Lara is touching the Static item": the engine also took the number of the static for the number of an object, and reset the timer of that object | The condition names the static only. The same goes for conditions of a plugin that name a static, a camera, a sink or a flyby camera |
+
 ## WadTool
 
 | Kind | Before | Now |

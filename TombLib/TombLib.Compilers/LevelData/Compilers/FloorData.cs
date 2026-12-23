@@ -694,7 +694,8 @@ namespace TombLib.LevelData.Compilers
                             break;
 
                         case TriggerTargetType.ParameterNg:
-                            ushort targetTypeBits = trigger.Target is ObjectInstance ? (ushort)(0 << 10) : (ushort)(13 << 10);
+                            // Only a moveable is an item for the engine. It would take the script ID of a static mesh for the number of an item, too.
+                            ushort targetTypeBits = trigger.Target is MoveableInstance ? (ushort)(0 << 10) : (ushort)(13 << 10);
                             trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | targetTypeBits);
                             outFloorData.Add(trigger2);
                             addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
