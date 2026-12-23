@@ -100,10 +100,10 @@
     <moveable id="115" name="Puzzle 2" id2="111" ten="PUZZLE_ITEM_2" />
     <moveable id="116" name="Puzzle 3" id2="112" ten="PUZZLE_ITEM_3" />
     <moveable id="117" name="Puzzle 4" id2="113" ten="PUZZLE_ITEM_4" />
-    <moveable id="118" name="Slot 1 empty" ten="PUZZLE_HOLE_1" />
-    <moveable id="119" name="Slot 2 empty" ten="PUZZLE_HOLE_2" />
-    <moveable id="120" name="Slot 3 empty" ten="PUZZLE_HOLE_3" />
-    <moveable id="121" name="Slot 4 empty" ten="PUZZLE_HOLE_4" />
+    <moveable id="118" name="Slot 1 empty" ten="PUZZLE_HOLE1" />
+    <moveable id="119" name="Slot 2 empty" ten="PUZZLE_HOLE2" />
+    <moveable id="120" name="Slot 3 empty" ten="PUZZLE_HOLE3" />
+    <moveable id="121" name="Slot 4 empty" ten="PUZZLE_HOLE4" />
     <moveable id="122" name="Slot 1 full" ten="PUZZLE_DONE_1" />
     <moveable id="123" name="Slot 2 full" ten="PUZZLE_DONE_2" />
     <moveable id="124" name="Slot 3 full" ten="PUZZLE_DONE_3" />

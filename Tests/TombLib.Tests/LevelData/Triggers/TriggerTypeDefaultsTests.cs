@@ -19,6 +19,8 @@ public class TriggerTypeDefaultsTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, "Lock 1")]
     [DataRow(TRVersion.Game.TR1X, "Lock 1")]
+    [DataRow(TRVersion.Game.TR1, "Slot 1 empty")]
+    [DataRow(TRVersion.Game.TR1X, "Slot 4 empty")]
     [DataRow(TRVersion.Game.TR2, "Lock 1")]
     [DataRow(TRVersion.Game.TR2, "Slot 1 empty")]
     [DataRow(TRVersion.Game.TR2X, "Lock 4")]
