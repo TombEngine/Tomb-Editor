@@ -37,7 +37,7 @@ public enum LevelOption
     /// <summary>The rearrangement of rooms above each other (<see cref="LevelSettings.RearrangeVerticalRooms"/>).</summary>
     RearrangeVerticalRooms,
 
-    /// <summary>The font, sky and TR5 extra sprite textures.</summary>
+    /// <summary>The font, sky and TR5 extra sprite textures, which the commands name and refuse together. <see cref="TextureRules"/> answers for each of them.</summary>
     FontAndSky,
 
     /// <summary>The outfit of Lara in TR5 (<see cref="LevelSettings.Tr5LaraType"/>).</summary>

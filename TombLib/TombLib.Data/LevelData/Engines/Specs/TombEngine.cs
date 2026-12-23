@@ -59,7 +59,10 @@ internal static class TombEngine
             HasMoveTimer = true,
             HasGlideOut = false,
             HasFlybys = static _ => true,
-            HasFlybyFadesAndVignette = true,
+            HasFlybyVignette = true,
+            CanHideLaraInFlybys = true,
+            HasFlybyFadeIn = true,
+            HasFlybyFadeOut = true,
             HasDepthOfField = true
         },
 
@@ -67,6 +70,8 @@ internal static class TombEngine
         {
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom8,
+            HasFontTexture = true,
+            HasSkyTexture = true,
             HasExtraSprites = false,
             HasBumpMaps = true,
             GetsBumpMaps = true,

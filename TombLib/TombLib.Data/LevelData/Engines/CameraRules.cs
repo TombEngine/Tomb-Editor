@@ -43,11 +43,17 @@ public sealed record CameraRules
     /// <summary>Gets whether a trigger of a level can start a flyby sequence.</summary>
     public required Func<LevelSettings, bool> HasFlybys { get; init; }
 
-    /// <summary>
-    /// Gets a value indicating whether four flags of a flyby camera are the vignette, hiding Lara, the fade-in and the fade-out. In the other engines two of them say what the camera looks at and
-    /// two are unused.
-    /// </summary>
-    public required bool HasFlybyFadesAndVignette { get; init; }
+    /// <summary>Gets a value indicating whether the flag 1 of a flyby camera is the vignette. In the other engines the camera follows the position of an object with it.</summary>
+    public required bool HasFlybyVignette { get; init; }
+
+    /// <summary>Gets a value indicating whether the flag 4 of a flyby camera hides Lara. In the other engines the camera looks at the last position of the head of Lara with it.</summary>
+    public required bool CanHideLaraInFlybys { get; init; }
+
+    /// <summary>Gets a value indicating whether the flag 12 of a flyby camera is the fade-in. It is unused in the other engines.</summary>
+    public required bool HasFlybyFadeIn { get; init; }
+
+    /// <summary>Gets a value indicating whether the flag 13 of a flyby camera is the fade-out. It is unused in the other engines.</summary>
+    public required bool HasFlybyFadeOut { get; init; }
 
     /// <summary>Gets a value indicating whether a flyby camera has the depth of field settings.</summary>
     public required bool HasDepthOfField { get; init; }

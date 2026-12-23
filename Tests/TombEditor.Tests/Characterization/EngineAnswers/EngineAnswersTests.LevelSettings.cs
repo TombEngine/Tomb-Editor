@@ -46,7 +46,7 @@ public partial class EngineAnswersTests
         Window("quick start, extra blending modes and extra reverbs", static window => Same(window.SupportsQuickStart, window.SupportsExtraBlendingModes, window.SupportsExtraReverbPresets));
         Window("the outfit of Lara and the weather of TR5", static window => Same(window.SupportsTr5LaraAndWeather, window.HasExtraSprites));
         Window("dithering of textures", static window => window.CanDither16BitTextures);
-        Window("textures of the font and the sky", static window => window.SupportsFontAndSky);
+        Window("textures of the font and the sky", static window => Same(window.HasFontTexture, window.HasSkyTexture));
         Window("the page of TRX", static window => window.SupportsTrxOptions);
         Window("the samples come from MAIN.SFX", static window => window.UsesMainSfx);
         Window("the folders of the samples", static window => window.SupportsSamplePaths);

@@ -57,8 +57,9 @@ not the engine of the level. The code that writes the data of TRX asks the same 
   level file in `LevelCompilerClassicTR.WriteLevel`.
 - The engines of TombIDE are data already.
 - The spec has the name of an engine for a text (`Name`), and a message that says which engines can do something lists them from the specs
-  (`EngineNames`). Other names and messages for the user stay with the window, or beside their topic when the agent commands give them too (`LightNotes`,
-  `FlybyFlagNames`). The spec holds the facts they are chosen by.
+  (`EngineNames`): the refusals of dynamic shadows, of the scale of a static mesh, of the mirror of a portal and of the glide out of a camera. Other names and
+  messages for the user stay with the window, or beside their topic when the agent commands give them too (`LightNotes`, `FlybyFlagNames`). The spec holds the
+  facts they are chosen by.
 
 ## Where two places disagree
 

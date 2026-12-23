@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -497,7 +498,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     {
         selectedMarker = default;
         int shadows = 0;
-        bool supportsShadows = level.Settings.Engine.Lights.DynamicShadowCasters.Count > 0;
+        IReadOnlyList<LightType> shadowCasters = level.Settings.Engine.Lights.DynamicShadowCasters;
         uint selRgba = PackRgba(selectionTint);
 
         if (!ghosts.IsEmpty)
@@ -544,7 +545,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
                 bool sel = highlighted is not null && highlighted.Contains(obj);
                 var center = wp + position;
-                bool hasShadow = supportsShadows && obj is LightInstance { CanCastDynamicShadows: true };
+                bool hasShadow = obj is LightInstance { CastDynamicShadows: true } light && shadowCasters.Contains(light.Type);
                 var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
                 float distance = Vector3.Distance(center, camera);
 

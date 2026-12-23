@@ -59,7 +59,10 @@ internal static class Tr4
             HasMoveTimer = false,
             HasGlideOut = false,
             HasFlybys = static _ => true,
-            HasFlybyFadesAndVignette = false,
+            HasFlybyVignette = false,
+            CanHideLaraInFlybys = false,
+            HasFlybyFadeIn = false,
+            HasFlybyFadeOut = false,
             HasDepthOfField = false
         },
 
@@ -67,6 +70,8 @@ internal static class Tr4
         {
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom2,
+            HasFontTexture = true,
+            HasSkyTexture = true,
             HasExtraSprites = false,
             HasBumpMaps = true,
             GetsBumpMaps = true,

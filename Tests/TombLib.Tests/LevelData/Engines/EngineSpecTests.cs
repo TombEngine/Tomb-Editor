@@ -1,6 +1,7 @@
 using System.Globalization;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.LevelOptions;
 
 namespace TombLib.Tests.LevelData.Engines;
 
@@ -51,6 +52,13 @@ public class EngineSpecTests
 
         EngineSpec unknown = EngineSpec.OfOrUnknown((TRVersion.Game)99);
         Assert.AreSame(unknown, unknown.LevelFileEngine);
+    }
+
+    [TestMethod]
+    public void TheOptionForTheFontAndTheSkyIsUsed_WhereALevelHasOneOfTheirTextures()
+    {
+        foreach (EngineSpec engine in EngineSpec.All)
+            Assert.AreEqual(engine.Textures.HasFontTexture || engine.Textures.HasSkyTexture, engine.Options.IsUsed(LevelOption.FontAndSky), engine.Name);
     }
 
     [TestMethod]

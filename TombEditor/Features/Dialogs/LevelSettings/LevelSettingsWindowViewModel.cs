@@ -332,7 +332,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             OnPropertyChanged(nameof(SupportsTextureCompression));
             OnPropertyChanged(nameof(SupportsAnimatedTextureRemap));
             OnPropertyChanged(nameof(SupportsVerticalRoomOrder));
-            OnPropertyChanged(nameof(SupportsFontAndSky));
+            OnPropertyChanged(nameof(HasFontTexture));
+            OnPropertyChanged(nameof(HasSkyTexture));
             OnPropertyChanged(nameof(SupportsTr5LaraAndWeather));
             OnPropertyChanged(nameof(SupportsTrxOptions));
             OnPropertyChanged(nameof(HasExtraSprites));
@@ -417,7 +418,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public bool SupportsTextureCompression => IsUsed(LevelOption.CompressTextures);
         public bool SupportsAnimatedTextureRemap => IsUsed(LevelOption.RemapAnimatedTextures);
         public bool SupportsVerticalRoomOrder => IsUsed(LevelOption.RearrangeVerticalRooms);
-        public bool SupportsFontAndSky => IsUsed(LevelOption.FontAndSky);
+        public bool HasFontTexture => _settings.Engine.Textures.HasFontTexture;
+        public bool HasSkyTexture => _settings.Engine.Textures.HasSkyTexture;
         public bool SupportsTr5LaraAndWeather => IsUsed(LevelOption.Tr5LaraType) || IsUsed(LevelOption.Tr5WeatherType);
         public bool SupportsTrxOptions => IsUsed(LevelOption.TrxTextureBitDepth) || IsUsed(LevelOption.TrxConvertFlybysToCinematicFrames) || IsUsed(LevelOption.TrxUseAlternateGroups);
         public bool HasExtraSprites => _settings.Engine.Textures.HasExtraSprites;

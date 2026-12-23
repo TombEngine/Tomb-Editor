@@ -43,7 +43,7 @@ internal static class LightSettingsRules
         LightRules rules = EngineSpec.OfOrUnknown(version).Lights;
 
         if (settings.CastsDynamicShadows is not null && rules.DynamicShadowCasters.Count == 0)
-            throw new CommandRefusedException($"Dynamic shadows are not supported in {version}: only Tomb Engine casts them.", PopupType.Info);
+            throw new CommandRefusedException($"Dynamic shadows are not supported in {version}: only {EngineNames.Where(static engine => engine.Lights.DynamicShadowCasters.Count > 0)} casts them.", PopupType.Info);
 
         // Where fog bulbs do nothing at all, their color is no reason to refuse.
         if (settings.Color is not null && type == LightType.FogBulb && rules.IsAvailable(type) && !rules.HasFogBulbColor)

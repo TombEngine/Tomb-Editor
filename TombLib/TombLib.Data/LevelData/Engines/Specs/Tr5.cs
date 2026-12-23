@@ -60,7 +60,10 @@ internal static class Tr5
             HasMoveTimer = false,
             HasGlideOut = false,
             HasFlybys = static _ => true,
-            HasFlybyFadesAndVignette = true,
+            HasFlybyVignette = true,
+            CanHideLaraInFlybys = true,
+            HasFlybyFadeIn = true,
+            HasFlybyFadeOut = true,
             HasDepthOfField = false
         },
 
@@ -68,6 +71,8 @@ internal static class Tr5
         {
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom2,
+            HasFontTexture = true,
+            HasSkyTexture = true,
             HasExtraSprites = true,
             HasBumpMaps = false,
             GetsBumpMaps = true,

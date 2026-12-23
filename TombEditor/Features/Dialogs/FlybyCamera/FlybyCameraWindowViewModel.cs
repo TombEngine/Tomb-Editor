@@ -134,14 +134,14 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     private string GetBitLabel(int index)
     {
-        bool hasFadesAndVignette = _editor.Level.Settings.Engine.Cameras.HasFlybyFadesAndVignette;
+        CameraRules cameras = _editor.Level.Settings.Engine.Cameras;
 
         return index switch
         {
-            1 when hasFadesAndVignette => _localizationService["Bit1TR5"],
-            4 when hasFadesAndVignette => _localizationService["Bit4TR5"],
-            12 when hasFadesAndVignette => _localizationService["Bit12TR5"],
-            13 when hasFadesAndVignette => _localizationService["Bit13TR5"],
+            1 when cameras.HasFlybyVignette => _localizationService["Bit1TR5"],
+            4 when cameras.CanHideLaraInFlybys => _localizationService["Bit4TR5"],
+            12 when cameras.HasFlybyFadeIn => _localizationService["Bit12TR5"],
+            13 when cameras.HasFlybyFadeOut => _localizationService["Bit13TR5"],
             _ => _localizationService[$"Bit{index}"]
         };
     }

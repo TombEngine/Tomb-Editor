@@ -17,6 +17,12 @@ public sealed record TextureRules
     /// </summary>
     public required TextureFootStep.Type LastFootStepSound { get; init; }
 
+    /// <summary>Gets a value indicating whether a level has a font texture of its own (<see cref="LevelSettings.FontTextureFilePath"/>).</summary>
+    public required bool HasFontTexture { get; init; }
+
+    /// <summary>Gets a value indicating whether a level has a sky texture of its own (<see cref="LevelSettings.SkyTextureFilePath"/>).</summary>
+    public required bool HasSkyTexture { get; init; }
+
     /// <summary>Gets a value indicating whether a level has a texture of extra sprites of its own, beside the font and the sky (<see cref="LevelSettings.Tr5ExtraSpritesFilePath"/>).</summary>
     public required bool HasExtraSprites { get; init; }
 

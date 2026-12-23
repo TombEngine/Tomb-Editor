@@ -60,7 +60,10 @@ internal static class Tr3
             HasMoveTimer = false,
             HasGlideOut = false,
             HasFlybys = static _ => false,
-            HasFlybyFadesAndVignette = false,
+            HasFlybyVignette = false,
+            CanHideLaraInFlybys = false,
+            HasFlybyFadeIn = false,
+            HasFlybyFadeOut = false,
             HasDepthOfField = false
         },
 
@@ -68,6 +71,8 @@ internal static class Tr3
         {
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom2,
+            HasFontTexture = false,
+            HasSkyTexture = false,
             HasExtraSprites = false,
             HasBumpMaps = false,
             GetsBumpMaps = false,

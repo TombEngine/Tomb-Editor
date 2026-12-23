@@ -462,12 +462,16 @@
             <!--  Sky and Font -->
             <TabItem Header="{tombLib:Localize TabSkyAndFont}" HorizontalContentAlignment="Stretch">
                 <Grid Margin="6">
-                    <StackPanel HorizontalAlignment="Stretch" IsEnabled="{Binding SupportsFontAndSky}">
-                        <TextBlock Margin="0,0,0,4" Text="{tombLib:Localize SkyTextureLabel}" />
-                        <ContentPresenter Content="{Binding Sky}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
+                    <StackPanel HorizontalAlignment="Stretch">
+                        <StackPanel IsEnabled="{Binding HasSkyTexture}">
+                            <TextBlock Margin="0,0,0,4" Text="{tombLib:Localize SkyTextureLabel}" />
+                            <ContentPresenter Content="{Binding Sky}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
+                        </StackPanel>
 
-                        <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize FontTextureLabel}" />
-                        <ContentPresenter Content="{Binding Font}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
+                        <StackPanel IsEnabled="{Binding HasFontTexture}">
+                            <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize FontTextureLabel}" />
+                            <ContentPresenter Content="{Binding Font}" ContentTemplate="{StaticResource CustomResourceTemplate}" />
+                        </StackPanel>
 
                         <StackPanel Visibility="{Binding HasExtraSprites, Converter={StaticResource BoolToVis}}">
                             <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize Tr5SpritesTextureLabel}" />
