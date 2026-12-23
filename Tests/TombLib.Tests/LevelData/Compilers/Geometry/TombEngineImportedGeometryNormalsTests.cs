@@ -48,8 +48,14 @@ public sealed class TombEngineImportedGeometryNormalsTests
     public void TheSharpEdgesOptionMakesEveryEdgeHard(string firstColor)
         => Assert.AreEqual("6 vertices, hard", Describe(firstColor, Gray, smooth: true, ImportedGeometryLightingModel.VertexColors, sharpEdges: true));
 
+    [TestMethod]
+    [DataRow(Gray, "4 vertices, smooth")]
+    [DataRow(White, "6 vertices, hard")]
+    public void AFileWithoutNormalsIsJoinedByPlaceAndColor(string firstColor, string expected)
+        => Assert.AreEqual(expected, Describe(firstColor, Gray, smooth: false, ImportedGeometryLightingModel.VertexColors, hasNormals: false));
+
     // The vertices of the fold, and whether its two faces have the same normals at the edge that they share.
-    private static string Describe(string firstColor, string secondColor, bool smooth, ImportedGeometryLightingModel lightingModel, bool sharpEdges = false)
+    private static string Describe(string firstColor, string secondColor, bool smooth, ImportedGeometryLightingModel lightingModel, bool sharpEdges = false, bool hasNormals = true)
     {
         Level level = CompileLevels.Build(Shape, TRVersion.Game.TombEngine);
         Room room = level.ExistingRooms.Single();
@@ -76,7 +82,7 @@ public sealed class TombEngineImportedGeometryNormalsTests
 
         void Shape(LevelBuilder builder)
         {
-            ImportedGeometry geometry = Load(builder.Level.Settings, firstColor, secondColor, smooth);
+            ImportedGeometry geometry = Load(builder.Level.Settings, firstColor, secondColor, smooth, hasNormals);
             builder.AddRoom("Hall", 6, 6).Add(new ImportedGeometryInstance
             {
                 Model = geometry,
@@ -90,10 +96,11 @@ public sealed class TombEngineImportedGeometryNormalsTests
     private static Dictionary<Vector3, Vector3> NormalsByPlace(TombEngineRoom room, TombEnginePolygon face)
         => face.Indices.Zip(face.Normals).ToDictionary(corner => room.Vertices[corner.First].Position, corner => corner.Second);
 
-    private static ImportedGeometry Load(LevelSettings settings, string firstColor, string secondColor, bool smooth)
+    private static ImportedGeometry Load(LevelSettings settings, string firstColor, string secondColor, bool smooth, bool hasNormals)
     {
         DirectoryInfo folder = Directory.CreateTempSubdirectory();
-        string secondNormal = smooth ? "1" : "2";
+        string firstNormal = hasNormals ? "/1" : string.Empty;
+        string secondNormal = hasNormals ? smooth ? "/1" : "/2" : string.Empty;
 
         try
         {
@@ -116,8 +123,8 @@ public sealed class TombEngineImportedGeometryNormalsTests
                 vt 1 1
                 vn 0 0 1
                 vn -0.408 -0.408 0.816
-                f 1/1/1 2/2/1 3/3/1
-                f 4/2/{secondNormal} 5/4/{secondNormal} 6/3/{secondNormal}
+                f 1/1{firstNormal} 2/2{firstNormal} 3/3{firstNormal}
+                f 4/2{secondNormal} 5/4{secondNormal} 6/3{secondNormal}
                 """);
 
             var geometry = new ImportedGeometry();

@@ -117,6 +117,7 @@ namespace TombLib.GeometryIO.Importers
 
             var newModel = new IOModel();
             var textures = new Dictionary<int, Texture>();
+            var fileNormals = new AssimpFileNormals(context, filename);
 
             if (_settings.ProcessGeometry)
             {
@@ -227,6 +228,7 @@ namespace TombLib.GeometryIO.Importers
                     var newMesh = new IOMesh(mesh.Name);
                     var newSubmesh = new IOSubmesh(material);
                     newMesh.Submeshes.Add(material, newSubmesh);
+                    newMesh.HasFileNormals = fileNormals.Has(mesh);
 
                     bool hasColors   = _settings.UseVertexColor && mesh.VertexColorChannelCount > 0 && mesh.HasVertexColors(0);
                     bool hasNormals  = mesh.HasNormals;

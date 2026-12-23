@@ -25,6 +25,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private readonly List<Room> _roomUnmapping = new List<Room>();
         private Dictionary<WadPolygon, TombEngineTexInfoManager.Result> _mergedStaticMeshTextureInfos = new Dictionary<WadPolygon, TombEngineTexInfoManager.Result>();
 		private Dictionary<Vector3, List<(TombEngineRoom room, int vertexIndex, NormalHelper poly)>> _normalGroups;
+
+		// The faces that the normal of a vertex is averaged over, for the vertices where they are more than the faces that share it.
+		private readonly Dictionary<TombEngineVertex, List<NormalHelper>> _smoothedFaces = new Dictionary<TombEngineVertex, List<NormalHelper>>(ReferenceEqualityComparer.Instance);
+
         private Dictionary<Room, VectorInt2> _roomsMinFloorMaxCeilingCache = new Dictionary<Room, VectorInt2>();
         
 		private void BuildRooms(CancellationToken cancelToken)
@@ -422,7 +426,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Add geometry imported objects
 
-                int firstImportedVertex = roomVertices.Count;
+                var importedVertices = new TombEngineImportedGeometryVertices(roomVertices);
 
                 foreach (var geometry in room.Objects.OfType<ImportedGeometryInstance>())
                 {
@@ -434,7 +438,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                          Matrix4x4.CreateScale(geometry.Scale) *
                                          Matrix4x4.CreateTranslation(geometry.Position);
                     var normalTransform = geometry.RotationMatrix;
-                    var importedVertices = new TombEngineImportedGeometryVertices(geometry, roomVertices, firstImportedVertex);
+                    int firstGeometryVertex = roomVertices.Count;
                     var indexList = new List<int>();
                     int baseIndex = 0;
 
@@ -496,7 +500,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                             trVertex.Color = NormalizeColorRange(room.Properties.AmbientLight * geometry.Color);
                                         }
 
-                                        int existingIndex = importedVertices.GetOrAdd(trVertex);
+                                        int existingIndex = geometry.SharpEdges ? importedVertices.Add(trVertex) : importedVertices.GetOrAdd(trVertex, mesh.HasFileNormals);
                                         indexList.Add(existingIndex);
                                         tempIndices[k] = existingIndex;
                                         currentMeshIndexCount++;
@@ -568,7 +572,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         baseIndex += currentMeshIndexCount;
                     }
 
-                    importedVertices.SmoothAcrossColors();
+                    if (!geometry.SharpEdges)
+                        importedVertices.SmoothAcrossColors(firstGeometryVertex, _smoothedFaces);
                 }
 
                 newRoom.Vertices = roomVertices;
@@ -1145,7 +1150,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 					if (helpers.Count == 0)
 						continue;
 
-					var smoothedFaces = vertex.SmoothedFaces ?? helpers;
+					var smoothedFaces = _smoothedFaces.GetValueOrDefault(vertex, helpers);
 
 					foreach (var helper in smoothedFaces)
 						normalSum += helper.Polygon.Normal;

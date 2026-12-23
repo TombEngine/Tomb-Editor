@@ -1,6 +1,5 @@
 #nullable enable
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData.Compilers.TombEngine;
@@ -8,12 +7,13 @@ using TombLib.LevelData.Compilers.TombEngine;
 namespace TombLib.LevelData.Compilers.Geometry;
 
 /// <summary>
-/// Adds the vertices of one imported geometry to the vertices of its room in the TombEngine level format, and keeps its shading as it is in the file: an edge is hard where the normals
-/// of the file differ, and smooth where they are the same.
+/// Adds the vertices of the imported geometry of a room to the vertices of that room in the TombEngine level format, and keeps its shading as it is in the file: an edge is hard where
+/// the normals of the file differ, and smooth where they are the same.
 /// </summary>
 /// <remarks>
 /// The compiler makes the normals of a level itself: the normal of a vertex is the average of the faces that share it. Two corners therefore share a vertex only when their normals
-/// in the file are the same. Corners with the same normal but another color need a vertex each, and <see cref="SmoothAcrossColors"/> averages the faces of all of them.
+/// in the file are the same. Corners with the same normal but another color need a vertex each, and <see cref="SmoothAcrossColors"/> averages the faces of all of them. A model
+/// whose file has no normals says nothing about its edges: its corners are joined by their place and color alone.
 /// </remarks>
 internal sealed class TombEngineImportedGeometryVertices
 {
@@ -21,86 +21,103 @@ internal sealed class TombEngineImportedGeometryVertices
     private const float SameNormalCosine = 0.99985f;
 
     private readonly List<TombEngineVertex> _roomVertices;
-    private readonly bool _sharpEdges;
     private readonly int _firstImportedVertex;
-    private readonly int _firstOwnVertex;
+
+    // The normal that the file gives each imported vertex, or null when the file has none.
+    private readonly List<Vector3?> _fileNormals = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TombEngineImportedGeometryVertices"/> class.
     /// </summary>
-    /// <param name="geometry">The imported geometry.</param>
-    /// <param name="roomVertices">The vertices of the room.</param>
-    /// <param name="firstImportedVertex">The number of vertices that the room had before its first imported geometry.</param>
-    public TombEngineImportedGeometryVertices(ImportedGeometryInstance geometry, List<TombEngineVertex> roomVertices, int firstImportedVertex)
+    /// <param name="roomVertices">The vertices of the room, before any imported geometry is added.</param>
+    public TombEngineImportedGeometryVertices(List<TombEngineVertex> roomVertices)
     {
         _roomVertices = roomVertices;
-        _sharpEdges = geometry.SharpEdges;
-        _firstImportedVertex = firstImportedVertex;
-        _firstOwnVertex = roomVertices.Count;
+        _firstImportedVertex = roomVertices.Count;
     }
 
     /// <summary>
     /// Gets a vertex of the room at the same place, or adds the new one. The importer splits a model by its materials, so the corners of its faces come with a vertex each; joining
-    /// them closes the model again. The corners of a geometry with sharp edges stay apart.
+    /// them closes the model again.
     /// </summary>
-    /// <param name="vertex">The vertex, with its color and its normal from the file.</param>
+    /// <param name="vertex">The vertex, with its color and its normal.</param>
+    /// <param name="hasFileNormal">Whether the normal comes from the file of the model.</param>
     /// <returns>The index of the vertex in the room.</returns>
-    public int GetOrAdd(TombEngineVertex vertex)
+    public int GetOrAdd(TombEngineVertex vertex, bool hasFileNormal)
     {
-        if (!_sharpEdges)
-        {
-            for (int i = 0; i < _roomVertices.Count; i++)
-            {
-                TombEngineVertex existing = _roomVertices[i];
+        Vector3? fileNormal = hasFileNormal ? vertex.Normal : null;
 
-                // The normals of the room's own vertices are not known yet, so an imported corner at the same place joins them whatever its own normal is.
-                if (existing.Position == vertex.Position && existing.Color == vertex.Color && existing.DoubleSided == vertex.DoubleSided
-                    && (i < _firstImportedVertex || HasSameNormal(existing, vertex)))
-                {
-                    return i;
-                }
+        for (int i = 0; i < _roomVertices.Count; i++)
+        {
+            TombEngineVertex existing = _roomVertices[i];
+
+            // The normals of the room's own vertices are not known yet, so an imported corner at the same place joins them whatever its own normal is.
+            if (existing.Position == vertex.Position && existing.Color == vertex.Color && existing.DoubleSided == vertex.DoubleSided
+                && (i < _firstImportedVertex || AreAlike(_fileNormals[i - _firstImportedVertex], fileNormal)))
+            {
+                return i;
             }
         }
 
-        _roomVertices.Add(vertex);
-        return _roomVertices.Count - 1;
+        return Add(vertex, fileNormal);
     }
 
+    /// <summary>Adds a vertex that no other corner may share, for geometry with sharp edges.</summary>
+    /// <param name="vertex">The vertex.</param>
+    /// <returns>The index of the vertex in the room.</returns>
+    public int Add(TombEngineVertex vertex)
+        => Add(vertex, fileNormal: null);
+
     /// <summary>
-    /// Lets the vertices of the geometry that differ only in their color take their normal from the faces of all of them, so a change of color does not show as an edge. To be called
+    /// Lets the vertices of a geometry that differ only in their color take their normal from the faces of all of them, so a change of color does not show as an edge. To be called
     /// once the faces of the geometry are added to its vertices.
     /// </summary>
-    public void SmoothAcrossColors()
+    /// <param name="firstVertex">The first vertex that the geometry added to the room.</param>
+    /// <param name="smoothedFaces">Receives the faces that the normal of such a vertex is averaged over.</param>
+    public void SmoothAcrossColors(int firstVertex, Dictionary<TombEngineVertex, List<NormalHelper>> smoothedFaces)
     {
-        if (_sharpEdges)
-            return;
+        var verticesByPlace = new Dictionary<Vector3, List<(TombEngineVertex Vertex, Vector3 Normal)>>();
 
-        var verticesByPlace = new Dictionary<Vector3, List<TombEngineVertex>>();
-
-        for (int i = _firstOwnVertex; i < _roomVertices.Count; i++)
+        for (int i = firstVertex; i < _roomVertices.Count; i++)
         {
+            if (_fileNormals[i - _firstImportedVertex] is not { } normal)
+                continue;
+
             TombEngineVertex vertex = _roomVertices[i];
 
-            if (!verticesByPlace.TryGetValue(vertex.Position, out List<TombEngineVertex>? vertices))
+            if (!verticesByPlace.TryGetValue(vertex.Position, out List<(TombEngineVertex Vertex, Vector3 Normal)>? vertices))
                 verticesByPlace.Add(vertex.Position, vertices = []);
 
-            TombEngineVertex? twin = vertices.Find(other => other.DoubleSided == vertex.DoubleSided && HasSameNormal(other, vertex));
+            TombEngineVertex? twin = vertices.Find(other => other.Vertex.DoubleSided == vertex.DoubleSided && AreAlike(other.Normal, normal)).Vertex;
 
             if (twin is not null)
             {
-                twin.SmoothedFaces ??= [.. twin.NormalHelpers];
-                twin.SmoothedFaces.AddRange(vertex.NormalHelpers);
-                vertex.SmoothedFaces = twin.SmoothedFaces;
+                if (!smoothedFaces.TryGetValue(twin, out List<NormalHelper>? faces))
+                    smoothedFaces.Add(twin, faces = [.. twin.NormalHelpers]);
+
+                faces.AddRange(vertex.NormalHelpers);
+                smoothedFaces.Add(vertex, faces);
             }
 
-            vertices.Add(vertex);
+            vertices.Add((vertex, normal));
         }
     }
 
-    // A face without an area has no normal: such corners are joined by their place and color alone.
-    private static bool HasSameNormal(TombEngineVertex first, TombEngineVertex second)
+    private int Add(TombEngineVertex vertex, Vector3? fileNormal)
     {
-        float cosine = Vector3.Dot(first.Normal, second.Normal);
+        _roomVertices.Add(vertex);
+        _fileNormals.Add(fileNormal);
+
+        return _roomVertices.Count - 1;
+    }
+
+    // A corner without a normal, or with one that is not a number because its face has no area, goes with every other.
+    private static bool AreAlike(Vector3? first, Vector3? second)
+    {
+        if (first is not { } firstNormal || second is not { } secondNormal)
+            return true;
+
+        float cosine = Vector3.Dot(firstNormal, secondNormal);
         return float.IsNaN(cosine) || cosine >= SameNormalCosine;
     }
 }

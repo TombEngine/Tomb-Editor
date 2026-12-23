@@ -227,6 +227,8 @@ engines it affects and what changes in an existing level when it is compiled aga
   a smooth surface became hard where two colors meet. "Force sharp edges" only makes every edge hard.
 - Fix: corners are joined only when their normals in the file are the same too, and corners that differ only in their
   color take their normal from the faces of all of them (`TombEngineImportedGeometryVertices`).
-- What changes in existing levels: only imported geometry without "Force sharp edges" that has hard edges, or smooth
-  surfaces with more than one vertex color. Its shading follows the file, and hard edges add vertices. Every other level
+  A file without normals says nothing about its edges, so its corners are joined by place and color as before. Assimp
+  makes up flat normals for such a file; `AssimpFileNormals` tells them from normals that are in the file.
+- What changes in existing levels: only imported geometry without "Force sharp edges" whose file has normals, with hard
+  edges or with smooth surfaces of more than one vertex color. Its shading follows the file, and hard edges add vertices. Every other level
   compiles to the same bytes; no golden changes.

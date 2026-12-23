@@ -153,10 +153,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
         public bool  Locked;
 
         public List<NormalHelper> NormalHelpers = new List<NormalHelper>();
-
-        // The faces that the normal is averaged over, when they are more than those that share this vertex.
-        public List<NormalHelper> SmoothedFaces;
-
         public bool IsOnPortal;
 
         // Custom implementation of these because default implementation is *insanely* slow.

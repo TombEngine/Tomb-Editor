@@ -16,6 +16,9 @@ namespace TombLib.GeometryIO
         public Vector3 Position { get; set; }
         public Vector3 Origin { get; set; }
 
+        /// <summary>Gets or sets a value indicating whether the normals come from the file. When they do not, they were calculated on import.</summary>
+        public bool HasFileNormals { get; set; }
+
         public IOMesh(string name)
         {
             Name = name;
