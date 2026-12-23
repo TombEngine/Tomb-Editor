@@ -1,67 +1,180 @@
+Version 3.0
+===========
+
+Highlights:
+ * Changed all tools to a new user interface with dark and light themes, new icons, and panels that can be pulled into their own windows.
+ * Changed the 3D views to a new renderer, which uses Vulkan, with DirectX 11 and OpenGL as other choices.
+ * Added undo to far more actions in Tomb Editor and WadTool, and added undo and redo to SoundTool.
+ * Added a command palette (Ctrl+Shift+P) to Tomb Editor, to find and run any command by its name.
+ * Added sector selections of any shape, and selections of one half of a diagonally split sector.
+ * Added separate heights for the two halves of a diagonally split floor or ceiling.
+ * Added support for AI agents (Claude Code, Codex, Cursor, VS Code), which can work in all four tools. It is off until you turn it on.
+ * Changed TombIDE completely, with several open projects, a new start page and a new script editor.
+ * Added TRNG Community Edition as a game engine.
+ * Added a new installer and an update check. Updates download only what has changed.
+
+Please note:
+ * Version 3.0 does not update an older installation in place. Install it once: it copies your settings and then offers to remove the old version.
+ * The 3D views now use Vulkan first. If your graphics card has trouble, choose OpenGL or DirectX 11 in the Graphics API option.
+ * TombIDE converts project files (.trproj) to a new format on first opening, keeps a ".v1.bak" copy, and older versions cannot open the new files.
+ * Separate diagonal half heights and player movement values are lost if you save such a level again with an older Tomb Editor.
+ * A click on a split sector now selects only the half under the cursor. This can be turned off in the options.
+ * Raising a floor or ceiling now also moves the diagonal halves that meet it at the same height. This can be turned off in the options.
+ * In the 3D view, Ctrl+Shift now adds and removes sectors of a selection, and Alt+click picks a texture also while Shift or Ctrl are held.
+ * TRNG levels can play differently after a rebuild: see "TRNG levels" below, and check conditions, actions, ranges and scrolling textures.
+ * TombEngine slides now count from 36 degrees everywhere in the editor. Check slopes between two clicks and 36 degrees.
+ * Delete in the 2D map now deletes the selected object of the selected room first, and only deletes rooms when there is none.
+ * Each key now runs only one command. Your shortcuts are taken over, and you are told about those that could not be kept.
+ * The command palette replaces the menu search box. A shortcut that you set for the menu search now opens the palette.
+ * Panel arrangements, highlight color and brightness options are not taken over. Themes replace the two options, and saved layouts keep their names.
+ * Objects cannot be copied between a window of this version and a window of an older version.
+ * Script editor shortcuts changed: F7 or Ctrl+Shift+B builds (no longer F9), F3 finds next. A "Classic TombIDE keys" preset brings old keys back.
+ * The script editor font, spacing, colors and bookmarks of older versions are not taken over.
+ * Removed GIF from the image formats that can be saved, and removed the File Association tool (each tool now has a "File types" options page).
+ * The level registration of TombIDE writes Level= last. Older TR4 and TRNG levels need Horizon= and LoadCamera= moved above Level= by hand.
+
+All tools:
+ * Added themes (Dark, Black, Light, Classic and more), with an option to use one theme in all tools.
+ * Improved search in lists, trees and drop-downs: they filter while you type, and nothing changes until you pick a match.
+ * Added a "File types" options page to choose which files open with the tool.
+ * Added a right-click menu to properties of items and objects that copies the internal name of a property.
+ * Added a status bar item that shows when an AI agent is connected, with a Stop button.
+ * Improved windows to open on the right monitor, fit on small and high-DPI screens, and scroll when they are too small for their content.
+ * Improved number boxes, touchpad scrolling, tooltips with shortcuts, and text for Chinese, Japanese and Korean names in 3D views.
+ * Fixed files getting broken or lost when the disk is full or the program ends during a save.
+ * Fixed own presets of the model import and export getting lost without a message when their file is damaged or in use.
+ * Fixed levels or wads with damaged parts being opened without a warning, which could make the loss final on the next save.
+
+Tomb Editor - new features:
+ * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, portals, room settings and level settings.
+ * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
+ * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
+ * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
+ * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
+ * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
+ * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
+ * Added TRNG Community Edition as a game version.
+ * Added a Gameplay page to the level settings with player movement values and jump heights. They are only used by level checks and AI agents, not by the game.
+ * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
+ * Added "Check for updates" to the Help menu.
+ * Added level compilation warnings for missing static objects, triggers that the engine does not support, and sounds without samples.
+
+Tomb Editor - changes and improvements:
+ * Changed "Convert to Tomb Engine" to ask before objects, animated textures or notes are lost.
+ * Changed Save to ask before it replaces a level that something else has changed.
+ * Changed triggers on any key or puzzle hole to start as Key triggers, also in TR1 and TR1X.
+ * Improved lighting of large rooms: it is faster, and an edit only calculates the lights that it can reach.
+ * Improved the node editor: copy and paste between volume and global events, Ctrl+mouse wheel zoom, and nodes stay on the canvas.
+ * Improved the 2D map, which now follows the theme. The old light look is still a choice.
+ * Changed the sound catalog list of the level settings to be reordered with Move up and Move down, not by dragging.
+ * Improved the object list: several selected rows are selected in the editor, so move, delete and copy work on all of them.
+ * Improved the choice of rooms for wall portals to only those whose wall is right behind it.
+
+Tomb Editor - fixes:
+ * Fixed wads, textures, sounds and models getting lost after saving a level into another folder.
+ * Fixed levels that could not be saved when an object or event set has a very long name.
+ * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
+ * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
+ * Fixed a crash when a sound sample path is deleted in the level settings.
+ * Fixed missing files not being found when folder names repeat in their path.
+ * Fixed level settings failing when a merged static mesh is missing from the wads.
+ * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
+ * Fixed pasting a trigger whose target is gone pasting nothing at all.
+ * Fixed the question of "Delete all lights in selected rooms", which spoke of all lights in the level.
+ * Fixed Delete in the 2D map deleting the room instead of the object picked in the object list.
+ * Fixed "Unlock and continue?" not moving the locked room afterwards.
+ * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
+ * Fixed textures added in the level settings not being shown in the texture panel right away.
+ * Fixed crash or hang when several files of a level change on the disk at the same time.
+ * Fixed double-sided textures showing both sides of room faces in the geometry view.
+ * Fixed object color and test sound staying after the window is closed with X.
+ * Fixed sphere volumes resetting to the wrong scale, and depth of field of flyby cameras not returning on undo.
+ * Fixed shape tools leaving halves of diagonal steps and splits at a wrong height when the mouse is moved back during a drag.
+
+Tomb Editor - level compiler:
+ * Fixed flat halves of diagonal steps having sloped collision, which could make Lara slide into the void.
+ * Fixed floor and ceiling portals that are split or sloped, which could make rooms below or mirrors disappear.
+ * Fixed picked parts of group-textured animated textures not being animated on other faces.
+ * Fixed faces with a one-colored texture area showing parts of other textures.
+ * Fixed hard color edges of imported geometry turning into gradients in TR4 and TRNG levels.
+ * Fixed hard and smooth edges of imported geometry in TEN, which now stay as they are in the file.
+ * Fixed custom bump maps of textures not being used with the TEN target.
+ * Fixed triggers for a deleted event set running the triggers of another sector with the TEN target.
+ * Fixed puzzle items and holes of TR1 and TR2 wads getting lost or mixed up when converting to TEN.
+ * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
+ * Fixed the warning about too long sounds measuring the file instead of the converted sound.
+ * Fixed rooms with much imported geometry getting a wrong size in classic levels.
+ * Fixed the "too many sound samples" error to name the sound, its sample count and the limit.
+ * Added warnings for triggers without an action and for other things that are left out of the level.
+
+Tomb Editor - TRNG levels:
+ * Fixed doors, flip maps and sound tracks never starting in sectors with a condition that has no extra value.
+ * Fixed actions with an odd extra value as the first trigger running only once. Check "One shot" if you need them only once.
+ * Fixed negative timers turning on "One shot" and all code bits, and conditions on statics also resetting objects.
+ * Fixed action 45 starting another flyby sequence than the one of its camera.
+ * Fixed animated texture sets and scrolling textures playing wrong or standing still, especially with many sets or frames.
+ * Changed animation range numbers to count texture sets, as NGLE did. A number that you found by trying may mean another set now.
+ * Changed flip effects 77 and 80 to offer only animation slots 0 to 127, the ones that the engine can read.
+ * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, and more than 512 rooms.
+
+Tomb Editor - TombEngine and TRX:
+ * Changed level checks for TRX to use the higher limits of TRX instead of those of the old games.
+ * Fixed wrong pathfinding boxes in TR3X levels with more than 255 rooms, and false portal errors for the last rooms in TRX.
+ * Fixed missing caustics in TombEngine water rooms with the "Reflection" effect.
+ * Fixed "Select all but shatters" and "Shatterable" going by the slot instead of the "Shatter" option of the wad (TombEngine).
+ * Changed the names of some options to say what they do, such as TR2X light effects "Flicker" and "Sunset" and flyby flag 15.
+ * Added a warning for TombEngine levels with more than 8192 sound samples, and turned off the unused font setting.
+
+Tomb Editor - AI agents:
+ * Added commands for agents to build and edit rooms, sectors, textures, lights, objects, triggers and level settings, with undo.
+ * Added level checks for agents, such as missing Lara, bad portals, unreachable rooms, keys that cannot be reached and enemy pathfinding.
+
+WadTool:
+ * Added undo and redo for wad actions, the animation list, animation settings and the blend curve.
+ * Changed the animation editor, whose panels can now be docked and arranged.
+ * Added AI agent commands for wads, objects, meshes, skeletons, animations and textures.
+ * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.
+ * Changed Save to ask before it replaces a wad that something else has changed.
+ * Changed the Y fields of the static editor, so that Y min is the lowest value. Boxes stored upside down are shown and can be put in order.
+ * Improved the mesh editor: the texture area can be made wider, and the preview uses smooth texture filtering.
+ * Improved "Automatic fit" for skin meshes with more than 256 vertices.
+ * Improved the texture import of the mesh editor to select and name a texture that the wad has already.
+ * Fixed end frames, state changes and sounds of animations after inserting, deleting, pasting or resampling frames.
+ * Fixed undo overwriting another animation after one was deleted, and open tool windows writing old values back.
+ * Fixed imported animations mixing up bones with similar names, such as "Bone_1" and "Bone_10".
+ * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing skin meshes into Lara.
+ * Fixed scrolling grid of the animation editor moving too far in some animations.
+ * Fixed links to external wad textures getting lost when the files are moved or missing.
+ * Fixed new static objects getting a slot that is already used.
+ * Changed failed saves to be told in a message box instead of a popup that disappears.
+
+SoundTool:
+ * Added undo and redo.
+ * Added changing the ID of a sound from the menus.
+ * Added AI agent commands for sounds and catalogs.
+ * Fixed the window place being forgotten on a monitor left of the main one or above it.
+ * Fixed unreadable text catalogs not being reported.
+
+TombIDE:
+ * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.
+ * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
+ * Added a way to open the game log from the Game page and the Command Center.
+ * Added TRNG Community Edition projects, which are downloaded separately.
+ * Added to the script editor a command palette, find in project files, problems list, rename, sticky lines and a minimap.
+ * Added a Lua language server for TEN and TRX scripts, so completion and errors show while you type.
+ * Added AI agent support for projects, levels, plugins, builds and scripts.
+ * Added an automatic check for updates, with an "Update to" button. It can be turned off in the options.
+ * Changed project files to be named after the project, and settings to be kept in your user folder (old settings are imported).
+ * Changed TR4 scripts to be compiled by the built-in compiler instead of SCRIPT.EXE in DOSBox. DOSBox is no longer shipped.
+ * Fixed wads and textures getting lost when a level is imported as a copy.
+
 Version 2.0.3
 =============
 
 Tomb Editor:
  * Added sound radius for sound sources when selected.
  * Fixed slowdowns when copypasting lights.
- * Added Previous and Next buttons to the flyby camera window, which step through the cameras of the sequence. OK and Cancel apply to all of them.
- * Added a right-click menu to the properties of an item that copies the internal name of a property.
- * Added one common style for the icons of all tools.
- * Added smallest sizes to the panels, which scroll when the window is too small for them.
- * Added level compilation warnings for static objects that no loaded wad has, for triggers that the engine does not support, and for sounds whose samples were not found.
- * Added the jump heights that result from the player movement values to the level settings.
- * Improved performance when lighting large rooms.
- * Changed Item Properties to be the second tab beside Texturing in the default layout.
- * Changed Shift+Up and Shift+Down in lists to only select rows; they no longer rotate the selected objects there.
- * Fixed wads, textures, sounds and models getting lost after saving a level into another folder.
- * Fixed objects, sectors and rooms not pasting.
- * Fixed only the first of several selected rows of the object list being edited.
- * Fixed crash or hang when several resources of a level change on the disk at the same time.
- * Fixed triggers for a deleted event set running the triggers of another sector for TEN target.
  * Fixed flyby cameras with bit 15 set not working with the TEN target.
- * Added a Graphics API option (Vulkan, OpenGL or DirectX 11). It is used after a restart, and the title bar shows which one is running.
- * The command palette (Ctrl+Shift+P, the View menu, or the box at the right of the menu bar) replaces the menu search box. A shortcut that you set for the old menu search moves to the palette, and Tomb Editor writes a small "TombEditorKeyBindings.json.migrations" file beside the shortcut file that lists the one-time shortcut updates it has applied.
- * Fixed hard and smooth edges of imported geometry in TEN, which now stay as they are in the file.
- * Fixed automatic key trigger for empty puzzle holes in TR1 and TR1X.
- * Fixed puzzle items and holes of TR1 and TR2 wads getting lost or mixed up when converting to TEN.
- * Fixed custom presets of the model import and export getting lost without a message when their file is damaged or in use (WadTool as well).
- * Corrected the question of "Delete all lights in selected rooms", which spoke of all lights in the level.
- * Fixed "Unlock and continue?" not continuing with the move of a locked room.
- * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
- * Fixed object color and test sound staying when the window of an object is closed by its X.
- * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
- * Fixed level settings failing when a merged static mesh is missing from the wads.
- * Fixed picked parts of group-textured animated textures not being animated on other faces.
- * Fixed levels and compiled levels getting broken or lost when the disk is full or the program ends during a save.
- * Fixed custom bump maps of textures not being used with the TEN target.
- * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
- * Fixed shape tools leaving halves of diagonal steps, floors and new splits at a wrong height when the mouse is moved back during a drag.
- * Fixed faces with a one-colored texture area showing parts of other textures when an area of another shape has the same color.
-
-WadTool:
- * Added a Graphics API option, as in Tomb Editor.
- * Added a right-click menu to the properties of an object that copies the internal name of a property.
- * Changed the Y fields of the static editor, so that Y min is always the lowest value. Boxes that are stored upside down are shown and can be put in order.
- * Changed image export, which no longer offers GIF.
- * Fixed end frames, state changes and sounds of animations after inserting, deleting, pasting or resampling frames.
- * Fixed saving a wad without a question when something else had changed its file in the meantime.
- * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing meshes of the skin into Lara.
- * Fixed slot window not placing the cursor in its search box.
- * Failed saves are now told in a message box instead of a popup which disappears.
- * Fixed wads and exported animations getting broken or lost when the disk is full or the program ends during a save.
- * Fixed imported animations of models mixing up bones with similar names, such as "Bone_1" and "Bone_10".
-
-TombIDE:
- * Fixed wads and textures getting lost when a level is imported as a copy.
- * TR4 scripts are now compiled by IrisScript instead of SCRIPT.EXE in DOSBox, and DOSBox is no longer shipped.
- * The level registration of TombIDE now writes Level= last in the block of a TR4 or TRNG level, so the horizon of a new level follows its Horizon= setting (SCRIPT.EXE ignored a Horizon= line below Level=). Levels that an earlier TombIDE registered keep Horizon= and LoadCamera= below Level= and still ignore them: move those lines above Level= by hand to get the horizon.
- * F1 types the first available ID in the script editor again, as in the classic TombIDE. The Quick Pick and the command palette no longer open on F1; they keep Ctrl+Shift+P.
- * TombIDE now writes a small ".migrations" file beside each shortcut file (ShellKeyBindings.json.migrations and ScriptingStudioKeyBindings.json.migrations) that lists the one-time shortcut updates it has applied, so the F1 change runs once and a key you choose later is kept. Keep the file with your shortcuts when you copy them to another computer; deleting it only runs the update again.
- * Fixed Scripting Studio overwriting a saved layout when a second project was open.
-
-SoundTool:
- * Fixed window place being forgotten on a monitor left of the main one or above it.
- * Fixed sound catalogs getting broken when the disk is full or the program ends during a save.
 
 Version 2.0.2
 =============
