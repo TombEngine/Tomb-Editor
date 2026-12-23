@@ -212,6 +212,29 @@ Agents also got: jump distances and rules for building with whole clicks, checks
 triggers, a stricter check whether a level can be finished, and more commands for WadTool and TombIDE. The guides are
 [level-building-guide.md](level-building-guide.md) and the references in [agents](agents).
 
+## Different on purpose
+
+These differ from the classic Tomb Editor and stay that way. A report about one of them is no fault.
+
+- **Undo and the event set editor**: undo and redo are off in the editor while the event set editor is open. Everything that
+  you did in it is one undo step after you close it.
+- **Panels**: the arrangement of the panels of the older version is not taken over. The first start shows the default
+  arrangement, and saved layouts keep their names only.
+- **Colors of the interface**: the highlight color and the brightness of the interface are gone from the options. Choose a
+  theme instead.
+- **Delete in the 2D map** deletes the selected object first when it is in the selected room, and only then the rooms.
+- **Keys**: one key runs one command. Caps Lock, Num Lock and Scroll Lock cannot be keys of commands.
+- **Search in the menu**: the command palette took its place, with the same keys.
+- **Text boxes keep the keyboard** when the mouse moves over the 3D view or the 2D map. Click into the view to use its keys.
+- **Alt while texturing**: a click with Alt picks the texture, also with Shift or Ctrl held. Shift or Ctrl alone rotates or
+  mirrors.
+- **Backups of a level that was never saved** are in the data folder of the tools, `TombEditor\Autosave`, and no longer
+  beside the program.
+- **Enter confirms** the level settings, as in all other windows.
+- **UVRotate** of Tomb Engine also takes negative directions.
+- **New trigger on a lock**: "Lock" and "Slot ... empty" objects start with the type Key too.
+- **Deleting an object** also deletes the triggers that name it as timer or extra. The question before it counts them.
+
 ## Known and not fixed
 
 - The panels of the Scripting Studio do not scroll when they are narrow.
