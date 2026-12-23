@@ -1,0 +1,56 @@
+# Closing seams when a level is compiled
+
+A plan, nothing is built. It comes from the owner: a box in the options of a room, for people who do not want to align every corner by hand. Read in code only, nothing was tried in a game.
+
+## The problem
+
+A **T-junction** is a corner of one face that lies inside the edge of another face. The long edge does not know the corner. So the light jumps there, and the picture can show a thin crack.
+
+In rooms seen through water it is worst. TR2 and TR4 then move each corner on the screen to the side, by its height on the screen, and TRX has the same effect. The corner in the middle moves away
+from the long straight edge, and a gap opens and closes (`tr2main: 3dsystem/3d_gen.cpp`, `tomb4: specific/drawroom.cpp`). Movement of the water itself goes up and down only, in TR4 and in TombEngine,
+so it moves a corner along a wall edge and not away from it.
+
+Today the way out is to add a split or to match the heights, and then to texture the wall again.
+
+## What exists
+
+`SeamCheck` (`TombLib.Data/LevelData/Analysis/Seams`) finds every T-junction, inside a room and across its portals: the face, the edge and the heights of the corners on it. That is all that a
+repair needs to know. In rooms made of sectors these are always **vertical edges of walls**.
+
+## The setting
+
+- One box in the options of a room, for example "Close seams when compiling". **Per room, and off in new and old rooms.** Some builders use a seam on purpose, because the light breaks there.
+- It cuts only the faces of that room. The corners of the rooms behind its portals count too. An edge that belongs to the neighbor needs the box in the neighbor.
+- The level in the editor does not change: no split is used up, no texture is touched, collision stays the same. Without the box, a level compiles to the same bytes as before.
+- A room with the box is left out of the seam warnings and of "Draw seam cracks", except for the faces that could not be repaired.
+- The compiler says how many seams it closed, and at which faces it could not.
+
+## How
+
+A wall quad is drawn as two triangles, and the long edge belongs to one of them. That triangle is cut from its opposite corner to each corner on the edge:
+
+- The texture stays exactly where it was, because the new coordinates lie on the same edge of the same triangle. The diagonal of the quad has to stay the same.
+- The new corner gets the light of the corner that is already there. So the light no longer jumps. It is what a split made by hand gives, and the wall near the seam can look a little different.
+- A corner on the edge costs one more triangle, and a cut quad becomes triangles. Inside a room the corner mostly exists already.
+
+**No second way.** Moving the corner onto the edge was considered. It does not help here, because the corner is on the edge already. Moving it to the end of the edge would change the shape of the room.
+For sculpted surfaces the rule "the edge takes the lower resolution" does this job ([detail-geometry.md](detail-geometry.md), section 6).
+
+## What to look out for
+
+| Problem | Answer |
+|---|---|
+| Each piece shows another part of the texture, so it needs a texture info of its own | Harmless in TombEngine. In the old engines count them and warn near the limit. One room is mostly no problem. |
+| Animations by frames | A piece can be animated like the parts of a group texture (`AnimatedTexturePart`), when the piece names the whole frame as its parent area. Each different piece costs one sequence. |
+| Scrolling textures and videos | TR4 scrolls whole tiles only, and videos fill a whole face. Leave these faces as they are and name them in the message. In TombEngine scrolling pieces may work, see [freeform-geometry.md](freeform-geometry.md), section 5.4. |
+| Decals and paint | They have to be cut like their base ([face-overlays.md](face-overlays.md)). |
+| Two-sided faces, flip rooms | Cut both sides alike. A flip room needs a decision: its own box, or the one of its base room. |
+| Subdivided floors and brushes | They can have such corners on any edge, not only on vertical ones. `SeamCheck` has to learn that first. |
+
+## When
+
+After the rework of `Room`, `Sector` and `RoomGeometry`. The cut then happens in the common list of faces, so the 3D view can show it and both compilers get it from one place. The list must allow
+faces with any number of triangles, which is one of the points in [face-overlays.md](face-overlays.md), "What the refactor must leave behind".
+
+Tests: each kind of wall with one and with several corners on one and on both edges, across a portal, an animated and a scrolling wall; `SeamCheck` finds nothing in the result; the texture is at the same place at
+every point of the wall. In a game: a water room with and without the box, seen from above the water.

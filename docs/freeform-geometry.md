@@ -561,6 +561,7 @@ Each step is useful alone and can be the last one.
 | 0 | Test level with today's bridges, turned | answers the main question, no code | small |
 | 1 | Join the wall methods; face list with owner | cleaner code | medium |
 | 1b | Decals: a second texture on a face | waterfalls over any rock; tests the face list | medium |
+| 1c | Close seams when compiling, a box per room | no cracks in water rooms without hand work | medium |
 | 2 | Box brush for looks, one texture per side, TombEngine | no Blender for simple shapes | large |
 | 3 | Splits, texture per cell, "Even tiles" | halves and quarters look right | medium |
 | 4 | Wedge, prism, baked shadow, flicker check; then hidden faces | pillars and ramps | medium |
@@ -572,7 +573,8 @@ Each step is useful alone and can be the last one.
 
 Tests for each step:
 
-- 1: all existing goldens stay the same. 1b: every turn of a decal on every turn of a base, still and animated. 2: build function, prj2 round trip, mirror, undo; an old level compiles to the
+- 1: all existing goldens stay the same. 1b: every turn of a decal on every turn of a base, still and animated. 1c:
+  [seam-repair.md](seam-repair.md). 2: build function, prj2 round trip, mirror, undo; an old level compiles to the
   same bytes. 3: strip numbers and textures survive add, move, remove and undo; no T-junction inside a brush.
 - 4: the cases of section 4.5; in doubt a face stays. 5: compiled shapes against the brush, and an engine test level.
 - 6: the number of sequences for cut faces, and a look in the game. 7: detail-geometry.md, sections 6 and 12.
@@ -632,6 +634,9 @@ Not decided on purpose:
 - **The DEX scripts.** If someone has them, read how they do it.
 - **Splits per axis.** Try it with real builders. If the many cells on the other sides annoy them, look again at lines
   per side with stitched edges.
+- **A loop cut like Ctrl+R in Blender.** On a brush it is what a split line is: one line around the whole shape. For sectors it is only an idea: each
+  face is subdivided on its own, so walls do not follow a floor by themselves, and a loop cut could be a guide that divides the faces it runs through. A cut
+  through a whole room gets heavy quickly.
 - **Fractions or units for lines.** Fractions stretch the tiles when a brush grows. Maybe builders want the tiles to
   keep their size and get more of them.
 - **Animation**: did scrolling pieces really work without the engine? Is the shader change accepted?
