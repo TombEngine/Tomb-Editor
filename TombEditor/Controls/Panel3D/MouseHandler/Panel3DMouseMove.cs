@@ -275,7 +275,7 @@ namespace TombEditor.Controls.Panel3D
                                             {
                                                 _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Clear();
 
-                                                for (int i = 0; i < _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Count; i++)
+                                                for (int i = 0; i < _toolHandler.ReferenceSector.ExtraCeilingSplits.Count; i++)
                                                     _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Add(new SectorSplit(_toolHandler.ReferenceSector.ExtraCeilingSplits[i].Min));
                                             }
                                         }
