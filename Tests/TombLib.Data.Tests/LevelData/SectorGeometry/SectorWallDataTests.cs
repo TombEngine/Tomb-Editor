@@ -22,7 +22,9 @@ public class SectorWallDataTests
 
     [TestMethod]
     [DataRow(WallKind.OpenSector)]
+    [DataRow(WallKind.OpenSectorWithDiagonalStep)]
     [DataRow(WallKind.SolidWall)]
+    [DataRow(WallKind.OpenSideOfDiagonalWall)]
     [DataRow(WallKind.DiagonalWall)]
     [DataRow(WallKind.DiagonalFloorStep)]
     [DataRow(WallKind.DiagonalCeilingStep)]

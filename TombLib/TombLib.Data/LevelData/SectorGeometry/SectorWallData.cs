@@ -348,7 +348,8 @@ public readonly struct SectorWallData
 
 		// Full walls can't have overdraw, so if either point is in void, then snap it to ceiling
 		// Diagonal walls are an exception, since, even though they are walls, they have a flat floor bit, so we can allow overdraw
-		if ((isEitherPointAboveCeiling && (!CanOverdraw || isQaFullyAboveMaxY) && !canHaveNonDiagonalFloorPart) || areBothPointsAboveCeiling)
+		// If QA is fully above the ceiling, then it is snapped to it, so every split that reaches above has to be snapped with it
+		if ((isEitherPointAboveCeiling && (isQaFullyAboveMaxY || (!CanOverdraw && !canHaveNonDiagonalFloorPart))) || areBothPointsAboveCeiling)
 		{
 			// Snap points to ceiling
 			startY = Start.MaxY;
@@ -388,7 +389,8 @@ public readonly struct SectorWallData
 
 		// Full walls can't have overdraw, so if either point is in void, then snap it to floor
 		// Diagonal walls are an exception, since, even though they are walls, they have a flat ceiling bit, so we can allow overdraw
-		if ((isEitherPointBelowFloor && (!CanOverdraw || isWsFullyBelowMinY) && !canHaveNonDiagonalCeilingPart) || areBothPointsBelowFloor)
+		// If WS is fully below the floor, then it is snapped to it, so every split that reaches below has to be snapped with it
+		if ((isEitherPointBelowFloor && (isWsFullyBelowMinY || (!CanOverdraw && !canHaveNonDiagonalCeilingPart))) || areBothPointsBelowFloor)
 		{
 			// Snap points to floor
 			startY = Start.MinY;
