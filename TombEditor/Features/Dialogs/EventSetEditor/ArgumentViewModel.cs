@@ -188,8 +188,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         public IReadOnlyList<ArgumentListItem> Items { get; }
 
-        /// <summary>The search lens is only shown for lists longer than ten entries.</summary>
-        public bool ShowSearch => Items.Count > 10;
         public ArgumentListAction ListAction { get; }
         public bool HasAction => ListAction != ArgumentListAction.None;
         public bool IsLocateAction => ListAction == ArgumentListAction.Locate;

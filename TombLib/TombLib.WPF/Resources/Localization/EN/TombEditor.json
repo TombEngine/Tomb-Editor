@@ -808,7 +808,6 @@
         "FindNodeTitle": "Find node",
         "FindNodeLabel": "Enter name of the node to find:",
         "NoFunctions": "No node functions. Update node script file.",
-        "ArgSearchTooltip": "Search",
         "ArgLocateTooltip": "Locate object",
         "ArgPlayTooltip": "Play sound",
         "ArgMultilineTooltip": "Edit multi-line text",

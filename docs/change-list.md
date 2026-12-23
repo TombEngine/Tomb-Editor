@@ -5,7 +5,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 
 - *New*: was not there. *Fix*: something was wrong. *Behaves differently*: it worked, and now it works another way. **Read
   these first: a report about one of them may be no fault.** *Looks different*: the same use, another look.
-- The small layout changes (102 of them) have a list of their own with numbers: [interface-suggestions.md](interface-suggestions.md).
+- The small layout changes (100 of them) have a list of their own with numbers: [interface-suggestions.md](interface-suggestions.md).
 - What nobody has tried on Windows yet: run 7 and run 8 of [windows-checks.md](windows-checks.md).
 
 ## The ones people will notice first
@@ -26,6 +26,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | All | new | A damaged part of a level or wad was left out with only a line in the log | A message says so. The file still opens; save it only under another name |
 | All | fix | A search in a drop-down list changed the chosen entry while it ran. In the trigger window a search without a match could throw away the other values | A search changes nothing until you press Enter on a match or click one. Without a match everything stays as it was |
 | All | behaves differently | A letter typed on a drop-down list with a search jumped to an entry and chose it | Typing opens the list and searches. Enter goes to the next match |
+| Tomb Editor, WadTool | looks different | A search button beside many drop-down lists | The buttons are gone and the lists are wider: click the list or go to it and type |
 | All | behaves differently | Pictures could be saved as GIF | GIF can still be opened, but no longer saved |
 
 ## Tomb Editor

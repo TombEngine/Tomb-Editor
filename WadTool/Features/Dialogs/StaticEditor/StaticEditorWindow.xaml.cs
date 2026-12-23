@@ -64,12 +64,6 @@ public partial class StaticEditorWindow : DialogView
             _vm.EditMeshCommand.Execute(null);
     }
 
-    private void ShatterSearch_Click(object sender, RoutedEventArgs e)
-    {
-        shatterSoundCombo.Focus();
-        shatterSoundCombo.IsDropDownOpen = true;
-    }
-
     private void OnPanelPositionChanged() => _vm?.RefreshPositionFromPanel();
 
     private void OnNotificationPosted(Notification notification)

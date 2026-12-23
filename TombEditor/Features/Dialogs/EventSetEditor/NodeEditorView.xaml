@@ -71,26 +71,15 @@
 
         <!--  Argument editors: no captions (the argument name is the tooltip), each fills a fixed-height row cell of NodeArgumentPanel  -->
         <DataTemplate x:Key="ArgFunction">
-            <DockPanel Visibility="{Binding HasNodeFunctions, Converter={StaticResource BoolToVis}}">
-                <Button
-                    Width="24"
-                    Margin="2,0,0,0"
-                    Command="{x:Static tombLib:ComboSearch.OpenCommand}"
-                    CommandParameter="{Binding ElementName=functionCombo}"
-                    DockPanel.Dock="Right"
-                    Style="{DynamicResource ButtonWithIconOnly}"
-                    ToolTip="{tombLib:Localize ArgSearchTooltip}">
-                    <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
-                </Button>
-                <controls:SearchableComboBox
-                    x:Name="functionCombo"
-                    darkUI:ComboBoxWheel.IsEnabled="False"
-                    DisplayMemberPath="Name"
-                    IsEnabled="{Binding IsEditable}"
-                    ItemsSource="{Binding AvailableFunctions}"
-                    SelectedItem="{Binding SelectedFunction, Mode=TwoWay}"
-                    ToolTip="{Binding FunctionDescription}" />
-            </DockPanel>
+            <controls:SearchableComboBox
+                x:Name="functionCombo"
+                darkUI:ComboBoxWheel.IsEnabled="False"
+                DisplayMemberPath="Name"
+                IsEnabled="{Binding IsEditable}"
+                ItemsSource="{Binding AvailableFunctions}"
+                SelectedItem="{Binding SelectedFunction, Mode=TwoWay}"
+                ToolTip="{Binding FunctionDescription}"
+                Visibility="{Binding HasNodeFunctions, Converter={StaticResource BoolToVis}}" />
         </DataTemplate>
 
         <DataTemplate x:Key="ArgBoolean">
@@ -212,17 +201,6 @@
                     ToolTip="{tombLib:Localize ArgPlayTooltip}"
                     Visibility="{Binding IsPlayAction, Converter={StaticResource BoolToVis}}">
                     <Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
-                </Button>
-                <Button
-                    Width="24"
-                    Margin="2,0,0,0"
-                    Command="{x:Static tombLib:ComboSearch.OpenCommand}"
-                    CommandParameter="{Binding ElementName=listCombo}"
-                    DockPanel.Dock="Right"
-                    Style="{DynamicResource ButtonWithIconOnly}"
-                    ToolTip="{tombLib:Localize ArgSearchTooltip}"
-                    Visibility="{Binding ShowSearch, Converter={StaticResource BoolToVis}}">
-                    <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
                 </Button>
                 <controls:SearchableComboBox
                     x:Name="listCombo"

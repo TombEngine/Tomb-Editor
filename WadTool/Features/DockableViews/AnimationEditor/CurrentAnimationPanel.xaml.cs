@@ -62,9 +62,4 @@ public partial class CurrentAnimationPanel : UserControl
         ViewModel.StepState(e.Delta > 0 ? -1 : 1);
         e.Handled = true;
     }
-
-    private void StateSearchButton_Click(object sender, RoutedEventArgs e)
-    {
-        stateCombo.OpenAndFocusSearch();
-    }
 }

@@ -1,14 +1,15 @@
 # Interface suggestions
 
 Changes to the windows of the tools from a review of every window in December 2026. **All of them are in the tools except
-numbers 1, 8 and 10.** The design team has not looked at them yet and can have any of them taken back.
+numbers 1, 2, 8, 10 and 37.** The design team has not looked at them yet and can have any of them taken back.
 
 - The same list with a picture before and after: <https://claude.ai/artifact/FnLVEaQn3wKsX4xRRrsF9h> (private until its
   owner shares it). The numbers are the same.
 - *Fix*: something was cut off, crooked or unreadable. *Looks different*: the same use, another look. *Behaves
   differently*: people who know the window notice it while working.
 - To take a change back, revert its commit: the last table names them. A few commits hold two changes.
-- Not in the tools: **1**, since it moves the OK button from where people click it; **8**, since the lighting panel of
+- Not in the tools: **1**, since it moves the OK button from where people click it; **2** and **37**, since the lists have a
+  search of their own and typing starts it, so the search buttons beside them are gone; **8**, since the lighting panel of
   Tomb Editor has these numbers at the right too; and **10**, which needs an exception to the rule against fixed colors.
 - The pictures come from Linux; nobody has looked at the changes on Windows yet.
 
@@ -21,7 +22,7 @@ numbers 1, 8 and 10.** The design team has not looked at them yet and can have a
 
 ### Texture remap
 
-- **2. A search button beside each texture list.** *Behaves differently.* Before: No search button. After: One each,
+- **2. A search button beside each texture list.** **Not in the tools.** *Behaves differently.* Before: No search button. After: One each,
   as in the other texture windows. (`44b1fbf8d`)
 
 ### Flyby timeline
@@ -136,7 +137,7 @@ numbers 1, 8 and 10.** The design team has not looked at them yet and can have a
 
 ### Bump maps and footstep sounds
 
-- **37. Usual gap beside the search button.** *Looks different.* Before: It nearly touches the texture list. After: A
+- **37. Usual gap beside the search button.** **Not in the tools.** *Looks different.* Before: It nearly touches the texture list. After: A
   small gap.
 - **38. OK set apart.** *Looks different.* Before: It looks like one more action. After: A larger gap.
 - **39. Tab goes from top to bottom.** *Behaves differently.* Before: The top list comes last. After: The top list

@@ -483,7 +483,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 return;
 
             // Opened after the right button is released, otherwise the popup is dismissed by that same click.
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => TombLib.WPF.ComboSearch.OpenCommand.Execute(combo)));
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(combo.OpenAndFocusSearch));
             e.Handled = true;
         }
         private void Node_SizeChanged(object sender, SizeChangedEventArgs e)
