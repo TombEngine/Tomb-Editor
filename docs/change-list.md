@@ -287,6 +287,10 @@ These differ from the classic tools and stay that way. A report about one of the
 - **Chinese, Japanese and Korean names in the 3D view** are a quarter larger than the letters around them, and at small font sizes
   always bold, because their thin strokes faded into the scene. On a Japanese, Korean or Taiwanese Windows they have the shapes
   of that language. Latin and Cyrillic text is unchanged.
+- **Delete and Ctrl+A in the flyby timeline** act on the timeline alone. In the classic editor they also deleted the selected object
+  or selected all sectors.
+- **Ctrl with the mouse wheel in the node editor** zooms. It scrolled before.
+- **F4 in the script editor of TombIDE** goes to the next search result while there are results. Otherwise it still starts the game.
 - **Backups of a level that was never saved** are in the data folder of the tools, `TombEditor\Autosave`, and no longer
   beside the program.
 - **Enter confirms** the level settings and the trigger window, also from a number field, as in all other windows.
