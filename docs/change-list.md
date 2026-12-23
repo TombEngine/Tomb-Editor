@@ -256,6 +256,7 @@ meant them:
 | behaves differently | A box typed the wrong way round was stored that way, and Lara walked through the object | The values are put in order when you press OK |
 | new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |
 | fix | Animation editor: inserting, deleting, pasting or resampling frames left a wrong end frame or moved sounds | The end frame follows the frames. Sounds follow when an animation is resampled or reversed, but not yet when key frames are inserted, deleted, pasted or interpolated. State changes follow only "Resample to the frame rate", so check them after the other edits |
+| fix | Import of an animation from a model: when the name of one bone is the start of another one ("Bone_1" and "Bone_10", "Arm" and "ArmLeft"), a bone could get the movement of the other | Each bone gets the movement with its own name. Names with a prefix or a suffix are still found. When a movement fits several bones, it is left out and the log names them; before, the first of them took it |
 | fix | Buttons at the end of a row were cut off in a narrow main window, mesh editor or animation editor | They go on in a second row |
 | behaves differently | The side columns of the main window could be 150 wide | At least 190 |
 | behaves differently | The static editor and the animation editor could not be made lower than a small screen | 700 x 500 and 906 x 600; what does not fit scrolls |

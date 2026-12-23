@@ -68,7 +68,7 @@ public sealed class AnimationFileTests
     public void TheAnimationsOfAModelAreReadThroughTheImporter_WithOneBonePerMesh()
     {
         string path = Path.Combine(s_folder, "walk.fbx");
-        WriteModel(path);
+        WriteModel(path, "Hips", "Head");
 
         var contents = AnimationFile.Read(path, IOSettingsPresets.AnimationSettingsPresets[1].Settings, 0);
         var entry = AnimationFile.Choose(contents, null, null);
@@ -80,6 +80,18 @@ public sealed class AnimationFileTests
         Assert.AreEqual(2, entry.Animation.EndFrame, "A model animation plays one key frame per game frame.");
         Assert.AreEqual(1, entry.Animation.FrameRate);
         Assert.IsTrue(entry.Animation.KeyFrames.Any(frame => frame.Angles.Any(angle => angle.Rotations != Vector3.Zero)), "The rotations of the channels reach the key frames.");
+    }
+
+    [TestMethod]
+    public void ABoneWhoseNameBeginsWithTheNameOfAnotherOneKeepsItsRotation()
+    {
+        string path = Path.Combine(s_folder, "numbered.fbx");
+        WriteModel(path, "Bone_1", "Bone_10");
+
+        var animation = AnimationFile.Read(path, IOSettingsPresets.AnimationSettingsPresets[1].Settings, 0).Animations.Single().Animation;
+
+        Assert.IsTrue(animation.KeyFrames.All(frame => frame.Angles[0].Rotations == Vector3.Zero), "Bone_1 does not turn.");
+        Assert.IsTrue(animation.KeyFrames.Any(frame => frame.Angles[1].Rotations != Vector3.Zero), "Bone_10 turns.");
     }
 
     [TestMethod]
@@ -136,12 +148,12 @@ public sealed class AnimationFileTests
     }
 
     // A model of two meshes, each on a node of its own, with one animation of three keys that turns the second node and moves the first.
-    private static void WriteModel(string path)
+    private static void WriteModel(string path, string first, string second)
     {
         var scene = new Assimp.Scene { RootNode = new AssimpNode("Root") };
         scene.Materials.Add(new Assimp.Material { Name = "Material" });
 
-        foreach (string name in new[] { "Hips", "Head" })
+        foreach (string name in new[] { first, second })
         {
             var mesh = new AssimpMesh(name, Assimp.PrimitiveType.Triangle) { MaterialIndex = 0 };
             mesh.Vertices.AddRange([new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 1, 0)]);
@@ -156,19 +168,19 @@ public sealed class AnimationFileTests
 
         var animation = new AssimpAnimation { Name = "Walk", DurationInTicks = 2, TicksPerSecond = 30 };
 
-        var hips = new Assimp.NodeAnimationChannel { NodeName = "Hips" };
-        var head = new Assimp.NodeAnimationChannel { NodeName = "Head" };
+        var moving = new Assimp.NodeAnimationChannel { NodeName = first };
+        var turning = new Assimp.NodeAnimationChannel { NodeName = second };
 
         for (int i = 0; i < 3; i++)
         {
-            hips.PositionKeys.Add(new Assimp.VectorKey(i, new Vector3(0, i * 10, 0), Assimp.AnimationInterpolation.Linear));
-            hips.RotationKeys.Add(new Assimp.QuaternionKey(i, Quaternion.Identity, Assimp.AnimationInterpolation.Linear));
-            head.PositionKeys.Add(new Assimp.VectorKey(i, Vector3.Zero, Assimp.AnimationInterpolation.Linear));
-            head.RotationKeys.Add(new Assimp.QuaternionKey(i, Quaternion.CreateFromAxisAngle(Vector3.UnitY, i * 0.5f), Assimp.AnimationInterpolation.Linear));
+            moving.PositionKeys.Add(new Assimp.VectorKey(i, new Vector3(0, i * 10, 0), Assimp.AnimationInterpolation.Linear));
+            moving.RotationKeys.Add(new Assimp.QuaternionKey(i, Quaternion.Identity, Assimp.AnimationInterpolation.Linear));
+            turning.PositionKeys.Add(new Assimp.VectorKey(i, Vector3.Zero, Assimp.AnimationInterpolation.Linear));
+            turning.RotationKeys.Add(new Assimp.QuaternionKey(i, Quaternion.CreateFromAxisAngle(Vector3.UnitY, i * 0.5f), Assimp.AnimationInterpolation.Linear));
         }
 
-        animation.NodeAnimationChannels.Add(hips);
-        animation.NodeAnimationChannels.Add(head);
+        animation.NodeAnimationChannels.Add(moving);
+        animation.NodeAnimationChannels.Add(turning);
         scene.Animations.Add(animation);
 
         using var context = new Assimp.AssimpContext();

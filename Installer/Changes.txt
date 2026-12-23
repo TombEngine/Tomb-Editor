@@ -45,6 +45,7 @@ WadTool:
  * Fixed slot window not placing the cursor in its search box.
  * Failed saves are now told in a message box instead of a popup which disappears.
  * Fixed wads and exported animations getting broken or lost when the disk is full or the program ends during a save.
+ * Fixed imported animations of models mixing up bones with similar names, such as "Bone_1" and "Bone_10".
 
 TombIDE:
  * Fixed wads and textures getting lost when a level is imported as a copy.

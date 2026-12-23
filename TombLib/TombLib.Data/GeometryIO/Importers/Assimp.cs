@@ -73,6 +73,51 @@ namespace TombLib.GeometryIO.Importers
             return orderedBones;
         }
 
+        /// <summary>
+        /// Finds the meshes that the node of an animation channel can stand for: the one with its name, or else those whose name is a word in it, or else a part of it, because some files
+        /// put a prefix or a suffix on their nodes (<c>Head_$AssimpFbx$_Rotation</c>).
+        /// </summary>
+        /// <returns>The indices of the meshes. Only a single one is certain.</returns>
+        internal static IReadOnlyList<int> FindMeshesOfChannel(IReadOnlyList<string> meshNames, string nodeName)
+        {
+            for (int i = 0; i < meshNames.Count; i++)
+            {
+                if (meshNames[i] == nodeName)
+                    return [i];
+            }
+
+            foreach (bool asWord in new[] { true, false })
+            {
+                var fits = Enumerable.Range(0, meshNames.Count).Where(i => HoldsName(nodeName, meshNames[i], asWord)).ToList();
+
+                // "Arm" is also a word in "Left_Arm_Rotation", so a name inside another one that fits does not count.
+                if (fits.Count > 0)
+                    return fits.Where(i => !fits.Any(other => other != i && meshNames[other].Contains(meshNames[i], StringComparison.Ordinal))).ToList();
+            }
+
+            return [];
+        }
+
+        private static bool HoldsName(string nodeName, string name, bool asWord)
+        {
+            if (name.Length == 0)
+                return false;
+
+            // A number has to be there as a whole even in a part: "Bone_1" is not in "Bone_10".
+            bool IsCut(char inName, char beside)
+                => asWord ? char.IsLetterOrDigit(inName) && char.IsLetterOrDigit(beside) : char.IsDigit(inName) && char.IsDigit(beside);
+
+            for (int start = nodeName.IndexOf(name, StringComparison.Ordinal); start >= 0; start = nodeName.IndexOf(name, start + 1, StringComparison.Ordinal))
+            {
+                int end = start + name.Length;
+
+                if ((start == 0 || !IsCut(name[0], nodeName[start - 1])) && (end == nodeName.Length || !IsCut(name[^1], nodeName[end])))
+                    return true;
+            }
+
+            return false;
+        }
+
         internal static ImageC DecodeEmbeddedTexture(EmbeddedTexture texture)
         {
             if (texture.IsCompressed)
@@ -447,14 +492,24 @@ namespace TombLib.GeometryIO.Importers
                         {
                             // Look if this channel belongs to any mesh in list. 
                             // If so, attribute it to appropriate frame.
-                            var chanIndex = meshNameList.IndexOf(item => chan.NodeName.Contains(item));
+                            var chanMeshes = FindMeshesOfChannel(meshNameList, chan.NodeName);
 
                             // Integrity check: no appropriate mesh found
-                            if (chanIndex < 0)
+                            if (chanMeshes.Count == 0)
                             {
                                 logger.Warn("Anim " + i + " channel " + chan.NodeName + " has no corresponding mesh in meshtree and will be ignored");
                                 continue;
                             }
+
+                            // Integrity check: the name does not tell which mesh is meant
+                            if (chanMeshes.Count > 1)
+                            {
+                                logger.Warn("Anim " + i + " channel " + chan.NodeName + " fits several meshes in meshtree (" +
+                                    string.Join(", ", chanMeshes.Select(index => meshNameList[index])) + ") and will be ignored");
+                                continue;
+                            }
+
+                            var chanIndex = chanMeshes[0];
 
                             // Apply translation only if found channel belongs to root mesh.
                             if (chanIndex == 0 && chan.HasPositionKeys && chan.PositionKeyCount > 0)
