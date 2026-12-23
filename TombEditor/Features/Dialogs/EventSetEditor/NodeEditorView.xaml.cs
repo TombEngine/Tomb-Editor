@@ -26,7 +26,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     {
         private const double WheelScrollFactor = 0.04;
         private const double ContextMenuDragThreshold = 4.0;
-        private const double GridLineOpacity = 0.25;
+        private const double GridLineOpacity = 0.08;
 
         private readonly RubberBandSelection _rubberBand;
         private Vector _dragTotal;
@@ -95,8 +95,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         /// <summary>
-        /// Draws the canvas with the lowest surface of the palette and the grid lines one cell apart, over the grid area only. A line is the strong border color at a quarter
-        /// of its strength over the canvas: a step of the canvas color itself does not separate from it on every theme (Light and Black), the border color does.
+        /// Draws the canvas with the lowest surface of the palette and the grid lines one cell apart, over the grid area only. The grid is a background that is only just
+        /// visible: a line is the strong border color, which stands apart from the canvas on every theme, at a small part of its strength.
         /// </summary>
         /// <param name="step">The distance of two grid lines.</param>
         internal void UpdateGridBrush(double step)
@@ -106,13 +106,23 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             var drawing = new GeometryDrawing
             {
-                Geometry = new RectangleGeometry(new Rect(0.0, 0.0, step, step)),
+                // The left and the top edge of a cell; the next cells draw the other two, so no line is drawn twice.
+                Geometry = new GeometryGroup
+                {
+                    Children =
+                    {
+                        new LineGeometry(new Point(0.5, 0.0), new Point(0.5, step)),
+                        new LineGeometry(new Point(1.0, 0.5), new Point(step, 0.5))
+                    }
+                },
                 Pen = ThemeTokens.Pen("Color_Border_Strong", 1.0, GridLineOpacity, this)
             };
 
             var brush = new DrawingBrush(drawing)
             {
                 TileMode = TileMode.Tile,
+                Viewbox = new Rect(0.0, 0.0, step, step),
+                ViewboxUnits = BrushMappingMode.Absolute,
                 Viewport = new Rect(0.0, 0.0, step, step),
                 ViewportUnits = BrushMappingMode.Absolute
             };

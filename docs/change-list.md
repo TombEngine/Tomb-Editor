@@ -106,6 +106,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | The keys for nodes did nothing while the list of the event sets had the focus | They work. Delete and Backspace still belong to the selected event set there |
 | fix | The function list of a node opened only with a right click on its function | It opens with a right click anywhere on the node |
 | fix | Typing in the search for event sets already changed the event set of the volume | Only Enter does |
+| looks different | The grid of the node editor was bright and its lines two pixels thick | It is only just visible, with thin lines, as in the classic editor. This holds for every theme |
 | fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
 | fix | Shift had no larger step for the vector values of a node | It has |
 | fix | Level settings: textures, object files, imported geometry, sound catalogs and sample paths could be added, but not deleted or moved. Delete in the imported geometry window did nothing either | The buttons and the Delete key work, on all selected rows |
