@@ -13,7 +13,7 @@ namespace DarkUI.WPF.CustomControls;
 internal static class ListEntry
 {
     /// <summary>Enters a list.</summary>
-    /// <param name="list">A list box, a data grid, a tree view, or another control, which only takes the focus.</param>
+    /// <param name="list">A list box, a tab control, a data grid, a tree view, or another control, which only takes the focus.</param>
     public static void Enter(FrameworkElement list)
     {
         switch (list)
@@ -22,8 +22,8 @@ internal static class ListEntry
                 EnterGrid(grid);
                 break;
 
-            case ListBox box:
-                EnterListBox(box);
+            case Selector selector:
+                EnterSelector(selector);
                 break;
 
             case TreeView tree:
@@ -36,22 +36,22 @@ internal static class ListEntry
         }
     }
 
-    private static void EnterListBox(ListBox box)
+    private static void EnterSelector(Selector list)
     {
-        if (box.SelectedIndex >= 0)
+        if (list.SelectedIndex >= 0)
         {
-            _ = GetContainer(box, box.SelectedIndex)?.Focus();
+            _ = GetContainer(list, list.SelectedIndex)?.Focus();
 
             return;
         }
 
         // A row that cannot be chosen, such as a heading, is passed over.
-        for (int i = 0; i < box.Items.Count; i++)
+        for (int i = 0; i < list.Items.Count; i++)
         {
-            if (GetContainer(box, i) is not { Focusable: true, IsEnabled: true } row)
+            if (GetContainer(list, i) is not { Focusable: true, IsEnabled: true } row)
                 continue;
 
-            box.SetCurrentValue(Selector.SelectedIndexProperty, i);
+            list.SetCurrentValue(Selector.SelectedIndexProperty, i);
             _ = row.Focus();
 
             return;
@@ -116,11 +116,11 @@ internal static class ListEntry
         return null;
     }
 
-    private static ListBoxItem? GetContainer(ListBox box, int index)
+    private static UIElement? GetContainer(Selector list, int index)
     {
-        box.ScrollIntoView(box.Items[index]);
-        box.UpdateLayout();
+        (list as ListBox)?.ScrollIntoView(list.Items[index]);
+        list.UpdateLayout();
 
-        return box.ItemContainerGenerator.ContainerFromIndex(index) as ListBoxItem;
+        return list.ItemContainerGenerator.ContainerFromIndex(index) as UIElement;
     }
 }

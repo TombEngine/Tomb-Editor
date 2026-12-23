@@ -20,7 +20,7 @@ internal sealed class OutlinePaneContributor(OutlineViewModel viewModel, StudioS
 	/// <inheritdoc/>
 	public UIElement CreateContent()
 	{
-		var tree = new ResultTreeView(viewModel.Tree, surfaces.CreateToolbar(OutlineCommands.ToolbarName), hasFilter: true, localization["~TombIDE.Outline.FilterTip"], localization["~TombIDE.Search.Clear"], activatesOnClick: true);
+		var tree = new ResultTreeView(viewModel.Tree, surfaces.CreateToolbar(OutlineCommands.ToolbarName), hasFilter: true, localization["~TombIDE.Outline.FilterTip"], localization["~Common.ClearSearch"], activatesOnClick: true);
 
 		var empty = new EmptyState { Message = viewModel.EmptyText };
 

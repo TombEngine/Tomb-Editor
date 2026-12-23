@@ -124,14 +124,9 @@ public sealed class StartPageViewModel : ObservableObject
 			if (!SetProperty(ref _searchText, value))
 				return;
 
-			OnPropertyChanged(nameof(HasSearchText));
-
 			_ = RefreshAsync();
 		}
 	}
-
-	/// <summary>Gets a value indicating whether the search box holds text.</summary>
-	public bool HasSearchText => _searchText.Length > 0;
 
 	/// <summary>Gets a value indicating whether the list is empty and nothing was ever opened: the page shows the first-run empty state, with no list and no search box.</summary>
 	public bool IsFirstRun => !_hasProjects;

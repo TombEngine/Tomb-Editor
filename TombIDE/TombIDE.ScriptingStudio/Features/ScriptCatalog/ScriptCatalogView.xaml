@@ -34,18 +34,11 @@
 				Grid.Column="0"
 				x:Name="Search"
 				workbench:PaneFocus.IsTarget="True"
-				ClearsOnEscape="False"
-				Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+				SearchText="{Binding SearchText}"
+				FilteredList="{Binding ElementName=Grid}"
 				Watermark="{Binding SearchLabel}"
-				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
-				AutomationProperties.Name="{Binding SearchLabel}">
-				<darkUI:SearchBox.InputBindings>
-					<KeyBinding Key="Down" Command="{Binding SelectNextRowCommand}" />
-					<KeyBinding Key="Up" Command="{Binding SelectPreviousRowCommand}" />
-					<KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
-					<KeyBinding Key="Return" Command="{Binding OpenDescriptionCommand}" />
-				</darkUI:SearchBox.InputBindings>
-			</darkUI:SearchBox>
+				ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+				AutomationProperties.Name="{Binding SearchLabel}" />
 
 			<!-- The tool bar buttons: the description of the row (a toggle) and the table, as flat buttons with the icons of the studio. -->
 			<ToggleButton

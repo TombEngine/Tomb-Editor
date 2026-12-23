@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
+using TestSupport;
 
 namespace DarkUI.WPF.Tests;
 
@@ -120,6 +121,67 @@ public class SearchBoxSearchTextTests
 
         panel.Children.Add(bench.Box);
         WaitUntil(() => bench.Model.Received.Count > 0);
+
+        CollectionAssert.AreEqual(new[] { "needle" }, bench.Model.Received);
+    });
+
+    [TestMethod]
+    public void OnEnter_WaitsForEnter_AndClearsAtOnce() => InWindow(TimeSpan.Zero, bench =>
+    {
+        bench.Box.SearchMode = SearchBoxMode.OnEnter;
+        bench.Type("needle");
+        Pump(s_delay);
+
+        Assert.AreEqual(0, bench.Model.Received.Count);
+
+        Assert.IsFalse(bench.Press(Key.Enter), "Without a command or a list the key goes on to the window.");
+        CollectionAssert.AreEqual(new[] { "needle" }, bench.Model.Received);
+
+        bench.Press(Key.Escape);
+        CollectionAssert.AreEqual(new[] { "needle", string.Empty }, bench.Model.Received);
+    });
+
+    [TestMethod]
+    public void ADelayOfZero_SearchesWithEveryKey() => InWindow(TimeSpan.Zero, bench =>
+    {
+        bench.Type("n");
+        bench.Type("ne");
+
+        CollectionAssert.AreEqual(new[] { "n", "ne" }, bench.Model.Received);
+    });
+
+    [TestMethod]
+    public void TheDefaults_AreAsYouTypeAfterTwoHundredMilliseconds_AndANegativeDelayIsRefused() => DarkUiTestHost.Run(() =>
+    {
+        var box = new SearchBox();
+
+        Assert.AreEqual(SearchBoxMode.AsYouType, box.SearchMode);
+        Assert.AreEqual(TimeSpan.FromMilliseconds(200.0), box.SearchDelay);
+        Assert.ThrowsException<ArgumentException>(() => box.SearchDelay = TimeSpan.FromMilliseconds(-1.0));
+    });
+
+    [TestMethod]
+    public void AChangeToOnEnter_KeepsTheWaitingTextForEnter_AndAChangeBackGoesOnWithIt() => InWindow(s_delay, bench =>
+    {
+        bench.Type("needle");
+        bench.Box.SearchMode = SearchBoxMode.OnEnter;
+        Pump(s_delay * 3);
+
+        Assert.AreEqual(0, bench.Model.Received.Count);
+        Assert.AreEqual("needle", bench.Box.Text);
+
+        bench.Box.SearchMode = SearchBoxMode.AsYouType;
+
+        Assert.AreEqual(0, bench.Model.Received.Count, "It waits for the delay again.");
+        WaitUntil(() => bench.Model.Received.Count > 0);
+        CollectionAssert.AreEqual(new[] { "needle" }, bench.Model.Received);
+    });
+
+    [TestMethod]
+    public void AChangeOfTheDelay_HoldsForTheTextThatWaits() => InWindow(s_never, bench =>
+    {
+        bench.Type("needle");
+        bench.Box.SearchDelay = TimeSpan.Zero;
 
         CollectionAssert.AreEqual(new[] { "needle" }, bench.Model.Received);
     });
@@ -329,19 +391,7 @@ public class SearchBoxSearchTextTests
             => Box.SetCurrentValue(TextBox.TextProperty, text);
 
         public bool Press(Key key)
-        {
-            var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(Box), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-
-            Box.RaiseEvent(args);
-
-            if (args.Handled)
-                return true;
-
-            args.RoutedEvent = Keyboard.KeyDownEvent;
-            Box.RaiseEvent(args);
-
-            return args.Handled;
-        }
+            => SyntheticKeyEvents.Press(Box, key);
     }
 
     private sealed class QueryModel : INotifyPropertyChanged

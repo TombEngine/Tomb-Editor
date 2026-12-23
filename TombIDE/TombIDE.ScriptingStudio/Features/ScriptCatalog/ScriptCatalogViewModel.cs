@@ -125,25 +125,20 @@ internal sealed record CatalogMatchLink(CatalogCategory Category, int Count)
 /// <remarks>
 /// <para>
 /// The catalogs are read once on the thread pool. A row is a plain record with a precomputed lower-case search key, so the search is a substring test without a
-/// <c>DataView.RowFilter</c> (the old filter broke on brackets). The search runs 200 ms after the last key; a change of category keeps the text and clears the selected
+/// <c>DataView.RowFilter</c> (the old filter broke on brackets). The search runs when the search box passes its text on; a change of category keeps the text and clears the selected
 /// row. The grid never gets a long-text column. The pane copies raw values: Ctrl+C the current column of the selected row (the footer names it; it starts as the column
 /// the catalog calls its copy column), Ctrl+Shift+C the whole row tab separated, and the context menu a column of the row by name. The description of a row and the
 /// table of a category open in the reference split (<c>ReferenceDescriptionService</c> answers the requests); the pane shows no description.
 /// </para>
 /// </remarks>
-internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDisposable
+internal sealed partial class ScriptCatalogViewModel : ObservableObject
 {
-	private static readonly TimeSpan s_searchDelay = TimeSpan.FromMilliseconds(200.0);
-
 	private readonly ScriptWorkspace _workspace;
 	private readonly LanguageBindingRegistry _bindings;
 	private readonly ILocalizationService _localization;
 	private readonly IStudioClipboard _clipboard;
 	private readonly ILogger _logger;
 	private readonly IrisScriptLabels _irisScriptLabels;
-
-	private CancellationTokenSource? _search;
-	private bool _isDisposed;
 
 	[ObservableProperty]
 	private CatalogCategory? _selectedCategory;
@@ -426,44 +421,6 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 			: string.Empty;
 
 	/// <summary>
-	/// Moves the selected row up or down in the list that the search shows (Up and Down in the search box).
-	/// </summary>
-	/// <param name="step">The number of rows; negative goes up.</param>
-	public void MoveSelection(int step)
-	{
-		if (Rows.Count == 0)
-			return;
-
-		int index = SelectedRow is { } current ? Rows.IndexOf(current) : -1;
-
-		SelectedRow = Rows[Math.Clamp(index + step, 0, Rows.Count - 1)];
-	}
-
-	/// <summary>
-	/// Selects the next row (Down in the search box).
-	/// </summary>
-	[RelayCommand]
-	public void SelectNextRow()
-		=> MoveSelection(1);
-
-	/// <summary>
-	/// Selects the previous row (Up in the search box).
-	/// </summary>
-	[RelayCommand]
-	public void SelectPreviousRow()
-		=> MoveSelection(-1);
-
-	/// <summary>
-	/// Clears the search (Esc in the search box).
-	/// </summary>
-	[RelayCommand]
-	public void ClearSearch()
-	{
-		SearchText = string.Empty;
-		ApplySearch();
-	}
-
-	/// <summary>
 	/// Selects another category from a link of the empty result; the search text stays.
 	/// </summary>
 	/// <param name="link">The link.</param>
@@ -523,18 +480,6 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	public Task RefreshAsync()
 		=> LoadAsync();
 
-	/// <inheritdoc/>
-	public void Dispose()
-	{
-		if (_isDisposed)
-			return;
-
-		_isDisposed = true;
-
-		_search?.Cancel();
-		_search?.Dispose();
-	}
-
 	partial void OnSelectedCategoryChanged(CatalogCategory? value)
 	{
 		SelectedRow = null;
@@ -563,7 +508,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 		=> UpdateFooter();
 
 	partial void OnSearchTextChanged(string value)
-		=> _ = ApplySearchAfterPauseAsync();
+		=> ApplySearch();
 
 	// A look (the selection that follows) shows the preview tab; an open request keeps the tab when the setting says so, which the service decides.
 	private void RequestDescription(bool isOpenRequest)
@@ -632,27 +577,5 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 		}
 
 		Footer = _localization.Format("~TombIDE.ScriptCatalog.Footer", Rows.Count, category.Rows.Count);
-	}
-
-	private async Task ApplySearchAfterPauseAsync()
-	{
-		_search?.Cancel();
-		_search?.Dispose();
-
-		var source = new CancellationTokenSource();
-
-		_search = source;
-
-		try
-		{
-			await Task.Delay(s_searchDelay, source.Token).ConfigureAwait(true);
-
-			if (!_isDisposed)
-				ApplySearch();
-		}
-		catch (OperationCanceledException)
-		{
-			// The user typed again; the newer call applies the search.
-		}
 	}
 }

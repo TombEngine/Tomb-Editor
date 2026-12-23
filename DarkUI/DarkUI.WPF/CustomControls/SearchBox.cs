@@ -22,8 +22,8 @@ namespace DarkUI.WPF.CustomControls;
 /// </para>
 /// <para>
 /// A search or a filter binds <see cref="SearchText"/> instead, which follows the typing after <see cref="SearchDelay"/> without a key, so a long list is
-/// not filtered once for each letter. An empty text goes through at once. A box that is taken off the screen keeps the waiting text and passes it on when
-/// it is shown again, so nothing is searched in a window that is closed.
+/// not filtered once for each letter; with <see cref="SearchBoxMode.OnEnter"/> it follows only when Enter is pressed. An empty text goes through at once in both modes. A box that is taken off
+/// the screen keeps the waiting text and goes on with it when it is shown again, so nothing is searched in a window that is closed.
 /// </para>
 /// <para>
 /// A box that filters names its list in <see cref="FilteredList"/>: Enter then only passes the waiting text on, and Down goes to the list.
@@ -66,6 +66,9 @@ public class SearchBox : TextBox
     public static readonly DependencyProperty IsSearchIconVisibleProperty = DependencyProperty.Register(
         nameof(IsSearchIconVisible), typeof(bool), typeof(SearchBox), new PropertyMetadata(true));
 
+    // Declared before the properties that use it: static fields are set in the order of the file.
+    internal static readonly TimeSpan DefaultSearchDelay = TimeSpan.FromMilliseconds(200.0);
+
     /// <summary>Identifies the <see cref="SearchText"/> dependency property.</summary>
     public static readonly DependencyProperty SearchTextProperty = DependencyProperty.Register(
         nameof(SearchText),
@@ -75,7 +78,11 @@ public class SearchBox : TextBox
 
     /// <summary>Identifies the <see cref="SearchDelay"/> dependency property.</summary>
     public static readonly DependencyProperty SearchDelayProperty = DependencyProperty.Register(
-        nameof(SearchDelay), typeof(TimeSpan), typeof(SearchBox), new PropertyMetadata(TimeSpan.FromMilliseconds(200.0)));
+        nameof(SearchDelay), typeof(TimeSpan), typeof(SearchBox), new PropertyMetadata(DefaultSearchDelay, OnSearchSettingChanged), IsValidDelay);
+
+    /// <summary>Identifies the <see cref="SearchMode"/> dependency property.</summary>
+    public static readonly DependencyProperty SearchModeProperty = DependencyProperty.Register(
+        nameof(SearchMode), typeof(SearchBoxMode), typeof(SearchBox), new PropertyMetadata(SearchBoxMode.AsYouType, OnSearchSettingChanged));
 
     /// <summary>Identifies the <see cref="FilteredList"/> dependency property.</summary>
     public static readonly DependencyProperty FilteredListProperty = DependencyProperty.Register(
@@ -113,7 +120,7 @@ public class SearchBox : TextBox
     {
         _searchTimer.Tick += (_, _) => ApplySearchText();
 
-        Loaded += (_, _) => ApplySearchText();
+        Loaded += (_, _) => PassTextOnWhenTypingStops();
         Unloaded += OnUnloaded;
     }
 
@@ -121,7 +128,12 @@ public class SearchBox : TextBox
     public event EventHandler? SearchTextChanged;
 
     /// <summary>
-    /// Gets or sets the text to search for: <see cref="TextBox.Text"/> once the typing paused for <see cref="SearchDelay"/>. A value that is set from outside is shown
+    /// Occurs when Down moved the focus into <see cref="FilteredList"/>, so that the owner of a control that is no list of WPF can select the row to start from.
+    /// </summary>
+    public event EventHandler? ListEntered;
+
+    /// <summary>
+    /// Gets or sets the text to search for: <see cref="TextBox.Text"/> once the typing paused or Enter was pressed, as <see cref="SearchMode"/> says. A value that is set from outside is shown
     /// in the box at once, in place of a text that still waits.
     /// </summary>
     public string SearchText
@@ -130,11 +142,24 @@ public class SearchBox : TextBox
         set => SetValue(SearchTextProperty, value);
     }
 
-    /// <summary>Gets or sets the time without a key after which <see cref="SearchText"/> takes the typed text. The default is 200 ms; zero means at once.</summary>
+    /// <summary>
+    /// Gets or sets the time without a key after which <see cref="SearchText"/> takes the typed text. The default is 200 ms, zero means at once with every key, and a negative time is refused.
+    /// A text that waits when the time changes waits for the new time.
+    /// </summary>
     public TimeSpan SearchDelay
     {
         get => (TimeSpan)GetValue(SearchDelayProperty);
         set => SetValue(SearchDelayProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether <see cref="SearchText"/> follows the typing or only Enter. A text that waits when the mode changes to <see cref="SearchBoxMode.OnEnter"/> waits for Enter, and
+    /// one that waits when it changes to <see cref="SearchBoxMode.AsYouType"/> goes on after <see cref="SearchDelay"/>.
+    /// </summary>
+    public SearchBoxMode SearchMode
+    {
+        get => (SearchBoxMode)GetValue(SearchModeProperty);
+        set => SetValue(SearchModeProperty, value);
     }
 
     /// <summary>
@@ -248,20 +273,7 @@ public class SearchBox : TextBox
 
         SetValue(s_hasTextPropertyKey, !string.IsNullOrEmpty(Text));
 
-        _searchTimer.Stop();
-
-        if (Text == SearchText)
-            return;
-
-        if (Text.Length == 0 || SearchDelay <= TimeSpan.Zero)
-        {
-            ApplySearchText();
-        }
-        else if (IsLoaded)
-        {
-            _searchTimer.Interval = SearchDelay;
-            _searchTimer.Start();
-        }
+        PassTextOnWhenTypingStops();
     }
 
     /// <inheritdoc/>
@@ -273,8 +285,11 @@ public class SearchBox : TextBox
             return;
 
         // The text box has a command of its own on this key, which takes it before the key down event reaches the box.
-        ApplySearchText();
+        if (SearchMode == SearchBoxMode.AsYouType)
+            ApplySearchText();
+
         ListEntry.Enter(list);
+        ListEntered?.Invoke(this, EventArgs.Empty);
         e.Handled = true;
     }
 
@@ -320,6 +335,12 @@ public class SearchBox : TextBox
         base.OnKeyDown(e);
     }
 
+    private static bool IsValidDelay(object value)
+        => value is TimeSpan delay && delay >= TimeSpan.Zero;
+
+    private static void OnSearchSettingChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+        => ((SearchBox)sender).PassTextOnWhenTypingStops();
+
     private static void OnSearchTextChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         var box = (SearchBox)sender;
@@ -337,6 +358,35 @@ public class SearchBox : TextBox
 
     private static void OnStatusTextChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
         => sender.SetCurrentValue(AutomationProperties.ItemStatusProperty, e.NewValue as string ?? string.Empty);
+
+    // Starts the wait for the end of the typing again, or passes the text on when it does not have to wait.
+    private void PassTextOnWhenTypingStops()
+    {
+        _searchTimer.Stop();
+
+        if (Text == SearchText)
+            return;
+
+        if (Text.Length == 0)
+        {
+            ApplySearchText();
+
+            return;
+        }
+
+        if (SearchMode == SearchBoxMode.OnEnter)
+            return;
+
+        if (SearchDelay == TimeSpan.Zero)
+        {
+            ApplySearchText();
+        }
+        else if (IsLoaded)
+        {
+            _searchTimer.Interval = SearchDelay;
+            _searchTimer.Start();
+        }
+    }
 
     // A box that moves to another parent can be told about the old one when it is already in the new one.
     private void OnUnloaded(object sender, RoutedEventArgs e)

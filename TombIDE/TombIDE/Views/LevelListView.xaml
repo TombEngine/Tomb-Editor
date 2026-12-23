@@ -317,11 +317,12 @@
 				Margin="8"
 				AutomationProperties.AutomationId="LevelSearch"
 				AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.LevelManager.Search.Hint}"
-				ClearButtonToolTip="{loc:Localize ~TombIDE.Search.Clear}"
+				ClearButtonToolTip="{loc:Localize ~Common.ClearSearch}"
 				DockPanel.Dock="Top"
+				FilteredList="{Binding ElementName=LevelList}"
 				IsEnabled="{Binding HasLevels}"
+				SearchText="{Binding SearchText}"
 				StatusText="{Binding SearchCountText}"
-				Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 				Watermark="{loc:Localize ~TombIDE.Shell.LevelManager.Search.Hint}" />
 
 			<!--  The rows. The marker shows where a dragged level lands; the pane clips nothing, the marker is a thin bar over the list.  -->

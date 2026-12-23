@@ -255,7 +255,8 @@
                     x:Name="SearchBox"
                     AutomationProperties.Name="{Binding Labels.SearchHint}"
                     ClearButtonToolTip="{Binding Labels.ClearSearch}"
-                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                    FilteredList="{Binding ElementName=PageTabs}"
+                    SearchText="{Binding SearchText}"
                     ToolTip="{Binding Labels.SearchHint}"
                     Watermark="{Binding Labels.SearchHint}" />
             </spaced:SpacedDockPanel>
@@ -269,6 +270,7 @@
                     Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
 
                 <TabControl
+                    x:Name="PageTabs"
                     ItemsSource="{Binding Pages}"
                     SelectedItem="{Binding SelectedPage, Mode=TwoWay}"
                     Style="{DynamicResource SidebarTabControlStyle}">

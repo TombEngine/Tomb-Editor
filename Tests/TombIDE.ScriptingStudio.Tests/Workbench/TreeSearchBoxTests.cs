@@ -8,6 +8,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using TestSupport;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -67,6 +68,28 @@ public class TreeSearchBoxTests
 			window.Content = null;
 			window.Close();
 		}
+	});
+
+	[TestMethod]
+	public void DownInTheSearchBox_FiltersAtOnce_AndGoesToTheFirstRowThatMatches() => WpfTestHost.Run(() =>
+	{
+		using Pane pane = new();
+
+		pane.Model.SetRoots([ResultNode.Leaf("a", "Alpha"), ResultNode.Leaf("b", "Beta"), ResultNode.Leaf("c", "Gamma")]);
+		WpfTestHost.Flush();
+
+		pane.Box.Text = "Gam";
+
+		Assert.IsTrue(SyntheticKeyEvents.Press(pane.Box, Key.Enter), "Enter only filters.");
+		CollectionAssert.AreEqual(new[] { "Gamma" }, pane.Model.GetVisibleLabels().ToArray());
+		Assert.AreEqual(0, pane.Model.Controller.SelectedCount);
+
+		pane.Box.Text = "Bet";
+
+		Assert.IsTrue(SyntheticKeyEvents.Press(pane.Box, Key.Down));
+		CollectionAssert.AreEqual(new[] { "Beta" }, pane.Model.GetVisibleLabels().ToArray());
+		Assert.IsTrue(pane.Model.Controller.GetRows(0, 1).Single().IsSelected);
+		Assert.IsFalse(pane.IsFocusInBox);
 	});
 
 	[TestMethod]

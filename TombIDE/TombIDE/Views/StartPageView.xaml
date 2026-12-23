@@ -279,44 +279,14 @@
 			ColumnDefinitions="*,16,300"
 			Visibility="{Binding HasProjects, Converter={StaticResource VisibleIfTrue}}">
 			<spaced:SpacedGrid RowDefinitions="Auto,*" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-				<Grid>
-					<TextBox
-						x:Name="SearchBox"
-						Padding="22,3,3,3"
-						AutomationProperties.AutomationId="StartPageSearch"
-						AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.StartPage.SearchHint}"
-						Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
-
-					<!--  The search icon (12 px) and the hint, which is drawn over the box while it is empty, after the icon.  -->
-					<!-- spacing-ok: the icon sits 6 px inside the search box it is drawn over -->
-					<Image
-						Width="12"
-						Height="12"
-						Margin="6,0,0,0"
-						HorizontalAlignment="Left"
-						VerticalAlignment="Center"
-						IsHitTestVisible="False"
-						Source="{Binding Source=General/search, Converter={StaticResource IconImage}}" />
-					<!-- spacing-ok: the hint starts 23 px inside the search box, after the icon -->
-					<TextBlock
-						Margin="23,0,0,0"
-						VerticalAlignment="Center"
-						FontSize="{StaticResource Metric_DefaultFontSize}"
-						Foreground="{DynamicResource Brush_Text_Muted}"
-						IsHitTestVisible="False"
-						Text="{loc:Localize ~TombIDE.Shell.StartPage.SearchHint}">
-						<TextBlock.Style>
-							<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
-								<Setter Property="Visibility" Value="Visible" />
-								<Style.Triggers>
-									<DataTrigger Binding="{Binding HasSearchText}" Value="True">
-										<Setter Property="Visibility" Value="Collapsed" />
-									</DataTrigger>
-								</Style.Triggers>
-							</Style>
-						</TextBlock.Style>
-					</TextBlock>
-				</Grid>
+				<darkUI:SearchBox
+					x:Name="SearchBox"
+					AutomationProperties.AutomationId="StartPageSearch"
+					AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.StartPage.SearchHint}"
+					ClearButtonToolTip="{loc:Localize ~Common.ClearSearch}"
+					FilteredList="{Binding ElementName=ProjectList}"
+					SearchText="{Binding SearchText}"
+					Watermark="{loc:Localize ~TombIDE.Shell.StartPage.SearchHint}" />
 
 				<!--  The pane of the list: the Low tone with the Border_Low edge, the rows without boxes, the action row at the foot with the primary action.  -->
 				<Border

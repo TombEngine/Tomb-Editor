@@ -221,6 +221,15 @@ rows), `SectionHeader` and the section group box styles, `DialogFooter`, `Numeri
 floating-window helpers. One XAML namespace, `http://schemas.darkui.wpf/xaml` with the prefix `darkUI`, reaches the controls,
 attached properties, converters and extensions; the CLR namespace prefixes keep working.
 
+A search or a filter uses `SearchBox` and binds `SearchText`, not `Text`. It follows the typing after a pause; an empty text goes
+through at once, and Enter passes the waiting text on before it runs `SubmitCommand`. No view model has a delay of its own.
+`SearchMode` says when a text goes on: `AsYouType` (the default) or `OnEnter`, for a search that goes to the next match with Enter.
+`SearchDelay` is the pause of `AsYouType`, 200 ms by default; zero searches with every key.
+
+A box that filters names the list in `FilteredList`: Enter then only applies the text, and Down goes to the selected row or the first
+row of the list. Typing changes neither the selection nor the value of a list; `FilteredSelection` of TombLib.WPF keeps the chosen row
+while the filter hides it.
+
 A search in `SearchableComboBox` never filters `Items`: the matches are shown in a list of their own, so the selection, its bindings
 and other lists over the same collection stay as they are until the user takes a match with Enter or a click. Text that is typed on
 the list goes to the search box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of

@@ -57,9 +57,10 @@
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.SourceTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.SourceTip}" />
 			<darkUI:SearchBox
 				MinWidth="140"
-				Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+				SearchText="{Binding SearchText}"
+				FilteredList="{Binding ElementName=Grid}"
 				Watermark="{tombLib:Localize ~TombIDE.Problems.SearchTip}"
-				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
+				ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.SearchTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.SearchTip}" />
 			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Padding="8,1" IsChecked="{Binding GroupByFile}" Content="{tombLib:Localize ~TombIDE.Problems.GroupByFile}" />
 		</spaced:SpacedWrapPanel>
