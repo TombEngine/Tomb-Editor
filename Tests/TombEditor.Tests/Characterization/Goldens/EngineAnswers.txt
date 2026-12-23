@@ -1230,6 +1230,7 @@ RearrangeVerticalRooms                                          | yes       | ye
 RemapAnimatedTextures                                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 Room32BitLighting                                               | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 ScriptDirectory                                                 | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+SelectedSample                                                  | yes       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 SelectedTrxDepth                                                | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
 TenLuaScriptFile                                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 Tr5LaraType                                                     | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
