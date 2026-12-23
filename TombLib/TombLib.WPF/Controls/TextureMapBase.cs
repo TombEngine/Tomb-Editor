@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -25,7 +26,7 @@ namespace TombLib.WPF.Controls;
 /// Renders a <see cref="Texture"/> with a draggable rectangular selection (and free-corner refinement)
 /// using <see cref="DrawingContext"/>. Mouse and keyboard input mirror the shared control:
 /// left-drag selects, right-drag pans, Ctrl + right-drag zooms, wheel zooms (or pans when configured),
-/// arrow keys pan and PageUp/PageDown zoom while focused.
+/// arrow keys pan and PageUp/PageDown zoom while focused. The scroll bars at the right and the bottom pan too.
 /// </remarks>
 public abstract class TextureMapBase : Control
 {
@@ -60,6 +61,10 @@ public abstract class TextureMapBase : Control
     // The hint over a texture that cannot be shown. It takes no hits, so a click on it reaches the map.
     private readonly EmptyState _emptyState = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
 
+    private readonly ScrollBar _horizontalScrollBar;
+    private readonly ScrollBar _verticalScrollBar;
+    private bool _updatingScrollBars;
+
     private Texture? _visibleTexture;
     private TextureArea _selectedTexture;
 
@@ -87,7 +92,12 @@ public abstract class TextureMapBase : Control
         UseLayoutRounding = true;
         Background = Brushes.Transparent;
 
+        _horizontalScrollBar = CreateScrollBar(Orientation.Horizontal);
+        _verticalScrollBar = CreateScrollBar(Orientation.Vertical);
+
         AddVisualChild(_emptyState);
+        AddVisualChild(_horizontalScrollBar);
+        AddVisualChild(_verticalScrollBar);
 
         _keyboardTimer = new DispatcherTimer(DispatcherPriority.Input)
         {
@@ -134,6 +144,7 @@ public abstract class TextureMapBase : Control
                 return;
 
             _viewPosition = value;
+            UpdateScrollBars();
             InvalidateVisual();
         }
     }
@@ -150,9 +161,17 @@ public abstract class TextureMapBase : Control
                 return;
 
             _viewScale = value;
+            UpdateScrollBars();
             InvalidateVisual();
         }
     }
+
+    /// <summary>
+    /// Gets the size of the area that shows the texture: the map without its scroll bars, which are there while a texture can be shown.
+    /// </summary>
+    protected Size ViewSize => VisibleTexture is { IsAvailable: true }
+        ? new Size(Math.Max(0.0, ActualWidth - _verticalScrollBar.DesiredSize.Width), Math.Max(0.0, ActualHeight - _horizontalScrollBar.DesiredSize.Height))
+        : new Size(ActualWidth, ActualHeight);
 
     /// <summary>
     /// Centers the view on the given texture area and selects it.
@@ -178,31 +197,34 @@ public abstract class TextureMapBase : Control
 
         bool available = texture is { IsAvailable: true };
 
+        Size viewSize = ViewSize;
         float scale = 1.0f;
         float centerX = available ? texture!.Image.Width * 0.5f : 128f;
-        float centerY = (float)(ActualHeight * 0.5);
+        float centerY = (float)(viewSize.Height * 0.5);
 
         if (fit && available)
         {
-            double widthScale = ActualWidth / texture!.Image.Width;
-            double heightScale = ActualHeight / texture.Image.Height;
+            double widthScale = viewSize.Width / texture!.Image.Width;
+            double heightScale = viewSize.Height / texture.Image.Height;
             scale = (float)(Math.Min(widthScale, heightScale) * 0.8);
 
-            if (texture.Image.Height <= ActualHeight)
+            if (texture.Image.Height <= viewSize.Height)
                 centerY = texture.Image.Height / 2f;
         }
 
         ViewPosition = new Vector2(centerX, centerY);
         ViewScale = scale;
-        UpdateEmptyState();
+        UpdateChildren();
         InvalidateVisual();
     }
 
     public Vector2 FromVisualCoord(Point pos, bool limited = true)
     {
+        Size viewSize = ViewSize;
+
         var textureCoord = new Vector2(
-            (float)((pos.X - ActualWidth * 0.5) / ViewScale + ViewPosition.X),
-            (float)((pos.Y - ActualHeight * 0.5) / ViewScale + ViewPosition.Y));
+            (float)((pos.X - viewSize.Width * 0.5) / ViewScale + ViewPosition.X),
+            (float)((pos.Y - viewSize.Height * 0.5) / ViewScale + ViewPosition.Y));
 
         if (limited && (VisibleTexture?.IsAvailable ?? false))
             textureCoord = Vector2.Min(VisibleTexture.Image.Size, Vector2.Max(Vector2.Zero, textureCoord));
@@ -212,9 +234,11 @@ public abstract class TextureMapBase : Control
 
     public Point ToVisualCoord(Vector2 texCoord)
     {
+        Size viewSize = ViewSize;
+
         return new Point(
-            (texCoord.X - ViewPosition.X) * ViewScale + ActualWidth * 0.5,
-            (texCoord.Y - ViewPosition.Y) * ViewScale + ActualHeight * 0.5);
+            (texCoord.X - ViewPosition.X) * ViewScale + viewSize.Width * 0.5,
+            (texCoord.Y - ViewPosition.Y) * ViewScale + viewSize.Height * 0.5);
     }
 
     private void MoveToFixedPoint(Point visualPoint, Vector2 worldPoint)
@@ -229,6 +253,64 @@ public abstract class TextureMapBase : Control
         var minimum = new Vector2(-(float)(ViewMargin / ViewScale));
         var maximum = (hasTexture ? VisibleTexture!.Image.Size : new Vector2(1)) + new Vector2((float)(ViewMargin / ViewScale));
         ViewPosition = Vector2.Min(maximum, Vector2.Max(minimum, ViewPosition));
+    }
+
+    private ScrollBar CreateScrollBar(Orientation orientation)
+    {
+        // Hidden until a texture can be shown. A hidden bar is measured, so the size of the view is known before the bars appear.
+        var bar = new ScrollBar { Orientation = orientation, Visibility = Visibility.Hidden };
+
+        bar.ValueChanged += OnScrollBarValueChanged;
+
+        // The mouse on a bar scrolls; it does not also select or pan in the map below it.
+        bar.MouseDown += static (_, e) => e.Handled = true;
+        bar.MouseUp += static (_, e) => e.Handled = true;
+        bar.MouseMove += static (_, e) => e.Handled = true;
+
+        return bar;
+    }
+
+    private void OnScrollBarValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingScrollBars)
+            return;
+
+        float center = (float)(e.NewValue + ((ScrollBar)sender).ViewportSize * 0.5);
+
+        ViewPosition = ReferenceEquals(sender, _horizontalScrollBar)
+            ? new Vector2(center, ViewPosition.Y)
+            : new Vector2(ViewPosition.X, center);
+    }
+
+    private void UpdateScrollBars()
+    {
+        bool hasTexture = VisibleTexture is { IsAvailable: true };
+        Vector2 textureSize = hasTexture ? VisibleTexture!.Image.Size : Vector2.One;
+        Size viewSize = ViewSize;
+
+        _updatingScrollBars = true;
+
+        try
+        {
+            Update(_horizontalScrollBar, textureSize.X, viewSize.Width / ViewScale, ViewPosition.X);
+            Update(_verticalScrollBar, textureSize.Y, viewSize.Height / ViewScale, ViewPosition.Y);
+        }
+        finally
+        {
+            _updatingScrollBars = false;
+        }
+
+        // The values are texels. The view can be moved past the ends of a bar, which then stays at its end.
+        void Update(ScrollBar bar, double textureLength, double viewLength, double center)
+        {
+            bar.Minimum = -ViewMargin;
+            bar.Maximum = Math.Max(bar.Minimum, textureLength + ViewMargin - viewLength);
+            bar.ViewportSize = viewLength;
+            bar.SmallChange = viewLength * 0.1;
+            bar.LargeChange = viewLength;
+            bar.Value = center - viewLength * 0.5;
+            bar.Visibility = hasTexture ? Visibility.Visible : Visibility.Hidden;
+        }
     }
 
     protected struct SelectionPrecisionType
@@ -330,6 +412,27 @@ public abstract class TextureMapBase : Control
 
         if (!IsKeyboardFocused && Window.GetWindow(this)?.IsActive == true && HoverFocus.MayTake(this))
             Focus();
+    }
+
+    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseDown(e);
+        IgnoreOutsideOfView(e);
+    }
+
+    protected override void OnPreviewMouseUp(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseUp(e);
+        IgnoreOutsideOfView(e);
+    }
+
+    // A scroll bar with nothing to scroll is disabled and lets the mouse through to the map, as the corner between the bars does.
+    private void IgnoreOutsideOfView(MouseButtonEventArgs e)
+    {
+        bool isOnBar = !ReferenceEquals(e.OriginalSource, this) && e.OriginalSource is UIElement { IsEnabled: true };
+
+        if (!IsMouseCaptured && !isOnBar && !new Rect(ViewSize).Contains(e.GetPosition(this)))
+            e.Handled = true;
     }
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
@@ -440,7 +543,7 @@ public abstract class TextureMapBase : Control
         {
             if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
             {
-                double relativeDeltaY = (pos.Y - _lastMousePosition.Y) / Math.Max(1.0, ActualHeight);
+                double relativeDeltaY = (pos.Y - _lastMousePosition.Y) / Math.Max(1.0, ViewSize.Height);
                 ViewScale *= (float)Math.Exp(NavigationSpeedMouseZoom * relativeDeltaY);
             }
             else
@@ -574,6 +677,7 @@ public abstract class TextureMapBase : Control
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
+        UpdateScrollBars();
         InvalidateVisual();
     }
 
@@ -581,17 +685,17 @@ public abstract class TextureMapBase : Control
     {
         base.OnRender(drawingContext);
 
-        var clip = new Rect(0, 0, ActualWidth, ActualHeight);
+        // Fill the whole surface so the entire control is hit-testable. A templateless Control
+        // does not render its Background, so without this only the drawn texture would receive
+        // mouse input - meaning the empty state over a missing texture, and the margins around a
+        // loaded texture, would silently swallow clicks.
+        drawingContext.DrawRectangle(Background ?? Brushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
+
+        var clip = new Rect(ViewSize);
         drawingContext.PushClip(new RectangleGeometry(clip));
 
         try
         {
-            // Fill the whole surface so the entire control is hit-testable. A templateless Control
-            // does not render its Background, so without this only the drawn texture would receive
-            // mouse input - meaning the empty state over a missing texture, and the margins around a
-            // loaded texture, would silently swallow clicks.
-            drawingContext.DrawRectangle(Background ?? Brushes.Transparent, null, clip);
-
             if (VisibleTexture?.IsAvailable ?? false)
             {
                 RenderTexture(drawingContext);
@@ -635,19 +739,26 @@ public abstract class TextureMapBase : Control
     protected virtual string GetMissingTextureMessage() => string.Empty;
 
     /// <inheritdoc/>
-    protected override int VisualChildrenCount => 1;
+    protected override int VisualChildrenCount => 3;
 
     /// <inheritdoc/>
     protected override Visual GetVisualChild(int index)
     {
-        ArgumentOutOfRangeException.ThrowIfNotEqual(index, 0);
-        return _emptyState;
+        return index switch
+        {
+            0 => _emptyState,
+            1 => _horizontalScrollBar,
+            2 => _verticalScrollBar,
+            _ => throw new ArgumentOutOfRangeException(nameof(index))
+        };
     }
 
     // The map draws into the room it is given and asks for none.
     protected override Size MeasureOverride(Size constraint)
     {
         _emptyState.Measure(constraint);
+        _horizontalScrollBar.Measure(constraint);
+        _verticalScrollBar.Measure(constraint);
         return default;
     }
 
@@ -655,11 +766,23 @@ public abstract class TextureMapBase : Control
     // This call is for a message that changed on its own, such as the path in the settings of the level.
     protected override Size ArrangeOverride(Size arrangeBounds)
     {
-        UpdateEmptyState();
+        UpdateChildren();
 
         _emptyState.Measure(arrangeBounds);
         _emptyState.Arrange(new Rect(arrangeBounds));
+
+        double barWidth = Math.Min(_verticalScrollBar.DesiredSize.Width, arrangeBounds.Width);
+        double barHeight = Math.Min(_horizontalScrollBar.DesiredSize.Height, arrangeBounds.Height);
+
+        _horizontalScrollBar.Arrange(new Rect(0.0, arrangeBounds.Height - barHeight, arrangeBounds.Width - barWidth, barHeight));
+        _verticalScrollBar.Arrange(new Rect(arrangeBounds.Width - barWidth, 0.0, barWidth, arrangeBounds.Height - barHeight));
         return arrangeBounds;
+    }
+
+    private void UpdateChildren()
+    {
+        UpdateEmptyState();
+        UpdateScrollBars();
     }
 
     private void UpdateEmptyState()
@@ -800,14 +923,14 @@ public abstract class TextureMapBase : Control
     public void InvalidateBitmapCache(Texture texture)
     {
         _bitmapCache.Remove(texture);
-        UpdateEmptyState();
+        UpdateChildren();
         InvalidateVisual();
     }
 
     public void InvalidateBitmapCache()
     {
         _bitmapCache.Clear();
-        UpdateEmptyState();
+        UpdateChildren();
         InvalidateVisual();
     }
 

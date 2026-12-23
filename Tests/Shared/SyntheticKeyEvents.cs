@@ -15,7 +15,7 @@ namespace TestSupport;
 /// </summary>
 /// <remarks>
 /// <see cref="KeyEventArgs"/> has no public way to set the repeat flag, the system key or the dead key, so the helper calls the internal methods of WPF that the keyboard device calls (the
-/// key bindings of the Toolkit test their key events the same way). It is the one place of the tests that reaches into WPF; a change of those methods fails the test that uses them with
+/// key bindings of the Toolkit test their key events the same way). It is the one place of the tests that makes key events this way; a change of those methods fails the test that uses them with
 /// a message that names the method.
 /// </remarks>
 internal static class SyntheticKeyEvents
