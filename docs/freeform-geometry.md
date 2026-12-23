@@ -486,6 +486,8 @@ The base face keeps its texture info and its animation. Things to know:
   is needed. The materials offer a type, four free values and normal, height, roughness and similar maps, for **one**
   texture (TEN: `Specific/Structures/MaterialData.h`). Nothing there mixes two materials. The types are default,
   reflective and sky reflective (TEN: `Shaders/Materials.hlsli:8-10`).
+- (a) and (b) are overlays. How to store them, and why animated ones stood still in an earlier try, is in
+  [face-overlays.md](face-overlays.md).
 - For (e): the engine's decals are bullet holes and burn marks: at most 48, dark spots made by math, without a picture
   (TEN: `Game/effects/Decal.h:14`, `Shaders/Rooms.hlsl:151-179`). The editor could project a sign or a crack and cut it
   to the faces. That is a nice separate tool, not painting.
