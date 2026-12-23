@@ -57,6 +57,28 @@ public class ComboBoxWheelTests
     }
 
     [TestMethod]
+    public void TheSmallTurnsOfATouchpad_StepOnceTheyAreANotch_AndDoNotScrollThePage()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            ComboBox box = Create(selected: -1);
+
+            for (int i = 0; i < 7; i++)
+                Assert.IsTrue(Wheel(box, -15), "A part of a step is taken too.");
+
+            Assert.AreEqual(-1, box.SelectedIndex);
+
+            Wheel(box, -15);
+            Assert.AreEqual(0, box.SelectedIndex);
+
+            for (int i = 0; i < 8; i++)
+                Wheel(box, -15);
+
+            Assert.AreEqual(1, box.SelectedIndex);
+        });
+    }
+
+    [TestMethod]
     public void AnOpenCombo_AnEmptyCombo_AndADisabledCombo_LeaveTheWheelAlone()
     {
         DarkUiTestHost.Run(() =>

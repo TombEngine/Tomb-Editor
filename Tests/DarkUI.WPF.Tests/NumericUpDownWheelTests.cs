@@ -90,6 +90,28 @@ public class NumericUpDownWheelTests
     }
 
     [TestMethod]
+    public void TheSmallTurnsOfATouchpad_ChangeTheNumberOnceTheyAreANotch()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            NumericUpDown box = Create();
+
+            box.RequireFocusForMouseWheel = false;
+
+            for (int i = 0; i < 15; i++)
+                Assert.IsTrue(Wheel(box, 15), "A part of a step is taken too.");
+
+            Assert.AreEqual(6.0, box.Value);
+
+            Wheel(box, 15);
+            Assert.AreEqual(7.0, box.Value);
+
+            Wheel(box, -120);
+            Assert.AreEqual(6.0, box.Value);
+        });
+    }
+
+    [TestMethod]
     public void AFocusedNumberBox_ChangesWithTheWheel_ByDefault()
     {
         DarkUiTestHost.Run(() =>

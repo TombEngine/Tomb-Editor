@@ -217,8 +217,8 @@ A path-keyed file travels with a move of its subject: pack URIs (`component/<pat
 The library holds the controls the applications share: `SearchBox`, `EmptyState` with the `MutedText` and `CaptionText`
 styles, `Badge` and `ChipBadge`, `InfoBar` with the `Status.Severity` attached property (status face and frame, also on inputs and
 rows), `SectionHeader` and the section group box styles, `DialogFooter`, `NumericUpDown`, `ColorPickerButton`, `AutoCompleteBox`,
-`SearchableComboBox`, `ComboBoxWheel` (wheel behavior), the flat button styles and the AvalonDock theme with its flyout sizing and
-floating-window helpers. One XAML namespace, `http://schemas.darkui.wpf/xaml` with the prefix `darkUI`, reaches the controls,
+`SearchableComboBox`, `ComboBoxWheel` (wheel behavior), `WheelStepCollector` (whole wheel steps from a touchpad), the flat button
+styles and the AvalonDock theme with its flyout sizing and floating-window helpers. One XAML namespace, `http://schemas.darkui.wpf/xaml` with the prefix `darkUI`, reaches the controls,
 attached properties, converters and extensions; the CLR namespace prefixes keep working.
 
 ### Icons

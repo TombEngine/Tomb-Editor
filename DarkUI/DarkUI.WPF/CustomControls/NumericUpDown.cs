@@ -36,6 +36,8 @@ public class NumericUpDown : Control
 	public static readonly DependencyProperty RepeatIntervalProperty;
 	public static readonly DependencyProperty ShowButtonsProperty;
 
+	private readonly WheelStepCollector _wheelSteps = new();
+
 	public event EventHandler? ValueChanged;
 
 	static NumericUpDown()
@@ -343,14 +345,11 @@ public class NumericUpDown : Control
 		if (e.Handled || !ChangeValueOnMouseWheel || ((RequireFocusForMouseWheel ?? WheelBehavior.RequireFocus) && !IsKeyboardFocusWithin))
 			return;
 
-		CommitText();
-
-		if (e.Delta > 0)
-			ChangeValue(GetKeyboardIncrement());
-		else if (e.Delta < 0)
-			ChangeValue(-GetKeyboardIncrement());
-		else
-			return;
+		if (_wheelSteps.Collect(e.Delta) is int step and not 0)
+		{
+			CommitText();
+			ChangeValue(step * GetKeyboardIncrement());
+		}
 
 		e.Handled = true;
 	}

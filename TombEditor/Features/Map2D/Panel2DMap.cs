@@ -88,6 +88,7 @@ namespace TombEditor.Features.Map2D
 
         private Map2DPalette _palette;
         private const double _lineThickness = 1.0;
+        private const double _nearestGridLines = 2.0; // Grid lines this close are gone; twice as far apart they have their full color
         private const double _probeRadius = 18;
 
         private System.Windows.Controls.ContextMenu _currentContextMenu;

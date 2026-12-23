@@ -73,6 +73,54 @@ public class Panel2DMapDrawingTests
         });
 
     [TestMethod]
+    [DataRow(Map2DColors.Classic, 1.0, 1.7f)]
+    [DataRow(Map2DColors.Classic, 1.25, 1.7f)]
+    [DataRow(Map2DColors.Classic, 1.0, 0.7f)]
+    [DataRow(Map2DColors.MatchTheme, 1.0, 1.7f)]
+    [DataRow(Map2DColors.MatchTheme, 1.25, 1.7f)]
+    [DataRow(Map2DColors.MatchTheme, 1.0, 0.7f)]
+    public void FarOut_OnlyTheLineAtEachTenthSectorIsLeft_InBothDirections(Map2DColors look, double scale, float zoom)
+        => WithMap((map, _) =>
+        {
+            SetLook(look);
+
+            Picture picture = Render(map, scale, zoom);
+
+            foreach (bool alongX in new[] { true, false })
+            {
+                List<(int Start, int Length, Color Color)> lines = GetLines(map, picture, scale, alongX);
+
+                Assert.AreEqual(11, lines.Count, "The world has 100 sectors.");
+                Assert.AreEqual(1, lines.Select(static line => (line.Length, line.Color)).Distinct().Count(), "The lines are the same.");
+
+                int[] distances = [.. lines.Zip(lines.Skip(1), static (line, next) => next.Start - line.Start)];
+
+                Assert.IsTrue(distances.Max() - distances.Min() <= 1, string.Join(", ", distances));
+            }
+        });
+
+    [TestMethod]
+    [DataRow(Map2DColors.Classic)]
+    [DataRow(Map2DColors.MatchTheme)]
+    public void TheLineAtEachSector_FadesOnTheWayOut(Map2DColors look)
+        => WithMap((map, _) =>
+        {
+            SetLook(look);
+
+            double[] contrasts = [.. new[] { 6.0f, 4.0f, 3.5f, 3.0f, 2.5f }.Select(zoom =>
+            {
+                Picture picture = Render(map, 1.0, zoom);
+
+                return ColorContrast.GetRatio(GetLines(map, picture, 1.0, alongX: true)[5].Color, picture[2, 2]);
+            })];
+
+            Assert.AreEqual(contrasts[0], contrasts[1], "The lines have their full color before they come close.");
+
+            for (int i = 2; i < contrasts.Length; i++)
+                Assert.IsTrue(contrasts[i] < contrasts[i - 1], string.Join(", ", contrasts));
+        });
+
+    [TestMethod]
     public void TheClassicLook_IsTheSameInEveryTheme()
         => WithMap((map, _) =>
         {
@@ -181,6 +229,36 @@ public class Panel2DMapDrawingTests
             for (int i = 1; i < dots.Length; i++)
                 Assert.AreNotEqual(dots[i - 1], dots[i], $"The dots and the gaps are one pixel each ({string.Concat(dots.Select(static dot => dot ? '#' : '.'))}).");
         });
+
+    // The lines of the grid across a row or a column of sectors without a room and without a line of its own.
+    private static List<(int Start, int Length, Color Color)> GetLines(Panel2DMap map, Picture picture, double scale, bool alongX)
+    {
+        Rect world = map.ToVisualCoord(new Rectangle2(-2.0f, -2.0f, 102.0f, 102.0f));
+        Point across = map.ToVisualCoord(new Vector2(25.5f, 25.5f));
+        (double from, double to) = alongX ? (world.Left, world.Right) : (world.Top, world.Bottom);
+        var lines = new List<(int Start, int Length, Color Color)>();
+        Color last = picture[2, 2];
+
+        for (int i = Math.Max(0, (int)(from * scale)); i < Math.Min(to, (alongX ? Width : Height) - 1.0) * scale; i++)
+        {
+            Color color = alongX ? picture[i, (int)(across.Y * scale)] : picture[(int)(across.X * scale), i];
+
+            if (color == picture[2, 2])
+            {
+                last = color;
+                continue;
+            }
+
+            if (color == last)
+                lines[^1] = lines[^1] with { Length = lines[^1].Length + 1 };
+            else
+                lines.Add((i, 1, color));
+
+            last = color;
+        }
+
+        return lines;
+    }
 
     private static void AssertSheet(Panel2DMap map, Theme theme, bool isDark)
         => Assert.AreEqual(isDark, ColorContrast.GetLuminance(Snapshot(map)[2, 2]) < 0.18, $"The sheet of {theme}.");

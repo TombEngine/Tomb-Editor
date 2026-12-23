@@ -102,6 +102,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A double click on the scroll bar of the object list, the trigger list or the function list of a node opened or took the selected row | Only a double click on a row does |
 | fix | A click into the tags box of a room and out of it wrote existing tags in lower case, with an undo step | Nothing changes until you type |
 | looks different | The lines of the 2D map were soft, and the outlines of rooms had round corners at a small zoom | Outlines, grid and dotted portal lines are sharp with closed corners at every zoom and screen scale, as in the classic editor |
+| looks different | Far out, the grid of the 2D map ran together to an uneven gray, and the lines at each tenth sector were lost in it | The thin lines fade away while they come close together. The lines at each tenth sector stay |
 | looks different | The 2D map was white in every theme | Its sheet, grid, outlines, numbers and depth bar match the theme of the window. Rooms keep your view colors, and a 2D background that you set yourself is used as it is. For the old look, choose **Classic (light)** at **2D map colors** (Options, View colors) |
 | looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | Marks and numbers can be read in every theme and on every background. Locked rooms have the wide stripes of the classic editor again |
 | looks different | On a dark 2D background, such as the one of the preset **Dark**, the grid was glaring and the numbers and outlines were hard to see | They fit the background, also with **Classic (light)** |
@@ -124,6 +125,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Shift had no larger step for the vector values of a node | It has |
 | fix | A blue frame lay around the whole node editor after a key was pressed, on top of the edges of its buttons. The texture map, the flyby timeline and the frame bar of the animation editor had it too | The frame is gone, as in the classic editor |
 | fix | The node editor and its buttons were cut off when the list of the event sets was wide, also when that width came from a larger window or from the classic editor | The list leaves the node editor the room that all its controls need, and has its width again in a larger window |
+| fix | On a screen at 125 percent, the event set editor cut a pixel off its right edge, for example off the last letter of "Enable" | Everything is whole at 125, 150 and 175 percent |
 | fix | The mouse wheel over a list, a check box or a text in a node scrolled the graph | It is for the control under the mouse: a list goes to its next or previous entry, as numbers did already. Over a control that does not use the wheel nothing moves |
 | fix | Level settings: textures, object files, imported geometry, sound catalogs and sample paths could be added, but not deleted or moved. Delete in the imported geometry window did nothing either | The buttons and the Delete key work, on all selected rows |
 | fix | The answers of the question before an imported geometry is deleted were reversed: Yes kept the model, and No or closing the question deleted it | Only Yes deletes it |
@@ -264,6 +266,7 @@ An old level can show these warnings for the first time. The level itself is the
 | looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |
 | new | Setup did not check the Visual C++ runtime | It installs it when it is missing, and Windows asks for administrator rights for that. The portable package does not |
 | fix | An update always downloaded the whole program | It downloads the difference to the release before |
+| fix | A touchpad changed numbers, drop-down lists and the zoom of the node editor much too fast: every small part of a wheel step counted as a whole one | They change once the parts are a whole step. A mouse wheel works as before |
 | fix | A rotation box that passed its end lost the rest of the step: 0 minus 1 gave 360 | It gives 359 |
 | fix | SoundTool: after a deletion the first sound of the list was selected | The next one is |
 | behaves differently | SoundTool: Enter in the search went to the next sound, with a button for it | The list shows only the matches. Down goes to them. The command "Find next sound" still goes to the next one |
