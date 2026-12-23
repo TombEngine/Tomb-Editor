@@ -233,6 +233,10 @@ namespace TombLib.NG
                 return false;
             if (first.LinearModel.HasValue && !first.LinearModel.Value.Equals(second.LinearModel.Value))
                 return false;
+            if (first.Choices == null != (second.Choices == null))
+                return false;
+            if (first.Choices != null && !first.Choices.SequenceEqual(second.Choices))
+                return false;
 
             return true;
         }

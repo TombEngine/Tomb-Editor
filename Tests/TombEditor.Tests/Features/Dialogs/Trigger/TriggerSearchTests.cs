@@ -1,17 +1,5 @@
-using System.Windows;
-using System.Windows.Threading;
 using DarkUI.WPF.CustomControls;
-using Moq;
-using Nickelony.Toolkit.Dialogs;
-using TestSupport;
-using TombEditor.Features.Dialogs.Trigger;
-using TombEditor.Tests.Surfaces;
-using TombLib;
 using TombLib.LevelData;
-using TombLib.NG;
-using TombLib.WPF.CustomControls;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Features.Dialogs.Trigger;
 
@@ -22,11 +10,9 @@ namespace TombEditor.Tests.Features.Dialogs.Trigger;
 [DoNotParallelize]
 public class TriggerSearchTests
 {
-    private static readonly string[] s_fields = ["paramTriggerType", "paramPlugin", "paramTargetType", "paramTarget", "paramTimer", "paramExtra"];
-
     [TestMethod]
     public void ASearchWithoutAMatchInTheTimerList_KeepsTheExtraOfAnAction()
-        => WithWindow(window =>
+        => ShownTriggerWindow.Run(window =>
         {
             window.Choose(TriggerType.Trigger, TriggerTargetType.ActionNg);
             window["paramTimer"].Parameter = new TriggerParameterUshort(15);
@@ -40,12 +26,12 @@ public class TriggerSearchTests
 
             window.Changes.Clear();
             list.IsDropDownOpen = true;
-            Settle();
+            ShownTriggerWindow.Settle();
             list.SearchText = "zzzz";
             list.FindNext();
-            Settle();
+            ShownTriggerWindow.Settle();
             list.IsDropDownOpen = false;
-            Settle();
+            ShownTriggerWindow.Settle();
 
             Assert.AreEqual(before, window.State);
             CollectionAssert.AreEqual(Array.Empty<string>(), window.Changes);
@@ -56,7 +42,7 @@ public class TriggerSearchTests
     [DataRow(TriggerType.ConditionNg, TriggerTargetType.Object, "paramTimer", 60)]
     [DataRow(TriggerType.Trigger, TriggerTargetType.FlipEffect, "paramTarget", 60)]
     public void ASearch_ChangesNoOtherField_ForEveryEntryOfAFamily(TriggerType type, TriggerTargetType targetType, string leading, int atLeast)
-        => WithWindow(window =>
+        => ShownTriggerWindow.Run(window =>
         {
             window.Choose(type, targetType);
 
@@ -73,7 +59,7 @@ public class TriggerSearchTests
 
                 string before = window.State;
 
-                foreach (string field in s_fields.Where(window.HasList))
+                foreach (string field in ShownTriggerWindow.Fields.Where(window.HasList))
                 {
                     SearchableComboBox list = window.List(field);
 
@@ -100,7 +86,7 @@ public class TriggerSearchTests
     [DataRow(TriggerType.Trigger, TriggerTargetType.ActionNg)]
     [DataRow(TriggerType.ConditionNg, TriggerTargetType.Object)]
     public void AMatch_LeavesWhatTheSameEntryPickedByHandLeaves(TriggerType type, TriggerTargetType targetType)
-        => WithWindow(window =>
+        => ShownTriggerWindow.Run(window =>
         {
             window.Choose(type, targetType);
 
@@ -142,76 +128,4 @@ public class TriggerSearchTests
 
             Assert.AreEqual(0, wrong.Count, $"{wrong.Count} matches differ, first: {string.Join(Environment.NewLine, wrong.Take(5))}");
         });
-
-    private static void Settle()
-        => Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
-
-    private static void WithWindow(Action<ShownTriggerWindow> test)
-        => StaUiThread.Run(() =>
-        {
-            NgCatalogLoader.EnsureLoaded();
-
-            using var rig = SurfaceRig.Create();
-            using var window = new ShownTriggerWindow(FixtureLevel.CreateLevel(TRVersion.Game.TRNG).Level);
-
-            test(window);
-        });
-
-    /// <summary>The trigger window of a TRNG level, shown, with the values of its six fields.</summary>
-    private sealed class ShownTriggerWindow : IDisposable
-    {
-        private readonly Window _window;
-        private readonly TriggerWindow _view = new();
-
-        public ShownTriggerWindow(Level level)
-        {
-            var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1));
-
-            _view.DataContext = new TriggerWindowViewModel(trigger, level, new Mock<IDialogService>().Object, new Mock<IMessageService>().Object, new LocalizationService());
-            _window = new Window { Content = _view, Width = 800, Height = 400, Left = 20, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };
-            _window.Show();
-            Settle();
-
-            foreach (string field in s_fields)
-                this[field].ParameterChanged += (_, _) => Changes.Add($"{field} = {this[field].Parameter}");
-        }
-
-        /// <summary>Gets every change of a field, in order.</summary>
-        public List<string> Changes { get; } = [];
-
-        public string State => string.Join(" | ", s_fields.Select(field => this[field].Parameter switch
-        {
-            null => "-",
-            TriggerParameterUshort number => number.Key.ToString(),
-            { } other => other.ToString()
-        }));
-
-        public TriggerParameterView this[string field] => (TriggerParameterView)_view.FindName(field);
-
-        public SearchableComboBox List(string field) => (SearchableComboBox)this[field].FindName("comboPart");
-
-        public bool HasList(string field) => List(field) is { Visibility: Visibility.Visible, Items.Count: > 0 };
-
-        public void Choose(TriggerType type, TriggerTargetType targetType)
-        {
-            this["paramTriggerType"].Parameter = new TriggerParameterUshort((ushort)type);
-
-            if (type != TriggerType.ConditionNg)
-                this["paramTargetType"].Parameter = new TriggerParameterUshort((ushort)targetType);
-
-            Changes.Clear();
-        }
-
-        /// <summary>Puts the last entry into the fields that depend on the leading one: a value that few other entries allow.</summary>
-        public void ChooseLastEntries(string leading)
-        {
-            foreach (string field in new[] { "paramTarget", "paramTimer", "paramExtra" }.Where(field => field != leading && HasList(field)))
-                this[field].Parameter = (ITriggerParameter)List(field).Items[^1]!;
-
-            Changes.Clear();
-        }
-
-        public void Dispose()
-            => _window.Close();
-    }
 }
