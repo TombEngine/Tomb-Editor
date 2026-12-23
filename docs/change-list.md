@@ -158,6 +158,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | A level that got another file during a build stayed on "Building" | It shows the right state |
 | behaves differently | A damaged level was rewritten without the damaged parts when it was copied or imported | It is reported and left as it is |
 | behaves differently | The window of the TR2 and TR3 script compiler closed right after a build, with its messages | It stays open until you press a key. The option "Keep the compiler window open after the build" turns that off |
+| fix | The menu of a level resource did not offer the programs that you added to the sidebar | It does, below "Open With..." |
 
 ## All tools
 
