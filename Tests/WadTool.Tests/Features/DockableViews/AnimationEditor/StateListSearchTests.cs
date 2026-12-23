@@ -60,12 +60,7 @@ public sealed class StateListSearchTests
                 foreach (var animation in changed)
                 {
                     editor.CurrentAnim = animation;
-                    list.IsDropDownOpen = true;
-                    Settle();
-                    list.SearchText = choices[1];
-                    list.FindNext();
-                    list.IsDropDownOpen = false;
-                    Settle();
+                    list.TakeMatch(choices[1]);
                 }
 
                 CollectionAssert.AreEqual(new ushort[] { 12, 12 }, changed.Select(static animation => animation.WadAnimation.StateId).ToArray());

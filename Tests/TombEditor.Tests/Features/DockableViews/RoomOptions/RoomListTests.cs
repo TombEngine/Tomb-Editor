@@ -93,22 +93,18 @@ public class RoomListTests
             int rooms = level.ExistingRooms.Count();
 
             list.SearchText = "Quartzvault";
-            list.FindNext();
+            Assert.AreEqual(1, list.Matches.Count, "Only the room that matches is listed.");
+            Assert.AreNotSame(target, rig.Editor.SelectedRoom, "The search alone selects no room.");
+
+            list.SelectedItem = list.Matches[0];
             SurfaceRig.Pump();
 
-            Assert.AreEqual(1, list.Matches.Count, "Only the room that matches is listed.");
             Assert.AreSame(target, rig.Editor.SelectedRoom);
             Assert.AreEqual(rooms, level.ExistingRooms.Count(), "A search makes no room.");
 
-            // The numbers of the empty slots match too, but a search goes to rooms only. More steps than rooms, so the search starts again from the first.
-            list.ClearFilter();
+            // The numbers of the empty slots match too, but a search goes to rooms only.
             list.SearchText = "1";
-
-            for (int step = 0; step <= rooms; step++)
-            {
-                list.FindNext();
-                SurfaceRig.Pump();
-            }
+            SurfaceRig.Pump();
 
             Assert.AreEqual(rooms, level.ExistingRooms.Count(), "A search by number makes no room.");
             Assert.AreNotEqual(0, list.Matches.Count);
@@ -142,10 +138,7 @@ public class RoomListTests
             };
 
             list.SearchText = "No room has this name";
-            list.FindNext();
-            list.FindNext();
             SurfaceRig.Pump();
-
             Assert.AreEqual(0, list.Matches.Count);
 
             list.ClearFilter(true);

@@ -100,7 +100,7 @@ public class NodeListKeyTests
         });
 
     [TestMethod]
-    public void EnterInTheFunctionList_GoesOnToTheNextMatch_AndTheNodeHasTheFunctionAtOnce()
+    public void EnterInTheSearchOfTheFunctionList_ChangesNoNode_AndAMatchThatIsTakenGivesTheNodeItsFunctionAtOnce()
         => WithNodes((nodes, view) =>
         {
             NodeViewModel first = nodes.Nodes[0];
@@ -113,21 +113,24 @@ public class NodeListKeyTests
 
             NodeFunction[] matches = [.. list.Items.Cast<NodeFunction>().Where(function => function.Name.Contains(text, StringComparison.OrdinalIgnoreCase))];
 
+            string before = node.Function;
+
             Assert.IsTrue(list.Focus());
             list.IsDropDownOpen = true;
             Settle();
             list.SearchText = text;
 
-            for (int i = 0; i < 3; i++)
-            {
-                Assert.IsTrue(Press(Key.Enter));
-                Assert.IsTrue(list.IsDropDownOpen && list.IsVisible && list.SearchTextBox!.IsKeyboardFocused, $"Enter {i}: the search goes on.");
-                Assert.AreSame(matches[i], list.SelectedItem);
-                Assert.AreEqual(matches[i].Signature, node.Function);
-                Assert.AreEqual(matches[i].Arguments.Count, node.Arguments.Count, "The arguments belong to the function.");
-            }
+            Assert.IsTrue(Press(Key.Enter));
+            Assert.IsTrue(list.IsDropDownOpen && list.IsVisible && list.SearchTextBox!.IsKeyboardFocused, "The search goes on.");
+            Assert.AreEqual(before, node.Function, "Enter in the search only shows the matches.");
 
-            Assert.IsTrue(Press(Key.Escape));
+            for (int i = 0; i <= 2; i++)
+                Assert.IsTrue(Press(Key.Down));
+
+            Assert.AreEqual(before, node.Function, "The arrow keys only mark a match.");
+            Assert.IsTrue(Press(Key.Enter));
+            Assert.AreEqual(matches[2].Signature, node.Function);
+            Assert.AreEqual(matches[2].Arguments.Count, node.Arguments.Count, "The arguments belong to the function.");
 
             NodeViewModel shown = nodes.Nodes.Single(model => ReferenceEquals(model.Node, node));
 

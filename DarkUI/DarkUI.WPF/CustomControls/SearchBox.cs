@@ -250,6 +250,14 @@ public class SearchBox : TextBox
             SetCurrentValue(SearchTextProperty, Text);
     }
 
+    /// <summary>Passes the text on for a key of the box: Enter always does, and a key that goes to the list does only when the text follows the typing.</summary>
+    /// <param name="isEnter">Whether the key is Enter.</param>
+    internal void ApplySearchText(bool isEnter)
+    {
+        if (isEnter || SearchMode == SearchBoxMode.AsYouType)
+            ApplySearchText();
+    }
+
     /// <inheritdoc/>
     public override void OnApplyTemplate()
     {
@@ -285,9 +293,7 @@ public class SearchBox : TextBox
             return;
 
         // The text box has a command of its own on this key, which takes it before the key down event reaches the box.
-        if (SearchMode == SearchBoxMode.AsYouType)
-            ApplySearchText();
-
+        ApplySearchText(isEnter: false);
         ListEntry.Enter(list);
         ListEntered?.Invoke(this, EventArgs.Empty);
         e.Handled = true;

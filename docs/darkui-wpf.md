@@ -231,11 +231,12 @@ row of the list. Typing changes neither the selection nor the value of a list; `
 while the filter hides it.
 
 A search in `SearchableComboBox` never filters `Items`: the matches are shown in a list of their own, so the selection, its bindings
-and other lists over the same collection stay as they are until the user takes a match with Enter or a click. Text that is typed on
-the list goes to the search box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of
+and other lists over the same collection stay as they are until the user takes a match: a click, or an arrow key and Enter. Its search
+box is a `SearchBox`, set by the same `SearchMode` and `SearchDelay` on the list. Text that is typed on the list goes to the search box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of
 TombLib.WPF to keep the plain-letter shortcuts of a window away from drop-down lists.
 
 A drop-down list makes all its entries when it opens, which takes seconds for a list with thousands of them. Give such a list
 `TextListPanel` as its `ItemsPanel`: it makes only the entries in view, and the drop-down keeps the size it has with all of them.
 
-DarkUI's controls take their text from the caller, except the built-in watermark and empty text of `SearchableComboBox`.
+DarkUI's controls take their text from the caller. All `SearchableComboBox` share theirs: the application sets the string resources
+`Text_DropDown_Search`, `Text_DropDown_ClearSearch` and `Text_DropDown_NoItems` once (`WPFInitializer`).

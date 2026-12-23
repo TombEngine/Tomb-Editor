@@ -51,9 +51,9 @@ public static class WPFInitializer
             Source = new Uri("pack://application:,,,/DarkUI.WPF;component/Generic.xaml")
         });
 
-        // The caption buttons of the window style name themselves from these resources, for a screen reader.
-        ApplyCaptionButtonNames(wpfApp);
-        AppLocalization.Instance.PropertyChanged += (_, _) => ApplyCaptionButtonNames(wpfApp);
+        // The caption buttons of the window style name themselves from these resources, for a screen reader, and every drop-down list with a search takes its texts from them.
+        ApplyControlTexts(wpfApp);
+        AppLocalization.Instance.PropertyChanged += (_, _) => ApplyControlTexts(wpfApp);
 
         // White glyphs turn dark on light palettes, so icons follow the palette.
         ThemeManager.ThemeDefinitionChanged += ApplyIconInversion;
@@ -87,12 +87,12 @@ public static class WPFInitializer
         return services;
     }
 
-    // The resources of the application win over the English defaults of the window style (DarkUI.WPF has no localization of its own).
-    private static void ApplyCaptionButtonNames(Application application)
+    // DarkUI.WPF has no localization of its own: the resources of the application win over the English defaults of the window style, and the drop-down lists have no defaults.
+    private static void ApplyControlTexts(Application application)
     {
         if (!application.Dispatcher.CheckAccess())
         {
-            _ = application.Dispatcher.BeginInvoke(new Action(() => ApplyCaptionButtonNames(application)));
+            _ = application.Dispatcher.BeginInvoke(new Action(() => ApplyControlTexts(application)));
 
             return;
         }
@@ -101,6 +101,9 @@ public static class WPFInitializer
         application.Resources["Text_Caption_Maximize"] = AppLocalization.Instance["Common.Maximize"];
         application.Resources["Text_Caption_Restore"] = AppLocalization.Instance["Common.Restore"];
         application.Resources["Text_Caption_Close"] = AppLocalization.Instance["Common.Close"];
+        application.Resources["Text_DropDown_Search"] = AppLocalization.Instance["Common.SearchWatermark"];
+        application.Resources["Text_DropDown_ClearSearch"] = AppLocalization.Instance["Common.ClearSearch"];
+        application.Resources["Text_DropDown_NoItems"] = AppLocalization.Instance["Common.NoItemsFound"];
     }
 
     // No stored choice: the built-in Dark theme, with the user themes folder of the suite.

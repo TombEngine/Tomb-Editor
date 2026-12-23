@@ -1,4 +1,5 @@
 using DarkUI.WPF.CustomControls;
+using TestSupport;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.Dialogs.Trigger;
@@ -28,7 +29,6 @@ public class TriggerSearchTests
             list.IsDropDownOpen = true;
             ShownTriggerWindow.Settle();
             list.SearchText = "zzzz";
-            list.FindNext();
             ShownTriggerWindow.Settle();
             list.IsDropDownOpen = false;
             ShownTriggerWindow.Settle();
@@ -65,7 +65,6 @@ public class TriggerSearchTests
 
                     window.Changes.Clear();
                     list.SearchText = "zzzz";
-                    list.FindNext();
                     list.ClearFilter(true);
 
                     if (window.State != before || window.Changes.Count > 0)
@@ -115,9 +114,7 @@ public class TriggerSearchTests
                 Assert.AreEqual(before, window.State);
 
                 window.Changes.Clear();
-                list.SearchText = entry.ToString()!;
-                list.FindNext();
-                list.ClearFilter(true);
+                list.TakeMatch(entry.ToString()!);
 
                 if (window.State != byHand)
                     wrong.Add($"{entry}: {byHand} by hand, {window.State} by the search");

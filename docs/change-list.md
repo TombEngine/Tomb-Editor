@@ -24,8 +24,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | All | behaves differently | Closing a question with X or Alt+F4 counted as "yes, go on" | It counts as No or Cancel |
 | Tomb Editor | behaves differently | After an unexpected error the question was whether to go on | The question is "Do you want to close Tomb Editor?". No, or X, keeps it running |
 | All | new | A damaged part of a level or wad was left out with only a line in the log | A message says so. The file still opens; save it only under another name |
-| All | fix | A search in a drop-down list changed the chosen entry while it ran. In the trigger window a search without a match could throw away the other values | A search changes nothing until you press Enter on a match or click one. Without a match everything stays as it was |
-| All | behaves differently | A letter typed on a drop-down list with a search jumped to an entry and chose it | Typing opens the list and searches. Enter goes to the next match |
+| All | fix | A search in a drop-down list changed the chosen entry while it ran. In the trigger window a search without a match could throw away the other values | A search changes nothing until you go to a match with the arrow keys and press Enter, or click one. Without a match everything stays as it was |
+| All | behaves differently | A letter typed on a drop-down list with a search jumped to an entry and chose it | Typing opens the list and shows the matches after a short pause |
+| All | behaves differently | Enter in the search of a drop-down list chose the next match | The list shows only the matches and Enter in the search chooses nothing. Down goes to them, Enter takes the marked one and closes the list, and so does a click |
 | Tomb Editor, WadTool | looks different | A search button beside many drop-down lists | The buttons are gone and the lists are wider: click the list or go to it and type |
 | All | behaves differently | Pictures could be saved as GIF | GIF can still be opened, but no longer saved |
 
@@ -230,7 +231,7 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | A search for one letter that no entry contains showed every entry | It shows none |
 | fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
 | fix | The search of the item lists and the imported geometry list did not look at the names | It does |
-| fix | Enter in the search of the function list of a node closed the list | The next Enter goes on to the next match. The node has the function at once and shows its new fields when the list closes |
+| fix | Enter in the search of the function list of a node closed the list | It stays open and shows the matches. Down and Enter take one and close the list |
 | fix | Letters typed on a drop-down list of a node added or linked nodes, and Delete deleted the node | These keys belong to the list |
 | fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
 | fix | Escape after typing in a number box only took back the number, and a second Escape closed the window | One Escape closes a window that has a Cancel button. Elsewhere Escape takes back the number, as before |

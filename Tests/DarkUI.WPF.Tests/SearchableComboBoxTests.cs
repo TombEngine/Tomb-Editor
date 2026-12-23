@@ -14,7 +14,7 @@ using TestSupport;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The search of <see cref="SearchableComboBox"/>: it only looks. Nothing is selected and nothing is written to a binding until the user takes a match, and then in one step from the old item to
+/// The search of <see cref="SearchableComboBox"/>: it only looks. Nothing is selected and nothing is written to a binding until the user takes a marked match, and then in one step from the old item to
 /// the new one. Typing on the list starts the search with the typed character.
 /// </summary>
 [TestClass]
@@ -118,7 +118,8 @@ public class SearchableComboBoxTests
         {
             object[] source = [.. items ?? s_names];
 
-            List = new SearchableComboBox();
+            // A search follows every key; the tests of the delay set one.
+            List = new SearchableComboBox { SearchDelay = TimeSpan.Zero };
 
             if (setUp is null)
                 List.ItemsSource = source;
@@ -203,6 +204,14 @@ public class SearchableComboBoxTests
             _ = Keyboard.Focus(SearchBox);
             SearchBox.Text = text;
             Settle();
+        }
+
+        /// <summary>Searches for a text and takes the first match.</summary>
+        public void Take(string text)
+        {
+            Search(text);
+            _ = Press(Key.Down);
+            _ = Press(Key.Enter);
         }
 
         /// <summary>Types one text on the element that has the focus.</summary>
@@ -302,39 +311,116 @@ public class SearchableComboBoxTests
     }
 
     [TestMethod]
-    public void Enter_GoesFromTheOldItemToTheMatch_InOneStep_AndOnToTheNextMatch()
+    public void EnterInTheSearch_ShowsTheMatches_AndSelectsNothing()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench();
+
+            bench.List.SearchDelay = TimeSpan.FromMinutes(5.0);
+            bench.Open();
+            bench.Search("lion");
+            CollectionAssert.AreEqual(s_names, bench.Shown, "The search waits for the end of the typing.");
+
+            Assert.IsTrue(Bench.Press(Key.Enter), "The key does not go on to the default button of a dialog.");
+            CollectionAssert.AreEqual(new[] { "Lion", "Lioness" }, bench.Shown);
+            _ = Bench.Press(Key.Enter);
+
+            bench.AssertNothingHappened("Enter");
+            Assert.IsTrue(bench.List.IsDropDownOpen);
+            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused, "The search box keeps the focus.");
+            Assert.IsFalse(bench.Rows.Any(static row => row.IsHighlighted), "No match is marked until a key or the mouse marks it.");
+
+            // A text that still waits does not search in the next drop-down.
+            bench.Search("wol");
+            bench.Close();
+            bench.Open();
+            Assert.AreEqual(string.Empty, bench.SearchBox.Text);
+            CollectionAssert.AreEqual(s_names, bench.Shown, "The next opening shows the whole list.");
+            bench.AssertNothingHappened("Closing");
+        });
+    }
+
+    [TestMethod]
+    public void Typing_ShowsTheMatchesAfterTheDelay()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench();
+
+            bench.List.SearchDelay = TimeSpan.FromMilliseconds(50.0);
+            bench.Open();
+            bench.Search("lion");
+
+            long start = Stopwatch.GetTimestamp();
+
+            while (!bench.List.IsPerformingSearch)
+            {
+                Assert.IsTrue(Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(10.0), "The search did not start.");
+                Settle();
+            }
+
+            CollectionAssert.AreEqual(new[] { "Lion", "Lioness" }, bench.Shown);
+            bench.AssertNothingHappened("The search");
+        });
+    }
+
+    [TestMethod]
+    public void AKeyThatMarksAnEntry_DoesNotWaitForTheDelay()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench();
+
+            bench.List.SearchDelay = TimeSpan.FromMinutes(5.0);
+            bench.Open();
+            bench.Take("wolf");
+
+            CollectionAssert.AreEqual(new[] { "Rat -> Wolf" }, bench.Changes);
+        });
+    }
+
+    [TestMethod]
+    public void InTheModeOfEnter_OnlyEnterSearches()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench();
+
+            Assert.AreEqual(SearchBoxMode.AsYouType, bench.List.SearchMode);
+            Assert.AreEqual(TimeSpan.FromMilliseconds(200.0), new SearchableComboBox().SearchDelay);
+
+            bench.List.SearchMode = SearchBoxMode.OnEnter;
+            bench.Open();
+            bench.Search("lion");
+            CollectionAssert.AreEqual(s_names, bench.Shown);
+
+            _ = Bench.Press(Key.Down);
+            CollectionAssert.AreEqual(s_names, bench.Shown, "The arrow keys go through what is shown.");
+
+            _ = Bench.Press(Key.Enter);
+            CollectionAssert.AreEqual(new[] { "Lion", "Lioness" }, bench.Shown);
+            bench.AssertNothingHappened("Enter");
+
+            bench.List.SearchMode = SearchBoxMode.AsYouType;
+            bench.Search("wol");
+            CollectionAssert.AreEqual(new[] { "Wolf" }, bench.Shown);
+        });
+    }
+
+    [TestMethod]
+    public void AMatchThatIsTaken_IsOneStepFromTheOldItem()
     {
         DarkUiTestHost.Run(() =>
         {
             using var bench = new Bench();
 
             bench.Open();
-            bench.Search("lion");
-            _ = Bench.Press(Key.Enter);
+            bench.Take("lion");
 
             CollectionAssert.AreEqual(new[] { "Lion" }, bench.Model.Writes);
             CollectionAssert.AreEqual(new[] { "Rat -> Lion" }, bench.Changes);
-            CollectionAssert.AreEqual(new[] { "Lion", "Lioness" }, bench.Shown);
-            Assert.IsTrue(bench.List.IsDropDownOpen, "The list stays open for the next match.");
-            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused, "The search box keeps the focus.");
-
-            _ = Bench.Press(Key.Enter);
-            _ = Bench.Press(Key.Enter);
-
-            CollectionAssert.AreEqual(new[] { "Rat -> Lion", "Lion -> Lioness", "Lioness -> Lion" }, bench.Changes, "The last match is followed by the first.");
-
-            // A changed text starts at the top again.
-            bench.Search("la");
-            _ = Bench.Press(Key.Enter);
-            Assert.AreEqual("Lara", bench.List.SelectedItem);
-
-            bench.Changes.Clear();
-            bench.Model.Writes.Clear();
-            bench.Close();
-
-            bench.AssertNothingHappened("Closing after a match");
-            Assert.IsFalse(bench.List.IsDropDownOpen, "The first try closes the list.");
-            Assert.AreEqual("Lara", bench.List.SelectedItem);
+            Assert.IsFalse(bench.List.IsDropDownOpen);
             Assert.AreEqual(string.Empty, bench.List.SearchText);
 
             bench.Open();
@@ -350,9 +436,7 @@ public class SearchableComboBoxTests
             using var bench = new Bench(boundTo: nameof(Model.Index));
 
             bench.Open();
-            bench.Search("croc");
-            _ = Bench.Press(Key.Enter);
-            bench.Close();
+            bench.Take("croc");
 
             CollectionAssert.AreEqual(new[] { "6" }, bench.Model.Writes);
             Assert.AreEqual("Crocodile", bench.List.SelectedItem);
@@ -368,13 +452,9 @@ public class SearchableComboBoxTests
 
             bench.Open();
             bench.Search("lion");
-            _ = Bench.Press(Key.Enter);
-            bench.Changes.Clear();
-            bench.Model.Writes.Clear();
-
             Click(bench.Rows.Single(static row => Equals(row.Content, "Lioness")));
 
-            CollectionAssert.AreEqual(new[] { "Lion -> Lioness" }, bench.Changes);
+            CollectionAssert.AreEqual(new[] { "Rat -> Lioness" }, bench.Changes);
             CollectionAssert.AreEqual(new[] { "Lioness" }, bench.Model.Writes);
             Assert.IsFalse(bench.List.IsDropDownOpen);
             Assert.AreEqual(5, bench.List.SelectedIndex);
@@ -389,8 +469,11 @@ public class SearchableComboBoxTests
             using var bench = new Bench(["Door", "Key", "Key", "Lock"], boundTo: nameof(Model.Index));
 
             bench.Open();
+            bench.Take("key");
+            bench.Open();
             bench.Search("key");
-            _ = Bench.Press(Key.Enter);
+            _ = Bench.Press(Key.Down);
+            _ = Bench.Press(Key.Down);
             _ = Bench.Press(Key.Enter);
 
             CollectionAssert.AreEqual(new[] { "1", "2" }, bench.Model.Writes);
@@ -406,15 +489,15 @@ public class SearchableComboBoxTests
 
             bench.Open();
             bench.Search("lion");
-            _ = Bench.Press(Key.Enter);
             _ = Bench.Press(Key.Down);
             _ = Bench.Press(Key.Down);
+            _ = Bench.Press(Key.Down);
 
-            CollectionAssert.AreEqual(new[] { "Rat -> Lion 1" }, bench.Changes, "The arrow keys only mark.");
+            bench.AssertNothingHappened("The arrow keys only mark");
 
             _ = Bench.Press(Key.Enter);
 
-            CollectionAssert.AreEqual(new[] { "Rat -> Lion 1", "Lion 1 -> Lion 3" }, bench.Changes);
+            CollectionAssert.AreEqual(new[] { "Rat -> Lion 3" }, bench.Changes);
             Assert.IsFalse(bench.List.IsDropDownOpen, "Enter on a marked entry takes it and closes, as in every drop-down list.");
 
             // Without a search the arrow keys walk through the whole list.
@@ -445,15 +528,17 @@ public class SearchableComboBoxTests
             CollectionAssert.AreEqual(new[] { "Bear -> Crocodile" }, bench.Changes);
             Assert.IsFalse(bench.List.IsDropDownOpen);
 
-            // The same after another search, whose matches are still shown.
+            // The same after another search, whose matches are still shown and marked.
             bench.Changes.Clear();
             bench.Open();
             bench.Search("lion");
-            _ = Bench.Press(Key.Enter);
+            _ = Bench.Press(Key.Down);
             bench.Search("wol");
+            _ = Bench.Press(Key.Enter);
+            Assert.AreEqual(0, bench.Changes.Count, "The mark went with the matches of the old text.");
             _ = Bench.Press(Key.Down);
             _ = Bench.Press(Key.Enter);
-            CollectionAssert.AreEqual(new[] { "Crocodile -> Lion", "Lion -> Wolf" }, bench.Changes);
+            CollectionAssert.AreEqual(new[] { "Crocodile -> Wolf" }, bench.Changes);
 
             // Without a match nothing is marked, so Enter leaves the list open as it does without the arrow key.
             bench.Changes.Clear();
@@ -484,9 +569,10 @@ public class SearchableComboBoxTests
             for (int i = 1; i <= 2; i++)
             {
                 bench.Open();
-                bench.Search("croc");
-                _ = Bench.Press(Key.Enter);
+                bench.Take("croc");
                 Assert.AreEqual((2 * i) - 1, model.Used.Count, $"Enter, time {i}");
+                bench.Open();
+                bench.Search("croc");
                 Click(bench.Rows.Single());
                 Assert.AreEqual(2 * i, model.Used.Count, $"Click, time {i}");
             }
@@ -508,9 +594,7 @@ public class SearchableComboBoxTests
             {
                 bench.Model.Writes.Clear();
                 bench.Open();
-                bench.Search("croc");
-                _ = Bench.Press(Key.Enter);
-                bench.Close();
+                bench.Take("croc");
                 Assert.AreEqual(1, bench.Model.Writes.Count, $"Search {i}");
                 Assert.AreEqual("Crocodile", bench.List.SelectedItem);
 
@@ -536,14 +620,8 @@ public class SearchableComboBoxTests
             if (searching)
             {
                 bench.Search("lion");
-                _ = Bench.Press(Key.Enter);
-                _ = Bench.Press(Key.Enter);
-                bench.Changes.Clear();
-                bench.Model.Writes.Clear();
             }
 
-            _ = Bench.Press(Key.Tab);
-            Assert.AreSame(bench.List.SearchButton, Keyboard.FocusedElement);
             _ = Bench.Press(Key.Tab);
 
             var entry = Keyboard.FocusedElement as ComboBoxItem;
@@ -558,7 +636,7 @@ public class SearchableComboBoxTests
 
             // The way back, and to the entry again.
             _ = Bench.Press(Key.Tab, ModifierKeys.Shift);
-            Assert.AreSame(bench.List.SearchButton, Keyboard.FocusedElement);
+            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused);
             _ = Bench.Press(Key.Tab);
             Assert.AreSame(entry, Keyboard.FocusedElement);
 
@@ -568,7 +646,6 @@ public class SearchableComboBoxTests
 
             // An arrow key and text go back to the search box.
             bench.Open();
-            _ = Bench.Press(Key.Tab);
             _ = Bench.Press(Key.Tab);
             Assert.IsInstanceOfType(Keyboard.FocusedElement, typeof(ComboBoxItem));
             Bench.Type("w");
@@ -623,16 +700,15 @@ public class SearchableComboBoxTests
             Assert.AreEqual("Lioness", bench.List.SelectedItem);
 
             bench.Open();
-            bench.Search("wolf");
-            _ = Bench.Press(Key.Enter);
+            bench.Take("wolf");
+            bench.Open();
             bench.Search("lion");
-            _ = Bench.Press(Key.Enter);
             bench.Changes.Clear();
             bench.Model.Writes.Clear();
             lioness = bench.Rows.Last();
             _ = items.Remove("Lioness");
             Click(lioness);
-            Assert.AreEqual("Lion", bench.List.SelectedItem, "The entry is gone, so nothing is taken.");
+            Assert.AreEqual("Wolf", bench.List.SelectedItem, "The entry is gone, so nothing is taken.");
             bench.AssertNothingHappened("A removed entry");
         });
     }
@@ -738,9 +814,7 @@ public class SearchableComboBoxTests
             bench.Open();
             bench.Search("zzzz");
             _ = Bench.Press(Key.Enter);
-            bench.Search("wolf");
-            _ = Bench.Press(Key.Enter);
-            bench.Close();
+            bench.Take("wolf");
 
             CollectionAssert.AreEqual(new[] { "Wolf" }, current);
             CollectionAssert.AreEqual(new[] { "Wolf" }, bench.Model.Writes);
@@ -768,7 +842,7 @@ public class SearchableComboBoxTests
             bench.AssertNothingHappened("New items");
 
             Click(bench.Rows.First());
-            CollectionAssert.AreEqual(new[] { "Lion -> Old lion" }, bench.Changes);
+            CollectionAssert.AreEqual(new[] { "Rat -> Old lion" }, bench.Changes);
             Assert.AreEqual(0, bench.List.SelectedIndex);
         });
     }
@@ -792,12 +866,14 @@ public class SearchableComboBoxTests
             bench.AssertNothingHappened("A text that only the code knows");
 
             bench.Search("sec");
-            _ = Bench.Press(Key.Enter);
-            Assert.AreSame(items[1], bench.List.SelectedItem);
 
             string[] texts = [.. bench.Rows.SelectMany(static row => ElementKit.Descendants(row)).OfType<TextBlock>().Select(static block => block.Text)];
 
             CollectionAssert.AreEqual(new[] { "Second" }, texts, "The matches show the same text as the whole list.");
+
+            _ = Bench.Press(Key.Down);
+            _ = Bench.Press(Key.Enter);
+            Assert.AreSame(items[1], bench.List.SelectedItem);
         });
     }
 
@@ -811,22 +887,24 @@ public class SearchableComboBoxTests
             using var bench = new Bench([.. Enumerable.Range(0, count).Select(static i => $"Entry {i}")]);
 
             bench.Open();
-            bench.Search("entry");
 
+            // The numbers in the texts keep every search a new one.
+            string[] texts = ["e", "entry", "49", "4999", "entr", "zzzz"];
             var watch = Stopwatch.StartNew();
 
-            for (int i = 0; i < 20; i++)
-                _ = Bench.Press(Key.Enter);
+            foreach (string text in texts)
+                bench.Search(text);
 
-            Console.WriteLine($"20 searches in {count} entries: {watch.ElapsedMilliseconds} ms");
-            Assert.AreEqual("Entry 19", bench.List.SelectedItem);
-            Assert.AreEqual(20, bench.Changes.Count);
+            Console.WriteLine($"{texts.Length} searches in {count} entries: {watch.ElapsedMilliseconds} ms");
+
+            bench.Search("entry");
             Assert.AreEqual(count, bench.List.Matches.Count);
             Assert.IsTrue(bench.Rows.Count() < 100);
 
             _ = Bench.Press(Key.End);
             _ = Bench.Press(Key.Enter);
-            Assert.AreEqual("Entry 20", bench.List.SelectedItem, "With a text in the search box End belongs to the text, and Enter goes on.");
+            Assert.IsTrue(bench.List.IsDropDownOpen, "With a text in the search box End belongs to the text, so nothing is marked.");
+            bench.AssertNothingHappened("End");
         });
     }
 
@@ -862,13 +940,14 @@ public class SearchableComboBoxTests
             using var bench = new Bench();
 
             bench.Open();
-            bench.Search("wulf");
-            _ = Bench.Press(Key.Enter);
+            bench.Take("wulf");
             Assert.AreEqual("Wolf", bench.List.SelectedItem);
 
             bench.Changes.Clear();
             bench.Model.Writes.Clear();
+            bench.Open();
             bench.Search("z");
+            _ = Bench.Press(Key.Down);
             _ = Bench.Press(Key.Enter);
             bench.AssertNothingHappened("A letter that no entry has");
         });
@@ -889,9 +968,11 @@ public class SearchableComboBoxTests
 
             bench.Open();
             bench.Search("croc");
-            _ = Bench.Press(Key.Enter);
 
             CollectionAssert.AreEqual(new[] { "Crocodile" }, bench.Shown);
+
+            _ = Bench.Press(Key.Down);
+            _ = Bench.Press(Key.Enter);
             Assert.AreEqual(6, bench.List.SelectedIndex);
             Assert.AreEqual(1, bench.Changes.Count);
 
@@ -922,6 +1003,7 @@ public class SearchableComboBoxTests
             Assert.AreEqual("wol", bench.List.SearchText);
             bench.AssertNothingHappened("Typing");
 
+            _ = Bench.Press(Key.Down);
             _ = Bench.Press(Key.Enter);
             CollectionAssert.AreEqual(new[] { "Rat -> Wolf" }, bench.Changes);
         });
@@ -1033,9 +1115,7 @@ public class SearchableComboBoxTests
             using var bench = new Bench();
 
             bench.Open();
-            bench.Search("wolf");
-            _ = Bench.Press(Key.Enter);
-            bench.Close();
+            bench.Take("wolf");
             bench.Changes.Clear();
 
             Assert.IsTrue(bench.List.Focus());
