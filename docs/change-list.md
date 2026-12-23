@@ -214,6 +214,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | The commands window selected nothing after another animation was picked | It selects the first command |
 | fix | Animation editor: Up and Down jumped to the first or last frame while a list had the keyboard | They move through the list |
 | fix | Animation editor: after a save, the next numbers typed for the same bone were lost without a question, and undo took back the saved change with them | They are a change of their own: Save is available again, closing asks, and undo goes back to what was saved |
+| fix | Animation editor: a number that "Insert (n) frames after current one", "Delete every (n)th frame" or "Resample animation" refused left an undo step that did nothing, and the editor asked to save | Nothing changes: no step, no question, and what was undone can still be redone |
 | fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
 | behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
 | fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |

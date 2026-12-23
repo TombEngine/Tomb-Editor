@@ -97,14 +97,14 @@ public partial class AnimationEditorWindowViewModel
     private void AddFrame()
     {
         if (_timeline is null) return;
-        AddNewFrames(1, true);
+        AddNewFrames(1);
     }
 
     // Inserts copies of the current keyframe after it, or keyframes in the rest pose when there is none.
-    private void AddNewFrames(int count, bool undo)
+    private void AddNewFrames(int count)
     {
         if (_editor.CurrentAnim is null || _timeline is null) return;
-        if (undo) _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         var keyFrame = _editor.CurrentKeyFrame?.ToWad() ?? KeyFrameEdits.CreateRestPose(_editor.Moveable.Bones.Count);
         int index = Math.Min(_timeline.Value + 1, _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count);

@@ -44,16 +44,13 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
         if (!int.TryParse(input, out int framesCount) || framesCount <= 0)
         {
             ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
-        AddNewFrames(framesCount, false);
+        AddNewFrames(framesCount);
     }
 
     [RelayCommand]
@@ -67,15 +64,13 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
         if (!int.TryParse(input, out int step) || step <= 1)
         {
             ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.DeleteEveryNth(animation, step));
 
         SetSaved(false);
@@ -109,15 +104,13 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
         if (!int.TryParse(input, out int multiplier) || multiplier <= 1)
         {
             ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         _editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Resample(animation, multiplier)));
         ReloadAnimCommandsWindow();
         RefreshAfterResample();
