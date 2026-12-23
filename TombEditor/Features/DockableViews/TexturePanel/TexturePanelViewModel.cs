@@ -422,7 +422,7 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
 
         var list = Textures.Select(entry => (Texture)entry.Texture);
-        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture);
+        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture, "MaterialEditor");
         if (result.MaterialChanged && !string.IsNullOrEmpty(result.MaterialFileName))
         {
             _editor.SendMessage(

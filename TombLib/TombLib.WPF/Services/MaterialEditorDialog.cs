@@ -14,10 +14,11 @@ public static class MaterialEditorDialog
     /// <param name="textures">The textures whose materials the editor lists.</param>
     /// <param name="placements">Where the size and the position of the editor window are kept.</param>
     /// <param name="selectedTexture">The texture to select first, or <see langword="null"/> for the first one.</param>
-    public static MaterialEditorResult Show(IEnumerable<Texture> textures, IWindowPlacementStore placements, Texture? selectedTexture = null)
+    /// <param name="placementKey">The key of the editor window in the store.</param>
+    public static MaterialEditorResult Show(IEnumerable<Texture> textures, IWindowPlacementStore placements, Texture? selectedTexture = null, string placementKey = "FormMaterialEditor")
     {
         var viewModel = new MaterialEditorWindowViewModel(textures, selectedTexture);
-        bool accepted = DialogHost.Show(viewModel, placement: new DialogPlacement(placements, "FormMaterialEditor"));
+        bool accepted = DialogHost.Show(viewModel, placement: new DialogPlacement(placements, placementKey));
         return new MaterialEditorResult(accepted, viewModel.MaterialChanged, viewModel.MaterialFileName);
     }
 }

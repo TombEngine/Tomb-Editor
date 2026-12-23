@@ -19,12 +19,15 @@ public class ColorPickerService : IColorPickerService
 
     private readonly Func<ColorScheme?>? _colorSchemeProvider;
     private readonly Action<ColorScheme>? _customColorsChosen;
+    private readonly DialogPlacement? _placement;
 
     /// <param name="colorSchemeProvider">Provides the color scheme whose custom slots are read and persisted on confirmation.</param>
     /// <param name="customColorsChosen">Keeps the custom slots of the scheme after a confirmation copied them into it, or <see langword="null"/> when the scheme
     /// itself is where they are kept.</param>
-    public ColorPickerService(Func<ColorScheme?>? colorSchemeProvider = null, Action<ColorScheme>? customColorsChosen = null)
+    /// <param name="placements">Where the position of the picker is kept, or <see langword="null"/> to open it over its owner every time.</param>
+    public ColorPickerService(Func<ColorScheme?>? colorSchemeProvider = null, Action<ColorScheme>? customColorsChosen = null, IWindowPlacementStore? placements = null)
     {
+        _placement = placements is null ? null : new DialogPlacement(placements, "ColorPicker");
         _colorSchemeProvider = colorSchemeProvider;
         _customColorsChosen = customColorsChosen;
     }
@@ -40,7 +43,7 @@ public class ColorPickerService : IColorPickerService
                 onColorChanged?.Invoke(ToVector(viewModel.SelectedColor));
         };
 
-        if (!DialogHost.Show(viewModel))
+        if (!DialogHost.Show(viewModel, placement: _placement))
         {
             onColorChanged?.Invoke(initialColor);
             return null;

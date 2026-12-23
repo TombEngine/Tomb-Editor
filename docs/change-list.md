@@ -107,6 +107,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Animated textures: Replace, Delete and Move used only one of several selected frames | All selected frames |
 | fix | Animated textures: the largest numbers were lower than before (120 frames per second, 256 generated frames, whole degrees) | 1000, 32767 and two decimals. The captions name cycles and degrees for Tomb Engine |
 | fix | Animated textures: a repeat count was lost when you pressed Tab and closed the window | It is kept |
+| fix | The animated textures window, the material editor and the color picker did not keep or take over their old place | They do |
 
 ### Small sizes
 

@@ -113,7 +113,11 @@ public static class Program
             new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) },
             EditorDialogCatalog.Register,
             NickelonyThemeBridge.EnsureRegistered);
-        services.AddTombEditorDialogServices(() => ViewColorScheme.Read(settings), scheme => _ = ViewColorScheme.SaveCustomColors(settings, scheme.CustomColors));
+        services.AddTombEditorDialogServices(
+            () => ViewColorScheme.Read(settings),
+            scheme => _ = ViewColorScheme.SaveCustomColors(settings, scheme.CustomColors),
+            new SettingsWindowPlacementStore(settings));
+
         services.AddSingleton(settingsHost);
         services.AddTombEditor();
 
@@ -347,11 +351,11 @@ public static class Program
                 if (ServiceLocator.Current is { } services)
                     TombEditorAgentStartup.Start(services, mainWindow);
 
+                HotkeyMigrationStartup.ShowLostKeys(lostKeys, messages);
                 OpenStartupLevel(mainWindow, editor, startFile);
             };
             application.Run(mainWindow);
         }
-                HotkeyMigrationStartup.ShowLostKeys(lostKeys, messages);
         catch (Exception exception)
         {
             log.HandleException(exception);
