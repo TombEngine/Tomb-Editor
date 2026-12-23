@@ -195,6 +195,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Skeleton editor: Ctrl+Up and Ctrl+Down did not move the bone while the tree or a number box had the keyboard | They always do |
 | fix | Skeleton editor: the tooltips of the buttons were missing | They are back |
 | fix | Mesh editor: after picking a vertex to remap you had to click the number box first | You can type the number at once |
+| fix | The round handles of a blend curve were drawn over the border and the controls beside it, for example with "Ease In" | They stay inside the border, as in the classic version |
 | fix | Mesh editor: the backslash key did not rotate the texture on a US keyboard | It does, with Shift it mirrors |
 | fix | Shift with an arrow key did not extend the selection in the object lists | It does |
 | fix | Shift and a click over a closed group also selected the objects hidden in it, and Delete removed them | Only the rows that you see are selected |

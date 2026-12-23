@@ -37,6 +37,9 @@ public class BezierCurveEditor : FrameworkElement
 
     public BezierCurveEditor()
     {
+        // A handle at the edge is a circle around a point of the border, and WPF draws past the bounds of an element unless it is told not to.
+        ClipToBounds = true;
+
         IsEnabledChanged += (_, _) => InvalidateVisual();
 
         // The editor redraws on a change of the theme only while it is in a window.
@@ -146,7 +149,7 @@ public class BezierCurveEditor : FrameworkElement
 
         var innerBorderPen = new Pen(outlineBrush, 3.0);
         innerBorderPen.Freeze();
-        drawingContext.DrawRectangle(null, innerBorderPen, new Rect(1.5, 1.5, w - 3.0, h - 3.0));
+        drawingContext.DrawRectangle(null, innerBorderPen, new Rect(0.5, 0.5, w - 1.0, h - 1.0));
 
         var borderPen = new Pen(new SolidColorBrush(lightBorder), 1.0);
         borderPen.Freeze();
