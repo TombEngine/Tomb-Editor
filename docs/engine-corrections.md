@@ -28,23 +28,12 @@ original game.
 | 5 | TR2, TR3, TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
 | 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
 | 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |
-| 8 | TRNG | More than 2048 texture infos of animated textures overrun a table when the level loads. A group texturing tool gets there fast: each part of a frame is a sequence of its own, so 128 parts of 16 frames are enough. Nothing warns | Warn above 2048, and leave further parts still | read |
-| 8b | TRNG, TRNG CE | More than 40 animated sequences pass a table, so a set without an entry among the first 40 plays at a wrong speed. "Second p-range" (flip effect 59) finds nothing when the first set only has parts or variants | One entry in the header for each set, as NGLE writes it | read |
-| 9 | TRNG, TRNG CE | Rooms above 512 overwrite data of the engine when the level loads. The editor allows 1023 | Limit 512, for the room slots too | read |
-| 9b | TR4, TRNG | A long sound overruns a buffer. The warning measures the source file and not the converted sound: 20 seconds at 11 kHz and 8 bit pass without one | Measure the converted sound: 256 KB for TR4, 768 KB for TRNG | read |
 
 ## 2. The level does something else than the editor shows
 
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
-| 10 | TRNG, TRNG CE | A negative timer in the first trigger of a sector sets one shot and all code bits. The timer byte also has a sign, so 200 means -56 | Keep the low byte, warn outside -128 to 127 | file |
-| 11 | TRNG, TRNG CE | An action with an odd extra that is first in its sector runs once for ever, and objects in that sector become one shot | The same line | file |
-| 11b | TRNG, TRNG CE | About 45 conditions without an extra value, such as "Present inventory item", never start an object in the same sector: the code bits are missing. Flip effects and actions there work | Write the code bits when the condition has no extra | read twice, needs the game |
-| 11c | TRNG, TRNG CE | Condition 34 (Lara touches a static) writes its static like a moveable | The type of a parameter, as NGLE. Together with 11b | read |
-| 11d | TRNG, TRNG CE | Action 45 starts a wrong flyby: it holds the number of the camera, the engine expects the sequence | Write the sequence | read |
-| 11e | TRNG, TRNG CE | Flip effects 77 and 80 with a slot above 127 end the trigger list of the sector | Offer 0 to 127 | read |
 | 11f | TRNG, TRNG CE | Action 70 has no speed to choose, so nothing moves | Offer the extra 1 to 127 | read |
-| 12 | TRNG, TRNG CE | A scrolling texture that is only used additive or mirrored probably stands still | Also write the plain sequence | file, needs the game |
 | 13 | TR1, TR2, TR3, TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group | read |
 | 14 | TR4, TR5 | Quicksand left from another engine is hidden in the editor and still written. It does nothing there | Do not write it | read |
 | 15 | all | Camera modes and timers left from another engine are hidden and still written | Write what the engine has | read |
@@ -63,7 +52,6 @@ original game.
 | 27 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
 | 32 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
 | 33 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |
-| 34 | TRNG, TRNG CE | "Animation range" means a number inside the finished level | One entry for each set solves it with 8 | read |
 | 36 | all but TEN | Room size 32 is allowed, "too big" or not offered, by place | One limit | read |
 | 37 | TR4, TRNG, TRNG CE, TEN | Four places disagree about script IDs. A placed object gets one in TR4, TRNG and TRNG CE. The name and the context menu show it, and pasted rooms get new ones, only in TRNG and TRNG CE. `objects.assign-script-id` also gives one in TEN, and refuses TR4 | One rule, after reading what each engine does with the IDs | read in the suite only |
 

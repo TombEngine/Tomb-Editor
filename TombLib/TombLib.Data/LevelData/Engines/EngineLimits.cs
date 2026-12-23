@@ -19,7 +19,7 @@ namespace TombLib.LevelData.Engines;
 /// </para>
 /// <para>
 /// The engines agree where they can be checked: <c>MAX_ROOMS</c> is 1024 in TRX (<c>game/rooms/const.h</c>) and in TombEngine (<c>Game/control/control.h</c>),
-/// and the editor holds 1024 rooms at most (<see cref="Level.MaxNumberOfRooms"/>).
+/// and the editor holds 1024 rooms at most (<see cref="Level.MaxNumberOfRooms"/>). TRNG has room for 512, fewer than the catalog of TR4 says.
 /// </para>
 /// </remarks>
 /// <param name="RoomSize">The size, in sectors with the border walls, that a side of a room must stay below: a room of the limit or larger may not draw right.</param>

@@ -904,7 +904,7 @@ NG_SoundMapSize                                                   | 0         | 
 
 == Limits, as a level is measured against them == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 size of a room, in sectors                        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
-rooms                                             | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 1023      | 1023      | 1024
+rooms                                             | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 512       | 512       | 1024
 rooms joined by floor portals                     | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
 moveables                                         | 256       | 256       | 256       | 1024      | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
 moveables without trouble                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none

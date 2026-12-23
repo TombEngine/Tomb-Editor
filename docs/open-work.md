@@ -26,15 +26,10 @@ Not repeated here:
 Agreed with the owner, in this order. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
 request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
 
-1. **TRNG, more than 2048 texture infos of animated textures** overrun a table while the level loads. New with the port of
-   [#1124](https://github.com/TombEngine/Tomb-Editor/pull/1124): 128 different parts of a frame in a set of 16 frames are enough, and
-   nothing warns. Warn, and leave further parts still. [engine-corrections.md](engine-corrections.md), 8.
-2. **TRNG, more than 40 animated sequences** can play at a wrong speed, and flip effect 59 (second p-range) can find nothing. Write
-   one entry in the header for each set. engine-corrections.md, 8b.
-3. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
+1. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
    is painted with Brush or Fill stands still. The pull request keeps it. `TexturingServices.Texture` does the same for the agent
    command.
-4. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
+2. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
    and a look at it in a game ([windows-checks.md](windows-checks.md), the entry "#1124").
 
 The other wrong engine rules follow, see engine-corrections.md.

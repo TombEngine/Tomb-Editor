@@ -42,6 +42,17 @@ namespace TombLib.LevelData.Compilers
                 _roomUnmapping.Add(room);
             }
 
+            if (_fileEngine.OwnLimits.TryGetValue(Limit.RoomMaxCount, out int maxRooms))
+            {
+                if (_roomUnmapping.Count > maxRooms)
+                    _progressReporter.ReportWarn("Level has " + _roomUnmapping.Count + " rooms, but " + _fileEngine.Name + " has room for " + maxRooms + ". The game may crash, above all when it is saved.");
+
+                var highRooms = _sortedRooms.Skip(maxRooms).Where(r => r != null).ToList();
+
+                if (highRooms.Count > 0)
+                    _progressReporter.ReportWarn("Level has " + highRooms.Count + " rooms in slots above " + (maxRooms - 1) + ", the first of them is '" + highRooms[0] + "'. A script that names such a room, or a trigger or a script that names a static mesh in it, may find another one.");
+            }
+
             _staticsTable = new Dictionary<StaticInstance, int>(ReferenceEqualityComparer.Instance);
 
             foreach (var room in _roomRemapping.Keys)

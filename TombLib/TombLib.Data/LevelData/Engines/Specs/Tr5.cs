@@ -179,6 +179,7 @@ internal static class Tr5
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
+            HasSignedTimer = false,
             HasFinishTimer = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true

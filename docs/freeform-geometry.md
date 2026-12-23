@@ -254,7 +254,7 @@ So **a brush with many splits is cheap as long as each cell shows a whole tile.*
   one picture share its place on the page when the face names its `ParentArea`. Cheap. The time to search for an info
   grows with many pieces (not measured).
 - Trap: painting with Brush or Fill clears `ParentArea` today (`TombEditor/Texturing/FaceTexturing.cs:407`, `:857`,
-  also `docs/open-work.md`, item 3). A subdivided face must set it again when it makes its pieces.
+  also `docs/open-work.md`, "The editor half of #1124"). A subdivided face must set it again when it makes its pieces.
 
 ### 5.3 Animation by frames
 
@@ -274,8 +274,8 @@ These numbers are for quads that are not mirrored. Bent cells are triangles: cou
 - TombEngine: no limit is reached, but each sequence is one more small texture and at least one more draw call in each
   room that uses it (one bucket per sequence: `Compilers/TombEngine/Rooms.cs:1052`; the draw loop is TEN:
   `Renderer/RendererDraw.cpp:3355-3393`). Three sets at 8x8 are 192 of them. That is bad.
-- TRNG: 40 sequences and 2048 animated infos (`docs/open-work.md`, items 1 and 2). Three sets at 4x4 (48 sequences) or
-  two sets of 16 frames at 8x8 (2048 infos) already use it up.
+- TRNG: 1024 sequences (`Compilers/TexturePacking/TrngAnimationTables.cs`). The last ones above it stand still, with a
+  warning. Sixteen sets at 8x8 use it up, and fewer when pieces are bent or mirrored.
 
 **The fix is a small engine change.** Today the shader ignores the coordinates of an animated polygon. It takes corner
 0 to 3 of the current frame (TEN: `Shaders/AnimatedTextures.hlsli:70-109`). That is why pieces need their own

@@ -1,6 +1,7 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Triggers;
+using TombLib.NG;
 
 namespace TombLib.Tests.LevelData.Triggers;
 
@@ -40,6 +41,24 @@ public class SectorTriggerChainTests
         Assert.AreEqual(TriggerType.Trigger, chain.Setup?.TriggerType, "Only the extended trigger set has conditions.");
         Assert.AreEqual(1, chain.Triggers.Count);
         Assert.IsNull(Chain().Setup);
+    }
+
+    [TestMethod]
+    public void OnlyTheConditionsForWhichTheEngineSetsNoCodeBits_LeaveThemToTheLevel()
+    {
+        // The conditions for which the engine does not set the five bits itself.
+        int[] left = [1, 2, 15, 17, 18, 19, 26, 27, 28, 30, 31, 33, 34, 35, 46, 47, 48, 49, 50, 51, 56, 57, 58, 59, 81, 85, 86, 87, 88, 89, 90, 91, 92];
+
+        NgCatalogLoader.EnsureLoaded();
+
+        LevelSettings settings = new LevelBuilder(TRVersion.Game.TRNG).Build().Settings;
+        int[] conditions = [.. NgCatalog.Instance.ConditionTrigger.MainList.Keys.Where(number => SectorTriggerChain.HasCodeBits(settings, Condition(number))).Select(static number => (int)number)];
+
+        CollectionAssert.AreEqual(left, conditions);
+        Assert.IsTrue(SectorTriggerChain.HasCodeBits(settings, new TriggerInstance(default) { TriggerType = TriggerType.Heavy }));
+
+        static TriggerInstance Condition(ushort number)
+            => new(default) { TriggerType = TriggerType.ConditionNg, TargetType = TriggerTargetType.ParameterNg, Timer = new TriggerParameterUshort(number) };
     }
 
     // The triggers of one sector of a level for the original TR4 engine, in the order they were placed.

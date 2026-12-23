@@ -176,6 +176,7 @@ internal static class Tr2
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
+            HasSignedTimer = false,
             HasFinishTimer = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true
