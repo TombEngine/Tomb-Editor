@@ -96,6 +96,10 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
 | fix (TR1, TR1X) | A new trigger on an empty puzzle hole started with the type "Trigger", because the catalog gave the four holes names that Tomb Engine does not have | It starts as a "Key" trigger |
 | fix (TR1, TR2) | A wad converted to Tomb Engine: the puzzle items, puzzle holes and filled puzzle holes of TR1 found no slot, and the first filled hole of TR2 went to the slot of the third | They go to the slot of the same kind and number |
+| fix (TR1 to TR5) | A wad or a level converted to Tomb Engine, or a single object copied into a Tomb Engine wad: many objects, sprites and sounds had no counterpart or the wrong one. For example the flame emitters of TR1, TR2 and TR3, the pistols of TR3 and the smoke emitters of TR3, TR4 and TR5 were left out, the hammerhead of TR4 became a shark, and the trapdoors of TR1 could be pulled open by hand | They go to the counterpart in Tomb Engine. What is not certain is as before |
+| fix (TR1, TR2, TR3) | "Remove unused objects" also removed objects that the game makes or needs itself, such as the mutants in the pods of TR1, the dragon of TR2 and the keys in the inventory | They stay in the level |
+| fix | Some objects had a wrong name, for example "Sword of Damocles" for the second falling ceiling of TR1 and "Hydro propeller" for the UPV of TR3 | They have the name of what the engine does with them |
+| fix (Tomb Engine) | Five objects had a name that the engine does not know, for example CLASSIC_ROLLINGBALL. A node or a property with such a name gave an error in the game | They have the names of the engine, for example CLASSIC_ROLLING_BALL. A node that was saved with the old name keeps its object: open the event and save the level once |
 | fix | A new trigger for a group with, for example, a switch and a key hole took the object of the one and the type of the other: a "Key" trigger on the switch | Object and type come from the first of these objects in the group |
 | fix (TRNG) | Trigger window: after a change from one flipeffect or action to another, a list could still show the entries of the first one, and what you picked was saved as 0. Flipeffect 78 after 54, for example | The list always belongs to the chosen flipeffect or action, and what you pick is saved |
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
@@ -221,6 +225,8 @@ An old level can show these warnings for the first time. The level itself is the
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| fix | Animations and states with a missing or wrong name: Lara in Tomb Engine, the husky of TR5, the diver of TR3 | They have the names of the engine |
+| fix (Tomb Engine) | In a wad with the giant mutant, the double of Lara could be shown with body parts of the mutant | It is shown with its own body |
 | behaves differently | A box typed the wrong way round was stored that way, and Lara walked through the object | The values are put in order when you press OK |
 | new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |
 | fix | Animation editor: inserting, deleting, pasting or resampling frames left a wrong end frame or moved sounds | The end frame follows the frames. Sounds follow when an animation is resampled or reversed, but not yet when key frames are inserted, deleted, pasted or interpolated. State changes follow only "Resample to the frame rate", so check them after the other edits |

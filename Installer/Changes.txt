@@ -24,6 +24,9 @@ Tomb Editor:
  * Fixed hard and smooth edges of imported geometry in TEN, which now stay as they are in the file.
  * Fixed automatic key trigger for empty puzzle holes in TR1 and TR1X.
  * Fixed puzzle items and holes of TR1 and TR2 wads getting lost or mixed up when converting to TEN.
+ * Fixed many objects, sprites and sounds of TR1 to TR5 getting lost or becoming other ones when converting to TEN.
+ * Fixed "Remove unused objects" removing objects that TR1, TR2 and TR3 make themselves, such as mutants from pods and keys in the inventory.
+ * Fixed wrong names of objects of TR1 to TR5, and of five TEN objects such as CLASSIC_ROLLING_BALL, which gave an error in nodes and properties.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.
@@ -31,6 +34,7 @@ WadTool:
  * Changed the Y fields of the static editor, so that Y min is always the lowest value. Boxes that are stored upside down are shown and can be put in order.
  * Changed image export, which no longer offers GIF.
  * Fixed end frames, state changes and sounds of animations after inserting, deleting, pasting or resampling frames.
+ * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
 
 TombIDE:
  * Fixed wads and textures getting lost when a level is imported as a copy.
