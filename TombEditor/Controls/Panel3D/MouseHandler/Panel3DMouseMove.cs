@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands;
+using TombEditor.SectorEditing;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
@@ -265,7 +266,6 @@ namespace TombEditor.Controls.Panel3D
                                         {
                                             if (belongsToFloor && _toolHandler.ReferencePicking.BelongsToFloor)
                                             {
-                                                _editor.SelectedRoom.Sectors[pos.X, pos.Y].Floor.SetHeight(edge, _toolHandler.ReferenceSector.Floor.Min);
                                                 _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraFloorSplits.Clear();
 
                                                 for (int i = 0; i < _toolHandler.ReferenceSector.ExtraFloorSplits.Count; i++)
@@ -273,13 +273,21 @@ namespace TombEditor.Controls.Panel3D
                                             }
                                             else if (!belongsToFloor && !_toolHandler.ReferencePicking.BelongsToFloor)
                                             {
-                                                _editor.SelectedRoom.Sectors[pos.X, pos.Y].Ceiling.SetHeight(edge, _toolHandler.ReferenceSector.Ceiling.Min);
                                                 _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Clear();
 
                                                 for (int i = 0; i < _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Count; i++)
                                                     _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Add(new SectorSplit(_toolHandler.ReferenceSector.ExtraCeilingSplits[i].Min));
                                             }
                                         }
+
+                                        if (belongsToFloor == _toolHandler.ReferencePicking.BelongsToFloor)
+                                        {
+                                            Sector reference = _toolHandler.ReferenceSector;
+
+                                            SurfaceHeightEdits.Flatten(_editor.SelectedRoom, new RectangleInt2(pos, pos), belongsToFloor ? reference.Floor.Min : reference.Ceiling.Min,
+                                                ceiling: !belongsToFloor, includeWalls: true);
+                                        }
+
                                         EditorActions.SmartBuildGeometry(_editor.SelectedRoom, new RectangleInt2(pos, pos));
                                         break;
 
