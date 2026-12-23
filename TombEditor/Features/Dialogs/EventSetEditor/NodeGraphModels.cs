@@ -32,8 +32,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private readonly NodeEditorOptions _options;
         private readonly double _gridStep;
-        private readonly string _functionDisplay;
-        private readonly NodeFunction? _function;
+        private NodeFunction? _function;
 
         private static int _topZIndex;
 
@@ -55,7 +54,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             Node = node;
             _options = options;
             _gridStep = options.GridStep;
-            _functionDisplay = function?.Name ?? node.Function;
             _function = function;
             IsUnsupported = function?.IsUnsupported(eventType) ?? false;
 
@@ -84,6 +82,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Raised when the user picks another function in the node's combo.</summary>
         public event Action<NodeViewModel, NodeFunction>? FunctionChangeRequested;
 
+        /// <summary>Gets or sets whether the function list of the node is open, where a search can go on to the next function.</summary>
+        [ObservableProperty]
+        private bool _isFunctionListOpen;
+
         public NodeFunction? SelectedFunction
         {
             get => _function;
@@ -92,9 +94,14 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 if (value is null || ReferenceEquals(value, _function))
                     return;
 
+                _function = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(FunctionDescription));
+                OnPropertyChanged(nameof(FunctionName));
                 FunctionChangeRequested?.Invoke(this, value);
             }
         }
+
         public bool HasArguments => Arguments.Count > 0;
 
         /// <summary>The node's function is not usable with the event type being edited (#1156).</summary>
@@ -160,7 +167,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        public string FunctionName => string.IsNullOrEmpty(_functionDisplay) ? AppLocalization.Instance["TombEditor.NodeEditor.NoFunction"] : _functionDisplay;
+        public string FunctionName => (_function?.Name ?? Node.Function) is { Length: > 0 } name ? name : AppLocalization.Instance["TombEditor.NodeEditor.NoFunction"];
         public double Width => Node.Size;
 
         [ObservableProperty] private double _height = 64;

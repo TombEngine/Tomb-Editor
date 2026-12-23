@@ -8,6 +8,7 @@ using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
+using TombLib.LevelData.VisualScripting;
 
 namespace TombEditor.Tests.Features.Dialogs.EventSetEditor;
 
@@ -64,6 +65,49 @@ public class NodeListKeyTests
             Assert.IsTrue(view.Focus());
             Assert.IsTrue(Press(Key.N), "On the canvas the letters add nodes.");
             Assert.AreEqual(3, nodes.Nodes.Count);
+        });
+
+    [TestMethod]
+    public void EnterInTheFunctionList_GoesOnToTheNextMatch_AndTheNodeHasTheFunctionAtOnce()
+        => WithNodes((nodes, view) =>
+        {
+            NodeViewModel first = nodes.Nodes[0];
+            TriggerNode node = first.Node;
+            var list = (SearchableComboBox)ListOf(view, true);
+
+            // A text that several functions have.
+            string text = first.AvailableFunctions.SelectMany(static function => function.Name.Split(' ')).Where(static word => word.Length > 4)
+                .GroupBy(static word => word).First(static words => words.Count() > 2).Key;
+
+            NodeFunction[] matches = [.. list.Items.Cast<NodeFunction>().Where(function => function.Name.Contains(text, StringComparison.OrdinalIgnoreCase))];
+
+            Assert.IsTrue(list.Focus());
+            list.IsDropDownOpen = true;
+            Settle();
+            list.SearchText = text;
+
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(Press(Key.Enter));
+                Assert.IsTrue(list.IsDropDownOpen && list.IsVisible && list.SearchTextBox!.IsKeyboardFocused, $"Enter {i}: the search goes on.");
+                Assert.AreSame(matches[i], list.SelectedItem);
+                Assert.AreEqual(matches[i].Signature, node.Function);
+                Assert.AreEqual(matches[i].Arguments.Count, node.Arguments.Count, "The arguments belong to the function.");
+            }
+
+            Assert.IsTrue(Press(Key.Escape));
+
+            NodeViewModel shown = nodes.Nodes.Single(model => ReferenceEquals(model.Node, node));
+
+            Assert.AreNotSame(first, shown);
+            Assert.AreSame(matches[2], shown.SelectedFunction);
+            Assert.AreEqual(matches[2].Arguments.Count, shown.Arguments.Count, "The node shows the arguments of the function.");
+
+            // Back to the first function in one go, by a list that is closed.
+            shown.SelectedFunction = matches[0];
+            Settle();
+            Assert.AreEqual(matches[0].Signature, node.Function);
+            Assert.AreEqual(matches[0].Arguments.Count, nodes.Nodes.Single(model => ReferenceEquals(model.Node, node)).Arguments.Count);
         });
 
     private static void Settle()
