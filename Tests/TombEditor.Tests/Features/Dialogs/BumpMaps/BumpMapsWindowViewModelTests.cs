@@ -54,6 +54,21 @@ public class BumpMapsWindowViewModelTests
     }
 
     [TestMethod]
+    public void RemovingTheCustomFileLeavesTheLevelUnsaved()
+    {
+        using var services = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        LevelTexture texture = TextureSquares.Add(editor);
+
+        texture.BumpPath = "bump.png";
+        editor.HasUnsavedChanges = false;
+
+        new BumpMapsWindowViewModel(texture, editor).ToggleCustomFileCommand.Execute(null);
+
+        Assert.IsTrue(editor.HasUnsavedChanges);
+    }
+
+    [TestMethod]
     public void ClosingTheWindowWithoutAChangeMakesNoStep()
     {
         using var services = new DialogServiceScope();

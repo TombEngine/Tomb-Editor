@@ -9,6 +9,7 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:rendering="clr-namespace:TombLib.Rendering;assembly=TombLib.Rendering"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	MinWidth="140"
 	MinHeight="116"
 	d:DesignHeight="220"
@@ -27,7 +28,7 @@
 			HorizontalContentAlignment="Stretch"
 			VirtualizingPanel.IsVirtualizing="True"
 			VirtualizingPanel.VirtualizationMode="Recycling"
-			MouseDoubleClick="TriggersList_MouseDoubleClick">
+			tombLib:RowDoubleClick.Command="{Binding EditTriggerCommand}">
 
 			<ListBox.ItemTemplate>
 				<DataTemplate>

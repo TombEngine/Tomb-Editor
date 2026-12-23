@@ -14,6 +14,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings;
 
 public partial class LevelSettingsWindow : DialogView
 {
+    // The gaps between a preview and the edge of the window, and between a preview and its cell.
+    private const double PreviewMargin = 5.0;
+
     private Window? _preview;
 
     public LevelSettingsWindow()
@@ -89,13 +92,18 @@ public partial class LevelSettingsWindow : DialogView
     {
         _preview?.Close();
 
-        var origin = ((FrameworkElement)anchor).PointToScreen(new Point(0, 0));
+        var button = (FrameworkElement)anchor;
         var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
+
+        Point position = FitPreview(
+            GetScreenBounds(button, scale),
+            GetScreenBounds(this, scale),
+            new Size(preview.Width, preview.Height));
 
         preview.Owner = HostWindow;
         preview.WindowStartupLocation = WindowStartupLocation.Manual;
-        preview.Left = origin.X * scale;
-        preview.Top = origin.Y * scale;
+        preview.Left = position.X;
+        preview.Top = position.Y;
         preview.Closed += (_, _) =>
         {
             if (ReferenceEquals(_preview, preview))
@@ -104,5 +112,26 @@ public partial class LevelSettingsWindow : DialogView
 
         _preview = preview;
         preview.Show();
+    }
+
+    private static Rect GetScreenBounds(FrameworkElement element, double scale)
+    {
+        Point origin = element.PointToScreen(default);
+
+        return new Rect(origin.X * scale, origin.Y * scale, element.ActualWidth, element.ActualHeight);
+    }
+
+    /// <summary>
+    /// Finds the place of a preview: left of its cell, so that the rows stay readable, centered on it and inside the window from top to bottom. It never starts left of the screen.
+    /// </summary>
+    internal static Point FitPreview(Rect cell, Rect window, Size preview)
+    {
+        double left = Math.Max(cell.Left - preview.Width - PreviewMargin, SystemParameters.VirtualScreenLeft);
+        double top = cell.Top + ((cell.Height - preview.Height) / 2.0);
+
+        top = Math.Min(top, window.Bottom - preview.Height - PreviewMargin);
+        top = Math.Max(top, window.Top + PreviewMargin);
+
+        return new Point(left, top);
     }
 }

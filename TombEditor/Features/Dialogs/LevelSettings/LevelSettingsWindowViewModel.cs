@@ -41,6 +41,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
+        /// <summary>Gets the settings that the window edits, a copy of the ones of the level.</summary>
+        public LevelSettingsData Settings => _settings;
+
         public IReadOnlyList<Game> GameVersions { get; } = AllVersions.ToList();
         public IReadOnlyList<PathVariableRow> PathVariables { get; }
 
@@ -183,6 +186,20 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [NotifyCanExecuteChangedFor(nameof(MoveSampleDownCommand))]
         private IList? _selectedSamples;
 
+        // The row that a list shows as selected. The commands that add rows select the last new one, so it comes into view.
+
+        [ObservableProperty]
+        private TextureRow? _selectedTexture;
+
+        [ObservableProperty]
+        private WadRow? _selectedWad;
+
+        [ObservableProperty]
+        private SoundCatalogRow? _selectedSoundCatalog;
+
+        [ObservableProperty]
+        private SampleRow? _selectedSample;
+
         public bool HasSelectedTexture => SelectedTextures is { Count: > 0 };
         public bool HasSelectedWad => SelectedWads is { Count: > 0 };
         public bool HasSelectedSoundCatalog => SelectedSoundCatalogs is { Count: > 0 };
@@ -193,12 +210,22 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             var paths = LevelFileDialog.BrowseFiles(Owner, _settings, _settings.LevelFilePath, _localizationService["BrowseTexturesTitle"], ImageC.FileExtensions, VariableType.LevelDirectory).ToList();
 
+            AddTextureFiles(paths);
+        }
+
+        /// <summary>Loads image files and adds them as level textures.</summary>
+        /// <param name="paths">The paths, which may hold variables of the level.</param>
+        internal void AddTextureFiles(IReadOnlyList<string> paths)
+        {
             // Textures are loaded concurrently.
             var textures = new LevelTexture[paths.Count];
             Parallel.For(0, paths.Count, i => textures[i] = new LevelTexture(_settings, paths[i]));
 
             foreach (var texture in textures)
                 Textures.Add(new TextureRow(_settings, texture));
+
+            if (textures.Length > 0)
+                SelectedTexture = Textures[^1];
         }
 
         [RelayCommand(CanExecute = nameof(HasSelectedTexture))] private void DeleteTexture() => SelectionListOperations.Remove(Textures, SelectedTextures);
@@ -210,6 +237,13 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             var paths = LevelFileDialog.BrowseFiles(Owner, _settings, _settings.LevelFilePath, _localizationService["BrowseWadsTitle"], Wad2.FileExtensions, VariableType.LevelDirectory).ToList();
 
+            await AddWadFilesAsync(paths);
+        }
+
+        /// <summary>Loads object files and adds them, with the sound catalogs that belong to them.</summary>
+        /// <param name="paths">The paths, which may hold variables of the level.</param>
+        internal async Task AddWadFilesAsync(IReadOnlyList<string> paths)
+        {
             if (paths.Count == 0)
                 return;
 
@@ -225,6 +259,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
             foreach (var wad in loaded.Wads)
                 WadRows.Add(new WadRow(_settings, wad));
+
+            if (loaded.Wads.Count > 0)
+                SelectedWad = WadRows[^1];
 
             // Autoswitch game version if necessary.
             if (EditorActions.AutoswitchGameVersion(_settings, loaded.Wads.Select(wad => wad.Wad)))
@@ -273,6 +310,13 @@ namespace TombEditor.Features.Dialogs.LevelSettings
                 .Where(path => SoundCatalogs.All(catalog => catalog.Path != path))
                 .ToList();
 
+            await AddSoundCatalogFilesAsync(paths);
+        }
+
+        /// <summary>Loads sound catalogs and adds them.</summary>
+        /// <param name="paths">The paths, which may hold variables of the level.</param>
+        internal async Task AddSoundCatalogFilesAsync(IReadOnlyList<string> paths)
+        {
             if (paths.Count == 0)
                 return;
 
@@ -283,6 +327,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
             foreach (var catalog in catalogs)
                 SoundCatalogs.Add(CreateSoundCatalogRow(catalog));
+
+            SelectedSoundCatalog = SoundCatalogs[^1];
         }
 
         [RelayCommand(CanExecute = nameof(HasSelectedSoundCatalog))] private void DeleteSoundCatalog() => SelectionListOperations.Remove(SoundCatalogs, SelectedSoundCatalogs);
@@ -294,7 +340,15 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             string? result = LevelFileDialog.BrowseFolder(Owner, _settings, _settings.LevelFilePath, _localizationService["BrowseNewSoundFolderTitle"], VariableType.LevelDirectory);
             if (result != null)
-                SampleRows.Add(new SampleRow(_settings, new WadSoundPath(result)));
+                AddSampleFolder(result);
+        }
+
+        /// <summary>Adds a folder of sounds.</summary>
+        /// <param name="path">The path, which may hold variables of the level.</param>
+        internal void AddSampleFolder(string path)
+        {
+            SampleRows.Add(new SampleRow(_settings, new WadSoundPath(path)));
+            SelectedSample = SampleRows[^1];
         }
 
         [RelayCommand(CanExecute = nameof(HasSelectedSample))] private void DeleteSample() => SelectionListOperations.Remove(SampleRows, SelectedSamples);
@@ -602,10 +656,13 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [NotifyCanExecuteChangedFor(nameof(DeleteImportedGeometryCommand))]
         private IList? _selectedImportedGeometries;
 
+        [ObservableProperty] private ImportedGeometryRow? _selectedImportedGeometry;
+
         public bool HasSelectedImportedGeometry => SelectedImportedGeometries is { Count: > 0 };
 
         [RelayCommand]
-        private Task AddImportedGeometryAsync() => _importedGeometryEditor.AddAsync(this);
+        private async Task AddImportedGeometryAsync()
+            => SelectedImportedGeometry = await _importedGeometryEditor.AddAsync(this) ?? SelectedImportedGeometry;
 
         [RelayCommand(CanExecute = nameof(HasSelectedImportedGeometry))]
         private void DeleteImportedGeometry() => _importedGeometryEditor.Delete(SelectedImportedGeometries);

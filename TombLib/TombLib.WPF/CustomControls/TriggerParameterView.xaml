@@ -37,6 +37,7 @@
 			x:Name="numericPart"
 			Grid.Column="0"
 			VerticalAlignment="Stretch"
+			LargeIncrement="256"
 			Minimum="-32768"
 			Maximum="65535"
 			ValueChanged="OnNumericValueChanged"

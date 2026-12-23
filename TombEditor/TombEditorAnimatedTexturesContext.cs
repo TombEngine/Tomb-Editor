@@ -9,15 +9,34 @@ namespace TombEditor;
 public class TombEditorAnimatedTexturesContext : TombLib.WPF.Features.AnimatedTextures.IAnimatedTexturesContext, IDisposable
 {
 	private readonly Editor _editor;
+	private readonly List<AnimatedTextureSet> _editedSets;
+	private List<AnimatedTextureSet> _knownSets;
 
 	public TombEditorAnimatedTexturesContext(Editor editor)
 	{
 		_editor = editor;
+		_editedSets = AnimatedTextureSets;
+		_knownSets = CloneSets();
 		_editor.EditorEventRaised += EditorEventRaised;
 	}
 
 	/// <summary>Stops listening to editor events.</summary>
 	public void Dispose() => _editor.EditorEventRaised -= EditorEventRaised;
+
+	/// <summary>
+	/// Marks the level unsaved when its sets changed since the last call. The window writes the sets in place and says nothing of what it changed.
+	/// A level that replaced the edited one is not marked.
+	/// </summary>
+	public void MarkChanges()
+	{
+		if (!ReferenceEquals(_editedSets, AnimatedTextureSets) || AnimatedTextureSet.AreSame(_knownSets, _editedSets))
+			return;
+
+		_knownSets = CloneSets();
+		_editor.HasUnsavedChanges = true;
+	}
+
+	private List<AnimatedTextureSet> CloneSets() => _editedSets.ConvertAll(static set => set.Clone());
 
 	private void EditorEventRaised(IEditorEvent obj)
 	{

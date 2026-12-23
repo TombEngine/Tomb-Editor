@@ -13,6 +13,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF.Input;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 
@@ -47,6 +48,10 @@ public partial class MainWindow : Window
         // Like the WinForms list, sounds are shown sorted by id.
         SoundList.Items.SortDescriptions.Add(new SortDescription(nameof(SoundInfoViewModel.Id), ListSortDirection.Ascending));
         SoundList.Columns[0].SortDirection = ListSortDirection.Ascending;
+        viewModel.GetShownSounds = () => SoundList.Items.OfType<SoundInfoViewModel>();
+
+        viewModel.CommitInput = TypedNumber.Commit;
+        TypedNumber.CommitWithoutKeyboard(this);
 
         RestorePlacement();
         Closing += WindowClosing;

@@ -1,4 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using System;
 using System.Collections.Generic;
 
 namespace TombIDE.Presentation.LevelManager;
@@ -91,4 +93,32 @@ public sealed class LevelResourceGroupViewModel : ObservableObject
 		get => _isExpanded;
 		set => SetProperty(ref _isExpanded, value);
 	}
+}
+
+/// <summary>
+/// A program of the sidebar in the menu of a resource: "Open with" and its name.
+/// </summary>
+public sealed class ResourceProgramViewModel
+{
+	/// <summary>
+	/// Creates the entry.
+	/// </summary>
+	/// <param name="path">The program.</param>
+	/// <param name="header">The text of the entry.</param>
+	/// <param name="open">Opens a resource with the program.</param>
+	public ResourceProgramViewModel(string path, string header, Action<LevelResourceViewModel> open)
+	{
+		Path = path;
+		Header = header;
+		OpenCommand = new RelayCommand<LevelResourceViewModel>(resource => open(resource!), static resource => resource is { Exists: true });
+	}
+
+	/// <summary>Gets the full path of the program.</summary>
+	public string Path { get; }
+
+	/// <summary>Gets the text of the entry.</summary>
+	public string Header { get; }
+
+	/// <summary>Opens a resource with the program.</summary>
+	public IRelayCommand<LevelResourceViewModel> OpenCommand { get; }
 }

@@ -1,6 +1,7 @@
 #nullable enable
 
 using DarkUI.WPF.AvalonDock;
+using DarkUI.WPF.Extensions;
 using System;
 using System.Linq;
 using System.Windows;
@@ -9,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Input;
 using WadTool.Controls;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
@@ -86,6 +88,10 @@ public partial class AnimationEditorWindow : DialogView
         if (textInput && !(control && e.Key is Key.S or Key.Z or Key.Y or Key.I))
             return;
 
+        // The arrow keys move through the list that has the focus.
+        if (e.Key is Key.Up or Key.Down && IsInList(Keyboard.FocusedElement as DependencyObject))
+            return;
+
         if (HandleSelectionKey(e, control, none))
             return;
 
@@ -105,12 +111,21 @@ public partial class AnimationEditorWindow : DialogView
             _ => null
         };
 
-        if (command is null || !command.CanExecute(null))
+        if (command is null)
+            return;
+
+        // A shortcut that works in a text input too acts on the number that is typed there, which can be the only thing to save or to undo.
+        TypedNumber.Commit();
+
+        if (!command.CanExecute(null))
             return;
 
         command.Execute(null);
         e.Handled = true;
     }
+
+    private static bool IsInList(DependencyObject? element)
+        => element?.FindAncestorOrSelf<ListBox>() is not null || element?.FindAncestorOrSelf<DataGrid>() is not null;
 
     private bool HandleSelectionKey(KeyEventArgs e, bool control, bool none)
     {

@@ -60,6 +60,13 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<SoundInfoViewModel> Sounds { get; } = [];
     public ObservableCollection<string> RecentFiles { get; } = [];
     public IReadOnlyList<SoundInfoViewModel> SelectedSounds { get; set; } = [];
+
+    /// <summary>Gets or sets what lists the sounds in the order that the user sees them, or <see langword="null"/> for the order of the ids.</summary>
+    public Func<IEnumerable<SoundInfoViewModel>>? GetShownSounds { get; set; }
+
+    /// <summary>Gets or sets what takes over the number that is still being typed, before another sound is selected and before the catalog is saved or closed.</summary>
+    public Action? CommitInput { get; set; }
+
     public IReadOnlyList<SampleViewModel> SelectedSamples { get; set; } = [];
     public IReadOnlyList<LoopBehaviourOption> LoopBehaviours => LoopBehaviourOption.All;
     public bool HasSelection => SelectedSound is not null;
@@ -175,6 +182,8 @@ public partial class MainViewModel : ObservableObject
 
     private bool SaveArchive(string? filename)
     {
+        CommitInput?.Invoke();
+
         filename ??= _dialogs.SaveFile("Save sound catalog to XML", "XML sound catalog|*.xml", _currentArchive);
         if (filename is null)
             return false;
@@ -651,6 +660,9 @@ public partial class MainViewModel : ObservableObject
 
     public void Exit() => _dialogs.Close();
 
+    // The number belongs to the sound that is left.
+    partial void OnSelectedSoundChanging(SoundInfoViewModel? value) => CommitInput?.Invoke();
+
     partial void OnSelectedSoundChanged(SoundInfoViewModel? value)
     {
         SelectedSample = null;
@@ -661,6 +673,8 @@ public partial class MainViewModel : ObservableObject
 
     private bool ConfirmDiscard()
     {
+        CommitInput?.Invoke();
+
         if (!IsDirty)
             return true;
 
@@ -710,9 +724,11 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
-    // The selection stays on a sound that is kept, and moves to the first sound when the selected one goes.
+    // The selection stays on a sound that is kept, and moves to the sound that takes the place in the list when the selected one goes.
     private void Remove(IReadOnlyCollection<SoundInfoViewModel> sounds)
     {
+        SoundInfoViewModel? next = FindSelectionWithout(sounds);
+
         Edit(() =>
         {
             foreach (var sound in sounds)
@@ -721,9 +737,17 @@ public partial class MainViewModel : ObservableObject
                 Sounds.Remove(sound);
             }
 
-            if (SelectedSound is null || !Sounds.Contains(SelectedSound))
-                SelectedSound = Sounds.FirstOrDefault();
+            SelectedSound = next;
         });
+    }
+
+    // The next sound of the list that stays, or the one before when none follows.
+    private SoundInfoViewModel? FindSelectionWithout(IReadOnlyCollection<SoundInfoViewModel> removed)
+    {
+        List<SoundInfoViewModel> shown = [.. GetShownSounds?.Invoke() ?? Sounds.OrderBy(static sound => sound.Id)];
+        int index = SelectedSound is null ? 0 : Math.Max(0, shown.IndexOf(SelectedSound));
+
+        return shown.Skip(index).Concat(shown.Take(index).Reverse()).FirstOrDefault(sound => !removed.Contains(sound));
     }
 
     // Every id must name a sound, so a command that names one that is missing changes nothing.

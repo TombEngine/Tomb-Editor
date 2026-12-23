@@ -316,6 +316,9 @@ public class AnimationTrackBar : FrameworkElement
     {
         base.OnMouseDown(e);
 
+        // A click takes the keyboard from a text field, so the keys of the frames work on the timeline.
+        Focus();
+
         if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
         {
             OnDoubleClickAt(e.GetPosition(this).X);
@@ -391,6 +394,9 @@ public class AnimationTrackBar : FrameworkElement
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
         base.OnMouseWheel(e);
+
+        // The wheel turns over the timeline while the keyboard is in a number box, whose number belongs to the frame that is left.
+        TypedNumber.Commit();
 
         if (e.Delta < 0) ValueLoopInc();
         else if (e.Delta > 0) ValueLoopDec();

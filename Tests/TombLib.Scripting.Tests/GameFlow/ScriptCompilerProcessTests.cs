@@ -234,6 +234,106 @@ public class ScriptCompilerProcessTests
 		}
 	}
 
+	[TestMethod]
+	[DataRow(ProcessRunOutcome.Exited)]
+	[DataRow(ProcessRunOutcome.Canceled)]
+	public void RunCompileWorkflow_PausedCompiler_CopiesTheResultWhileItsWindowIsStillOpen(ProcessRunOutcome end)
+	{
+		(string baseDirectory, string inputDirectory, string gameflowDirectory, string outputDirectory) = CreateWorkflowDirectories();
+		string output = Path.Combine(outputDirectory, "tombpc.dat");
+
+		try
+		{
+			bool copiedBeforeTheWindowClosed = false;
+
+			// The compiler ends, and the batch waits at its pause until the user closes the window, or a newer build or the end of the IDE does.
+			var runner = new FakeProcessRunner(_ =>
+			{
+				File.WriteAllText(Path.Combine(gameflowDirectory, "tombpc.dat"), "new data");
+				File.WriteAllText(Path.Combine(gameflowDirectory, "compile.done"), "done");
+				copiedBeforeTheWindowClosed = SpinWait.SpinUntil(() => File.Exists(output), TimeSpan.FromSeconds(10));
+
+				return new ProcessRunResult { Outcome = end };
+			});
+
+			Assert.IsTrue(RunPaused(inputDirectory, outputDirectory, gameflowDirectory, runner));
+			Assert.IsTrue(copiedBeforeTheWindowClosed);
+			Assert.AreEqual("new data", File.ReadAllText(output));
+			Assert.IsFalse(File.Exists(Path.Combine(gameflowDirectory, "compile.done")));
+		}
+		finally
+		{
+			Directory.Delete(baseDirectory, recursive: true);
+		}
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void RunCompileWorkflow_PausedCompilerWithoutAResult_FailsAndKeepsTheOldScript(bool compilerEnded)
+	{
+		(string baseDirectory, string inputDirectory, string gameflowDirectory, string outputDirectory) = CreateWorkflowDirectories();
+		string output = Path.Combine(outputDirectory, "tombpc.dat");
+		File.WriteAllText(output, "old data");
+
+		// What a run that was ended by force left must not look like the end of this one.
+		File.WriteAllText(Path.Combine(gameflowDirectory, "compile.done"), "done");
+
+		try
+		{
+			var runner = new FakeProcessRunner(_ =>
+			{
+				Assert.IsFalse(File.Exists(Path.Combine(gameflowDirectory, "compile.done")));
+
+				// The user closed the window while the compiler was still writing.
+				File.WriteAllText(Path.Combine(gameflowDirectory, compilerEnded ? "compile.done" : "tombpc.dat"), "half");
+
+				return new ProcessRunResult { Outcome = compilerEnded ? ProcessRunOutcome.Exited : ProcessRunOutcome.Canceled };
+			});
+
+			Assert.IsFalse(RunPaused(inputDirectory, outputDirectory, gameflowDirectory, runner));
+			Assert.AreEqual("old data", File.ReadAllText(output));
+		}
+		finally
+		{
+			Directory.Delete(baseDirectory, recursive: true);
+		}
+	}
+
+	[TestMethod]
+	public void RunCompileWorkflow_PausedCompiler_ACopyThatFailsIsTheErrorOfTheBuild()
+	{
+		(string baseDirectory, string inputDirectory, string gameflowDirectory, string outputDirectory) = CreateWorkflowDirectories();
+
+		try
+		{
+			var runner = new FakeProcessRunner(_ =>
+			{
+				File.WriteAllText(Path.Combine(gameflowDirectory, "tombpc.dat"), "new data");
+				File.WriteAllText(Path.Combine(gameflowDirectory, "compile.done"), "done");
+
+				return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+			});
+
+			Assert.ThrowsException<DirectoryNotFoundException>(() => RunPaused(inputDirectory, Path.Combine(outputDirectory, "missing"), gameflowDirectory, runner));
+		}
+		finally
+		{
+			Directory.Delete(baseDirectory, recursive: true);
+		}
+	}
+
+	private static bool RunPaused(string inputDirectory, string outputDirectory, string gameflowDirectory, IProcessRunner runner)
+		=> ScriptCompiler.RunCompileWorkflow(
+			inputDirectory,
+			outputDirectory,
+			gameflowDirectory,
+			ScriptCompiler.BuildClassicBatchContent(isTR3: false, pause: true),
+			"tombpc.dat",
+			"gameFlow.exe",
+			pause: true,
+			runner);
+
 	private static (string BaseDirectory, string InputDirectory, string GameflowDirectory, string OutputDirectory) CreateWorkflowDirectories()
 	{
 		string baseDirectory = CreateTempDirectory();

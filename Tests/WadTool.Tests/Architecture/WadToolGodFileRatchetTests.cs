@@ -23,8 +23,8 @@ public sealed class WadToolGodFileRatchetTests
     // The ceilings, keyed "file: measure". Lower one when its measure drops; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 612,
-        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2470,
+        ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 613,
+        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2487,
     };
 
     /// <summary>Gets the measures, each with the file it reads and the count it takes.</summary>

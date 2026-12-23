@@ -8,10 +8,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -54,6 +56,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public List<string> ScriptFunctions { get; }
 
         private readonly ArgumentDataProvider _argumentProvider;
+        private bool _argumentRefreshPending;
+        private bool _isClosed;
 
         /// <summary>Root rows of the event-set tree (folders + sets outside any folder).</summary>
         public ObservableCollection<SetTreeNode> TreeRoots { get; } = new();
@@ -100,6 +104,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void OnEditorEventRaised(IEditorEvent obj)
         {
+            RefreshArgumentListsFor(obj);
+
             // The snapshot we hold belongs to the old level, so a level switch must close without restoring.
             if (obj is Editor.LevelChangedEvent)
             {
@@ -119,6 +125,33 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             {
                 ReloadScriptFunctions();
             }
+        }
+
+        /// <summary>Keeps the lists in the nodes up to date with the objects, rooms, wads, sounds and event sets of the level.</summary>
+        private void RefreshArgumentListsFor(IEditorEvent obj)
+        {
+            var objectChange = obj as Editor.ObjectChangedEvent;
+
+            if (objectChange is null && obj is not (Editor.RoomListChangedEvent or Editor.LoadedWadsChangedEvent or Editor.LoadedSoundsCatalogsChangedEvent or
+                Editor.LoadedScriptsChangedEvent or Editor.EventSetsChangedEvent))
+                return;
+
+            _argumentProvider.Invalidate();
+
+            // An object that is moved changes with every step, and stays in the lists.
+            if (objectChange?.ChangeType == ObjectChangeType.Change || _argumentRefreshPending)
+                return;
+
+            // Many changes at once, such as a paste, are read once.
+            _argumentRefreshPending = true;
+
+            Dispatcher.CurrentDispatcher.BeginInvoke(() =>
+            {
+                _argumentRefreshPending = false;
+
+                if (!_isClosed)
+                    NodeEditor?.RefreshArgumentLists();
+            });
         }
 
         /// <summary>Re-reads the level script after it was changed or replaced, keeping the shared function list instance.</summary>
@@ -407,15 +440,34 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             OnNodeExpansionChanged();
         }
 
-        /// <summary>Moves a node (set or folder) into a folder (or to the root when null). Used by drag-drop.</summary>
-        public void MoveNode(SetTreeNode node, SetTreeNode? targetFolder)
+        /// <summary>Gets whether <see cref="MoveNode"/> would change something: a node cannot go into or beside itself or what it holds.</summary>
+        public bool CanMoveNode(SetTreeNode node, SetTreeNode? target, SetDropPlace place)
         {
-            if (targetFolder != null && (!targetFolder.IsFolder || node == targetFolder || targetFolder.IsDescendantOf(node)))
+            if (target == node || (target?.IsDescendantOf(node) ?? false))
+                return false;
+
+            if (target is null || place == SetDropPlace.Into)
+                return target is null ? TreeRoots.LastOrDefault() != node : target.IsFolder && node.Parent != target;
+
+            if (node.Parent != target.Parent)
+                return true;
+
+            var siblings = target.Parent?.Children ?? TreeRoots;
+            int distance = siblings.IndexOf(node) - siblings.IndexOf(target);
+
+            return distance != (place == SetDropPlace.Before ? -1 : 1);
+        }
+
+        /// <summary>
+        /// Moves a node (set or folder) into a folder or beside another node, or to the end of the top level when there is no target. Used by drag-drop.
+        /// </summary>
+        public void MoveNode(SetTreeNode node, SetTreeNode? target, SetDropPlace place = SetDropPlace.Into)
+        {
+            if (!CanMoveNode(node, target, place))
                 return;
 
+            var targetFolder = place == SetDropPlace.Into ? target : target?.Parent;
             var targetCollection = targetFolder?.Children ?? TreeRoots;
-            if (targetCollection.Contains(node))
-                return;
 
             if (node.IsFolder && FolderNameExists(targetCollection, node.DisplayName, node))
             {
@@ -430,7 +482,12 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _lockTree = true;
             sourceCollection.Remove(node);
             node.Parent = targetFolder;
-            targetCollection.Add(node);
+
+            int index = target is null || place == SetDropPlace.Into
+                ? targetCollection.Count
+                : targetCollection.IndexOf(target) + (place == SetDropPlace.After ? 1 : 0);
+
+            targetCollection.Insert(index, node);
 
             if (targetFolder != null)
                 targetFolder.IsExpanded = true;
@@ -520,6 +577,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         partial void OnCurrentEventChanged(Event? value)
         {
+            WadSoundPlayer.StopSample();
+
             if (NodeEditor is { } previous)
                 previous.MessageRequested -= OnNodeEditorMessage;
 
@@ -797,6 +856,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// </summary>
         public void OnWindowClosed()
         {
+            WadSoundPlayer.StopSample();
+
             try
             {
                 CloseSession();
@@ -839,6 +900,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private void CloseSession()
         {
             _editor.EditorEventRaised -= OnEditorEventRaised;
+            _isClosed = true;
 
             if (_levelChanged)
                 return;
@@ -851,7 +913,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
             else
             {
-                SyncFoldersFromTree();
+                // The tree shows the sets of a folder together, which can be another order than the one of the level. That alone is no change.
+                if (!_undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_editor.Level)))
+                    SyncFoldersFromTree();
 
                 // One undo step per session, and none if the session changed nothing.
                 _editor.UndoManager.PushEventSetsChanged(_undoSnapshot);

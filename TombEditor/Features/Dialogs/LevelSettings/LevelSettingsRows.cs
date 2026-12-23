@@ -174,7 +174,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             OnPropertyChanged(string.Empty); // refresh all displayed columns
         }
 
-        public string Name => Object.Info.Name;
+        public string Name { get => Object.Info.Name; set { if (Object.Info.Name == value) return; Update(i => { i.Name = value; return i; }); } }
         public bool IsValid => Object.LoadException == null;
         public string ErrorMessage => Object.LoadException == null ? LevelSettingsStrings.Get("StatusLoaded") : Object.LoadException.Message + " (" + Object.LoadException.GetType().Name + ")";
 

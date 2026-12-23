@@ -93,7 +93,7 @@
             </spaced:SpacedGrid>
 
             <!--  The tree itself  -->
-            <controls:AlternatingTreeView x:Name="tree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" SelectedItemChanged="tree_SelectedItemChanged">
+            <controls:AlternatingTreeView x:Name="tree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" PreviewKeyDown="tree_PreviewKeyDown" SelectedItemChanged="tree_SelectedItemChanged">
                 <controls:AlternatingTreeView.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}" TargetType="controls:AlternatingTreeViewItem">
                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />

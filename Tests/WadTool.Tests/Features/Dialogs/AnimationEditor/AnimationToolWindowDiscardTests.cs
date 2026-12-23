@@ -10,6 +10,7 @@ using WadTool.Editors;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
 using WadTool.Features.Dialogs.StateChangesEditor;
 using WadTool.Tests.Characterization;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs.AnimationEditor;
 
@@ -82,6 +83,84 @@ public class AnimationToolWindowDiscardTests
         Assert.AreEqual(before + 1, commands.Count);
         Assert.AreEqual(1, changes.Count);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    [DataRow("Yes")]
+    [DataRow("No")]
+    [DataRow("Cancel")]
+    public void ClosingTheAnimCommandsWindowWithAChange_AsksWhetherToSaveIt(string button)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            global::WadTool.AnimationEditor editor = Edit(scope);
+            (List<AnimationChangedMessage> changes, _) = Record(editor);
+            List<WadAnimCommand> commands = editor.Animations[1].WadAnimation.AnimCommands;
+            int before = commands.Count;
+            var window = new AnimCommandsEditorWindowViewModel(editor, editor.Animations[1]);
+
+            window.AddRowCommand.Execute(null);
+
+            using var answer = new MessageBoxAnswer(button);
+            bool closes = window.CanClose();
+
+            StringAssert.Contains(answer.Text, "unsaved changes");
+            Assert.AreEqual(button != "Cancel", closes);
+
+            if (closes)
+                window.RevertIfNotConfirmed();
+
+            window.Detach();
+
+            Assert.AreEqual(button == "No" ? before : before + 1, commands.Count);
+            Assert.AreEqual(button == "Yes" ? 1 : 0, changes.Count);
+            Assert.AreEqual(button == "Yes", editor.UndoManager.UndoPossible);
+        });
+    }
+
+    [TestMethod]
+    [DataRow("nothing")]
+    [DataRow("cancel")]
+    [DataRow("apply")]
+    public void ClosingTheAnimCommandsWindowWithNothingLeftToSave_AsksNothing(string way)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            global::WadTool.AnimationEditor editor = Edit(scope);
+            var window = new AnimCommandsEditorWindowViewModel(editor, editor.Animations[1]);
+            using var answer = new MessageBoxAnswer("Cancel");
+
+            if (way != "nothing")
+                window.AddRowCommand.Execute(null);
+
+            if (way == "cancel")
+                window.CancelCommand.Execute(null);
+
+            if (way == "apply")
+                window.ApplyCommand.Execute(null);
+
+            Assert.IsTrue(window.CanClose());
+            Assert.IsNull(answer.Text);
+
+            window.Detach();
+        });
+    }
+
+    [TestMethod]
+    public void TheAnimCommandsWindowSelectsTheFirstCommandOfAnotherAnimation()
+    {
+        using var scope = new ToolScope();
+        global::WadTool.AnimationEditor editor = Edit(scope);
+        var window = new AnimCommandsEditorWindowViewModel(editor, editor.Animations[0]);
+
+        editor.Messenger.Send(new CurrentAnimationChangedMessage(editor.Animations[0], editor.Animations[1]));
+
+        Assert.IsTrue(window.Rows.Count > 0, "The animation has commands.");
+        Assert.AreSame(window.Rows[0], window.SelectedRow);
+
+        window.Detach();
     }
 
     [TestMethod]

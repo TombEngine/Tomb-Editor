@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.Core.Tests.Shell;
@@ -98,6 +99,59 @@ public class LevelDetailsViewTests
 			Assert.AreEqual(Visibility.Visible, ById<TextBlock>(view, "LevelResourcesNone").Visibility, "The fixture level names no resources.");
 		});
 	}
+
+	[TestMethod]
+	public void TheMenuOfAResourceOffersTheProgramsThatTheSidebarHasNow()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			(_, LevelManagerPageViewModel page) = OpenLevelManager(parts);
+			var view = new LevelManagerView { DataContext = page };
+			string folder = page.List.Items[0].Level.Directory;
+			string texture = Path.Combine(folder, "wall.png");
+			var level = TombLib.LevelData.Level.CreateSimpleLevel();
+
+			File.WriteAllText(texture, "a texture");
+			level.Settings.LevelFilePath = Path.Combine(folder, "Moss Garden.prj2");
+			level.Settings.Textures.Add(new TombLib.LevelData.LevelTexture(level.Settings, texture));
+			TombLib.LevelData.IO.Prj2Writer.SaveToPrj2(level.Settings.LevelFilePath, level);
+
+			page.List.SelectedRow = page.List.Items[0];
+			page.Details.IsResourcesTab = true;
+
+			WpfTestHost.WaitUntil(() => page.Details.ResourceGroups.Count == 3, "the resources are read");
+
+			_ = WpfTestHost.Render(view, 1280, 720, "level-manager-resource-menu");
+
+			TreeViewItem row = FindAll<TreeViewItem>(view).Single(static item => item.DataContext is LevelResourceViewModel);
+
+			foreach (string name in (string[])["Painter", "Modeler"])
+			{
+				string program = Path.Combine(parts.Workspace.Root, name + ".exe");
+
+				_ = WpfTestHost.Await(parts.Settings.UpdateAsync(current => current with { SidebarShortcuts = [program] }));
+
+				row.RaiseEvent(MenuOpening(row));
+
+				WpfTestHost.WaitUntil(() => row.ContextMenu.Items.OfType<MenuItem>().LastOrDefault()?.Tag is ResourceProgramViewModel entry && entry.Path == program, "the menu has the program");
+
+				MenuItem item = row.ContextMenu.Items.OfType<MenuItem>().Single(static item => item.Tag is ResourceProgramViewModel);
+
+				Assert.AreEqual("TombIDE.Shell.LevelManager.Resources.OpenWithProgram(" + name + ")", ((TextBlock)item.Header).Text);
+
+				item.Command.Execute(item.CommandParameter);
+
+				Assert.AreEqual(program, parts.Starter.Programs[^1].FileName);
+				CollectionAssert.AreEqual(new[] { texture }, parts.Starter.Programs[^1].Arguments);
+			}
+		});
+	}
+
+	// WPF raises this event itself and gives its arguments no public constructor.
+	private static ContextMenuEventArgs MenuOpening(FrameworkElement element)
+		=> (ContextMenuEventArgs)Activator.CreateInstance(typeof(ContextMenuEventArgs), BindingFlags.Instance | BindingFlags.NonPublic, null, [element, true], null)!;
 
 	[TestMethod]
 	public void WithNoLevelsTheDetailsPaneAndTheSplitterAreHidden()

@@ -23,8 +23,8 @@
         <vm:ToolbarTokenIconConverter x:Key="TokenIcon" />
         <DataTemplate x:Key="TokenTemplate">
             <StackPanel Orientation="Horizontal">
-                <Image Width="16" Height="16" Margin="0,0,6,0" Source="{Binding Converter={StaticResource TokenIcon}}" />
-                <TextBlock VerticalAlignment="Center" Text="{Binding}" />
+                <Image Width="16" Height="16" Margin="0,0,6,0" Source="{Binding Name, Converter={StaticResource TokenIcon}}" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>

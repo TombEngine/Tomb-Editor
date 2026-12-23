@@ -9,6 +9,10 @@ using System.Windows.Threading;
 
 namespace DarkUI.WPF.CustomControls;
 
+/// <summary>
+/// A text box that suggests how to complete the last word. <see cref="Text"/> follows every change of the text; a binding with <c>UpdateSourceTrigger=Explicit</c> gets the text only when
+/// Enter is pressed or the focus leaves the control.
+/// </summary>
 [TemplatePart(Name = "PART_InputTextBox", Type = typeof(TextBox))]
 [TemplatePart(Name = "PART_SuggestionBox", Type = typeof(ListBox))]
 public class AutoCompleteBox : Control
@@ -96,7 +100,10 @@ public class AutoCompleteBox : Control
 
 		if (InputTextBox is not null)
 		{
-			InputTextBox.TextChanged += UpdateSuggestion;
+			// The text may have been set before the template existed.
+			InputTextBox.Text = Text;
+
+			InputTextBox.TextChanged += InputTextBox_TextChanged;
 			InputTextBox.PreviewKeyDown += InputTextBox_PreviewKeyDown;
 			InputTextBox.LostFocus += OnLostFocus;
 		}
@@ -107,7 +114,7 @@ public class AutoCompleteBox : Control
 		if (SuggestionBox is not null)
 		{
 			SuggestionBox.PreviewKeyDown += SuggestionBox_PreviewKeyDown;
-			SuggestionBox.MouseDoubleClick += (sender, e) => SelectItem.Execute(SuggestionBox.SelectedItem);
+			SuggestionBox.PreviewMouseLeftButtonDown += SuggestionBox_PreviewMouseLeftButtonDown;
 			SuggestionBox.LostFocus += OnLostFocus;
 		}
 
@@ -145,11 +152,27 @@ public class AutoCompleteBox : Control
 		base.OnPropertyChanged(e);
 	}
 
+	/// <summary>Gives the typed text to the source of the binding of <see cref="Text"/>, also when the binding does not follow every change.</summary>
+	public void CommitText()
+		=> GetBindingExpression(TextProperty)?.UpdateSource();
+
 	private void OnLostFocus(object sender, RoutedEventArgs e)
 	{
-		// Commit the typed text when focus leaves the control, also while suggestions are showing (WinForms keeps Text live).
-		if (InputTextBox is not null && !IsKeyboardFocusWithin && Popup?.IsKeyboardFocusWithin != true)
+		// Commit the typed text when focus leaves the control, also while suggestions are showing.
+		if (!IsKeyboardFocusWithin && Popup?.IsKeyboardFocusWithin != true)
+			CommitText();
+	}
+
+	private void InputTextBox_TextChanged(object sender, TextChangedEventArgs e)
+	{
+		if (InputTextBox is null)
+			return;
+
+		// Before the suggestions, which the source may read again when the text changes.
+		if (!string.Equals(Text, InputTextBox.Text, StringComparison.Ordinal))
 			Text = InputTextBox.Text;
+
+		UpdateSuggestion();
 	}
 
 	private void InputTextBox_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -165,7 +188,7 @@ public class AutoCompleteBox : Control
 			}
 
 			// Otherwise Enter commits the typed text without waiting for the box to lose focus.
-			Text = InputTextBox.Text;
+			CommitText();
 		}
 
 		if (e.Key == Key.Down &&
@@ -189,7 +212,17 @@ public class AutoCompleteBox : Control
 		}
 	}
 
-	private void UpdateSuggestion(object sender, TextChangedEventArgs e)
+	private void SuggestionBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+	{
+		// The scroll bar of the list and its empty part choose nothing.
+		if (SuggestionBox is null || e.OriginalSource is not DependencyObject source || ItemsControl.ContainerFromElement(SuggestionBox, source) is not { } container)
+			return;
+
+		SelectItem.Execute(SuggestionBox.ItemContainerGenerator.ItemFromContainer(container));
+		e.Handled = true;
+	}
+
+	private void UpdateSuggestion()
 	{
 		if (SuggestionBox is null || InputTextBox is null)
 			return;

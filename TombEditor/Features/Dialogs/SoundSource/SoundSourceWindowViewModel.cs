@@ -90,13 +90,17 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
         }
     }
 
-    private bool CanPlay() => SelectedSound is not null;
+    // A sound source can hold a sound that the sound map does not have; Play then says so.
+    private bool CanPlay() => SelectedSound is not null || _originalSoundId >= 0;
 
     [RelayCommand(CanExecute = nameof(CanPlay))]
     private void Play()
     {
         if (SelectedSound is null)
+        {
+            _messageService.ShowInformation(_localizationService["SoundMissingMessage"], _localizationService["PlayFailedTitle"]);
             return;
+        }
 
         try
         {

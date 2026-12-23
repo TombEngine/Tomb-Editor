@@ -2300,6 +2300,7 @@
 				"Open": "Open",
 				"OpenFolder": "Open Containing Folder",
 				"OpenWith": "Open With...",
+				"OpenWithProgram": "Open with {0}",
 				"OpenFailed": "{0} could not be opened: {1}"
 			},
 			"Error": {

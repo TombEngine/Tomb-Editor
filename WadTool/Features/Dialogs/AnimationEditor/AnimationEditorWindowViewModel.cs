@@ -494,7 +494,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     [RelayCommand]
     private void Ok()
-        => RequestClose(true);
+    {
+        _toolWindows.AcceptOpenChanges();
+        RequestClose(true);
+    }
 
     [RelayCommand]
     private void Cancel()
@@ -509,7 +512,14 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// </summary>
     public override bool CanClose()
     {
-        if (_isSaved || DialogResult == true)
+        if (DialogResult == true)
+            return true;
+
+        // What is saved in a tool window is a change of the animations, which the next question is about.
+        if (!_toolWindows.AskAboutOpenChanges())
+            return false;
+
+        if (_isSaved)
             return true;
 
         var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),

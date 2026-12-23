@@ -551,7 +551,7 @@ public class EventSetUndoTests
 
         var viewModel = new EventSetEditorWindowViewModel(editor, false);
 
-        // Expand the folder, switch the event tab and pan the event. Closing with OK sorts the sets by their folders.
+        // Expand the folder, switch the event tab and pan the event. The tree shows the third set before the second one, which stays a matter of the tree.
         var folder = viewModel.TreeRoots.First(node => node.IsFolder);
 
         folder.IsExpanded = !folder.IsExpanded;
@@ -560,7 +560,7 @@ public class EventSetUndoTests
         first.Events[EventType.OnVolumeEnter].NodePosition = new Vector2(10.0f, 20.0f);
         Close(viewModel, accept: true);
 
-        CollectionAssert.AreEqual(new EventSet[] { first, third, second }, editor.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
+        CollectionAssert.AreEqual(new EventSet[] { first, second, third }, editor.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
         Assert.IsTrue(editor.UndoManager.RedoPossible);
     }

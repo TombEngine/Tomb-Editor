@@ -50,6 +50,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Files in folders whose names repeat in the path were not found | They are found |
 | fix | An animated texture with a high negative scroll speed, from an imported .prj, was damaged by saving | It is saved right |
 | fix | Tomb Editor did not start while TombIDE compiled a level, after a crashed copy, or with a damaged `user.config` | It starts. If a running copy does not answer, a message says so |
+| fix | Keys of the older version that two commands shared, or that cannot be used any more, were dropped without a word at the first start | A message at the first start names them, but not the new commands, which had no key there |
+| fix | Animated textures: a change left the level without the mark for unsaved changes, so closing the editor lost it without a question. The same for a custom bump file that was picked or removed | Closing asks |
 
 ### Rooms, objects and selection
 
@@ -89,6 +91,43 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A single drawing failure switched the 3D view to low quality for good | Only a lack of memory does. The switch is under Options > 3D window: **a tester whose editor is stuck in low quality turns it off there once** |
 | fix | After a failure of the graphics driver the message asked to report an error, and closing could fail | The message says to save and start again, and closing works |
 | fix | Changing the game version left old sprites and overlays in the 3D view | It is drawn again |
+| fix | Room tags were kept only when the text box lost the focus, and a suggestion needed two clicks | Every letter counts, one click takes a suggestion, and one input is one undo step |
+| fix | Resize room: after "Allow rooms bigger than ..." was switched off, OK still used the larger numbers that the boxes no longer showed | The numbers go down to the limit. A room that is too large already opens with its size and the warning |
+| fix | A double click on the scroll bar of the object list, the trigger list or the function list of a node opened or took the selected row | Only a double click on a row does |
+| fix | A click into the tags box of a room and out of it wrote existing tags in lower case, with an undo step | Nothing changes until you type |
+
+### Dialogs and event sets
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | The lists in the nodes of the event set editor kept the objects of the moment the window opened, so a node for a new object got another object | They follow the level |
+| fix | Event sets could be dragged into folders only | They can be dragged between others and to the end of the list; a line shows the place |
+| fix | The keys for nodes did nothing while the list of the event sets had the focus | They work. Delete and Backspace still belong to the selected event set there |
+| fix | The function list of a node opened only with a right click on its function | It opens with a right click anywhere on the node |
+| fix | Typing in the search for event sets already changed the event set of the volume | Only Enter does |
+| fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
+| fix | Shift had no larger step for the vector values of a node | It has |
+| fix | Level settings: textures, object files, imported geometry, sound catalogs and sample paths could be added, but not deleted or moved. Delete in the imported geometry window did nothing either | The buttons and the Delete key work, on all selected rows |
+| fix | An imported geometry could not be renamed | The name can be edited in the level settings and in the window of the object |
+| behaves differently | A model that was just added had to be searched for in the list | It is selected, and the list scrolls to the selected model |
+| fix | Level settings: the paths no longer showed their absolute path, the pictures not their full size or why they could not be loaded, and the sound buttons had no explanation | Tooltips show them |
+| fix | Level settings: the preview of a texture or wad covered the rows and could leave the screen | It opens left of the button, inside the window |
+| fix | Search: Delete did nothing while a result had the focus | It deletes the selected results |
+| fix | Search: a further result that was added to the selection was not shown in the editor | It is shown |
+| fix | Replace object: an item could not be dropped on the text boxes | It can |
+| fix | Sound source and "Choose room": a double click on the scroll bar pressed OK | Only a double click on a row does |
+| fix | Sound source: Play was off when the sound is missing | It says that the sound is missing |
+| fix | Flyby camera: Shift changed the depth of field values by 10 | By 128, as before |
+| fix | Toolbar layout: Remove, Move and Add always used the first separator | They use the separator that you picked |
+| fix | Animated textures: Replace, Delete and Move used only one of several selected frames | All selected frames |
+| fix | Animated textures: the largest numbers were lower than before (120 frames per second, 256 generated frames, whole degrees) | 1000, 32767 and two decimals. The captions name cycles and degrees for Tomb Engine |
+| fix | Animated textures: a repeat count was lost when you pressed Tab and closed the window | It is kept |
+| fix | The animated textures window, the material editor and the color picker did not keep or take over their old place | They do |
+| fix | Trigger window: Shift changed a number by 10 | By 256, one step of the upper byte, as before |
+| fix | Trigger window: importing a script line gave the objects that were shown before a script ID, even when you cancelled | Nothing changes before OK |
+| fix | A new order of the event sets could not be undone | It is one undo step. OK without a change leaves the order in the level alone |
+| fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
+| fix | Animated textures, also in WadTool: the texture of a frame could not be picked in the list, which showed an empty box. Check boxes in lists turned into such a box while they were edited | The list of textures and the check boxes are shown |
 
 ### Small sizes
 
@@ -141,6 +180,23 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | "Convert to Tomb Engine" left out objects without a slot, animated texture sets and notes without a word, and replaced a wad with unsaved changes | It names what will be missing and asks. It also asks about unsaved changes |
 | fix | WadTool did not start when the remembered reference project was damaged or in use | It starts and names the file |
 | fix | The mesh search selected nothing in a closed branch | It opens the branch |
+| fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
+| fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
+| fix | Closing the animation editor, also with OK, lost open changes of the commands window. A number typed without Enter was lost there too | OK saves them. X and Cancel ask |
+| fix | The commands window selected nothing after another animation was picked | It selects the first command |
+| fix | Animation editor: Up and Down jumped to the first or last frame while a list had the keyboard | They move through the list |
+| fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
+| behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
+| fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |
+| fix | Skeleton editor: the right-click menu acted on the selected bone, not on the one you clicked | The click selects the bone first |
+| fix | Skeleton editor: Ctrl+Up and Ctrl+Down did not move the bone while the tree or a number box had the keyboard | They always do |
+| fix | Skeleton editor: the tooltips of the buttons were missing | They are back |
+| fix | Mesh editor: after picking a vertex to remap you had to click the number box first | You can type the number at once |
+| fix | Mesh editor: the backslash key did not rotate the texture on a US keyboard | It does, with Shift it mirrors |
+| fix | Shift with an arrow key did not extend the selection in the object lists | It does |
+| fix | Shift and a click over a closed group also selected the objects hidden in it, and Delete removed them | Only the rows that you see are selected |
+| fix | The question before a deletion did not say how many objects are selected | It names the number |
+| fix | Sprite sequence editor: sprites could not be dragged to another place | They can, several at once too |
 
 ## TombIDE
 
@@ -154,6 +210,8 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Two TR2 or TR3 projects that built at the same time could get the script of the other | One build waits for the other. If that takes longer than two seconds, the output says so: close the compiler window of the other project |
 | fix | A level that got another file during a build stayed on "Building" | It shows the right state |
 | behaves differently | A damaged level was rewritten without the damaged parts when it was copied or imported | It is reported and left as it is |
+| behaves differently | The window of the TR2 and TR3 script compiler closed right after a build, with its messages | It stays open until you press a key. The new script is in the project before that. The option "Keep the compiler window open after the build" turns that off |
+| fix | The menu of a level resource did not offer the programs that you added to the sidebar | It does, below "Open With..." |
 
 ## All tools
 
@@ -161,6 +219,7 @@ An old level can show these warnings for the first time. The level itself is the
 | --- | --- | --- |
 | looks different | Titles and menu entries in mixed spelling | Many are in sentence case, and "..." marks an entry that opens a window |
 | fix | A double-click on the empty part or the scroll bar of some lists chose the selected row (SoundTool, WadTool) | Only a double-click on a row does |
+| fix | A number that was typed without Enter went to another object when you then right-clicked a bone, turned the wheel over the timeline, searched the next sound or clicked in another window. Ctrl+S saved without it (WadTool, SoundTool) | It goes to the object that it was typed for, and is saved |
 
 | fix | The texture maps of Tomb Editor and WadTool had no scroll bars | They have, as in the classic tools |
 | fix | After Enter in the search of a drop-down list, the list opened again when it was closed | It closes at the first try |
@@ -174,6 +233,9 @@ An old level can show these warnings for the first time. The level itself is the
 | looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |
 | new | Setup did not check the Visual C++ runtime | It installs it when it is missing, and Windows asks for administrator rights for that. The portable package does not |
 | fix | An update always downloaded the whole program | It downloads the difference to the release before |
+| fix | A rotation box that passed its end lost the rest of the step: 0 minus 1 gave 360 | It gives 359 |
+| fix | SoundTool: after a deletion the first sound of the list was selected | The next one is |
+| fix | SoundTool: the tooltips of the sound parameters were missing | They are back |
 
 ## Undocked panels and several monitors
 
@@ -197,6 +259,38 @@ Without a connected agent nothing here can be noticed.
 Agents also got: jump distances and rules for building with whole clicks, checks for pool edges, missing objects and
 triggers, a stricter check whether a level can be finished, and more commands for WadTool and TombIDE. The guides are
 [level-building-guide.md](level-building-guide.md) and the references in [agents](agents).
+
+## Different on purpose
+
+These differ from the classic tools and stay that way. A report about one of them is no fault.
+
+- **Undo and the event set editor**: undo and redo are off in the editor while the event set editor is open. Everything that
+  you did in it is one undo step after you close it.
+- **Panels**: the arrangement of the panels of the older version is not taken over. The first start shows the default
+  arrangement, and saved layouts keep their names only.
+- **Colors of the interface**: the highlight color and the brightness of the interface are gone from the options. Choose a
+  theme instead.
+- **Delete in the 2D map** deletes the selected object first when it is in the selected room, and only then the rooms.
+- **Keys**: one key runs one command. Caps Lock, Num Lock and Scroll Lock cannot be keys of commands.
+- **Search in the menu**: the command palette took its place, with the same keys.
+- **Text boxes keep the keyboard** when the mouse moves over the 3D view or the 2D map. Click into the view to use its keys.
+- **Alt while texturing**: a click with Alt picks the texture, also with Shift or Ctrl held. Shift or Ctrl alone rotates or
+  mirrors.
+- **Backups of a level that was never saved** are in the data folder of the tools, `TombEditor\Autosave`, and no longer
+  beside the program.
+- **Enter confirms** the level settings, as in all other windows.
+- **UVRotate** of Tomb Engine also takes negative directions.
+- **New trigger on a lock**: "Lock" and "Slot ... empty" objects start with the type Key too.
+- **Deleting an object** also deletes the triggers that name it as timer or extra. The question before it counts them.
+- **Split an animation** (WadTool) also divides the end frame, the speeds, the commands and the state changes, and links of
+  other animations follow their frame. Commands without a frame are only in the second half. The first half still leads to
+  the animation that followed before.
+- **Keys of the script editor**: F9 no longer builds, F7 and Ctrl+Shift+B do. The keys of the bookmarks start with Ctrl+K. The
+  preset "Classic TombIDE keys" brings the old ones back.
+- **Script editor**: the font, the spacing, the colors and the bookmarks of the older version are not taken over.
+- **F3 in TombIDE** finds the next match. The project folder opens with Shift+Alt+R. Both keys can be changed.
+- **The list of projects** is in the order of the last opening. Projects cannot be moved up or down.
+- **"Remember project"** is now "Open the last project at startup" in the options.
 
 ## Known and not fixed
 

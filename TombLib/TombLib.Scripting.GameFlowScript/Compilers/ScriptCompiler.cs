@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Subprocess;
 using System;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.IO;
 
 namespace TombLib.Scripting.GameFlowScript.Compilers;
@@ -14,6 +15,11 @@ namespace TombLib.Scripting.GameFlowScript.Compilers;
 public static class ScriptCompiler
 {
 	private const int ProcessTimeoutMilliseconds = 300000;
+	private const int CompilerEndPollMilliseconds = 50;
+
+	// The batch writes this file when the compiler has ended and only the pause of the window is left.
+	private const string CompilerEndedFileName = "compile.done";
+	private const string PauseBatchContent = "@echo done>" + CompilerEndedFileName + "\n@pause";
 
 	private static readonly IProcessRunner s_processRunner = new ProcessRunner();
 
@@ -96,7 +102,7 @@ public static class ScriptCompiler
 	/// <param name="pause">Whether the batch should pause when it finishes.</param>
 	/// <returns>The batch file content.</returns>
 	internal static string BuildClassicBatchContent(bool isTR3, bool pause)
-		=> "gameflow -Game " + (isTR3 ? 3 : 2) + "\n" + (pause ? "@pause" : string.Empty);
+		=> "gameflow -Game " + (isTR3 ? 3 : 2) + "\n" + (pause ? PauseBatchContent : string.Empty);
 
 	/// <summary>
 	/// Builds the compiler batch content for a TR3 version 2+ compile.
@@ -104,7 +110,7 @@ public static class ScriptCompiler
 	/// <param name="pause">Whether the batch should pause when it finishes.</param>
 	/// <returns>The batch file content.</returns>
 	internal static string BuildTR3Version2PlusBatchContent(bool pause)
-		=> "TRGameFlow Script.txt\n" + (pause ? "@pause" : string.Empty);
+		=> "TRGameFlow Script.txt\n" + (pause ? PauseBatchContent : string.Empty);
 
 	/// <summary>
 	/// Detects and copies the compiled data file into the output directory.
@@ -127,7 +133,8 @@ public static class ScriptCompiler
 	/// <summary>
 	/// Runs the full compile workflow: copies the script directory, writes and starts the compiler
 	/// batch, waits for the compiler (bounding non-paused runs by a timeout), and finalizes the
-	/// compiled data file.
+	/// compiled data file. A paused run finalizes it as soon as the compiler has ended, so the game
+	/// starts with the new script while the window still waits, and closing the IDE loses nothing.
 	/// </summary>
 	/// <param name="inputDirectory">The directory that contains the script files.</param>
 	/// <param name="outputDirectory">The directory that receives the compiled data file.</param>
@@ -158,6 +165,9 @@ public static class ScriptCompiler
 		File.WriteAllText(batchFilePath, batchFileContent);
 		File.Delete(Path.Combine(gameflowDirectory, compiledScriptFileName));
 
+		string compilerEndedFilePath = Path.Combine(gameflowDirectory, CompilerEndedFileName);
+		File.Delete(compilerEndedFilePath);
+
 		// In interactive (paused) mode the batch waits for the user to dismiss the compiler
 		// window, so it runs to completion; otherwise a runaway compiler is bounded by a
 		// timeout and the runner kills the whole process tree so no child compiler keeps running.
@@ -169,15 +179,35 @@ public static class ScriptCompiler
 			Timeout = pause ? null : TimeSpan.FromMilliseconds(ProcessTimeoutMilliseconds)
 		};
 
+		using var windowClosed = new ManualResetEventSlim();
+
+		Task<bool?> finalizing = pause
+			? Task.Run(() => FinalizeWhenCompilerEnded(compilerEndedFilePath, () => FinalizeCompileResult(gameflowDirectory, outputDirectory, compiledScriptFileName), windowClosed))
+			: Task.FromResult<bool?>(null);
+
 		try
 		{
-			ProcessRunResult result = processRunner.Run(request, cancellationToken);
+			ProcessRunResult result;
+
+			try
+			{
+				result = processRunner.Run(request, cancellationToken);
+			}
+			finally
+			{
+				windowClosed.Set();
+				_ = Task.WaitAny(finalizing);
+			}
 
 			if (result.Outcome == ProcessRunOutcome.StartFailed)
 			{
 				(logger ?? NullLogger.Instance).LogError(result.Exception, "Failed to start the script compiler '{BatchFile}'.", batchFilePath);
 				return false;
 			}
+
+			// What the compiler left is decided already when it ended before its window. A copy that failed throws here.
+			if (finalizing.GetAwaiter().GetResult() is { } finalized)
+				return finalized;
 
 			// Any outcome other than an exit (timeout, cancellation, unobserved exit) fails the compile.
 			if (result.Outcome != ProcessRunOutcome.Exited)
@@ -189,5 +219,17 @@ public static class ScriptCompiler
 		{
 			ScriptDirectoryCopier.ClearDirectoryExcept(gameflowDirectory, name => name.Equals(keptExecutableName, StringComparison.OrdinalIgnoreCase));
 		}
+	}
+
+	// Finalizes once the compiler has ended. Returns null when the window was closed before that, so the caller decides by the way the process ended.
+	private static bool? FinalizeWhenCompilerEnded(string compilerEndedFilePath, Func<bool> finalize, ManualResetEventSlim windowClosed)
+	{
+		while (!File.Exists(compilerEndedFilePath))
+		{
+			if (windowClosed.Wait(CompilerEndPollMilliseconds) && !File.Exists(compilerEndedFilePath))
+				return null;
+		}
+
+		return finalize();
 	}
 }

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.RoomEditing;
@@ -37,6 +38,22 @@ public static class RoomResize
     /// <returns>The smallest and the largest move of the side.</returns>
     public static (int Min, int Max) SideRange(int size, int opposite, int maxDimensions)
         => (MinDimensions - size - opposite, maxDimensions - size - opposite);
+
+    /// <summary>Takes back what two opposite sides grow too much for the largest size of a room: first from the higher side, then from the lower one, and what the room itself has too much from
+    /// the higher side.</summary>
+    /// <param name="size">The size of the room along the axis of the sides, in sectors.</param>
+    /// <param name="low">How far the side of the lower coordinate moves.</param>
+    /// <param name="high">How far the side of the higher coordinate moves.</param>
+    /// <param name="maxDimensions">The largest size of the room (<see cref="MaxDimensions"/>).</param>
+    /// <returns>How far the two sides may move, which is what was asked for when the room is not too large.</returns>
+    public static (int Low, int High) FitSides(int size, int low, int high, int maxDimensions)
+    {
+        int excess = Math.Max(size + low + high - maxDimensions, 0);
+        int fromHigh = Math.Min(excess, Math.Max(high, 0));
+        int fromLow = Math.Min(excess - fromHigh, Math.Max(low, 0));
+
+        return (low - fromLow, high - (excess - fromLow));
+    }
 
     /// <summary>Tells whether an area is at least as large as the engine takes on an axis, for which the window warns.</summary>
     /// <param name="area">The new area of the room (<see cref="NewArea"/>).</param>

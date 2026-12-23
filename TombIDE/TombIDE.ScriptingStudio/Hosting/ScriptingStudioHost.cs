@@ -15,6 +15,7 @@ using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Settings;
+using TombLib.Scripting.Building;
 using TombLib.Workbench.Palette;
 
 namespace TombIDE.ScriptingStudio.Hosting;
@@ -221,7 +222,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		if (!build.HasBuilders)
 			return new ScriptBuildReport(ScriptBuildOutcome.NoBuilder, [], TimeSpan.Zero);
 
-		BuildOutcome? outcome = await build.BuildAsync(cancellationToken).ConfigureAwait(true);
+		BuildOutcome? outcome = await build.BuildAsync(cancellationToken, ScriptBuildTrigger.Agent).ConfigureAwait(true);
 
 		if (outcome is null)
 			return new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero);

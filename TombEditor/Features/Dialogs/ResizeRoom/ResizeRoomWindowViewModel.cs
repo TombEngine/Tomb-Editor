@@ -81,6 +81,9 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
         _expandZNegative = -newArea.Y0;
         _expandXPositive = newArea.X1 + 1 - roomToResize.NumXSectors;
         _expandZPositive = newArea.Y1 + 1 - roomToResize.NumZSectors;
+
+        // A room that is too large already keeps its size until the user changes it, and the window says that it is too large.
+        _allowOversizedRooms = RoomResize.IsOversized(NewArea, RecommendedDimensions);
         _updatingBounds = false;
 
         UpdateBounds();
@@ -101,6 +104,10 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
         _updatingBounds = true;
 
         int maxDimensions = RoomResize.MaxDimensions(RecommendedDimensions, AllowOversizedRooms);
+
+        // The boxes show no number above their limit, so the numbers behind them follow the limit too.
+        (ExpandXNegative, ExpandXPositive) = RoomResize.FitSides(Room.NumXSectors, ExpandXNegative, ExpandXPositive, maxDimensions);
+        (ExpandZNegative, ExpandZPositive) = RoomResize.FitSides(Room.NumZSectors, ExpandZNegative, ExpandZPositive, maxDimensions);
 
         (MinXNegative, MaxXNegative) = RoomResize.SideRange(Room.NumXSectors, ExpandXPositive, maxDimensions);
         (MinXPositive, MaxXPositive) = RoomResize.SideRange(Room.NumXSectors, ExpandXNegative, maxDimensions);

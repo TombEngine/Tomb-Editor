@@ -12,6 +12,7 @@ using TombIDE.Core.LevelManager;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
+using TombIDE.Core.Settings;
 using TombIDE.Presentation.Shell;
 
 namespace TombIDE.Presentation.LevelManager;
@@ -28,12 +29,16 @@ public sealed class LevelDetailsViewModel : ObservableObject
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
+	// The tools of the suite and the programs of the engines open projects and games, not the resources of a level.
+	private static readonly string[] s_programsWithoutResources = ["TombEditor.exe", "WadTool.exe", "SoundTool.exe", "TombIDE.exe", "NG_Center.exe", "tomb4.exe", "PCTomb5.exe"];
+
 	private readonly LevelListViewModel _list;
 	private readonly ProjectSessionViewModel _session;
 	private readonly LevelManagerServices _services;
 	private readonly Localizer _text;
 	private readonly ObservableCollection<Prj2FileRowViewModel> _files = [];
 	private readonly ObservableCollection<LevelResourceGroupViewModel> _groups = [];
+	private readonly ObservableCollection<ResourceProgramViewModel> _programs = [];
 
 	private LevelRowViewModel? _level;
 	private bool _useLatestFile = true;
@@ -62,6 +67,8 @@ public sealed class LevelDetailsViewModel : ObservableObject
 		Files = new ReadOnlyObservableCollection<Prj2FileRowViewModel>(_files);
 		ResourceGroups = new ReadOnlyObservableCollection<LevelResourceGroupViewModel>(_groups);
 
+		ResourcePrograms = new ReadOnlyObservableCollection<ResourceProgramViewModel>(_programs);
+
 		OpenResourceCommand = new RelayCommand<LevelResourceViewModel>(OpenResource, static resource => resource is { Exists: true });
 		OpenContainingFolderCommand = new RelayCommand<LevelResourceViewModel>(OpenContainingFolder, static resource => resource is not null);
 		OpenWithCommand = new RelayCommand<LevelResourceViewModel>(OpenWith, static resource => resource is { Exists: true });
@@ -75,6 +82,9 @@ public sealed class LevelDetailsViewModel : ObservableObject
 
 	/// <summary>Gets the groups of the Resources tab.</summary>
 	public ReadOnlyObservableCollection<LevelResourceGroupViewModel> ResourceGroups { get; }
+
+	/// <summary>Gets the programs of the sidebar that a resource can be opened with, as <see cref="LoadResourceProgramsAsync"/> read them last.</summary>
+	public ReadOnlyObservableCollection<ResourceProgramViewModel> ResourcePrograms { get; }
 
 	/// <summary>Gets a value indicating whether a level is selected.</summary>
 	public bool HasSelection => _level is not null;
@@ -325,6 +335,27 @@ public sealed class LevelDetailsViewModel : ObservableObject
 
 			OnPropertyChanged(nameof(CanChooseFile));
 			OnPropertyChanged(nameof(OpensText));
+		}
+	}
+
+	/// <summary>
+	/// Reads the programs that the user keeps in the sidebar, for the menu of a resource that is about to be shown.
+	/// </summary>
+	/// <returns>A task that ends when <see cref="ResourcePrograms"/> has them.</returns>
+	public async Task LoadResourceProgramsAsync()
+	{
+		IdeSettings settings = await _services.Settings.LoadAsync();
+
+		_programs.Clear();
+
+		foreach (string path in settings.SidebarShortcuts ?? [])
+		{
+			if (string.Equals(Path.GetExtension(path), ".bat", StringComparison.OrdinalIgnoreCase) || s_programsWithoutResources.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
+				continue;
+
+			string header = _text.Format("TombIDE.Shell.LevelManager.Resources.OpenWithProgram", SidebarShortcutRules.GetDisplayName(path));
+
+			_programs.Add(new ResourceProgramViewModel(path, header, resource => Start(path, [resource.Path], resource.Path)));
 		}
 	}
 

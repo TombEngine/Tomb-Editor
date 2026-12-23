@@ -607,7 +607,8 @@
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml"
       ],
       "notes": "Keyboard focus and the hover border of check boxes and radio buttons. From Color_Highlight (Brush_FocusHighlight)."
     },
@@ -674,6 +675,7 @@
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/SetDropLineAdorner.cs",
         "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
         "TombEditor/Features/Dialogs/Operation/OperationDialogWindow.xaml",
         "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",

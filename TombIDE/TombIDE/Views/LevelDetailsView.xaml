@@ -253,6 +253,7 @@
 							AlternationCount="0"
 							AutomationProperties.AutomationId="LevelResources"
 							BorderThickness="0"
+							ContextMenuOpening="OnResourceMenuOpening"
 							ItemsSource="{Binding ResourceGroups}"
 							MouseDoubleClick="OnResourceDoubleClick"
 							PreviewMouseRightButtonDown="OnResourceRightButtonDown"

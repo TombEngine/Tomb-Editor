@@ -22,16 +22,16 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
-    private string? _selectedAvailable;
+    private ToolBarLayoutEntry? _selectedAvailable;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveDownCommand))]
-    private string? _selectedCurrent;
+    private ToolBarLayoutEntry? _selectedCurrent;
 
-    public ObservableCollection<string> Available { get; } = new();
-    public ObservableCollection<string> Current { get; } = new();
+    public ObservableCollection<ToolBarLayoutEntry> Available { get; } = new();
+    public ObservableCollection<ToolBarLayoutEntry> Current { get; } = new();
 
     public ToolBarLayoutWindowViewModel(
         Editor editor,
@@ -57,20 +57,22 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
         foreach (var entry in currentConfig)
         {
             if (entry == SeparatorMarker)
-                Current.Add(SeparatorDisplay);
+                Current.Add(CreateSeparator());
             else if (_universe.Contains(entry))
             {
-                Current.Add(entry);
+                Current.Add(new ToolBarLayoutEntry(entry));
                 used.Add(entry);
             }
         }
 
         // Available always exposes the separator (can be added multiple times).
-        Available.Add(SeparatorDisplay);
+        Available.Add(CreateSeparator());
         foreach (var name in _universe)
             if (!used.Contains(name))
-                Available.Add(name);
+                Available.Add(new ToolBarLayoutEntry(name));
     }
+
+    private ToolBarLayoutEntry CreateSeparator() => new(SeparatorDisplay, isSeparator: true);
 
     private bool CanAdd() => SelectedAvailable is not null;
 
@@ -85,9 +87,14 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
         if (insertAt < 0)
             insertAt = Current.Count;
 
+        if (SelectedAvailable is { IsSeparator: true })
+        {
+            Current.Insert(insertAt, CreateSeparator());
+            return;
+        }
+
         Current.Insert(insertAt, SelectedAvailable);
-        if (SelectedAvailable != SeparatorDisplay)
-            Available.Remove(SelectedAvailable);
+        Available.Remove(SelectedAvailable);
     }
 
     private bool HasSelectedCurrent() => SelectedCurrent is not null;
@@ -98,9 +105,9 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
         if (SelectedCurrent is null)
             return;
 
-        string item = SelectedCurrent;
+        ToolBarLayoutEntry item = SelectedCurrent;
         Current.Remove(item);
-        if (item != SeparatorDisplay && !Available.Contains(item))
+        if (!item.IsSeparator)
             Available.Add(item);
     }
 
@@ -133,7 +140,7 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     private void Apply()
     {
         _ = _editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, Current
-            .Select(s => s == SeparatorDisplay ? SeparatorMarker : s)
+            .Select(entry => entry.IsSeparator ? SeparatorMarker : entry.Name)
             .ToArray());
         _editor.ConfigurationChange(false, false, true);
     }

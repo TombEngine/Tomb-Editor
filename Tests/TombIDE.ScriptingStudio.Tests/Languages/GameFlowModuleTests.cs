@@ -2,12 +2,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;
+using System.Reflection;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
+using TombLib.Scripting.Building;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -71,6 +75,21 @@ public class GameFlowModuleTests
 	});
 
 	[TestMethod]
+	public void TheCompilerWindowStaysOpenAfterABuild_UnlessTheUserTurnedItOff() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		Assert.IsTrue(settings.Get(GameFlowSettings.PauseCompiler), "The window is the only place that says why a build failed.");
+
+		_ = await settings.SetAsync(GameFlowSettings.PauseCompiler, false);
+
+		Assert.IsFalse(settings.Get(GameFlowSettings.PauseCompiler));
+		Assert.IsTrue(settings.IsSet(GameFlowSettings.PauseCompiler, SettingScopes.User), "The choice is kept, although it was the default once.");
+	});
+
+	[TestMethod]
 	public void TheManuals_OpenThroughTheShell_AndAMissingOneSaysSo() => WpfTestHost.RunAsync(async () =>
 	{
 		var shell = new RecordingShell();
@@ -107,6 +126,41 @@ public class GameFlowModuleTests
 		Assert.IsNotNull(outcome);
 		Assert.AreEqual(BuildState.Failed, build.State, "There is no GameFlow compiler in a test project, so the build fails without throwing.");
 		Assert.IsTrue(problems.Tracker.Groups.Any(), "The failure is a problem of the list.");
+	});
+
+	[TestMethod]
+	public void ABuildThatAnAgentAskedFor_IsOneOfAnAgent_WhichNeverWaitsAtTheCompilerWindow() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		List<ScriptBuildTrigger> triggers = Record(studio.Services);
+
+		// The tool of the agent bridge of the studio, and the build that the agent tool of the project list asks the studio for.
+		_ = await RunAsync(studio, AgentCommandIds.Build);
+		CollectionAssert.AreEqual(new[] { ScriptBuildTrigger.Agent }, triggers);
+
+		IScriptingStudioHost host = studio.Provider.GetRequiredService<IScriptingStudioHostFactory>().Create(studio.Services.GetRequiredService<ProjectScope>().Source);
+
+		try
+		{
+			var scope = (AsyncServiceScope)typeof(ScriptingStudioHost).GetField("_scope", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(host)!;
+			triggers = Record(scope.ServiceProvider);
+
+			_ = await host.BuildScriptAsync();
+			CollectionAssert.AreEqual(new[] { ScriptBuildTrigger.Agent }, triggers);
+		}
+		finally
+		{
+			await host.StopAsync();
+		}
+
+		static List<ScriptBuildTrigger> Record(IServiceProvider services)
+		{
+			var triggers = new List<ScriptBuildTrigger>();
+			services.GetRequiredService<BuildService>().Finished += (_, e) => triggers.Add(e.Outcome.Trigger);
+
+			return triggers;
+		}
 	});
 
 	private sealed class RecordingShell : IFileShell

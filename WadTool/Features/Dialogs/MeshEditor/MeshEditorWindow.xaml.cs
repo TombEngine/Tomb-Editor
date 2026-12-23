@@ -1,10 +1,12 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Input;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using WadTool.Controls;
@@ -24,13 +26,15 @@ public partial class MeshEditorWindow : DialogView
     {
         InitializeComponent();
 
+        TypedNumber.CommitWithoutKeyboard(this);
+
         _panelMesh = new PanelRenderingMesh();
         _panelTextureMap = textureMap;
         meshHost.Child = _panelMesh;
         _panelTextureMap.SelectedTextureChanged += OnTextureSelectionChanged;
 
         meshTree.SelectedItemChanged += OnTreeSelectedItemChanged;
-        meshTree.MouseDoubleClick += OnTreeMouseDoubleClick;
+        RowDoubleClick.SetCommand(meshTree, new RelayCommand(RenameSelectedMesh));
 
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) =>
@@ -42,6 +46,7 @@ public partial class MeshEditorWindow : DialogView
             Dispatcher.BeginInvoke(() => _panelTextureMap.ResetVisibleTexture(_vm?.TextureList.SelectedTexture, true), System.Windows.Threading.DispatcherPriority.Loaded);
         };
         PreviewKeyDown += OnPreviewKeyDown;
+        _panelMesh.ElementChanged += OnElementChanged;
         Closed += OnClosed;
     }
 
@@ -84,7 +89,6 @@ public partial class MeshEditorWindow : DialogView
 
         _panelTextureMap.SelectedTextureChanged -= OnTextureSelectionChanged;
         meshTree.SelectedItemChanged -= OnTreeSelectedItemChanged;
-        meshTree.MouseDoubleClick -= OnTreeMouseDoubleClick;
 
         if (_vm is not null)
         {
@@ -97,7 +101,7 @@ public partial class MeshEditorWindow : DialogView
     private void OnTreeSelectedItemChanged(object? sender, RoutedPropertyChangedEventArgs<object> e)
         => _vm?.SelectTreeNode(e.NewValue as MeshEditorTreeNode);
 
-    private void OnTreeMouseDoubleClick(object? sender, MouseButtonEventArgs e)
+    private void RenameSelectedMesh()
     {
         if (meshTree.SelectedItem is MeshEditorTreeNode { IsMesh: true } && _vm?.RenameCommand.CanExecute(null) == true)
             _vm.RenameCommand.Execute(null);
@@ -106,6 +110,19 @@ public partial class MeshEditorWindow : DialogView
     private void OnTextureSelectionChanged(object? sender, EventArgs e) => _vm?.NotifyTextureSelectionChanged();
 
     private void OnNotificationPosted(Notification notification) => PopUpInfo.Show(_popup, null, _panelMesh, notification.Text, notification.Type);
+
+    // The number that replaces the picked vertex can be typed at once. The 3D view takes the focus with the click itself, so the box gets it after that.
+    private void OnElementChanged(object? sender, int elementIndex)
+    {
+        if (elementIndex == -1 || _panelMesh.EditingMode != MeshEditingMode.VertexRemap)
+            return;
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            vertexNumberBox.TextBox?.Focus();
+            vertexNumberBox.TextBox?.SelectAll();
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
 
     private void OnEnsureSelectionVisible()
     {
@@ -139,15 +156,19 @@ public partial class MeshEditorWindow : DialogView
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Handled || _vm is null || !_vm.ShowEditingTools ||
-            KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject) || KeyboardInput.IsEditingText(Keyboard.FocusedElement as DependencyObject) ||
-            KeyboardInput.IsListKey(e.OriginalSource as DependencyObject, e.Key, Keyboard.Modifiers))
-        {
+        if (e.Handled || _vm is null || !_vm.ShowEditingTools)
             return;
-        }
 
-        bool control = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        bool control = e.KeyboardDevice.Modifiers.HasFlag(ModifierKeys.Control);
+        bool shift = e.KeyboardDevice.Modifiers.HasFlag(ModifierKeys.Shift);
+
+        // The box of the vertex number has the focus after a pick, so the keys that belong to the mesh still reach it from there.
+        bool isMeshKey = vertexNumberBox.IsKeyboardFocusWithin && (e.Key == Key.Escape || (control && e.Key is Key.Z or Key.Y));
+
+        if (!isMeshKey && (KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject) || KeyboardInput.IsEditingText(Keyboard.FocusedElement as DependencyObject) ||
+            KeyboardInput.IsListKey(e.OriginalSource as DependencyObject, e.Key, e.KeyboardDevice.Modifiers)))
+            return;
+
         if (e.Key == Key.Escape)
         {
             _vm.ClearSelection();
@@ -160,7 +181,7 @@ public partial class MeshEditorWindow : DialogView
             Key.Z when control && _vm.UndoEnabled => _vm.UndoCommand,
             Key.Y when control && _vm.RedoEnabled => _vm.RedoCommand,
             Key.F when control && _vm.IsFaceMode => _vm.FindTextureCommand,
-            Key.OemMinus or Key.OemPlus or Key.OemTilde or Key.OemBackslash when _panelTextureMap.VisibleTexture is { IsAvailable: true } =>
+            Key.OemMinus or Key.OemPlus or Key.OemTilde or Key.OemBackslash or Key.OemPipe when _panelTextureMap.VisibleTexture is { IsAvailable: true } =>
                 shift ? _vm.TextureList.MirrorTextureCommand : _vm.TextureList.RotateTextureCommand,
             _ => null
         };

@@ -70,6 +70,10 @@
 			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
 			SelectionChanged="ResultsGrid_SelectionChanged"
 			SelectionMode="Extended">
+			<!--  The grid takes the Delete key for itself, so it needs its own binding  -->
+			<DataGrid.InputBindings>
+				<KeyBinding Key="Delete" Command="{Binding DeleteSelectedCommand}" />
+			</DataGrid.InputBindings>
 			<DataGrid.Columns>
 				<DataGridTextColumn
 					Width="100"

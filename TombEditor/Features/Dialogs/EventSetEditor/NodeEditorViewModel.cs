@@ -107,6 +107,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Re-reads the call counter after the other event-editor mode changed it.</summary>
         public void RefreshCallCounter() => OnPropertyChanged(nameof(CallCounter));
 
+        /// <summary>Reads the lists of the arguments of every node again after the level changed.</summary>
+        public void RefreshArgumentLists()
+        {
+            foreach (var argument in Nodes.SelectMany(static node => node.Arguments))
+                argument.RefreshItems();
+        }
+
         private void Rebuild()
         {
             // The view-models are recreated, so the selection is carried over by model node.
@@ -238,6 +245,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 return;
 
             int argumentIndex = function.Arguments.FindIndex(a => a.Type == neededType);
+
+            // The object may be newer than the lists, or have got another name since; the node would take the first entry instead of it.
+            _provider.Invalidate();
+
             CreateNode(false, function, false, false, canvasPosition, node =>
             {
                 if (argumentIndex < node.Arguments.Count)

@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using NLog;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF.Input;
 using WadTool.Operations;
 
 namespace WadTool
@@ -39,7 +40,11 @@ namespace WadTool
         public event EventHandler<AnimCommandEventArgs> AnimCommandChanged;
         private void InvokeChanged() { if (!_currentlyDoingCommandSelection) AnimCommandChanged?.Invoke(this, new AnimCommandEventArgs() { Command = _command }); }
 
-        public AnimCommandEditor() { InitializeComponent(); }
+        public AnimCommandEditor()
+        {
+            InitializeComponent();
+            TypedNumber.CommitWithoutKeyboard(this);
+        }
 
         public void Initialize(AnimationEditor editor, bool disableFrameControls = false)
         {
