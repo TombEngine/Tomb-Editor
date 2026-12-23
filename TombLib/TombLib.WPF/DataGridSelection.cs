@@ -41,7 +41,12 @@ public static class DataGridSelection
 
     private static void OnKeptGridLoaded(object sender, RoutedEventArgs e) => ShowSelection(sender);
 
-    private static void OnKeptGridSelectionChanged(object sender, SelectionChangedEventArgs e) => ShowSelection(sender);
+    // While several rows are selected, the selected one is the first of them, and the list must not jump there from the row that the user just added.
+    private static void OnKeptGridSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is DataGrid { SelectedItems.Count: 1 })
+            ShowSelection(sender);
+    }
 
     private static void ShowSelection(object sender)
     {

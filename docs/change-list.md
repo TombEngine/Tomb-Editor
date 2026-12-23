@@ -113,6 +113,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Trigger window: Shift changed a number by 10 | By 256, one step of the upper byte, as before |
 | fix | Trigger window: importing a script line gave the objects that were shown before a script ID, even when you cancelled | Nothing changes before OK |
 | fix | A new order of the event sets could not be undone | It is one undo step. OK without a change leaves the order in the level alone |
+| fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
 
 ### Small sizes
 
