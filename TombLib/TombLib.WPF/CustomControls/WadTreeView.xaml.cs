@@ -438,19 +438,17 @@ public partial class WadTreeView : UserControl
 
     private void butSearch_Click(object sender, RoutedEventArgs e)
     {
-        if (searchPanel.Visibility == Visibility.Visible)
+        if (tbSearch.Visibility == Visibility.Visible)
         {
-            searchPanel.Visibility = Visibility.Collapsed;
+            tbSearch.Visibility = Visibility.Collapsed;
         }
         else
         {
-            searchPanel.Visibility = Visibility.Visible;
+            tbSearch.Visibility = Visibility.Visible;
             tbSearch.Focus();
             tbSearch.SelectAll();
         }
     }
-
-    private void butSearchNext_Click(object sender, RoutedEventArgs e) => FindNext();
 
     private void tbSearch_KeyDown(object sender, KeyEventArgs e)
     {
@@ -461,7 +459,7 @@ public partial class WadTreeView : UserControl
         }
         else if (e.Key == Key.Escape)
         {
-            searchPanel.Visibility = Visibility.Collapsed;
+            tbSearch.Visibility = Visibility.Collapsed;
             e.Handled = true;
         }
     }
@@ -534,12 +532,12 @@ public partial class WadTreeView : UserControl
 
     private void tbSearch_TextChanged(object sender, TextChangedEventArgs e) => _searchIndex = -1;
 
-    private void searchPanel_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    private void tbSearch_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // The search row closes as soon as it loses the keyboard focus.
-        if (e.NewFocus is DependencyObject target && (target == butSearch || searchPanel.IsAncestorOf(target)))
+        // The search box closes as soon as it loses the keyboard focus.
+        if (e.NewFocus is DependencyObject target && (target == butSearch || tbSearch.IsAncestorOf(target)))
             return;
 
-        searchPanel.Visibility = Visibility.Collapsed;
+        tbSearch.Visibility = Visibility.Collapsed;
     }
 }

@@ -17,18 +17,76 @@ public partial class AnimationEditorWindowViewModel
 {
     private const int MaxStateId = 256;
 
-    private List<AnimListItem> _selectedAnimItems = new();
+    // The animations that the user selected in the list, also the ones that the filter hides now.
+    private List<AnimationNode> _selectedAnimations = new();
+    private bool _isFilteringList;
 
     [ObservableProperty] private string _filterText = string.Empty;
 
-    /// <summary>Called by the window when the (multi-)selection of the animation list changes.</summary>
-    public void SetSelectedAnimations(IEnumerable<AnimListItem> items) => _selectedAnimItems = items.ToList();
+    /// <summary>Raised after the filter changed the list and the current animation is selected in it again, with the other selected animations that the list shows.</summary>
+    public event Action<IReadOnlyList<AnimListItem>>? AnimationsFiltered;
 
-    /// <summary>Rebuilds the animation list according to the filter text and tries to keep the current animation selected.</summary>
+    /// <summary>Gets the selected animations that the list shows. While the filter hides the current animation the list shows no selection.</summary>
+    private List<AnimationNode> SelectedAnimations
+        => SelectedAnim is null ? [] : [.. _selectedAnimations.Where(node => Animations.Any(item => ReferenceEquals(item.Node, node)))];
+
+    /// <summary>Called by the window when the (multi-)selection of the animation list changes.</summary>
+    public void SetSelectedAnimations(IEnumerable<AnimListItem> items)
+    {
+        // A row that the filter hides leaves the selection of the list, but not the one of the user.
+        if (!_isFilteringList)
+            _selectedAnimations = [.. items.Select(static item => item.Node)];
+    }
+
+    // The filter only changes what the list shows: the current animation, a number that is being typed and the timeline stay as they are.
+    partial void OnFilterTextChanged(string value)
+    {
+        _isFilteringList = true;
+
+        try
+        {
+            ShowMatchingAnimations();
+
+            _rebuildingList = true;
+            SelectedAnim = Animations.FirstOrDefault(item => ReferenceEquals(item.Node, _editor.CurrentAnim));
+
+            List<AnimationNode> selected = SelectedAnimations;
+
+            AnimationsFiltered?.Invoke([.. Animations.Where(item => selected.Contains(item.Node))]);
+        }
+        finally
+        {
+            _rebuildingList = false;
+            _isFilteringList = false;
+        }
+
+        UpdateStatusLabel();
+    }
+
+    /// <summary>Rebuilds the animation list after the animations changed and keeps the current animation, or selects another one when it is gone.</summary>
     private void RebuildAnimationsList()
     {
-        var hadCurrent = _editor.CurrentAnim is not null;
-        var currentIndex = _editor.CurrentAnim?.Index ?? -1;
+        ShowMatchingAnimations();
+
+        if (_editor.Animations.Count == 0)
+            SelectAnimation(null);
+        else if (_editor.CurrentAnim is { } current && _editor.Animations.Contains(current))
+            SelectedAnim = Animations.FirstOrDefault(item => ReferenceEquals(item.Node, current));
+        else if (Animations.Count > 0)
+            SelectedAnim = Animations.FirstOrDefault(item => item.Node.Index == _editor.CurrentAnim?.Index) ?? Animations[0];
+        else if (_editor.CurrentAnim is not null)
+        {
+            // The filter hides every animation that is left, and the current one was deleted: an edit of it would come back over another one with the undo.
+            FilterText = string.Empty;
+            RebuildAnimationsList();
+            return;
+        }
+
+        UpdateStatusLabel();
+    }
+
+    private void ShowMatchingAnimations()
+    {
         var filter = AnimationListFilter.Parse(FilterText, FindStateByName);
 
         _rebuildingList = true;
@@ -51,19 +109,6 @@ public partial class AnimationEditorWindowViewModel
         {
             _rebuildingList = false;
         }
-
-        if (_editor.Animations.Count == 0)
-            SelectAnimation(null);
-        else if (Animations.Count > 0)
-            SelectedAnim = (hadCurrent ? Animations.FirstOrDefault(item => item.Node.Index == currentIndex) : null) ?? Animations[0];
-        else if (_editor.CurrentAnim is { } current && !_editor.Animations.Contains(current))
-        {
-            // The filter hides every animation that is left, and the current one was deleted: an edit of it would come back over another one with the undo.
-            ResetFilter();
-            return;
-        }
-
-        UpdateStatusLabel();
     }
 
     /// <summary>Allows the next parameter edit to push a fresh undo step.</summary>
@@ -78,6 +123,13 @@ public partial class AnimationEditorWindowViewModel
     private void ReplaceAnimationItem(AnimationNode animation, bool focus)
     {
         var item = Animations.FirstOrDefault(entry => entry.Node.Index == animation.Index);
+
+        // An undo step shows the animation that it changed.
+        if (item is null && focus)
+        {
+            FilterText = string.Empty;
+            item = Animations.FirstOrDefault(entry => entry.Node.Index == animation.Index);
+        }
 
         if (item is null)
             return;
@@ -138,25 +190,15 @@ public partial class AnimationEditorWindowViewModel
     }
 
     [RelayCommand]
-    private void ApplyFilter() => RebuildAnimationsList();
-
-    [RelayCommand]
-    private void ResetFilter()
-    {
-        FilterText = string.Empty;
-        RebuildAnimationsList();
-    }
-
-    [RelayCommand]
     private void DeleteSelectedAnimations()
     {
-        if (_selectedAnimItems.Count == 0)
+        List<AnimationNode> nodes = SelectedAnimations;
+
+        if (nodes.Count == 0)
             return;
 
         if (UserDialogs.Show(Owner, L("MsgConfirmDeleteSelected"), "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
-
-        var nodes = _selectedAnimItems.Select(item => item.Node).ToList();
 
         for (int i = 0; i < nodes.Count; i++)
             DeleteAnimationCore(nodes[i], i == nodes.Count - 1);

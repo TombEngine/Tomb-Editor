@@ -104,7 +104,11 @@ public partial class SelectSlotWindowViewModel : DialogViewModel
     private void SyncSelectionToChosenId()
         => SelectedSlot = Slots.FirstOrDefault(slot => slot.Id == ChosenId);
 
-    partial void OnSearchTextChanged(string value) => ReloadSlots();
+    partial void OnSearchTextChanged(string value)
+    {
+        ReloadSlots();
+        SyncSelectionToChosenId();
+    }
 
     partial void OnChosenIdChanged(uint value) => SyncSelectionToChosenId();
 

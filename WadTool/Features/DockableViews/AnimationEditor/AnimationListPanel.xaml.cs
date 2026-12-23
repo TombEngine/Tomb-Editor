@@ -1,6 +1,8 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -16,9 +18,25 @@ public partial class AnimationListPanel : UserControl
         InitializeComponent();
 
         animationList.SelectionChanged += OnSelectionChanged;
+        DataContextChanged += OnDataContextChanged;
     }
 
     private AnimationEditorWindowViewModel? ViewModel => DataContext as AnimationEditorWindowViewModel;
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.OldValue is AnimationEditorWindowViewModel old)
+            old.AnimationsFiltered -= SelectAgain;
+
+        if (e.NewValue is AnimationEditorWindowViewModel current)
+            current.AnimationsFiltered += SelectAgain;
+    }
+
+    private void SelectAgain(IReadOnlyList<AnimListItem> selected)
+    {
+        foreach (AnimListItem item in selected.Where(item => !animationList.SelectedItems.Contains(item)))
+            _ = animationList.SelectedItems.Add(item);
+    }
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
