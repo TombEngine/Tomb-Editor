@@ -2,6 +2,7 @@ using System.Globalization;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
+using TombLib.Utils;
 
 namespace TombLib.Tests.LevelData.Engines;
 
@@ -59,6 +60,39 @@ public class EngineSpecTests
     {
         foreach (EngineSpec engine in EngineSpec.All)
             Assert.AreEqual(engine.Textures.HasFontTexture || engine.Textures.HasSkyTexture, engine.Options.IsUsed(LevelOption.FontAndSky), engine.Name);
+    }
+
+    [TestMethod]
+    public void ABlendModeIsChosenByItsPlaceInTheLists()
+    {
+        foreach (EngineSpec engine in EngineSpec.All)
+        {
+            foreach (bool? extra in new bool?[] { null, false, true })
+                AssertPlaces(engine.Textures.BlendModes(new LevelSettings { GameVersion = engine.Version, GameEnableExtraBlendingModes = extra }), engine);
+
+            AssertPlaces(engine.Textures.WadBlendModes, engine);
+        }
+
+        // The windows keep the place in the list, and these two methods turn it into a blend mode and back.
+        static void AssertPlaces(IReadOnlyList<BlendMode> modes, EngineSpec engine)
+        {
+            for (int place = 0; place < modes.Count; place++)
+            {
+                Assert.AreEqual(modes[place], TextureExtensions.ToBlendMode(place), engine.Name);
+                Assert.AreEqual(place, modes[place].ToUserIndex(), engine.Name);
+            }
+        }
+    }
+
+    [TestMethod]
+    public void RulesThatDescribeTheSameThingAgree()
+    {
+        foreach (EngineSpec engine in EngineSpec.All)
+        {
+            Assert.AreNotEqual(engine.Wads.HasVertexColors, engine.Wads.HasMeshLightingTypes, engine.Name);
+            Assert.AreEqual(engine.Objects.HasVolumes, engine.Triggers.TargetTypes.Contains(TriggerTargetType.VolumeEvent), engine.Name);
+            Assert.AreEqual(engine.Objects.HasVolumes, engine.Triggers.TargetTypes.Contains(TriggerTargetType.GlobalEvent), engine.Name);
+        }
     }
 
     [TestMethod]

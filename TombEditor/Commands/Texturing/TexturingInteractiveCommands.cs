@@ -131,6 +131,7 @@ internal static class TexturingInteractiveCommands
     /// <param name="editor">The editor.</param>
     public static void EditAnimationRanges(Editor editor)
     {
+        DialogHost dialogs = DialogHost.Current;
         TombEditorAnimatedTexturesContext? context = null;
         System.Windows.Window? mainWindow = System.Windows.Application.Current.MainWindow;
 
@@ -138,7 +139,7 @@ internal static class TexturingInteractiveCommands
         // middle of the close of the window, before Cancel has put the old sets back, so the look at the sets waits for the end of that.
         void MarkChanges(object? sender, EventArgs e) => mainWindow?.Dispatcher.BeginInvoke(() => context?.MarkChanges());
 
-        DialogHost.Current.ShowOrActivateTool(
+        dialogs.ShowOrActivateTool(
             () =>
             {
                 context = new TombEditorAnimatedTexturesContext(editor);
