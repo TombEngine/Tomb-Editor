@@ -94,7 +94,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
 | fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
 | fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
-| fix (TR1, TR1X) | A new trigger on an empty puzzle hole started with the type "Trigger", because the catalog gave the four holes names that Tomb Engine does not have | It starts as a "Key" trigger. A level that is converted to Tomb Engine keeps these objects |
+| fix (TR1, TR1X) | A new trigger on an empty puzzle hole started with the type "Trigger", because the catalog gave the four holes names that Tomb Engine does not have | It starts as a "Key" trigger |
+| fix (TR1, TR2) | A wad converted to Tomb Engine: the puzzle items, puzzle holes and filled puzzle holes of TR1 found no slot, and the first filled hole of TR2 went to the slot of the third | They go to the slot of the same kind and number |
 | fix | A new trigger for a group with, for example, a switch and a key hole took the object of the one and the type of the other: a "Key" trigger on the switch | Object and type come from the first of these objects in the group |
 | fix (TRNG) | Trigger window: after a change from one flipeffect or action to another, a list could still show the entries of the first one, and what you picked was saved as 0. Flipeffect 78 after 54, for example | The list always belongs to the chosen flipeffect or action, and what you pick is saved |
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
