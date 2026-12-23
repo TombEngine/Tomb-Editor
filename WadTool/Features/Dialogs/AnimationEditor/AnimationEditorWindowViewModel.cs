@@ -21,6 +21,8 @@ using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
+using WadTool.Features.Dialogs.AnimCommandsEditor;
+using WadTool.Features.Dialogs.StateChangesEditor;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
@@ -487,7 +489,13 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     [RelayCommand]
     private void Ok()
-        => RequestClose(true);
+    {
+        // The tool windows close with the editor, and what they show is accepted with it.
+        _toolWindows.Find<StateChangesEditorWindowViewModel>()?.CanClose();
+        _toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.Accept();
+
+        RequestClose(true);
+    }
 
     [RelayCommand]
     private void Cancel()
@@ -502,7 +510,16 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// </summary>
     public override bool CanClose()
     {
-        if (_isSaved || DialogResult == true)
+        if (DialogResult == true)
+            return true;
+
+        // A tool window with open changes comes first: what is saved there is a change of the animations, which the next question is about.
+        _toolWindows.Find<StateChangesEditorWindowViewModel>()?.CanClose();
+
+        if (_toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.TryClose() == false)
+            return false;
+
+        if (_isSaved)
             return true;
 
         var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),

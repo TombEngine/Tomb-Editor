@@ -1,9 +1,11 @@
+using CommunityToolkit.Mvvm.Messaging;
 using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Data;
 using TestSupport;
 using TombLib.Wad;
 using TombLib.WPF.Services;
+using WadTool.Editors;
 using WadTool.Features.Dialogs.StateChangesEditor;
 using WadTool.Tests.Characterization;
 using WadTool.Tests.Infrastructure;
@@ -46,6 +48,37 @@ public sealed class StateChangesEditorWindowTests
             Assert.AreEqual(expected ?? before, viewModel.Rows[0].StateId, "A number that does not fit goes back to the one before.");
             Assert.AreEqual(expected is not null, states.Any(static state => state.StateId == 77));
             Assert.AreEqual(expected is not null, editor.UndoManager.UndoPossible);
+        });
+    }
+
+    [TestMethod]
+    [DataRow("close")]
+    [DataRow("another animation")]
+    public void ANumberThatIsStillTyped_IsSavedInItsAnimation(string way)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            scope.Wads.Destination = WadFixture.Create();
+            var editor = scope.EditAnimations(new WadMoveableId(35));
+            var animation = editor.Animations[1];
+            var viewModel = new StateChangesEditorWindowViewModel(editor, animation, localizationService: new LocalizationService());
+            var view = new StateChangesEditorWindow { DataContext = viewModel };
+            using var window = new InputWindow(view);
+            var grid = (DataGrid)view.FindName("dataGrid");
+
+            grid.CurrentCell = new DataGridCellInfo(viewModel.Rows[0], grid.Columns.Single(static column => column is DataGridBoundColumn { Binding: Binding { Path.Path: "StateId" } }));
+            Assert.IsTrue(grid.BeginEdit());
+            InputWindow.Flush();
+            InputWindow.Find<TextBox>(grid).Single().Text = "77";
+
+            if (way == "close")
+                Assert.IsTrue(viewModel.CanClose());
+            else
+                editor.Messenger.Send(new CurrentAnimationChangedMessage(animation, editor.Animations[0]));
+
+            Assert.IsTrue(animation.WadAnimation.StateChanges.Any(static state => state.StateId == 77));
+            Assert.IsFalse(editor.Animations[0].WadAnimation.StateChanges.Any(static state => state.StateId == 77));
         });
     }
 }

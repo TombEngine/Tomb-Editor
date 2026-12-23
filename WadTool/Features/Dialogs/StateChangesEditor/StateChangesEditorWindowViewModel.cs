@@ -55,6 +55,9 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     /// <summary>Raised when a row was added through the add button; the window scrolls it into view.</summary>
     public event Action<StateChangeRow>? RowAdded;
 
+    /// <summary>Raised before another animation is shown or the window closes; the window ends the edit of a cell, which saves its number.</summary>
+    public event Action? CommitRequested;
+
     private readonly AnimationEditor _editor;
     private readonly ILocalizationService _localization;
 
@@ -130,6 +133,8 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         if (message.Current == _animation)
             return;
 
+        // The number belongs to the animation that is left.
+        CommitRequested?.Invoke();
         Initialize(message.Current, null);
     }
 
@@ -143,6 +148,16 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     {
         StateChangeAnnouncement = string.Empty;
         IsStateChangeAnnouncementVisible = message.Playing && message.Chained;
+    }
+
+    /// <summary>Ends the edit of a cell when the user closes the window or the editor. The saved changes stay, only Cancel takes them back.</summary>
+    /// <returns>Always <see langword="true"/>.</returns>
+    public override bool CanClose()
+    {
+        if (DialogResult is null)
+            CommitRequested?.Invoke();
+
+        return true;
     }
 
     private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)

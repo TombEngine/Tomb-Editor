@@ -36,6 +36,7 @@ public partial class StateChangesEditorWindow : DialogView
         {
             _vm.BlendCurveEditRequested -= OnBlendCurveEditRequested;
             _vm.RowAdded -= OnRowAdded;
+            _vm.CommitRequested -= OnCommitRequested;
         }
 
         _vm = e.NewValue as StateChangesEditorWindowViewModel;
@@ -44,6 +45,7 @@ public partial class StateChangesEditorWindow : DialogView
 
         _vm.BlendCurveEditRequested += OnBlendCurveEditRequested;
         _vm.RowAdded += OnRowAdded;
+        _vm.CommitRequested += OnCommitRequested;
 
         // TEN-only columns.
         var tenColumnVisibility = _vm.IsTombEngine ? Visibility.Visible : Visibility.Collapsed;
@@ -111,6 +113,8 @@ public partial class StateChangesEditorWindow : DialogView
             dataGrid.ScrollIntoView(lastRow);
         }
     }
+
+    private void OnCommitRequested() => dataGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
     private void OnRowAdded(StateChangeRow row) => dataGrid.ScrollIntoView(row);
 
