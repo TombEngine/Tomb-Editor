@@ -26,6 +26,7 @@ Code. The same theme colors the windows and the script editors.
 **Use this theme in all apps**, under each picker, gives Tomb Editor, Wad Tool, Sound Tool and TombIDE one theme. Apply a theme with the box checked
 and every tool that has the box checked shows it, the ones that are running too (within a second). Uncheck it in a tool to give that tool a theme of
 its own; the others keep the shared theme. The colors of the 3D and 2D views of Tomb Editor (tab "View colors") stay with Tomb Editor.
+Only the sheet, the lines and the numbers of its 2D map follow the theme, unless "2D map colors" on that tab is "Classic (light)".
 
 The box is checked by default. The first time each tool starts after the update, it checks the box only when its theme is the shared theme (or when it
 is the first tool to start, whose theme becomes the shared one), so an update changes no theme. The shared theme is kept in

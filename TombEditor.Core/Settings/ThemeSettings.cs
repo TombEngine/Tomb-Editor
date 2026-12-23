@@ -7,7 +7,7 @@ using static TombEditor.Settings.SettingFactory;
 namespace TombEditor.Settings;
 
 /// <summary>
-/// The theme colours of Tomb Editor: the color theme of the window and the colors that the 3D view, the 2D map and the sector grid draw with, which no theme changes.
+/// The theme colours of Tomb Editor: the color theme of the window and the colors that the 3D view, the 2D map and the sector grid draw with, which no theme changes, and the look of the 2D map around its rooms.
 /// </summary>
 /// <remarks>
 /// The colors default to <see cref="ColorScheme.Default"/>. Each is stored as text (<see cref="ColorText"/>); <see cref="ViewColors"/> names the field of the
@@ -35,7 +35,7 @@ public static class ThemeSettings
 
     public static SettingDescriptor<string> Background2D { get; } = Color(
         "viewColors.background2D", View, ColorText.Format(ColorScheme.Default.Color2DBackground),
-        "2D background", "The background of the 2D map.");
+        "2D background", "The background of the 2D map and of the sector grids. While it has its default, a map that matches the theme has the background of the theme.");
 
     public static SettingDescriptor<string> FlipRoom { get; } = Color(
         "viewColors.flipRoom", View, ColorText.Format(ColorScheme.Default.ColorFlipRoom),
@@ -134,6 +134,13 @@ public static class ThemeSettings
         "2D map - moved rooms", "The rooms that are being moved on the 2D map.");
 
     /// <summary>
+    /// Gets where the 2D map takes its sheet, its lines and its texts from. The rooms have the colors of the view either way.
+    /// </summary>
+    public static SettingDescriptor<Map2DColors> Map2D { get; } = Choice(
+        "viewColors.map2D", View, Map2DColors.MatchTheme,
+        "2D map colors", "Whether the 2D map matches the color theme of the window or keeps its classic light colors. A 2D background of your own is used either way.");
+
+    /// <summary>
     /// Gets each color of the view with the field of <see cref="ColorScheme"/> that it fills, in the order of the Options window.
     /// </summary>
     public static IReadOnlyList<ViewColor> ViewColors { get; } =
@@ -168,9 +175,9 @@ public static class ThemeSettings
     ];
 
     /// <summary>
-    /// Gets every theme setting: the color theme, then the colors of the view.
+    /// Gets every theme setting: the color theme, the colors of the view, then the look of the 2D map.
     /// </summary>
-    public static IReadOnlyList<SettingDescriptor> All { get; } = [ColorTheme, .. ViewColors.Select(static color => color.Descriptor)];
+    public static IReadOnlyList<SettingDescriptor> All { get; } = [ColorTheme, .. ViewColors.Select(static color => color.Descriptor), Map2D];
 }
 
 /// <summary>

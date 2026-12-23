@@ -59,9 +59,14 @@ public class OptionsThemePickerTests
             Assert.AreEqual("View colors", tab.Header);
             Assert.AreEqual("Color scheme", group.Header);
             Assert.AreEqual(OptionKind.ColorSchemePreset, group.Items[0].Kind);
+
+            int map2D = group.Items.FindIndex(static item => item.Setting == ThemeSettings.Map2D);
+            OptionItem[] colors = [.. group.Items.Skip(1).Where((_, index) => index != map2D - 1)];
+
             // The colors of the view in the order of the scheme, after the preset.
-            CollectionAssert.AreEqual(ThemeSettings.ViewColors.Select(static color => (SettingDescriptor)color.Descriptor).ToArray(), group.Items.Skip(1).Select(static item => item.Setting).ToArray());
-            Assert.IsTrue(group.Items.Skip(1).All(static item => item.Kind == OptionKind.Color));
+            CollectionAssert.AreEqual(ThemeSettings.ViewColors.Select(static color => (SettingDescriptor)color.Descriptor).ToArray(), colors.Select(static item => item.Setting).ToArray());
+            Assert.IsTrue(colors.All(static item => item.Kind == OptionKind.Color));
+            Assert.AreEqual(map2D + 1, group.Items.FindIndex(static item => item.Setting == ThemeSettings.Background2D), "The look of the map stands over its background.");
         });
     }
 
@@ -219,6 +224,31 @@ public class OptionsThemePickerTests
                 Assert.AreEqual(Color.FromRgb(1, 2, 3), selection.Value);
             },
             storedId: "darkui.light");
+    }
+
+    [TestMethod]
+    public void TheLookOfTheMap_IsFoundBySearchAndStoredByApply()
+    {
+        Run((settings, _, window) =>
+        {
+            OptionItem look = window.Tabs.SelectMany(static tab => tab.AllItems).Single(static item => item.Setting == ThemeSettings.Map2D);
+
+            Assert.AreEqual("2D map colors:", look.Label);
+            CollectionAssert.AreEqual(new[] { "Match the theme", "Classic (light)" }, look.Items?.ToArray());
+            Assert.AreEqual("Match the theme", look.Value);
+
+            window.SearchText = "2d map colors";
+            Assert.IsTrue(look.IsVisible);
+
+            look.Value = "Classic (light)";
+            Execute(window.ApplyCommand);
+            Assert.AreEqual(Map2DColors.Classic, settings.Get(ThemeSettings.Map2D));
+
+            window.SelectedTab = window.Tabs.Single(tab => tab.AllItems.Contains(look));
+            window.PageDefaultsCommand.Execute(null);
+            Execute(window.ApplyCommand);
+            Assert.AreEqual(Map2DColors.MatchTheme, settings.Get(ThemeSettings.Map2D));
+        });
     }
 
     [TestMethod]

@@ -49,7 +49,7 @@ namespace TombEditor.Features.Map2D
                 Rect barArea = _depthBar.GetBarArea(ControlSize);
 
                 Rectangle2 visibleArea = FromVisualCoord(fullRect);
-                dc.DrawRectangle(_backgroundColor.ToWPFBrush(), null, fullRect);
+                dc.DrawRectangle(_palette.Sheet, null, fullRect);
 
                 // Draw hidden rooms
                 float currentRangeMin = Clicks.FromWorld(_editor.SelectedRoom.Position.Y) + Clicks.FromWorld(_editor.SelectedRoom.GetLowestCorner());
@@ -66,7 +66,7 @@ namespace TombEditor.Features.Map2D
                         DrawRoom(lines, room, currentRangeMin, currentRangeMax, true, false);
                     }
                 if (drewAny)
-                    dc.DrawRectangle(_backgroundColor.ToWPFBrush(0.7f), null, fullRect); // Make the rooms in the background appear faded
+                    dc.DrawRectangle(_palette.SheetVeil, null, fullRect); // Make the rooms in the background appear faded
 
                 // Draw grid lines
                 Vector2 GridLines0 = FromVisualCoord(new Point());
@@ -82,10 +82,10 @@ namespace TombEditor.Features.Map2D
                 Point gridEnd = ToVisualCoord(new Vector2(_mapSize));
 
                 for (int x = GridLinesStartInt.X; x <= GridLinesEndInt.X; ++x)
-                    lines.DrawVertical(_gridBrush, GetGridThickness(x), ToVisualCoord(new Vector2(x, 0)).X, gridStart.Y, gridEnd.Y);
+                    lines.DrawVertical(GetGridBrush(x), GetGridThickness(x), ToVisualCoord(new Vector2(x, 0)).X, gridStart.Y, gridEnd.Y);
 
                 for (int y = GridLinesStartInt.Y; y <= GridLinesEndInt.Y; ++y)
-                    lines.DrawHorizontal(_gridBrush, GetGridThickness(y), gridStart.X, gridEnd.X, ToVisualCoord(new Vector2(0, y)).Y);
+                    lines.DrawHorizontal(GetGridBrush(y), GetGridThickness(y), gridStart.X, gridEnd.X, ToVisualCoord(new Vector2(0, y)).Y);
 
                 // Draw visible rooms
                 foreach (Room room in sortedRoomList)
@@ -97,28 +97,23 @@ namespace TombEditor.Features.Map2D
                 {
                     Point depthProbeVisualPos = ToVisualCoord(_depthBar.DepthProbes[i].Position);
 
-                    Color probeColor = _depthBar.DepthProbes[i].Color;
-                    Brush probeBrush = BrushHelpers.CreateFrozenBrush(MixWith(probeColor, Colors.White, 0.765));
-                    Pen probePen = BrushHelpers.CreateFrozenPen(MixWith(probeColor, Colors.White, 0.05), 2.0);
-                    dc.DrawEllipse(probeBrush, probePen, depthProbeVisualPos, _probeRadius / 2, _probeRadius / 2);
-
-                    Color textColor = MixWith(probeColor, Colors.White, 0.05);
-                    Brush probeTextBrush = BrushHelpers.CreateFrozenBrush(textColor);
+                    Map2DProbeColors probe = _palette.GetProbe(_depthBar.DepthProbes[i].Color);
+                    dc.DrawEllipse(probe.Face, probe.Ring, depthProbeVisualPos, _probeRadius / 2, _probeRadius / 2);
 
                     var formatted = new FormattedText(i.ToString(), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                        DepthBar.ProbeTypeface, DepthBar.ProbeFontSize, probeTextBrush, pixelsPerDip);
+                        DepthBar.ProbeTypeface, DepthBar.ProbeFontSize, probe.Ring.Brush, pixelsPerDip);
                     dc.DrawText(formatted, new Point(depthProbeVisualPos.X - formatted.Width / 2, depthProbeVisualPos.Y - formatted.Height / 2));
 
                     // Draw depth bar numbers
                     Rect groupArea = _depthBar.groupGetArea(barArea, i);
                     dc.DrawCenteredText(i.ToString(), new Rect(groupArea.X, 0, groupArea.Width, groupArea.Y),
-                        DepthBar.ProbeTypeface, DepthBar.ProbeFontSize, probeTextBrush, pixelsPerDip, CultureInfo.CurrentCulture);
+                        DepthBar.ProbeTypeface, DepthBar.ProbeFontSize, probe.Text, pixelsPerDip, CultureInfo.CurrentCulture);
                 }
 
                 // Draw selection area
                 if (_selectionArea != null)
                 {
-                    dc.DrawRectangle(_selectionAreaBrush, _selectionAreaPen, ToVisualCoord(_selectionArea._area));
+                    dc.DrawRectangle(_palette.SelectionArea, _palette.SelectionAreaOutline, ToVisualCoord(_selectionArea._area));
                 }
 
                 // Draw insertion contour data
@@ -130,9 +125,9 @@ namespace TombEditor.Features.Map2D
                         Point end = ToVisualCoord(contourLineSegment.End + _insertionCurrentOffset);
 
                         if (contourLineSegment.StartX == contourLineSegment.EndX)
-                            lines.DrawVertical(_roomBorderPen.Brush, _roomBorderPen.Thickness, start.X, start.Y, end.Y);
+                            lines.DrawVertical(_palette.RoomOutline, _lineThickness, start.X, start.Y, end.Y);
                         else
-                            lines.DrawHorizontal(_roomBorderPen.Brush, _roomBorderPen.Thickness, start.X, end.X, start.Y);
+                            lines.DrawHorizontal(_palette.RoomOutline, _lineThickness, start.X, end.X, start.Y);
                     }
 
                 // Draw depth bar
@@ -186,17 +181,17 @@ namespace TombEditor.Features.Map2D
                 // Draw the rectangular stripes
                 if (rectangles.Count > 0)
                 {
-                    Brush brush = _roomsNormalBrush;
+                    SolidColorBrush brush = _palette.Room;
                     if (Clicks.FromWorld(room.Position.Y) + Clicks.FromWorld(room.GetHighestCorner()) <= currentRangeMin)
-                        brush = _roomsNormalBelowBrush;
+                        brush = _palette.RoomBelow;
                     if (Clicks.FromWorld(room.Position.Y) + Clicks.FromWorld(room.GetLowestCorner()) >= currentRangeMax)
-                        brush = _roomsNormalAboveBrush;
+                        brush = _palette.RoomAbove;
                     Brush brush2 = GetRoomBrush(room, brush);
                     foreach (var rect in rectangles)
                         FillSectors(lines, brush2, room, rect);
                     if (room.Properties.Locked)
                         foreach (var rect in rectangles)
-                            FillSectors(lines, DepthBarPalette.Default.LockedHatch, room, rect);
+                            FillSectors(lines, _palette.LockedHatch, room, rect);
                 }
             }
 
@@ -261,14 +256,14 @@ namespace TombEditor.Features.Map2D
             if (kind == OutlineKind.Portal)
             {
                 if (x0 == x1)
-                    lines.DrawVertical(_roomPortalLine, start.X, start.Y, end.Y);
+                    lines.DrawVertical(_palette.RoomPortal, start.X, start.Y, end.Y);
                 else
-                    lines.DrawHorizontal(_roomPortalLine, start.X, end.X, start.Y);
+                    lines.DrawHorizontal(_palette.RoomPortal, start.X, end.X, start.Y);
             }
             else if (x0 == x1)
-                lines.DrawVertical(_roomBorderPen.Brush, _roomBorderPen.Thickness, start.X, start.Y, end.Y);
+                lines.DrawVertical(_palette.RoomOutline, _lineThickness, start.X, start.Y, end.Y);
             else
-                lines.DrawHorizontal(_roomBorderPen.Brush, _roomBorderPen.Thickness, start.X, end.X, start.Y);
+                lines.DrawHorizontal(_palette.RoomOutline, _lineThickness, start.X, end.X, start.Y);
         }
 
         private void FillSectors(PixelLines lines, Brush brush, Room room, Rect sectors)
@@ -276,8 +271,14 @@ namespace TombEditor.Features.Map2D
                 ToVisualCoord(new Vector2((float)sectors.Left + room.SectorPos.X, (float)sectors.Top + room.SectorPos.Y)),
                 ToVisualCoord(new Vector2((float)sectors.Right + room.SectorPos.X, (float)sectors.Bottom + room.SectorPos.Y)));
 
-        private static double GetGridThickness(int line)
-            => line % 10 == 0 ? _gridThicknessThick : _gridThicknessThin;
+        private double GetGridThickness(int line)
+            => IsTenthLine(line) ? _palette.TenthGridLineThickness : _lineThickness;
+
+        private Brush GetGridBrush(int line)
+            => IsTenthLine(line) ? _palette.TenthGridLine : _palette.GridLine;
+
+        private static bool IsTenthLine(int line)
+            => line % 10 == 0;
 
         private Brush GetRoomBrush(Room room, Brush baseBrush)
         {
@@ -286,7 +287,7 @@ namespace TombEditor.Features.Map2D
                 _roomsToMove != null && _roomsToMove.Contains(room) ||
                 _depthBar.RoomsToMove != null && _depthBar.RoomsToMove.Contains(room);
             if (isBeingMoved)
-                baseBrush = _roomsMovedBrush;
+                baseBrush = _palette.RoomMoved;
 
             // Handle room selection
             HashSet<Room> currentlySelectedRooms = _selectionArea?.GetRoomSelection(this);
@@ -295,12 +296,12 @@ namespace TombEditor.Features.Map2D
             if (isSelected != willBeSelected)
             {
                 if (baseBrush is SolidColorBrush solid)
-                    return GetSelectionHatchBrush(_roomsSelectedColor, solid.Color, isSelected);
+                    return GetSelectionHatchBrush(_palette.RoomSelected.Color, solid.Color, isSelected);
                 else
                     return baseBrush;
             }
             else if (isSelected)
-                return _roomsSelectedBrush;
+                return _palette.RoomSelected;
             else
                 return baseBrush;
         }
@@ -335,24 +336,10 @@ namespace TombEditor.Features.Map2D
 
         private void DrawDesignPlaceholder(DrawingContext dc)
         {
-            dc.DrawRectangle(_designPlaceholderBrush, _roomBorderPen, new Rect(0.0, 0.0, ActualWidth, ActualHeight));
             dc.DrawCenteredText("2D Room Rendering: Not Available!",
                 new Rect(0.0, 0.0, ActualWidth, ActualHeight),
-                new Typeface("Segoe UI"), 12.0, Brushes.DarkGray,
+                new Typeface("Segoe UI"), 12.0, SystemColors.GrayTextBrush,
                 VisualTreeHelper.GetDpi(this).PixelsPerDip, CultureInfo.CurrentCulture);
-        }
-
-        private static Color MixWith(Color firstColor, Color secondColor, double mixFactor)
-        {
-            if (mixFactor > 1)
-                mixFactor = 1;
-            if (!(mixFactor >= 0))
-                mixFactor = 0;
-            return Color.FromArgb(
-                (byte)Math.Round(firstColor.A * (1 - mixFactor) + secondColor.A * mixFactor),
-                (byte)Math.Round(firstColor.R * (1 - mixFactor) + secondColor.R * mixFactor),
-                (byte)Math.Round(firstColor.G * (1 - mixFactor) + secondColor.G * mixFactor),
-                (byte)Math.Round(firstColor.B * (1 - mixFactor) + secondColor.B * mixFactor));
         }
     }
 }
