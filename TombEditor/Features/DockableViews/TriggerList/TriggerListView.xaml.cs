@@ -30,6 +30,8 @@ public partial class TriggerListView : UserControl
     {
         if (e.PropertyName == nameof(TriggerListViewModel.Title))
             TitleChanged?.Invoke(this, EventArgs.Empty);
+        else if (e.PropertyName == nameof(TriggerListViewModel.SelectedItem) && _viewModel.SelectedItem is { } selected)
+            TriggersList.ScrollIntoView(selected);
     }
 
     private void TriggersList_SelectionChanged(object sender, SelectionChangedEventArgs e)

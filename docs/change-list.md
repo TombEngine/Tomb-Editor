@@ -69,6 +69,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | After loading a wad or a model, the item browser and the imported geometry browser showed an item, but placing it with the key or the object brush did nothing until you picked one | The item shown is the chosen one |
 | fix | The buttons of the texture panel, the item browser, the imported geometry browser and the trigger list did not name their keys | The tooltip shows the key, as in the other panels |
 | fix | Two quick right clicks on overlapping portals or triggers in the sector grid reset its zoom | Every right click selects the next one, and its name stays in view. A right double-click elsewhere resets the zoom as before |
+| fix | The trigger list did not scroll to a trigger selected elsewhere | It does |
 | looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
 
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
