@@ -44,12 +44,6 @@ public sealed class SearchMatchList : ListBox
         _scrollViewer = GetTemplateChild("PART_ScrollViewer") as ScrollViewer;
     }
 
-    /// <summary>
-    /// Takes the width of the whole list as the smallest width, so the drop-down does not get narrower with every search. Call it while the whole list is still shown.
-    /// </summary>
-    internal void KeepWidth()
-        => MinWidth = (Parent as FrameworkElement)?.ActualWidth ?? 0;
-
     /// <summary>Shows matches and scrolls to the marked one.</summary>
     /// <param name="matches">The items that were found.</param>
     /// <param name="selectedIndex">The place of the item that the drop-down list has selected, or <c>-1</c> when it is no match.</param>

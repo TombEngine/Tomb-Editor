@@ -909,25 +909,38 @@ public class SearchableComboBoxTests
     }
 
     [TestMethod]
-    public void TheDropDownOfANarrowList_KeepsItsWidthDuringASearch()
+    [DataRow(3, false)]
+    [DataRow(3, true)]
+    [DataRow(60, false)]
+    [DataRow(60, true)]
+    public void TheDropDown_KeepsItsSizeAndPlaceDuringASearch(int count, bool isOpenedByTyping)
     {
         DarkUiTestHost.Run(() =>
         {
-            using var bench = new Bench(["Bat", "An entry with a very long name", "Cat"]);
+            using var bench = new Bench(["An entry with a very long name", "Bat", .. Enumerable.Range(3, count - 2).Select(static number => $"Cat {number}")]);
 
             bench.List.Width = 19;
             bench.Open();
 
             var popup = (FrameworkElement)PopupOf(bench.List).Child;
-            double width = popup.ActualWidth;
+            Rect whole = PlaceOf(popup);
 
-            Assert.IsTrue(width > 100, "The drop-down is as wide as its entries.");
+            Assert.IsTrue(whole.Width > 100, "The drop-down is as wide as its entries.");
+            Assert.AreEqual(count > 10, whole.Height > 200, "The drop-down is as high as its entries.");
 
-            foreach (string text in new[] { "bat", "zzzz" })
+            if (isOpenedByTyping)
+            {
+                bench.Close();
+                Bench.Type("b");
+                Settle();
+                Assert.IsTrue(bench.List.IsPerformingSearch);
+                Assert.AreEqual(whole, PlaceOf(popup), "Opened by typing");
+            }
+
+            foreach (string text in new[] { "bat", "zzzz", "cat", "" })
             {
                 bench.Search(text);
-                _ = Bench.Press(Key.Enter);
-                Assert.AreEqual(width, popup.ActualWidth, 1.0, text);
+                Assert.AreEqual(whole, PlaceOf(popup), $"The search for \"{text}\"");
             }
         });
     }
@@ -1145,6 +1158,10 @@ public class SearchableComboBoxTests
 
     private static void Settle()
         => Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+
+    // In pixels of the screen.
+    private static Rect PlaceOf(FrameworkElement element)
+        => new(element.PointToScreen(default), element.PointToScreen(new Point(element.ActualWidth, element.ActualHeight)));
 
     private static void Click(UIElement target)
     {
