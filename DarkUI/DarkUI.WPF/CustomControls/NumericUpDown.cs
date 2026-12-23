@@ -453,11 +453,14 @@ public class NumericUpDown : Control
 		if (!LoopValues || Maximum <= Minimum)
 			return ClampValue(nextValue);
 
+		// The rest beyond the end counts on from the other end, as an angle does: 359.5 and 1 more is 0.5.
+		var range = Maximum - Minimum;
+
 		if (nextValue > Maximum)
-			return Minimum;
+			return RoundValue(Minimum + ((nextValue - Maximum) % range));
 
 		if (nextValue < Minimum)
-			return Maximum;
+			return RoundValue(Maximum - ((Minimum - nextValue) % range));
 
 		return nextValue;
 	}

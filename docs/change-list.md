@@ -170,6 +170,7 @@ An old level can show these warnings for the first time. The level itself is the
 | looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |
 | new | Setup did not check the Visual C++ runtime | It installs it when it is missing, and Windows asks for administrator rights for that. The portable package does not |
 | fix | An update always downloaded the whole program | It downloads the difference to the release before |
+| fix | A rotation box that passed its end lost the rest of the step: 0 minus 1 gave 360 | It gives 359 |
 
 ## Undocked panels and several monitors
 
