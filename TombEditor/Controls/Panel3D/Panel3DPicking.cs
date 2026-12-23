@@ -118,7 +118,7 @@ namespace TombEditor.Controls.Panel3D
 
                         float nearest = result?.Distance ?? float.PositiveInfinity;
 
-                        bool alphaTest = HideTransparentFaces && _editor.Level.IsTombEngine &&
+                        bool alphaTest = HideTransparentFaces && _editor.Level.Settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
                             geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
 
                         if (model.TryPick(geometry.ObjectMatrix, ray, ref nearest, alphaTest, BilinearFilter, HideTransparentFaces))

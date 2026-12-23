@@ -195,8 +195,7 @@ namespace TombLib.Rendering
             // Draw slopes
             if (DrawSlideDirections && face.IsFloor() && room.Sectors[x, z].Floor.HasSlope())
             {
-                var method = room.Level.IsTombEngine ? Sector.SlopeCalculationMode.TombEngine : Sector.SlopeCalculationMode.Legacy;
-                var slopeDirection = room.Sectors[x, z].GetFloorTriangleSlopeDirections(method)[face == SectorFace.Floor ? 0 : 1];
+                var slopeDirection = room.Sectors[x, z].GetFloorTriangleSlopeDirections(room.Level.Settings.Engine.Sectors.SlideRule)[face == SectorFace.Floor ? 0 : 1];
                 bool flipped = room.Sectors[x, z].Floor.SplitDirectionIsXEqualsZ;
                 switch (slopeDirection)
                 {

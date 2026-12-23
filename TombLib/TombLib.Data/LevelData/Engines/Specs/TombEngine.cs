@@ -41,6 +41,7 @@ internal static class TombEngine
             HasTriggerTriggerer = true,
             HasMineCart = false,
             HasTriangles = true,
+            SlideRule = Sector.SlopeCalculationMode.TombEngine,
             HeightGrain = 1
         },
 
@@ -54,6 +55,8 @@ internal static class TombEngine
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
             DynamicShadowCasters = [LightType.Point, LightType.Spot],
             HasColor = true,
+            RoomLightDepth = static _ => LightColorDepth.Full,
+            ObjectColorDepth = LightColorDepth.Full,
             HasFogBulbColor = true
         },
 
@@ -67,6 +70,7 @@ internal static class TombEngine
             CanHideLaraInFlybys = true,
             HasFlybyFadeIn = true,
             HasFlybyFadeOut = true,
+            HasSmoothPause = true,
             HasDepthOfField = true
         },
 
@@ -78,6 +82,7 @@ internal static class TombEngine
             HasSkyTexture = true,
             HasExtraSprites = false,
             PageLimit = Limit.TexPageSize,
+            MaxFaceSpan = 1024.0f,
             HasBumpMaps = true,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
@@ -106,9 +111,12 @@ internal static class TombEngine
             HasStaticScale = true,
             HasMoveableTilt = true,
             HasTintOnEveryMesh = true,
+            MixesTintWithRoomLight = true,
+            TintReplacesRoomLight = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasVolumes = true,
+            HasAlphaTestOfImportedGeometry = true,
             HasPortalMirror = true,
             ShowsScriptIds = false,
             GivesNewObjectsScriptIds = false,

@@ -7,8 +7,8 @@ using TombLib.LevelData.Compilers.TombEngine;
 namespace TombLib.LevelData.Compilers.Geometry;
 
 /// <summary>
-/// The room geometry rules of the TombEngine compiler: vertices in world units with Y down, the light as a color at half its value, the corner of the
-/// face that added the vertex kept with it, and textures of up to 1024 pixels on a face.
+/// The room geometry rules of the TombEngine compiler: vertices in world units with Y down, the light as a color at half its value, and the corner of
+/// the face that added the vertex kept with it.
 /// </summary>
 internal sealed class TombEngineRoomGeometryRules : RoomGeometryRules<TombEngineVertex>
 {
@@ -18,8 +18,6 @@ internal sealed class TombEngineRoomGeometryRules : RoomGeometryRules<TombEngine
     public static TombEngineRoomGeometryRules Instance { get; } = new();
 
     public override IEqualityComparer<TombEngineVertex> Comparer => TombEngineRoomVertexComparer.Instance;
-
-    public override float MaxTexCoordSpan => 1024.0f;
 
     public override TombEngineVertex CreateVertex(Room room, Vector3 position, Vector3 color, int corner)
     {

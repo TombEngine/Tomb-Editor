@@ -32,6 +32,12 @@ internal static class UnknownEngine
             CanCrawl = true
         },
 
+        Lights = Tr1.Spec.Lights with
+        {
+            RoomLightDepth = static _ => LightColorDepth.Full,
+            ObjectColorDepth = LightColorDepth.Bits15
+        },
+
         Textures = Tr1.Spec.Textures with
         {
             HasDoubleSidedFaces = true

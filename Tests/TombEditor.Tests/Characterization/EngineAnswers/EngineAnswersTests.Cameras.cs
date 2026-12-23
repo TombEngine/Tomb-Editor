@@ -70,7 +70,7 @@ public partial class EngineAnswersTests
         Edit("flybys.edit flags", static camera => new { camera, setFlags = new[] { 3 } });
         Edit("flybys.edit depth of field", static camera => new { camera, depthOfField = new { mode = "full", distance = 2, range = 4, strength = 0.5 } });
 
-        table.Ask("flyby preview: a pause is smooth", static engine => FlybyConstants.UseSmoothPause(engine));
+        table.Ask("flyby preview: a pause is smooth", static engine => FlybyConstants.UseSmoothPause(Level.CreateSimpleLevel(engine)));
         table.Ask("depth of field is drawn for the selected flyby camera", engine => DrawsDepthOfField(bench.Open(engine)));
     }
 

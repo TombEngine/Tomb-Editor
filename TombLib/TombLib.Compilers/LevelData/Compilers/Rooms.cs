@@ -257,7 +257,7 @@ namespace TombLib.LevelData.Compilers
 
                 bool hasDoubleSidedFaces = _fileEngine.Textures.HasDoubleSidedFaces;
 
-                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, ClassicRoomGeometryRules.Instance.MaxTexCoordSpan, _progressReporter))
+                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, _level.Settings.Engine.Textures.MaxFaceSpan, _progressReporter))
                 {
                     var doubleSided = hasDoubleSidedFaces && face.Texture.DoubleSided;
                     var copyFace    = !hasDoubleSidedFaces && face.Texture.DoubleSided;

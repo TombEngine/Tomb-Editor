@@ -147,7 +147,7 @@ public sealed class TextureAtlas : IDisposable
                     CollectMesh(staticMesh.Mesh);
                 foreach (var moveable in refWad.Wad.Moveables.Values)
                 {
-                    if (level.IsTombEngine)
+                    if (level.Settings.Engine.Wads.HasSkinnedMeshes)
                         CollectMesh(moveable.Skin);
 
                     foreach (var bone in moveable.Bones)

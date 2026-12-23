@@ -308,7 +308,7 @@ namespace TombLib.Rendering
                                     return colorScheme.ColorTriggerTriggerer;
                                 break;
                             case SectorColoringType.PortalEffect:
-                                if (!room.Level.IsTombEngine)
+                                if (!room.Level.Settings.Engine.Objects.HasPortalMirror)
                                     break;
                                 if ((sector.WallPortal != null && sector.WallPortal.Effect == PortalEffectType.ClassicMirror) ||
                                     (sector.FloorPortal != null && sector.FloorPortal.Effect == PortalEffectType.ClassicMirror) ||

@@ -218,7 +218,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Add room's own geometry
 
-                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, TombEngineRoomGeometryRules.Instance.MaxTexCoordSpan, _progressReporter))
+                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, _level.Settings.Engine.Textures.MaxFaceSpan, _progressReporter))
                 {
                     TextureArea texture = face.Texture;
 

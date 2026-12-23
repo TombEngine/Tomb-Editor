@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Lighting;
@@ -25,6 +26,14 @@ public sealed record LightRules
     /// Gets a value indicating whether the light has a color. Without it the rooms are lit in gray and the lights for moveables have no color, so only the brightness of a color counts.
     /// </summary>
     public required bool HasColor { get; init; }
+
+    /// <summary>Gets how much of the color of the light of a room the 3D view shows. The option for room light of 32 bits in the level settings can raise it.</summary>
+    public required Func<LevelSettings, LightColorDepth> RoomLightDepth { get; init; }
+
+    /// <summary>
+    /// Gets how much of the color of a tint or a light on an object the 3D view shows. It is not the depth of the light of the rooms (<see cref="RoomLightDepth"/>), which follows other rules.
+    /// </summary>
+    public required LightColorDepth ObjectColorDepth { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether a fog bulb has a color. A fog bulb without one takes its density from its intensity. An engine without fog bulbs answers no.

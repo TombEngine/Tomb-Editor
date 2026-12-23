@@ -40,6 +40,7 @@ internal static class Tr5
             HasTriggerTriggerer = true,
             HasMineCart = false,
             HasTriangles = true,
+            SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },
 
@@ -53,6 +54,8 @@ internal static class Tr5
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
             DynamicShadowCasters = [],
             HasColor = true,
+            RoomLightDepth = static _ => LightColorDepth.Full,
+            ObjectColorDepth = LightColorDepth.Bits15,
             HasFogBulbColor = true
         },
 
@@ -66,6 +69,7 @@ internal static class Tr5
             CanHideLaraInFlybys = true,
             HasFlybyFadeIn = true,
             HasFlybyFadeOut = true,
+            HasSmoothPause = false,
             HasDepthOfField = false
         },
 
@@ -77,6 +81,7 @@ internal static class Tr5
             HasSkyTexture = true,
             HasExtraSprites = true,
             PageLimit = null,
+            MaxFaceSpan = TextureRules.ClassicFaceSpan,
             HasBumpMaps = false,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
@@ -111,9 +116,12 @@ internal static class Tr5
             HasStaticScale = false,
             HasMoveableTilt = false,
             HasTintOnEveryMesh = false,
+            MixesTintWithRoomLight = false,
+            TintReplacesRoomLight = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
             HasVolumes = false,
+            HasAlphaTestOfImportedGeometry = false,
             HasPortalMirror = false,
             ShowsScriptIds = false,
             GivesNewObjectsScriptIds = false,

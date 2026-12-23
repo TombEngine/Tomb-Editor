@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -215,12 +216,12 @@ internal sealed class ObjectRenderer : IDisposable
         _imported.Clear();
     }
 
-    private static Vector4 ObjectTint(Vector3 color, TRVersion.Game version, bool vertexColors, bool imported = false)
+    private static Vector4 ObjectTint(Vector3 color, EngineSpec engine, bool vertexColors, bool imported = false)
     {
-        color = version switch
+        color = engine.Lights.ObjectColorDepth switch
         {
-            TRVersion.Game.TR1 or TRVersion.Game.TR2 => new Vector3(color.GetLuma()),
-            TRVersion.Game.TombEngine => color,
+            LightColorDepth.Gray => new Vector3(color.GetLuma()),
+            LightColorDepth.Full => color,
             _ => new Vector3(MathF.Floor(color.X * 32.0f), MathF.Floor(color.Y * 32.0f), MathF.Floor(color.Z * 32.0f)) / 32.0f
         };
 
@@ -228,7 +229,7 @@ internal sealed class ObjectRenderer : IDisposable
         if (!vertexColors)
             return new Vector4(color, 1.0f);
 
-        return new Vector4(color, imported || version == TRVersion.Game.TombEngine ? 0.0f : -1.0f);
+        return new Vector4(color, imported || engine.Wads.HasVertexColors ? 0.0f : -1.0f);
     }
 
     private static Vector4 StaticTint(in RenderScene scene, StaticInstance instance, WadMesh mesh)
@@ -239,16 +240,16 @@ internal sealed class ObjectRenderer : IDisposable
         var settings = scene.Level.Settings;
         var entry = settings.GetStaticMergeEntry(instance.WadObjectId);
         bool hasVertexColors = mesh.LightingType == WadMeshLightingType.VertexColors;
-        bool vertexColors = entry is { Merge: true } ? !entry.ClearShades : scene.Level.IsTombEngine || hasVertexColors;
+        bool vertexColors = entry is { Merge: true } ? !entry.ClearShades : !settings.Engine.Wads.HasMeshLightingTypes || hasVertexColors;
         var color = instance.Color;
 
         if (scene.ShowRealTintForObjects && !(entry is null && hasVertexColors) && entry is not { Merge: true, TintAsAmbient: true })
         {
             var ambient = instance.Room.Properties.AmbientLight;
-            color = scene.Level.IsTombEngine ? ambient * instance.Color : ambient;
+            color = settings.Engine.Objects.MixesTintWithRoomLight ? ambient * instance.Color : ambient;
         }
 
-        return ObjectTint(color, settings.GameVersion.Native(), vertexColors);
+        return ObjectTint(color, settings.Engine, vertexColors);
     }
 
     private static Vector4 ImportedTint(in RenderScene scene, ImportedGeometryInstance instance)
@@ -264,7 +265,7 @@ internal sealed class ObjectRenderer : IDisposable
         if (instance.LightingModel is ImportedGeometryLightingModel.NoLighting or ImportedGeometryLightingModel.CalculateFromLightsInRoom)
             color *= instance.Room.Properties.AmbientLight;
 
-        return ObjectTint(color, scene.Level.Settings.GameVersion.Native(),
+        return ObjectTint(color, scene.Level.Settings.Engine,
             instance.LightingModel == ImportedGeometryLightingModel.VertexColors, imported: true);
     }
 
@@ -275,12 +276,12 @@ internal sealed class ObjectRenderer : IDisposable
 
         if (selection is null && scene.LightingMode && scene.ShowRealTintForObjects)
         {
-            var version = scene.Level.Settings.GameVersion.Native();
+            var engine = scene.Level.Settings.Engine;
             var ambient = instance.Room.Properties.AmbientLight;
-            tint = ObjectTint(instance.Color, version, true);
-            normalTint = version <= TRVersion.Game.TR2 && instance.CanBeColored()
+            tint = ObjectTint(instance.Color, engine, true);
+            normalTint = engine.Objects.TintReplacesRoomLight && instance.CanBeColored()
                 ? tint
-                : ObjectTint(scene.Level.IsTombEngine ? ambient * instance.Color : ambient, version, scene.Level.IsTombEngine);
+                : ObjectTint(engine.Objects.MixesTintWithRoomLight ? ambient * instance.Color : ambient, engine, engine.Wads.HasVertexColors);
         }
 
         return new InstanceData
@@ -298,7 +299,7 @@ internal sealed class ObjectRenderer : IDisposable
         var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
         var selTint = scene.SelectionTint with { W = 1.0f };
         var opaque = scene.HideTransparentFaces ? scene.Highlighted?.SingleSelection : null;
-        bool allowAlphaTest = level.IsTombEngine && scene.HideTransparentFaces && !scene.DisablePickingForImportedGeometry;
+        bool allowAlphaTest = level.Settings.Engine.Objects.HasAlphaTestOfImportedGeometry && scene.HideTransparentFaces && !scene.DisablePickingForImportedGeometry;
 
         if (scene.DisablePickingForImportedGeometry && opaque is ImportedGeometryInstance)
             opaque = null;

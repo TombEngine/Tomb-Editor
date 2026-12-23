@@ -20,6 +20,11 @@ internal static class Trng
             HasDamage = true
         },
 
+        Lights = Tr4.Spec.Lights with
+        {
+            RoomLightDepth = static settings => settings.Room32BitLighting ? LightColorDepth.Full : LightColorDepth.Bits15
+        },
+
         Cameras = Tr4.Spec.Cameras with
         {
             HasMoveTimer = true,

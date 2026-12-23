@@ -11,6 +11,9 @@ namespace TombLib.LevelData.Engines;
 /// <summary>What the textures of a level can have in an engine: footstep sounds and bump maps for each square, and animated sets.</summary>
 public sealed record TextureRules
 {
+    /// <summary>The most pixels that the texture of one face can span in the classic engines: a texture page.</summary>
+    public const float ClassicFaceSpan = 256.0f;
+
     /// <summary>The blend modes without the extra ones, for an engine that has more than the normal one.</summary>
     public static IReadOnlyList<BlendMode> ClassicBlendModes { get; } = [BlendMode.Normal, BlendMode.Additive];
 
@@ -33,6 +36,9 @@ public sealed record TextureRules
 
     /// <summary>Gets the limit that says how large a texture page is, or <see langword="null"/> for the pages of 256 by 256 pixels of the classic games.</summary>
     public required Limit? PageLimit { get; init; }
+
+    /// <summary>Gets the most pixels that the texture of one face can span in each direction. A face with more is drawn with a warning, and the compiler leaves it out.</summary>
+    public required float MaxFaceSpan { get; init; }
 
     /// <summary>Gets a value indicating whether the squares of a texture have bump mapping levels.</summary>
     public required bool HasBumpMaps { get; init; }

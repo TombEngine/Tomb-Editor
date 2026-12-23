@@ -43,6 +43,12 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether every moveable and static mesh takes a tint. Without it only one that is lit by its vertex colors does.</summary>
     public required bool HasTintOnEveryMesh { get; init; }
 
+    /// <summary>Gets a value indicating whether the tint of a moveable or a static mesh is multiplied by the light of the room. Without it the model has the light of the room alone.</summary>
+    public required bool MixesTintWithRoomLight { get; init; }
+
+    /// <summary>Gets a value indicating whether a moveable that takes a tint is drawn in the tint alone, without the light of the room.</summary>
+    public required bool TintReplacesRoomLight { get; init; }
+
     /// <summary>Gets a value indicating whether pickups are drawn as sprites, which take a tint whatever their mesh is.</summary>
     public required bool HasSpritePickups { get; init; }
 
@@ -51,6 +57,11 @@ public sealed record ObjectRules
 
     /// <summary>Gets a value indicating whether a room can hold volumes, which run event sets when something enters or leaves them. The triggers are the classic way to do so there, and the editor calls them that.</summary>
     public required bool HasVolumes { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether an imported geometry can have its transparent parts cut out by an alpha test instead of blended (<see cref="ImportedGeometryInstance.UseAlphaTestInsteadOfAlphaBlend"/>).
+    /// </summary>
+    public required bool HasAlphaTestOfImportedGeometry { get; init; }
 
     /// <summary>Gets a value indicating whether a portal can be a classic mirror.</summary>
     public required bool HasPortalMirror { get; init; }

@@ -55,6 +55,9 @@ public sealed record CameraRules
     /// <summary>Gets a value indicating whether the flag 13 of a flyby camera is the fade-out. It is unused in the other engines.</summary>
     public required bool HasFlybyFadeOut { get; init; }
 
+    /// <summary>Gets a value indicating whether a flyby that stops at a camera slows down before it and speeds up behind it. In the other engines it stops and goes on at once.</summary>
+    public required bool HasSmoothPause { get; init; }
+
     /// <summary>Gets a value indicating whether a flyby camera has the depth of field settings.</summary>
     public required bool HasDepthOfField { get; init; }
 }

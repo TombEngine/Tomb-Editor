@@ -40,6 +40,7 @@ internal static class Tr1
             HasTriggerTriggerer = false,
             HasMineCart = false,
             HasTriangles = false,
+            SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },
 
@@ -53,6 +54,8 @@ internal static class Tr1
             MoveableLights = [LightType.Point],
             DynamicShadowCasters = [],
             HasColor = false,
+            RoomLightDepth = static _ => LightColorDepth.Gray,
+            ObjectColorDepth = LightColorDepth.Gray,
             HasFogBulbColor = false
         },
 
@@ -66,6 +69,7 @@ internal static class Tr1
             CanHideLaraInFlybys = false,
             HasFlybyFadeIn = false,
             HasFlybyFadeOut = false,
+            HasSmoothPause = false,
             HasDepthOfField = false
         },
 
@@ -77,6 +81,7 @@ internal static class Tr1
             HasSkyTexture = false,
             HasExtraSprites = false,
             PageLimit = null,
+            MaxFaceSpan = TextureRules.ClassicFaceSpan,
             HasBumpMaps = false,
             GetsBumpMaps = false,
             HasDoubleSidedFaces = false,
@@ -107,9 +112,12 @@ internal static class Tr1
             HasStaticScale = false,
             HasMoveableTilt = false,
             HasTintOnEveryMesh = false,
+            MixesTintWithRoomLight = false,
+            TintReplacesRoomLight = true,
             HasSpritePickups = true,
             HasRoomSprites = true,
             HasVolumes = false,
+            HasAlphaTestOfImportedGeometry = false,
             HasPortalMirror = false,
             ShowsScriptIds = false,
             GivesNewObjectsScriptIds = false,

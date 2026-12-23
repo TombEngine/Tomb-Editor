@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -153,5 +154,5 @@ public static class RoomGeometryStatistics
     }
 
     private static float GetMaxTexCoordSpan(Level? level)
-        => level?.IsTombEngine == true ? TombEngineRoomGeometryRules.Instance.MaxTexCoordSpan : ClassicRoomGeometryRules.Instance.MaxTexCoordSpan;
+        => level?.Settings.Engine.Textures.MaxFaceSpan ?? TextureRules.ClassicFaceSpan;
 }
