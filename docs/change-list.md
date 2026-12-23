@@ -72,6 +72,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
 | fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
+| fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
 | fix | OK in the window of a static set its OCB to 0 | The OCB is shown and kept |
 | fix | In the event set editor, a click on a folder took the event set from the volume, and deleting a folder gave it another one | The volume keeps its set. Picking or finding another set, deleting the set itself and "Unassign" change it, as before |
 | fix | Cancel in the event set editor could switch a volume off | Every volume is as before |

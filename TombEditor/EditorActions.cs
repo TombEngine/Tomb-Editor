@@ -378,19 +378,18 @@ namespace TombEditor
             if (objectList.First() is MoveableInstance &&
                 _editor.Settings.Get(Settings.InterfaceSettings.AutoFillTriggerTypesForSwitchAndKey))
             {
-                objectList = objectList.OrderByDescending(o =>
-                {
-                    if (o is not MoveableInstance moveable
-                        || TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) is not { } triggerType)
-                    {
-                        return false;
-                    }
+                var typedObjects = objectList
+                    .Select(o => (Object: o, Type: o is MoveableInstance moveable ? TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) : null))
+                    .ToList();
 
-                    // Also set trigger type along the way of sorting.
+                // The last of these objects gives the trigger type, the first one becomes the root object.
+                if (typedObjects.LastOrDefault(typed => typed.Type is not null).Type is { } triggerType)
+                {
                     trigger.TriggerType = triggerType;
                     useDefaultTypeForBatchTriggers = true;
-                    return true;
-                }).ToList();
+                }
+
+                objectList = typedObjects.OrderByDescending(typed => typed.Type is not null).Select(typed => typed.Object).ToList();
             }
 
             // Get root object from now-sorted object list.
