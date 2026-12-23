@@ -103,6 +103,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Sound source: Play was off when the sound is missing | It says that the sound is missing |
 | fix | Flyby camera: Shift changed the depth of field values by 10 | By 128, as before |
 | fix | Toolbar layout: Remove, Move and Add always used the first separator | They use the separator that you picked |
+| fix | Animated textures: Replace, Delete and Move used only one of several selected frames | All selected frames |
+| fix | Animated textures: the largest numbers were lower than before (120 frames per second, 256 generated frames, whole degrees) | 1000, 32767 and two decimals. The captions name cycles and degrees for Tomb Engine |
+| fix | Animated textures: a repeat count was lost when you pressed Tab and closed the window | It is kept |
 
 ### Small sizes
 
