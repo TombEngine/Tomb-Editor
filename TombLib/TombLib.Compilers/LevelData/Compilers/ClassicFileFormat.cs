@@ -40,6 +40,24 @@ internal sealed record ClassicFileFormat
     /// </summary>
     public required Func<StaticInstance, ushort, ushort> SecondStaticMeshLight { get; init; }
 
+    /// <summary>Gets a value indicating whether the entry of a texture also says that it is a triangle, what shape it has, whether a room shows it, its bump mapping level and its size.</summary>
+    public required bool HasDetailedTextureInfos { get; init; }
+
+    /// <summary>Gets a value indicating whether two more bytes follow the entry of a texture.</summary>
+    public required bool HasWordAfterTextureInfos { get; init; }
+
+    /// <summary>Gets a value indicating whether the engine moves the corners of a texture by its shape when it loads the level, so that the compiler moves them back in a texture that has padding.</summary>
+    public required bool CompensatesTextureAdjustment { get; init; }
+
+    /// <summary>Gets a value indicating whether the corners of a texture are half a pixel up and to the left, rather than moved into the texture where it has no padding.</summary>
+    public required bool HasHalfPixelTextureCorners { get; init; }
+
+    /// <summary>Gets the number that the rows of the light map start with, from bright to dark: the first row of TR1 is as dark as the second one of the other files.</summary>
+    public required int LightMapOffset { get; init; }
+
+    /// <summary>Gets the bit depth of the texture pages that TRX shows from this file. Pages of another depth travel beside the file. The files of the engines that TRX does not extend have the default here.</summary>
+    public required TrxTextureBitDepth TrxPageBitDepth { get; init; }
+
     /// <summary>Gets the file that an engine reads.</summary>
     /// <param name="version">The engine.</param>
     /// <returns>The file; that of TR4 for Tomb Engine, which has a compiler of its own and asks only where the room statistics measure its rooms as those of a classic level.</returns>
@@ -63,7 +81,13 @@ internal sealed record ClassicFileFormat
         HasColorInRoomVertices = false,
         SharesBoxWithFootStepSound = false,
         HasOverlapFlags = false,
-        SecondStaticMeshLight = static (_, _) => 0
+        SecondStaticMeshLight = static (_, _) => 0,
+        HasDetailedTextureInfos = false,
+        HasWordAfterTextureInfos = false,
+        CompensatesTextureAdjustment = false,
+        HasHalfPixelTextureCorners = false,
+        LightMapOffset = 1,
+        TrxPageBitDepth = TrxTextureBitDepth.Bit8
     };
 
     private static readonly ClassicFileFormat s_tr2 = new()
@@ -76,7 +100,13 @@ internal sealed record ClassicFileFormat
         HasColorInRoomVertices = false,
         SharesBoxWithFootStepSound = false,
         HasOverlapFlags = false,
-        SecondStaticMeshLight = static (_, light) => light
+        SecondStaticMeshLight = static (_, light) => light,
+        HasDetailedTextureInfos = false,
+        HasWordAfterTextureInfos = false,
+        CompensatesTextureAdjustment = false,
+        HasHalfPixelTextureCorners = false,
+        LightMapOffset = 0,
+        TrxPageBitDepth = TrxTextureBitDepth.Bit16
     };
 
     private static readonly ClassicFileFormat s_tr3 = new()
@@ -89,7 +119,13 @@ internal sealed record ClassicFileFormat
         HasColorInRoomVertices = false,
         SharesBoxWithFootStepSound = true,
         HasOverlapFlags = false,
-        SecondStaticMeshLight = static (_, _) => 0
+        SecondStaticMeshLight = static (_, _) => 0,
+        HasDetailedTextureInfos = false,
+        HasWordAfterTextureInfos = false,
+        CompensatesTextureAdjustment = false,
+        HasHalfPixelTextureCorners = true,
+        LightMapOffset = 0,
+        TrxPageBitDepth = TrxTextureBitDepth.Bit16
     };
 
     private static readonly ClassicFileFormat s_tr4 = new()
@@ -102,7 +138,13 @@ internal sealed record ClassicFileFormat
         HasColorInRoomVertices = false,
         SharesBoxWithFootStepSound = true,
         HasOverlapFlags = true,
-        SecondStaticMeshLight = static (_, _) => 0
+        SecondStaticMeshLight = static (_, _) => 0,
+        HasDetailedTextureInfos = true,
+        HasWordAfterTextureInfos = false,
+        CompensatesTextureAdjustment = true,
+        HasHalfPixelTextureCorners = false,
+        LightMapOffset = 0,
+        TrxPageBitDepth = TrxTextureBitDepth.Default
     };
 
     private static readonly ClassicFileFormat s_trng = s_tr4 with
@@ -121,6 +163,12 @@ internal sealed record ClassicFileFormat
         HasColorInRoomVertices = true,
         SharesBoxWithFootStepSound = true,
         HasOverlapFlags = true,
-        SecondStaticMeshLight = static (_, _) => 1
+        SecondStaticMeshLight = static (_, _) => 1,
+        HasDetailedTextureInfos = true,
+        HasWordAfterTextureInfos = true,
+        CompensatesTextureAdjustment = true,
+        HasHalfPixelTextureCorners = false,
+        LightMapOffset = 0,
+        TrxPageBitDepth = TrxTextureBitDepth.Default
     };
 }

@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombLib.LevelData.LevelOptions;
+using TombLib.Utils;
 
 namespace TombLib.LevelData.Engines.Specs;
 
@@ -68,6 +69,9 @@ internal static class Tr5
             LastFootStepSound = TextureFootStep.Type.Custom2,
             HasExtraSprites = true,
             HasBumpMaps = false,
+            GetsBumpMaps = true,
+            HasDoubleSidedFaces = true,
+            HighestCompiledBlendMode = BlendMode.Additive,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
         },
 

@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombLib.LevelData.LevelOptions;
+using TombLib.Utils;
 
 namespace TombLib.LevelData.Engines.Specs;
 
@@ -35,6 +36,11 @@ internal static class Tr1X
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
             HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+        },
+
+        Textures = Tr1.Spec.Textures with
+        {
+            HighestCompiledBlendMode = BlendMode.Additive
         },
 
         Options = Tr1.Spec.Options with

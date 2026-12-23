@@ -68,6 +68,9 @@ internal static class TombEngine
             LastFootStepSound = TextureFootStep.Type.Custom8,
             HasExtraSprites = false,
             HasBumpMaps = true,
+            GetsBumpMaps = true,
+            HasDoubleSidedFaces = true,
+            HighestCompiledBlendMode = null,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate]
         },
 

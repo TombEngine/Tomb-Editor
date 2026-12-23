@@ -57,11 +57,11 @@ namespace TombLib.LevelData.Compilers
         {
             ReportProgress(96, "Building font & sky textures");
 
-            var image = ImageC.CreateNew(256, _level.Settings.GameVersion == TRVersion.Game.TR5 ? 768 : 512);
+            var image = ImageC.CreateNew(256, _fileEngine.Textures.HasExtraSprites ? 768 : 512);
             int toY = 0;
 
             // Read extra textures
-            if (_level.Settings.GameVersion == TRVersion.Game.TR5)
+            if (_fileEngine.Textures.HasExtraSprites)
             {
                 string extraFileName = _level.Settings.MakeAbsolute(_level.Settings.Tr5ExtraSpritesFilePath);
                 if (!string.IsNullOrEmpty(extraFileName) && !File.Exists(extraFileName))
@@ -369,7 +369,7 @@ namespace TombLib.LevelData.Compilers
             var result = new byte[palette.Length * 32];
             for (int k = 0; k < 32; k++)
             {
-                var bias  = _level.Settings.GameVersion.Native() == TRVersion.Game.TR1 ? k + 1 : k;
+                var bias  = k + _format.LightMapOffset;
                 var coeff = Math.Min(Math.Max(2.0f - bias / 16.0f, 0), 1.5f);
 
                 for (int i = 0; i < palette.Length; i++)

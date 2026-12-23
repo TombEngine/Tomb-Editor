@@ -32,6 +32,11 @@ internal static class UnknownEngine
             CanCrawl = true
         },
 
+        Textures = Tr1.Spec.Textures with
+        {
+            HasDoubleSidedFaces = true
+        },
+
         Enemies = Tr1.Spec.Enemies with
         {
             ReadsHumanZone = true

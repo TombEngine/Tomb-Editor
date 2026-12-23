@@ -68,6 +68,9 @@ internal static class Tr4
             LastFootStepSound = TextureFootStep.Type.Custom2,
             HasExtraSprites = false,
             HasBumpMaps = true,
+            GetsBumpMaps = true,
+            HasDoubleSidedFaces = true,
+            HighestCompiledBlendMode = null,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
         },
 

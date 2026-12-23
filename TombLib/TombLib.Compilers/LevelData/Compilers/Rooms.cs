@@ -255,10 +255,12 @@ namespace TombLib.LevelData.Compilers
 
                 // Add room's own geometry
 
+                bool hasDoubleSidedFaces = _fileEngine.Textures.HasDoubleSidedFaces;
+
                 foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, ClassicRoomGeometryRules.Instance.MaxTexCoordSpan, _progressReporter))
                 {
-                    var doubleSided = _level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && face.Texture.DoubleSided;
-                    var copyFace    = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && face.Texture.DoubleSided;
+                    var doubleSided = hasDoubleSidedFaces && face.Texture.DoubleSided;
+                    var copyFace    = !hasDoubleSidedFaces && face.Texture.DoubleSided;
 
                     ushort vertex0Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner0, 0);
                     ushort vertex1Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner1, 1);
@@ -410,8 +412,8 @@ namespace TombLib.LevelData.Compilers
                             var texture = poly.Texture;
                             texture.ClampToBounds();
 
-                            var doubleSided = _level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && texture.DoubleSided;
-                            var copyFace = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && texture.DoubleSided;
+                            var doubleSided = hasDoubleSidedFaces && texture.DoubleSided;
+                            var copyFace = !hasDoubleSidedFaces && texture.DoubleSided;
 
                             if (poly.IsTriangle)
                             {
@@ -555,8 +557,8 @@ namespace TombLib.LevelData.Compilers
 
                                 texture.ClampToBounds();
 
-                                var doubleSided = _level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && texture.DoubleSided;
-                                var copyFace    = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && texture.DoubleSided;
+                                var doubleSided = hasDoubleSidedFaces && texture.DoubleSided;
+                                var copyFace    = !hasDoubleSidedFaces && texture.DoubleSided;
 
                                 var result = _textureInfoManager.AddTexture(texture, true, true);
                                 roomTriangles.Add(result.CreateFace3(new ushort[] { index0, index1, index2 }, doubleSided, 0));
@@ -787,8 +789,8 @@ namespace TombLib.LevelData.Compilers
 
             ConvertLights(room, newRoom);
 
-            // Clear double-sided flag for versions prior to TR3, so at least surfaces remain visible
-            if (_level.Settings.GameVersion.Native() < TRVersion.Game.TR3)
+            // Clear double-sided flag where the engine does not have it, so at least surfaces remain visible
+            if (!_fileEngine.Textures.HasDoubleSidedFaces)
             {
                 for (int i = 0; i < newRoom.Triangles.Count; i++)
                 {

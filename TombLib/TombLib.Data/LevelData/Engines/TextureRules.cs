@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Utils;
 
 namespace TombLib.LevelData.Engines;
 
@@ -22,8 +23,28 @@ public sealed record TextureRules
     /// <summary>Gets a value indicating whether the squares of a texture have bump mapping levels.</summary>
     public required bool HasBumpMaps { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the compiler gives the textures of a level their bump mapping levels. TR5 gets the levels that a texture has from another engine, although
+    /// <see cref="HasBumpMaps"/> says that a texture has none there, so nobody can set them.
+    /// </summary>
+    public required bool GetsBumpMaps { get; init; }
+
+    /// <summary>Gets a value indicating whether a face can be drawn from both sides. Without it the compiler writes a double-sided face twice, once for each side.</summary>
+    public required bool HasDoubleSidedFaces { get; init; }
+
+    /// <summary>
+    /// Gets the blend mode with the highest number that the classic compiler writes for the engine, which a texture with a higher one gets instead, or <see langword="null"/> when it writes them all.
+    /// </summary>
+    public required BlendMode? HighestCompiledBlendMode { get; init; }
+
     /// <summary>Gets the kinds of animated texture sets that the engine plays, in the order the animated texture window offers them.</summary>
     public required IReadOnlyList<AnimatedTextureAnimationType> AnimatedTextureKinds { get; init; }
+
+    /// <summary>Tells whether the engine plays a kind of animated texture sets.</summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns><see langword="true"/> for the kinds of <see cref="AnimatedTextureKinds"/>.</returns>
+    public bool Plays(AnimatedTextureAnimationType kind)
+        => AnimatedTextureKinds.Contains(kind);
 
     /// <summary>Gets the footstep sounds up to <see cref="LastFootStepSound"/>, in the order of their numbers.</summary>
     public IReadOnlyList<TextureFootStep.Type> FootStepSounds

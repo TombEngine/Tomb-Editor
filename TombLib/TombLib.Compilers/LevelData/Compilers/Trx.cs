@@ -281,18 +281,8 @@ public partial class LevelCompilerClassicTR
     private IEnumerable<TrxTextureOverwrite> GenerateTrxTexPages()
     {
         var depth = _level.Settings.TrxTextureBitDepth;
-        var version = _level.Settings.GameVersion;
 
-        if (depth == TrxTextureBitDepth.Default)
-            yield break;
-
-        if (version == TRVersion.Game.TR1X && depth == TrxTextureBitDepth.Bit8)
-            yield break;
-
-        if (version == TRVersion.Game.TR2X && depth == TrxTextureBitDepth.Bit16)
-            yield break;
-
-        if (version == TRVersion.Game.TR3X && depth == TrxTextureBitDepth.Bit16)
+        if (depth == TrxTextureBitDepth.Default || depth == _format.TrxPageBitDepth)
             yield break;
 
         const int size = 256 * 256;
