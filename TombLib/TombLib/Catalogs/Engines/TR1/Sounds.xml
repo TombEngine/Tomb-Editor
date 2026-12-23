@@ -75,7 +75,7 @@
     <sound id="78" name="LARSON_RICOCHET" ten="445" />
     <sound id="79" name="WATERFALL_LOOP" ten="79" />
     <sound id="80" name="WATER_LOOP" ten="80" />
-    <sound id="81" name="WATERFALL_BIG" ten="81" />
+    <sound id="81" name="WATERFALL_BIG" ten="79" />
     <sound id="82" name="CHAINDOOR_UP" ten="404" />
     <sound id="83" name="CHAINDOOR_DOWN" ten="405" />
     <sound id="84" name="COGS" ten="406" />
@@ -92,7 +92,7 @@
     <sound id="95" name="RAT_CHIRP" ten="420" />
     <sound id="96" name="RAT_ATTACK" ten="421" />
     <sound id="97" name="RAT_DEATH" ten="422" />
-    <sound id="98" name="THUNDER" ten="454" />
+    <sound id="98" name="THUNDER" ten="453" />
     <sound id="99" name="EXPLOSION_TNT" ten="423" />
     <sound id="100" name="GORILLA_GRUNT" ten="414" />
     <sound id="101" name="GORILLA_GRUNTS" ten="415" />
@@ -111,7 +111,7 @@
     <sound id="117" name="EGYPT_BLOCK" ten="456" />
     <sound id="118" name="SAND" ten="457" />
     <sound id="119" name="EGYPT_SLIDE" ten="458" />
-    <sound id="120" name="ATLANTEAN_FEET" ten="120" />
+    <sound id="120" name="ATLANTEAN_FEET" ten="424" />
     <sound id="121" name="ATLANTEAN_ATTACK" ten="425" />
     <sound id="122" name="ATLANTEAN_JUMP_ATTACK" ten="426" />
     <sound id="123" name="ATLANTEAN_NEEDLE" ten="427" />
@@ -125,7 +125,7 @@
     <sound id="131" name="SKATEBOARD_SHOOT" ten="448" />
     <sound id="132" name="SKATEBOARD_HIT" ten="449" />
     <sound id="133" name="SKATEBOARD_START" ten="450" />
-    <sound id="134" name="SKATEBOARD_DEATH" ten="452" />
+    <sound id="134" name="SKATEBOARD_DEATH" ten="451" />
     <sound id="135" name="SKATEBOART_HIT_GROUND" ten="452" />
     <sound id="136" name="TORSO_HIT_GROUND" ten="436" />
     <sound id="137" name="TORSO_ATTACK1" ten="437" />
@@ -142,11 +142,11 @@
     <sound id="148" name="LAVA_LOOP" ten="459" />
     <sound id="149" name="LAVA_FOUNTAIN" ten="460" />
     <sound id="150" name="FIRE" ten="150" />
-    <sound id="151" name="DARTS" ten="151" />
+    <sound id="151" name="DARTS" ten="325" />
     <sound id="152" name="METAL_DOOR_CLOSE" ten="470" />
     <sound id="153" name="METAL_DOOR_OPEN" ten="469" />
     <sound id="154" name="ALTAR_LOOP" ten="461" />
-    <sound id="155" name="LOW_HUM" ten="155" />
+    <sound id="155" name="LOW_HUM" ten="462" />
     <sound id="156" name="COWBOY_DEATH" ten="1147" />
     <sound id="157" name="BLACK_GOON_DEATH" ten="468" />
     <sound id="158" name="LARSON_DEATH" ten="158" />
@@ -190,11 +190,11 @@
     <sound id="196" name="GYM_HINT_23" ten="196" />
     <sound id="197" name="GYM_HINT_24" ten="197" />
     <sound id="198" name="GYM_HINT_25" ten="198" />
-    <sound id="199" name="MRT_SPEECH" ten="199" />
-    <sound id="200" name="COWBOY_SPEECH" ten="200" />
-    <sound id="201" name="LARSON_SPEECH" ten="201" />
-    <sound id="202" name="NATLA_SPEECH" ten="202" />
+    <sound id="199" name="MRT_SPEECH" ten="1197" />
+    <sound id="200" name="COWBOY_SPEECH" ten="1198" />
+    <sound id="201" name="LARSON_SPEECH" ten="1196" />
+    <sound id="202" name="NATLA_SPEECH" ten="1149" />
     <sound id="203" name="PIERRE_SPEECH" ten="472" />
-    <sound id="204" name="SKATE_SPEECH" ten="204" />
+    <sound id="204" name="SKATE_SPEECH" ten="1199" />
     <sound id="205" name="GYM_HINT_26" ten="205" />
 </sounds>
