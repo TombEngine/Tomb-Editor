@@ -137,6 +137,22 @@ public class TriggerCheckTests
     }
 
     [TestMethod]
+    public void AnExtraValueThatTrngReadsAsAnotherNumberIsAWarning()
+    {
+        NgCatalogLoader.EnsureLoaded();
+
+        Rig rig = Rig.Create(TRVersion.Game.TRNG);
+        TriggerInstance trigger = rig.Add(TriggerTargetType.FlipEffect, timer: 5, target: new TriggerParameterUshort(77));
+        trigger.Extra = new TriggerParameterUshort(200);
+
+        StringAssert.Contains(rig.Run().Single().Message, "is 200, but TRNG reads it as 72");
+
+        trigger.Extra = new TriggerParameterUshort(127);
+
+        Assert.AreEqual(0, rig.Run().Length);
+    }
+
+    [TestMethod]
     public void CodeBitsBesideAConditionAreNamed_WhenTheConditionHasNoExtraValueInTheirPlace()
     {
         NgCatalogLoader.EnsureLoaded();

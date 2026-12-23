@@ -135,6 +135,28 @@ public sealed class TrngTriggerWordsTests
         Assert.AreEqual(Hex(0x8004, 0x3E2D, 0x2C01, 0x802D), Hex(words), "The camera is the seventh one of the level.");
     }
 
+    [TestMethod]
+    [DataRow(200, 0xC805, "is 200, but TRNG reads it as 72 and leaves out the triggers that follow it")]
+    [DataRow(300, 0x2C05, "is 300, but TRNG reads it as 44:")]
+    public void ASlotThatAFlipEffectHasNoRoomFor_IsWrittenWithAWarning(int slot, int word, string message)
+    {
+        (ushort[] words, IReadOnlyList<string> warnings) = Compile(TRVersion.Game.TRNG, things =>
+        {
+            things.Add(FlipEffect(77, 5, slot, new RectangleInt2(2, 2, 3, 3)));
+            things.Add(ForObject(things.Door));
+        });
+
+        Assert.AreEqual(Hex(0x8004, 0x3E00, 0x244D, word, 0x800C), Hex(words));
+        StringAssert.Contains(warnings.Single(static text => text.Contains("extra value", StringComparison.Ordinal)), message);
+    }
+
+    [TestMethod]
+    public void TheLastSlotThatFits_IsNoWarning()
+        => Assert.IsFalse(WarningsOf(TRVersion.Game.TRNG, static things => things.Add(FlipEffect(80, 5, 127))).Any(static text => text.Contains("extra value", StringComparison.Ordinal)));
+
+    private static TriggerInstance FlipEffect(ushort number, ushort timer, int extra, RectangleInt2? area = null)
+        => new(area ?? Things.Sector) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.FlipEffect, Target = Number(number), Timer = Number(timer), Extra = Number(extra) };
+
     private static TriggerInstance Condition(ushort number, ITriggerParameter target)
         => new(Things.Sector) { TriggerType = TriggerType.ConditionNg, TargetType = TriggerTargetType.ParameterNg, Target = target, Timer = new TriggerParameterUshort(number) };
 

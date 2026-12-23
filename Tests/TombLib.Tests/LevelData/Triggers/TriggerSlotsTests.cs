@@ -1,5 +1,7 @@
+using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Triggers;
+using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData.Triggers;
 
@@ -45,6 +47,24 @@ public class TriggerSlotsTests
         TriggerSlots slots = TriggerSlots.For(Settings(TRVersion.Game.TombEngine), TriggerType.Trigger, TriggerTargetType.FlipEffect, null, null, null);
 
         Assert.IsTrue(slots.Plugin.IsUnused);
+    }
+
+    [TestMethod]
+    [DataRow((ushort)77)]
+    [DataRow((ushort)80)]
+    public void AFlipEffectThatTakesAnAnimationOfASlot_OffersTheSlotsThatItHasRoomFor(ushort number)
+    {
+        NgCatalogLoader.EnsureLoaded();
+
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TRNG);
+
+        foreach (uint slot in new uint[] { 0, 127, 128, 200 })
+            InMemoryWad.AddMoveable(level.Settings, new WadMoveableId(slot));
+
+        TriggerSlot extra = TriggerSlots.For(level.Settings, TriggerType.Trigger, TriggerTargetType.FlipEffect, new TriggerParameterUshort(number), new TriggerParameterUshort(5), null).Extra;
+
+        CollectionAssert.AreEqual(new[] { 0, 127 }, extra.Choices(level)?.Select(static choice => choice.Number).ToArray());
+        Assert.IsTrue(extra.Accepts(new TriggerParameterUshort(200)), "A level that has such a trigger keeps it.");
     }
 
     private static LevelSettings Settings(TRVersion.Game version)

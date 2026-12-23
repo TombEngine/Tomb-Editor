@@ -214,7 +214,10 @@ namespace TombLib.NG
                             if (isTombNextGeneration)
                             {
                                 NgTriggerSubtype flipEffectSubtriggerType = NgCatalog.Instance.FlipEffectTrigger.MainList.TryGetOrDefault(((TriggerParameterUshort)target).Key);
-                                return flipEffectSubtriggerType?.Extra ?? new NgParameterRange(NgParameterKind.Empty);
+                                NgParameterRange flipEffectExtra = flipEffectSubtriggerType?.Extra ?? new NgParameterRange(NgParameterKind.Empty);
+
+                                // The engine finds only the slots that fit into the extra value.
+                                return flipEffectExtra.Kind == NgParameterKind.WadSlots ? new NgParameterRange(NgParameterKind.LowWadSlots) : flipEffectExtra;
                             }
                             else
                                 return trgFile.GetParameterRange(TriggerField.FlipEffect, ((TriggerParameterUshort)target).Key, ListPrefix.Extra, out isButtons);

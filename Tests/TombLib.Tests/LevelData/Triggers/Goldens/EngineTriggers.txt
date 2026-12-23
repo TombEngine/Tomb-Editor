@@ -56,8 +56,8 @@ flip effects 30 to 39                                                           
 flip effects 40 to 49                                                                                  | 0a1497d8  | 0a1497d8  | 0a1497d8  | 1bd6792b  | 0a1497d8  | 0a1497d8  | 0a1497d8  | 0a1497d8  | 4e025f0b  | 4e025f0b  | 0a1497d8
 flip effects 50 to 59                                                                                  | e30e15e6  | e30e15e6  | e30e15e6  | caea4762  | e30e15e6  | e30e15e6  | e30e15e6  | e30e15e6  | a8afda0c  | a8afda0c  | e30e15e6
 flip effects 60 to 69                                                                                  | edbc15f0  | edbc15f0  | edbc15f0  | af182525  | edbc15f0  | edbc15f0  | edbc15f0  | edbc15f0  | efe07434  | efe07434  | edbc15f0
-flip effects 70 to 79                                                                                  | 9ad3eb0a  | 9ad3eb0a  | 9ad3eb0a  | ec8c0e3a  | 9ad3eb0a  | 9ad3eb0a  | 9ad3eb0a  | 9ad3eb0a  | 1df1914a  | 1df1914a  | 9ad3eb0a
-flip effects 80 to 89                                                                                  | 84c936f0  | 84c936f0  | 84c936f0  | 21be8ffd  | 84c936f0  | 84c936f0  | 84c936f0  | 84c936f0  | 7c314e45  | 7c314e45  | 84c936f0
+flip effects 70 to 79                                                                                  | 9ad3eb0a  | 9ad3eb0a  | 9ad3eb0a  | ec8c0e3a  | 9ad3eb0a  | 9ad3eb0a  | 9ad3eb0a  | 9ad3eb0a  | 923ad30d  | 923ad30d  | 9ad3eb0a
+flip effects 80 to 89                                                                                  | 84c936f0  | 84c936f0  | 84c936f0  | 21be8ffd  | 84c936f0  | 84c936f0  | 84c936f0  | 84c936f0  | e22d30d4  | e22d30d4  | 84c936f0
 flip effects 90 to 99                                                                                  | 3d96292e  | 3d96292e  | 3d96292e  | 453a7d62  | 3d96292e  | 3d96292e  | 3d96292e  | 3d96292e  | d76ffd54  | d76ffd54  | 3d96292e
 flip effects 100 to 109                                                                                | f284efaa  | f284efaa  | f284efaa  | c02a3ae5  | f284efaa  | f284efaa  | f284efaa  | f284efaa  | 5392c8a6  | 5392c8a6  | f284efaa
 flip effects 110 to 119                                                                                | 198ac9ce  | 198ac9ce  | 198ac9ce  | 0fefbf0d  | 198ac9ce  | 198ac9ce  | 198ac9ce  | 198ac9ce  | 6c12e20a  | 6c12e20a  | 198ac9ce
@@ -238,8 +238,8 @@ exported: flip effects 30 to 39                                                 
 exported: flip effects 40 to 49                                                  | 1940a42d  | 1940a42d  | 1940a42d  | 0a89ce24  | 1940a42d  | 1940a42d  | 1940a42d  | 1940a42d  | db9e1fb8  | db9e1fb8  | 1940a42d
 exported: flip effects 50 to 59                                                  | 0eb68af5  | 0eb68af5  | 0eb68af5  | 9a975d3d  | 0eb68af5  | 0eb68af5  | 0eb68af5  | 0eb68af5  | 079be2a1  | 079be2a1  | 0eb68af5
 exported: flip effects 60 to 69                                                  | 0f8ba20d  | 0f8ba20d  | 0f8ba20d  | b92c9efe  | 0f8ba20d  | 0f8ba20d  | 0f8ba20d  | 0f8ba20d  | d0a1a466  | d0a1a466  | 0f8ba20d
-exported: flip effects 70 to 79                                                  | 19843415  | 19843415  | 19843415  | d55246fc  | 19843415  | 19843415  | 19843415  | 19843415  | 388f6ac1  | 388f6ac1  | 19843415
-exported: flip effects 80 to 89                                                  | bbc5b3c5  | bbc5b3c5  | bbc5b3c5  | 08301a19  | bbc5b3c5  | bbc5b3c5  | bbc5b3c5  | bbc5b3c5  | 44a8540e  | 44a8540e  | bbc5b3c5
+exported: flip effects 70 to 79                                                  | 19843415  | 19843415  | 19843415  | d55246fc  | 19843415  | 19843415  | 19843415  | 19843415  | dd87d5ad  | dd87d5ad  | 19843415
+exported: flip effects 80 to 89                                                  | bbc5b3c5  | bbc5b3c5  | bbc5b3c5  | 08301a19  | bbc5b3c5  | bbc5b3c5  | bbc5b3c5  | bbc5b3c5  | afe172b5  | afe172b5  | bbc5b3c5
 exported: flip effects 90 to 99                                                  | 2ff770dd  | 2ff770dd  | 2ff770dd  | 13b69058  | 2ff770dd  | 2ff770dd  | 2ff770dd  | 2ff770dd  | c18d25de  | c18d25de  | 2ff770dd
 exported: flip effects 100 to 109                                                | f0207ee1  | f0207ee1  | f0207ee1  | b195582c  | f0207ee1  | f0207ee1  | f0207ee1  | f0207ee1  | e8fed1b0  | e8fed1b0  | f0207ee1
 exported: flip effects 110 to 119                                                | 639365d9  | 639365d9  | 639365d9  | 25f25c87  | 639365d9  | 639365d9  | 639365d9  | 639365d9  | 476e9c1f  | 476e9c1f  | 639365d9
@@ -482,8 +482,8 @@ the warnings about them                                          | a         | b
     f = eaf2f229 765
     g = 2de4218f 765
     h = 24bec8f1 765
-    i = ff03e0d2 499
-    j = e9fd807f 498
+    i = f7da38a2 501
+    j = 88d93455 500
     k = e9a14ac9 663
 every type and target type                                       | ba63991c  | ba63991c  | ba63991c  | 5fc9a325  | 6e52aaf5  | 3fa5325d  | 3fa5325d  | 3fa5325d  | 443d0d2c  | 443d0d2c  | none
 flip effects 0 to 9                                              | 2ec5847d  | 2ec5847d  | 2ec5847d  | 2bbe9069  | 2ec5847d  | 2ec5847d  | 2ec5847d  | 2ec5847d  | 0ca83ee3  | 0ca83ee3  | none

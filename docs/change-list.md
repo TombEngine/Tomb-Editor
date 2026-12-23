@@ -197,6 +197,8 @@ meant them:
 | fix | A negative timer in the first trigger of a sector switched "One shot" and all code bits on, so a door did not wait for its other triggers | The timer changes nothing but the time |
 | new warning | The engine reads the timer of a sector as a number from -128 to 127, so 200 is -56 for it, and 300 is 44. Nothing said so | A warning with both numbers. For a longer time add a trigger with the target type "TimerfieldNg" to the sector |
 | fix. **Look through your level** | Action 45, "Activate or Untrigger the FlyBy camera sequence", started another sequence than the one of its camera: that with the number of the camera, counted over the whole level | It starts the sequence of the camera that it names. If you picked another camera to get the right sequence, pick a camera of the sequence itself now |
+| behaves differently | Flip effects 77 and 80, "Force Animation of slot for Lara", offered every slot of the wads. The engine only reads slots up to 127: it played the animation of another slot, and often left out the other triggers of the sector | The list has the slots 0 to 127. A trigger that has a larger one stays as it is until you change it: when you open it, the list shows its first slot instead, and OK saves that |
+| new warning | Nothing said that a flip effect or an action has an extra value that the engine cannot read | A warning with the number that the engine reads |
 
 ## WadTool
 

@@ -100,7 +100,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         current.UndoManager.PushSectorObjectCreated(trigger);
 
         NoteWalls(room, area, notes);
-        NoteTimer(room, trigger, notes);
+        NoteMisreadValues(room, trigger, notes);
 
         return Describe(trigger, ["area", "type", "targetType", "target", "timer", "extra", "plugin", "oneShot", "codeBits"], notes);
     }
@@ -147,7 +147,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         current.RoomSectorPropertiesChange(room);
 
         NoteWalls(room, trigger.Area, notes);
-        NoteTimer(room, trigger, notes);
+        NoteMisreadValues(room, trigger, notes);
 
         return Describe(trigger, changed, notes);
     }
@@ -327,8 +327,13 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         }
     }
 
-    private void NoteTimer(Room room, TriggerInstance trigger, List<string> notes)
-        => notes.AddRange(SectorTimer.MisreadIn(Settings, room).Where(timer => timer.Setup == trigger).Select(timer => timer.Describe(Settings)));
+    private void NoteMisreadValues(Room room, TriggerInstance trigger, List<string> notes)
+    {
+        notes.AddRange(SectorTimer.MisreadIn(Settings, room).Where(timer => timer.Setup == trigger).Select(timer => timer.Describe(Settings)));
+
+        if (TriggerExtra.DescribeMisread(Settings, trigger) is { } misread)
+            notes.Add(misread);
+    }
 
     private static void NoteWalls(Room room, RectangleInt2 area, List<string> notes)
     {

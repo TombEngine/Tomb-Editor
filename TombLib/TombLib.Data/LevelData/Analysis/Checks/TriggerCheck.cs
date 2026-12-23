@@ -7,7 +7,7 @@ using TombLib.LevelData.Triggers;
 namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>
-/// Checks the triggers: those that the compiler leaves out because the engine does not have them, those that run an event set that is gone, timers that the game reads as another number, and
+/// Checks the triggers: those that the compiler leaves out because the engine does not have them, those that run an event set that is gone, timers and extra values that the game reads as another number, and
 /// values that the setup trigger of their sector overrides.
 /// </summary>
 /// <remarks>
@@ -32,7 +32,7 @@ public sealed class TriggerCheck : ILevelCheck
 
     /// <inheritdoc />
     public string Description
-        => "Triggers: triggers that the compiler leaves out because the engine of the level does not have them, triggers that run an event set that does not exist, timers that are too long for the "
+        => "Triggers: triggers that the compiler leaves out because the engine of the level does not have them, triggers that run an event set that does not exist, timers and extra values that are too large for the "
             + "engine, and triggers whose type, timer, one-shot flag or code bits do nothing because another trigger of the sector sets them for the whole sector.";
 
     /// <inheritdoc />
@@ -54,6 +54,10 @@ public sealed class TriggerCheck : ILevelCheck
                 yield return new LevelFinding(CheckId, LevelFindingSeverity.Error, room, trigger.Area.Start,
                     $"The trigger '{trigger}' runs an event set that the level does not have, so the compiler leaves it out.",
                     "Name an event set that the level has, or delete the trigger.");
+            }
+            else if (TriggerExtra.DescribeMisread(settings, trigger) is { } misread)
+            {
+                yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, trigger.Area.Start, misread, "Give the trigger an extra value in this range.");
             }
         }
 

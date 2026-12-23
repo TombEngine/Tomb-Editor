@@ -55,16 +55,22 @@ internal static class SectorTriggers
         }
     }
 
-    /// <summary>Warns once about each timer that the game reads as another number (<see cref="SectorTimer"/>).</summary>
+    /// <summary>Warns once about each timer and each extra value that the game reads as another number (<see cref="SectorTimer"/>, <see cref="TriggerExtra"/>).</summary>
     /// <param name="settings">The level settings.</param>
     /// <param name="rooms">The rooms in the order of the level file.</param>
     /// <param name="progressReporter">Takes the warnings.</param>
-    public static void ReportMisreadTimers(LevelSettings settings, IEnumerable<Room> rooms, IProgressReporter progressReporter)
+    public static void ReportMisreadValues(LevelSettings settings, IEnumerable<Room> rooms, IProgressReporter progressReporter)
     {
         foreach (Room room in rooms)
         {
             foreach (SectorTimer timer in SectorTimer.MisreadIn(settings, room))
                 progressReporter.ReportWarn(timer.Describe(settings) + " It is at sector (" + timer.Sector.X + "," + timer.Sector.Y + ") of room " + room + ".");
+
+            foreach (TriggerInstance trigger in room.Triggers.Where(trigger => TriggerSlots.IsValid(settings, trigger)))
+            {
+                if (TriggerExtra.DescribeMisread(settings, trigger) is { } misread)
+                    progressReporter.ReportWarn(misread + " It is at sector (" + trigger.Area.X0 + "," + trigger.Area.Y0 + ") of room " + room + ".");
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.Triggers;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -30,6 +31,7 @@ namespace TombLib.NG
         NgStringsAll, // NG_STRING_LIST_ALL
         StringsList255, // STRING_LIST_255
         WadSlots, // WAD-SLOTS
+        LowWadSlots, // The wad slots that an extra value has room for
         StaticsSlots, // STATIC_SLOTS
         LaraStartPosOcb, // LARA_POS_OCB
         VolumeEventSets,
@@ -327,9 +329,11 @@ namespace TombLib.NG
                     return LoadStringsFromTxt(level, "Strings", 256);
 
                 case NgParameterKind.WadSlots:
+                case NgParameterKind.LowWadSlots:
                     if (level?.Settings == null)
                         return new ITriggerParameter[0];
-                    return level.Settings.WadGetAllMoveables().Select(p =>
+                    uint lastSlot = Kind == NgParameterKind.LowWadSlots ? TriggerExtra.MaxValue : uint.MaxValue;
+                    return level.Settings.WadGetAllMoveables().Where(p => p.Key.TypeId <= lastSlot).Select(p =>
                         new TriggerParameterUshort(
                             checked((ushort)p.Key.TypeId),
                             p.Value.ToString(level.Settings.GameVersion.Native())));
