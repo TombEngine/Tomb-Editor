@@ -192,10 +192,10 @@ internal sealed class SessionPersistence(
 
 	private void ApplyLayout(LayoutState? layout)
 	{
-		string name = layout?.ActiveLayout is { } saved && layouts.Layouts.Find(saved) is not null ? saved : layouts.ActiveName;
+		// The arrangement the project saved wins over what its layout holds. When that layout is gone, the arrangement stands under the default one, so it is never kept in another layout of the user.
+		string name = layout is null ? layouts.Layouts.StartName : layout.ActiveLayout ?? StudioLayoutPresets.DefaultName;
 
-		// The layout in force is the project's, so the layouts menu shows it; the arrangement the project saved wins over what the layout holds.
-		if (layouts.Layouts.Switch(name) is not { } named)
+		if ((layouts.PutInForce(name) ?? layouts.PutInForce(StudioLayoutPresets.DefaultName)) is not { } named)
 			return;
 
 		if (layout is not null)

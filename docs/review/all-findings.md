@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 47 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 48 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -417,7 +417,7 @@ Details: [studio-and-workbench.md](studio-and-workbench.md)
 | # | Finding | Severity | Effort | State |
 |---|---|---|---|---|
 | 1 | Two GameFlow builds share one compiler folder with no turn | serious | S to M | **fixed** |
-| 2 | The active layout is shared by all open projects, so a named layout can be overwritten | serious | S | open |
+| 2 | The active layout is shared by all open projects, so a named layout can be overwritten | serious | S | **fixed** |
 | 3 | A setting changed in one open project does not reach the others | minor | S | open |
 | 4 | The studio of a closed project stays in memory (the scout's suspicion is right) | minor | S | open |
 | 5 | The limit on watcher restarts never trips, in a class that hand-makes what the Toolkit has | minor | S | open |

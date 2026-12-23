@@ -35,7 +35,7 @@ public class LayoutTests
 		NamedLayoutStore layouts = studio.Provider.GetRequiredService<NamedLayoutStore>();
 
 		CollectionAssert.AreEqual(new[] { "Default", "Classic" }, layouts.Names.ToArray());
-		Assert.AreEqual("Default", layouts.ActiveName);
+		Assert.AreEqual("Default", studio.Services.GetRequiredService<StudioLayoutService>().ActiveName);
 		Assert.IsNotNull(layouts.Find("Default"));
 		Assert.IsNotNull(layouts.Find("classic"));
 
@@ -165,7 +165,7 @@ public class LayoutTests
 		WpfTestHost.Flush();
 
 		CollectionAssert.AreEqual(new[] { "My layout" }, store.UserNames.ToArray());
-		Assert.AreEqual("My layout", store.ActiveName);
+		Assert.AreEqual("My layout", studio.Services.GetRequiredService<StudioLayoutService>().ActiveName);
 		CollectionAssert.AreEqual(new[] { "Default", "Classic", "My layout", "Reset Layout", "Save Layout As...", "Delete Layout" }, LayoutMenu(studio).Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header)).ToArray());
 
 		// A built-in name is refused with a message and saves nothing.
@@ -198,7 +198,7 @@ public class LayoutTests
 		WpfTestHost.Flush();
 
 		Assert.AreEqual(0, store.UserNames.Count);
-		Assert.AreEqual("Default", store.ActiveName, "The default layout takes the place of the deleted one.");
+		Assert.AreEqual("Default", studio.Services.GetRequiredService<StudioLayoutService>().ActiveName, "The default layout takes the place of the deleted one.");
 	});
 
 	[TestMethod]
@@ -277,9 +277,7 @@ public class LayoutTests
 
 		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutSave));
 
-		var written = first.Provider.GetRequiredService<NamedLayoutStore>();
-
-		Assert.AreEqual("Wide", written.ActiveName);
+		Assert.AreEqual("Wide", first.Services.GetRequiredService<StudioLayoutService>().ActiveName);
 		string text = string.Empty;
 
 		// The file is replaced atomically in the background, so it is read until it holds the layout.
