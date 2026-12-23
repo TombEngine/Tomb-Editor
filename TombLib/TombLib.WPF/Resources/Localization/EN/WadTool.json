@@ -122,7 +122,8 @@
         "MoveUpTooltip": "Move up",
         "MoveDownTooltip": "Move down",
         "CopyTooltip": "Copy selected animcommands",
-        "CopyToAllTooltip": "Copy selected animcommand to selected frames"
+        "CopyToAllTooltip": "Copy selected animcommand to selected frames",
+        "MsgUnsavedChanges": "You have unsaved changes. Do you want to save changes to the anim commands?"
     },
     "Options": {
         "Title": "Options",

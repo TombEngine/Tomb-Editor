@@ -3,12 +3,15 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using TombLib.Graphics;
+using TombLib.Services;
 using TombLib.Wad;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using WadTool.Editors;
 
@@ -57,8 +60,6 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
 
         if (commandToSelect is not null)
             SelectCommand(commandToSelect);
-        else
-            SelectedRow = Rows.FirstOrDefault();
     }
 
     /// <summary>Stops following the messenger of the editor; called by the window on <c>Closed</c>.</summary>
@@ -70,10 +71,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
 
     /// <summary>Reads the commands of the animation again, after the editor changed them itself. What the window previews then stays.</summary>
     public void Reload()
-    {
-        Initialize(_animation);
-        SelectedRow = Rows.FirstOrDefault();
-    }
+        => Initialize(_animation);
 
     private void Initialize(AnimationNode animation)
     {
@@ -93,6 +91,8 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
             Rows.Add(new AnimCommandRow(ac));
 
         _initializing = false;
+
+        SelectedRow = Rows.FirstOrDefault();
     }
 
     private void OnCurrentAnimationChanged(CurrentAnimationChangedMessage message)
@@ -227,7 +227,26 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
     {
         ApplyChanges();
         Initialize(_animation);
-        SelectedRow = Rows.FirstOrDefault();
+    }
+
+    /// <summary>Asks about changed commands when the user closes the window, and returns false to keep it open. The commands that are not saved go back when it has closed.</summary>
+    public override bool CanClose()
+    {
+        if (DialogResult == true || _animation.WadAnimation.AnimCommands.SequenceEqual(_backupCommands))
+            return true;
+
+        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.AnimCommandsEditor.MsgUnsavedChanges"],
+            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No))
+            return false;
+
+        if (answer == MessageBoxOutcome.Yes)
+            ApplyChanges();
+
+        RecordResult(answer == MessageBoxOutcome.Yes);
+
+        return true;
     }
 
     /// <summary>Restores the backup if the window is closed without confirming.</summary>
@@ -299,4 +318,6 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         SelectedRow = row;
         SyncToAnimation();
     }
+
+    private static IWindowOwner Owner => WPFUtils.GetWindowOwner();
 }

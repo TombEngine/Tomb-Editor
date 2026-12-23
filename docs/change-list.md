@@ -130,6 +130,8 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | WadTool did not start when the remembered reference project was damaged or in use | It starts and names the file |
 | fix | The mesh search selected nothing in a closed branch | It opens the branch |
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
+| fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
+| fix | The commands window selected nothing after another animation was picked | It selects the first command |
 
 ## TombIDE
 
