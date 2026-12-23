@@ -38,7 +38,6 @@ original game.
 
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
-| 11d | TRNG, TRNG CE | Action 45 starts a wrong flyby: it holds the number of the camera, the engine expects the sequence | Write the sequence | read |
 | 11e | TRNG, TRNG CE | Flip effects 77 and 80 with a slot above 127 end the trigger list of the sector | Offer 0 to 127 | read |
 | 11f | TRNG, TRNG CE | Action 70 has no speed to choose, so nothing moves | Offer the extra 1 to 127 | read |
 | 12 | TRNG, TRNG CE | A scrolling texture that is only used additive or mirrored probably stands still | Also write the plain sequence | file, needs the game |

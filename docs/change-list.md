@@ -196,6 +196,7 @@ meant them:
 | fix. **Look through your level** | An action whose extra value is odd (1, 3, 5 and so on) and that is the first trigger of its sector ran once and never again, and the other triggers of the sector worked once too | It runs each time, as long as Lara stands there, unless "One shot" is checked. If your level needs it once, check "One shot" |
 | fix | A negative timer in the first trigger of a sector switched "One shot" and all code bits on, so a door did not wait for its other triggers | The timer changes nothing but the time |
 | new warning | The engine reads the timer of a sector as a number from -128 to 127, so 200 is -56 for it, and 300 is 44. Nothing said so | A warning with both numbers. For a longer time add a trigger with the target type "TimerfieldNg" to the sector |
+| fix. **Look through your level** | Action 45, "Activate or Untrigger the FlyBy camera sequence", started another sequence than the one of its camera: that with the number of the camera, counted over the whole level | It starts the sequence of the camera that it names. If you picked another camera to get the right sequence, pick a camera of the sequence itself now |
 
 ## WadTool
 

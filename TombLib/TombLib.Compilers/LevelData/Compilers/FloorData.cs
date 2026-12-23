@@ -661,7 +661,12 @@ namespace TombLib.LevelData.Compilers
                             // Trigger for action
                             if (_format.IsTrng)
                             {
-                                trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (11 << 10));
+                                // The engine wants the sequence of a flyby camera here, as a flyby trigger has it, and not the number of the camera.
+                                ushort actionTarget = trigger.Target is FlybyCameraInstance actionFlyby
+                                    ? (ushort)(actionFlyby.Sequence & 0x3ff)
+                                    : TriggerParameters.Encode(trigger.Target, trigger, 0x3ff);
+
+                                trigger2 = (ushort)(actionTarget | (11 << 10));
                                 outFloorData.Add(trigger2);
 
                                 trigger2 = GetTriggerRealTimer(trigger);

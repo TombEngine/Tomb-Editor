@@ -119,6 +119,22 @@ public sealed class TrngTriggerWordsTests
             => warning.Contains("timer", StringComparison.Ordinal);
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TRNGCE)]
+    public void AnActionAboutAFlybyCamera_NamesItsSequence(TRVersion.Game version)
+    {
+        ushort[] words = WordsOf(version, static things =>
+        {
+            for (int number = 0; number < 6; number++)
+                things.Hall.Add(new FlybyCameraInstance { Sequence = 0, Number = (ushort)number });
+
+            things.Add(Action(45, things.Hall.Add(new FlybyCameraInstance { Sequence = 1, Number = 0 }), 0));
+        });
+
+        Assert.AreEqual(Hex(0x8004, 0x3E2D, 0x2C01, 0x802D), Hex(words), "The camera is the seventh one of the level.");
+    }
+
     private static TriggerInstance Condition(ushort number, ITriggerParameter target)
         => new(Things.Sector) { TriggerType = TriggerType.ConditionNg, TargetType = TriggerTargetType.ParameterNg, Target = target, Timer = new TriggerParameterUshort(number) };
 
