@@ -149,7 +149,7 @@ public partial class StatisticsBarViewModel : ObservableObject
         // Rooms
 
         bool roomsExceeded = false;
-        if (_editor.Level.VerticallyConnectedRooms.Count > Limit(TombLib.Wad.Catalog.Limit.RoomSafeCount))
+        if (!settings.Engine.Rooms.HasVerticalPortalsToEveryRoom && _editor.Level.VerticallyConnectedRooms.Count > Limit(TombLib.Wad.Catalog.Limit.RoomSafeCount))
         {
             roomsExceeded = true;
             AddWarning("Vertically connected room count is exceeded.");

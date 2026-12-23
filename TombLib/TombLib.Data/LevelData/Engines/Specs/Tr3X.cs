@@ -11,12 +11,14 @@ internal static class Tr3X
     {
         Version = TRVersion.Game.TR3X,
         Name = "TR3X",
+        OwnLimits = TrxLimits.OfTr3X,
 
         Rooms = Tr3.Spec.Rooms with
         {
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasCold = true,
-            HasDamage = true
+            HasDamage = true,
+            HasVerticalPortalsToEveryRoom = true
         },
 
         Cameras = Tr3.Spec.Cameras with

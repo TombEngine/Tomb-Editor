@@ -30,7 +30,8 @@ internal static class Tr5
             HasLensFlareSwitch = true,
             HasCold = false,
             HasDamage = false,
-            HasCausticsSwitch = false
+            HasCausticsSwitch = false,
+            HasVerticalPortalsToEveryRoom = false
         },
 
         Sectors = new()

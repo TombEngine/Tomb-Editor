@@ -99,6 +99,9 @@ namespace TombLib.LevelData.Compilers
             int heightLimit = _limits[Limit.FloorHeight];
             int roomLimit   = _limits[Limit.RoomSafeCount];
 
+            // The byte of a sector ends at the limit in every engine. TRX gets the rooms above it beside the level (GetSectorOverwrite).
+            bool reachesEveryRoom = _level.Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom;
+
             // Floordata sequence dictionary is used OPTIONALLY, if agressive floordata packing is on!
             var floorDataDictionary = new Dictionary<FloordataSequence, ushort>();
 
@@ -310,10 +313,10 @@ namespace TombLib.LevelData.Compilers
                             if (floorShape.HasPortal && sector.FloorPortal is PortalInstance floorPortal)
                             {
                                 int roomIndex = _roomRemapping[floorPortal.AdjoiningRoom];
-                                if (roomIndex >= roomLimit)
-                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + floorPortal + " can't be added.");
-                                else
+                                if (roomIndex < roomLimit)
                                     compiledSector.RoomBelow = (byte)roomIndex;
+                                else if (!reachesEveryRoom)
+                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + floorPortal + " can't be added.");
                             }
 
                             // Ceiling
@@ -327,10 +330,10 @@ namespace TombLib.LevelData.Compilers
                             if (ceilingShape.HasPortal && sector.CeilingPortal is PortalInstance ceilingPortal)
                             {
                                 int roomIndex = _roomRemapping[ceilingPortal.AdjoiningRoom];
-                                if (roomIndex >= roomLimit)
-                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + ceilingPortal + " can't be added.");
-                                else
+                                if (roomIndex < roomLimit)
                                     compiledSector.RoomAbove = (byte)roomIndex;
+                                else if (!reachesEveryRoom)
+                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + ceilingPortal + " can't be added.");
                             }
 
                             // Calculate the floordata now

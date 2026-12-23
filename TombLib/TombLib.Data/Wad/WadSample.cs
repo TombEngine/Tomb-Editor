@@ -372,9 +372,9 @@ namespace TombLib.Wad
             var loadedSamples = new SortedDictionary<int, WadSample>();
 
             // Set up maximum buffer sizes and sample rate
-            int maxBufferLength     = TrCatalog.GetLimit(settings.GameVersion, Limit.SoundSampleSize) * 1024;
-            int supportedSampleRate = TrCatalog.GetLimit(settings.GameVersion, Limit.SoundSampleRate);
-            int supportedBitness    = TrCatalog.GetLimit(settings.GameVersion, Limit.SoundBitsPerSample);
+            int maxBufferLength     = settings.Engine.LimitOf(Limit.SoundSampleSize) * 1024;
+            int supportedSampleRate = settings.Engine.LimitOf(Limit.SoundSampleRate);
+            int supportedBitness    = settings.Engine.LimitOf(Limit.SoundBitsPerSample);
 
             // Pre-generate recursive list of all subdirectories to search to speed-up process
             var pathList = settings.GetRecursiveListOfSoundPaths();

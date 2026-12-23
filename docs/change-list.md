@@ -166,6 +166,13 @@ is here; changes that only an AI agent sees are summed up at the end.
 | Sector Options and Room Options | 285 wide | 290 wide |
 | All other panels | none | between 140 x 90 and 360 x 120 |
 
+### What the engines can do
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | TR1X, TR2X and TR3X: warnings at the limits of the old games, such as 256 moveables, 20 lights or 2800 faces in a room, and 1800 texture infos | The limits of TRX count: 10240 moveables, 1024 rooms, 32767 lights, vertices and faces in a room, and 32768 texture infos |
+| fix | TR1X, TR2X and TR3X: "Portal ... can't be added" for a floor or ceiling portal to one of the last rooms of a level with more than 255 rooms, although the portal works in the game | No warning. The order of the rooms in the level is as before |
+
 ## Old levels
 
 A level compiles as before, with these exceptions:

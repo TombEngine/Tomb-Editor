@@ -109,8 +109,8 @@ is a room sprite of no wad reported as missing                      | yes       
 == Order of the rooms in the level file ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 fewest rooms, the last two joined by a floor portal, that get another order | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
 the same with the room order option off                                     | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
-fewest rooms, all joined by floor portals, that are warned about            | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
-warning about too many rooms joined by floor portals                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+fewest rooms, all joined by floor portals, that are warned about            | 256       | 256       | 256       | 256       | 256       | none      | none      | none      | 256       | 256       | none
+warning about too many rooms joined by floor portals                        | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | b
     a = Level contains 256 vertically connected rooms, while maximum is 255. Some vertical portals won't be added.
     b = none
 
@@ -910,18 +910,18 @@ NG_SoundMapSize                                                   | 0         | 
 
 == Limits, as a level is measured against them == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 size of a room, in sectors                        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
-rooms                                             | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1023      | 1023      | 1023      | 1023      | 1024
-rooms joined by floor portals                     | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | none
-moveables                                         | 256       | 256       | 256       | 1024      | 256       | 256       | 256       | 256       | 1024      | 1024      | none
-moveables without trouble                         | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
-lights in a room                                  | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | none
-vertices in a room                                | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | none
-faces in a room                                   | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | none
+rooms                                             | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 1023      | 1023      | 1024
+rooms joined by floor portals                     | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
+moveables                                         | 256       | 256       | 256       | 1024      | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
+moveables without trouble                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
+lights in a room                                  | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
+vertices in a room                                | 65536     | 65536     | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
+faces in a room                                   | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
 height of a floor                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
 boxes                                             | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
 overlaps of boxes                                 | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | c
     a = 16384
     b = 1073741824
     c = none
-texture pages                                     | 16        | 32        | 32        | 32767     | 32767     | 16        | 32        | 32        | 32767     | 32767     | 32768
-texture infos                                     | 1800      | 2000      | 4000      | 32767     | 32767     | 1800      | 2000      | 4000      | 32767     | 32767     | none
+texture pages                                     | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
+texture infos                                     | 1800      | 2000      | 4000      | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | none

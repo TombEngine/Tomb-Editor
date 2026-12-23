@@ -1,12 +1,12 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.Tests.LevelData.Engines;
 
 /// <summary>
-/// The engine limits a level is built against, read from the engine catalogs: every game version has a value or no limit for each, a TRX game takes the
-/// limits of its classic game where its own catalog has none, and the room count never passes the rooms the editor holds.
+/// The engine limits a level is built against: every game version has a value or no limit for each, TRX has all of its own, and the room count never passes the rooms the editor holds.
 /// </summary>
 [TestClass]
 public class EngineLimitsTests
@@ -46,12 +46,18 @@ public class EngineLimitsTests
     }
 
     [TestMethod]
-    public void ATrxGameTakesTheLimitsOfItsClassicGame_ExceptWhereItsOwnCatalogRaisesThem()
+    public void TrxNamesEveryLimitThatItsClassicGameHas_SoNoLimitOfThatGameReachesIt()
     {
-        EngineLimits classic = EngineSpec.Of(TRVersion.Game.TR2).Limits;
-        EngineLimits trx = EngineSpec.Of(TRVersion.Game.TR2X).Limits;
+        foreach (TRVersion.Game game in TRVersion.AllVersions.Where(static game => game.IsTRX()))
+        {
+            EngineSpec trx = EngineSpec.Of(game);
+            EngineSpec classic = trx.LevelFileEngine;
 
-        Assert.AreEqual(classic with { OverlapCount = null }, trx with { OverlapCount = null });
-        Assert.IsTrue(trx.OverlapCount > classic.OverlapCount, "TR2X raises the overlap limit.");
+            // The catalogs of TRX hold the overlaps, and 0 stands for a limit that the catalog of the classic game does not have.
+            Limit[] taken = [.. Enum.GetValues<Limit>().Where(limit => limit != Limit.OverlapLimit && classic.LimitOf(limit) != 0 && !trx.OwnLimits.ContainsKey(limit))];
+
+            Assert.AreEqual(0, taken.Length, $"{game} takes from {classic.Name}: {string.Join(", ", taken)}");
+            Assert.IsTrue(trx.Limits.OverlapCount > classic.Limits.OverlapCount, $"{game} raises the overlap limit.");
+        }
     }
 }

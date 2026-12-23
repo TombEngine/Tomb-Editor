@@ -68,7 +68,6 @@ original game.
 | 27 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
 | 28 | TR1X, TR2X | Lara crawls by default, the check of where she can go says no | Crawling on | read |
 | 29 | TR2X | The light effects of a room carry the names of TR4 | The names of TR2 | read |
-| 30 | TRX | Warnings at the limits of the old games, and "can't be added" for rooms past 255 although they are | Limits of TRX | read |
 | 31 | TEN | Three rules say where Lara slides. The rule of 36 degrees is right | One rule | read |
 | 32 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
 | 33 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |

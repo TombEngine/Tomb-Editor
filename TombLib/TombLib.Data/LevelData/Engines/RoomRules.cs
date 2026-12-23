@@ -68,6 +68,12 @@ public sealed record RoomRules
     /// <summary>Gets a value indicating whether a room can turn its caustics off.</summary>
     public required bool HasCausticsSwitch { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether floor and ceiling portals can lead to every room. In the other engines the sector has one byte for the room, so only the first rooms can be reached, up to
+    /// <see cref="TombLib.Wad.Catalog.Limit.RoomSafeCount"/>. TRX has the same byte in its level file and gets the rooms above it beside the file.
+    /// </summary>
+    public required bool HasVerticalPortalsToEveryRoom { get; init; }
+
     /// <summary>Gives the highest strength of a room of a type.</summary>
     /// <param name="type">The room type.</param>
     /// <returns><see cref="MaxWeatherStrength"/> for rain and snow where a room can be given them; 0 for every other type.</returns>

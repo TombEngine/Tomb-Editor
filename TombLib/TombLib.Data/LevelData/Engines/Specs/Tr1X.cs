@@ -12,6 +12,7 @@ internal static class Tr1X
     {
         Version = TRVersion.Game.TR1X,
         Name = "TR1X",
+        OwnLimits = TrxLimits.OfTr1X,
 
         Rooms = Tr1.Spec.Rooms with
         {
@@ -20,7 +21,8 @@ internal static class Tr1X
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasSkyAndOutsideInRoomPanel = true,
             HasCold = true,
-            HasDamage = true
+            HasDamage = true,
+            HasVerticalPortalsToEveryRoom = true
         },
 
         Sectors = Tr1.Spec.Sectors with

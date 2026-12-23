@@ -1149,24 +1149,24 @@ build.corridor over a gap of 200 sectors                                        
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The corridor room would be 204 by 3 sectors with its border walls, more than the 31 that a room may have on a side.
 
 == Limits that the statistics bar marks ==                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-the lowest number of objects of the level that is marked                           | 257       | 257       | 257       | 257       | 257       | 257       | 257       | 257       | 257       | 257       | none
+the lowest number of objects of the level that is marked                           | 257       | 257       | 257       | 257       | 257       | 10241     | 10241     | 10241     | 257       | 257       | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Safe object count is exceeded.
-the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | none
+the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 32768     | 32768     | 32768     | 21        | 21        | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Maximum light count in current room is exceeded.
-the lowest number of vertices of a room that is marked                             | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | none
+the lowest number of vertices of a room that is marked                             | 65537     | 65537     | 65537     | 65537     | 65537     | 32768     | 32768     | 32768     | 65537     | 65537     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room vertex count is exceeded.
-the lowest number of faces of a room that is marked                                | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | none
+the lowest number of faces of a room that is marked                                | 2801      | 2801      | 2801      | 2801      | 2801      | 32768     | 32768     | 32768     | 2801      | 2801      | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room face count is exceeded.
 the lowest number of boxes that is marked                                          | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Box count is exceeded. Reduce level complexity.
 the lowest number of overlaps that is marked                                       | 16382     | 16382     | 16382     | 16382     | 16382     | none      | none      | none      | 16382     | 16382     | none
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Overlap count is exceeded. Reduce level complexity.
-the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 32768     | 32768     | 1801      | 2001      | 4001      | 32768     | 32768     | none
+the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 32768     | 32768     | 32769     | 32769     | 32769     | 32768     | 32768     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: TexInfo count is exceeded. Simplify level texturing.
-the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | 1024      | 1024      | 1024      | 1024      | none
-    TR2 TR3 TR4 TR5 TR2X TR3X TRNG TRNGCE: Maximum room count is exceeded.
-the lowest number of rooms with portals in the floor or the ceiling that is marked | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Vertically connected room count is exceeded.
+the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | none      | none      | 1024      | 1024      | none
+    TR2 TR3 TR4 TR5 TRNG TRNGCE: Maximum room count is exceeded.
+the lowest number of rooms with portals in the floor or the ceiling that is marked | 256       | 256       | 256       | 256       | 256       | none      | none      | none      | 256       | 256       | none
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Vertically connected room count is exceeded.
 
 == Heights, movement and enemies ==                                              | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 statistics bar: the step height is shown, with step heights for every engine off | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
@@ -1180,21 +1180,21 @@ rules.get: the engine has the move crawl                                        
 rules.get: the engine has the move climbableWalls                                | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 rules.get: the engine has the move monkeySwing                                   | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 rules.get: the limit roomSize                                                    | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
-rules.get: the limit roomCount                                                   | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1023      | 1023      | 1023      | 1023      | 1024
-rules.get: the limit verticalRoomCount                                           | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | none
-rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 1024      | 256       | 256       | 256       | 256       | 1024      | 1024      | none
-rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
-rules.get: the limit roomLightCount                                              | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | none
-rules.get: the limit roomVertexCount                                             | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | none
-rules.get: the limit roomFaceCount                                               | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | none
+rules.get: the limit roomCount                                                   | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 1023      | 1023      | 1024
+rules.get: the limit verticalRoomCount                                           | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
+rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 1024      | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
+rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
+rules.get: the limit roomLightCount                                              | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
+rules.get: the limit roomVertexCount                                             | 65536     | 65536     | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
+rules.get: the limit roomFaceCount                                               | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
 rules.get: the limit floorHeight                                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
 rules.get: the limit boxCount                                                    | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
 rules.get: the limit overlapCount                                                | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | c
     a = 16384
     b = 1073741824
     c = none
-rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 16        | 32        | 32        | 32767     | 32767     | 32768
-rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 32767     | 32767     | 1800      | 2000      | 4000      | 32767     | 32767     | none
+rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
+rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | none
 rules.set-movement of the crawl height                                           | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR1X TR2X: The engine of {engine} has no crawling, so the level has no crawl height. Leave crawlHeight out.
 build.stairs with steps of an eighth of a click                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted

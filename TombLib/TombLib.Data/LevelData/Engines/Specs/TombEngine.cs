@@ -31,7 +31,8 @@ internal static class TombEngine
             HasLensFlareSwitch = true,
             HasCold = true,
             HasDamage = true,
-            HasCausticsSwitch = true
+            HasCausticsSwitch = true,
+            HasVerticalPortalsToEveryRoom = true
         },
 
         Sectors = new()

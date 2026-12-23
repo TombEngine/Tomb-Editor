@@ -14,11 +14,9 @@ namespace TombLib.LevelData.Compilers;
 
 public partial class LevelCompilerClassicTR
 {
-    private const int _legacyRoomLimit = 255;
     private const int _noRoom = -1;
     private const int _noAlternate = 255;
     private const int _maxAlternates = 10;
-    private const int _maxSamples = 1000;
     private const int _maxLuaNameLength = 4096;
     private const int _legacyOverlapIndexMask = 0x3FFF;
 
@@ -140,7 +138,10 @@ public partial class LevelCompilerClassicTR
         var roomAbove = GetPortalRoom(teSector.CeilingPortal,
             teRoom.GetCeilingRoomConnectionInfo(pos, true).TraversableType);
         
-        if (roomBelow < _legacyRoomLimit && roomAbove < _legacyRoomLimit)
+        // The level file holds the rooms below this number (BuildFloorData).
+        int firstRoomBeside = _limits[Limit.RoomSafeCount];
+
+        if (roomBelow < firstRoomBeside && roomAbove < firstRoomBeside)
         {
             return null;
         }
@@ -388,8 +389,10 @@ public partial class LevelCompilerClassicTR
             yield return data;
         }
 
-        if (sampleCount > _maxSamples)
-            _progressReporter.ReportWarn($"{sampleCount} samples included - limit is {_maxSamples}. This may lead to crashes.");
+        int maxSampleCount = _limits[Limit.SoundSampleCount];
+
+        if (sampleCount > maxSampleCount)
+            _progressReporter.ReportWarn($"{sampleCount} samples included - limit is {maxSampleCount}. This may lead to crashes.");
     }
 
     private IEnumerable<TrxItemNameEdit> GenerateTrxItemNameEdits()

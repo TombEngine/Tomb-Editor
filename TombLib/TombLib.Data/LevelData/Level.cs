@@ -498,7 +498,7 @@ namespace TombLib.LevelData
             }
 
             // Warn user if portal count is beyond absolute limit
-            if (VerticallyConnectedRooms.Count >= limit)
+            if (VerticallyConnectedRooms.Count >= limit && !Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom)
                 progressReporter?.ReportWarn("Level contains " + VerticallyConnectedRooms.Count + " vertically connected rooms, while maximum is " + limit + ". Some vertical portals won't be added.");
 
             // Put all vertically connected rooms to the beginning of the list
