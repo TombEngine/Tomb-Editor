@@ -138,10 +138,13 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
         return index switch
         {
-            1 when cameras.HasFlybyVignette => _localizationService["Bit1TR5"],
+            1 when cameras.HasFlybyVignette => _localizationService[cameras.DrawsFlybyVignette ? "Bit1TR5" : "Bit1TEN"],
             4 when cameras.CanHideLaraInFlybys => _localizationService["Bit4TR5"],
             12 when cameras.HasFlybyFadeIn => _localizationService["Bit12TR5"],
             13 when cameras.HasFlybyFadeOut => _localizationService["Bit13TR5"],
+            15 when cameras.FlybyStopCamera == FlybyStopCamera.First => _localizationService["Bit15First"],
+            15 when cameras.FlybyStopCamera == FlybyStopCamera.Last => _localizationService["Bit15Last"],
+            15 when cameras.FlybyStopCamera == FlybyStopCamera.AtSequenceNumber => _localizationService["Bit15TR4"],
             _ => _localizationService[$"Bit{index}"]
         };
     }

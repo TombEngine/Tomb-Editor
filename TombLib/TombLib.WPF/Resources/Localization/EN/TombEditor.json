@@ -314,6 +314,7 @@
         "ReverbMedium": "Medium",
         "ReverbLarge": "Large",
         "ReverbPipe": "Pipe",
+        "ReverbPipeAsLarge": "Pipe (as Large)",
         "ReverbDefault": "Default",
         "ReverbGeneric": "Generic",
         "ReverbPaddedCell": "Padded Cell",
@@ -870,6 +871,7 @@
         "Bit0": "Make a cut to flyby from Lara camera position",
         "Bit1": "Track entity position",
         "Bit1TR5": "Vignette",
+        "Bit1TEN": "Hide Lara (the vignette is not drawn yet)",
         "Bit2": "Infinite loop",
         "Bit3": "Create tracking camera",
         "Bit4": "Focus on Lara's last head position",
@@ -886,7 +888,10 @@
         "Bit13": "Unused",
         "Bit13TR5": "Make fade-out",
         "Bit14": "Activate heavy trigger",
-        "Bit15": "Unused"
+        "Bit15": "Unused",
+        "Bit15First": "Sequence never starts (on its first camera)",
+        "Bit15Last": "Sequence never starts (on its last camera)",
+        "Bit15TR4": "Can keep a sequence from starting"
     },
 
     "Transform": {

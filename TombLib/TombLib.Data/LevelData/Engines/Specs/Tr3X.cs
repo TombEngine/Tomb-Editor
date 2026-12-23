@@ -18,14 +18,16 @@ internal static class Tr3X
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasCold = true,
             HasDamage = true,
-            HasVerticalPortalsToEveryRoom = true
+            HasVerticalPortalsToEveryRoom = true,
+            PlaysPipeAsLarge = true
         },
 
         Cameras = Tr3.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
             HasMoveTimer = true,
-            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
+            FlybyStopCamera = FlybyStopCamera.Last
         },
 
         Options = Tr3.Spec.Options with

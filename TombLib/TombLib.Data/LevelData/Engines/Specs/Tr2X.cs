@@ -21,7 +21,8 @@ internal static class Tr2X
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasCold = true,
             HasDamage = true,
-            HasVerticalPortalsToEveryRoom = true
+            HasVerticalPortalsToEveryRoom = true,
+            PlaysPipeAsLarge = true
         },
 
         Sectors = Tr2.Spec.Sectors with
@@ -41,7 +42,8 @@ internal static class Tr2X
         Cameras = Tr2.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
-            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
+            FlybyStopCamera = FlybyStopCamera.Last
         },
 
         Textures = Tr2.Spec.Textures with

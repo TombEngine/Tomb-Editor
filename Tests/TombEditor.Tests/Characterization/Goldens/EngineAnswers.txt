@@ -21,6 +21,9 @@ portal shades that the room panel offers                                  | a   
     a = PortalShadeDefault, PortalShadeSmooth, PortalShadeSharp
 reverb: enabled in the room panel                                         | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 reverbs in the room panel                                                 | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5
+names of the reverbs in the room panel                                    | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | a
+    a = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipe
+    b = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipeAsLarge
 reverbs in the room panel, with the extra reverb presets on               | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
 highest flip map group in the room panel                                  | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
 highest flip map group in the room panel, with alternate groups of TRX on | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
@@ -793,12 +796,16 @@ flyby window: the flags are shown, with the conversion to cinematic frames on   
 menu: Add flyby camera                                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = places a FlybyCameraInstance
 flyby window: the depth of field is shown                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-flyby window: the texts of the flags                                            | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+flyby window: the texts of the flags                                            | a         | a         | a         | b         | c         | d         | d         | d         | b         | b         | e
     a = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15
-    b = Bit0, Bit1TR5, Bit2, Bit3, Bit4TR5, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12TR5, Bit13TR5, Bit14, Bit15
-flybys.list: the meaning of flag 1                                              | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+    b = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15TR4
+    c = Bit0, Bit1TR5, Bit2, Bit3, Bit4TR5, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12TR5, Bit13TR5, Bit14, Bit15First
+    d = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15Last
+    e = Bit0, Bit1TEN, Bit2, Bit3, Bit4TR5, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12TR5, Bit13TR5, Bit14, Bit15First
+flybys.list: the meaning of flag 1                                              | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
     a = Track entity position
     b = Vignette
+    c = Hide Lara (the vignette is not drawn yet)
 flybys.list: the meaning of flag 4                                              | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
     a = Focus on Lara's last head position
     b = Hide Lara

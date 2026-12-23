@@ -71,8 +71,7 @@ original game.
 
 - TR5: flyby flag 8 shakes the camera, flag 1 is slow motion unless the timer is negative; "no lens flare" makes a gas room; light effects of
   rooms do nothing; nothing reads beetle sectors.
-- TEN: the flyby flag "Vignette" only hides Lara. TRX: flyby flag 15 stops the sequence from playing.
-- TR3, TR4 and TR5 play no reverb. TRX plays "Pipe" as "Large".
+- TR3, TR4 and TR5 play no reverb.
 - TR2: the timer of a sound track trigger delays the track. TR3 to TR5: one shot on such a trigger does not mean once.
 - TR4: extra blend modes need FLEP, else the faces are invisible. All fog bulbs after the 20th are dropped.
 - TRNG: cold hurts only in water.

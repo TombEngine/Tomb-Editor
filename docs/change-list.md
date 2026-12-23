@@ -182,6 +182,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | new | TombEngine: nothing said that the engine loads 8192 samples at most | The level compiler warns when a level has more |
 | fix | "Autodetect" and "From wads" in the list of the sounds of the level settings read the level as it was before the changes in the window | They read what the window shows: a wad that was just added or taken out counts, and so does another game version |
 | fix | WadTool showed the Lua properties of TR1X, TR2X and TR3X mixed for the wads of every classic game | A TR1 wad shows those of TR1X, a TR2 wad those of TR2X and a TR3 wad those of TR3X. Wads of TR4 and TR5 show none, because their engines have none. Values that a wad already holds stay in it |
+| fix | TombEngine: the flag "Vignette" of a flyby camera | It is called "Hide Lara (the vignette is not drawn yet)", because that is all it does today |
+| fix | The last flag of a flyby camera, 15, was called "Unused" | It can keep a sequence from starting. The name says on which camera of the sequence: the last one in TRX, the first one in TR5 and TombEngine |
+| fix | TRX: the reverb "Pipe" of a room | It is called "Pipe (as Large)", because TRX plays it so |
 
 ## Old levels
 

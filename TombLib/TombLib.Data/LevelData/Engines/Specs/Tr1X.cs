@@ -22,7 +22,8 @@ internal static class Tr1X
             HasSkyAndOutsideInRoomPanel = true,
             HasCold = true,
             HasDamage = true,
-            HasVerticalPortalsToEveryRoom = true
+            HasVerticalPortalsToEveryRoom = true,
+            PlaysPipeAsLarge = true
         },
 
         Sectors = Tr1.Spec.Sectors with
@@ -43,7 +44,8 @@ internal static class Tr1X
         Cameras = Tr1.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
-            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
+            FlybyStopCamera = FlybyStopCamera.Last
         },
 
         Textures = Tr1.Spec.Textures with

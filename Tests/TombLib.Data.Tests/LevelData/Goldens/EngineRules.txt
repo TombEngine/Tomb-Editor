@@ -437,9 +437,10 @@ are flyby cameras kept as flybys, with flybys turned into cinematic frames | no 
 does a flyby camera have depth of field                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 name of the flag 0 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = Make a cut to flyby from Lara camera position
-name of the flag 1 of a flyby camera                                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+name of the flag 1 of a flyby camera                                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
     a = Track entity position
     b = Vignette
+    c = Hide Lara (the vignette is not drawn yet)
 name of the flag 2 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = Infinite loop
 name of the flag 3 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
@@ -469,7 +470,11 @@ name of the flag 13 of a flyby camera                                      | a  
     b = Make fade-out
 name of the flag 14 of a flyby camera                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = Activate heavy trigger
-name of the flag 15 of a flyby camera                                      | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused
+name of the flag 15 of a flyby camera                                      | a         | a         | a         | b         | c         | d         | d         | d         | b         | b         | c
+    a = Unused
+    b = Can keep a sequence from starting
+    c = Sequence never starts (on its first camera)
+    d = Sequence never starts (on its last camera)
 
 == Lights ==                                             | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 does it do anything: Point                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
