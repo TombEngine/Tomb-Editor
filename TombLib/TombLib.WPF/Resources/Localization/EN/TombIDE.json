@@ -1429,7 +1429,7 @@
 			"ImportProject": "Import Project Using a .exe File...",
 			"Exit": "Exit TombIDE",
 			"ExitShortcut": "Alt+F4",
-			"Hint": "{0} opens this list - # in the Command Center searches projects, > runs any command"
+			"Hint": "{0} opens this list - \"{1}\" in the Command Center searches projects, {2} runs any command"
 		},
 		"TitleBar": {
 			"LaunchGame": "Launch Game",

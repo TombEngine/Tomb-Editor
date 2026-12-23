@@ -585,7 +585,8 @@
 				Padding="{StaticResource Metric_TinyThickness}"
 				Background="{DynamicResource Brush_Surface}"
 				BorderBrush="{DynamicResource Brush_Border}"
-				BorderThickness="{StaticResource Metric_BorderThickness}">
+				BorderThickness="{StaticResource Metric_BorderThickness}"
+				KeyDown="OnSwitcherKeyDown">
 				<Border.Effect>
 					<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 				</Border.Effect>
@@ -611,7 +612,8 @@
 						ItemsSource="{Binding Switcher.Entries}"
 						KeyDown="OnSwitcherListKeyDown"
 						KeyboardNavigation.TabNavigation="Continue"
-						ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+						SelectedItem="{Binding Switcher.SelectedEntry}">
 						<ListBox.ItemContainerStyle>
 							<Style BasedOn="{StaticResource ShellMenuListItem}" TargetType="{x:Type ListBoxItem}">
 								<Setter Property="Padding" Value="0" />

@@ -101,11 +101,16 @@ public partial class TitleBarView : UserControl
 			Choose(entry);
 			e.Handled = true;
 		}
-		else if (e.Key == Key.Escape)
-		{
-			CloseSwitcher();
-			e.Handled = true;
-		}
+	}
+
+	// Escape in the search box first clears the text, which never gets here.
+	private void OnSwitcherKeyDown(object sender, KeyEventArgs e)
+	{
+		if (e.Key != Key.Escape)
+			return;
+
+		CloseSwitcher();
+		e.Handled = true;
 	}
 
 	private void Choose(SwitcherEntry entry)

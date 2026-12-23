@@ -241,6 +241,7 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | Script catalog: Up, Down and Enter in the search moved through the list and opened the description | Down goes to the list, where the keys work. Enter only searches at once |
 | behaves differently | Enter in the search of the start page opened the selected project | It only searches at once. Down goes to the list, Enter opens there |
 | behaves differently | Enter in the search of the options pressed OK | It only searches at once |
+| fix | List of the logo button: a search lost the selected row, Escape in the empty search box did nothing, and the hint named the wrong key for the projects in the Command Center | The row is selected again, Escape closes the list, and the hint names `project ` |
 | fix | Start page: a search selected the first project that it found, so "Open Selected Project" opened another project than the one you had selected | A search selects nothing. While it hides the selected project the button is off. After the search the project is selected again |
 | fix | Script catalog and problems: the selected row was lost after a search | It is selected again |
 

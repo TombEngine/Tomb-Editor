@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using TombIDE.Core.Engines;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Switcher;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -135,6 +136,39 @@ public class SwitcherTests
 		Switcher.ClearFilterCommand.Execute(null);
 
 		Assert.AreEqual(6, Switcher.Entries.OfType<SwitcherProjectViewModel>().Count());
+	}
+
+	[TestMethod]
+	public async Task TheChosenRowIsChosenAgainWhenTheFilterShowsIt()
+	{
+		for (int i = 1; i <= 6; i++)
+			await _parts.OpenAsync("Temple " + i);
+
+		SwitcherEntry chosen = Switcher.Entries.OfType<SwitcherProjectViewModel>().Single(static row => row.Name == "Temple 3");
+
+		Switcher.SelectedEntry = chosen;
+		Switcher.FilterText = "Temple 3";
+		Assert.AreSame(chosen, Switcher.SelectedEntry);
+
+		Switcher.FilterText = "Temple 5";
+		Assert.IsNull(Switcher.SelectedEntry, "The list does not show the row.");
+
+		Switcher.FilterText = string.Empty;
+		Assert.AreSame(chosen, Switcher.SelectedEntry);
+
+		// The rows of the commands are made again with the list.
+		Switcher.SelectedEntry = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "TombIDE.Shell.Switcher.NewProject");
+		Switcher.FilterText = "Temple 3";
+		Assert.AreEqual("TombIDE.Shell.Switcher.NewProject", (Switcher.SelectedEntry as SwitcherCommandEntry)?.Title);
+	}
+
+	[TestMethod]
+	public void TheHintNamesThePrefixesOfTheCommandCenter()
+	{
+		string hint = Switcher.Entries.OfType<SwitcherHintEntry>().Last().Text;
+
+		StringAssert.Contains(hint, CommandCenterModes.Projects);
+		StringAssert.Contains(hint, CommandCenterModes.Commands);
 	}
 
 	[TestMethod]
