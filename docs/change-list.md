@@ -108,6 +108,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Animated textures: the largest numbers were lower than before (120 frames per second, 256 generated frames, whole degrees) | 1000, 32767 and two decimals. The captions name cycles and degrees for Tomb Engine |
 | fix | Animated textures: a repeat count was lost when you pressed Tab and closed the window | It is kept |
 | fix | The animated textures window, the material editor and the color picker did not keep or take over their old place | They do |
+| fix | Trigger window: Shift changed a number by 10 | By 256, one step of the upper byte, as before |
+| fix | Trigger window: importing a script line gave the objects that were shown before a script ID, even when you cancelled | Nothing changes before OK |
 
 ### Small sizes
 
