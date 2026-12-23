@@ -80,6 +80,38 @@ public class TriggerWindowFieldsTests
             Assert.AreEqual(0, wrong.Count, $"{wrong.Count} of {pairs}: {string.Join("; ", wrong.Take(5))}");
         });
 
+    // On some computers an exception under a window takes many milliseconds, and the script line is made anew on every change of a field.
+    [TestMethod]
+    public void WhileTheFieldsChange_TheScriptLineThrowsNothing()
+        => ShownTriggerWindow.Run(window =>
+        {
+            int thread = Environment.CurrentManagedThreadId;
+            int thrown = 0;
+
+            void Count(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
+            {
+                if (Environment.CurrentManagedThreadId == thread && e.Exception.TargetSite?.Name == nameof(NgParameterInfo.ExportToScriptTrigger))
+                    thrown++;
+            }
+
+            AppDomain.CurrentDomain.FirstChanceException += Count;
+
+            try
+            {
+                window.Choose(TriggerType.Trigger, TriggerTargetType.Object);
+                window.Choose(TriggerType.Trigger, TriggerTargetType.FlipEffect);
+
+                foreach (ushort number in new ushort[] { FirstOfTwoLists, SecondOfTwoLists })
+                    window["paramTarget"].Parameter = new TriggerParameterUshort(number);
+            }
+            finally
+            {
+                AppDomain.CurrentDomain.FirstChanceException -= Count;
+            }
+
+            Assert.AreEqual(0, thrown);
+        });
+
     [TestMethod]
     public void Escape_AfterANumberWasTyped_ClosesTheWindowAtOnce()
         => ShownTriggerWindow.Run(window =>

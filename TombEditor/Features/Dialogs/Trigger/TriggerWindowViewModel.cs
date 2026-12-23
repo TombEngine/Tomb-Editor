@@ -236,35 +236,45 @@ public partial class TriggerWindowViewModel : DialogViewModel
             return;
         }
 
+        TriggerInstance trigger = MakeTestTrigger();
+
         try
         {
-            ScriptText = NgParameterInfo.ExportToScriptTrigger(_level, MakeTestTrigger(), null);
-            _scriptWithComments = NgParameterInfo.ExportToScriptTrigger(_level, MakeTestTrigger(), null, true);
+            // These two are asked first, because they are common while the fields change, and an exception on each change makes the window slow.
+            if (!NgParameterInfo.IsScriptTrigger(trigger))
+            {
+                ShowNoScript("ScriptNotSupported");
+                return;
+            }
+
+            if (!NgParameterInfo.TriggerIsValid(_level.Settings, trigger))
+            {
+                ShowNoScript("ScriptCheckAllFields");
+                return;
+            }
+
+            ScriptText = NgParameterInfo.ExportToScriptTrigger(_level, trigger, null);
+            _scriptWithComments = NgParameterInfo.ExportToScriptTrigger(_level, trigger, null, true);
             ScriptEnabled = true;
             CopyAsAnimcommandEnabled = _currentTargetType is not TriggerTargetType.ParameterNg and not TriggerTargetType.ActionNg;
         }
-        catch (NgParameterInfo.ExceptionScriptNotSupported)
-        {
-            ScriptText = _localizationService["ScriptNotSupported"];
-            _scriptWithComments = null;
-            ScriptEnabled = false;
-            CopyAsAnimcommandEnabled = false;
-        }
         catch (NgParameterInfo.ExceptionScriptIdMissing)
         {
-            ScriptText = _localizationService["ScriptClickToGenerate"];
-            _scriptWithComments = null;
-            ScriptEnabled = false;
-            CopyAsAnimcommandEnabled = false;
+            ShowNoScript("ScriptClickToGenerate");
         }
         catch (Exception exc)
         {
-            ScriptText = _localizationService["ScriptCheckAllFields"];
-            _scriptWithComments = null;
-            ScriptEnabled = false;
-            CopyAsAnimcommandEnabled = false;
+            ShowNoScript("ScriptCheckAllFields");
             _logger.Debug(exc, "\"ExportToScriptTrigger\" failed.");
         }
+    }
+
+    private void ShowNoScript(string reasonKey)
+    {
+        ScriptText = _localizationService[reasonKey];
+        _scriptWithComments = null;
+        ScriptEnabled = false;
+        CopyAsAnimcommandEnabled = false;
     }
 
     #endregion Trigger assembly

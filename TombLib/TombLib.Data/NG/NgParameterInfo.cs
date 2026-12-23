@@ -561,6 +561,12 @@ namespace TombLib.NG
             return result;
         }
 
+        /// <summary>Tells whether the script has a line for triggers of this kind: conditions, flip effects and actions.</summary>
+        /// <param name="trigger">The trigger; its fields may still be invalid.</param>
+        /// <returns><see langword="false"/> when <see cref="ExportToScriptTrigger"/> throws <see cref="ExceptionScriptNotSupported"/>.</returns>
+        public static bool IsScriptTrigger(TriggerInstance trigger)
+            => trigger.TriggerType == TriggerType.ConditionNg || trigger.TargetType is TriggerTargetType.FlipEffect or TriggerTargetType.ActionNg;
+
         public static string ExportToScriptTrigger(Level level, TriggerInstance trigger, int? animCommandNumber, bool withComment = false)
         {
             string trgFilePath = TryGetTRGFilePath(level.Settings, trigger.Plugin);

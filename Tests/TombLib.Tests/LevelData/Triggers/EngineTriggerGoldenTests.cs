@@ -52,6 +52,24 @@ public partial class EngineTriggerGoldenTests
         table.Verify(s_goldens, "EngineTriggers");
     }
 
+    [TestMethod]
+    public void OnlyAScriptTrigger_HasALineForTheScript()
+    {
+        using var levels = new Levels();
+        TriggerLevel level = levels[TRVersion.Game.TRNG];
+
+        foreach (TriggerType type in s_types)
+        {
+            foreach (TriggerTargetType targetType in s_targetTypes)
+            {
+                TriggerInstance trigger = Trigger(type, targetType, null, null, null, null);
+                bool isRefused = Answer(() => NgParameterInfo.ExportToScriptTrigger(level.Level, trigger, null)) == nameof(NgParameterInfo.ExceptionScriptNotSupported);
+
+                Assert.AreEqual(!isRefused, NgParameterInfo.IsScriptTrigger(trigger), $"{type} {targetType}");
+            }
+        }
+    }
+
     private static void AskWhatIsOffered(EngineTable table, Levels levels)
     {
         table.Section("What is offered, in its order");
