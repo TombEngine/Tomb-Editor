@@ -17,9 +17,15 @@ namespace TombLib.WPF;
 public sealed class FilteredSelection<T> : ObservableObject
     where T : class
 {
-    private readonly ListCollectionView _items;
+    private readonly IList _rows;
+    private readonly Func<T, bool> _matches;
     private readonly Func<T?> _getChosen;
     private readonly Action<T?> _setChosen;
+
+    // The view is made when a list asks for it, and these two then use it: a view model without a window has no use for a view of WPF and does not load WPF for it.
+    private ICollectionView? _items;
+    private Func<T, bool> _isShown;
+    private Action? _filterItems;
 
     /// <summary>Initializes a new instance of the <see cref="FilteredSelection{T}"/> class.</summary>
     /// <param name="rows">Every row, as a list that reports its changes.</param>
@@ -28,9 +34,11 @@ public sealed class FilteredSelection<T> : ObservableObject
     /// <param name="setChosen">Gives the view model the row that the user chose in the list.</param>
     public FilteredSelection(IList rows, Func<T, bool> matches, Func<T?> getChosen, Action<T?> setChosen)
     {
+        _rows = rows;
+        _matches = matches;
         _getChosen = getChosen;
         _setChosen = setChosen;
-        _items = new ListCollectionView(rows) { Filter = item => item is T row && matches(row) };
+        _isShown = row => rows.Contains(row) && matches(row);
     }
 
     /// <summary>Raised after the list was filtered again and shows the chosen row. A list of which several rows can be selected selects the others again here.</summary>
@@ -40,7 +48,7 @@ public sealed class FilteredSelection<T> : ObservableObject
     public bool IsFiltering { get; private set; }
 
     /// <summary>Gets the rows that pass the filter.</summary>
-    public ICollectionView Items => _items;
+    public ICollectionView Items => _items ??= CreateItems();
 
     /// <summary>Gets or sets the chosen row, or <see langword="null"/> while the filter hides it. The list cannot take the choice away from a row that it does not show.</summary>
     public T? SelectedItem
@@ -56,7 +64,7 @@ public sealed class FilteredSelection<T> : ObservableObject
     /// <summary>Tells whether the list shows a row.</summary>
     /// <param name="row">The row.</param>
     /// <returns><see langword="true"/> when the row is in the list and passed the filter when the list was filtered last.</returns>
-    public bool IsShown(T row) => _items.Contains(row);
+    public bool IsShown(T row) => _isShown(row);
 
     /// <summary>Filters the list again, after the text of the search changed.</summary>
     public void Refresh()
@@ -66,11 +74,7 @@ public sealed class FilteredSelection<T> : ObservableObject
 
         try
         {
-            // A view cannot be filtered while a cell of it is edited.
-            if (_items.IsEditingItem)
-                _items.CommitEdit();
-
-            _items.Refresh();
+            _filterItems?.Invoke();
             ShowChosen();
             Filtered?.Invoke();
         }
@@ -82,4 +86,21 @@ public sealed class FilteredSelection<T> : ObservableObject
 
     /// <summary>Selects the chosen row in the list, after the view model chose another one.</summary>
     public void ShowChosen() => OnPropertyChanged(nameof(SelectedItem));
+
+    private ListCollectionView CreateItems()
+    {
+        var items = new ListCollectionView(_rows) { Filter = item => item is T row && _matches(row) };
+
+        _isShown = items.Contains;
+        _filterItems = () =>
+        {
+            // A view cannot be filtered while a cell of it is edited.
+            if (items.IsEditingItem)
+                items.CommitEdit();
+
+            items.Refresh();
+        };
+
+        return items;
+    }
 }
