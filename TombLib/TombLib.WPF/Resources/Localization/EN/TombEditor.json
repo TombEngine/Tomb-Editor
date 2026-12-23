@@ -433,10 +433,12 @@
     },
 
     "ItemBrowser": {
+        "AddItemTooltip": "Add item to map...",
         "LocateItem": "Locate item"
     },
 
     "ImportedGeometryBrowser": {
+        "AddImportedGeometryTooltip": "Add imported geometry...",
         "LocateItem": "Locate item"
     },
 
@@ -444,7 +446,16 @@
         "Animations": "Animations",
         "Sounds": "Sounds",
         "Bumpmaps": "Bumpmaps",
-        "Materials": "Materials"
+        "Materials": "Materials",
+        "AddTextureTooltip": "Add new texture...",
+        "DoubleSidedTooltip": "Toggle double-sided",
+        "RotateTextureTooltip": "Rotate texture",
+        "MirrorTextureTooltip": "Mirror texture",
+        "AnimationsTooltip": "Edit animation ranges..."
+    },
+
+    "TriggerList": {
+        "AddTriggerTooltip": "Add trigger..."
     },
 
     "BumpMapsWindow": {
