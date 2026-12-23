@@ -133,6 +133,7 @@ public class DialogKeyboardTests
 
 			Assert.AreEqual(model.Labels.SearchHint, search.Watermark);
 			Assert.IsFalse(string.IsNullOrEmpty(search.ClearButtonToolTip), "The clear button of the search box has a name.");
+			Assert.IsInstanceOfType(search.FilteredList, typeof(TabControl), "Enter in the search box filters the pages and does not press OK.");
 		}
 		finally
 		{

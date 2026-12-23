@@ -85,13 +85,16 @@
                 <Thickness Right="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
             <controls:SectionHeader Margin="0,0,0,6" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
-            <spaced:SpacedGrid
+            <controls:SearchBox
                 DockPanel.Dock="Top"
-                ColumnSpacing="4"
-                ColumnDefinitions="*,Auto">
-                <controls:SearchBox Grid.Column="0" ClearsOnEscape="False" IsSearchIconVisible="False" SubmitCommand="{Binding Tree.SearchCommand}" Text="{Binding Tree.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Grid.Column="1" Style="{StaticResource TbBtn}" Command="{Binding Tree.SearchCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/search}" /></Button>
-            </spaced:SpacedGrid>
+                AutomationProperties.Name="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"
+                ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                ClearsOnEscape="False"
+                SearchMode="OnEnter"
+                SearchText="{Binding Tree.SearchText}"
+                SubmitCommand="{Binding Tree.SearchCommand}"
+                ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"
+                Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
             <controls:AlternatingTreeView x:Name="meshTree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" Margin="0,6,0,0" ItemsSource="{Binding Tree.RootNodes}">
                 <controls:AlternatingTreeView.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}" TargetType="controls:AlternatingTreeViewItem">

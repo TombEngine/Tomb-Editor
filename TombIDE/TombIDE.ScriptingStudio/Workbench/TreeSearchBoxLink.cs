@@ -1,17 +1,19 @@
 using DarkUI.WPF.CustomControls;
+using Nickelony.Toolkit.DragAndDrop;
 using Nickelony.Toolkit.TreeList;
 using Nickelony.Toolkit.TreeList.Wpf;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
-/// Makes the search box of a pane the one filter box of its tree list: the tree draws no box of its own, Control+F in the pane goes to the search box, the typed text filters
-/// the tree once the typing ends, and a filter that the tree cleared itself (Escape in the list) clears the box.
+/// Makes the search box of a pane the one filter box of its tree list: the tree draws no box of its own, Control+F in the pane goes to the search box, the search text of the box filters
+/// the tree, Down in the box goes to the list, and a filter that the tree cleared itself (Escape in the list) clears the box.
 /// </summary>
 /// <remarks>
 /// The tree list takes Control+F for its own filter box and keeps the key from the host only while the box is on, so the link turns the box off and answers the key itself. A command of the
@@ -23,7 +25,6 @@ internal sealed class TreeSearchBoxLink
 {
 	private readonly ITreeListController _controller;
 	private readonly SearchBox _box;
-	private readonly DebouncedFilter _debounced;
 	private readonly Action<string>? _changed;
 
 	private string _applied = string.Empty;
@@ -34,7 +35,6 @@ internal sealed class TreeSearchBoxLink
 		_controller = controller;
 		_box = box;
 		_changed = changed;
-		_debounced = new DebouncedFilter(Apply);
 	}
 
 	/// <summary>
@@ -44,7 +44,7 @@ internal sealed class TreeSearchBoxLink
 	/// <param name="tree">The tree list, whose own filter box is turned off.</param>
 	/// <param name="controller">The controller of the tree.</param>
 	/// <param name="box">The search box of the pane.</param>
-	/// <param name="changed">Receives the text of the box after every change, or <see langword="null"/>.</param>
+	/// <param name="changed">Receives the text that the tree is filtered by, or <see langword="null"/>.</param>
 	/// <returns>The link.</returns>
 	public static TreeSearchBoxLink Attach(FrameworkElement pane, TreeListView tree, ITreeListController controller, SearchBox box, Action<string>? changed = null)
 	{
@@ -52,7 +52,9 @@ internal sealed class TreeSearchBoxLink
 
 		var link = new TreeSearchBoxLink(controller, box, changed);
 
-		box.TextChanged += link.HandleTextChanged;
+		box.FilteredList = tree;
+		box.SearchTextChanged += link.HandleSearchTextChanged;
+		box.ListEntered += link.HandleListEntered;
 		pane.PreviewKeyDown += link.HandlePreviewKeyDown;
 
 		// The controller outlives the pane (a view model owns it), so the pane listens only while it is in a window; what happened while it was not is read when it comes back.
@@ -97,10 +99,10 @@ internal sealed class TreeSearchBoxLink
 		_seen = current;
 
 		// The text that the box applied itself is already in the box, or is older than what is typed now.
-		if (current == _applied || _box.Text == current)
+		if (current == _applied || _box.SearchText == current)
 			return;
 
-		_box.Text = current;
+		_box.SearchText = current;
 	}
 
 	/// <summary>
@@ -113,10 +115,25 @@ internal sealed class TreeSearchBoxLink
 		_box.SelectAll();
 	}
 
-	private void HandleTextChanged(object sender, TextChangedEventArgs e)
+	// The tree filters thousands of rows in half a second, so it takes the search text of the box, which waits for the end of the typing.
+	private void HandleSearchTextChanged(object? sender, EventArgs e)
 	{
-		_changed?.Invoke(_box.Text);
-		_debounced.Change(_box.Text);
+		_changed?.Invoke(_box.SearchText);
+
+		Apply(_box.SearchText);
+	}
+
+	// The tree took the focus from the box: the arrow keys start at the selected row, or at the first row that matches when the filter hides the selected one.
+	private void HandleListEntered(object? sender, EventArgs e)
+	{
+		IReadOnlyList<TreeListRow> rows = _controller.GetRows(0, _controller.RowCount);
+
+		if (rows.Count == 0 || rows.Any(static row => row.IsSelected))
+			return;
+
+		TreeListRow first = rows.FirstOrDefault(static row => row.MatchRanges.Count > 0) ?? rows[0];
+
+		_controller.SelectRow(first.Index, InputModifiers.None);
 	}
 
 	private void HandleStateChanged(object? sender, EventArgs e)
@@ -126,7 +143,6 @@ internal sealed class TreeSearchBoxLink
 	private void HandleFilterInputRequested(object? sender, EventArgs e)
 		=> FocusBox();
 
-	// The tree filters thousands of rows in half a second, so the text waits for the end of the typing (DebouncedFilter).
 	private void Apply(string text)
 	{
 		_applied = text;

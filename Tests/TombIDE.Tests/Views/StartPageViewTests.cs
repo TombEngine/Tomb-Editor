@@ -1,6 +1,7 @@
 using DarkUI.WPF;
 using DarkUI.WPF.Extensions;
 using System.Collections.Specialized;
+using DarkUI.WPF.CustomControls;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -10,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombIDE.Controls;
+using TestSupport;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Imaging;
@@ -354,6 +356,48 @@ public class StartPageViewTests
 			Assert.AreEqual(1.0, chip.Opacity, "The chip keeps its full strength.");
 			Assert.AreEqual(16, chip.ActualHeight);
 			Assert.IsNotNull(second);
+		});
+	}
+
+	[TestMethod]
+	public void EnterInTheSearchBox_OnlyFilters_AndDownPassesOverTheHeadingToTheFirstProject()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			_ = WpfTestHost.Await(AddAsync(parts, "Lantern Keep", parts.Clock.Now.UtcDateTime));
+			_ = WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+			var window = new Window { Width = 1200, Height = 700, Content = view, WindowStyle = WindowStyle.None };
+
+			window.Show();
+
+			try
+			{
+				_ = window.Activate();
+				WpfTestHost.Flush();
+
+				SearchBox search = FindAll<SearchBox>(view).Single();
+
+				parts.StartPage.SelectedProject = null;
+				_ = Keyboard.Focus(search);
+				search.SetCurrentValue(TextBox.TextProperty, "verdant");
+
+				Assert.IsTrue(SyntheticKeyEvents.Press(search, Key.Enter), "The key does not go on to Open Selected Project, the default button.");
+				WpfTestHost.Await(parts.StartPage.Refreshed);
+				Assert.AreEqual("Verdant Temple", parts.StartPage.Items.OfType<StartPageProjectRow>().Single().Name);
+
+				parts.StartPage.SelectedProject = null;
+				Assert.IsTrue(SyntheticKeyEvents.Press(search, Key.Down));
+				Assert.AreEqual("Verdant Temple", parts.StartPage.SelectedProject?.Name);
+			}
+			finally
+			{
+				window.Close();
+			}
 		});
 	}
 

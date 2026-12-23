@@ -1,7 +1,9 @@
 #nullable enable
 
 using System;
+using TombLib.LevelData;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -10,6 +12,9 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 /// </summary>
 public sealed class AnimationListFilter
 {
+    /// <summary>The number of states that are looked up by their names. The largest state of TR5 is 137.</summary>
+    public const int MaxStateId = 256;
+
     private enum FilterKind
     {
         None,
@@ -31,9 +36,9 @@ public sealed class AnimationListFilter
     }
 
     /// <summary>
-    /// Builds a filter from the user's text. The lookup resolves a (partial) state name to a state ID, or returns a negative value.
+    /// Builds a filter from the user's text. A (partial) state name stands for the first state of the object with such a name.
     /// </summary>
-    public static AnimationListFilter Parse(string? input, Func<string, int> findStateByName)
+    public static AnimationListFilter Parse(string? input, TRVersion.Game game, uint moveableTypeId)
     {
         var search = (input ?? string.Empty).Trim().ToLowerInvariant();
         var kind = FilterKind.None;
@@ -73,7 +78,7 @@ public sealed class AnimationListFilter
         // Known state names are resolved to state IDs, otherwise the filter does nothing.
         if (kind == FilterKind.StateName)
         {
-            var stateId = findStateByName(text);
+            var stateId = FindStateByName(text, game, moveableTypeId);
 
             if (stateId >= 0)
             {
@@ -93,6 +98,19 @@ public sealed class AnimationListFilter
         FilterKind.Name => animation.Name.Contains(_text, StringComparison.OrdinalIgnoreCase),
         _ => true
     };
+
+    private static int FindStateByName(string name, TRVersion.Game game, uint moveableTypeId)
+    {
+        for (uint i = 0; i < MaxStateId; i++)
+        {
+            string stateName = TrCatalog.GetStateName(game, moveableTypeId, i);
+
+            if (!stateName.Contains("Unknown") && stateName.Contains(name, StringComparison.OrdinalIgnoreCase))
+                return (int)i;
+        }
+
+        return -1;
+    }
 
     private static FilterKind GetTokenKind(string token) => token switch
     {

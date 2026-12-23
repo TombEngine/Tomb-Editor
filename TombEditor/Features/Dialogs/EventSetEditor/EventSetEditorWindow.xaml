@@ -128,11 +128,17 @@
                     Background="{DynamicResource Brush_Surface}"
                     BorderBrush="{DynamicResource Brush_Border}"
                     BorderThickness="1">
-                    <TextBox
+                    <controls:SearchBox
                         x:Name="searchBox"
                         Width="200"
-                        PreviewKeyDown="SearchBox_PreviewKeyDown"
-                        ToolTip="{tombLib:Localize SearchBoxTooltip}" />
+                        AutomationProperties.Name="{tombLib:Localize SearchTooltip}"
+                        ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                        ClearsOnEscape="False"
+                        KeyDown="SearchBox_KeyDown"
+                        SearchMode="OnEnter"
+                        SubmitCommand="{Binding FindNextSetCommand}"
+                        ToolTip="{tombLib:Localize SearchBoxTooltip}"
+                        Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
                 </Border>
             </Popup>
 

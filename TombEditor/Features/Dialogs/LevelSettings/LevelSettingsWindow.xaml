@@ -639,7 +639,10 @@
                             CanUserAddRows="False"
                             CanUserDeleteRows="False"
                             HeadersVisibility="Column"
-                            ItemsSource="{Binding SoundInfos}">
+                            x:Name="SoundInfoGrid"
+                            IsSynchronizedWithCurrentItem="False"
+                            ItemsSource="{Binding ShownSoundInfos.Items}"
+                            SelectedItem="{Binding ShownSoundInfos.SelectedItem}">
                             <DataGrid.Columns>
                                 <DataGridCheckBoxColumn ElementStyle="{DynamicResource DataGridCheckBoxStyle}" EditingElementStyle="{DynamicResource DataGridCheckBoxStyle}" Width="32" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Header="" />
                                 <DataGridTextColumn Width="50" Binding="{Binding Id}" Header="{tombLib:Localize ColumnId}" IsReadOnly="True" />
@@ -669,19 +672,16 @@
 
                     <DockPanel Grid.Row="5" Margin="0,6,0,0" LastChildFill="False">
                         <Button DockPanel.Dock="Right" Command="{Binding RemoveMissingSoundsCommand}" Content="{tombLib:Localize ClearMissing}" ToolTip="{tombLib:Localize ClearMissingTooltip}" />
-                        <TextBox
+                        <controls:SearchBox
+                            x:Name="SoundFilterBox"
                             Width="200"
                             Margin="0,0,6,0"
+                            AutomationProperties.Name="{tombLib:Localize FilterLabel}"
+                            ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
                             DockPanel.Dock="Right"
-                            Text="{Binding SoundFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Return" Command="{Binding ApplySoundFilterCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                        <Button Margin="0,0,4,0" Command="{Binding ApplySoundFilterCommand}" DockPanel.Dock="Right" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize FilterTooltip}">
-                            <Image Width="16" Height="16" Source="{tomb:Icon General/filter}" />
-                        </Button>
-                        <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" DockPanel.Dock="Right" Text="{tombLib:Localize FilterLabel}" />
+                            FilteredList="{Binding ElementName=SoundInfoGrid}"
+                            SearchText="{Binding SoundFilter}"
+                            Watermark="{tombLib:Localize FilterLabel}" />
                         <TextBlock VerticalAlignment="Center" DockPanel.Dock="Left" Text="{Binding SoundStatistics}" />
                     </DockPanel>
                 </Grid>

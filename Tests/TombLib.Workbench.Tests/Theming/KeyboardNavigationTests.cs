@@ -174,9 +174,11 @@ public class KeyboardNavigationTests
 
                             // The inner search box still works: the typed text filters the list.
                             searchable.SearchTextBox!.Text = "bet";
+                            searchable.SearchTextBox.ApplySearchText();
                             WpfTestHost.Flush();
 
                             Assert.AreEqual("bet", searchable.SearchText);
+                            CollectionAssert.AreEqual(new[] { "beta" }, searchable.Matches.Cast<string>().ToArray());
 
                             searchable.IsDropDownOpen = false;
                             WpfTestHost.Flush();

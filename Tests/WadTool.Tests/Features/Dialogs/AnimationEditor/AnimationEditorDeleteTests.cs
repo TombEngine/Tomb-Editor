@@ -52,7 +52,6 @@ public sealed class AnimationEditorDeleteTests
             AnimationNode deleted = editor.Animations[0];
             deleted.WadAnimation.Name = "TheOnlyMatch";
             window.FilterText = "TheOnlyMatch";
-            window.ApplyFilterCommand.Execute(null);
 
             Assert.AreSame(deleted, window.Animations.Single().Node);
 

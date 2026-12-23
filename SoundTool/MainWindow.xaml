@@ -59,15 +59,12 @@
         </StatusBar>
         <Grid Margin="{StaticResource Metric_MediumThickness}" ColumnDefinitions="300,8,*">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <Button DockPanel.Dock="Right" Command="{Binding Commands[sound.findNext], ElementName=Root}" ToolTip="{tomb:Localize Search}" Width="24" Margin="4,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon General/search}" Width="16" /></Button>
-                    <controls:SearchBox IsSearchIconVisible="False" SubmitCommand="{Binding Commands[sound.findNext], ElementName=Root}" Text="{Binding SearchText}" />
-                </DockPanel>
+                <controls:SearchBox x:Name="SearchField" DockPanel.Dock="Top" Margin="0,0,0,8" AutomationProperties.Name="{tomb:Localize ~Common.Search}" ClearButtonToolTip="{tomb:Localize ~Common.ClearSearch}" FilteredList="{Binding ElementName=SoundList}" SearchText="{Binding SearchText}" Watermark="{tomb:Localize ~Common.SearchWatermark}" />
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                     <Button Command="{Binding Commands[sound.add], ElementName=Root}" Style="{DynamicResource ButtonWithIconAndText}" Margin="0,0,8,0"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/plus_math}" /><TextBlock Text="{tomb:Localize AddSound}" /></StackPanel></Button>
                     <Button Command="{Binding Commands[sound.delete], ElementName=Root}" Style="{DynamicResource ButtonWithIconAndText}"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/trash}" /><TextBlock Text="{tomb:Localize DeleteSounds}" /></StackPanel></Button>
                 </StackPanel>
-                <DataGrid x:Name="SoundList" ItemsSource="{Binding Sounds}" SelectedItem="{Binding SelectedSound}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionChanged="SoundsSelectionChanged" MouseDoubleClick="SoundListDoubleClick" CanUserAddRows="False" Tag="{Binding ElementName=Root}">
+                <DataGrid x:Name="SoundList" ItemsSource="{Binding ShownSounds.Items}" SelectedItem="{Binding ShownSounds.SelectedItem}" IsSynchronizedWithCurrentItem="False" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionChanged="SoundsSelectionChanged" MouseDoubleClick="SoundListDoubleClick" CanUserAddRows="False" Tag="{Binding ElementName=Root}">
                     <!--  A context menu is outside the tree of the window, so it reaches the commands through the window that the list carries in its Tag.  -->
                     <DataGrid.ContextMenu>
                         <ContextMenu>

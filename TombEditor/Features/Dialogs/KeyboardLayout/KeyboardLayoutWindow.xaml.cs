@@ -1,6 +1,8 @@
+using System.Windows;
 using System.Windows.Input;
 using TombLib.Input;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Input;
 
 namespace TombEditor.Features.Dialogs.KeyboardLayout;
 
@@ -18,12 +20,12 @@ public partial class KeyboardLayoutWindow : DialogView
     /// <summary>Double-click on a data row (not on headers, scroll bars or buttons) starts listening for a replacing hotkey.</summary>
     private void HotkeysGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        for (var source = e.OriginalSource as System.Windows.DependencyObject; source is not null; source = source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(source) : System.Windows.LogicalTreeHelper.GetParent(source))
+        for (var source = e.OriginalSource as DependencyObject; source is not null; source = source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(source) : System.Windows.LogicalTreeHelper.GetParent(source))
         {
             if (source is not System.Windows.Controls.DataGridRow)
                 continue;
 
-            if (Vm?.SelectedRow is { } row)
+            if (Vm?.ShownRows.SelectedItem is { } row)
                 Vm.StartListeningReplaceCommand.Execute(row);
 
             return;
@@ -41,8 +43,10 @@ public partial class KeyboardLayoutWindow : DialogView
     {
         if (Vm is not { IsListening: true } vm)
         {
-            if (e.Key == Key.Delete && Vm?.SelectedRow is { } row)
-                Vm?.DeleteHotkeysCommand.Execute(row);
+            // The Delete key of the search box belongs to its text, and a command that the search hides keeps its keys.
+            if (e.Key == Key.Delete && !KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject) && Vm?.ShownRows.SelectedItem is { } row)
+                Vm.DeleteHotkeysCommand.Execute(row);
+
             return;
         }
 

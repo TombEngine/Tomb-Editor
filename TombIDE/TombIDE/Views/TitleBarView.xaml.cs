@@ -51,6 +51,9 @@ public partial class TitleBarView : UserControl
 	// The list opens focused (Ctrl+Alt+P, then the arrow keys and Enter): on the project in front, or on the first row that can be chosen. With a filter box, the filter takes the focus.
 	private void OnSwitcherOpened(object? sender, EventArgs e)
 	{
+		// Text that was typed right before the list closed is still in the box.
+		FilterBox.Clear();
+
 		_ = SwitcherList.Dispatcher.BeginInvoke(
 			DispatcherPriority.Loaded,
 			() =>

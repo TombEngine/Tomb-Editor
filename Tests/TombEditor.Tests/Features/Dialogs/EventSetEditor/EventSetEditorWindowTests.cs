@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Tests.Infrastructure;
@@ -60,6 +61,22 @@ public class EventSetEditorWindowTests
             _ = ShownView.Press(search, Key.Enter);
 
             Assert.AreEqual("Second set", viewModel.SelectedSet?.Name);
+        });
+
+    [TestMethod]
+    public void EscapeInTheSearchBox_ClosesTheSearch()
+        => Run((view, viewModel) =>
+        {
+            var search = (SearchBox)view.FindName("searchBox");
+            var popup = (Popup)view.FindName("searchPopup");
+
+            popup.IsOpen = true;
+            ShownView.Pump();
+            search.Text = "Second";
+
+            Assert.IsTrue(ShownView.Press(search, Key.Escape));
+            Assert.IsFalse(popup.IsOpen);
+            Assert.AreEqual("First set", viewModel.SelectedSet?.Name);
         });
 
     [TestMethod]

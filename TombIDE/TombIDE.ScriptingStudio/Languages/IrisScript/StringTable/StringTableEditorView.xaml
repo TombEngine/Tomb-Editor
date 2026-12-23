@@ -208,9 +208,10 @@
 					</spaced:SpacedStackPanel>
 					<darkUI:SearchBox
 						x:Name="FilterBox"
-						Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+						SearchText="{Binding FilterText}"
+						FilteredList="{Binding ElementName=RowsGrid}"
 						Watermark="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}"
-						ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
+						ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
 						ToolTip="{tombLib:Localize ~TombIDE.StringTable.FilterTip}"
 						AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}" />
 				</DockPanel>

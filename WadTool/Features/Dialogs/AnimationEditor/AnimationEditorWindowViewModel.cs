@@ -152,11 +152,12 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _messenger = messenger;
         _toolWindows = EditorToolWindows.Of(session);
         Configuration = configuration;
+        ListSelection = new AnimationListSelection(Animations, () => SelectedAnim is not null);
         _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, _moveableId);
         Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
 
         // Max state value in TR5 was 137 but just in case.
-        for (uint i = 0; i < MaxStateId; i++)
+        for (uint i = 0; i < AnimationListFilter.MaxStateId; i++)
         {
             var name = TrCatalog.GetStateName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, i);
 

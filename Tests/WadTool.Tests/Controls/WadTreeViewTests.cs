@@ -1,7 +1,10 @@
 using System;
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombLib.Wad;
 using TombLib.WPF.CustomControls;
@@ -104,6 +107,33 @@ public sealed class WadTreeViewTests
 
             Assert.IsFalse(window.Press(Key.Down, ModifierKeys.Shift), "The list keeps its own keys.");
             Assert.AreEqual(1, Selected(view).Length);
+        });
+    }
+
+    [TestMethod]
+    public void OnlyEnterInTheSearchGoesToTheNextMatch_AndEscapeClosesTheSearch()
+    {
+        Run((view, _) =>
+        {
+            WadTreeNode[] nodes = [.. view.RootNodes[0].Children];
+            var search = (SearchBox)view.FindName("tbSearch");
+
+            Select(view, nodes[0]);
+            ((Button)view.FindName("butSearch")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            InputWindow.Flush();
+            Assert.IsTrue(search.IsKeyboardFocused);
+
+            search.Text = nodes[2].Text;
+            InputWindow.Flush();
+            CollectionAssert.AreEqual(new[] { nodes[0] }, Selected(view), "Typing selects nothing.");
+
+            Assert.IsTrue(SyntheticKeyEvents.Press(search, Key.Enter));
+            CollectionAssert.AreEqual(new[] { nodes[2] }, Selected(view));
+            Assert.IsTrue(search.IsVisible);
+
+            Assert.IsTrue(SyntheticKeyEvents.Press(search, Key.Escape));
+            Assert.IsFalse(search.IsVisible);
+            CollectionAssert.AreEqual(new[] { nodes[2] }, Selected(view));
         });
     }
 

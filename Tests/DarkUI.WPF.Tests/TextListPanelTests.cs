@@ -94,14 +94,14 @@ public class TextListPanelTests
         });
 
     [TestMethod]
-    public void AfterASearch_TheWholeListShowsTheMatchThatWasSelected()
+    public void AfterASearch_TheWholeListShowsTheItemThatWasSelectedMeanwhile()
         => DarkUiTestHost.Run(() =>
         {
             using var list = new ShownList(true, [.. Enumerable.Range(0, 9998).Select(static i => $"Entry {i}")], 0);
 
             list.Open();
             list.Box.SearchText = "Entry 7777";
-            list.Box.FindNext();
+            list.Box.SelectedIndex = 7777;
             ElementKit.Settle();
             list.Box.SearchText = string.Empty;
             ElementKit.Settle();

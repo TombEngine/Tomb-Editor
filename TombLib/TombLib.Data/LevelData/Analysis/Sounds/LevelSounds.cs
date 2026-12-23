@@ -46,7 +46,16 @@ public static class LevelSounds
     /// <param name="nameFilter">The part of the name, or <see langword="null"/> or empty, which every sound has.</param>
     /// <returns><see langword="true"/> when the name of the sound holds the part.</returns>
     public static bool HasName(LevelSound sound, string? nameFilter)
-        => string.IsNullOrEmpty(nameFilter) || sound.Name.Contains(nameFilter, StringComparison.InvariantCultureIgnoreCase);
+        => HasName(sound.Name, nameFilter);
+
+    /// <summary>
+    /// Tells whether the name of a sound has a part, in any case.
+    /// </summary>
+    /// <param name="soundName">The name of the sound.</param>
+    /// <param name="nameFilter">The part of the name, or <see langword="null"/> or empty, which every sound has.</param>
+    /// <returns><see langword="true"/> when the name holds the part.</returns>
+    public static bool HasName(string soundName, string? nameFilter)
+        => string.IsNullOrEmpty(nameFilter) || soundName.Contains(nameFilter, StringComparison.InvariantCultureIgnoreCase);
 
     // The index of the catalog of each sound of the loaded catalogs, by the instance of the sound: the first catalog that holds it, in the order that GlobalSoundMap reads them.
     private static Dictionary<WadSoundInfo, int> CatalogsOf(LevelSettings settings)

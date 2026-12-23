@@ -243,14 +243,25 @@ An icon in a button of its own takes the text color, as the icons of the applica
 search icon and the clear mark of `SearchBox`) takes the muted color of the watermark. A new icon gets a name here and in
 `Dictionaries/PathDefinitions.xaml`. When the applications draw one of the copied icons anew, copy it: a test compares the pixels.
 
-### Search in a drop-down list
+### Search boxes
+
+A search or a filter uses `SearchBox` and binds `SearchText`, not `Text`. It follows the typing after a pause; an empty text goes
+through at once, and Enter passes the waiting text on before it runs `SubmitCommand`. No view model has a delay of its own.
+`SearchMode` says when a text goes on: `AsYouType` (the default) or `OnEnter`, for a search that goes to the next match with Enter.
+`SearchDelay` is the pause of `AsYouType`, 200 ms by default; zero searches with every key.
+
+A box that filters names the list in `FilteredList`: Enter then only applies the text, and Down goes to the selected row or the first
+row of the list. Typing changes neither the selection nor the value of a list; `FilteredSelection` of TombLib.WPF keeps the chosen row
+while the filter hides it.
 
 A search in `SearchableComboBox` never filters `Items`: the matches are shown in a list of their own, so the selection, its bindings
-and other lists over the same collection stay as they are until the user takes a match with Enter or a click. Text that is typed on
-the list goes to the search box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of
-TombLib.WPF to keep the plain-letter shortcuts of a window away from drop-down lists.
+and other lists over the same collection stay as they are until the user takes a match: a click, or an arrow key and Enter. Its search
+box is a `SearchBox`, set by the same `SearchMode` and `SearchDelay` on the list. Text that is typed on the list goes to the search
+box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of TombLib.WPF to keep the
+plain-letter shortcuts of a window away from drop-down lists.
 
 A drop-down list makes all its entries when it opens, which takes seconds for a list with thousands of them. Give such a list
 `TextListPanel` as its `ItemsPanel`: it makes only the entries in view, and the drop-down keeps the size it has with all of them.
 
-DarkUI's controls take their text from the caller, except the built-in watermark and empty text of `SearchableComboBox`.
+DarkUI's controls take their text from the caller. All `SearchableComboBox` share theirs: the application sets the string resources
+`Text_DropDown_Search`, `Text_DropDown_ClearSearch` and `Text_DropDown_NoItems` once (`WPFInitializer`).

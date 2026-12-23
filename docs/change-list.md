@@ -24,9 +24,11 @@ is here; changes that only an AI agent sees are summed up at the end.
 | All | behaves differently | Closing a question with X or Alt+F4 counted as "yes, go on" | It counts as No or Cancel |
 | Tomb Editor | behaves differently | After an unexpected error the question was whether to go on | The question is "Do you want to close Tomb Editor?". No, or X, keeps it running |
 | All | new | A damaged part of a level or wad was left out with only a line in the log | A message says so. The file still opens; save it only under another name |
-| All | fix | A search in a drop-down list changed the chosen entry while it ran. In the trigger window a search without a match could throw away the other values | A search changes nothing until you press Enter on a match or click one. Without a match everything stays as it was |
-| All | behaves differently | A letter typed on a drop-down list with a search jumped to an entry and chose it | Typing opens the list and searches. Enter goes to the next match |
+| All | fix | A search in a drop-down list changed the chosen entry while it ran. In the trigger window a search without a match could throw away the other values | A search changes nothing until you go to a match with the arrow keys and press Enter, or click one. Without a match everything stays as it was |
+| All | behaves differently | A letter typed on a drop-down list with a search jumped to an entry and chose it | Typing opens the list and shows the matches after a short pause |
+| All | behaves differently | Enter in the search of a drop-down list chose the next match | The list shows only the matches and Enter in the search chooses nothing. Down goes to them, Enter takes the marked one and closes the list, and so does a click |
 | Tomb Editor, WadTool | looks different | A search button beside many drop-down lists | The buttons are gone and the lists are wider: click the list or go to it and type |
+| All | behaves differently | Most search boxes had a button beside them. Some searched after Enter only, and Enter in others went to the next match | The list shows only the matches after a short pause. Enter shows them at once, Down goes to them, Escape or the cross clears the text. What you had selected stays, also while it is hidden, and OK saves it |
 | All | behaves differently | Pictures could be saved as GIF | GIF can still be opened, but no longer saved |
 
 ## Tomb Editor
@@ -111,6 +113,10 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | The keys for nodes did nothing while the list of the event sets had the focus | They work. Delete and Backspace still belong to the selected event set there |
 | fix | The function list of a node opened only with a right click on its function | It opens with a right click anywhere on the node |
 | fix | Typing in the search for event sets already changed the event set of the volume | Only Enter does |
+| behaves differently | Keyboard layout and sound source: Enter in the search went to the next match, with a button for it | The list shows only the matches. Down goes to them, a click selects one |
+| behaves differently | Function list of a node: Enter in the search went to the next match, with a button for it, and Escape closed the list at once | The list shows only the matches and opens their sections. Down goes to them. Escape first clears the text, the next one closes the list |
+| behaves differently | Level settings: the sounds were filtered after Enter or a click on the filter button | They are filtered while you type. The button is gone |
+| fix | Keyboard layout: Delete in the search box took the keys away from the selected command | It deletes text. A command that the search hides keeps its keys |
 | looks different | The grid of the node editor was bright and its lines two pixels thick | It is only just visible, with thin lines, as in the classic editor. This holds for every theme |
 | fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
 | fix | Shift had no larger step for the vector values of a node | It has |
@@ -191,6 +197,10 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | "Convert to Tomb Engine" left out objects without a slot, animated texture sets and notes without a word, and replaced a wad with unsaved changes | It names what will be missing and asks. It also asks about unsaved changes |
 | fix | WadTool did not start when the remembered reference project was damaged or in use | It starts and names the file |
 | fix | The mesh search selected nothing in a closed branch | It opens the branch |
+| looks different | The search of the mesh editor had a button beside it, and the search of the object lists a "Next" button | The buttons are gone. Enter goes to the next match, as before |
+| behaves differently | Animation editor: the list was filtered after Enter or a click on the filter button, and the first animation that was left became the current one | It is filtered while you type, and the current animation stays, also when it is hidden. The cross clears the filter |
+| behaves differently | Animation editor: undo of a change to an animation that the filter hides did not show it | The filter is cleared and the animation is selected |
+| fix | Slot window: a search took the selection away, and it did not come back | The chosen slot is selected again |
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
 | fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
 | fix | Closing the animation editor, also with OK, lost open changes of the commands window. A number typed without Enter was lost there too | OK saves them. X and Cancel ask |
@@ -225,6 +235,9 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | A damaged level was rewritten without the damaged parts when it was copied or imported | It is reported and left as it is |
 | behaves differently | The window of the TR2 and TR3 script compiler closed right after a build, with its messages | It stays open until you press a key. The new script is in the project before that. The option "Keep the compiler window open after the build" turns that off |
 | fix | The menu of a level resource did not offer the programs that you added to the sidebar | It does, below "Open With..." |
+| behaves differently | Script catalog: Up, Down and Enter in the search moved through the list and opened the description | Down goes to the list, where the keys work. Enter only searches at once |
+| behaves differently | Enter in the search of the start page opened the selected project | It only searches at once. Down goes to the list, Enter opens there |
+| behaves differently | Enter in the search of the options pressed OK | It only searches at once |
 
 ## All tools
 
@@ -239,7 +252,7 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | A search for one letter that no entry contains showed every entry | It shows none |
 | fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
 | fix | The search of the item lists and the imported geometry list did not look at the names | It does |
-| fix | Enter in the search of the function list of a node closed the list | The next Enter goes on to the next match. The node has the function at once and shows its new fields when the list closes |
+| fix | Enter in the search of the function list of a node closed the list | It stays open and shows the matches. Down and Enter take one and close the list |
 | fix | Letters typed on a drop-down list of a node added or linked nodes, and Delete deleted the node | These keys belong to the list |
 | fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
 | fix | Escape after typing in a number box only took back the number, and a second Escape closed the window | One Escape closes a window that has a Cancel button. Elsewhere Escape takes back the number, as before |
@@ -249,6 +262,8 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | An update always downloaded the whole program | It downloads the difference to the release before |
 | fix | A rotation box that passed its end lost the rest of the step: 0 minus 1 gave 360 | It gives 359 |
 | fix | SoundTool: after a deletion the first sound of the list was selected | The next one is |
+| behaves differently | SoundTool: Enter in the search went to the next sound, with a button for it | The list shows only the matches. Down goes to them. The command "Find next sound" still goes to the next one |
+| behaves differently | SoundTool: Delete took every selected sound | Sounds that the search hides stay. SoundTool says so when the selected one is hidden |
 | fix | SoundTool: the tooltips of the sound parameters were missing | They are back |
 | looks different | The search icon and the cross of a search box were thicker and smaller than the icons of the buttons, and a notice had round outlined signs | They are the same icons as everywhere else |
 | fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |

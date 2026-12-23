@@ -28,40 +28,26 @@
         Margin="{StaticResource Metric_MediumThickness}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowDefinitions="Auto,*,Auto,Auto">
-        <spaced:SpacedGrid
+        <controls:SearchBox
+            x:Name="searchBox"
             Grid.Row="0"
-            ColumnDefinitions="Auto,*,Auto"
-            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Label
-                Grid.Column="0"
-                VerticalAlignment="Center"
-                Content="{tombLib:Localize SearchCommand}" />
-            <controls:SearchBox
-                Grid.Column="1"
-                VerticalAlignment="Center"
-                ClearsOnEscape="False"
-                IsSearchIconVisible="False"
-                SubmitCommand="{Binding SearchCommand}"
-                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
-            <Button
-                Grid.Column="2"
-                Width="24"
-                Command="{Binding SearchCommand}"
-                Style="{DynamicResource ButtonWithIconOnly}"
-                ToolTip="{tombLib:Localize ~Common.Search}">
-                <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
-            </Button>
-        </spaced:SpacedGrid>
+            AutomationProperties.Name="{tombLib:Localize SearchCommand}"
+            ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+            FilteredList="{Binding ElementName=hotkeysGrid}"
+            SearchText="{Binding SearchText}"
+            Watermark="{tombLib:Localize SearchCommand}" />
 
         <Grid Grid.Row="1">
             <DataGrid
+                x:Name="hotkeysGrid"
                 AutoGenerateColumns="False"
                 CanUserAddRows="False"
                 CanUserDeleteRows="False"
                 RowHeight="24"
                 IsEnabled="{Binding IsListening, Converter={StaticResource InverseBool}}"
-                ItemsSource="{Binding Rows}"
-                SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                IsSynchronizedWithCurrentItem="False"
+                ItemsSource="{Binding ShownRows.Items}"
+                SelectedItem="{Binding ShownRows.SelectedItem, Mode=TwoWay}"
                 MouseDoubleClick="HotkeysGrid_MouseDoubleClick"
                 SelectionChanged="HotkeysGrid_SelectionChanged"
                 SelectionMode="Single">

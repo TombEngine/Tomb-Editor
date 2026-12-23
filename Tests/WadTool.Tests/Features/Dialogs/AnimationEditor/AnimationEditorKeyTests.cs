@@ -120,6 +120,65 @@ public sealed class AnimationEditorKeyTests
         });
     }
 
+    [TestMethod]
+    public void TheFilter_KeepsTheCurrentAnimationTheSelectionAndTheTypedNumber()
+    {
+        Run((editor, view, _) =>
+        {
+            AnimationNode[] nodes = [.. editor.Editor.Animations];
+            ListBox list = InputWindow.Find<ListBox>(view).Single(static list => list.Name == "animationList");
+            SearchBox filter = InputWindow.Find<SearchBox>(view).Single(static box => box.Name == "filterBox");
+
+            for (int i = 0; i < nodes.Length; i++)
+                nodes[i].WadAnimation.Name = i == 1 ? "Second" : "Other";
+
+            AnimationNode current = nodes[1];
+            int frame = current.DirectXAnimation.KeyFrames.Count - 1;
+            AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
+
+            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, current));
+            list.SelectedItems.Add(editor.Animations[0]);
+            timeline.Value = frame;
+            InputWindow.Flush();
+
+            Apply("other");
+            Assert.AreEqual(nodes.Length - 1, list.Items.Count);
+            Assert.AreSame(current, editor.Editor.CurrentAnim, "The editor goes on with the animation that the filter hides.");
+            Assert.AreEqual(frame, timeline.Value);
+            Assert.AreEqual(0, list.SelectedItems.Count);
+
+            // Nothing that the list shows is selected, so there is nothing to delete.
+            editor.DeleteSelectedAnimationsCommand.Execute(null);
+            Assert.AreEqual(nodes.Length, editor.Editor.Animations.Count);
+
+            Apply("second");
+            Assert.AreEqual(1, list.SelectedItems.Count);
+            Assert.AreSame(current, (list.SelectedItem as AnimListItem)?.Node);
+
+            Apply(string.Empty);
+            CollectionAssert.AreEquivalent(new[] { nodes[0], current }, list.SelectedItems.Cast<AnimListItem>().Select(static item => item.Node).ToArray(), "Both rows are selected again.");
+            Assert.AreSame(current, editor.Editor.CurrentAnim);
+            Assert.AreEqual(frame, timeline.Value);
+
+            // Enter only filters, and Down goes to the first match.
+            Apply("other");
+            InputWindow.Focus(filter);
+            Assert.IsTrue(SyntheticKeyEvents.Press(filter, Key.Enter));
+            Assert.AreSame(current, editor.Editor.CurrentAnim);
+            Assert.IsTrue(SyntheticKeyEvents.Press(filter, Key.Down));
+            InputWindow.Flush();
+            Assert.AreSame(nodes[0], editor.Editor.CurrentAnim);
+            Assert.IsTrue(list.IsKeyboardFocusWithin);
+
+            void Apply(string text)
+            {
+                filter.Text = text;
+                filter.ApplySearchText();
+                InputWindow.Flush();
+            }
+        });
+    }
+
     private static void Run(Action<AnimationEditorWindowViewModel, AnimationEditorWindow, InputWindow> body)
     {
         StaUiThread.Run(() => InputWindow.WithoutRendering(() =>

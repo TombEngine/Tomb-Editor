@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using TombLib.LevelData;
 using TombLib.Wad;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -37,6 +38,10 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
     [ObservableProperty] private SoundPlayModeItem _selectedPlayMode;
 
     public ObservableCollection<SoundEntry> Sounds { get; } = new();
+
+    /// <summary>Gets the sounds that the search shows and the selected one of them, for the list. A selected sound that the search hides stays selected, and OK saves it.</summary>
+    public FilteredSelection<SoundEntry> ShownSounds { get; }
+
     public IReadOnlyList<SoundPlayModeItem> PlayModes { get; }
 
     public SoundSourceWindowViewModel(
@@ -49,6 +54,8 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
         _editor = editor ?? Editor.Instance;
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+
+        ShownSounds = new FilteredSelection<SoundEntry>(Sounds, sound => sound.DisplayName.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase), () => SelectedSound, sound => SelectedSound = sound);
 
         PlayModes = new List<SoundPlayModeItem>
         {
@@ -69,26 +76,9 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
 
     private readonly int _originalSoundId;
 
-    [RelayCommand]
-    private void Search()
-    {
-        if (string.IsNullOrEmpty(SearchText))
-            return;
+    partial void OnSearchTextChanged(string value) => ShownSounds.Refresh();
 
-        // Wrap-around case-insensitive search starting just after the current selection.
-        int start = SelectedSound is null ? 0 : (Sounds.IndexOf(SelectedSound) + 1) % Sounds.Count;
-
-        for (int offset = 0; offset < Sounds.Count; offset++)
-        {
-            int index = (start + offset) % Sounds.Count;
-
-            if (Sounds[index].DisplayName.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase))
-            {
-                SelectedSound = Sounds[index];
-                return;
-            }
-        }
-    }
+    partial void OnSelectedSoundChanged(SoundEntry? value) => ShownSounds.ShowChosen();
 
     // A sound source can hold a sound that the sound map does not have; Play then says so.
     private bool CanPlay() => SelectedSound is not null || _originalSoundId >= 0;

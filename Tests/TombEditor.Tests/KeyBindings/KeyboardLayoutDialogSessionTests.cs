@@ -1,8 +1,13 @@
 using Keys = TombLib.Input.EditorKey;
 using Moq;
 using System.ComponentModel;
+using System.Windows.Controls;
+using System.Windows.Input;
+using DarkUI.WPF.CustomControls;
+using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Dialogs.KeyboardLayout;
+using TombEditor.Tests.Infrastructure;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.KeyBindings;
@@ -93,6 +98,43 @@ public class KeyboardLayoutDialogSessionTests
             Assert.AreEqual(string.Empty, rig.Keys.GetDisplayText("SaveLevel"), "The key that the user took away is gone.");
         });
     }
+
+    [TestMethod]
+    public void TheSearchKeepsTheSelectedCommand_AndTheDeleteKeyLeavesTheKeysOfAHiddenOne()
+        => StaUiThread.Run(() => WithDialog((_, _, dialog) =>
+        {
+            KeyboardLayoutWindowViewModel.HotkeyRow save = dialog.Rows.Single(static row => row.Command.Name == "SaveLevel");
+            var view = new KeyboardLayoutWindow();
+
+            using (new ShownView(view, dialog))
+            {
+                var grid = (DataGrid)view.FindName("hotkeysGrid");
+                var search = (SearchBox)view.FindName("searchBox");
+
+                grid.SelectedItem = save;
+                Assert.AreSame(save, dialog.SelectedRow);
+
+                search.Text = "AddItem";
+                Assert.AreEqual(dialog.Rows.Count, grid.Items.Count, "The search waits for the end of the typing.");
+                Assert.IsTrue(ShownView.Press(search, Key.Enter));
+                Assert.AreEqual("AddItem", grid.Items.Cast<KeyboardLayoutWindowViewModel.HotkeyRow>().First().Command.Name);
+                Assert.IsNull(grid.SelectedItem);
+                Assert.AreSame(save, dialog.SelectedRow);
+                Assert.IsNull(dialog.DialogResult);
+
+                _ = ShownView.Press(grid, Key.Delete);
+                Assert.AreEqual("Ctrl+S", save.HotkeysText, "The command is hidden.");
+
+                Assert.IsTrue(ShownView.Press(search, Key.Escape));
+                Assert.AreSame(save, grid.SelectedItem);
+
+                _ = ShownView.Press(search, Key.Delete);
+                Assert.AreEqual("Ctrl+S", save.HotkeysText, "The key belongs to the search text.");
+
+                _ = ShownView.Press(grid, Key.Delete);
+                Assert.AreEqual(string.Empty, save.HotkeysText);
+            }
+        }));
 
     private static void Record(KeyboardLayoutWindowViewModel dialog, KeyboardLayoutWindowViewModel.HotkeyRow row, Keys keys)
     {

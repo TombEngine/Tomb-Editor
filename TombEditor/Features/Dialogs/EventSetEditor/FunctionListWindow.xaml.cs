@@ -16,12 +16,18 @@ namespace TombEditor.Features.Dialogs.EventSetEditor;
 public partial class FunctionListWindow : Window
 {
     private readonly List<FunctionTreeNode> _sections = [];
+    private readonly ObservableCollection<FunctionTreeNode> _shownSections = [];
+
+    // The sections that were open before the search, which opens the ones with a match, or null without a search.
+    private HashSet<FunctionTreeNode>? _openSections;
+
+    // The row that the user selected last. The search can hide it.
+    private FunctionTreeNode? _selectedNode;
+    private bool _isFiltering;
     private bool _closing;
 
     /// <summary>Gets the function that was chosen, or null when the list was dismissed.</summary>
     public NodeFunction? ChosenFunction { get; private set; }
-
-    private NodeFunction? _selectedFunction;
 
     public FunctionListWindow(IEnumerable<NodeFunction> functions, Point screenPosition)
     {
@@ -35,10 +41,12 @@ public partial class FunctionListWindow : Window
             foreach (var function in group.OrderBy(f => !f.Conditional))
                 section.Children.Add(new FunctionTreeNode(function.Name ?? string.Empty, function));
 
+            section.Show(section.Children);
             _sections.Add(section);
+            _shownSections.Add(section);
         }
 
-        functionTree.ItemsSource = _sections;
+        functionTree.ItemsSource = _shownSections;
         RowDoubleClick.SetCommand(functionTree, new RelayCommand(ApplySelected));
 
         // The window opens with its top-left corner at the cursor, kept inside the screen.
@@ -49,8 +57,6 @@ public partial class FunctionListWindow : Window
         // Closed after the activation change has finished: closing during it hands the focus to another application.
         Deactivated += (_, _) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => CloseWith(null)));
     }
-
-    private IEnumerable<FunctionTreeNode> Leaves => _sections.SelectMany(section => section.Children);
 
     private void CloseWith(NodeFunction? function)
     {
@@ -67,73 +73,89 @@ public partial class FunctionListWindow : Window
             owner?.Activate();
     }
 
-    private void SearchNodes(string text)
+    // Shows the functions that match and their sections, which are open during a search. The selected row stays the selected one while the search hides it.
+    private void FilterNodes(string text)
     {
-        if (string.IsNullOrEmpty(text))
-            return;
+        bool isSearching = text.Length > 0;
+        bool hasExactMatch = isSearching && _sections.Any(section => section.Children.Any(HasText));
 
-        var nodes = Leaves.Where(n => !string.IsNullOrEmpty(n.Text)).ToList();
-        var current = functionTree.SelectedItem is FunctionTreeNode selected ? nodes.IndexOf(selected) : -1;
-        var exactMatch = nodes.Any(n => n.Text.Contains(text, StringComparison.OrdinalIgnoreCase));
+        _isFiltering = true;
 
-        for (var i = current + 1; i <= nodes.Count; i++)
+        try
         {
-            if (i == nodes.Count)
-            {
-                if (current == -1)
-                    break;
+            if (isSearching)
+                _openSections ??= [.. _sections.Where(static section => section.IsExpanded)];
 
-                // Restart the search from the top.
-                i = -1;
-                current = -1;
-                continue;
+            _shownSections.Clear();
+
+            foreach (FunctionTreeNode section in _sections)
+            {
+                section.IsSelected = false;
+                section.Show(section.Children.Where(node => !isSearching || (hasExactMatch ? HasText(node) : IsNear(node))));
+
+                foreach (FunctionTreeNode child in section.Children)
+                    child.IsSelected = false;
+
+                if (isSearching)
+                    section.IsExpanded = true;
+                else if (_openSections is not null)
+                    section.IsExpanded = _openSections.Contains(section) || (_selectedNode is { } node && section.Children.Contains(node));
+
+                if (section.ShownChildren.Count > 0)
+                    _shownSections.Add(section);
             }
 
-            var match = nodes[i].Text.Contains(text, StringComparison.OrdinalIgnoreCase);
-            var distance = Levenshtein.DistanceSubstring(nodes[i].Text.ToLowerInvariant(), text.ToLowerInvariant(), out _);
+            if (!isSearching)
+                _openSections = null;
 
-            if ((exactMatch && match) || (!exactMatch && distance < 2))
-            {
-                current = i;
-                break;
-            }
+            if (_selectedNode is { } selected && IsShown(selected))
+                selected.IsSelected = true;
+
+            functionTree.UpdateLayout();
+        }
+        finally
+        {
+            _isFiltering = false;
         }
 
-        if (current == -1)
-            return;
+        ShowDescription();
 
-        var owner = _sections.First(section => section.Children.Contains(nodes[current]));
-        owner.IsExpanded = true;
-        nodes[current].IsSelected = true;
+        bool HasText(FunctionTreeNode node) => node.Text.Contains(text, StringComparison.OrdinalIgnoreCase);
+
+        bool IsNear(FunctionTreeNode node)
+            => node.Text.Length > 0 && Levenshtein.DistanceSubstring(node.Text.ToLowerInvariant(), text.ToLowerInvariant(), out _) < 2;
     }
+
+    private bool IsShown(FunctionTreeNode node)
+        => _shownSections.Any(section => section == node || section.ShownChildren.Contains(node));
 
     private void ApplySelected()
     {
-        if (_selectedFunction is not null)
-            CloseWith(_selectedFunction);
+        if (_selectedNode is { Function: { } function } node && IsShown(node))
+            CloseWith(function);
     }
 
     private void FunctionTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
-        descriptionText.Text = string.Empty;
-        _selectedFunction = null;
-
-        if (e.NewValue is not FunctionTreeNode { Function: { } function })
+        // The tree selects another row when the search takes the selected one away.
+        if (_isFiltering)
             return;
 
-        _selectedFunction = function;
-        descriptionText.Text = TextExtensions.SingleLineToMultiLine(function.Description);
+        _selectedNode = e.NewValue as FunctionTreeNode;
+        ShowDescription();
     }
+
+    private void ShowDescription()
+        => descriptionText.Text = _selectedNode is { Function: { } function } node && IsShown(node) ? TextExtensions.SingleLineToMultiLine(function.Description) : string.Empty;
+
+    private void SearchBox_SearchTextChanged(object? sender, EventArgs e) => FilterNodes(searchBox.SearchText);
 
     private void SearchBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter)
-            SearchNodes(searchBox.Text);
-        else if (e.Key == Key.Escape)
+        // The box takes the key while it has a text to clear.
+        if (e.Key == Key.Escape)
             CloseWith(null);
     }
-
-    private void SearchButton_Click(object sender, RoutedEventArgs e) => SearchNodes(searchBox.Text);
 
     private void ExpandButton_Click(object sender, RoutedEventArgs e)
     {
@@ -161,7 +183,10 @@ public partial class FunctionListWindow : Window
 
         public string Kind => Function is null ? "Section" : Function.Conditional ? "Condition" : "Action";
 
-        public ObservableCollection<FunctionTreeNode> Children { get; } = [];
+        public List<FunctionTreeNode> Children { get; } = [];
+
+        /// <summary>Gets the children that the search shows.</summary>
+        public ObservableCollection<FunctionTreeNode> ShownChildren { get; } = [];
 
         public bool IsExpanded
         {
@@ -176,6 +201,14 @@ public partial class FunctionListWindow : Window
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
+
+        public void Show(IEnumerable<FunctionTreeNode> children)
+        {
+            ShownChildren.Clear();
+
+            foreach (FunctionTreeNode child in children)
+                ShownChildren.Add(child);
+        }
 
         private void Set(ref bool field, bool value, string name)
         {

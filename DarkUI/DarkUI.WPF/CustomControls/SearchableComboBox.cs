@@ -13,15 +13,18 @@ using DarkUI.WPF.Extensions;
 namespace DarkUI.WPF.CustomControls;
 
 /// <summary>
-/// A drop-down list with a search box above its entries. Typing on the list starts the search, Enter goes to the next match and selects it.
+/// A drop-down list with a <see cref="SearchBox"/> above its entries. Typing on the list starts the search, the arrow keys mark a match and Enter takes the marked one.
 /// </summary>
 /// <remarks>
 /// A search only looks. The matches are shown in a list of their own (<see cref="SearchMatchList"/>) and <see cref="ItemsControl.Items"/> is never filtered, so the selected item, the index, the
 /// current item of a shared collection and the other lists over that collection stay as they are. Only a match that the user takes is selected, in one step from the old item.
 /// <para>While the list is open the search box keeps the keyboard focus; the arrow keys mark an entry without moving the focus.</para>
+/// <para>
+/// DarkUI ships no English text: the application gives all lists their texts once, as the string resources <c>Text_DropDown_Search</c> (the watermark and the name of the search box),
+/// <c>Text_DropDown_ClearSearch</c> and <c>Text_DropDown_NoItems</c>.
+/// </para>
 /// </remarks>
-[TemplatePart(Name = "PART_SearchTextBox", Type = typeof(TextBox))]
-[TemplatePart(Name = "PART_SearchButton", Type = typeof(Button))]
+[TemplatePart(Name = "PART_SearchTextBox", Type = typeof(SearchBox))]
 [TemplatePart(Name = "PART_MatchList", Type = typeof(SearchMatchList))]
 public class SearchableComboBox : ComboBox
 {
@@ -31,6 +34,12 @@ public class SearchableComboBox : ComboBox
 		typeof(string),
 		typeof(SearchableComboBox),
 		new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSearchTextChanged));
+
+	/// <summary>Identifies the <see cref="SearchMode"/> dependency property.</summary>
+	public static readonly DependencyProperty SearchModeProperty = SearchBox.SearchModeProperty.AddOwner(typeof(SearchableComboBox));
+
+	/// <summary>Identifies the <see cref="SearchDelay"/> dependency property.</summary>
+	public static readonly DependencyProperty SearchDelayProperty = SearchBox.SearchDelayProperty.AddOwner(typeof(SearchableComboBox));
 
 	private static readonly DependencyPropertyKey s_isPerformingSearchPropertyKey = DependencyProperty.RegisterReadOnly(
 		nameof(IsPerformingSearch),
@@ -44,27 +53,40 @@ public class SearchableComboBox : ComboBox
 	private SearchMatchList? _matchList;
 	private ScrollViewer? _wholeList;
 
-	// The matches as places in Items, and the place in them that the search stands on.
-	private List<int> _matches = [];
-	private int _position = -1;
+	private List<Match> _matches = [];
 
-	// The text that the matches belong to. The text in the search box can be newer: it counts from the next Enter on.
-	private string _matchedText = string.Empty;
+	// The items and their texts during a search, or null when they have to be read again. Reading the texts takes most of the time of a search in a list of thousands, and so does
+	// asking a grouped list for an item by its place.
+	private Entry[]? _entries;
 
 	// The items changed since the matches were found.
 	private bool _areMatchesStale;
 
-	// The arrow keys or Tab marked an entry since the last search or change of the text, so Enter means that entry.
+	// The arrow keys or Tab marked an entry since the last change of the matches, so Enter means that entry.
 	private bool _isMarkedByKey;
 
 	// Tab is moving the focus, which may then go to an entry.
 	private bool _isTabbing;
 
-	/// <summary>Gets or sets the text in the search box.</summary>
+	/// <summary>Gets or sets the text that the list is searched for: the <see cref="SearchBox.SearchText"/> of the search box.</summary>
 	public string SearchText
 	{
 		get => (string)GetValue(SearchTextProperty);
 		set => SetValue(SearchTextProperty, value);
+	}
+
+	/// <summary>Gets or sets whether the list is searched while the user types or on Enter, see <see cref="SearchBox.SearchMode"/>.</summary>
+	public SearchBoxMode SearchMode
+	{
+		get => (SearchBoxMode)GetValue(SearchModeProperty);
+		set => SetValue(SearchModeProperty, value);
+	}
+
+	/// <summary>Gets or sets how long the typing pauses before the list is searched, see <see cref="SearchBox.SearchDelay"/>.</summary>
+	public TimeSpan SearchDelay
+	{
+		get => (TimeSpan)GetValue(SearchDelayProperty);
+		set => SetValue(SearchDelayProperty, value);
 	}
 
 	/// <summary>
@@ -90,15 +112,12 @@ public class SearchableComboBox : ComboBox
 		{
 			RefreshMatches();
 
-			return [.. _matches.Select(index => Items[index])];
+			return [.. _matches.Select(static match => match.Item)];
 		}
 	}
 
 	/// <summary>Gets the search box of the template.</summary>
-	public TextBox? SearchTextBox { get; private set; }
-
-	/// <summary>Gets the button beside the search box, which goes to the next match.</summary>
-	public Button? SearchButton { get; private set; }
+	public SearchBox? SearchTextBox { get; private set; }
 
 	private bool HasSearchText => !string.IsNullOrWhiteSpace(SearchText);
 
@@ -118,40 +137,13 @@ public class SearchableComboBox : ComboBox
 	}
 
 	/// <summary>
-	/// Goes to the next match of the text in the search box and selects it. Without a match the selection stays.
-	/// </summary>
-	public void FindNext()
-	{
-		_isMarkedByKey = false;
-
-		if (!HasSearchText)
-		{
-			ClearFilter();
-			return;
-		}
-
-		// The matches show before the selection changes: the selection scrolls in the whole list, which is hidden then.
-		ShowMatchesOfText();
-		_position = _position + 1 < _matches.Count ? _position + 1 : 0;
-
-		if (_matches.Count == 0)
-			_position = -1;
-
-		ShowMatches();
-
-		if (_position >= 0)
-			SelectPlace(_matches[_position]);
-	}
-
-	/// <summary>
 	/// Ends the search and shows the whole list again. The selection stays.
 	/// </summary>
 	/// <param name="clearSearchText"><see langword="true"/> to empty the search box too.</param>
 	public void ClearFilter(bool clearSearchText = false)
 	{
 		_matches = [];
-		_matchedText = string.Empty;
-		_position = -1;
+		_entries = null;
 		_areMatchesStale = false;
 		_isMarkedByKey = false;
 
@@ -160,32 +152,29 @@ public class SearchableComboBox : ComboBox
 		IsPerformingSearch = false;
 		ShowMatches();
 
-		// The whole list was hidden while the search selected its matches, so it did not scroll to them.
+		// The whole list was hidden during the search, so it did not follow an item that was selected.
 		if (wasSearching && IsDropDownOpen)
 			ScrollToSelectedItem();
 
-		if (clearSearchText)
-			SetCurrentValue(SearchTextProperty, string.Empty);
+		if (!clearSearchText)
+			return;
+
+		// A text that still waited in the box would start a search in the next drop-down.
+		SearchTextBox?.SetCurrentValue(TextBox.TextProperty, string.Empty);
+		SetCurrentValue(SearchTextProperty, string.Empty);
 	}
 
 	/// <inheritdoc/>
 	public override void OnApplyTemplate()
 	{
-		if (SearchButton is not null)
-			SearchButton.Click -= SearchButton_Click;
-
 		if (_matchList is not null)
 			_matchList.MatchClicked -= TakeMatch;
 
 		base.OnApplyTemplate();
 
-		SearchTextBox = GetTemplateChild("PART_SearchTextBox") as TextBox;
-		SearchButton = GetTemplateChild("PART_SearchButton") as Button;
+		SearchTextBox = GetTemplateChild("PART_SearchTextBox") as SearchBox;
 		_matchList = GetTemplateChild("PART_MatchList") as SearchMatchList;
 		_wholeList = GetTemplateChild("wholeList") as ScrollViewer;
-
-		if (SearchButton is not null)
-			SearchButton.Click += SearchButton_Click;
 
 		if (_matchList is not null)
 			_matchList.MatchClicked += TakeMatch;
@@ -213,6 +202,7 @@ public class SearchableComboBox : ComboBox
 	protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e)
 	{
 		base.OnItemsChanged(e);
+		_entries = null;
 
 		if (!IsPerformingSearch || _areMatchesStale)
 			return;
@@ -228,7 +218,7 @@ public class SearchableComboBox : ComboBox
 		base.OnSelectionChanged(e);
 
 		if (IsPerformingSearch && !_areMatchesStale && _matchList is not null)
-			_matchList.SelectedIndex = _matches.IndexOf(SelectedIndex);
+			_matchList.SelectedIndex = FindSelectedMatch();
 	}
 
 	/// <summary>
@@ -257,12 +247,14 @@ public class SearchableComboBox : ComboBox
 		ModifierKeys modifiers = e.KeyboardDevice.Modifiers;
 		bool isAltDown = modifiers.HasFlag(ModifierKeys.Alt);
 
+		// These keys mean the entries that the text in the box finds, also before the end of the typing. In the mode that waits for Enter only that key passes the text on.
+		if (key is Key.Enter or Key.F4 or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Tab)
+			SearchTextBox?.ApplySearchText(isEnter: key is Key.Enter);
+
 		switch (key)
 		{
-			case Key.Enter when !isAltDown && !ReferenceEquals(e.OriginalSource, SearchButton):
-				if (HasSearchText && !_isMarkedByKey)
-					FindNext();
-				else
+			case Key.Enter when !isAltDown:
+				if (!HasSearchText || _isMarkedByKey)
 					TakeMarkedEntry(e);
 
 				break;
@@ -277,7 +269,7 @@ public class SearchableComboBox : ComboBox
 				break;
 
 			case Key.Up or Key.Down or Key.PageUp or Key.PageDown when !isAltDown:
-			case Key.Home or Key.End or Key.Left or Key.Right when modifiers is ModifierKeys.None && string.IsNullOrEmpty(SearchText):
+			case Key.Home or Key.End or Key.Left or Key.Right when modifiers is ModifierKeys.None && string.IsNullOrEmpty(SearchTextBox?.Text):
 				MarkEntry(key, e);
 				break;
 
@@ -353,14 +345,11 @@ public class SearchableComboBox : ComboBox
 	{
 		var list = (SearchableComboBox)d;
 
-		list._isMarkedByKey = false;
-
-		if (list.IsPerformingSearch && !list.HasSearchText)
+		if (list.HasSearchText)
+			list.ShowMatchesOfText();
+		else if (list.IsPerformingSearch)
 			list.ClearFilter();
 	}
-
-	private void SearchButton_Click(object sender, RoutedEventArgs e)
-		=> FindNext();
 
 	private void FocusSearchBox()
 	{
@@ -412,10 +401,9 @@ public class SearchableComboBox : ComboBox
 
 	private void MarkEntry(Key key, KeyEventArgs e)
 	{
-		// The key goes through the matches of the text that is there now, also when Enter did not search for it yet.
 		if (HasSearchText)
 		{
-			ShowMatchesOfText();
+			RefreshMatches();
 			_matchList?.MoveMark(key);
 			_isMarkedByKey = _matches.Count > 0;
 		}
@@ -441,7 +429,7 @@ public class SearchableComboBox : ComboBox
 	{
 		if (_matchList is not null && position >= 0 && position < _matches.Count)
 		{
-			int index = _areMatchesStale ? Items.IndexOf(_matchList.Items[position]) : _matches[position];
+			int index = _areMatchesStale ? Items.IndexOf(_matchList.Items[position]) : _matches[position].Index;
 
 			if (index >= 0)
 				SelectPlace(index);
@@ -459,17 +447,9 @@ public class SearchableComboBox : ComboBox
 			SetCurrentValue(SelectedIndexProperty, index);
 	}
 
-	// Shows what the text in the search box finds. The search stands before the first match when the text is a new one.
 	private void ShowMatchesOfText()
 	{
-		if (IsPerformingSearch && SearchText == _matchedText)
-		{
-			RefreshMatches();
-			return;
-		}
-
-		_matchedText = SearchText;
-		_position = -1;
+		_isMarkedByKey = false;
 		FindMatches();
 
 		if (!IsPerformingSearch)
@@ -484,12 +464,17 @@ public class SearchableComboBox : ComboBox
 		if (!_areMatchesStale)
 			return;
 
+		object? marked = _isMarkedByKey && _matchList is { MarkedIndex: >= 0 } list ? list.Items[list.MarkedIndex] : null;
+
 		FindMatches();
-		_position = _matches.IndexOf(SelectedIndex);
-		ShowMatches();
+
+		int position = marked is null ? -1 : _matches.FindIndex(match => Equals(match.Item, marked));
+
+		_isMarkedByKey = position >= 0;
+		ShowMatches(position);
 	}
 
-	private void ShowMatches()
+	private void ShowMatches(int markedPosition = -1)
 	{
 		if (_matchList is null)
 			return;
@@ -498,40 +483,49 @@ public class SearchableComboBox : ComboBox
 		if (_matchList.IsKeyboardFocusWithin)
 			FocusSearchBox();
 
-		_matchList.Show([.. _matches.Select(index => Items[index])], _matches.IndexOf(SelectedIndex), _position);
+		_matchList.Show([.. _matches.Select(static match => match.Item)], FindSelectedMatch(), markedPosition);
+	}
+
+	private int FindSelectedMatch()
+	{
+		int selectedIndex = SelectedIndex;
+
+		return _matches.FindIndex(match => match.Index == selectedIndex);
 	}
 
 	// Texts that contain the searched text, or texts with one wrong letter when there are none.
 	private void FindMatches()
 	{
+		string searchedText = SearchText;
+
 		_areMatchesStale = false;
-		_matches = FindIndices(text => text.Contains(_matchedText, StringComparison.OrdinalIgnoreCase));
-
-		if (_matches.Count > 0)
-			return;
-
-		string searchedText = _matchedText.ToLower();
+		_matches = FindEntries(text => text.Contains(searchedText, StringComparison.OrdinalIgnoreCase));
 
 		// Every text is one wrong letter away from a single letter.
-		if (searchedText.Length > 1)
-			_matches = FindIndices(text => Levenshtein.DistanceSubstring(text.ToLower(), searchedText, out _) < 2);
+		if (_matches.Count > 0 || searchedText.Length < 2)
+			return;
+
+		searchedText = searchedText.ToLower();
+		_matches = FindEntries(text => Levenshtein.DistanceSubstring(text.ToLower(), searchedText, out _) < 2);
 	}
 
-	private List<int> FindIndices(Predicate<string> isMatch)
+	private List<Match> FindEntries(Predicate<string> isMatch)
 	{
-		var indices = new List<int>();
+		_entries ??= [.. Items.Cast<object?>().Select(item => new Entry(item, GetText(item)))];
 
-		for (int i = 0; i < Items.Count; i++)
+		var matches = new List<Match>();
+
+		for (int i = 0; i < _entries.Length; i++)
 		{
-			if (Items[i] is { } item && IsSearchable?.Invoke(item) != false && isMatch(GetText(item)))
-				indices.Add(i);
+			if (_entries[i] is { Item: { } item } entry && IsSearchable?.Invoke(item) != false && isMatch(entry.Text))
+				matches.Add(new Match(i, item));
 		}
 
-		return indices;
+		return matches;
 	}
 
 	// The text that the list shows for an item.
-	private string GetText(object item)
+	private string GetText(object? item)
 	{
 		object? content = item is ContentControl container ? container.Content : item;
 
@@ -540,4 +534,9 @@ public class SearchableComboBox : ComboBox
 
 		return content?.ToString() ?? string.Empty;
 	}
+
+	private readonly record struct Entry(object? Item, string Text);
+
+	// The index is the place of the item in Items.
+	private readonly record struct Match(int Index, object Item);
 }

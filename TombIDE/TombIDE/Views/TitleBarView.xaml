@@ -590,13 +590,16 @@
 					<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 				</Border.Effect>
 				<DockPanel>
-					<TextBox
+					<darkUI:SearchBox
 						x:Name="FilterBox"
 						Margin="{StaticResource Metric_TinyThickness}"
-						darkUI:WatermarkService.Watermark="{Binding Switcher.FilterHint}"
+						AutomationProperties.Name="{Binding Switcher.FilterHint}"
+						ClearButtonToolTip="{loc:Localize ~Common.ClearSearch}"
 						DockPanel.Dock="Top"
-						Text="{Binding Switcher.FilterText, UpdateSourceTrigger=PropertyChanged}"
-						Visibility="{Binding Switcher.HasFilter, Converter={StaticResource VisibleIfTrue}}" />
+						FilteredList="{Binding ElementName=SwitcherList}"
+						SearchText="{Binding Switcher.FilterText}"
+						Visibility="{Binding Switcher.HasFilter, Converter={StaticResource VisibleIfTrue}}"
+						Watermark="{Binding Switcher.FilterHint}" />
 					<ListBox
 						x:Name="SwitcherList"
 						AlternationCount="0"

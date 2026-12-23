@@ -46,13 +46,17 @@
 			Grid.Column="0"
 			VerticalAlignment="Center"
 			Content="{tombLib:Localize SearchKeyword}"
-			Target="{Binding ElementName=searchTextBox}" />
-		<TextBox
-			x:Name="searchTextBox"
+			Target="{Binding ElementName=searchBox}" />
+		<controls:SearchBox
+			x:Name="searchBox"
 			Grid.Row="1"
 			Grid.Column="1"
 			VerticalAlignment="Center"
-			Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+			AutomationProperties.Name="{tombLib:Localize ~Common.Search}"
+			ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+			FilteredList="{Binding ElementName=slotsList}"
+			SearchText="{Binding SearchText}"
+			Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
 
 		<ListBox
 			x:Name="slotsList"
