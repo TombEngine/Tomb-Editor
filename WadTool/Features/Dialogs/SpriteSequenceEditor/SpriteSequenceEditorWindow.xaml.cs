@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
@@ -9,6 +10,7 @@ using System.Windows.Input;
 using DarkUI.WPF.Extensions;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
+using WadTool.Editors;
 
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
@@ -23,6 +25,7 @@ public partial class SpriteSequenceEditorWindow : DialogView
     {
         InitializeComponent();
         TypedNumber.CommitWithoutKeyboard(this);
+        EditorHistory.Attach(this, () => (DataContext as SpriteSequenceEditorWindowViewModel)?.History);
         Loaded += OnLoaded;
         Closed += OnClosed;
     }
@@ -41,13 +44,25 @@ public partial class SpriteSequenceEditorWindow : DialogView
             vm.PropertyChanged -= OnVmPropertyChanged;
             vm.PropertyChanged += OnVmPropertyChanged;
         }
+
+        if (DataContext is SpriteSequenceEditorWindowViewModel editor)
+        {
+            editor.SelectionRestored -= SelectRows;
+            editor.SelectionRestored += SelectRows;
+        }
     }
 
     private void OnClosed(object? sender, EventArgs e)
     {
         if (DataContext is INotifyPropertyChanged vm)
             vm.PropertyChanged -= OnVmPropertyChanged;
+
+        if (DataContext is SpriteSequenceEditorWindowViewModel editor)
+            editor.SelectionRestored -= SelectRows;
     }
+
+    private void OnSpritesSelectionChanged(object sender, SelectionChangedEventArgs e)
+        => (DataContext as SpriteSequenceEditorWindowViewModel)?.NoteSelection([.. spritesGrid.SelectedItems.OfType<SpriteRowViewModel>()]);
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -124,9 +139,9 @@ public partial class SpriteSequenceEditorWindow : DialogView
         SelectRows(rows);
     }
 
-    private void SelectRows(SpriteRowViewModel[] rows)
+    private void SelectRows(IReadOnlyList<SpriteRowViewModel> rows)
     {
-        if (spritesGrid.SelectedItems.Count == rows.Length && rows.All(spritesGrid.SelectedItems.Contains))
+        if (rows.Count == 0 || (spritesGrid.SelectedItems.Count == rows.Count && rows.All(spritesGrid.SelectedItems.Contains)))
             return;
 
         spritesGrid.SelectedItem = rows[0];

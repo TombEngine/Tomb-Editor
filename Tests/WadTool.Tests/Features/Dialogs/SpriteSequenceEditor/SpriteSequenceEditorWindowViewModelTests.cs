@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using TestSupport;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Services;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
@@ -75,7 +77,104 @@ public sealed class SpriteSequenceEditorWindowViewModelTests
         });
     }
 
-    private static void Run(Action<WadToolTestHost, WadSpriteSequence, SpriteSequenceEditorWindowViewModel> body)
+    [TestMethod]
+    public void EveryChangeOfTheSpritesIsOneStep()
+    {
+        Run((_, _, editor) =>
+        {
+            WadSprite sprite = editor.Sprites[0].Sprite;
+            var other = new WadSprite { Texture = new WadTexture(ImageC.CreateNew(4, 4)) };
+
+            UndoSteps.Check(editor.History.UndoCommand, editor.History.RedoCommand, () => Describe(editor),
+                () => editor.AddSprites([sprite, sprite, other]),
+                () => editor.MoveTo([editor.Sprites[0], editor.Sprites[2]], editor.Sprites.Count),
+                () => editor.MoveUpCommand.Execute(new[] { editor.Sprites[2] }),
+                () => editor.MoveDownCommand.Execute(new[] { editor.Sprites[0], editor.Sprites[1] }),
+                () => editor.ReplaceSprite(editor.Sprites[1], other),
+                () => Type(editor, 5, 6),
+                () => editor.SelectedSprite!.AlignmentTop = 77,
+                () => editor.RecalculateAlignmentCommand.Execute(null),
+                () => Type(editor, 8),
+                () => editor.DeleteCommand.Execute(new[] { editor.Sprites[0], editor.Sprites[2] }));
+        });
+    }
+
+    [TestMethod]
+    public void AnActionThatChangesNothing_LeavesNoStepAndKeepsTheRedo()
+    {
+        Run((_, _, editor) =>
+        {
+            editor.AddSprites([editor.Sprites[0].Sprite]);
+            editor.History.UndoCommand.Execute(null);
+
+            SpriteRowViewModel first = editor.Sprites[0];
+            editor.MoveUpCommand.Execute(new[] { first });
+            editor.MoveTo([first], 0);
+            editor.MoveTo([first], 1);
+            editor.ReplaceSprite(first, first.Sprite);
+            first.AlignmentLeft = first.AlignmentLeft;
+
+            Assert.IsFalse(editor.History.UndoCommand.CanExecute(null));
+            Assert.IsTrue(editor.History.RedoCommand.CanExecute(null));
+            Assert.IsTrue(editor.CanClose());
+        });
+    }
+
+    [TestMethod]
+    public void AnUndoSelectsTheSpritesThatWereSelected_AndSharesTheirImages()
+    {
+        Run((_, _, editor) =>
+        {
+            editor.AddSprites([editor.Sprites[0].Sprite, editor.Sprites[0].Sprite]);
+            SpriteRowViewModel[] rows = [editor.Sprites[1], editor.Sprites[0]];
+            IReadOnlyList<SpriteRowViewModel>? restored = null;
+            editor.SelectionRestored += selected => restored = selected;
+            editor.NoteSelection(rows);
+            WadTexture image = rows[0].Sprite.Texture;
+
+            editor.DeleteCommand.Execute(rows);
+            editor.SelectedSprite = editor.Sprites[0];
+            editor.History.UndoCommand.Execute(null);
+
+            Assert.AreSame(rows[0], editor.SelectedSprite);
+            CollectionAssert.AreEqual(rows, restored?.ToArray());
+            Assert.AreSame(image, rows[0].Sprite.Texture);
+        });
+    }
+
+    [TestMethod]
+    public void TheDepthSettingOfTheAnimationEditorCountsHereToo_AndAnUndoneEditIsNoChange()
+    {
+        Run((_, _, editor) =>
+        {
+            int before = editor.Sprites[0].AlignmentLeft;
+
+            Type(editor, before + 1);
+            Type(editor, before + 2);
+            Assert.IsFalse(editor.Sprites.Select(static row => row.Sprite.Alignment.X0).First() == before);
+
+            editor.History.UndoCommand.Execute(null);
+            Assert.IsFalse(editor.History.UndoCommand.CanExecute(null), "One step is kept.");
+            Assert.AreEqual(before + 1, editor.Sprites[0].AlignmentLeft);
+
+            editor.Sprites[0].AlignmentLeft = before;
+            Assert.IsTrue(editor.CanClose(), "Nothing differs from the wad.");
+        }, depth: 1);
+    }
+
+    // Types numbers into the left field of the selected sprite and leaves the field.
+    private static void Type(SpriteSequenceEditorWindowViewModel editor, params int[] numbers)
+    {
+        foreach (int number in numbers)
+            editor.SelectedSprite!.AlignmentLeft = number;
+
+        editor.History.EndEdit();
+    }
+
+    private static string Describe(SpriteSequenceEditorWindowViewModel editor)
+        => string.Join(Environment.NewLine, editor.Sprites.Select(static row => $"{row.Index} {row.Image.GetHashCode()} {row.Sprite.Alignment}"));
+
+    private static void Run(Action<WadToolTestHost, WadSpriteSequence, SpriteSequenceEditorWindowViewModel> body, int depth = 30)
     {
         StaUiThread.Run(() =>
         {
@@ -85,9 +184,10 @@ public sealed class SpriteSequenceEditorWindowViewModelTests
             host.Wads.MarkSaved();
 
             var sequence = wad.SpriteSequences.Values.First();
+            host.Session.Configuration.AnimationEditor_UndoDepth = depth;
             using EditorSession session = host.OpenEditor(sequence.Id);
 
-            body(host, sequence, new SpriteSequenceEditorWindowViewModel((WadObjectTarget)session.Target, sequence, new LocalizationService()));
+            body(host, sequence, new SpriteSequenceEditorWindowViewModel(session, sequence, new LocalizationService()));
         });
     }
 }

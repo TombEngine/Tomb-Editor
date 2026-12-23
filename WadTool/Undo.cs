@@ -67,7 +67,7 @@ namespace WadTool
     }
 
     /// <summary>
-    /// The undo stack of one editor (the animation editor and the mesh editor push to theirs), a service of its editor session: it ends with the editor, so accepting or closing an
+    /// The undo stack of one editor (each editor pushes to its own), a service of its editor session: it ends with the editor, so accepting or closing an
     /// editor drops its steps, and no editor reaches the steps of another. Every change of the stack is announced on the messenger of the editor.
     /// </summary>
     public class WadToolUndoManager : UndoManager

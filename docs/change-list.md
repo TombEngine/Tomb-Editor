@@ -291,6 +291,7 @@ meant them:
 | fix | Animation editor: adding, pasting, splitting, deleting and cutting animations could not be undone, and deleting one dropped all undo steps. After a batch import that added animations, undo was refused | Each of them is one undo step. It brings back the list, the links between the animations and the selection, and the steps before it stay |
 | fix | Animation editor: a batch import that imported nothing left an undo step that did nothing, and the editor asked to save | Nothing changes |
 | fix | Animated textures window: what you changed there could not be undone, and an earlier undo step of the animated textures was refused after it | It is one undo step after you close the window, also when you opened it from the mesh editor and cancel that |
+| new | Sprite sequence editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Adding, deleting, moving, replacing and aligning sprites are one step each, and so is each alignment field that you type in. The number of steps is the setting of the animation editor |
 | fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
 | behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
 | fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |

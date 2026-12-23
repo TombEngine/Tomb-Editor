@@ -42,6 +42,7 @@ WadTool:
  * Added a Graphics API option, as in Tomb Editor.
  * Added a right-click menu to the properties of an object that copies the internal name of a property.
  * Added undo for changes in the animated textures window.
+ * Added undo and redo to the sprite sequence editor.
  * Changed the Y fields of the static editor, so that Y min is always the lowest value. Boxes that are stored upside down are shown and can be put in order.
  * Changed image export, which no longer offers GIF.
  * Fixed end frames, state changes and sounds of animations after inserting, deleting, pasting or resampling frames.

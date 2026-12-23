@@ -139,12 +139,12 @@ public sealed class AnimationEditorUndoTests
     public void TwoNumbersInTheSameBoxWithEnter_AreTwoSteps()
     {
         AnimationEditorInWindow.Run((editor, view, window) => UndoSteps.Check(editor,
-            () => TypeWithEnter(view, window, "EndFrame", "2"),
-            () => TypeWithEnter(view, window, "EndFrame", "3"),
-            () => TypeWithEnter(view, window, "BBoxMaxX", "250"),
-            () => TypeWithEnter(view, window, "BBoxMaxX", "260"),
-            () => TypeWithEnter(view, window, "BlendFrameCount", "5"),
-            () => TypeWithEnter(view, window, "BlendFrameCount", "6")), TRVersion.Game.TombEngine);
+            () => window.TypeAndEnter(view, "EndFrame", "2"),
+            () => window.TypeAndEnter(view, "EndFrame", "3"),
+            () => window.TypeAndEnter(view, "BBoxMaxX", "250"),
+            () => window.TypeAndEnter(view, "BBoxMaxX", "260"),
+            () => window.TypeAndEnter(view, "BlendFrameCount", "5"),
+            () => window.TypeAndEnter(view, "BlendFrameCount", "6")), TRVersion.Game.TombEngine);
     }
 
     [TestMethod]
@@ -355,14 +355,6 @@ public sealed class AnimationEditorUndoTests
         command.Execute(null);
 
         Assert.IsTrue(answer.WasAsked);
-    }
-
-    private static void TypeWithEnter(DependencyObject view, InputWindow window, string property, string text)
-    {
-        NumericUpDown box = InputWindow.Type(view, property, text);
-
-        Assert.IsFalse(window.Press(Key.Enter));
-        box.TextBox!.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
     }
 
     private static void Drag(BezierCurveEditor curve, int handle)
