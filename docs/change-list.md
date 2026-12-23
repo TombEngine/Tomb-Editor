@@ -72,6 +72,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Beside a diagonal step or a diagonal wall with extra splits, a wall was missing where the floor lay above the sloped ceiling of the next sector (or the ceiling below its floor) | The wall is closed |
 | fix | A split of a wall under the step half of a diagonal split could stand above its floor, or below its ceiling. A split that was left on the border wall behind a portal could cover the splits of the room behind | The walls end at the floor and the ceiling, and each part is drawn once |
 | fix | When a flattened ceiling or a new diagonal step pushed the floor down, the extra splits stayed above it until the next edit, with holes and doubled walls | The splits follow at once |
+| fix | A new diagonal wall under a sloped ceiling could get a floor above its ceiling | The floor stays under it |
 | fix | Average and the random tools could push a floor through its ceiling, or the two halves of a diagonal split through each other, which left a hole along the diagonal | They stop there, as raising and lowering do |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |

@@ -3,6 +3,7 @@ using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests.SectorEditing;
 
@@ -121,6 +122,24 @@ public sealed class SectorShapeEditsTests
         Assert.AreEqual(SectorType.Wall, sector.Type);
         Assert.AreEqual(DiagonalSplit.XpZn, sector.Floor.DiagonalSplit);
         Assert.AreEqual(DiagonalSplit.XpZn, sector.Ceiling.DiagonalSplit);
+    }
+
+    [TestMethod]
+    public void TheFloorOfANewDiagonalWallStaysUnderItsCeiling()
+    {
+        Room room = CreateRoom();
+        Sector sector = room.Sectors[X, Z];
+
+        // The split raises the floor beside the highest corner to eight clicks, above the ceiling there.
+        sector.Floor = new SectorSurface { XnZp = 8 * 256 };
+        sector.Ceiling = new SectorSurface { XnZp = 9 * 256, XpZp = 256, XpZn = 5 * 256, XnZn = 256 };
+
+        SectorShapeEdits.SetDiagonalWall(room, Single);
+
+        Assert.AreEqual(0, sector.Floor.GetHeight(SectorEdge.XpZn), "The open half keeps its floor.");
+
+        for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+            Assert.IsTrue(sector.Floor.GetHeight(corner) <= sector.Ceiling.GetHeight(corner), $"{corner}: the floor is not above the ceiling.");
     }
 
     [TestMethod]
