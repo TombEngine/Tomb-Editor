@@ -42,7 +42,9 @@ namespace TombEditor.Features.Map2D
 
             try
             {
-                double pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+                DpiScale dpi = VisualTreeHelper.GetDpi(this);
+                double pixelsPerDip = dpi.PixelsPerDip;
+                var lines = new PixelLines(dc, dpi);
                 var fullRect = new Rect(0, 0, ActualWidth, ActualHeight);
                 Rect barArea = _depthBar.GetBarArea(ControlSize);
 
@@ -61,7 +63,7 @@ namespace TombEditor.Features.Map2D
                     if (!_depthBar.CheckRoom(room)) // Check if the room fits the depth bar criterion
                     {
                         drewAny = true;
-                        DrawRoom(dc, room, currentRangeMin, currentRangeMax, true, false);
+                        DrawRoom(lines, room, currentRangeMin, currentRangeMax, true, false);
                     }
                 if (drewAny)
                     dc.DrawRectangle(_backgroundColor.ToWPFBrush(0.7f), null, fullRect); // Make the rooms in the background appear faded
@@ -76,18 +78,19 @@ namespace TombEditor.Features.Map2D
                 System.Drawing.Point GridLinesStartInt = new((int)Math.Floor(GridLinesStart.X), (int)Math.Floor(GridLinesStart.Y));
                 System.Drawing.Point GridLinesEndInt = new((int)Math.Ceiling(GridLinesEnd.X), (int)Math.Ceiling(GridLinesEnd.Y));
 
+                Point gridStart = ToVisualCoord(new Vector2(0.0f));
+                Point gridEnd = ToVisualCoord(new Vector2(_mapSize));
+
                 for (int x = GridLinesStartInt.X; x <= GridLinesEndInt.X; ++x)
-                    dc.DrawLine(x % 10 == 0 ? _gridPenThick : _gridPenThin,
-                        ToVisualCoord(new Vector2(x, 0)), ToVisualCoord(new Vector2(x, _mapSize)));
+                    lines.DrawVertical(_gridBrush, GetGridThickness(x), ToVisualCoord(new Vector2(x, 0)).X, gridStart.Y, gridEnd.Y);
 
                 for (int y = GridLinesStartInt.Y; y <= GridLinesEndInt.Y; ++y)
-                    dc.DrawLine(y % 10 == 0 ? _gridPenThick : _gridPenThin,
-                        ToVisualCoord(new Vector2(0, y)), ToVisualCoord(new Vector2(_mapSize, y)));
+                    lines.DrawHorizontal(_gridBrush, GetGridThickness(y), gridStart.X, gridEnd.X, ToVisualCoord(new Vector2(0, y)).Y);
 
                 // Draw visible rooms
                 foreach (Room room in sortedRoomList)
                     if (_depthBar.CheckRoom(room)) // Check if the room fits the depth bar criterion
-                        DrawRoom(dc, room, currentRangeMin, currentRangeMax, true, true);
+                        DrawRoom(lines, room, currentRangeMin, currentRangeMax, true, true);
 
                 // Draw probe positions with digits
                 for (int i = 0; i < _depthBar.DepthProbes.Count; ++i)
@@ -122,14 +125,19 @@ namespace TombEditor.Features.Map2D
                 if (_insertionContourLineData != null)
                     foreach (var contourLineSegment in _insertionContourLineData)
                     {
-                        dc.DrawLine(_roomBorderPen,
-                            ToVisualCoord(contourLineSegment.Start + _insertionCurrentOffset),
-                            ToVisualCoord(contourLineSegment.End + _insertionCurrentOffset));
+                        // A side of a sector is horizontal or vertical.
+                        Point start = ToVisualCoord(contourLineSegment.Start + _insertionCurrentOffset);
+                        Point end = ToVisualCoord(contourLineSegment.End + _insertionCurrentOffset);
+
+                        if (contourLineSegment.StartX == contourLineSegment.EndX)
+                            lines.DrawVertical(_roomBorderPen.Brush, _roomBorderPen.Thickness, start.X, start.Y, end.Y);
+                        else
+                            lines.DrawHorizontal(_roomBorderPen.Brush, _roomBorderPen.Thickness, start.X, end.X, start.Y);
                     }
 
                 // Draw depth bar
                 Vector2 cursorPos = FromVisualCoord(_lastMousePosition);
-                _depthBar.Draw(dc, ControlSize, cursorPos, GetRoomBrush, pixelsPerDip);
+                _depthBar.Draw(dc, ControlSize, cursorPos, GetRoomBrush, dpi);
             }
             catch (Exception exc)
             {
@@ -137,7 +145,7 @@ namespace TombEditor.Features.Map2D
             }
         }
 
-        private void DrawRoom(DrawingContext dc, Room room, float currentRangeMin, float currentRangeMax, bool drawFilled, bool drawOutline)
+        private void DrawRoom(PixelLines lines, Room room, float currentRangeMin, float currentRangeMax, bool drawFilled, bool drawOutline)
         {
             int width = room.NumXSectors;
             int height = room.NumZSectors;
@@ -175,12 +183,6 @@ namespace TombEditor.Features.Map2D
                     }
                 }
 
-                // Transform coordinates
-                for (int j = 0; j < rectangles.Count; ++j)
-                    rectangles[j] = new Rect(
-                        ToVisualCoord(new Vector2((float)rectangles[j].X + room.SectorPos.X, (float)rectangles[j].Bottom + room.SectorPos.Y)),
-                        new Size(rectangles[j].Width * _viewScale, rectangles[j].Height * _viewScale));
-
                 // Draw the rectangular stripes
                 if (rectangles.Count > 0)
                 {
@@ -191,33 +193,91 @@ namespace TombEditor.Features.Map2D
                         brush = _roomsNormalAboveBrush;
                     Brush brush2 = GetRoomBrush(room, brush);
                     foreach (var rect in rectangles)
-                        dc.DrawRectangle(brush2, null, rect);
+                        FillSectors(lines, brush2, room, rect);
                     if (room.Properties.Locked)
                         foreach (var rect in rectangles)
-                            dc.DrawRectangle(_roomsLockedBrush, null, rect);
+                            FillSectors(lines, DepthBarPalette.Default.LockedHatch, room, rect);
                 }
             }
 
             if (drawOutline)
             {
-                // Determine outlines of room
+                // Determine outlines of room; the sides of neighboring sectors that are alike make one line
                 for (int z = 1; z < height; ++z)
-                    for (int x = 1; x < width; ++x)
+                {
+                    int start = 1;
+                    OutlineKind kind = OutlineKind.None;
+
+                    for (int x = 1; x <= width; ++x)
                     {
-                        Sector thisSector = room.Sectors[x, z];
-                        Sector aboveSector = room.Sectors[x, z - 1];
-                        Sector leftSector = room.Sectors[x - 1, z];
-                        if (aboveSector.IsAnyWall != thisSector.IsAnyWall)
-                            dc.DrawLine(aboveSector.WallPortal != null || thisSector.WallPortal != null ? _roomPortalPen : _roomBorderPen,
-                                ToVisualCoord(new Vector2(x + room.SectorPos.X, z + room.SectorPos.Y)),
-                                ToVisualCoord(new Vector2(x + 1 + room.SectorPos.X, z + room.SectorPos.Y)));
-                        if (leftSector.IsAnyWall != thisSector.IsAnyWall)
-                            dc.DrawLine(leftSector.WallPortal != null || thisSector.WallPortal != null ? _roomPortalPen : _roomBorderPen,
-                                ToVisualCoord(new Vector2(x + room.SectorPos.X, z + room.SectorPos.Y)),
-                                ToVisualCoord(new Vector2(x + room.SectorPos.X, z + 1 + room.SectorPos.Y)));
+                        OutlineKind next = x < width ? GetOutline(room.Sectors[x, z - 1], room.Sectors[x, z]) : OutlineKind.None;
+
+                        if (next == kind)
+                            continue;
+
+                        DrawOutline(lines, kind, room, start, z, x, z);
+                        (start, kind) = (x, next);
                     }
+                }
+
+                for (int x = 1; x < width; ++x)
+                {
+                    int start = 1;
+                    OutlineKind kind = OutlineKind.None;
+
+                    for (int z = 1; z <= height; ++z)
+                    {
+                        OutlineKind next = z < height ? GetOutline(room.Sectors[x - 1, z], room.Sectors[x, z]) : OutlineKind.None;
+
+                        if (next == kind)
+                            continue;
+
+                        DrawOutline(lines, kind, room, x, start, x, z);
+                        (start, kind) = (z, next);
+                    }
+                }
             }
         }
+
+        private enum OutlineKind { None, Border, Portal }
+
+        private static OutlineKind GetOutline(Sector first, Sector second)
+        {
+            if (first.IsAnyWall == second.IsAnyWall)
+                return OutlineKind.None;
+
+            return first.WallPortal != null || second.WallPortal != null ? OutlineKind.Portal : OutlineKind.Border;
+        }
+
+        // The ends are corners of sectors of the room, and one of the two coordinates is the same for both.
+        private void DrawOutline(PixelLines lines, OutlineKind kind, Room room, int x0, int z0, int x1, int z1)
+        {
+            if (kind == OutlineKind.None)
+                return;
+
+            Point start = ToVisualCoord(new Vector2(x0 + room.SectorPos.X, z0 + room.SectorPos.Y));
+            Point end = ToVisualCoord(new Vector2(x1 + room.SectorPos.X, z1 + room.SectorPos.Y));
+
+            if (kind == OutlineKind.Portal)
+            {
+                if (x0 == x1)
+                    lines.DrawVertical(_roomPortalLine, start.X, start.Y, end.Y);
+                else
+                    lines.DrawHorizontal(_roomPortalLine, start.X, end.X, start.Y);
+            }
+            else if (x0 == x1)
+                lines.DrawVertical(_roomBorderPen.Brush, _roomBorderPen.Thickness, start.X, start.Y, end.Y);
+            else
+                lines.DrawHorizontal(_roomBorderPen.Brush, _roomBorderPen.Thickness, start.X, end.X, start.Y);
+        }
+
+        private void FillSectors(PixelLines lines, Brush brush, Room room, Rect sectors)
+            => lines.Fill(brush,
+                ToVisualCoord(new Vector2((float)sectors.Left + room.SectorPos.X, (float)sectors.Top + room.SectorPos.Y)),
+                ToVisualCoord(new Vector2((float)sectors.Right + room.SectorPos.X, (float)sectors.Bottom + room.SectorPos.Y)));
+
+        private static double GetGridThickness(int line)
+            => line % 10 == 0 ? _gridThicknessThick : _gridThicknessThin;
 
         private Brush GetRoomBrush(Room room, Brush baseBrush)
         {

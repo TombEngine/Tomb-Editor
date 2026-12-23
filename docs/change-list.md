@@ -97,6 +97,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Resize room: after "Allow rooms bigger than ..." was switched off, OK still used the larger numbers that the boxes no longer showed | The numbers go down to the limit. A room that is too large already opens with its size and the warning |
 | fix | A double click on the scroll bar of the object list, the trigger list or the function list of a node opened or took the selected row | Only a double click on a row does |
 | fix | A click into the tags box of a room and out of it wrote existing tags in lower case, with an undo step | Nothing changes until you type |
+| looks different | The lines of the 2D map were soft, and the outlines of rooms had round corners at a small zoom | Outlines, grid and dotted portal lines are sharp with closed corners at every zoom and screen scale, as in the classic editor |
+| looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | It has the light face, the marks and the dark numbers of the classic editor in every theme. Locked rooms have the wide stripes of the classic editor again |
 
 ### Dialogs and event sets
 

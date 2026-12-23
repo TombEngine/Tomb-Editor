@@ -1,4 +1,3 @@
-using DarkUI.WPF;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -96,18 +95,17 @@ namespace TombEditor.Features.Map2D
         private Vector4 _backgroundColor;
         private Color _roomsSelectedColor;
 
-        private static readonly Brush _roomsLockedBrush = CreateHatchBrush(Color.FromArgb(50, 20, 20, 20));
         private static readonly Brush _selectionAreaBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(50, 20, 20, 190));
         private static readonly Pen _selectionAreaPen = CreateDashedPen(Color.FromArgb(200, 20, 20, 190), 1.5);
         private static readonly Pen _roomBorderPen = BrushHelpers.CreateFrozenPen(Colors.Black, 1.0);
-        private static readonly Pen _roomPortalPen = CreateDottedPen(Color.FromArgb(220, 7, 70, 70), 1.0);
-        private static readonly Pen _gridPenThin = BrushHelpers.CreateFrozenPen(Colors.LightGray, 1.0);
-        private static readonly Pen _gridPenThick = BrushHelpers.CreateFrozenPen(Colors.LightGray, 3.0);
+        private static readonly DottedLine _roomPortalLine = new(Color.FromArgb(220, 7, 70, 70));
+        private static readonly Brush _gridBrush = BrushHelpers.CreateFrozenBrush(Colors.LightGray);
+        private const double _gridThicknessThin = 1.0;
+        private const double _gridThicknessThick = 3.0;
         private static readonly Brush _designPlaceholderBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(50, 50, 50));
         private const double _probeRadius = 18;
 
         private System.Windows.Controls.ContextMenu _currentContextMenu;
-        private IDisposable _themeSubscription;
         private bool _disposed;
 
         public Panel2DMap()
@@ -136,7 +134,6 @@ namespace TombEditor.Features.Map2D
                 UpdateBrushes();
             }
 
-            _themeSubscription = ThemeTokens.WhenChanged(this, RefreshThemeBrushes);
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }
@@ -153,12 +150,6 @@ namespace TombEditor.Features.Map2D
         private void OnUnloaded(object sender, RoutedEventArgs e)
             => _movementTimer.Stop();
 
-        private void RefreshThemeBrushes()
-        {
-            _depthBar?.UpdateThemeBrushes();
-            InvalidateVisual();
-        }
-
         public void Dispose()
         {
             if (_disposed)
@@ -166,8 +157,6 @@ namespace TombEditor.Features.Map2D
 
             if (_editor is not null)
                 _editor.EditorEventRaised -= EditorEventRaised;
-
-            _themeSubscription?.Dispose();
 
             _movementTimer.Stop();
             _movementTimer.Tick -= MoveTimerTick;
@@ -261,13 +250,6 @@ namespace TombEditor.Features.Map2D
                 return newObjects;
         }
 
-        private static Pen CreateDottedPen(Color color, double thickness)
-        {
-            var pen = new Pen(BrushHelpers.CreateFrozenBrush(color), thickness) { DashStyle = DashStyles.Dot };
-            pen.Freeze();
-            return pen;
-        }
-
         private static Pen CreateDashedPen(Color color, double thickness)
         {
             var pen = new Pen(BrushHelpers.CreateFrozenBrush(color), thickness)
@@ -276,22 +258,6 @@ namespace TombEditor.Features.Map2D
             };
             pen.Freeze();
             return pen;
-        }
-
-        private static Brush CreateHatchBrush(Color color)
-        {
-            var geometry = new LineGeometry(new Point(0, 8), new Point(8, 0));
-            var brush = new DrawingBrush
-            {
-                TileMode = TileMode.Tile,
-                Viewport = new Rect(0, 0, 8, 8),
-                ViewportUnits = BrushMappingMode.Absolute,
-                Viewbox = new Rect(0, 0, 8, 8),
-                ViewboxUnits = BrushMappingMode.Absolute,
-                Drawing = new GeometryDrawing(null, new Pen(BrushHelpers.CreateFrozenBrush(color), 1.0), geometry)
-            };
-            brush.Freeze();
-            return brush;
         }
     }
 }

@@ -155,6 +155,10 @@
       "reason": "The room colors of the depth bar: six fixed colors that tell the rooms of a level apart (a data visualization palette)."
     },
     {
+      "file": "TombEditor/Features/Map2D/DepthBarPalette.cs",
+      "reason": "The depth bar lies on the sheet of the 2D map, whose color is a view color and does not follow the theme, so its colors are the fixed ones of the classic editor."
+    },
+    {
       "file": "TombEditor/Features/Map2D/Panel2DMap.Rendering.cs",
       "reason": "The 2D map: the probe and label colors are drawn over the room colors of the map, a domain palette."
     },
