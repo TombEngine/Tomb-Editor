@@ -83,6 +83,20 @@ namespace TombLib.Wad
             return animation;
         }
 
+        /// <summary>Copies what is in none of the lists: the name, the numbers, the blend curve and the root motion.</summary>
+        /// <param name="content">The animation whose lists the copy shares, or <see langword="null"/> for a copy with empty ones.</param>
+        /// <returns>The copy.</returns>
+        public WadAnimation CloneParameters(WadAnimation content = null)
+        {
+            var animation = (WadAnimation)MemberwiseClone();
+            animation.KeyFrames = content?.KeyFrames ?? new List<WadKeyFrame>();
+            animation.StateChanges = content?.StateChanges ?? new List<WadStateChange>();
+            animation.AnimCommands = content?.AnimCommands ?? new List<WadAnimCommand>();
+            animation.BlendCurve = BlendCurve.Clone();
+
+            return animation;
+        }
+
         public int GetRealNumberOfFrames(int keyFrameCount = -1)
         {
             if (keyFrameCount < 0) keyFrameCount = KeyFrames.Count;

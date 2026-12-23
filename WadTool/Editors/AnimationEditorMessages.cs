@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.Types;
@@ -13,6 +14,11 @@ namespace WadTool.Editors;
 /// <param name="Animation">The animation.</param>
 /// <param name="Focus">Whether the windows should show the animation as if it was selected again (an undo step that restored it).</param>
 public sealed record AnimationChangedMessage(AnimationNode Animation, bool Focus);
+
+/// <summary>Sent after an undo step put the list of animations back, where any animation can have another number than before.</summary>
+/// <param name="Current">The animation that the windows should show, or <see langword="null"/> when there is none.</param>
+/// <param name="Selected">The animations that were selected in the list.</param>
+public sealed record AnimationListChangedMessage(AnimationNode? Current, IReadOnlyList<AnimationNode> Selected);
 
 /// <summary>Sent after another animation became the current one of the editor.</summary>
 /// <param name="Previous">The animation that was current, or <see langword="null"/> for none.</param>

@@ -50,7 +50,7 @@ Most of them are as old as the WinForms programs. In each group the first is the
 |---|---|---|
 | The windows of camera, sink, sound source, memo, sprite and trigger, and the item properties panel, make no undo step. Ctrl+Z then undoes the step before | tombeditor-commands 3, tombeditor-views 7 | M |
 | Pasting or dropping rooms, "delete all" and Delete in the Search window make no undo step | tombeditor-commands 5 and 6 | M |
-| Some actions leave an undo step although nothing happened, which also empties the redo list | tombeditor-commands 8, 13, 14, tombeditor-views 5, wadtool 15 | S |
+| Some actions leave an undo step although nothing happened, which also empties the redo list | tombeditor-commands 8, 13, 14, tombeditor-views 5 | S |
 
 ### A wrong result
 

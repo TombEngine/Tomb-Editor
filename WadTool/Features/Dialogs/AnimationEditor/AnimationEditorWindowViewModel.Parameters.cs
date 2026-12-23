@@ -1,9 +1,11 @@
 #nullable enable
 
 using System;
+using System.Runtime.CompilerServices;
 using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using WadTool.Features.Dialogs.AnimEditor.UndoSteps;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -64,10 +66,10 @@ public partial class AnimationEditorWindowViewModel
     partial void OnStartHorVelChanged(double value) => SetVelocity(v => _editor.CurrentAnim.WadAnimation.StartLateralVelocity = v, _editor.CurrentAnim?.WadAnimation.StartLateralVelocity, value);
     partial void OnEndHorVelChanged(double value) => SetVelocity(v => _editor.CurrentAnim.WadAnimation.EndLateralVelocity = v, _editor.CurrentAnim?.WadAnimation.EndLateralVelocity, value);
 
-    private void SetVelocity(Action<float> setter, float? current, double value)
+    private void SetVelocity(Action<float> setter, float? current, double value, [CallerMemberName] string field = "")
     {
         if (!ValidAnim() || current is null || Math.Abs(current.Value - (float)value) < 1e-6f) return;
-        PushUndoOnce();
+        PushUndoOnce(field);
         setter((float)value);
         AfterParameterChange();
     }
@@ -82,8 +84,12 @@ public partial class AnimationEditorWindowViewModel
 
     partial void OnStateIdTextChanged(string value)
     {
-        if (_allowUpdate)
-            UpdateStateChange(value);
+        if (!_allowUpdate)
+            return;
+
+        // The box gives its text when it is committed, so every state is a change of its own.
+        _editor.Edit.End();
+        UpdateStateChange(value);
     }
 
     partial void OnSelectedStateNameChanged(string? value)
@@ -91,6 +97,7 @@ public partial class AnimationEditorWindowViewModel
         if (value is null || !_allowUpdate)
             return;
 
+        _editor.Edit.End();
         UpdateStateChange(value);
         SelectedStateName = null;
     }
@@ -109,7 +116,7 @@ public partial class AnimationEditorWindowViewModel
     }
 
     /// <summary>Decodes a state ID or state name typed into the State field, applies it and puts the state name back into the field.</summary>
-    private void UpdateStateChange(string input)
+    private void UpdateStateChange(string input, [CallerMemberName] string field = "")
     {
         if (_editor.CurrentAnim is null)
             return;
@@ -162,7 +169,7 @@ public partial class AnimationEditorWindowViewModel
         if (oldValue == newValue || newValue == ushort.MaxValue)
             return;
 
-        PushUndoOnce();
+        PushUndoOnce(field);
         _editor.CurrentAnim.WadAnimation.StateId = newValue;
     }
 
@@ -175,7 +182,7 @@ public partial class AnimationEditorWindowViewModel
     partial void OnBBoxMaxYChanged(double value) => SetBoundingBox();
     partial void OnBBoxMaxZChanged(double value) => SetBoundingBox();
 
-    private void SetBoundingBox()
+    private void SetBoundingBox([CallerMemberName] string field = "")
     {
         if (_timeline is null || !ValidAnim()) return;
         var bb = _editor.CurrentAnim.DirectXAnimation.KeyFrames[_timeline.Value].BoundingBox;
@@ -183,12 +190,13 @@ public partial class AnimationEditorWindowViewModel
         var newMax = new System.Numerics.Vector3((float)BBoxMaxX, (float)BBoxMaxY, (float)BBoxMaxZ);
         if (newMin == bb.Minimum && newMax == bb.Maximum) return;
 
-        PushUndoOnce();
         var deltaMin = newMin - bb.Minimum;
         var deltaMax = newMax - bb.Maximum;
 
         int start = _timeline.Value, end = _timeline.Value;
         if (!_editor.SelectionIsEmpty) { start = _editor.Selection.X; end = _editor.Selection.Y; }
+
+        _editor.Edit.Push((field, _timeline.Value, start, end), () => new BoundingBoxesUndoInstance(_editor, _editor.CurrentAnim, start, end));
 
         for (int i = start; i <= end; i++)
         {
@@ -205,7 +213,7 @@ public partial class AnimationEditorWindowViewModel
     partial void OnTransformModeIndexChanged(int value)
     {
         _editor.TransformMode = (AnimTransformMode)value;
-        if (_allowUpdate && _editor.MadeChanges) UpdateTransform();
+        if (_allowUpdate && _editor.IsTransforming) UpdateTransform();
     }
 
     partial void OnRotationXChanged(double value) => UpdateTransform();
@@ -255,6 +263,9 @@ public partial class AnimationEditorWindowViewModel
     private void ApplyRootMotion()
     {
         if (!_allowUpdate || _editor.CurrentAnim is null) return;
+
+        // Every click is a change of its own.
+        _editor.Edit.End();
         PushUndoOnce();
         var rootMotion = _editor.CurrentAnim.WadAnimation.RootMotion;
         rootMotion.TranslationX = RootPosX;
@@ -270,15 +281,29 @@ public partial class AnimationEditorWindowViewModel
 
     partial void OnBlendPresetIndexChanged(int value)
     {
-        if (_bezier is null || value < 0) return;
-        _bezier.Value.Set(value switch
+        if (_bezier is null || value < 0 || _editor.CurrentAnim is null) return;
+
+        BezierCurve2 preset = value switch
         {
             0 => BezierCurve2.Linear,
             1 => BezierCurve2.EaseIn,
             2 => BezierCurve2.EaseOut,
             _ => BezierCurve2.EaseInOut
-        });
+        };
+
+        if (_bezier.Value == preset) return;
+
+        _editor.Edit.End();
+        PushUndoOnce();
+        _bezier.Value.Set(preset);
         _bezier.UpdateUI();
+    }
+
+    /// <summary>Called by the window before the blend-curve editor changes the curve, which it shares with the animation.</summary>
+    public void OnBlendCurveChanging()
+    {
+        if (_editor.CurrentAnim is not null)
+            PushUndoOnce();
     }
 
     /// <summary>Called by the window when the blend-curve editor value changes; the preset combo is reset.</summary>
@@ -290,6 +315,5 @@ public partial class AnimationEditorWindowViewModel
         _allowUpdate = false;
         BlendPresetIndex = -1;
         _allowUpdate = true;
-        SetSaved(false);
     }
 }

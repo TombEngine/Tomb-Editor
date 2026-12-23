@@ -299,6 +299,11 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         // Bounce to old animcommands for undo.
         var newCommands = Rows.Select(r => r.Command).ToList();
         ApplyAnimCommands(_backupCommands);
+
+        // The window still shows the last animation after it was deleted. The undo step of the deletion has it as it was.
+        if (!_editor.Animations.Contains(_animation))
+            return;
+
         _editor.UndoManager.PushAnimationChanged(_editor, _animation);
 
         ApplyAnimCommands(newCommands);

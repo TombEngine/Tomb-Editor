@@ -343,6 +343,7 @@ it behaves the same way if the overlays are drawn after the base.
 
 ## 9. Texturing and painting
 
+- **Changed since:** single cells can have their own texture, see [face-overlays.md](face-overlays.md), "Finer faces".
 - **Base texture:** one `TextureArea` per base triangle, interpolated over the patch, as today. No per-cell UV editing:
   that is where "awkward UVs" come from, and the sector stays the unit of texturing. Strong offsets stretch the
   texture. This is acceptable for moderate offsets, and the deviation tint (§10) makes it visible.

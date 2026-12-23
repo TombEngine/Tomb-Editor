@@ -23,14 +23,12 @@ Not repeated here:
 
 ## First after the engine rules are moved
 
-Agreed with the owner, in this order. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
+Agreed with the owner. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
 request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
 
-1. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
-   is painted with Brush or Fill stands still. The pull request keeps it. `TexturingServices.Texture` does the same for the agent
-   command.
-2. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
-   and a look at it in a game ([windows-checks.md](windows-checks.md), the entry "#1124").
+- **A look at #1124 in a classic game or TRNG.** The parts of an animated frame were seen playing in step in Tomb Engine, and the compiled TR4 level was
+  checked ([windows-checks.md](windows-checks.md), the entry "#1124"). The sources of TR2 to TR5, TRNG, TRX and Tomb Engine are read: each one moves
+  all sequences by one frame at the same time. The original TR1 was not at hand; TRX plays TR1 levels the same way.
 
 The other wrong engine rules follow, see engine-corrections.md.
 
@@ -137,6 +135,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   `Count - 1`, so the last footstep sound is never chosen, and compares the index with a sound id. With exactly two
   `FOOTSTEPS_` sounds in the reference level the index is always 0, which equals the starting value, so the loop never
   ends.
+- **The rotation and position fields of the animation editor share one undo step** until another frame, selection, bone or
+  animation is picked. A change of the transform mode is applied to the whole edit again, so a step per field needs a rule
+  for what the mode covers then (`AnimationEditor.UpdateTransform`).
 - **An embedded texture is saved as an external one.** `MeshEditorTextureList.AddTextureFiles` with `isExternal` false
   keeps `image.FileName`, and `Wad2Writer` writes a relative path from it. `ReplaceTexture` clears the name; adding
   should too.
@@ -305,7 +306,9 @@ references](agents) list; the entries below are wider than one command.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
-- Room.cs and the level loaders are the next large files; no design is written.
+- The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
+- Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The design is in [room-geometry-rework.md](room-geometry-rework.md). What their rework must leave behind for decals, painting, finer faces and
+  brushes is in [face-overlays.md](face-overlays.md) and [freeform-geometry.md](freeform-geometry.md), section 10. The level loaders stay as they are.
 - An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
 
 ## WadTool

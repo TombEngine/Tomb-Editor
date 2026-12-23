@@ -25,7 +25,7 @@ public sealed class AnimationListSelection
         _isCurrentShown = isCurrentShown;
     }
 
-    /// <summary>Raised after the filter changed the rows, with the ones that the list selects again.</summary>
+    /// <summary>Raised after the rows changed, with the ones that the list selects again.</summary>
     public event Action<IReadOnlyList<AnimListItem>>? Filtered;
 
     /// <summary>Gets the selected animations that the list shows.</summary>
@@ -48,14 +48,26 @@ public sealed class AnimationListSelection
         try
         {
             filter();
-
-            List<AnimationNode> shown = Shown;
-
-            Filtered?.Invoke([.. _shownItems.Where(item => shown.Contains(item.Node))]);
+            SelectShown();
         }
         finally
         {
             _isFiltering = false;
         }
+    }
+
+    /// <summary>Selects other animations, for example the ones that an undo step had selected.</summary>
+    /// <param name="animations">The animations, of which the list selects the ones that it shows.</param>
+    public void Select(IReadOnlyList<AnimationNode> animations)
+    {
+        _selected = [.. animations];
+        SelectShown();
+    }
+
+    private void SelectShown()
+    {
+        List<AnimationNode> shown = Shown;
+
+        Filtered?.Invoke([.. _shownItems.Where(item => shown.Contains(item.Node))]);
     }
 }

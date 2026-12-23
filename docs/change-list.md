@@ -267,7 +267,7 @@ meant them:
 | fix | Mesh editor: button widths changed with the mode, and "all textures of the wad" was hidden | Fixed places, all visible |
 | fix | Skeleton editor: OK after the warning about an unbalanced mesh tree dropped every edit | OK saves, Cancel goes back to the editor |
 | behaves differently | The static, sprite and skeleton editors dropped edits on Cancel or X | They ask first, if something was changed |
-| fix | Animation editor: undo after animations were deleted could overwrite another animation | Deleting an animation clears the undo steps. If a filter hides all that are left, it is cleared |
+| fix | Animation editor: undo after animations were deleted could overwrite another animation | Undo puts the deleted animations back first, with the links to them. If a filter hides all that are left, it is cleared |
 | fix | Animation editor: with the state changes or the commands window open, picking another animation wrote old values back | The windows show the new values. Rows that were not saved there are dropped when the list of animations changes |
 | behaves differently | "Convert to Tomb Engine" left out objects without a slot, animated texture sets and notes without a word, and replaced a wad with unsaved changes | It names what will be missing and asks. It also asks about unsaved changes |
 | fix | WadTool did not start when the remembered reference project was damaged or in use | It starts and names the file |
@@ -277,12 +277,19 @@ meant them:
 | behaves differently | Animation editor: undo of a change to an animation that the filter hides did not show it | The filter is cleared and the animation is selected |
 | fix | Slot window: a search took the selection away, and it did not come back | The chosen slot is selected again |
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
+| fix | State changes window: undo in the animation editor while a number was still typed there emptied the redo list | The number is dropped, and redo works |
 | fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
 | fix | Closing the animation editor, also with OK, lost open changes of the commands window. A number typed without Enter was lost there too | OK saves them. X and Cancel ask |
 | fix | Skeleton, static object, sprite, mesh and animation editors: a number typed without Enter was lost when you closed the window with X, without a question | It counts, so the question about unsaved changes comes |
 | fix | The commands window selected nothing after another animation was picked | It selects the first command |
 | fix | Animation editor: Up and Down jumped to the first or last frame while a list had the keyboard | They move through the list |
 | fix | Animation editor: after a save, the next numbers typed for the same bone were lost without a question, and undo took back the saved change with them | They are a change of their own: Save is available again, closing asks, and undo goes back to what was saved |
+| fix | Animation editor: a number that "Insert (n) frames after current one", "Delete every (n)th frame" or "Resample animation" refused left an undo step that did nothing, and the editor asked to save | Nothing changes: no step, no question, and what was undone can still be redone |
+| fix | Animation editor: undo took back the name, state, numbers, collision box and root motion of an animation together, and after another step, such as "Reverse animation", a change of them had no step at all | Each change is a step of its own. What you type in one field before you leave it or press Enter stays one step |
+| fix | Animation editor: a rotation or position that was typed for one frame and then for several selected ones changed only the first of them, with the values of the other frame | It changes all of them, and is a step of its own |
+| fix | Animation editor: a change of the blend curve could not be undone, and a preset such as "Ease In" was not even saved without another change | A drag, a double click and a preset are one undo step each, and the editor asks to save |
+| fix | Animation editor: adding, pasting, splitting, deleting and cutting animations could not be undone, and deleting one dropped all undo steps. After a batch import that added animations, undo was refused | Each of them is one undo step. It brings back the list, the links between the animations and the selection, and the steps before it stay |
+| fix | Animation editor: a batch import that imported nothing left an undo step that did nothing, and the editor asked to save | Nothing changes |
 | fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
 | behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
 | fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |

@@ -44,16 +44,13 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
         if (!int.TryParse(input, out int framesCount) || framesCount <= 0)
         {
             ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
-        AddNewFrames(framesCount, false);
+        AddNewFrames(framesCount);
     }
 
     [RelayCommand]
@@ -67,15 +64,13 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
         if (!int.TryParse(input, out int step) || step <= 1)
         {
             ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.DeleteEveryNth(animation, step));
 
         SetSaved(false);
@@ -109,15 +104,13 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
         if (!int.TryParse(input, out int multiplier) || multiplier <= 1)
         {
             ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         _editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Resample(animation, multiplier)));
         ReloadAnimCommandsWindow();
         RefreshAfterResample();
@@ -213,68 +206,34 @@ public partial class AnimationEditorWindowViewModel
 
         var path = LevelFileDialog.BrowseFolder(Owner, null, null, "Specify folder for batch import", null);
 
-        if (path is null)
+        if (path is not null)
+            ImportAnimations(path);
+    }
+
+    /// <summary>Imports the numbered animation files of a folder in place of the animations with these numbers.</summary>
+    /// <param name="folder">The folder.</param>
+    internal void ImportAnimations(string folder)
+    {
+        if (_editor.CurrentAnim is null)
             return;
 
-        var undoList = new List<UndoRedoInstance>();
-        var updateSelection = false;
-        var importCount = 0;
-        var errorCount = 0;
-        bool? generateMissingAnimations = null;
+        var (imported, errorCount) = _listEdits.Import(folder, Notifications, () => UserDialogs.Show(Owner,
+            "Batch contains animations with IDs spanning beyond existing animation count.\n" +
+            "Fill missing slots with empty animations (Yes) or skip missing slots (No)?", "Missing animation slots detected",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes);
 
-        foreach (var (number, file) in WadAnimationFiles.FindNumbered(path))
-        {
-            try
-            {
-                var animation = AnimationFilePrompts.ImportXml(Notifications, file) ?? throw new InvalidDataException("The animation file " + file + " could not be read.");
-
-                if (animation.KeyFrames[0].Angles.Count != _editor.Moveable.Bones.Count)
-                    throw new InvalidDataException("Incorrect amount of bones in animation imported from file " + file);
-
-                if (_editor.Animations.Count <= number)
-                {
-                    generateMissingAnimations ??= UserDialogs.Show(Owner, "Batch contains animations with IDs spanning beyond existing animation count.\n" +
-                        "Fill missing slots with empty animations (Yes) or skip missing slots (No)?", "Missing animation slots detected",
-                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes;
-
-                    if (!generateMissingAnimations.Value)
-                        throw new InvalidDataException("Animation index is out of range for animation file " + file);
-
-                    while (_editor.Animations.Count <= number)
-                        _editor.Animations.Add(new AnimationNode(new WadAnimation { Name = "Empty animation " + _editor.Animations.Count }, new Animation(), _editor.Animations.Count));
-                }
-
-                undoList.Add(new AnimationUndoInstance(_editor, _editor.Animations[number]));
-
-                _editor.Animations[number].WadAnimation = animation;
-                _editor.Animations[number].DirectXAnimation = Animation.FromWad2(_editor.Moveable.Bones, animation);
-
-                if (number == _editor.CurrentAnim.Index)
-                    updateSelection = true;
-
-                importCount++;
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "Batch import of animation file '{File}' failed.", file);
-                errorCount++;
-            }
-        }
-
-        _editor.UndoManager.Push(undoList);
         ReloadStateChangesWindow();
         ReloadAnimCommandsWindow();
 
         if (errorCount > 0)
-            ShowPopup((importCount == 0 ? "No animations were imported.\n" : "Successfully imported " + importCount + " animations.\n") +
+            ShowPopup((imported.Count == 0 ? "No animations were imported.\n" : "Successfully imported " + imported.Count + " animations.\n") +
                 errorCount + " animations were ignored. Check log file for details.", PopupType.Warning);
         else
-            ShowPopup(L("MsgImported", importCount), PopupType.Info);
+            ShowPopup(L("MsgImported", imported.Count), PopupType.Info);
 
         RebuildAnimationsList();
-        SetSaved(false);
 
-        if (!updateSelection || _timeline is null)
+        if (!imported.Contains(_editor.CurrentAnim.Index) || _timeline is null)
             return;
 
         SelectAnimation(_editor.CurrentAnim);

@@ -1,6 +1,4 @@
-using CommunityToolkit.Mvvm.Messaging;
 using DarkUI.WPF.CustomControls;
-using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Linq;
@@ -10,13 +8,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using TestSupport;
 using TombLib.Graphics;
-using TombLib.Wad;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Input;
-using WadTool.Controls;
 using WadTool.Features.Dialogs.AnimEditor;
-using WadTool.Services;
-using WadTool.Tests.Characterization;
 using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs.AnimationEditor;
@@ -29,7 +23,7 @@ public sealed class AnimationEditorKeyTests
     [TestMethod]
     public void UpAndDownStayWithTheListThatHasTheFocus_AndGoToTheEndsFromTheTimeline()
     {
-        Run((_, view, window) =>
+        AnimationEditorInWindow.Run((_, view, window) =>
         {
             ListBox animations = InputWindow.Find<ListBox>(view).Single(static list => list.Name == "animationList");
 
@@ -55,7 +49,7 @@ public sealed class AnimationEditorKeyTests
     [TestMethod]
     public void DeleteOnAnEntryOfTheOpenStateList_LeavesTheFrames()
     {
-        Run((editor, view, window) =>
+        AnimationEditorInWindow.Run((editor, view, window) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 1);
             editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
@@ -89,7 +83,7 @@ public sealed class AnimationEditorKeyTests
     [DataRow("another window")]
     public void ANumberThatIsStillTyped_StaysWithItsFrame(string way)
     {
-        Run((editor, view, window) =>
+        AnimationEditorInWindow.Run((editor, view, window) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 1);
             editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
@@ -125,7 +119,7 @@ public sealed class AnimationEditorKeyTests
     [TestMethod]
     public void TheFilter_KeepsTheCurrentAnimationTheSelectionAndTheTypedNumber()
     {
-        Run((editor, view, _) =>
+        AnimationEditorInWindow.Run((editor, view, _) =>
         {
             AnimationNode[] nodes = [.. editor.Editor.Animations];
             ListBox list = InputWindow.Find<ListBox>(view).Single(static list => list.Name == "animationList");
@@ -186,7 +180,7 @@ public sealed class AnimationEditorKeyTests
     [DataRow(true)]
     public void ClosingTheWindowWhileANumberIsTyped_AsksAboutThatNumber(bool savedBefore)
     {
-        Run((editor, view, _) =>
+        AnimationEditorInWindow.Run((editor, view, _) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 0);
             editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
@@ -210,26 +204,5 @@ public sealed class AnimationEditorKeyTests
             StringAssert.Contains(answer.Text, "unsaved changes");
             Assert.AreEqual(50.0f, frame.Translations[0].X);
         });
-    }
-
-    private static void Run(Action<AnimationEditorWindowViewModel, AnimationEditorWindow, InputWindow> body)
-    {
-        StaUiThread.Run(() => InputWindow.WithoutRendering(() =>
-        {
-            using var host = new WadToolTestHost(realDialogs: true);
-            host.Wads.Destination = WadFixture.Create();
-            using var session = host.OpenEditor(new WadMoveableId(35));
-            var editor = new AnimationEditorWindowViewModel(session, host.Session.Configuration, host.Provider.GetRequiredService<IReferenceLevelService>(), host.Provider.GetRequiredService<IMessenger>());
-            var view = new AnimationEditorWindow();
-
-            // A design time view has no model to pose.
-            object panel = typeof(AnimationEditorWindow).GetField("_panel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(view)!;
-            typeof(PanelRenderingAnimationEditor).GetField("_model", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(panel, new AnimationPose(editor.Editor.Moveable));
-            view.DataContext = editor;
-
-            using var window = new InputWindow(view, 1250.0, 900.0);
-
-            body(editor, view, window);
-        }));
     }
 }

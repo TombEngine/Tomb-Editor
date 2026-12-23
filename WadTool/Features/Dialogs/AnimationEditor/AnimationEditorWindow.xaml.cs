@@ -37,7 +37,9 @@ public partial class AnimationEditorWindow : DialogView
         _ = DockMinimumSizes.Attach(dockManager);
         _flyoutSizing = DockFlyoutSizing.Attach(dockManager, overrides: static anchorable => DockMinimumSizes.GetFlyoutMinimum(anchorable));
 
+        _bezier.ValueChanging += OnBezierValueChanging;
         _bezier.ValueChanged += OnBezierValueChanged;
+        _bezier.DragEnded += OnBezierDragEnded;
         _panel.PointerEntered += OnPanelPointerEntered;
         _panel.PointerDragged += OnPanelPointerDragged;
 
@@ -166,6 +168,10 @@ public partial class AnimationEditorWindow : DialogView
         return true;
     }
 
+    private void OnBezierValueChanging(object? sender, EventArgs e) => _vm?.OnBlendCurveChanging();
+
+    private void OnBezierDragEnded(object? sender, EventArgs e) => _vm?.ResetUndoCoalescing();
+
     private void OnBezierValueChanged(object? sender, EventArgs e) => _vm?.OnBlendCurveEdited();
 
     private void OnPanelPointerEntered(object? sender, EventArgs e) => _vm?.ResetUndoCoalescing();
@@ -184,7 +190,9 @@ public partial class AnimationEditorWindow : DialogView
 
         _panel.Dispose();
 
+        _bezier.ValueChanging -= OnBezierValueChanging;
         _bezier.ValueChanged -= OnBezierValueChanged;
+        _bezier.DragEnded -= OnBezierDragEnded;
         _panel.PointerEntered -= OnPanelPointerEntered;
         _panel.PointerDragged -= OnPanelPointerDragged;
         _vm?.Detach();
