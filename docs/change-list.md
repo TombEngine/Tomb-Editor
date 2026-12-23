@@ -180,6 +180,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | TombEngine: "Select all but shatters" in the level settings and the category "Shatterable" of the content browser went by the slot of a static mesh | They go by the option "Shatter" that the wad gives the static mesh, as the engine does. A static mesh that shatters is no longer merged into the room by that button |
 | changed | TombEngine: the level settings offered a texture for the font, which the engine never uses | The field is off for TombEngine, as it is for TR1 to TR3. A path that is stored in the level stays there |
 | new | TombEngine: nothing said that the engine loads 8192 samples at most | The level compiler warns when a level has more |
+| fix | "Autodetect" and "From wads" in the list of the sounds of the level settings read the level as it was before the changes in the window | They read what the window shows: a wad that was just added or taken out counts, and so does another game version |
 
 ## Old levels
 

@@ -61,7 +61,6 @@ original game.
 | --- | --- | --- | --- | --- |
 | 24 | TR5 | The horizon is not found in the 3D view: slot 459 instead of 454 | 454 | read |
 | 25 | TR1 to TR5 wads | WadTool shows the Lua properties of three TRX games mixed | Ask for the game, or show none | read |
-| 26 | all | "Detect sounds" in the level settings reads the open level and not the settings that are edited | Read the edited settings | read |
 | 27 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
 | 32 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
 | 33 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |
