@@ -43,7 +43,6 @@ public sealed class EngineComparisonRatchetTests
         ["TombEditor"] = 45,
         ["TombEditor.Core"] = 17,
         ["TombLib.Compilers"] = 3,
-        ["TombLib.Data"] = 4,
         ["TombLib.Rendering"] = 2,
         ["TombLib.WPF"] = 2
     };

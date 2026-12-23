@@ -224,7 +224,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                     var realBlendMode = texture.BlendMode;
                     if (texture.BlendMode == BlendMode.Normal)
-                        realBlendMode = texture.Texture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
+                        realBlendMode = texture.Texture.Image.HasAlpha(_level.Settings.Engine.Textures.HasAlphaBlending, texture.GetRect());
 
                     var materialIndex = _materialNames.IndexOf(texture.Texture.Image.FileName);
                     if (materialIndex == -1)
@@ -394,7 +394,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                                 var realBlendMode = texture.BlendMode;
                                 if (texture.BlendMode == BlendMode.Normal)
-                                    realBlendMode = texture.Texture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
+                                    realBlendMode = texture.Texture.Image.HasAlpha(_level.Settings.Engine.Textures.HasAlphaBlending, texture.GetRect());
 
 								var materialIndex = _materialNames.IndexOf(texture.Texture.Image.FileName);
                                 if (materialIndex == -1)
@@ -571,7 +571,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                                     var realBlendMode = texture.BlendMode;
                                     if (texture.BlendMode == BlendMode.Normal)
-                                        realBlendMode = materialTexture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
+                                        realBlendMode = materialTexture.Image.HasAlpha(_level.Settings.Engine.Textures.HasAlphaBlending, texture.GetRect());
 
                                     if (realBlendMode == BlendMode.AlphaBlend && geometry.UseAlphaTestInsteadOfAlphaBlend)
                                         realBlendMode = BlendMode.AlphaTest;

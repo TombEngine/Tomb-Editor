@@ -342,8 +342,8 @@ public partial class TexturePanelViewModel : ObservableObject
         try
         {
             BlendModeNames.Clear();
-            foreach (var name in TextureExtensions.BlendModeUserNames(settings))
-                BlendModeNames.Add(name);
+            foreach (BlendMode mode in settings.Engine.Textures.BlendModes(settings))
+                BlendModeNames.Add(mode.UserName());
 
             ApplyTextureControls(_editor.SelectedTexture);
         }

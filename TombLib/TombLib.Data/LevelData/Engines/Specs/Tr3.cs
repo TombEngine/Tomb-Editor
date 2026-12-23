@@ -79,6 +79,9 @@ internal static class Tr3
             HasBumpMaps = false,
             GetsBumpMaps = false,
             HasDoubleSidedFaces = true,
+            HasAlphaBlending = false,
+            BlendModes = static _ => TextureRules.ClassicBlendModes,
+            WadBlendModes = TextureRules.ClassicBlendModes,
             HighestCompiledBlendMode = BlendMode.Additive,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames]
         },

@@ -753,7 +753,9 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void SortOutAlpha(TRVersion.Game version, List<ParentTextureArea> parentList)
         {
-            Parallel.For(0, parentList.Count, i => TextureAlpha.Resolve(parentList[i].Texture, parentList[i].Area, parentList[i].Children, version));
+            bool hasAlphaBlending = EngineSpec.OfOrUnknown(version).Textures.HasAlphaBlending;
+
+            Parallel.For(0, parentList.Count, i => TextureAlpha.Resolve(parentList[i].Texture, parentList[i].Area, parentList[i].Children, hasAlphaBlending));
         }
 
         // Generates list of dummy lookup animated textures.

@@ -40,6 +40,7 @@ internal static class Tr1X
 
         Textures = Tr1.Spec.Textures with
         {
+            BlendModes = static _ => TextureRules.ClassicBlendModes,
             HighestCompiledBlendMode = BlendMode.Additive
         },
 

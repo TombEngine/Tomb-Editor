@@ -2,6 +2,7 @@
 
 using System.IO;
 using TombLib.LevelData.LevelOptions;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
@@ -79,6 +80,9 @@ internal static class TombEngine
             HasBumpMaps = true,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasAlphaBlending = true,
+            BlendModes = static _ => [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten, BlendMode.AlphaTest, BlendMode.Distortion],
+            WadBlendModes = [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten, BlendMode.AlphaTest, BlendMode.Distortion],
             HighestCompiledBlendMode = null,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate]
         },

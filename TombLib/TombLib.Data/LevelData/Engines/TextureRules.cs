@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Utils;
@@ -10,6 +11,9 @@ namespace TombLib.LevelData.Engines;
 /// <summary>What the textures of a level can have in an engine: footstep sounds and bump maps for each square, and animated sets.</summary>
 public sealed record TextureRules
 {
+    /// <summary>The blend modes without the extra ones, for an engine that has more than the normal one.</summary>
+    public static IReadOnlyList<BlendMode> ClassicBlendModes { get; } = [BlendMode.Normal, BlendMode.Additive];
+
     /// <summary>Gets a value indicating whether the squares of a texture have footstep sounds.</summary>
     public required bool HasFootStepSounds { get; init; }
 
@@ -41,6 +45,23 @@ public sealed record TextureRules
 
     /// <summary>Gets a value indicating whether a face can be drawn from both sides. Without it the compiler writes a double-sided face twice, once for each side.</summary>
     public required bool HasDoubleSidedFaces { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a texture can be half transparent: pixels with an alpha between 0 and 255 make it <see cref="BlendMode.AlphaBlend"/>. Without it every pixel that is not
+    /// opaque makes it <see cref="BlendMode.AlphaTest"/>.
+    /// </summary>
+    public required bool HasAlphaBlending { get; init; }
+
+    /// <summary>
+    /// Gets the blend modes that a level offers for a texture, in the order the texture panel shows them. The extra blending modes of the level settings can add some.
+    /// </summary>
+    public required Func<LevelSettings, IReadOnlyList<BlendMode>> BlendModes { get; init; }
+
+    /// <summary>
+    /// Gets the blend modes that a wad offers for a face, in the order the mesh editor shows them. A wad has no level settings, so it offers the extra ones too, and additive blending for every
+    /// engine; the compiler of a level leaves out what its engine does not have (<see cref="HighestCompiledBlendMode"/>).
+    /// </summary>
+    public required IReadOnlyList<BlendMode> WadBlendModes { get; init; }
 
     /// <summary>
     /// Gets the blend mode with the highest number that the classic compiler writes for the engine, which a texture with a higher one gets instead, or <see langword="null"/> when it writes them all.

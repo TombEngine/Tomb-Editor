@@ -79,6 +79,9 @@ internal static class Tr5
             HasBumpMaps = false,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasAlphaBlending = false,
+            BlendModes = static _ => TextureRules.ClassicBlendModes,
+            WadBlendModes = TextureRules.ClassicBlendModes,
             HighestCompiledBlendMode = BlendMode.Additive,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate]
         },

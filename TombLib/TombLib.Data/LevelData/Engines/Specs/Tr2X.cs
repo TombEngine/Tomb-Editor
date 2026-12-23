@@ -38,6 +38,7 @@ internal static class Tr2X
 
         Textures = Tr2.Spec.Textures with
         {
+            BlendModes = static _ => TextureRules.ClassicBlendModes,
             HighestCompiledBlendMode = BlendMode.Additive
         },
 

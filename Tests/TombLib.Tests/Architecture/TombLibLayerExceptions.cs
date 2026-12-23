@@ -12,8 +12,6 @@ internal static class TombLibLayerExceptions
         // Core files that still name level types.
         new("Utils/IDialogDescription.cs", "The unloadable-file dialog descriptions name level resources; they move to LevelData, the handler interfaces stay.",
             "TombLib.LevelData.LevelSettings", "TombLib.LevelData.LevelTexture", "TombLib.LevelData.ReferencedSoundCatalog", "TombLib.LevelData.ReferencedWad"),
-        new("Utils/ImageC.cs", "Texture formats depend on the game version, which is declared with the level enumerations.",
-            "TombLib.LevelData.TRVersion"),
         new("Utils/RectTransformation.cs", "TransformValueQuad takes a dictionary keyed by sector faces; it becomes an extension method in LevelData.",
             "TombLib.LevelData.SectorEnums.SectorFace"),
         new("Utils/ScriptingUtils.cs",
@@ -22,8 +20,6 @@ internal static class TombLibLayerExceptions
             "TombLib.LevelData.VisualScripting.NodeFunction", "TombLib.LevelData.VisualScripting.TriggerNode",
             "TombLib.LevelData.VisualScripting.TriggerNodeAction", "TombLib.LevelData.VisualScripting.TriggerNodeArgument",
             "TombLib.LevelData.VisualScripting.TriggerNodeCondition"),
-        new("Utils/Texture.cs", "BlendModeUserNames reads the level settings; it becomes an extension method in LevelData.",
-            "TombLib.LevelData.LevelSettings", "TombLib.LevelData.TRVersion"),
         new("Wad/Catalog/TrCatalog.cs", "The engine catalogs are keyed by the game version, which is declared with the level enumerations.",
             "TombLib.LevelData.TRVersion"),
         new("Graphics/FreeCamera.cs", "The camera steps one sector at a time; the sector size becomes a constant below the level model.",

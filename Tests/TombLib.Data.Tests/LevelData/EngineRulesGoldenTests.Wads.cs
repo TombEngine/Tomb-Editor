@@ -32,7 +32,7 @@ public partial class EngineRulesGoldenTests
         table.AskEach("offered as a blend mode: {0}", s_blendModes, static (game, mode) => IsOffered(mode, SettingsOf(game, static settings => settings.GameEnableExtraBlendingModes = false)));
         table.AskEach("offered as a blend mode with the extra ones on: {0}", s_blendModes,
             static (game, mode) => IsOffered(mode, SettingsOf(game, static settings => settings.GameEnableExtraBlendingModes = true)));
-        table.AskEach("offered as a blend mode in a wad: {0}", s_blendModes, static (game, mode) => TextureExtensions.BlendModeUserNames(game).Contains(mode.ToString().SplitCamelcase()));
+        table.AskEach("offered as a blend mode in a wad: {0}", s_blendModes, static (game, mode) => EngineSpec.Of(game).Textures.WadBlendModes.Contains(mode));
         table.AskEach("blend mode found in a texture with pixels of the alpha {0}", new byte[] { 0, 1, 128, 254, 255 }, static (game, alpha) =>
         {
             ImageC image = ImageC.CreateNew(16, 2);
@@ -43,7 +43,7 @@ public partial class EngineRulesGoldenTests
                 image.SetPixel(x, 1, 10, 20, 30, alpha);
             }
 
-            return image.HasAlpha(game, 0, 0, image.Width, image.Height);
+            return image.HasAlpha(EngineSpec.Of(game).Textures.HasAlphaBlending, 0, 0, image.Width, image.Height);
         });
         table.AskEach("offered as a kind of animated texture: {0}", Enum.GetValues<AnimatedTextureAnimationType>(), static (game, type) => EngineSpec.Of(game).Textures.AnimatedTextureKinds.Contains(type));
         table.AskEach("reason why a kind of animated texture is refused: {0}", Enum.GetValues<AnimatedTextureAnimationType>(),
@@ -179,7 +179,7 @@ public partial class EngineRulesGoldenTests
     }
 
     private static bool IsOffered(BlendMode mode, LevelSettings settings)
-        => TextureExtensions.BlendModeUserNames(settings).Contains(mode.ToString().SplitCamelcase());
+        => settings.Engine.Textures.BlendModes(settings).Contains(mode);
 
     private static string? SlotsThat(Func<WadMoveableId, bool> matches)
     {

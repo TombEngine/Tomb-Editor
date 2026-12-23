@@ -167,7 +167,7 @@ internal static class TextureLookup
 
     private static void CheckBlendMode(LevelSettings settings, BlendMode blendMode)
     {
-        BlendMode[] supported = [.. Enumerable.Range(0, TextureExtensions.BlendModeUserNames(settings).Count).Select(TextureExtensions.ToBlendMode)];
+        IReadOnlyList<BlendMode> supported = settings.Engine.Textures.BlendModes(settings);
 
         if (!supported.Contains(blendMode))
         {
