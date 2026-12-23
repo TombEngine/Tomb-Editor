@@ -632,6 +632,10 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private void UpdateTags(string? value)
     {
+        // The box gives its text also when it loses the focus. Text that nobody changed must not rewrite tags that hold capitals.
+        if (value == Tags)
+            return;
+
         var room = _editor.SelectedRoom;
 
         _typedTags = value ?? string.Empty;
