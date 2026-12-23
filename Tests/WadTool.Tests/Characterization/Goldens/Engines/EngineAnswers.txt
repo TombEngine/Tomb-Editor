@@ -56,9 +56,9 @@ object.copy, to a wad of TR4: the number of moveables that get another slot     
 object.copy, to a wad of TR4: the reference wad is used                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 object.copy of the moveable 35, to a wad of TR4                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 copy window, to a wad of TombEngine: the number of moveables that it asks a slot for          | 0         | 3         | 4         | 0         | 0         | 0         | 3         | 4         | 0         | 0         | 0
-copy window, to a wad of TombEngine: the number of moveables that get another slot            | 109       | 181       | 199       | 435       | 367       | 109       | 181       | 199       | 435       | 435       | 0
+copy window, to a wad of TombEngine: the number of moveables that get another slot            | 121       | 181       | 199       | 435       | 367       | 121       | 181       | 199       | 435       | 435       | 0
 object.copy, to a wad of TombEngine: the number of moveables that need a slot from the caller | 0         | 3         | 4         | 0         | 0         | 0         | 3         | 4         | 0         | 0         | 0
-object.copy, to a wad of TombEngine: the number of moveables that get another slot            | 109       | 181       | 199       | 435       | 367       | 109       | 181       | 199       | 435       | 435       | 0
+object.copy, to a wad of TombEngine: the number of moveables that get another slot            | 121       | 181       | 199       | 435       | 367       | 121       | 181       | 199       | 435       | 435       | 0
 object.copy, to a wad of TombEngine: the reference wad is used                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 object.copy of the moveable 35, to a wad of TombEngine                                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 
