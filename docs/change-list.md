@@ -61,6 +61,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| fix | Shape tools (ramp, pyramid, pipes and so on) and the terrain tool: while you dragged with the mouse, some heights did not come back when the mouse did. With Alt, a detached half of a diagonal step stayed down (or up on a ceiling), and so did the floor that a ceiling had pushed down. An extra split that the drag had just made jumped to height 0 | What you see depends only on where the mouse is now. Back at the start, everything is as it was before the drag |
 | fix | Several rows selected in the object list: only one object was selected | All are selected, moved and deleted together, with one undo |
 | fix | Objects, sectors and rooms could not be pasted | They can, also in another window and after the first one was closed. A pasted flyby camera gets the next number |
 | behaves differently | - | Copy and paste between this build and an older one that is open beside it does not work: the clipboard holds another format |
@@ -216,7 +217,7 @@ A level compiles as before, with these exceptions:
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
 | fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |
-| fix (Tomb Engine) | The custom bump map of a texture (window "Bump maps") was never used, and every compile warned "Error while loading custom external bump map" | It is the normal map of the texture, unless the material of the texture has a normal map of its own. A file that is missing, damaged or of another size is still warned about, and the bump levels of the squares count then |
+| fix (Tomb Engine) | The custom bump map of a texture (window "Bumpmaps") was never used, and every compile warned "Error while loading custom external bump map" | It is the normal map of the texture, unless the material of the texture has a normal map of its own. A file that is missing, damaged or of another size is still warned about, and the bump levels of the squares count then |
 | fix | Two texture areas of one color with the same number of pixels but another shape, for example 64 x 16 and 32 x 32, took one place on the texture page. A face with one of them showed parts of the neighbouring textures. Not in fast mode | Each shape has its own place. Only levels with such areas change |
 | fix (classic engines) | A state change to an animation that does not exist, and an animation command that only Tomb Engine knows, were left out of the level but still counted. The game then ran the state change or the command of the next animation | Only what is in the level is counted. Other levels do not change |
 | new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |

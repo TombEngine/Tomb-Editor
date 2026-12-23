@@ -35,6 +35,7 @@ Tomb Editor:
  * Fixed levels and compiled levels getting broken or lost when the disk is full or the program ends during a save.
  * Fixed custom bump maps of textures not being used with the TEN target.
  * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
+ * Fixed shape tools leaving halves of diagonal steps, floors and new splits at a wrong height when the mouse is moved back during a drag.
  * Fixed faces with a one-colored texture area showing parts of other textures when an area of another shape has the same color.
 
 WadTool:
