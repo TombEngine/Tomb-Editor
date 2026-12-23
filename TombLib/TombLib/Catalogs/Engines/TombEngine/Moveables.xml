@@ -154,7 +154,7 @@
     <moveable id="219" name="KOLD" />
     <moveable id="220" name="WINGED_MUMMY" />
     <moveable id="221" name="CENTAUR_MUTANT" />
-    <moveable id="222" name="DOPPELGANGER" use_body_from="225" />
+    <moveable id="222" name="DOPPELGANGER" />
     <moveable id="223" name="NATLA" />
     <moveable id="225" name="GIANT_MUTANT" />
     <moveable id="227" name="PROJ_SHARD" />
