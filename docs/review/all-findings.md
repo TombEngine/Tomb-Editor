@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 43 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 44 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -208,7 +208,7 @@ Details: [wadtool.md](wadtool.md)
 | 6 | Conversion to Tomb Engine drops data and says nothing | serious | S to M | in part: the losses are named, not avoided |
 | 7 | Convert to Tomb Engine replaces the open wad without asking about unsaved changes | minor | S | in part: a Tomb Engine wad can still be converted |
 | 8 | The skeleton editor keeps two meshes per bone, and changes to one are lost | serious | M | open |
-| 9 | A wad that changed on disk is overwritten without a question | serious | M | open |
+| 9 | A wad that changed on disk is overwritten without a question | serious | M | **fixed** |
 | 10 | Static, sprite and skeleton editors close without asking | serious | M | **fixed** |
 | 11 | The names with an exported offset are parsed in a second, unsafe way | minor | S | open |
 | 12 | "Next frame" check of the animation editor reads old key frames | minor | S | open |

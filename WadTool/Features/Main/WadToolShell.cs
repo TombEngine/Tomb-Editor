@@ -540,6 +540,9 @@ public sealed class WadToolShell : IDisposable
 
         try
         {
+            if (WadFileService.IsOwnFileChanged(wad, outPath) && !_filePrompts.ConfirmReplaceChangedFile(outPath))
+                return false;
+
             _files.Write(wad, outPath);
         }
         catch (Exception exc)

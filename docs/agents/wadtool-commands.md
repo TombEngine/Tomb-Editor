@@ -3577,7 +3577,7 @@ Opens a wad2, a legacy wad or a level of the classic games by its full path, as 
 
 **Save the destination wad**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Saves the destination wad to a .wad2 file: its own file, or the full path that is given. A wad without a file needs a path, and its first save reads it back from the file, which ends the undo history. An existing other file is replaced only with overwrite.
+Saves the destination wad to a .wad2 file: its own file, or the full path that is given. A wad without a file needs a path, and its first save reads it back from the file, which ends the undo history. An existing other file is replaced only with overwrite, and its own file is refused when something else wrote it, unless replaceChangedFile is given.
 
 **Arguments**
 
@@ -3585,6 +3585,7 @@ Saves the destination wad to a .wad2 file: its own file, or the full path that i
 |---|---|---|---|---|
 | `path` | string or null | no |  | The full path of the .wad2 file to write. Without it the destination is saved to its own file, with the .wad2 extension when it was opened from a legacy file; a new wad needs a path. |
 | `overwrite` | boolean | no | `false` | Whether to replace an existing file that is not the file of the wad. Without it such a file refuses the command. |
+| `replaceChangedFile` | boolean | no | `false` | Whether to replace the file of the wad although something else (the user in another program, another agent or a restored backup) wrote it since the wad was opened or saved. Without it such a file refuses the command. Ask the user first: what the file holds is lost. |
 
 **Answer**
 

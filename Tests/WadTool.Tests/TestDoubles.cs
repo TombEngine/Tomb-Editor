@@ -37,6 +37,8 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
 
     public bool LaraAnswer { get; set; }
 
+    public bool ReplaceChangedFileAnswer { get; set; }
+
     public bool ConversionAnswer { get; set; } = true;
 
     /// <summary>Gets or sets the answer to the dialog of a new wad; <see langword="null"/> cancels it.</summary>
@@ -97,6 +99,14 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
         Count(nameof(PickWadToSave));
 
         return SavePath;
+    }
+
+    public bool ConfirmReplaceChangedFile(string path)
+    {
+        Count(nameof(ConfirmReplaceChangedFile));
+        Told.Add(path);
+
+        return ReplaceChangedFileAnswer;
     }
 
     public TRVersion.Game? PickNewWadGameVersion()

@@ -25,4 +25,13 @@ public sealed record DiskFileStamp(string Path, DateTime LastWriteTimeUtc, long 
 
         return new(path, file.LastWriteTimeUtc, file.Length);
     }
+
+    /// <summary>
+    /// Tells whether a file holds something that was never read here, which a save would replace. A file that is gone holds nothing.
+    /// </summary>
+    /// <param name="file">The file that a save would write.</param>
+    /// <param name="known">The file as it was read or written here last, or <see langword="null"/> when neither happened.</param>
+    /// <returns><see langword="true"/> when something else wrote the file.</returns>
+    public static bool IsChanged(string file, DiskFileStamp? known)
+        => File.Exists(file) && (known is null || Read(file) with { Path = known.Path } != known);
 }

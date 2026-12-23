@@ -30,6 +30,11 @@ public interface IWadFilePrompts
     /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
     string? PickWadToSave(string? currentPath);
 
+    /// <summary>Asks whether a save may replace the file of the wad, which something else wrote since the wad was opened from it or saved to it.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns><see langword="true"/> to replace what the file holds; <see langword="false"/> to save nothing.</returns>
+    bool ConfirmReplaceChangedFile(string path);
+
     /// <summary>Asks for the game version of a new wad.</summary>
     /// <returns>The version, or <see langword="null"/> when the user cancels.</returns>
     TRVersion.Game? PickNewWadGameVersion();
