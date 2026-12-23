@@ -231,6 +231,9 @@ Consumers:
   move as each method is touched and read through the Editor forward until then.
 - Undo instances store the value at push time (already) and restore through the service.
 
+The selection belongs to the level session, and a session has one user today. Keep it a service of its own that nothing
+of the level depends on, so that a second user of the same level can get a selection of their own later.
+
 Never add an `Editor.Instance.SomeService` accessor: that is a new path through the god object.
 
 Tests: `Tests/TombEditor.Core.Tests/Selection/SelectionServiceTests.cs` and `Picks/PickServiceTests.cs` (Linux): one

@@ -216,6 +216,10 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 ### Code
 
+- **An undo step of geometry holds the whole room** (`GeometryUndoInstance`) and puts all of it back. With one user that is right,
+  since steps are undone in order. Undoing the step of one author while later steps of another stay would take back their work
+  in that room too. Record only the sectors that changed; it also saves memory. Needed before undo by author is used, and a
+  change of its own, not part of a move.
 - `CommandHandler` still opens seven windows of feature slices for the command families; they belong behind a prompt of
   the slice. The keyboard layout dialog reads the service locator.
 - `FaceTexturing` takes the whole `Editor`. The pure part (fitting UVs) belongs in `TombEditor.Core`.
