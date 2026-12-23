@@ -67,6 +67,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | behaves differently | Copying several ghost blocks copied only one | A message says that it is not possible |
 | fix | A deleted room 0 came back as a new room | The slot stays empty |
 | fix | Raising several selected ghost blocks moved only the first one, without an undo step | All move, with one undo |
+| fix | Turning a diagonal step or a sector turned its ghost block too, but Undo left the ghost block turned | Undo brings the ghost block back |
 | fix | Walls behind a portal beside pasted sectors stayed as they were | They follow at once |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |
