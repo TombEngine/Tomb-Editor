@@ -49,7 +49,6 @@ original game.
 | 14 | TR4, TR5 | Quicksand left from another engine is hidden in the editor and still written. It does nothing there | Do not write it | read |
 | 15 | all | Camera modes and timers left from another engine are hidden and still written | Write what the engine has | read |
 | 16 | TR3, TR3X | The engine draws room sprites, the editor leaves them out | Write them | read, the tint needs the game |
-| 17 | TEN | Room effect Reflection switches the caustics off | Do not write that bit | read |
 | 18 | TR5 | A finish trigger ignores its level number, a secret trigger does nothing | Say so or do not offer it | read |
 | 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
 | 20 | TR4, TR5 | Texture infos above 16384 show wrong textures on rooms | Limit 16384 | read |

@@ -35,7 +35,7 @@ rooms: 103
   10 a room without caustics:
     n=15 fnv=954cbe339a24b866
   11 a room with reflection:
-    n=15 fnv=8191971a2dd16030
+    n=15 fnv=5354ce3c26d0c92e
   12 a room with glow:
     n=15 fnv=6a38eaa3830a0583
   13 a room with movement or flicker:
@@ -277,7 +277,7 @@ rooms: 45
   1 0 below:
     n=16 fnv=6b2da86a8def48b4
   2 1 Reflection 2:
-    n=18 fnv=1d3149a00c70584d
+    n=18 fnv=3441b943ad291b55
   3 1 below:
     n=16 fnv=47ea0d861f197854
   4 2 Glow 2:
