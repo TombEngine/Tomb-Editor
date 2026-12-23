@@ -305,7 +305,8 @@ references](agents) list; the entries below are wider than one command.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
-- Room.cs and the level loaders are the next large files; no design is written.
+- Room.cs, Sector.cs and RoomGeometry.cs are the next large files. What their rework must leave behind for decals, painting, finer faces and
+  brushes is in [face-overlays.md](face-overlays.md) and [freeform-geometry.md](freeform-geometry.md), section 10. The level loaders stay as they are.
 - An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
 
 ## WadTool

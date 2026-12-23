@@ -437,10 +437,13 @@ offsets, the cut into triangles, the light, picking and compiling. Do **not** sh
 | | Sector floor or ceiling | Brush side |
 |---|---|---|
 | Lines | even: 2, 4 or 8 | free, set by the user |
-| Texture | one picture stretched over all cells | one whole tile per cell |
+| Texture | one picture over all cells; single cells may differ | one tile for the side; single cells may differ |
 | Offsets | up and down | away from the side |
 | Edge | stitched to the neighbor | must stay flat, or the brush opens |
-| Name of a cell | computed from the grid | stored strip numbers |
+| Name of a cell | division, column, row | stored strip numbers |
+
+A single cell can have its own texture on both. [face-overlays.md](face-overlays.md) says how a cell is named and what
+happens to its texture when the division changes. This replaces "no per-cell" texturing in detail-geometry.md, section 9.
 
 One class for both would have two of everything. So: one builder function, two owners. Sculpting of brush sides is then
 possible with inner points only. Do it only if people ask. Collision stays the plain brush.
@@ -477,8 +480,10 @@ The base face keeps its texture info and its animation. Things to know:
 
 - Each painted face goes into the list of transparent faces, which the engine sorts in every frame (TEN:
   `Renderer/RendererSorted.cpp:500-540`). Hundreds in view are probably fine, many thousands not (not measured).
-- Two painted faces on one base face have no safe order. Mix all layers into **one** picture per face, with the same
+- Two painted faces on one base face have no safe order. Mix all paint into **one** picture per face, with the same
   corners and the same diagonal as the base.
+- A decal lies above the paint, but a glowing one would be drawn below it. See [face-overlays.md](face-overlays.md),
+  "Paint and decal on the same face".
 - The painted picture has no normal map or other material maps. On a base with strong relief it can look flat.
 - For (c): the engine sets the alpha of each room corner to 1 (TEN: `Renderer/RendererCompatibility.cpp:480`), and the
   level file has no such value. So a format change is needed for a blurry result. Not worth it alone.
@@ -537,8 +542,11 @@ geometry needs from that work. It needs no big rework.
 3. **Room objects that add faces to a room.** One clean path in both compilers for "faces that do not come from a
    sector". Imported models can move there later.
 
-**Leave room for, but do not build:** faces with many triangles (sculpting), a second texture layer on the same corners
-(painting), a second pair of coordinates per corner (masks), light mixed from the plain corners. "Leave room" means
+The list of what must be true at the end is in [face-overlays.md](face-overlays.md), "What the refactor must leave
+behind". Decals are the first user of the new face list and show whether it is good enough.
+
+**Leave room for, but do not build:** faces with many triangles (sculpting), names for single cells, a paint and a decal
+layer on the same corners, a second pair of coordinates per corner (masks), light mixed from the plain corners. "Leave room" means
 only: no new code may assume that a face has 3 or 6 corners, one texture, or a sector.
 
 **Must not be done yet:** new values in `SectorFace`, free geometry inside `Sector`, a general "mesh editor", partial
@@ -552,6 +560,7 @@ Each step is useful alone and can be the last one.
 |---|---|---|---|
 | 0 | Test level with today's bridges, turned | answers the main question, no code | small |
 | 1 | Join the wall methods; face list with owner | cleaner code | medium |
+| 1b | Decals: a second texture on a face | waterfalls over any rock; tests the face list | medium |
 | 2 | Box brush for looks, one texture per side, TombEngine | no Blender for simple shapes | large |
 | 3 | Splits, texture per cell, "Even tiles" | halves and quarters look right | medium |
 | 4 | Wedge, prism, baked shadow, flicker check; then hidden faces | pillars and ramps | medium |
@@ -563,7 +572,7 @@ Each step is useful alone and can be the last one.
 
 Tests for each step:
 
-- 1: all existing goldens stay the same. 2: build function, prj2 round trip, mirror, undo; an old level compiles to the
+- 1: all existing goldens stay the same. 1b: every turn of a decal on every turn of a base, still and animated. 2: build function, prj2 round trip, mirror, undo; an old level compiles to the
   same bytes. 3: strip numbers and textures survive add, move, remove and undo; no T-junction inside a brush.
 - 4: the cases of section 4.5; in doubt a face stays. 5: compiled shapes against the brush, and an engine test level.
 - 6: the number of sequences for cut faces, and a look in the game. 7: detail-geometry.md, sections 6 and 12.
