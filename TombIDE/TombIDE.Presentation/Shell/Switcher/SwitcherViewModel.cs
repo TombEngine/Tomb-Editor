@@ -14,6 +14,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Recents;
+using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.StartPage;
 
@@ -45,6 +46,8 @@ public sealed class SwitcherViewModel : ObservableObject
 	private readonly SemaphoreSlim _recentTurn = new(1, 1);
 
 	private ShellViewModel? _shell;
+	private SwitcherEntry? _chosenEntry;
+	private bool _isBuilding;
 	private bool _isOpen;
 	private string _filterText = string.Empty;
 
@@ -76,6 +79,23 @@ public sealed class SwitcherViewModel : ObservableObject
 
 	/// <summary>Gets the rows of the list, in order.</summary>
 	public ReadOnlyObservableCollection<SwitcherEntry> Entries { get; }
+
+	/// <summary>
+	/// Gets or sets the chosen row. It is <see langword="null"/> while the filter hides that row, and the row again once the list shows it.
+	/// </summary>
+	public SwitcherEntry? SelectedEntry
+	{
+		get => _chosenEntry is { } chosen ? _entries.FirstOrDefault(entry => IsSameRow(entry, chosen)) : null;
+		set
+		{
+			// The list drops its selection while its rows are built again.
+			if (_isBuilding)
+				return;
+
+			_chosenEntry = value;
+			OnPropertyChanged();
+		}
+	}
 
 	/// <summary>Gets the project in front, or <see langword="null"/> when the start page is shown.</summary>
 	public ProjectSessionViewModel? ActiveSession => _shell?.ActiveSession;
@@ -328,11 +348,19 @@ public sealed class SwitcherViewModel : ObservableObject
 
 		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.Exit"], "Misc/exit", Shell.ExitCommand, _text["TombIDE.Shell.Switcher.ExitShortcut"]));
 		entries.Add(new SwitcherSeparatorEntry());
-		entries.Add(new SwitcherHintEntry(_text.Format("TombIDE.Shell.Switcher.Hint", _shortcuts.Get(ShellCommandIds.SwitchProject))));
+		entries.Add(new SwitcherHintEntry(_text.Format("TombIDE.Shell.Switcher.Hint", _shortcuts.Get(ShellCommandIds.SwitchProject), CommandCenterModes.Projects, CommandCenterModes.Commands)));
 
+		_isBuilding = true;
 		_entries.Clear();
 
 		foreach (SwitcherEntry entry in entries)
 			_entries.Add(entry);
+
+		OnPropertyChanged(nameof(SelectedEntry));
+		_isBuilding = false;
 	}
+
+	// The rows of the commands are new objects each time that the list is built, with the commands that they had.
+	private static bool IsSameRow(SwitcherEntry entry, SwitcherEntry chosen)
+		=> ReferenceEquals(entry, chosen) || (entry.Command is { } command && ReferenceEquals(command, chosen.Command));
 }

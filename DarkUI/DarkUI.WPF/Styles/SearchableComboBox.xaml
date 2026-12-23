@@ -134,7 +134,7 @@
 												<ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
 											</ScrollViewer>
 
-											<!--  A search shows its matches here, so the whole list keeps its items and its selection  -->
+											<!--  A search shows its matches here, so the whole list keeps its items and its selection, and, hidden, the size and place of the drop-down  -->
 											<controls:SearchMatchList
 												x:Name="PART_MatchList"
 												AlternationCount="{TemplateBinding AlternationCount}"
@@ -208,18 +208,9 @@
 						</Trigger>
 
 						<Trigger Property="IsPerformingSearch" Value="True">
-							<Setter TargetName="wholeList" Property="Visibility" Value="Collapsed" />
+							<Setter TargetName="wholeList" Property="Visibility" Value="Hidden" />
 							<Setter TargetName="PART_MatchList" Property="Visibility" Value="Visible" />
 						</Trigger>
-
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="IsPerformingSearch" Value="True" />
-								<Condition SourceName="PART_MatchList" Property="HasItems" Value="False" />
-							</MultiTrigger.Conditions>
-
-							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{StaticResource Metric_ComboBox_Popup_NoItemsHeight}" />
-						</MultiTrigger>
 
 						<!--  A grouped list scrolls by pixel, as the ListBox does: scrolling by item would move a whole group per wheel notch  -->
 						<MultiTrigger>

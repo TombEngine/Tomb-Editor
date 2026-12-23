@@ -451,10 +451,6 @@ public class SearchableComboBox : ComboBox
 	{
 		_isMarkedByKey = false;
 		FindMatches();
-
-		if (!IsPerformingSearch)
-			_matchList?.KeepWidth();
-
 		IsPerformingSearch = true;
 		ShowMatches();
 	}

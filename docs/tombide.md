@@ -81,8 +81,9 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   close project, exit). It carries the Launch Game button, the project folder button, the Command Center box and Back and Forward over the session's
   navigation history (50 entries; nearby places in one document merge; going somewhere new drops Forward; an entry that cannot be shown is skipped),
   and a Help menu (updates, About, keyboard shortcuts).
-- **Command Center.** A quick pick of the Toolkit shown over the box: no prefix goes to a page or file, `>` runs commands, `#` switches project, `?` lists the
-  modes. The studio adds its own modes while a studio is mounted. Commands come from one catalog (`ShellCommandCatalog`) that also feeds the key bindings.
+- **Command Center.** A quick pick of the Toolkit shown over the box: no prefix goes to a page or file, `>` runs commands, `project ` searches the open and
+  recent projects, `?` lists the modes. The studio adds its own modes while a studio is mounted. Commands come from one catalog (`ShellCommandCatalog`) that
+  also feeds the key bindings.
 - **Sidebar.** One tile for each mode of the project in front: Levels, Script, VS Code (only for an engine whose scripts open in a code editor, from
   engine data), Plugins (only for an engine with plugins) and Game; then user shortcuts to the suite's programs (Tomb Editor, WadTool, SoundTool and others,
   reorderable, kept in `IdeSettings.json`), and FLEP for an engine that has it.

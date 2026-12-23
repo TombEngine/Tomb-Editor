@@ -503,11 +503,39 @@ public class StartPageTests
 		await Page.RefreshAsync();
 
 		Assert.AreEqual("Second", Page.SelectedProject?.Name);
+	}
 
-		Page.SearchText = "First";
+	[TestMethod]
+	public async Task ASearchChoosesNoOtherProject()
+	{
+		_ = await AddRecentAsync("First", new DateTime(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc));
+		_ = await AddRecentAsync("Second", new DateTime(2026, 11, 27, 9, 0, 0, DateTimeKind.Utc));
+
 		await Page.RefreshAsync();
 
-		Assert.AreEqual("First", Page.SelectedProject?.Name, "The selection moves when its row is filtered out.");
+		Page.SelectedProject = Page.Items.OfType<StartPageProjectRow>().Single(static row => row.Name == "Second");
+		Page.SearchText = "Sec";
+		await Page.Refreshed;
+		Assert.AreEqual("Second", Page.SelectedProject?.Name);
+
+		Page.SearchText = "First";
+		await Page.Refreshed;
+		Assert.AreEqual(1, Page.Items.OfType<StartPageProjectRow>().Count());
+		Assert.IsNull(Page.SelectedProject);
+		Assert.IsFalse(Page.OpenSelectedCommand.CanExecute(null), "The button does not open a project that the user did not choose.");
+
+		Page.SearchText = string.Empty;
+		await Page.Refreshed;
+		Assert.AreEqual("Second", Page.SelectedProject?.Name);
+
+		// A project that is chosen among the matches is the chosen one from then on.
+		Page.SearchText = "First";
+		await Page.Refreshed;
+		Page.SelectedProject = Page.Items.OfType<StartPageProjectRow>().Single();
+		Assert.IsTrue(Page.OpenSelectedCommand.CanExecute(null));
+		Page.SearchText = string.Empty;
+		await Page.Refreshed;
+		Assert.AreEqual("First", Page.SelectedProject?.Name);
 	}
 
 	[TestMethod]

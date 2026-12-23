@@ -226,6 +226,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Shift and a click over a closed group also selected the objects hidden in it, and Delete removed them | Only the rows that you see are selected |
 | fix | The question before a deletion did not say how many objects are selected | It names the number |
 | fix | Sprite sequence editor: sprites could not be dragged to another place | They can, several at once too |
+| fix | Content browser: a search that hid the selected objects took the selection away, and the editor went to the first object of the wads | They stay selected and are shown again after the search |
 
 ## TombIDE
 
@@ -244,6 +245,10 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | Script catalog: Up, Down and Enter in the search moved through the list and opened the description | Down goes to the list, where the keys work. Enter only searches at once |
 | behaves differently | Enter in the search of the start page opened the selected project | It only searches at once. Down goes to the list, Enter opens there |
 | behaves differently | Enter in the search of the options pressed OK | It only searches at once |
+| fix | Options: a search lost the page that you were on, and a search without a match showed an empty window | The page is shown again after the search, and a message says that nothing was found |
+| fix | List of the logo button: a search lost the selected row, Escape in the empty search box did nothing, and the hint named the wrong key for the projects in the Command Center | The row is selected again, Escape closes the list, and the hint names `project ` |
+| fix | Start page: a search selected the first project that it found, so "Open Selected Project" opened another project than the one you had selected | A search selects nothing. While it hides the selected project the button is off. After the search the project is selected again |
+| fix | Script catalog and problems: the selected row was lost after a search | It is selected again |
 
 ## All tools
 
@@ -257,6 +262,7 @@ An old level can show these warnings for the first time. The level itself is the
 | looks different | The entry that the arrow keys reached in an open drop-down list was hard to see | It has a background |
 | behaves differently | A search for one letter that no entry contains showed every entry | It shows none |
 | fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
+| fix | The arrow keys, Home and End did not go from page to page in the options and the level settings | They do, when the list of the pages has the focus |
 | fix | The search of the item lists and the imported geometry list did not look at the names | It does |
 | fix | Enter in the search of the function list of a node closed the list | It stays open and shows the matches. Down and Enter take one and close the list |
 | fix | Letters typed on a drop-down list of a node added or linked nodes, and Delete deleted the node | These keys belong to the list |

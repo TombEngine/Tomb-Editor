@@ -126,14 +126,15 @@
                                 Background="{DynamicResource Brush_Surface_Sunken}"
                                 BorderBrush="{DynamicResource Brush_Border}"
                                 BorderThickness="0,0,1,0">
-                                <ScrollViewer
+                                <controls:PageListScrollViewer
                                     Focusable="False"
                                     HorizontalScrollBarVisibility="Disabled"
+                                    Style="{DynamicResource {x:Type ScrollViewer}}"
                                     VerticalScrollBarVisibility="Auto">
                                     <StackPanel
                                         IsItemsHost="True"
                                         KeyboardNavigation.TabIndex="1" />
-                                </ScrollViewer>
+                                </controls:PageListScrollViewer>
                             </Border>
 
                             <!--  Right: the selected page content (header-less)  -->

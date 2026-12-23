@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
+using System.Windows;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Catalogs;
@@ -85,6 +86,49 @@ public class ScriptCatalogTests
 		catalog.ApplySearch();
 
 		Assert.AreEqual(0, catalog.Rows.Count);
+	});
+
+	[TestMethod]
+	public void TheSelectedRow_IsSelectedAgain_WhenTheSearchShowsIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartTrngAsync();
+
+		var catalog = studio.Services.GetRequiredService<ScriptCatalogViewModel>();
+
+		await catalog.LoadAsync();
+
+		var window = new Window { Content = new ScriptCatalogView(catalog), Width = 420, Height = 240, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		try
+		{
+			window.Show();
+			WpfTestHost.Flush();
+
+			CatalogRowItem chosen = catalog.Rows[^1];
+
+			catalog.SelectedRow = chosen;
+			catalog.IsDescriptionOpen = true;
+
+			int requests = 0;
+
+			catalog.DescriptionRequested += (_, _) => requests++;
+
+			catalog.SearchText = chosen.Identity;
+			Assert.AreSame(chosen, catalog.SelectedRow, "The search shows the row.");
+
+			catalog.SearchText = "zzz-no-such-entry";
+			Assert.IsNull(catalog.SelectedRow, "The search hides the row.");
+
+			catalog.SearchText = string.Empty;
+			WpfTestHost.Flush();
+			Assert.AreSame(chosen, catalog.SelectedRow);
+			Assert.AreEqual(0, requests, "The description of the row is shown already.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
 	});
 
 	[TestMethod]
