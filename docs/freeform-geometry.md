@@ -528,8 +528,8 @@ weakness of (b). In (d) the textures stay sharp and only the border of the paint
 
 ## 10. Shared groundwork, and the rework of `Room`, `Sector` and `RoomGeometry`
 
-`docs/open-work.md` says that `Room.cs` is the next large file and that no design exists. This is what freeform
-geometry needs from that work. It needs no big rework.
+The design of that work is in [room-geometry-rework.md](room-geometry-rework.md). This is what freeform geometry needs from
+it. It needs no big rework.
 
 **Do first:**
 
