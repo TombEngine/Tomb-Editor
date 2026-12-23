@@ -47,6 +47,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Files in folders whose names repeat in the path were not found | They are found |
 | fix | An animated texture with a high negative scroll speed, from an imported .prj, was damaged by saving | It is saved right |
 | fix | Tomb Editor did not start while TombIDE compiled a level, after a crashed copy, or with a damaged `user.config` | It starts. If a running copy does not answer, a message says so |
+| fix | Keys of the older version that two commands shared, or that cannot be used any more, were dropped without a word at the first start | A message at the first start names them |
 
 ### Rooms, objects and selection
 
