@@ -30,7 +30,6 @@ original game.
 | 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
 | 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |
 | 8 | TRNG | More than 2048 texture infos of animated textures overrun a table when the level loads. A group texturing tool gets there fast: each part of a frame is a sequence of its own, so 128 parts of 16 frames are enough. Nothing warns | Warn above 2048, and leave further parts still | read |
-| 8b | TRNG, TRNG CE | More than 40 animated sequences pass a table, so a set without an entry among the first 40 plays at a wrong speed. "Second p-range" (flip effect 59) finds nothing when the first set only has parts or variants | One entry in the header for each set, as NGLE writes it | read |
 | 9 | TRNG, TRNG CE | Rooms above 512 overwrite data of the engine when the level loads. The editor allows 1023 | Limit 512, for the room slots too | read |
 | 9b | TR4, TRNG | A long sound overruns a buffer. The warning measures the source file and not the converted sound: 20 seconds at 11 kHz and 8 bit pass without one | Measure the converted sound: 256 KB for TR4, 768 KB for TRNG | read |
 
@@ -66,7 +65,6 @@ original game.
 | 31 | TEN | Three rules say where Lara slides. The rule of 36 degrees is right | One rule | read |
 | 32 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
 | 33 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |
-| 34 | TRNG, TRNG CE | "Animation range" means a number inside the finished level | One entry for each set solves it with 8 | read |
 | 35 | TEN | A font texture is offered and never used. More than 8192 samples are refused | Do not offer it; limit 8192 | read |
 | 36 | all but TEN | Room size 32 is allowed, "too big" or not offered, by place | One limit | read |
 | 37 | TR4, TRNG, TRNG CE, TEN | Four places disagree about script IDs. A placed object gets one in TR4, TRNG and TRNG CE. The name and the context menu show it, and pasted rooms get new ones, only in TRNG and TRNG CE. `objects.assign-script-id` also gives one in TEN, and refuses TR4 | One rule, after reading what each engine does with the IDs | read in the suite only |

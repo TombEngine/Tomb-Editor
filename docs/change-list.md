@@ -179,7 +179,7 @@ A level compiles as before, with these exceptions:
 | new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |
 | new warning | A trigger that the engine does not have was left out and nothing said so | "Trigger '...' was not included in the level because its type, target or values are not supported by ..." |
 | new warning | Selected sounds that no loaded sound catalog has were left out and nothing said so | A warning with their number and the names of the first ones |
-| new warning (TRNG) | Settings of animated textures exist for 40 sequences; a level with more said nothing | A warning with the number of sequences |
+| new warning (TRNG) | Settings of animated textures exist for 40 sets; a level with more said nothing | A warning with the number of sets. Sets that no face shows lose their settings first |
 | new warning | Sounds whose samples were not found were left out and nothing said so | A warning with their number and the names of the first ten |
 
 An old level can show these warnings for the first time. The level itself is the same as before.
@@ -199,6 +199,8 @@ meant them:
 | fix. **Look through your level** | Action 45, "Activate or Untrigger the FlyBy camera sequence", started another sequence than the one of its camera: that with the number of the camera, counted over the whole level | It starts the sequence of the camera that it names. If you picked another camera to get the right sequence, pick a camera of the sequence itself now |
 | behaves differently | Flip effects 77 and 80, "Force Animation of slot for Lara", offered every slot of the wads. The engine only reads slots up to 127: it played the animation of another slot, and often left out the other triggers of the sector | The list has the slots 0 to 127. A trigger that has a larger one stays as it is until you change it: when you open it, the list shows its first slot instead, and OK saves that |
 | new warning | Nothing said that a flip effect or an action has an extra value that the engine cannot read | A warning with the number that the engine reads |
+| behaves differently. **Look through your level** | The number of an animation range (flip effects 56, 57, 60 and 94, condition 32) counted the sequences of the finished level: every variant of a set (mirrored, additive, a part of a frame) took a number, and a set that no face shows took none | It counts the sets, as NGLE did: first those that scroll, then the others, each in the order of the "Animated textures" window. The trigger window shows the name of the set beside each number. A number that you found by trying may mean another set now |
+| fix | With more than 40 sequences, a set could play at a wrong speed, and flip effect 59, "second p-range", did nothing when the first set had several variants | Only the sets count |
 
 ## WadTool
 

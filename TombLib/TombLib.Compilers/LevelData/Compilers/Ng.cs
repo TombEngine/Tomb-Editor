@@ -4,15 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using TombLib.IO;
+using TombLib.LevelData.Triggers;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers
 {
     public sealed partial class LevelCompilerClassicTR
     {
-        // The number of animated texture sequences that the header has settings for
-        private const int _ngAnimatedRangeCount = 40;
-
         private Dictionary<ushort, ushort> _remappedTiles;
 
         private void WriteNgHeader(BinaryWriterEx writer, string ngVersion)
@@ -68,84 +66,22 @@ namespace TombLib.LevelData.Compilers
         {
             var startOfChunk = writer.BaseStream.Position;
 
-            if (_textureInfoManager.AnimatedTextures.Count > _ngAnimatedRangeCount)
-            {
-                _progressReporter.ReportWarn("Level has " + _textureInfoManager.AnimatedTextures.Count + " animated texture sequences, but TRNG has settings for " + _ngAnimatedRangeCount
-                    + " only. The others may not play at their own speed. Every part of an animated texture that a group texturing tool made counts as a sequence.");
-            }
+            IReadOnlyList<AnimatedTextureSet> ranges = CollectNgAnimationRanges();
 
             writer.Write((ushort)0);
             writer.Write((ushort)0x8002);
 
-            // Count number of textures with UVRotate
+            // The engine expects the sets that scroll first and finds each of them by its set number
             writer.Write((byte)0x01);
-            writer.Write(checked((byte)_textureInfoManager.UvRotateCount));
-            writer.Write((short)_textureInfoManager.AnimatedTextures.Count);
+            writer.Write((byte)ranges.Count(set => set.IsUvRotate));
+            writer.Write((short)ranges.Count);
 
-            // Array VetInfoRangeAnim
-            for (var i = 0; i < _ngAnimatedRangeCount; i++)
-            {
-                if (i >= _textureInfoManager.AnimatedTextures.Count)
-                    writer.Write((short)0);
-                else
-                {
-                    var param = (ushort)0;
-                    var set = _textureInfoManager.AnimatedTextures[i].Key;
+            ushort[] setNumbers = [.. ranges.Select(set => (ushort)_level.Settings.AnimatedTextureSets.ReferenceIndexOf(set))];
 
-                    switch (set.AnimationType)
-                    {
-                        case AnimatedTextureAnimationType.Frames:
-                            param |= (ushort)MathC.Clamp(Math.Round(1000.0f / (set.Fps == 0 ? 16 : set.Fps)), 0, 0x1fff);
-                            break;
-                        case AnimatedTextureAnimationType.PFrames:
-                            param = 0x4000;
-                            break;
-                        case AnimatedTextureAnimationType.UVRotate:
-                            param = 0x8000;
-                            param |= (ushort)(set.Fps > 31 ? 0 : (int)MathC.Clamp(Math.Round(set.Fps), 0, 0x1F) << 8); // 0 means 'MAX FPS'
-                            param |= (ushort)(set.UvRotate & 0x00FF);
-                            break;
-                        case AnimatedTextureAnimationType.RiverRotate:
-                            param = 0xA000;
-                            param |= (ushort)(set.Fps > 31 ? 0 : (int)MathC.Clamp(Math.Round(set.Fps), 0, 0x1F) << 8); // 0 means 'MAX FPS'
-                            param |= (ushort)(set.UvRotate & 0x00FF);
-                            break;
-                        case AnimatedTextureAnimationType.HalfRotate:
-                            param = 0xC000;
-                            param |= (ushort)(set.Fps > 31 ? 0 : (int)MathC.Clamp(Math.Round(set.Fps), 0, 0x1F) << 8); // 0 means 'MAX FPS'
-                            param |= (ushort)(set.UvRotate & 0x00FF);
-                            break;
-                        default:
-                            throw new NotSupportedException("Unsupported NG animation type encountered.");
-                    }
-
-                    writer.Write(param);
-                }
-            }
-
-            // Array VetFromTex
-            for (var i = 0; i < _ngAnimatedRangeCount; i++)
-            {
-                if (i >= _textureInfoManager.AnimatedTextures.Count)
-                    writer.Write((short)0);
-                else
-                {
-                    var set = _textureInfoManager.AnimatedTextures[i];
-                    writer.Write(_remappedTiles[set.Value.First()]);
-                }
-            }
-
-            // Array VetToTex
-            for (var i = 0; i < _ngAnimatedRangeCount; i++)
-            {
-                if (i >= _textureInfoManager.AnimatedTextures.Count)
-                    writer.Write((short)0);
-                else
-                {
-                    var set = _textureInfoManager.AnimatedTextures[i];
-                    writer.Write(_remappedTiles[set.Value.Last()]);
-                }
-            }
+            // Settings of each set, then the first and the last set number that they are for
+            WriteNgAnimationRangeWords(writer, [.. ranges.Select(GetNgAnimationRangeSettings)]);
+            WriteNgAnimationRangeWords(writer, setNumbers);
+            WriteNgAnimationRangeWords(writer, setNumbers);
 
             var sizeDefault = (short)64;
             writer.Write(sizeDefault);
@@ -155,6 +91,51 @@ namespace TombLib.LevelData.Compilers
             writer.Seek((int)startOfChunk, SeekOrigin.Begin);
             writer.Write((ushort)numWords);
             writer.Seek((int)endOfChunk, SeekOrigin.Begin);
+        }
+
+        private IReadOnlyList<AnimatedTextureSet> CollectNgAnimationRanges()
+        {
+            var ranges = AnimationRanges.Of(_level.Settings).ToList();
+            var used = _textureInfoManager.AnimatedTextures.Select(sequence => sequence.Key).ToHashSet<AnimatedTextureSet>(ReferenceEqualityComparer.Instance);
+
+            if (used.Any(set => set.AnimationType == AnimatedTextureAnimationType.Video))
+                throw new NotSupportedException("Unsupported NG animation type encountered.");
+
+            if (ranges.Count > AnimationRanges.Capacity)
+            {
+                _progressReporter.ReportWarn("Level has " + ranges.Count + " animated texture sets, but TRNG has settings for " + AnimationRanges.Capacity
+                    + " only. Sets that no face shows are left out first, then the last ones, which may not play at their own speed. The animation ranges in triggers may have other numbers.");
+
+                for (int i = ranges.Count - 1; i >= 0 && ranges.Count > AnimationRanges.Capacity; i--)
+                {
+                    if (!used.Contains(ranges[i]))
+                        ranges.RemoveAt(i);
+                }
+            }
+
+            return [.. ranges.Take(AnimationRanges.Capacity)];
+        }
+
+        private static ushort GetNgAnimationRangeSettings(AnimatedTextureSet set)
+        {
+            // Zero frames per second mean the highest speed here
+            int scrollSpeed = (set.Fps > 31 ? 0 : (int)MathC.Clamp(Math.Round(set.Fps), 0, 0x1F) << 8) | (set.UvRotate & 0x00FF);
+
+            return set.AnimationType switch
+            {
+                AnimatedTextureAnimationType.Frames => (ushort)MathC.Clamp(Math.Round(1000.0f / (set.Fps == 0 ? 16 : set.Fps)), 0, 0x1fff),
+                AnimatedTextureAnimationType.PFrames => 0x4000,
+                AnimatedTextureAnimationType.UVRotate => (ushort)(0x8000 | scrollSpeed),
+                AnimatedTextureAnimationType.RiverRotate => (ushort)(0xA000 | scrollSpeed),
+                AnimatedTextureAnimationType.HalfRotate => (ushort)(0xC000 | scrollSpeed),
+                _ => throw new ArgumentException("TRNG does not play sets of the type " + set.AnimationType + ".", nameof(set))
+            };
+        }
+
+        private static void WriteNgAnimationRangeWords(BinaryWriter writer, IReadOnlyList<ushort> words)
+        {
+            for (int i = 0; i < AnimationRanges.Capacity; i++)
+                writer.Write(i < words.Count ? words[i] : (ushort)0);
         }
 
         private void WriteNgChunkRemapRooms(BinaryWriter writer)

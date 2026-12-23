@@ -213,6 +213,15 @@ public partial class TriggerParameterView : UserControl
 				comboPart.SelectedItem = match;
 				if (match is null)
 				{
+					// The number of an animated texture set stays when the set got another name.
+					if (ParameterRange.Kind == NgParameterKind.AnimationRanges
+						&& Parameter is TriggerParameterUshort number
+						&& listOfThings.OfType<TriggerParameterUshort>().FirstOrDefault(item => item.Key == number.Key) is { } renamed)
+					{
+						Parameter = renamed;
+						return; // Re-enters via OnParameterChanged.
+					}
+
 					if (listOfThings.Length > 0)
 					{
 						Parameter = listOfThings.First();

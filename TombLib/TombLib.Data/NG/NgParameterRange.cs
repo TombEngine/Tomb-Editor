@@ -32,6 +32,7 @@ namespace TombLib.NG
         StringsList255, // STRING_LIST_255
         WadSlots, // WAD-SLOTS
         LowWadSlots, // The wad slots that an extra value has room for
+        AnimationRanges, // The numbers of a linear model, with the animated texture sets that they mean
         StaticsSlots, // STATIC_SLOTS
         LaraStartPosOcb, // LARA_POS_OCB
         VolumeEventSets,
@@ -110,6 +111,16 @@ namespace TombLib.NG
             Kind = NgParameterKind.LinearModel;
             LinearModel = linearModel;
         }
+
+        private NgParameterRange(NgParameterKind kind, NgLinearModel? linearModel)
+            : this(kind)
+        {
+            LinearModel = linearModel;
+        }
+
+        // The same numbers with the names of the animated texture sets that they mean.
+        internal NgParameterRange AsAnimationRanges()
+            => Kind == NgParameterKind.LinearModel ? new NgParameterRange(NgParameterKind.AnimationRanges, LinearModel) : this;
 
         public NgParameterRange(IEnumerable<NgParameterRange> choice)
         {
@@ -277,9 +288,11 @@ namespace TombLib.NG
                     return FixedEnumeration.Values;
 
                 case NgParameterKind.LinearModel:
+                case NgParameterKind.AnimationRanges:
                     NgLinearModel linearModel = LinearModel.Value;
-                    return Enumerable.Range(linearModel.Start, linearModel.EndInclusive + 1 - linearModel.Start)
+                    IEnumerable<TriggerParameterUshort> numbers = Enumerable.Range(linearModel.Start, linearModel.EndInclusive + 1 - linearModel.Start)
                         .Select(i => new TriggerParameterUshort((ushort)i, linearModel.ToString((ushort)i)));
+                    return Kind == NgParameterKind.AnimationRanges && level?.Settings != null ? AnimationRanges.Name(level.Settings, numbers) : numbers;
 
                 case NgParameterKind.Choice:
                     return Choices.Aggregate(

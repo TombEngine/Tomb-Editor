@@ -1120,7 +1120,7 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void PrepareAnimatedTextures()
         {
-            // Put UVRotate sequences first and the parts of frames last, because TRNG has settings for the first sequences only
+            // Put UVRotate sequences first, as the engine counts them, and the parts of frames last
             _actualAnimTextures = _actualAnimTextures.OrderBy(item => !item.Origin.IsUvRotate).ThenBy(item => item.ShowsPart).ToList();
 
             // Build index table
