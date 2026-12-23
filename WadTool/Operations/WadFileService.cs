@@ -32,6 +32,10 @@ namespace WadTool.Operations;
 /// </remarks>
 public sealed class WadFileService
 {
+    private const string ChangedFileMessage =
+        " was written by something else since the wad was opened from it or saved to it, so saving the wad would replace those changes. Ask the user: save the wad to another file with path, "
+        + "or run the command again with replaceChangedFile only after the user agreed to lose what is in the file.";
+
     private readonly IWadWorkspace _workspace;
     private readonly WadToolSettingsSession _settings;
 
@@ -127,11 +131,12 @@ public sealed class WadFileService
     /// <summary>Saves the destination wad to a wad2 file.</summary>
     /// <param name="path">The file, or <see langword="null"/> for the file of the wad with the wad2 extension.</param>
     /// <param name="overwrite">Whether an existing file other than the file of the wad may be replaced.</param>
+    /// <param name="replaceChangedFile">Whether the file of the wad may be replaced when something else wrote it since the wad was opened from it or saved to it.</param>
     /// <returns>The file that was written.</returns>
     /// <exception cref="ArgumentException">No path was given for a wad without a file.</exception>
     /// <exception cref="CommandInvalidArgumentsException">The path is not a full .wad2 path in a folder that exists, or the file exists and may not be replaced.</exception>
-    /// <exception cref="InvalidOperationException">No destination wad is open, or the file could not be written or read back.</exception>
-    public string Save(string? path, bool overwrite)
+    /// <exception cref="InvalidOperationException">No destination wad is open, the file of the wad has changed and may not be replaced, or the file could not be written or read back.</exception>
+    public string Save(string? path, bool overwrite, bool replaceChangedFile)
     {
         var wad = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
         string? ownFile = OwnFile(wad);
@@ -149,10 +154,20 @@ public sealed class WadFileService
                 AgentFilePaths.RequireFreeOrOverwrite(target, overwrite);
         }
 
+        if (!replaceChangedFile && IsOwnFileChanged(wad, target))
+            throw new InvalidOperationException("The file \"" + target + "\"" + ChangedFileMessage);
+
         Write(wad, target);
 
         return target;
     }
+
+    /// <summary>Tells whether a save would replace what something else wrote to the file of a wad since the wad was opened from it or saved to it.</summary>
+    /// <param name="wad">The wad.</param>
+    /// <param name="path">The file that the save would write.</param>
+    /// <returns><see langword="true"/> when the file is the one of the wad and has changed; <see langword="false"/> for another file, and for a file that is gone.</returns>
+    internal static bool IsOwnFileChanged(Wad2 wad, string path)
+        => AgentFilePaths.AreSameFile(path, OwnFile(wad)) && DiskFileStamp.IsChanged(path, wad.KnownFile);
 
     /// <summary>
     /// Writes a wad to a wad2 file: the save of <c>wad.save</c> and of Save, Save As and the conversion of the window, after the path is known. A wad that had no file is read back from

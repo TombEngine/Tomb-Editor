@@ -9,7 +9,7 @@ Not repeated here:
 
 - the planned refactors: [god-files.md](god-files.md) (`EditorActions.cs`), [editor-state.md](editor-state.md)
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
-  [detail-geometry.md](detail-geometry.md);
+  [detail-geometry.md](detail-geometry.md), [freeform-geometry.md](freeform-geometry.md);
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
 - the open findings of the review of the agent interface: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
@@ -23,19 +23,12 @@ Not repeated here:
 
 ## First after the engine rules are moved
 
-Agreed with the owner, in this order. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
+Agreed with the owner. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
 request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
 
-1. **TRNG, more than 2048 texture infos of animated textures** overrun a table while the level loads. New with the port of
-   [#1124](https://github.com/TombEngine/Tomb-Editor/pull/1124): 128 different parts of a frame in a set of 16 frames are enough, and
-   nothing warns. Warn, and leave further parts still. [engine-corrections.md](engine-corrections.md), 8.
-2. **TRNG, more than 40 animated sequences** can play at a wrong speed, and flip effect 59 (second p-range) can find nothing. Write
-   one entry in the header for each set. engine-corrections.md, 8b.
-3. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
-   is painted with Brush or Fill stands still. The pull request keeps it. `TexturingServices.Texture` does the same for the agent
-   command.
-4. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
-   and a look at it in a game ([windows-checks.md](windows-checks.md), the entry "#1124").
+- **A look at #1124 in a classic game or TRNG.** The parts of an animated frame were seen playing in step in Tomb Engine, and the compiled TR4 level was
+  checked ([windows-checks.md](windows-checks.md), the entry "#1124"). The sources of TR2 to TR5, TRNG, TRX and Tomb Engine are read: each one moves
+  all sequences by one frame at the same time. The original TR1 was not at hand; TRX plays TR1 levels the same way.
 
 The other wrong engine rules follow, see engine-corrections.md.
 
@@ -310,7 +303,9 @@ references](agents) list; the entries below are wider than one command.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
-- Room.cs and the level loaders are the next large files; no design is written.
+- The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
+- Room.cs, Sector.cs and RoomGeometry.cs are the next large files. What their rework must leave behind for decals, painting, finer faces and
+  brushes is in [face-overlays.md](face-overlays.md) and [freeform-geometry.md](freeform-geometry.md), section 10. The level loaders stay as they are.
 - An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
 
 ## WadTool

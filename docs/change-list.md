@@ -55,6 +55,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Animated textures: a change left the level without the mark for unsaved changes, so closing the editor lost it without a question. The same for a custom bump file that was picked or removed | Closing asks |
 | behaves differently | A project whose number for the game version names no engine was opened with wrong rules | It is refused with a message, in the editor and in a batch build |
 | behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
+| fix | A default texture, a color of the palette, a favorite of the content browser and the name that "Copy Lua name to clipboard" gives an object were lost when you closed the level without another change, because nothing asked to save | Each of them marks the level as changed. The new Lua name can be undone |
 
 ### Rooms, objects and selection
 
@@ -121,6 +122,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | looks different | The 2D map was white in every theme | Its sheet, grid, outlines, numbers and depth bar match the theme of the window. Rooms keep your view colors, and a 2D background that you set yourself is used as it is. For the old look, choose **Classic (light)** at **2D map colors** (Options, View colors) |
 | looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | Marks and numbers can be read in every theme and on every background. Locked rooms have the wide stripes of the classic editor again |
 | looks different | On a dark 2D background, such as the one of the preset **Dark**, the grid was glaring and the numbers and outlines were hard to see | They fit the background, also with **Classic (light)** |
+| fix | "Delete lights in selected rooms" asked whether to delete all lights in the level | The question names the selected rooms. What the command deletes is the same |
+| fix | Moving a locked room asked "Unlock and continue?", and Yes only unlocked it | Yes unlocks the room and moves it. Undo takes back the move first, and then locks the room again. A room that you drag in the 2D map moves as far as you had dragged it when the question came |
+| fix | A part of an animated texture that a group tool had put on a face stood still when you picked it from the face and painted it on another | The painted part plays the animation too. A new selection on the texture map is a texture of its own again. Existing levels are not changed; paint the still faces again to animate them |
 
 ### Dialogs and event sets
 
@@ -166,6 +170,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
 | fix | Animated textures, also in WadTool: the texture of a frame could not be picked in the list, which showed an empty box. Check boxes in lists turned into such a box while they were edited | The list of textures and the check boxes are shown |
 | fix | Flyby camera: closing with X keeps the changes, but lost a number typed without Enter | It keeps that number too |
+| fix | Closing the window of a moveable, a static or an imported geometry by its X kept the color that you had only tried out. Cancel took it back, but the 3D view kept showing it. The test sound of the sound source window went on after the X | The X does what Cancel does: the old color is back at once in the 3D view too, and the sound stops |
+| fix | OK or Apply in the level settings, pressed while an added wad or sound catalog was still loading, dropped it without a word | OK and Apply are available again when the files have loaded |
+| fix | The level settings closed with an error when the list of merged static meshes held one that its wad no longer had | The list names the slot of such a static mesh |
 
 ### Small sizes
 
@@ -216,10 +223,35 @@ A level compiles as before, with these exceptions:
 | new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |
 | new warning | A trigger that the engine does not have was left out and nothing said so | "Trigger '...' was not included in the level because its type, target or values are not supported by ..." |
 | new warning | Selected sounds that no loaded sound catalog has were left out and nothing said so | A warning with their number and the names of the first ones |
-| new warning (TRNG) | Settings of animated textures exist for 40 sequences; a level with more said nothing | A warning with the number of sequences |
+| new warning (TRNG) | Settings of animated textures exist for 40 sets; a level with more said nothing | A warning with the number of sets. Sets that no face shows lose their settings first |
 | new warning | Sounds whose samples were not found were left out and nothing said so | A warning with their number and the names of the first ten |
 
 An old level can show these warnings for the first time. The level itself is the same as before.
+
+### TRNG and TRNG Community Edition
+
+Here the next build makes something else of an old level, because the engine read some values in another way than the editor
+meant them:
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | Condition 34, "Lara is touching the Static item": the engine also took the number of the static for the number of an object, and reset the timer of that object | The condition names the static only. The same goes for conditions of a plugin that name a static, a camera, a sink or a flyby camera |
+| fix. **Look through your level** | In a sector with a condition that has no extra value, such as "Present inventory item", the doors and other objects, the flip maps and the sound tracks never started. These are the conditions 1, 2, 15, 17 to 19, 26 to 28, 30, 31, 33 to 35, 46 to 51, 56 to 59, 81 and 85 to 92 | They start when the condition is true. An object, flip map or track that you left in such a sector because it did nothing works now. The code bits of the condition count too, and a trigger beside it with other bits gets a warning |
+| fix. **Look through your level** | An action whose extra value is odd (1, 3, 5 and so on) and that is the first trigger of its sector ran once and never again, and the other triggers of the sector worked once too | It runs each time, as long as Lara stands there, unless "One shot" is checked. If your level needs it once, check "One shot" |
+| fix | A negative timer in the first trigger of a sector switched "One shot" and all code bits on, so a door did not wait for its other triggers | The timer changes nothing but the time |
+| new warning | The engine reads the timer of a sector as a number from -128 to 127, so 200 is -56 for it, and 300 is 44. Nothing said so | A warning with both numbers. For a longer time add a trigger with the target type "TimerfieldNg" to the sector |
+| fix. **Look through your level** | Action 45, "Activate or Untrigger the FlyBy camera sequence", started another sequence than the one of its camera: that with the number of the camera, counted over the whole level | It starts the sequence of the camera that it names. If you picked another camera to get the right sequence, pick a camera of the sequence itself now |
+| behaves differently | Flip effects 77 and 80, "Force Animation of slot for Lara", offered every slot of the wads. The engine only reads slots up to 127: it played the animation of another slot, and often left out the other triggers of the sector | The list has the slots 0 to 127. A trigger that has a larger one stays as it is until you change it: when you open it, the list shows its first slot instead, and OK saves that |
+| new warning | Nothing said that a flip effect or an action has an extra value that the engine cannot read | A warning with the number that the engine reads |
+| behaves differently. **Look through your level** | The number of an animation range (flip effects 56, 57, 60 and 94, condition 32) counted the sequences of the finished level: every variant of a set (mirrored, additive, a part of a frame) took a number, and a set that no face shows took none | It counts the sets, as NGLE did: first those that scroll, then the others, each in the order of the "Animated textures" window. The trigger window shows the name of the set beside each number. A number that you found by trying may mean another set now |
+| fix | With more than 40 sequences, a set could play at a wrong speed, and flip effect 59, "second p-range", did nothing when the first set had several variants | Only the sets count |
+| fix. **Look through your level** | A scrolling texture that a level only shows additive or mirrored stood still, and other textures could flicker | It scrolls. If you added a plain face out of sight to make it move, you no longer need it |
+| behaves differently | A scrolling set with more than 16 textures in the finished level, where each frame counts again as additive and as mirrored, damaged data of the engine | The textures above 16 stand still, with a warning |
+| fix | More than 2048 textures in animated sequences overran a table of the engine. The parts that a group texturing tool makes get there fast: 129 parts of 16 frames are enough. The last parts could then play at a wrong speed | They play at the speed of their set |
+| behaves differently | More than 1024 animated sequences overran another table, without a warning | The last ones stand still, with a warning |
+| fix (every engine) | The warning about a sound that is too long measured its file. 20 seconds at 11 kHz and 8 bit passed without one, although they are four times as long in the level, and a long stereo file gave one for nothing | It measures the sound as it goes into the level. The limit is the same: 256 KB, which are about 6 seconds, and 32 MB for Tomb Engine |
+| new warning | TRNG has room for 512 rooms, flip rooms included. A level with more overwrites other data of the engine, and saving a game in it can crash. The editor said that 1023 are fine | The build warns above 512, and the statistics bar and `rules.get` show 512. You can still make more rooms, and the level is built as before |
+| new warning | A room in a slot above 511 cannot be found by its number in the script, and a static mesh in it can be mixed up with another one | The build names the first such room. A new room takes the lowest free slot, so a room that is copied and deleted moves down |
 
 ## WadTool
 
@@ -266,6 +298,11 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | The question before a deletion did not say how many objects are selected | It names the number |
 | fix | Sprite sequence editor: sprites could not be dragged to another place | They can, several at once too |
 | fix | Content browser: a search that hid the selected objects took the selection away, and the editor went to the first object of the wads | They stay selected and are shown again after the search |
+| fix | Save wrote over a wad that another program, or a second WadTool, had changed on disk since it was opened, without a word | It asks first. No saves nothing, so you can use Save As and keep both. An agent is refused until you agree |
+| fix | Skeleton editor: setting the light type of a bone and then editing its mesh put the old light type back, and the view did not show the light type | Both are kept and shown |
+| behaves differently | Skeleton editor, Lara with a skin: "Edit mesh" on a bone that shows a part of the skin opened that part, and OK wrote it into Lara | It opens the mesh of the bone itself, usually the placeholder. The skin stays in the view until the mesh of the bone changes |
+| fix | The window that asks for a slot opened without the keyboard in its search box | You can type the search at once |
+| fix | When a wad could not be saved, only a popup with a long technical text told it, and it went away by itself | A message box says which file could not be saved and why, and stays until you close it. The technical details are in the log file |
 
 ## TombIDE
 
@@ -288,6 +325,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | List of the logo button: a search lost the selected row, Escape in the empty search box did nothing, and the hint named the wrong key for the projects in the Command Center | The row is selected again, Escape closes the list, and the hint names `project ` |
 | fix | Start page: a search selected the first project that it found, so "Open Selected Project" opened another project than the one you had selected | A search selects nothing. While it hides the selected project the button is off. After the search the project is selected again |
 | fix | Script catalog and problems: the selected row was lost after a search | It is selected again |
+| fix | With two projects open, choosing a layout in the Scripting Studio of one could save its panels over your own layout that was in use in the other | Each project has its own active layout. A project that is opened for the first time still starts in the layout you chose last |
 
 ## All tools
 
@@ -319,6 +357,9 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | SoundTool: the tooltips of the sound parameters were missing | They are back |
 | looks different | The search icon and the cross of a search box were thicker and smaller than the icons of the buttons, and a notice had round outlined signs | They are the same icons as everywhere else |
 | fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
+| fix | Import and export of models: when the file with your own presets was damaged or in use, they were gone from the list without a word, and saving a new preset overwrote the file | A message says so. A damaged file is kept under another name (`.corrupt-` and the time), and a file in use stays as it is until it can be read |
+| fix | A preset that could not be saved was lost without a word | A message says so |
+| fix | SoundTool forgot its place when its window was on a monitor left of the main one or above it | The window opens where you left it, and comes back onto the screen when that monitor is gone |
 
 ## Undocked panels and several monitors
 

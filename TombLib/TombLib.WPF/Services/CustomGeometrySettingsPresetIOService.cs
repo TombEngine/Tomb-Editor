@@ -1,5 +1,7 @@
 #nullable enable
 
+using NLog;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -14,21 +16,53 @@ namespace TombLib.Services;
 /// </summary>
 public sealed class CustomGeometrySettingsPresetIOService : ICustomGeometrySettingsPresetIOService
 {
-    public IReadOnlyList<IOGeometrySettingsPreset> LoadPresets(string filePath)
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    /// <inheritdoc />
+    public GeometryPresetsLoadResult LoadPresets(string filePath)
     {
         if (!File.Exists(filePath))
-            return [];
+            return new([]);
+
+        byte[] bytes;
 
         try
         {
-            return XmlUtils.ReadXmlFile<List<IOGeometrySettingsPreset>>(filePath);
+            bytes = File.ReadAllBytes(filePath);
         }
-        catch
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return [];
+            s_logger.Warn(exception, "The preset file {0} cannot be read now; it is left as it is.", filePath);
+            return new([], IsUnavailable: true);
+        }
+
+        try
+        {
+            using var stream = new MemoryStream(bytes);
+
+            return new(XmlUtils.ReadXmlFile<List<IOGeometrySettingsPreset>>(stream));
+        }
+        catch (InvalidOperationException exception)
+        {
+            s_logger.Warn(exception, "The preset file {0} is damaged; it is set aside.", filePath);
+            return SetAside(filePath);
         }
     }
 
+    private static GeometryPresetsLoadResult SetAside(string filePath)
+    {
+        try
+        {
+            return new([], SetAsideAs: UnreadableFile.SetAside(filePath));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            s_logger.Warn(exception, "The damaged preset file {0} could not be set aside; it is left as it is.", filePath);
+            return new([], IsUnavailable: true);
+        }
+    }
+
+    /// <inheritdoc />
     public bool SavePresets(string filePath, IEnumerable<IOGeometrySettingsPreset> presets)
     {
         try
@@ -41,8 +75,9 @@ public sealed class CustomGeometrySettingsPresetIOService : ICustomGeometrySetti
             XmlUtils.WriteXmlFile(filePath, presets.ToList());
             return true;
         }
-        catch
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
+            s_logger.Error(exception, "The presets could not be saved to {0}.", filePath);
             return false;
         }
     }

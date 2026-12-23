@@ -4,7 +4,6 @@ using Nickelony.Toolkit.Settings;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -318,11 +317,9 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
 
     private void SetAsideAndReload()
     {
-        string backup = FindFreeBackupName();
-
         try
         {
-            File.Move(FilePath, backup, overwrite: false);
+            _ = UnreadableFile.SetAside(FilePath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -334,18 +331,6 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
 
         _ = _store.Load();
         _current = _store.Current;
-    }
-
-    // A backup never takes the name of an older one: the time makes the name, and a counter breaks a tie.
-    private string FindFreeBackupName()
-    {
-        string stem = FilePath + ".corrupt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        string name = stem;
-
-        for (int counter = 2; File.Exists(name); counter++)
-            name = stem + "-" + counter.ToString(CultureInfo.InvariantCulture);
-
-        return name;
     }
 
     // The exceptions that no code recovers from; every other failure of a convenience, such as the migration, is logged and survived.

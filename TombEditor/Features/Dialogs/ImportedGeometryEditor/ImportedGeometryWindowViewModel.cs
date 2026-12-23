@@ -183,9 +183,15 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
 
         [RelayCommand]
         private void Cancel()
+            => RequestClose(false);
+
+        /// <summary>
+        /// Takes back the color that was tried out when the window closes without confirmation.
+        /// </summary>
+        public override void OnClosed()
         {
-            _instance.Color = _oldColor;
-            RequestClose(false);
+            if (DialogResult is not true && _instance.Color != _oldColor)
+                EditorActions.ApplyObjectColor(_instance, _oldColor);
         }
 
         private static IWindowOwner Owner => WPFUtils.GetWindowOwner();

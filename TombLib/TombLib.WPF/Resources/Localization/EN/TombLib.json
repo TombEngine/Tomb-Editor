@@ -98,7 +98,11 @@
 
         "DeletePresetTitle": "Delete preset?",
         "DeletePresetTooltip": "Delete preset",
-        "DeletePresetMessage": "Are you sure you want to delete the \"{0}\" preset?"
+        "DeletePresetMessage": "Are you sure you want to delete the \"{0}\" preset?",
+
+        "PresetsDamaged": "The file with your own presets is damaged and could not be read:\n{0}\n\nIt was kept as:\n{1}\n\nOnly the built-in presets are available. The log file has the details.",
+        "PresetsUnavailable": "The file with your own presets cannot be read now, perhaps because another program uses it:\n{0}\n\nThe file stays as it is. Until it can be read, only the built-in presets are available and presets are not saved.",
+        "PresetsNotSaved": "Your own presets could not be saved to:\n{0}\n\nThe last change is lost when you close this window. The log file has the details."
     },
 
     "LuaPropertyGrid": {

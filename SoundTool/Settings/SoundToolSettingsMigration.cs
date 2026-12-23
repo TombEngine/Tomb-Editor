@@ -56,7 +56,9 @@ public static class SoundToolSettingsMigration
     {
         var position = configuration.Window_FormMain_Position;
         var size = configuration.Window_FormMain_Size;
-        bool hasPosition = position.X >= 0 && position.Y >= 0;
+
+        // A place on a monitor left of the main one or above it is negative; only (-1,-1) means that the window was never moved.
+        bool hasPosition = position.X != -1 || position.Y != -1;
 
         return new SoundToolSettings
         {

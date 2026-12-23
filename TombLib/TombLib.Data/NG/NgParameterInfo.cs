@@ -12,6 +12,11 @@ namespace TombLib.NG
 {
     public static class NgParameterInfo
     {
+        // The condition and the flip effects whose target, timer or extra value is the number of an animated texture set
+        private const ushort AnimationRangeCondition = 32;
+        private const ushort AnimationRangeExtraFlipEffect = 94;
+        private static readonly ushort[] _animationRangeTimerFlipEffects = [56, 57, 60];
+
         public static IEnumerable<TriggerType> GetTriggerTypeRange(LevelSettings levelSettings)
             => levelSettings.Engine.Triggers.Types;
 
@@ -49,8 +54,9 @@ namespace TombLib.NG
 
                     if (isTombNextGeneration)
                     {
-                        NgTriggerSubtype conditionSubtriggerType = NgCatalog.Instance.ConditionTrigger.MainList.TryGetOrDefault(((TriggerParameterUshort)timer).Key);
-                        return conditionSubtriggerType?.Target ?? new NgParameterRange(NgParameterKind.Empty);
+                        ushort condition = ((TriggerParameterUshort)timer).Key;
+                        NgParameterRange conditionTarget = NgCatalog.Instance.ConditionTrigger.MainList.TryGetOrDefault(condition)?.Target ?? new NgParameterRange(NgParameterKind.Empty);
+                        return condition == AnimationRangeCondition ? NameAnimationRanges(levelSettings, conditionTarget) : conditionTarget;
                     }
                     else
                         return trgFile.GetParameterRange(TriggerField.ConditionNg, ((TriggerParameterUshort)timer).Key, ListPrefix.ObjectToTrigger);
@@ -150,8 +156,9 @@ namespace TombLib.NG
 
                             if (isTombNextGeneration)
                             {
-                                NgTriggerSubtype flipEffectSubtriggerType = NgCatalog.Instance.FlipEffectTrigger.MainList.TryGetOrDefault(((TriggerParameterUshort)target).Key);
-                                return flipEffectSubtriggerType?.Timer ?? new NgParameterRange(NgParameterKind.Empty);
+                                ushort flipEffect = ((TriggerParameterUshort)target).Key;
+                                NgParameterRange flipEffectTimer = NgCatalog.Instance.FlipEffectTrigger.MainList.TryGetOrDefault(flipEffect)?.Timer ?? new NgParameterRange(NgParameterKind.Empty);
+                                return _animationRangeTimerFlipEffects.Contains(flipEffect) ? NameAnimationRanges(levelSettings, flipEffectTimer) : flipEffectTimer;
                             }
                             else
                                 return trgFile.GetParameterRange(TriggerField.FlipEffect, ((TriggerParameterUshort)target).Key, ListPrefix.Timer);
@@ -214,7 +221,13 @@ namespace TombLib.NG
                             if (isTombNextGeneration)
                             {
                                 NgTriggerSubtype flipEffectSubtriggerType = NgCatalog.Instance.FlipEffectTrigger.MainList.TryGetOrDefault(((TriggerParameterUshort)target).Key);
-                                return flipEffectSubtriggerType?.Extra ?? new NgParameterRange(NgParameterKind.Empty);
+                                NgParameterRange flipEffectExtra = flipEffectSubtriggerType?.Extra ?? new NgParameterRange(NgParameterKind.Empty);
+
+                                if (((TriggerParameterUshort)target).Key == AnimationRangeExtraFlipEffect)
+                                    return NameAnimationRanges(levelSettings, flipEffectExtra);
+
+                                // The engine finds only the slots that fit into the extra value.
+                                return flipEffectExtra.Kind == NgParameterKind.WadSlots ? new NgParameterRange(NgParameterKind.LowWadSlots) : flipEffectExtra;
                             }
                             else
                                 return trgFile.GetParameterRange(TriggerField.FlipEffect, ((TriggerParameterUshort)target).Key, ListPrefix.Extra, out isButtons);
@@ -236,6 +249,9 @@ namespace TombLib.NG
                     }
             }
         }
+
+        private static NgParameterRange NameAnimationRanges(LevelSettings levelSettings, NgParameterRange range)
+            => levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended ? range.AsAnimationRanges() : range;
 
         private static string TryGetTRGFilePath(LevelSettings levelSettings, ITriggerParameter plugin)
         {

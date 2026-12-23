@@ -24,9 +24,11 @@ public sealed record OpenWadFileArguments(
 /// <summary>The arguments of <c>wad.save</c>.</summary>
 /// <param name="Path">The file to write, or <see langword="null"/> for the file of the wad.</param>
 /// <param name="Overwrite">Whether to replace an existing file other than the file of the wad.</param>
+/// <param name="ReplaceChangedFile">Whether to replace the file of the wad when something else wrote it.</param>
 public sealed record SaveWadArguments(
     [property: Description("The full path of the .wad2 file to write. Without it the destination is saved to its own file, with the .wad2 extension when it was opened from a legacy file; a new wad needs a path.")] string? Path = null,
-    [property: Description("Whether to replace an existing file that is not the file of the wad. Without it such a file refuses the command.")] bool Overwrite = false);
+    [property: Description("Whether to replace an existing file that is not the file of the wad. Without it such a file refuses the command.")] bool Overwrite = false,
+    [property: Description("Whether to replace the file of the wad although something else (the user in another program, another agent or a restored backup) wrote it since the wad was opened or saved. Without it such a file refuses the command. Ask the user first: what the file holds is lost.")] bool ReplaceChangedFile = false);
 
 /// <summary>What <c>wad.new</c>, <c>wad.open</c> and <c>wad.save</c> answer.</summary>
 /// <param name="Wad">The wad after the command.</param>

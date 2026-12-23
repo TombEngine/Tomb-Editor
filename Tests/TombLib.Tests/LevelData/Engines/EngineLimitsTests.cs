@@ -46,6 +46,19 @@ public class EngineLimitsTests
     }
 
     [TestMethod]
+    public void TrngHoldsFewerRoomsThanTheCatalogOfItsGameSays()
+    {
+        foreach (TRVersion.Game game in new[] { TRVersion.Game.TRNG, TRVersion.Game.TRNGCE })
+        {
+            Assert.AreEqual(512, EngineSpec.Of(game).Limits.RoomCount);
+            Assert.AreEqual(512, EngineSpec.Of(game).LimitOf(Limit.RoomMaxCount));
+        }
+
+        Assert.AreEqual(1023, EngineSpec.Of(TRVersion.Game.TR4).Limits.RoomCount);
+        Assert.AreEqual(1023, EngineSpec.Of(TRVersion.Game.TR4).LimitOf(Limit.RoomMaxCount));
+    }
+
+    [TestMethod]
     public void TrxNamesEveryLimitThatItsClassicGameHas_SoNoLimitOfThatGameReachesIt()
     {
         foreach (TRVersion.Game game in TRVersion.AllVersions.Where(static game => game.IsTRX()))

@@ -59,6 +59,20 @@ public class TriggerWindowTests
         });
 
     [TestMethod]
+    public void TheNumberOfAnAnimationRange_StaysWhenItsSetGotAnotherName()
+        => ShownTriggerWindow.Run(static window =>
+        {
+            window.Choose(TriggerType.Trigger, TriggerTargetType.FlipEffect);
+            window["paramTarget"].Parameter = new TriggerParameterUshort(56);
+            window["paramTimer"].Parameter = new TriggerParameterUshort(1, "2th Animation Range: A name that is gone");
+
+            var timer = (TriggerParameterUshort?)window["paramTimer"].Parameter;
+
+            Assert.AreEqual((ushort)1, timer?.Key);
+            Assert.AreEqual(timer, window.List("paramTimer").SelectedItem);
+        });
+
+    [TestMethod]
     public void ANumberField_StepsByThePackedByteWithShift()
         => StaUiThread.Run(() =>
         {

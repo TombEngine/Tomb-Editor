@@ -181,6 +181,7 @@ internal static class TombEngine
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
+            HasSignedTimer = false,
             HasFinishTimer = true,
             HasOneShotEffects = false,
             HasOneShotAudio = false

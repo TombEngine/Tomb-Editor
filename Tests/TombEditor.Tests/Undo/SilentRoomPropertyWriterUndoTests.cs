@@ -1,3 +1,6 @@
+using Nickelony.Toolkit.MessageBox;
+using TombEditor.Commands;
+using TombEditor.Composition;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
@@ -42,6 +45,38 @@ public class SilentRoomPropertyWriterUndoTests
 
         Assert.IsFalse(level.Rooms[0].Properties.Locked);
         Assert.IsFalse(level.Rooms[1].Properties.Locked);
+    }
+
+    [TestMethod]
+    public void AMoveThatUnlocksTheRoomFirst_IsTakenBackBeforeTheUnlock()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        Room room = editor.SelectedRoom;
+        VectorInt3 before = room.Position;
+
+        room.Properties.Locked = true;
+        new RoomInteractiveCommands(editor, new RoomServices(new EditorAccessor(() => editor)), static _ => MessageBoxOutcome.Yes).MoveSelected(new VectorInt3(1, 0, 0));
+
+        VectorInt3 moved = room.Position;
+
+        Assert.AreNotEqual(before, moved);
+        Assert.IsFalse(room.Properties.Locked);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(before, room.Position);
+        Assert.IsFalse(room.Properties.Locked);
+
+        editor.UndoManager.Undo();
+
+        Assert.IsTrue(room.Properties.Locked);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(moved, room.Position);
+        Assert.IsFalse(room.Properties.Locked);
     }
 
     [TestMethod]

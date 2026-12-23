@@ -2510,6 +2510,7 @@ namespace TombEditor
         }
 
         /// <param name="ask">Answers the question to unlock the rooms; <see langword="null"/> shows the message box.</param>
+        /// <returns><see langword="true"/> when locked rooms stop the move; <see langword="false"/> also after the user chose to unlock them, which is an undo step of its own.</returns>
         public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms, Func<string, MessageBoxOutcome> ask = null)
         {
             if (rooms.All(room => !room.Properties.Locked))
@@ -2528,11 +2529,10 @@ namespace TombEditor
                 ? UserDialogs.Show(owner, question, "Locked rooms", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
                 : ask(question);
 
-            if (choice == MessageBoxOutcome.No)
-                return true;
+            if (choice == MessageBoxOutcome.Yes)
+                UnlockRooms(rooms);
 
-            UnlockRooms(rooms);
-            return true;
+            return choice != MessageBoxOutcome.Yes;
         }
 
         public static void UnlockRooms(IEnumerable<Room> rooms)

@@ -702,12 +702,12 @@ public class RoomGroupTests
         Assert.IsFalse(noMoved);
         Assert.IsTrue(noLocked);
 
-        // The question answered with Yes: the room is unlocked and the command ends, as it always did; the next move goes.
+        // The question answered with Yes: the room is unlocked and moves.
         (string[] yesToasts, int yesQuestions, bool yesMoved, bool yesLocked) = RunLockedMove(small: false, answer: MessageBoxOutcome.Yes);
 
         Assert.AreEqual(0, yesToasts.Length, string.Join("; ", yesToasts));
         Assert.AreEqual(1, yesQuestions);
-        Assert.IsFalse(yesMoved, "Unlocking ends the command.");
+        Assert.IsTrue(yesMoved, "The question says that the command continues.");
         Assert.IsFalse(yesLocked);
     }
 

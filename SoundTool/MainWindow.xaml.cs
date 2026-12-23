@@ -13,6 +13,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF;
 using TombLib.WPF.Input;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
@@ -22,7 +23,6 @@ namespace SoundTool;
 /// <summary>WPF shell responsible only for window lifecycle and native message routing.</summary>
 public partial class MainWindow : Window
 {
-    private readonly ISoundToolSettingsStore _settings;
     private readonly MainViewModel _viewModel;
     private bool _closeConfirmed;
 
@@ -35,7 +35,6 @@ public partial class MainWindow : Window
         AgentSwitchViewModel agentSwitch,
         AgentStatusViewModel agentStatus)
     {
-        _settings = settings;
         _viewModel = viewModel;
         Commands = commands;
         Titles = titles;
@@ -54,8 +53,8 @@ public partial class MainWindow : Window
         viewModel.CommitInput = TypedNumber.Commit;
         TypedNumber.CommitWithoutKeyboard(this);
 
-        RestorePlacement();
         Closing += WindowClosing;
+        WindowConfiguration.ConfigureWindow(this, new SettingsWindowPlacementStore(settings), "Main");
 
         // A move of the keyboard focus ends the run of edits that merge into one undo step.
         PreviewGotKeyboardFocus += (_, _) => _viewModel.EndEditRun();
@@ -154,32 +153,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
-        var placement = new SoundToolWindowPlacement((int)bounds.Left, (int)bounds.Top, (int)bounds.Width, (int)bounds.Height, WindowState == WindowState.Maximized);
-        _settings.Update(settings => settings with { Window = placement });
         WadSoundPlayer.StopSample();
-    }
-
-    private void RestorePlacement()
-    {
-        var placement = _settings.Current.Window;
-        Width = Math.Max(MinWidth, placement.Width);
-        Height = Math.Max(MinHeight, placement.Height);
-        if (placement.Left is >= 0 and int left && placement.Top is >= 0 and int top)
-        {
-            var bounds = new Rect(left, top, Width, Height);
-            var desktop = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-            if (desktop.IntersectsWith(bounds))
-            {
-                WindowStartupLocation = WindowStartupLocation.Manual;
-                Left = left;
-                Top = top;
-            }
-        }
-
-        if (placement.IsMaximized)
-            WindowState = WindowState.Maximized;
     }
 
     private IntPtr WindowMessage(IntPtr handle, int messageId, IntPtr wParam, IntPtr lParam, ref bool handled)

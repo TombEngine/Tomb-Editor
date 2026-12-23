@@ -16,8 +16,9 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 
 /// <summary>
-/// The named layouts of the studio: the built-in "Default" and "Classic", made again at every start and guarded against delete
-/// and overwrite, and the layouts the user saved, kept globally next to the settings of the user.
+/// The named layouts that every open studio shares: the built-in "Default" and "Classic", made again at every start and guarded against delete
+/// and overwrite, and the layouts the user saved, kept globally next to the settings of the user. Which of them is in force is a matter of each
+/// studio (<see cref="StudioLayoutService.ActiveName"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -48,6 +49,7 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 	private Task _writes = Task.CompletedTask;
 
 	private DockingLayoutStore _store = new();
+	private string _startName = StudioLayoutPresets.DefaultName;
 	private bool _isLoaded;
 	private bool _isSeeding;
 	private bool _isDisposed;
@@ -73,14 +75,14 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 	}
 
 	/// <summary>
-	/// Occurs when a layout was saved, deleted or switched to.
+	/// Occurs when a layout was saved or deleted.
 	/// </summary>
 	public event EventHandler? Changed;
 
 	/// <summary>
-	/// Gets the name of the layout in force, which is always the name of a layout of <see cref="Names"/>.
+	/// Gets the name of the layout that a project with no arrangement of its own starts with: the one the user chose last in any studio, or the default one when it is gone.
 	/// </summary>
-	public string ActiveName => _store.ActiveName ?? StudioLayoutPresets.DefaultName;
+	public string StartName => Find(_startName)?.Name ?? StudioLayoutPresets.DefaultName;
 
 	/// <summary>
 	/// Gets the names of the layouts: the built-in ones first, then the saved ones in the order they were saved.
@@ -119,14 +121,12 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 			foreach (string builtIn in StudioLayoutPresets.BuiltInNames)
 				_ = _store.Delete(builtIn);
 
-			string wanted = saved?.ActiveName ?? StudioLayoutPresets.DefaultName;
+			_startName = saved?.ActiveName ?? StudioLayoutPresets.DefaultName;
+
 			IReadOnlyDictionary<string, string> titles = CreateTitles();
 
 			foreach (string name in StudioLayoutPresets.BuiltInNames)
 				_ = _store.Save(name, new EditorLayoutState(), StudioLayoutPresets.CreatePanels(name, titles, _dispatcher));
-
-			if (!_store.TrySwitch(wanted, out _))
-				_ = _store.TrySwitch(StudioLayoutPresets.DefaultName, out _);
 		}
 		finally
 		{
@@ -145,36 +145,32 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 		=> _store.Find(name);
 
 	/// <summary>
-	/// Makes a layout the one in force.
+	/// Remembers the layout the user chose as the one a project with no arrangement of its own starts with (<see cref="StartName"/>). No open studio changes.
 	/// </summary>
 	/// <param name="name">The name.</param>
-	/// <returns>The layout, or <see langword="null"/> when there is none of that name (the layout in force stays).</returns>
-	public DockingNamedLayout? Switch(string name)
+	public void RememberChoice(string name)
 	{
-		if (!_store.TrySwitch(name, out DockingNamedLayout? layout))
-			return null;
-
-		RaiseChanged();
-
-		return layout;
-	}
-
-	/// <summary>
-	/// Saves the arrangement of the layout in force back into it, when it is a layout of the user. A built-in layout keeps what the studio made.
-	/// </summary>
-	/// <param name="editors">The editor arrangement.</param>
-	/// <param name="panels">The panel text.</param>
-	public void KeepActive(EditorLayoutState editors, string panels)
-	{
-		if (StudioLayoutPresets.IsBuiltIn(ActiveName))
+		if (string.Equals(name, _startName, StringComparison.OrdinalIgnoreCase))
 			return;
 
-		_store.SaveActive(editors, panels);
-		RaiseChanged();
+		_startName = name;
+		Write();
 	}
 
 	/// <summary>
-	/// Saves an arrangement under a name and makes it the layout in force.
+	/// Saves an arrangement back into a layout of the user. A built-in layout keeps what the studio made, and a layout that is gone is not made again.
+	/// </summary>
+	/// <param name="name">The name.</param>
+	/// <param name="editors">The editor arrangement.</param>
+	/// <param name="panels">The panel text.</param>
+	public void Keep(string name, EditorLayoutState editors, string panels)
+	{
+		if (_store.Find(name) is not null)
+			_ = Save(name, editors, panels);
+	}
+
+	/// <summary>
+	/// Saves an arrangement under a name.
 	/// </summary>
 	/// <param name="name">The name; a saved layout of the same name is replaced.</param>
 	/// <param name="editors">The editor arrangement.</param>
@@ -192,7 +188,7 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 	}
 
 	/// <summary>
-	/// Deletes a layout of the user; when it was in force, the default layout takes its place.
+	/// Deletes a layout of the user.
 	/// </summary>
 	/// <param name="name">The name.</param>
 	/// <returns><see langword="false"/> when there is no such layout or it is built in, which is never deleted.</returns>
@@ -200,9 +196,6 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 	{
 		if (StudioLayoutPresets.IsBuiltIn(name) || !_store.Delete(name))
 			return false;
-
-		if (_store.ActiveName is null)
-			_ = _store.TrySwitch(StudioLayoutPresets.DefaultName, out _);
 
 		RaiseChanged();
 
@@ -240,7 +233,11 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 			return;
 
 		Changed?.Invoke(this, EventArgs.Empty);
+		Write();
+	}
 
+	private void Write()
+	{
 		if (_isDisposed)
 		{
 			_logger.LogDebug("A change of the layouts after the store was disposed is not written to {File}.", _file.FilePath);
@@ -260,7 +257,7 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 			Store = new DockingLayoutStoreState
 			{
 				Layouts = [.. state.Layouts.Where(static layout => !StudioLayoutPresets.IsBuiltIn(layout.Name))],
-				ActiveName = state.ActiveName
+				ActiveName = StartName
 			}
 		};
 	}

@@ -273,7 +273,7 @@ public class PaletteGrid : FrameworkElement
         {
             var color = picked.ToWPFColor();
             SetColorAtSelection(new ColorC(color.R, color.G, color.B));
-            editor.Level.Settings.Palette = Palette;
+            editor.SetPalette(Palette);
         }
     }
 

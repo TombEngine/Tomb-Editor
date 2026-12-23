@@ -190,6 +190,104 @@ public sealed class WadToolShellFileAndCopyTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ASaveAsksBeforeItReplacesAWadThatSomethingElseWrote(bool saveAs)
+    {
+        using var folder = new WadFolder();
+        string path = folder.WithWad("wad.wad2");
+        var dialogs = new TestWadToolDialogs { SavePath = path };
+        using var scope = new ToolScope(dialogs: dialogs);
+
+        scope.Shell.Load(WadArea.Destination, path);
+        scope.Wads.Destination.UserNotes = "Mine";
+        WriteByAnother(path);
+
+        WadDocumentState.Of(scope.Workspace.Destination!).MarkUnsaved();
+        scope.Shell.Save(saveAs);
+
+        CollectionAssert.AreEqual(new[] { path }, dialogs.Told);
+        Assert.AreEqual("Theirs", Wad2Loader.LoadFromFile(path, withSounds: false).UserNotes, "A no keeps the file.");
+        Assert.IsTrue(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
+        Assert.AreEqual(0, scope.Messages.Count, string.Join("|", scope.Messages));
+
+        dialogs.ReplaceChangedFileAnswer = true;
+        scope.Shell.Save(saveAs);
+
+        Assert.AreEqual("Mine", Wad2Loader.LoadFromFile(path, withSounds: false).UserNotes);
+        Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
+
+        dialogs.Told.Clear();
+        scope.Shell.Save(saveAs);
+
+        Assert.AreEqual(0, dialogs.Told.Count, "The file is the one that was just saved.");
+    }
+
+    [TestMethod]
+    public void ASaveAsksNothingForAFileThatIsAsItWas_ForAnotherFile_AndForAFileThatIsGone()
+    {
+        using var folder = new WadFolder();
+        string path = folder.WithWad("wad.wad2");
+        string other = folder.WithWad("other.wad2");
+        var dialogs = new TestWadToolDialogs { SavePath = other };
+        using var scope = new ToolScope(dialogs: dialogs);
+
+        scope.Shell.Load(WadArea.Destination, path);
+        scope.Shell.Save(saveAs: false);
+        scope.Shell.Save(saveAs: false);
+
+        // The first save of a wad without a file reads it back.
+        dialogs.SavePath = Path.Combine(folder.Path, "new.wad2");
+        scope.Services.GetRequiredService<WadFileService>().CreateNew(TRVersion.Game.TR4, discardUnsavedChanges: true);
+        scope.Shell.Save(saveAs: false);
+        scope.Shell.Save(saveAs: false);
+
+        scope.Shell.Load(WadArea.Destination, path);
+        File.Delete(path);
+        scope.Shell.Save(saveAs: false);
+        Assert.IsTrue(File.Exists(path));
+
+        // The file dialog asks about another file that exists.
+        WriteByAnother(path);
+        dialogs.SavePath = other;
+        scope.Shell.Save(saveAs: true);
+
+        Assert.AreEqual(other, scope.Wads.Destination.FileName);
+        CollectionAssert.DoesNotContain(dialogs.Requests, nameof(IWadFilePrompts.ConfirmReplaceChangedFile));
+        Assert.AreEqual(0, scope.Messages.Count, string.Join("|", scope.Messages));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ASaveThatFails_IsToldInOneBoxThatStays_AndTheWadStaysOpen(bool isFromSaveQuestion)
+    {
+        using var folder = new WadFolder();
+        string path = folder.WithWad("wad.wad2");
+        var dialogs = new TestWadToolDialogs { SaveAnswer = MessageBoxOutcome.Yes };
+        using var scope = new ToolScope(dialogs: dialogs);
+
+        scope.Shell.Load(WadArea.Destination, path);
+        WadDocumentState.Of(scope.Workspace.Destination!).MarkUnsaved();
+
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            if (isFromSaveQuestion)
+                Assert.IsFalse(scope.Shell.CanDiscardChanges());
+            else
+                scope.Shell.Save(saveAs: false);
+        }
+
+        string told = dialogs.Told.Single();
+
+        StringAssert.StartsWith(told, path + ": ");
+        Assert.IsFalse(told.Contains("   at ", StringComparison.Ordinal), "The stack goes to the log.");
+        Assert.AreEqual(1, dialogs.Requests.Count(static request => request == nameof(IWadFilePrompts.ShowSaveError)));
+        Assert.AreEqual(0, scope.Messages.Count, "No popup tells it a second time: " + string.Join("|", scope.Messages));
+        Assert.IsTrue(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
+    }
+
+    [TestMethod]
     public void ChangeSlotWithNothingSelected_SaysSo_AndAsksNothing()
     {
         var dialogs = new TestWadToolDialogs();
@@ -369,5 +467,33 @@ public sealed class WadToolShellFileAndCopyTests
         Assert.AreEqual(new WadMoveableId(slots[0]), requests[0].To);
         CollectionAssert.AreEqual(new[] { nameof(IWadObjectPrompts.TellSlotUnavailable) }, dialogs.Requests, "No empty slot window opens.");
         StringAssert.Contains(dialogs.Told[0], second.ToString(source.GameVersion));
+    }
+
+    private static void WriteByAnother(string path)
+    {
+        var wad = Wad2Loader.LoadFromFile(path, withSounds: false);
+
+        wad.UserNotes = "Theirs";
+        Wad2Writer.SaveToFile(wad, path);
+
+        // Two writes within one tick of the clock of the file system are still two writes.
+        File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddSeconds(2.0));
+    }
+
+    private sealed class WadFolder : IDisposable
+    {
+        public string Path { get; } = Directory.CreateTempSubdirectory("WadToolShellFiles").FullName;
+
+        public string WithWad(string name)
+        {
+            string path = System.IO.Path.Combine(Path, name);
+
+            WadFiles.Write(WadFixture.Create(), path);
+
+            return path;
+        }
+
+        public void Dispose()
+            => Directory.Delete(Path, recursive: true);
     }
 }

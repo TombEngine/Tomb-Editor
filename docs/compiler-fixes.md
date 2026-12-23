@@ -195,8 +195,8 @@ engines it affects and what changes in an existing level when it is compiled aga
   TombEngine videos have no parts, and an ordinary texture that shows the same pixels stays still.
 - What changes in existing levels: only levels with a frame of an animation spread by a group tool. Each different part
   is one more animated sequence with its own texture infos, and in TombEngine one more small animated atlas, which holds
-  the parts and not the whole frames. The TRNG header has settings for 40 sequences; the parts come after all other
-  sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
+  the parts and not the whole frames. TRNG finds the settings of a part by its set and has room for 1024 sequences; the
+  parts come after all other sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
   changes.
 
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines

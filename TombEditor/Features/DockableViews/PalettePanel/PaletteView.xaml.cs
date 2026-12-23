@@ -74,7 +74,7 @@ public partial class PaletteView : UserControl
 			if (!_editor.Settings.Get(UiStateSettings.PaletteTextureSamplingMode))
 			{
 				PaletteGridControl.LoadPalette(LevelSettings.LoadPalette());
-				_editor.Level.Settings.Palette = PaletteGridControl.Palette;
+				_editor.SetPalette(PaletteGridControl.Palette);
 			}
 		}
 
