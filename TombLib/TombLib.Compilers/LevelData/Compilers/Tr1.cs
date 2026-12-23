@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿#nullable enable
+
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -8,10 +10,10 @@ namespace TombLib.LevelData.Compilers
 {
     public partial class LevelCompilerClassicTR
     {
-        private void WriteLevelTr1()
+        private void WriteLevelTr1(Stream stream)
         {
             // Now begin to compile the geometry block in a MemoryStream
-            using (var writer = new BinaryWriterEx(new FileStream(_dest, FileMode.Create, FileAccess.Write, FileShare.None)))
+            using (var writer = new BinaryWriterEx(stream, leaveOpen: true))
             {
                 ReportProgress(80, "Writing texture data");
 

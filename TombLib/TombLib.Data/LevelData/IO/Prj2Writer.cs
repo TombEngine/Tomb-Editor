@@ -27,27 +27,13 @@ namespace TombLib.LevelData.IO
             public bool FilterLevelSettings;
         }
 
-        public static void SaveToPrj2(string filename, Level level, Filter? filter = null)
+        public static void SaveToPrj2(string filename, Level level)
         {
-            // We save first to a temporary memory stream
+            // The chunk writer goes back for the size of every chunk, which is slow in a file, so the level is put together in memory.
             using (var stream = new MemoryStream())
             {
                 SaveToPrj2(stream, level);
-
-                // Save to temporary file as well, so original prj2 won't vanish in case of crash
-                var tempName = filename + ".tmp";
-                if (File.Exists(tempName)) File.Delete(tempName);
-
-                stream.Seek(0, SeekOrigin.Begin);
-                using (var writer = new BinaryWriter(new FileStream(tempName, FileMode.Create, FileAccess.Write, FileShare.None)))
-                {
-                    var buffer = stream.ToArray();
-                    writer.Write(buffer, 0, buffer.Length);
-                }
-
-                // Save successful, write temp file over original (if exists)
-                if (File.Exists(filename)) File.Delete(filename);
-                File.Move(tempName, filename);
+                SafeFileWriter.Write(filename, stream.WriteTo);
             }
         }
 

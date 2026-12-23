@@ -12,6 +12,7 @@ using System.Xml;
 using System.Xml.Serialization;
 using TombLib.GeometryIO;
 using TombLib.GeometryIO.Importers;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.AgentBridge;
@@ -63,9 +64,6 @@ internal static class WadAnimationFiles
     {
         try
         {
-            if (File.Exists(fileName))
-                File.Delete(fileName);
-
             // Serialize the animation to XML
             var xmlSerializer = new XmlSerializer(typeof(WadAnimation));
             string xml = "";
@@ -86,10 +84,11 @@ internal static class WadAnimationFiles
             }
 
             // Write XML to file
-            using (var writer = new StreamWriter(File.OpenWrite(fileName)))
+            SafeFileWriter.Write(fileName, stream =>
             {
+                using var writer = new StreamWriter(stream, leaveOpen: true);
                 writer.Write(xml);
-            }
+            });
 
             return true;
         }

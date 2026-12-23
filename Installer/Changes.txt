@@ -32,6 +32,7 @@ Tomb Editor:
  * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
  * Fixed level settings failing when a merged static mesh is missing from the wads.
  * Fixed picked parts of group-textured animated textures not being animated on other faces.
+ * Fixed levels and compiled levels getting broken or lost when the disk is full or the program ends during a save.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.
@@ -43,6 +44,7 @@ WadTool:
  * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing meshes of the skin into Lara.
  * Fixed slot window not placing the cursor in its search box.
  * Failed saves are now told in a message box instead of a popup which disappears.
+ * Fixed wads and exported animations getting broken or lost when the disk is full or the program ends during a save.
 
 TombIDE:
  * Fixed wads and textures getting lost when a level is imported as a copy.
@@ -54,6 +56,7 @@ TombIDE:
 
 SoundTool:
  * Fixed window place being forgotten on a monitor left of the main one or above it.
+ * Fixed sound catalogs getting broken when the disk is full or the program ends during a save.
 
 Version 2.0.2
 =============

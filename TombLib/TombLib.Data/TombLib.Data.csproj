@@ -62,6 +62,8 @@
     <PackageDownload Include="NAudio.Flac.Unknown" Version="[$(NAudioFlacVersion)]" />
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
+    <!-- The safe saving of files (Utils/SafeFileWriter.cs). -->
+    <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
     <!-- The image decoders (Imaging/ImageDecoders.cs): the Toolkit reads PNG, BMP, PCX, PSD and TGA and Pfim reads DDS, all in managed code. It also writes the PNG
          and BMP files (Imaging/ImageEncoders.cs). The decoders and the encoder that call a native library are added by TombLib. -->
     <PackageReference Include="Nickelony.Toolkit.Imaging" Version="$(NickelonyVersion)" />

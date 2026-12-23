@@ -23,7 +23,7 @@ internal static class ClassicFloorData
     /// <param name="position">The sector position in the room.</param>
     public static List<ushort> Build(Level level, Room room, VectorInt2 position)
     {
-        using var compiler = new LevelCompilerClassicTR(level, Path.Combine(Path.GetTempPath(), "classic-floor-data.tr4"), new ProgressReporterSimple());
+        var compiler = new LevelCompilerClassicTR(level, Path.Combine(Path.GetTempPath(), "classic-floor-data.tr4"), new ProgressReporterSimple());
         var remapping = (Dictionary<Room, int>)(typeof(LevelCompilerClassicTR).GetField("_roomRemapping", Flags)?.GetValue(compiler)
             ?? throw new InvalidOperationException("The room table of the compiler was not found; the test has to follow the change."));
 

@@ -353,6 +353,10 @@ meant them:
 | fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
 | fix | Import and export of models: when the file with your own presets was damaged or in use, they were gone from the list without a word, and saving a new preset overwrote the file | A message says so. A damaged file is kept under another name (`.corrupt-` and the time), and a file in use stays as it is until it can be read |
 | fix | A preset that could not be saved was lost without a word | A message says so |
+| fix | A save replaced the old file before the new one was complete, or wrote straight over it. A full disk, a crash or an error at that moment left a broken file or none. This went for levels, wads, compiled levels, sound catalogs, `.anim` files and the lists of the batch build | The old file stays as it is until the new one is written completely. When a save fails, nothing of the new file is left behind. Only a crash can leave a file whose name ends in `.tmp` |
+| behaves differently | Saving a level or a wad through a symbolic link replaced the link with a file | The link stays, and the file that it points to is replaced |
+| behaves differently | The file of a level or a wad got the access rights of its folder with every save | It keeps its own |
+| behaves differently | A sound catalog or an `.anim` file could be saved into a folder where you may change files but not create any. When the file had a second name (a hard link), the other name showed the change too | Saving needs the right to create a file in the folder, as for levels and wads before. The other name keeps the old content |
 | fix | SoundTool forgot its place when its window was on a monitor left of the main one or above it | The window opens where you left it, and comes back onto the screen when that monitor is gone |
 
 ## Undocked panels and several monitors

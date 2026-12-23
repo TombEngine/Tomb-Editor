@@ -1,4 +1,6 @@
-﻿using NLog;
+﻿#nullable enable
+
+using NLog;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -19,31 +21,17 @@ namespace TombLib.Wad
         {
             _filename = filename;
 
-            // We save first to a temporary memory stream
+            // The chunk writer goes back for the size of every chunk, which is slow in a file, so the wad is put together in memory.
             using (var stream = new MemoryStream())
             {
-				SaveToStream(wad, stream);
-
-                // Save to temporary file as well, so original wad2 won't vanish in case of crash
-                var tempName = filename + ".tmp";
-                if (File.Exists(tempName)) File.Delete(tempName);
-
-                stream.Seek(0, SeekOrigin.Begin);
-                using (var writer = new BinaryWriter(new FileStream(tempName, FileMode.Create, FileAccess.Write, FileShare.None)))
-                {
-                    var buffer = stream.ToArray();
-                    writer.Write(buffer, 0, buffer.Length);
-                }
-
-                // Save successful, write temp file over original (if exists)
-                if (File.Exists(filename)) File.Delete(filename);
-                File.Move(tempName, filename);
+                SaveToStream(wad, stream);
+                SafeFileWriter.Write(filename, stream.WriteTo);
             }
 
             // Save sounds to XML file
             if (wad.Sounds.SoundInfos.Count > 0)
             {
-                string xmlFilename = Path.Combine(Path.GetDirectoryName(filename), Path.GetFileNameWithoutExtension(filename) + ".xml");
+                string xmlFilename = Path.ChangeExtension(filename, ".xml");
                 WadSounds.SaveToXml(xmlFilename, wad.Sounds);
             }
         }
@@ -287,7 +275,7 @@ namespace TombLib.Wad
                                 LEB128.Write(chunkIO.Raw, poly.Index3);
                             LEB128.Write(chunkIO.Raw, poly.ShineStrength);
 
-                            LEB128.Write(chunkIO.Raw, textureTable.IndexOf(poly.Texture.Texture as WadTexture));
+                            LEB128.Write(chunkIO.Raw, poly.Texture.Texture is WadTexture texture ? textureTable.IndexOf(texture) : -1);
 
                             chunkIO.Raw.Write(poly.Texture.ParentArea.Start);
                             chunkIO.Raw.Write(poly.Texture.ParentArea.End);

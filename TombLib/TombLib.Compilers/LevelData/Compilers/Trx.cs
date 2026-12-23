@@ -21,7 +21,7 @@ public partial class LevelCompilerClassicTR
     private const int _legacyOverlapIndexMask = 0x3FFF;
 
     // What the level file of the game cannot hold: each entry asks the spec of the game whether its file holds the thing itself.
-    private void WriteTrxData()
+    private void WriteTrxData(Stream stream)
     {
         ReportProgress(98, "Writing TRX data");
 
@@ -35,7 +35,9 @@ public partial class LevelCompilerClassicTR
         injData.PropertyEdits.AddRange(GenerateTrxInstanceMoveableProperties());
         injData.OverlapIndices.AddRange(GenerateTrxOverlapIndices());
 
-        using var writer = new BinaryWriterEx(new FileStream(_dest, FileMode.Append));
+        stream.Seek(0, SeekOrigin.End);
+
+        using var writer = new BinaryWriterEx(stream, leaveOpen: true);
         TrxInjector.Serialize(injData, writer);
     }
 
