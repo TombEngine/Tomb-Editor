@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -11,6 +12,7 @@ using TestSupport;
 using TombLib.Graphics;
 using TombLib.Wad;
 using TombLib.WPF.CustomControls;
+using TombLib.WPF.Input;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Services;
@@ -179,11 +181,42 @@ public sealed class AnimationEditorKeyTests
         });
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ClosingTheWindowWhileANumberIsTyped_AsksAboutThatNumber(bool savedBefore)
+    {
+        Run((editor, view, _) =>
+        {
+            AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 0);
+            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
+            InputWindow.Flush();
+
+            var frame = animation.DirectXAnimation.KeyFrames[0];
+
+            if (savedBefore)
+            {
+                InputWindow.Type(view, "TranslationX", "40");
+                TypedNumber.Commit();
+                editor.SaveCommand.Execute(null);
+            }
+
+            InputWindow.Type(view, "TranslationX", "50");
+            Assert.AreNotEqual(50.0f, frame.Translations[0].X, "The number is not taken over yet.");
+
+            using var answer = new MessageBoxAnswer("Cancel");
+
+            Assert.IsFalse(((IDialogViewModel)editor).CanClose(), "The user chose to go on.");
+            StringAssert.Contains(answer.Text, "unsaved changes");
+            Assert.AreEqual(50.0f, frame.Translations[0].X);
+        });
+    }
+
     private static void Run(Action<AnimationEditorWindowViewModel, AnimationEditorWindow, InputWindow> body)
     {
         StaUiThread.Run(() => InputWindow.WithoutRendering(() =>
         {
-            using var host = new WadToolTestHost();
+            using var host = new WadToolTestHost(realDialogs: true);
             host.Wads.Destination = WadFixture.Create();
             using var session = host.OpenEditor(new WadMoveableId(35));
             var editor = new AnimationEditorWindowViewModel(session, host.Session.Configuration, host.Provider.GetRequiredService<IReferenceLevelService>(), host.Provider.GetRequiredService<IMessenger>());

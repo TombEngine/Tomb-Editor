@@ -95,8 +95,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **An agent does not see changes in an open animated textures window.** The level is marked unsaved when the main window is used again
   or the tool window closes, so `level.open` and `level.new` replace the level without the refusal while the user still works in the
   window, and a backup waits as long (`TombEditorAnimatedTexturesContext.MarkChanges`).
-- **WadTool: a number that is still typed when a window closes with X is lost.** The skeleton, static object, sprite, mesh and
-  animation editors ask nothing about it. OK, Enter and a click elsewhere take it.
 - **A `.prj` handed to a running Tomb Editor.** The window comes to the front and the file is dropped without a message. Old.
 - **A running Tomb Editor or SoundTool with administrator rights.** A normal start beside it probably fails without a message, and a
   file that it hands over is blocked by Windows. Old; not tried yet (`Program.cs`, `SingleInstanceManagement`).

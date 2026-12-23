@@ -148,6 +148,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A new order of the event sets could not be undone | It is one undo step. OK without a change leaves the order in the level alone |
 | fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
 | fix | Animated textures, also in WadTool: the texture of a frame could not be picked in the list, which showed an empty box. Check boxes in lists turned into such a box while they were edited | The list of textures and the check boxes are shown |
+| fix | Flyby camera: closing with X keeps the changes, but lost a number typed without Enter | It keeps that number too |
 
 ### Small sizes
 
@@ -206,6 +207,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
 | fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
 | fix | Closing the animation editor, also with OK, lost open changes of the commands window. A number typed without Enter was lost there too | OK saves them. X and Cancel ask |
+| fix | Skeleton, static object, sprite, mesh and animation editors: a number typed without Enter was lost when you closed the window with X, without a question | It counts, so the question about unsaved changes comes |
 | fix | The commands window selected nothing after another animation was picked | It selects the first command |
 | fix | Animation editor: Up and Down jumped to the first or last frame while a list had the keyboard | They move through the list |
 | fix | Animation editor: after a save, the next numbers typed for the same bone were lost without a question, and undo took back the saved change with them | They are a change of their own: Save is available again, closing asks, and undo goes back to what was saved |
