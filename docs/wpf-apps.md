@@ -28,7 +28,8 @@ into partial files for the menu and the tree); new logic goes into view models a
 XAML. The English files are `TombLib.WPF/Resources/Localization/EN/*.json` (`Common`, `TombLib`, `TombEditor`, `WadTool`, `TombIDE`);
 `LocalizationKeyTests` check that every key used in code and XAML exists in them. Icons are SVG files in `TombLib.Icons`, used through the
 `tomb:Icon` markup extension; the catalog also generates the bitmap buckets (`@1x` to `@4x`). Icons follow the palette: white glyphs
-invert on a light theme.
+invert on a light theme. The icon of a command of Tomb Editor stands in one table (`CommandIcons`), which the menu, the toolbar and the
+command palette read; a command that no button or menu item shows with an icon has none, and its row in the palette keeps the space.
 
 **Settings.** Tomb Editor, WadTool and SoundTool keep their options in `ConfigurationBase` XML files in `Configs` beside the program; the
 class names of those configuration types are serialized and are never renamed. Window placement, dock layouts and the theme

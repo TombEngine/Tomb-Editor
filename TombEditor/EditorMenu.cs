@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using TombEditor.Commands;
-using TombLib.Icons;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services;
 
@@ -15,7 +14,7 @@ namespace TombEditor;
 /// </summary>
 /// <remarks>
 /// Usage: <c>&lt;MenuItem editor:EditorMenu.Command="NewLevel" /&gt;</c>. The attached property sets the header (the title of the command, or for the
-/// panels of the Window menu the name of the panel), binds the shortcut that the key bindings give the command, runs the command through the host when the item is clicked, and keeps
+/// panels of the Window menu the name of the panel) and the icon of the command (<see cref="CommandIcons"/>), binds the shortcut that the key bindings give the command, runs the command through the host when the item is clicked, and keeps
 /// the item enabled, shown and checked as the rules of the menu say (<see cref="EditorSurfaceBindings"/>). A separator with <see cref="FollowCommandProperty"/> is shown while the menu
 /// item of that command is.
 /// </remarks>
@@ -66,22 +65,5 @@ public static class EditorMenu
             return;
 
         ServiceLocator.GetService<EditorSurfaceBindings>()?.BindSeparator(separator, commandName);
-    }
-
-    public static readonly DependencyProperty IconProperty = DependencyProperty.RegisterAttached(
-        "Icon",
-        typeof(string),
-        typeof(EditorMenu),
-        new PropertyMetadata(null, OnIconChanged));
-
-    public static string? GetIcon(DependencyObject obj) => (string?)obj.GetValue(IconProperty);
-    public static void SetIcon(DependencyObject obj, string? value) => obj.SetValue(IconProperty, value);
-
-    private static void OnIconChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is not MenuItem menuItem || e.NewValue is not string iconPath || string.IsNullOrWhiteSpace(iconPath))
-            return;
-
-        menuItem.Icon = new Image { Source = IconSources.LoadLive(iconPath) };
     }
 }
