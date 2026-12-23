@@ -15,6 +15,7 @@
     d:DesignHeight="400"
     d:DesignWidth="640"
     Focusable="True"
+    FocusVisualStyle="{x:Null}"
     KeyDown="OnKeyDown"
     mc:Ignorable="d">
 
@@ -205,7 +206,6 @@
                 </Button>
                 <controls:SearchableComboBox
                     x:Name="listCombo"
-                    darkUI:ComboBoxWheel.IsEnabled="False"
                     DisplayMemberPath="Display"
                     ItemsSource="{Binding Items}"
                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}" />
@@ -329,7 +329,8 @@
                     MouseLeftButtonUp="Canvas_MouseLeftButtonUp"
                     MouseMove="Canvas_MouseMove"
                     MouseRightButtonDown="Canvas_MouseRightButtonDown"
-                    MouseRightButtonUp="Canvas_MouseRightButtonUp">
+                    MouseRightButtonUp="Canvas_MouseRightButtonUp"
+                    MouseWheel="Canvas_MouseWheel">
                     <Canvas.LayoutTransform>
                         <ScaleTransform x:Name="zoomTransform" ScaleX="1" ScaleY="1" />
                     </Canvas.LayoutTransform>

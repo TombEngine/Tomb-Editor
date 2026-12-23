@@ -7,7 +7,7 @@ using System.Windows.Media;
 namespace TombEditor.Tests.Infrastructure;
 
 /// <summary>
-/// Reports mouse buttons to WPF as its input of a window does, so WPF finds the element below the point, knows the position and counts the clicks.
+/// Reports mouse buttons and the wheel to WPF as its input of a window does, so WPF finds the element below the point, knows the position and counts the clicks.
 /// </summary>
 /// <remarks>
 /// Messages sent to the window are not enough: WPF drops them while the window is not the one below the pointer. The report has no public constructor, so the helper calls the internal one.
@@ -54,6 +54,30 @@ internal static class WindowMouse
         }
     }
 
+    /// <summary>Moves the mouse to a point and turns the wheel there.</summary>
+    /// <param name="element">The element, in a window that is shown.</param>
+    /// <param name="point">The point on the element.</param>
+    /// <param name="delta">The turn: 120 is one notch up, -120 one notch down.</param>
+    public static void Wheel(Visual element, Point point, int delta)
+    {
+        PresentationSource source = PresentationSource.FromVisual(element);
+        Point client = source.CompositionTarget.TransformToDevice.Transform(element.TransformToAncestor(source.RootVisual).Transform(point));
+        Point screen = element.PointToScreen(point);
+
+        GetCursorPos(out ScreenPoint previous);
+        SetCursorPos((int)screen.X, (int)screen.Y);
+
+        try
+        {
+            Report(source, client, "Activate, AbsoluteMove");
+            Report(source, client, "VerticalWheelRotate", delta);
+        }
+        finally
+        {
+            SetCursorPos(previous.X, previous.Y);
+        }
+    }
+
     private static void SetButton(int button, bool isDown)
     {
         byte[] state = new byte[256];
@@ -63,10 +87,10 @@ internal static class WindowMouse
         SetKeyboardState(state);
     }
 
-    private static void Report(PresentationSource source, Point client, string actions)
+    private static void Report(PresentationSource source, Point client, string actions, int wheel = 0)
     {
         object report = Create("System.Windows.Input.RawMouseInputReport", InputMode.Foreground, Environment.TickCount, source,
-            Enum.Parse(s_actions, actions), (int)client.X, (int)client.Y, 0, nint.Zero);
+            Enum.Parse(s_actions, actions), (int)client.X, (int)client.Y, wheel, nint.Zero);
 
         var args = (InputEventArgs)Create("System.Windows.Input.InputReportEventArgs", null, report);
         args.RoutedEvent = (RoutedEvent)(typeof(InputManager).GetField("PreviewInputReportEvent", Any)?.GetValue(null)

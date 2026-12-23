@@ -99,6 +99,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Resize room: after "Allow rooms bigger than ..." was switched off, OK still used the larger numbers that the boxes no longer showed | The numbers go down to the limit. A room that is too large already opens with its size and the warning |
 | fix | A double click on the scroll bar of the object list, the trigger list or the function list of a node opened or took the selected row | Only a double click on a row does |
 | fix | A click into the tags box of a room and out of it wrote existing tags in lower case, with an undo step | Nothing changes until you type |
+| looks different | The lines of the 2D map were soft, and the outlines of rooms had round corners at a small zoom | Outlines, grid and dotted portal lines are sharp with closed corners at every zoom and screen scale, as in the classic editor |
+| looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | It has the light face, the marks and the dark numbers of the classic editor in every theme. Locked rooms have the wide stripes of the classic editor again |
 
 ### Dialogs and event sets
 
@@ -112,6 +114,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | looks different | The grid of the node editor was bright and its lines two pixels thick | It is only just visible, with thin lines, as in the classic editor. This holds for every theme |
 | fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
 | fix | Shift had no larger step for the vector values of a node | It has |
+| fix | A blue frame lay around the whole node editor after a key was pressed, on top of the edges of its buttons. The texture map, the flyby timeline and the frame bar of the animation editor had it too | The frame is gone, as in the classic editor |
+| fix | The node editor and its buttons were cut off when the list of the event sets was wide, also when that width came from a larger window or from the classic editor | The list leaves the node editor the room that all its controls need, and has its width again in a larger window |
+| fix | The mouse wheel over a list, a check box or a text in a node scrolled the graph | It is for the control under the mouse: a list goes to its next or previous entry, as numbers did already. Over a control that does not use the wheel nothing moves |
 | fix | Level settings: textures, object files, imported geometry, sound catalogs and sample paths could be added, but not deleted or moved. Delete in the imported geometry window did nothing either | The buttons and the Delete key work, on all selected rows |
 | fix | The answers of the question before an imported geometry is deleted were reversed: Yes kept the model, and No or closing the question deleted it | Only Yes deletes it |
 | fix | A double click on a model in the window of an imported geometry did nothing | It assigns the model, as the text of the window says and as in the classic editor |
