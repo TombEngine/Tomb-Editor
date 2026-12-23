@@ -67,7 +67,6 @@ Most of them are as old as the WinForms programs. In each group the first is the
 | Smoothing beside a portal ignores that the other room stands at another height | core-and-rendering 4 | S |
 | A property text that ends in a backslash can break the property script of the level | tomblib-data 13 | S |
 | Room export mixes up two textures with the same file name, and full light turns black in Metasequoia files | tomblib-data 9 and 10 | S |
-| "Delete all lights in level?" deletes only those of the selected rooms | tombeditor-commands 7 | S |
 
 ### Smaller
 

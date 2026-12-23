@@ -397,12 +397,12 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void DeleteAllLights(CommandArgs args)
     {
-        if (UserDialogs.Show(args.Window, "Do you want to delete all lights in level? This action can't be undone.",
-                           "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
-            return;
-
-        foreach (var room in args.Editor.SelectedRooms)
-            DeleteWithoutUpdate([.. room.Objects.Where(ob => ob is LightInstance)]);
+        if (UserDialogs.Show(args.Window, "Do you want to delete all lights in selected rooms? This action can't be undone.",
+                               "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+        {
+            foreach (var room in args.Editor.SelectedRooms)
+                DeleteWithoutUpdate([.. room.Objects.Where(ob => ob is LightInstance)]);
+        }
     }
 
     // Deletes a snapshot of objects from the last to the first, without an undo step, so the deletes do not change the list that they run over.

@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 48 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 49 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -125,7 +125,7 @@ Details: [tombeditor-commands.md](tombeditor-commands.md)
 | 4 | "Import rooms" changes the level without marking it unsaved and without undo | serious | M | in part: no undo step yet |
 | 5 | Pasting or dropping rooms makes no undo step | minor | M | open |
 | 6 | The "delete all" and "delete missing" commands, and Delete in the Search window, cannot be undone | minor | M | open |
-| 7 | "Do you want to delete all lights in level?" deletes only the lights of the selected rooms | minor | S | open |
+| 7 | "Do you want to delete all lights in level?" deletes only the lights of the selected rooms | minor | S | **fixed** |
 | 8 | Cancelling the colour picker of a light leaves an empty undo step and drops the redo list | minor | S | open |
 | 9 | A failed background load is swallowed, and its undo step is recorded as if it had worked | minor | S | open |
 | 10 | "Convert all textures to PNG" stops halfway without telling the views | minor | S | open |

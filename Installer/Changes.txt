@@ -25,6 +25,7 @@ Tomb Editor:
  * Fixed automatic key trigger for empty puzzle holes in TR1 and TR1X.
  * Fixed puzzle items and holes of TR1 and TR2 getting lost or mixed up when converting to TEN.
  * Fixed custom presets of the model import and export getting lost without a message when their file is damaged or in use (WadTool as well).
+ * Corrected the question of "Delete all lights in selected rooms", which spoke of all lights in the level.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.
