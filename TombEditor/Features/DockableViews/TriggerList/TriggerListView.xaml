@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:editor="clr-namespace:TombEditor"
 	xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:rendering="clr-namespace:TombLib.Rendering;assembly=TombLib.Rendering"
@@ -54,7 +55,7 @@
 			<Button
 				Command="{Binding AddTriggerCommand}"
 				Style="{DynamicResource ButtonWithIconOnly}"
-				ToolTip="Add trigger...">
+				ToolTip="{editor:CommandToolTip AddTrigger, Key=AddTriggerTooltip}">
 				<i:Interaction.Triggers>
 					<i:EventTrigger EventName="MouseEnter">
 						<i:InvokeCommandAction Command="{Binding SetSectorColoringInfoPriorityCommand}" CommandParameter="{x:Static rendering:SectorColoringType.Trigger}" />

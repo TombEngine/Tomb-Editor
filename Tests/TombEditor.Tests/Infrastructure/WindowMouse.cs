@@ -1,0 +1,102 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace TombEditor.Tests.Infrastructure;
+
+/// <summary>
+/// Reports mouse buttons to WPF as its input of a window does, so WPF finds the element below the point, knows the position and counts the clicks.
+/// </summary>
+/// <remarks>
+/// Messages sent to the window are not enough: WPF drops them while the window is not the one below the pointer. The report has no public constructor, so the helper calls the internal one.
+/// WPF asks the system for the pointer when the capture changes, so the pointer is at the point during the click and then goes back to its place.
+/// </remarks>
+internal static class WindowMouse
+{
+    private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+    private const int LeftButton = 1;
+    private const int RightButton = 2;
+
+    private static readonly Assembly s_core = typeof(InputManager).Assembly;
+    private static readonly Type s_actions = FindType("System.Windows.Input.RawMouseActions");
+
+    /// <summary>Presses and releases a mouse button.</summary>
+    /// <param name="element">The element, in a window that is shown.</param>
+    /// <param name="point">The point on the element.</param>
+    /// <param name="right"><see langword="true"/> for the right button instead of the left one.</param>
+    public static void Click(Visual element, Point point, bool right = false)
+    {
+        PresentationSource source = PresentationSource.FromVisual(element);
+        Point client = source.CompositionTarget.TransformToDevice.Transform(element.TransformToAncestor(source.RootVisual).Transform(point));
+
+        int button = right ? RightButton : LeftButton;
+        Point screen = element.PointToScreen(point);
+
+        GetCursorPos(out ScreenPoint previous);
+        SetCursorPos((int)screen.X, (int)screen.Y);
+
+        // An element that drags asks for the state of the button, which is of the calling thread only.
+        SetButton(button, isDown: true);
+
+        try
+        {
+            Report(source, client, right ? "Activate, AbsoluteMove, Button2Press" : "Activate, AbsoluteMove, Button1Press");
+            SetButton(button, isDown: false);
+            Report(source, client, right ? "Button2Release" : "Button1Release");
+        }
+        finally
+        {
+            SetButton(button, isDown: false);
+            SetCursorPos(previous.X, previous.Y);
+        }
+    }
+
+    private static void SetButton(int button, bool isDown)
+    {
+        byte[] state = new byte[256];
+
+        GetKeyboardState(state);
+        state[button] = isDown ? (byte)0x80 : (byte)0;
+        SetKeyboardState(state);
+    }
+
+    private static void Report(PresentationSource source, Point client, string actions)
+    {
+        object report = Create("System.Windows.Input.RawMouseInputReport", InputMode.Foreground, Environment.TickCount, source,
+            Enum.Parse(s_actions, actions), (int)client.X, (int)client.Y, 0, nint.Zero);
+
+        var args = (InputEventArgs)Create("System.Windows.Input.InputReportEventArgs", null, report);
+        args.RoutedEvent = (RoutedEvent)(typeof(InputManager).GetField("PreviewInputReportEvent", Any)?.GetValue(null)
+            ?? throw new MissingFieldException(nameof(InputManager), "PreviewInputReportEvent"));
+
+        InputManager.Current.ProcessInput(args);
+    }
+
+    private static object Create(string type, params object?[] arguments)
+        => Activator.CreateInstance(FindType(type), Any, null, arguments, null) ?? throw new MissingMethodException(type, ".ctor");
+
+    private static Type FindType(string name)
+        => s_core.GetType(name) ?? throw new TypeLoadException(name);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out ScreenPoint point);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetKeyboardState(byte[] state);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetKeyboardState(byte[] state);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScreenPoint
+    {
+        public int X;
+        public int Y;
+    }
+}

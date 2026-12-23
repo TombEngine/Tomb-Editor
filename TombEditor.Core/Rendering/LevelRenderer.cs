@@ -434,7 +434,7 @@ public sealed class LevelRenderer : IDisposable
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
                                  scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter, gameSprites,
-                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height, scene.FlybyPathSequence);
+                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height, scene.FlybyPathSequence, _atlas);
 
             gameSprites?.DrawThrough(cl, 0.0f);
 
@@ -487,6 +487,10 @@ public sealed class LevelRenderer : IDisposable
         distance = 0.0f;
         return _atlas is not null && _sprites is not null && _sprites.TryPick(sprite, _atlas, projection, ray, camera, out distance);
     }
+
+    // A sprite without a picture is shown as a service object. One that lost its picture after the last frame still shows it.
+    internal bool ShowsPicture(SpriteInstance sprite)
+        => _sprites?.IsDisplayed(sprite) == true || _atlas?.HasPicture(sprite) == true;
 
     private void EnsureAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)
     {

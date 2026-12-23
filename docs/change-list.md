@@ -65,6 +65,12 @@ is here; changes that only an AI agent sees are summed up at the end.
 | new | - | One line with the jump heights below the player movement values in the level settings |
 | looks different | "New room up" and "New room down" had no icon | They have one |
 | fix | The lists of event sets and functions were white in the dark theme | Dark |
+| fix | A sprite whose picture is in no wad of the level was invisible and could not be clicked | It shows the marker of a missing object |
+| fix | After loading a wad or a model, the item browser and the imported geometry browser showed an item, but placing it with the key or the object brush did nothing until you picked one | The item shown is the chosen one |
+| fix | The buttons of the texture panel, the item browser, the imported geometry browser and the trigger list did not name their keys | The tooltip shows the key, as in the other panels |
+| fix | Two quick right clicks on overlapping portals or triggers in the sector grid reset its zoom | Every right click selects the next one, and its name stays in view. A right double-click elsewhere resets the zoom as before |
+| fix | The trigger list did not scroll to a trigger selected elsewhere | It does |
+| behaves differently | "Import rooms" was in the Rooms menu, though it does not place the rooms that the editor exports | It is hidden there, as in the classic editor. The search for commands still finds it |
 | looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
 
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
@@ -150,6 +156,7 @@ An old level can show these warnings for the first time. The level itself is the
 | looks different | Titles and menu entries in mixed spelling | Many are in sentence case, and "..." marks an entry that opens a window |
 | fix | A double-click on the empty part or the scroll bar of some lists chose the selected row (SoundTool, WadTool) | Only a double-click on a row does |
 
+| fix | The texture maps of Tomb Editor and WadTool had no scroll bars | They have, as in the classic tools |
 | fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
 | behaves differently | The next start deleted the log of a crash | The logs of the last three starts are kept. A batch build has a log of its own, `TombEditorBatchLog.txt` |
 | looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |

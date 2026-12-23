@@ -37,7 +37,7 @@ public partial class ImportedGeometryBrowserView : UserControl
     {
         if (editorEvent is Editor.ConfigurationChangedEvent)
             _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
-        else if (editorEvent is Editor.ChosenItemsChangedEvent { Current: { } chosen } && chosen.OfType<TombLib.LevelData.ImportedGeometry>().Any())
+        else if (!_viewModel.IsChoosingShownGeometry && editorEvent is Editor.ChosenItemsChangedEvent { Current: { } chosen } && chosen.OfType<TombLib.LevelData.ImportedGeometry>().Any())
             ActivationRequested?.Invoke(this, System.EventArgs.Empty);
     }
 

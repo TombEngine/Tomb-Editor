@@ -35,7 +35,7 @@ public partial class ItemBrowserView : UserControl
     {
         if (editorEvent is Editor.ConfigurationChangedEvent)
             _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
-        else if (editorEvent is Editor.ChosenItemsChangedEvent && Editor.Instance.GetFirstWadObject() is not null)
+        else if (editorEvent is Editor.ChosenItemsChangedEvent && !_viewModel.IsChoosingShownItem && Editor.Instance.GetFirstWadObject() is not null)
             ActivationRequested?.Invoke(this, System.EventArgs.Empty);
     }
 

@@ -811,6 +811,8 @@ public sealed class TextureAtlas : IDisposable
         return image;
     }
 
+    internal bool HasPicture(SpriteInstance sprite) => TryGetSpriteFrame(sprite, out _, out _, out _, out _);
+
     internal bool TryGetSpriteFrame(SpriteInstance sprite, out WadSprite frame, out Vector2 uvMin, out Vector2 uvMax, out int layer)
     {
         if (sprite.Sequence >= 0 && SpriteSequences is not null &&

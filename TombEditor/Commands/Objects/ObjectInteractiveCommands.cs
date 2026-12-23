@@ -208,12 +208,17 @@ internal static class ObjectInteractiveCommands
         CommandRefusedException.ReportOn(editor, () => objects.BeginPlacement(kind));
     }
 
-    /// <summary>Starts the placement mode for the imported geometry that is chosen in the imported geometry browser.</summary>
+    /// <summary>Starts the placement mode for the imported geometry that is chosen in the imported geometry browser, or for the first one of the level when none is chosen.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void BeginImportedGeometryPlacement(CommandArgs args)
     {
-        args.Editor.Action = new EditorActionPlace(false, (l, r) => new ImportedGeometryInstance() { Model = args.Editor.ChosenItems.OfType<ImportedGeometry>().FirstOrDefault() });
+        args.Editor.Action = new EditorActionPlace(false, (l, r) => new ImportedGeometryInstance() { Model = GetGeometryToPlace(args.Editor) });
     }
+
+    // A chosen item leaves no geometry chosen. The browser of the geometries shows the first one that is loaded until another one is picked.
+    private static ImportedGeometry? GetGeometryToPlace(Editor editor)
+        => editor.ChosenItems.OfType<ImportedGeometry>().FirstOrDefault()
+            ?? editor.Level.Settings.ImportedGeometries.FirstOrDefault(static geometry => geometry.LoadException is null && geometry.LoadedModel is not null);
 
     /// <summary>Places a box volume over the selected area, for TombEngine levels only.</summary>
     /// <param name="args">The arguments of the command.</param>

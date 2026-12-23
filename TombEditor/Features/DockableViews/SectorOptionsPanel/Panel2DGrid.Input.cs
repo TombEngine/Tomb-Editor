@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -55,14 +56,15 @@ public partial class Panel2DGrid
         base.OnMouseRightButtonDown(e);
         Focus();
 
-        if (e.ClickCount == 2 && Keyboard.Modifiers == ModifierKeys.None)
+        var position = e.GetPosition(this);
+
+        // Each right click goes to the next portal or trigger, the second one of a double click too.
+        if (e.ClickCount == 2 && Keyboard.Modifiers == ModifierKeys.None && !HasObjectAt(position))
         {
             ResetView();
             e.Handled = true;
             return;
         }
-
-        var position = e.GetPosition(this);
 
         if (!BeginPan(position, MouseButton.Right, requireThreshold: true))
             HandleMouseDown(position, isRightButton: true);
@@ -547,12 +549,7 @@ public partial class Panel2DGrid
         SectorBasedObjectInstance? selectedSectorObject,
         Point tooltipPosition)
     {
-        var portalsInRoom = room.Portals.Cast<SectorBasedObjectInstance>();
-        var triggersInRoom = room.Triggers.Cast<SectorBasedObjectInstance>();
-        var relevantObjects = portalsInRoom.Concat(triggersInRoom)
-            .Where(obj => obj.Area.Contains(sectorPos));
-
-        var nextObject = relevantObjects
+        var nextObject = GetObjectsAtSector(room, sectorPos)
             .FindFirstAfterWithWrapAround(obj => obj == selectedSectorObject, obj => true);
 
         if (nextObject is not null)
@@ -562,17 +559,23 @@ public partial class Panel2DGrid
         }
     }
 
+    private bool HasObjectAt(Point position)
+        => Room is { } room && TryGetSectorFromVisualCoord(position, out var sectorPos) && GetObjectsAtSector(room, sectorPos).Any();
+
+    private static IEnumerable<SectorBasedObjectInstance> GetObjectsAtSector(Room room, VectorInt2 sectorPos)
+        => room.Portals.Cast<SectorBasedObjectInstance>().Concat(room.Triggers).Where(obj => obj.Area.Contains(sectorPos));
+
     private void ShowSelectionToolTip(SectorBasedObjectInstance selectedObject, Point position)
     {
         CloseSelectionToolTip();
 
+        // It must not close by itself: such a tooltip takes the mouse, and with it the next click.
         _selectionToolTip = new ToolTip
         {
             Content = selectedObject.ToString(),
             HorizontalOffset = position.X + 5.0,
             Placement = PlacementMode.Relative,
             PlacementTarget = this,
-            StaysOpen = false,
             VerticalOffset = position.Y + 5.0
         };
 

@@ -5,6 +5,7 @@
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:editor="clr-namespace:TombEditor"
 	xmlns:local="clr-namespace:TombEditor.Features.DockableViews.TexturePanel"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -31,7 +32,7 @@
 				Grid.Column="1"
 				Command="{Binding AddTextureCommand}"
 				Style="{DynamicResource ButtonWithIconOnly}"
-				ToolTip="Add new texture...">
+				ToolTip="{editor:CommandToolTip AddTexture, Key=AddTextureTooltip}">
 				<Image Source="{tomb:Icon General/plus_math}" />
 			</Button>
 
@@ -61,7 +62,7 @@
 					Command="{Binding SetDoubleSidedCommand}"
 					IsChecked="{Binding IsDoubleSided, Mode=OneWay}"
 					Style="{DynamicResource ToggleButtonWithIconOnly}"
-					ToolTip="Toggle double-sided">
+					ToolTip="{editor:CommandToolTip SetTextureDoubleSided, Key=DoubleSidedTooltip}">
 					<Image Source="{tomb:Icon Texture/DoubleSided_1}" />
 				</ToggleButton>
 
@@ -75,7 +76,7 @@
 					Grid.Column="2"
 					Command="{Binding RotateCommand}"
 					Style="{DynamicResource ButtonWithIconOnly}"
-					ToolTip="Rotate texture">
+					ToolTip="{editor:CommandToolTip RotateTexture, Key=RotateTextureTooltip}">
 					<Image Source="{tomb:Icon General/Rotate}" />
 				</Button>
 
@@ -83,7 +84,7 @@
 					Grid.Column="3"
 					Command="{Binding MirrorCommand}"
 					Style="{DynamicResource ButtonWithIconOnly}"
-					ToolTip="Mirror texture">
+					ToolTip="{editor:CommandToolTip MirrorTexture, Key=MirrorTextureTooltip}">
 					<Image Source="{tomb:Icon General/Mirror}" />
 				</Button>
 
@@ -99,7 +100,8 @@
 				<Button
 					Grid.Column="0"
 					Command="{Binding EditAnimationRangesCommand}"
-					Content="{tombLib:Localize Animations}" />
+					Content="{tombLib:Localize Animations}"
+					ToolTip="{editor:CommandToolTip EditAnimationRanges, Key=AnimationsTooltip}" />
 
 				<Button
 					Grid.Column="1"
