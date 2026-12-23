@@ -24,6 +24,8 @@ public partial class MeshEditorWindow : DialogView
     {
         InitializeComponent();
 
+        TypedNumber.CommitWithoutKeyboard(this);
+
         _panelMesh = new PanelRenderingMesh();
         _panelTextureMap = textureMap;
         meshHost.Child = _panelMesh;

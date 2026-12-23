@@ -395,6 +395,9 @@ public class AnimationTrackBar : FrameworkElement
     {
         base.OnMouseWheel(e);
 
+        // The wheel turns over the timeline while the keyboard is in a number box, whose number belongs to the frame that is left.
+        TypedNumber.Commit();
+
         if (e.Delta < 0) ValueLoopInc();
         else if (e.Delta > 0) ValueLoopDec();
 

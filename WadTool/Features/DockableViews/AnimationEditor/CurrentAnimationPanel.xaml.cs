@@ -3,6 +3,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using TombLib.WPF.Input;
 using WadTool.Features.Dialogs.AnimEditor;
 
 namespace WadTool.Features.DockableViews.AnimationEditor;
@@ -14,6 +15,7 @@ public partial class CurrentAnimationPanel : UserControl
     {
         InitializeComponent();
 
+        TypedNumber.CommitWithoutKeyboard(this);
         AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnParameterLostFocus), true);
         stateIdBox.AddHandler(KeyUpEvent, new KeyEventHandler(OnStateIdKeyUp), true);
         stateIdBox.AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnStateIdLostFocus), true);

@@ -10,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Input;
 using WadTool.Controls;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
@@ -110,7 +111,13 @@ public partial class AnimationEditorWindow : DialogView
             _ => null
         };
 
-        if (command is null || !command.CanExecute(null))
+        if (command is null)
+            return;
+
+        // A shortcut that works in a text input too acts on the number that is typed there, which can be the only thing to save or to undo.
+        TypedNumber.Commit();
+
+        if (!command.CanExecute(null))
             return;
 
         command.Execute(null);

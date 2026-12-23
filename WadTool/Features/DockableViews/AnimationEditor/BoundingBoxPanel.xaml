@@ -17,20 +17,20 @@
                         <spaced:SpacedGrid Margin="0,2,0,0" ColumnSpacing="4" ColumnDefinitions="38,10,*,10,*,10,*">
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Min}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Val}" Text="X" />
-                            <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" LostKeyboardFocus="OnParameterLostFocus" Value="{Binding BBoxMinX, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" Value="{Binding BBoxMinX, Mode=TwoWay}" />
                             <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Y" />
-                            <controls:NumericUpDown Grid.Column="4" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" LostKeyboardFocus="OnParameterLostFocus" Value="{Binding BBoxMinY, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="4" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" Value="{Binding BBoxMinY, Mode=TwoWay}" />
                             <TextBlock Grid.Column="5" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Z" />
-                            <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" LostKeyboardFocus="OnParameterLostFocus" Value="{Binding BBoxMinZ, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" Value="{Binding BBoxMinZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
                         <spaced:SpacedGrid ColumnSpacing="4" ColumnDefinitions="38,10,*,10,*,10,*">
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Max}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Val}" Text="X" />
-                            <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" LostKeyboardFocus="OnParameterLostFocus" Value="{Binding BBoxMaxX, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" Value="{Binding BBoxMaxX, Mode=TwoWay}" />
                             <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Y" />
-                            <controls:NumericUpDown Grid.Column="4" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" LostKeyboardFocus="OnParameterLostFocus" Value="{Binding BBoxMaxY, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="4" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" Value="{Binding BBoxMaxY, Mode=TwoWay}" />
                             <TextBlock Grid.Column="5" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Z" />
-                            <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" LostKeyboardFocus="OnParameterLostFocus" Value="{Binding BBoxMaxZ, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" DecimalPlaces="0" LargeIncrement="5" Value="{Binding BBoxMaxZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
 
                         <spaced:SpacedGrid ColumnSpacing="4" ColumnDefinitions="*,*"><Button Command="{Binding CalcBoundingBoxCommand}" Content="{tombLib:Localize ~WadTool.AnimationEditor.Calculate}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.CalcBoundingBoxTooltip}" />

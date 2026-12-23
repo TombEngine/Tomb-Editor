@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Windows.Controls;
+using TombLib.WPF.Input;
 
 namespace WadTool.Features.DockableViews.AnimationEditor;
 
@@ -10,5 +11,6 @@ public partial class TransformPanel : UserControl
     public TransformPanel()
     {
         InitializeComponent();
+        TypedNumber.CommitWithoutKeyboard(this);
     }
 }

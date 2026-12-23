@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TestSupport;
@@ -62,6 +63,34 @@ public sealed class SkeletonEditorWindowTests
                 Assert.IsFalse(window.Press(Key.Up), "The arrow keys alone go through the tree.");
         });
     }
+
+    [TestMethod]
+    [DataRow("right button")]
+    [DataRow("left button")]
+    [DataRow("shortcut")]
+    public void ANumberThatIsStillTyped_StaysWithTheBoneThatItWasTypedFor(string way)
+    {
+        Run((editor, tree, view, window) =>
+        {
+            TreeViewItem[] rows = [.. InputWindow.Find<TreeViewItem>(tree)];
+            WadBone last = BoneOf(rows[^1]);
+            WadBone other = BoneOf(rows[1]);
+            last.Translation = other.Translation = Vector3.Zero;
+            Select(rows[^1]);
+            InputWindow.Type(view, "TranslationX", "50");
+
+            if (way == "shortcut")
+                Assert.IsTrue(window.Press(Key.Up, ModifierKeys.Control));
+            else
+                InputWindow.Click(InputWindow.Find<TextBlock>(rows[1]).First(), way == "right button" ? MouseButton.Right : MouseButton.Left);
+
+            Assert.AreEqual(50.0f, last.Translation.X);
+            Assert.AreEqual(0.0f, other.Translation.X);
+        });
+    }
+
+    private static WadBone BoneOf(TreeViewItem row)
+        => ((BoneTreeNode)row.DataContext).BoneNode.Bone;
 
     // The label of a bone starts with its place in the list.
     private static int PlaceOf(BoneTreeNode node)

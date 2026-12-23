@@ -7,6 +7,7 @@ using Nickelony.Toolkit.Undo;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -97,6 +98,83 @@ public class MainWindowStyleTests
             Flush();
 
             Assert.AreEqual(1, host.Player.Plays);
+        });
+    }
+
+    [TestMethod]
+    public void AfterADelete_TheSoundThatFollowsInTheShownOrderIsSelected()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var list = (DataGrid)window.FindName("SoundList");
+            var sounds = new[] { "B", "C", "A" }.Select((name, id) => host.ViewModel.CreateSound(id, name)).ToArray();
+
+            // As a click on the header of the names sorts the list: A, B, C. By the ids, A would follow C.
+            list.Items.SortDescriptions.Clear();
+            list.Items.SortDescriptions.Add(new SortDescription(nameof(SoundInfoViewModel.Name), ListSortDirection.Ascending));
+            Flush();
+
+            host.ViewModel.SelectedSound = sounds[2];
+            host.ViewModel.RemoveSounds([sounds[2].Id]);
+
+            Assert.AreSame(sounds[0], host.ViewModel.SelectedSound);
+        });
+    }
+
+    [TestMethod]
+    [DataRow("find next")]
+    [DataRow("save")]
+    [DataRow("another window")]
+    public void ANumberThatIsStillTyped_StaysWithItsSound(string way)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var first = host.ViewModel.CreateSound(1, "ONE");
+            var second = host.ViewModel.CreateSound(2, "TWO");
+            var other = new Window { Content = new TextBox(), Width = 100.0, Height = 100.0, ShowInTaskbar = false };
+
+            first.Volume = second.Volume = 10;
+            host.ViewModel.SelectedSound = first;
+            window.Show();
+            window.Activate();
+            Flush();
+
+            try
+            {
+                var box = FindDescendants<NumericUpDown>(window).Single(box => box.GetBindingExpression(NumericUpDown.ValueProperty)?.ParentBinding.Path.Path == nameof(SoundInfoViewModel.Volume));
+                Keyboard.Focus(box.TextBox);
+                box.TextBox!.Text = "50";
+
+                if (way == "find next")
+                {
+                    host.ViewModel.SearchText = "TWO";
+                    host.ViewModel.FindNext();
+                    Assert.AreSame(second, host.ViewModel.SelectedSound);
+                }
+                else if (way == "save")
+                {
+                    host.ViewModel.SaveAs();
+                }
+                else
+                {
+                    other.Show();
+                    other.Activate();
+                    Keyboard.Focus((TextBox)other.Content);
+                }
+
+                Assert.AreEqual(50, first.Volume);
+                Assert.AreEqual(10, second.Volume);
+            }
+            finally
+            {
+                other.Close();
+                host.ViewModel.CommitInput = null;
+                window.Close();
+            }
         });
     }
 

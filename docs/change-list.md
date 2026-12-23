@@ -205,6 +205,7 @@ An old level can show these warnings for the first time. The level itself is the
 | --- | --- | --- |
 | looks different | Titles and menu entries in mixed spelling | Many are in sentence case, and "..." marks an entry that opens a window |
 | fix | A double-click on the empty part or the scroll bar of some lists chose the selected row (SoundTool, WadTool) | Only a double-click on a row does |
+| fix | A number that was typed without Enter went to another object when you then right-clicked a bone, turned the wheel over the timeline, searched the next sound or clicked in another window. Ctrl+S saved without it (WadTool, SoundTool) | It goes to the object that it was typed for, and is saved |
 
 | fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
 | behaves differently | The next start deleted the log of a crash | The logs of the last three starts are kept. A batch build has a log of its own, `TombEditorBatchLog.txt` |

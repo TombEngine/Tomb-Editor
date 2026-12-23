@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using DarkUI.WPF.Extensions;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Input;
 
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
@@ -21,6 +22,7 @@ public partial class SpriteSequenceEditorWindow : DialogView
     public SpriteSequenceEditorWindow()
     {
         InitializeComponent();
+        TypedNumber.CommitWithoutKeyboard(this);
         Loaded += OnLoaded;
         Closed += OnClosed;
     }

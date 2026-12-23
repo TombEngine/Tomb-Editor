@@ -8,6 +8,7 @@ using System.Windows.Input;
 using DarkUI.WPF.Extensions;
 using TombLib.Input;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Input;
 using WadTool.Controls;
 using WadTool.Notifications;
 
@@ -30,6 +31,8 @@ public partial class SkeletonEditorWindow : DialogView
         _panel.MouseUp += OnPanelMouseUp;
         _panel.MouseDoubleClick += OnPanelMouseDoubleClick;
         renderingHost.Child = _panel;
+
+        TypedNumber.CommitWithoutKeyboard(this);
 
         treeSkeleton.SelectedItemChanged += OnTreeSelectedItemChanged;
         DataContextChanged += OnDataContextChanged;
@@ -68,14 +71,14 @@ public partial class SkeletonEditorWindow : DialogView
     private void OnTreeSelectedItemChanged(object? sender, RoutedPropertyChangedEventArgs<object> e)
         => _vm?.SelectTreeNode(e.NewValue as BoneTreeNode);
 
-    // The bone under the pointer is the one that the menu acts on.
+    // The bone under the pointer is the one that the menu acts on. The focus goes first, so a number that is still being typed reaches the bone that it was typed for.
     private void OnTreeRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         if ((e.OriginalSource as DependencyObject)?.FindAncestorOrSelf<TreeViewItem>() is not { } item)
             return;
 
-        item.IsSelected = true;
         item.Focus();
+        item.IsSelected = true;
     }
 
     /// <summary>
@@ -91,6 +94,7 @@ public partial class SkeletonEditorWindow : DialogView
 
         bool fromTree = treeSkeleton.IsKeyboardFocusWithin;
 
+        TypedNumber.Commit();
         (e.Key == Key.Up ? _vm.MoveBoneUpCommand : _vm.MoveBoneDownCommand).Execute(null);
         e.Handled = true;
 

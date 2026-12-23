@@ -1,8 +1,10 @@
+using DarkUI.WPF.CustomControls;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -77,6 +79,15 @@ internal sealed class InputWindow : IDisposable
         Keyboard.Focus(element);
         Flush();
 
+        // A window of an earlier test that closes late can take the keyboard away.
+        if (!element.IsKeyboardFocusWithin)
+        {
+            Window.GetWindow(element)?.Activate();
+            Flush();
+            Keyboard.Focus(element);
+            Flush();
+        }
+
         Assert.IsTrue(element.IsKeyboardFocusWithin, "The element has the keyboard focus.");
     }
 
@@ -117,6 +128,59 @@ internal sealed class InputWindow : IDisposable
         Mouse.Capture(null);
         Flush();
     }
+
+    /// <summary>Focuses a number box and changes its text without Enter, as a user who is still typing.</summary>
+    /// <param name="parent">The element that has the box.</param>
+    /// <param name="property">The property of the view model that the box shows.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>The box.</returns>
+    public static NumericUpDown Type(DependencyObject parent, string property, string text)
+    {
+        NumericUpDown box = Find<NumericUpDown>(parent).Single(box => box.GetBindingExpression(NumericUpDown.ValueProperty)?.ParentBinding.Path.Path == property);
+        Type(box, text);
+
+        return box;
+    }
+
+    /// <summary>Focuses a number box and changes its text without Enter, as a user who is still typing.</summary>
+    /// <param name="box">The box.</param>
+    /// <param name="text">The text.</param>
+    public static void Type(NumericUpDown box, string text)
+    {
+        Focus(box.TextBox!);
+        box.TextBox!.Text = text;
+        Flush();
+    }
+
+    /// <summary>Holds a modifier key for the code that asks the keyboard, not an event, for its state.</summary>
+    /// <param name="modifier">Control or Shift.</param>
+    /// <param name="action">What happens while the key is held.</param>
+    public static void Hold(ModifierKeys modifier, Action action)
+    {
+        byte[] state = new byte[256];
+        _ = GetKeyboardState(state);
+
+        byte[] held = (byte[])state.Clone();
+        (int key, int left) = modifier is ModifierKeys.Shift ? (0x10, 0xA0) : (0x11, 0xA2);
+        held[key] |= 0x80;
+        held[left] |= 0x80;
+        _ = SetKeyboardState(held);
+
+        try
+        {
+            action();
+        }
+        finally
+        {
+            _ = SetKeyboardState(state);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetKeyboardState(byte[] keyStates);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetKeyboardState(byte[] keyStates);
 
     /// <inheritdoc/>
     public void Dispose()

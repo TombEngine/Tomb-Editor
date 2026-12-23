@@ -64,6 +64,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Gets or sets what lists the sounds in the order that the user sees them, or <see langword="null"/> for the order of the ids.</summary>
     public Func<IEnumerable<SoundInfoViewModel>>? GetShownSounds { get; set; }
 
+    /// <summary>Gets or sets what takes over the number that is still being typed, before another sound is selected and before the catalog is saved or closed.</summary>
+    public Action? CommitInput { get; set; }
+
     public IReadOnlyList<SampleViewModel> SelectedSamples { get; set; } = [];
     public IReadOnlyList<LoopBehaviourOption> LoopBehaviours => LoopBehaviourOption.All;
     public bool HasSelection => SelectedSound is not null;
@@ -179,6 +182,8 @@ public partial class MainViewModel : ObservableObject
 
     private bool SaveArchive(string? filename)
     {
+        CommitInput?.Invoke();
+
         filename ??= _dialogs.SaveFile("Save sound catalog to XML", "XML sound catalog|*.xml", _currentArchive);
         if (filename is null)
             return false;
@@ -655,6 +660,9 @@ public partial class MainViewModel : ObservableObject
 
     public void Exit() => _dialogs.Close();
 
+    // The number belongs to the sound that is left.
+    partial void OnSelectedSoundChanging(SoundInfoViewModel? value) => CommitInput?.Invoke();
+
     partial void OnSelectedSoundChanged(SoundInfoViewModel? value)
     {
         SelectedSample = null;
@@ -665,6 +673,8 @@ public partial class MainViewModel : ObservableObject
 
     private bool ConfirmDiscard()
     {
+        CommitInput?.Invoke();
+
         if (!IsDirty)
             return true;
 
