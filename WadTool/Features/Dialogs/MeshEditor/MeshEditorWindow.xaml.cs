@@ -140,7 +140,8 @@ public partial class MeshEditorWindow : DialogView
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Handled || _vm is null || !_vm.ShowEditingTools ||
-            KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject) || KeyboardInput.IsEditingText(Keyboard.FocusedElement as DependencyObject))
+            KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject) || KeyboardInput.IsEditingText(Keyboard.FocusedElement as DependencyObject) ||
+            KeyboardInput.IsListKey(e.OriginalSource as DependencyObject, e.Key, Keyboard.Modifiers))
         {
             return;
         }

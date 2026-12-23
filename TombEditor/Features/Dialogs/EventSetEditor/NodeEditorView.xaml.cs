@@ -284,22 +284,22 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Lets the host window route its keys here, so that they work window-wide (N, A, C, L, Ctrl+A, Esc ...).</summary>
         public bool TryHandleWindowKey(KeyEventArgs e)
         {
-            if (ViewModel is null || KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject))
+            var source = e.OriginalSource as DependencyObject;
+
+            // Shortcuts must not fire while a node argument or the call counter is being edited.
+            if (ViewModel is null || KeyboardInput.IsEditingText(source))
                 return false;
 
+            // Alt+key arrives as Key.System with the real key in SystemKey.
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
-            return NodeEditorKeyMap.TryHandle(ViewModel, key, Keyboard.Modifiers);
+            var modifiers = e.KeyboardDevice.Modifiers;
+
+            return !KeyboardInput.IsListKey(source, key, modifiers) && NodeEditorKeyMap.TryHandle(ViewModel, key, modifiers);
         }
 
         private void OnKeyDown(object sender, KeyEventArgs e)
         {
-            // Shortcuts must not fire while a node argument or the call counter is being edited.
-            if (ViewModel is null || KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject))
-                return;
-
-            // Alt+key arrives as Key.System with the real key in SystemKey.
-            var key = e.Key == Key.System ? e.SystemKey : e.Key;
-            if (NodeEditorKeyMap.TryHandle(ViewModel, key, Keyboard.Modifiers))
+            if (TryHandleWindowKey(e))
                 e.Handled = true;
         }
 

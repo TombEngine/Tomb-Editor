@@ -24,6 +24,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | All | behaves differently | Closing a question with X or Alt+F4 counted as "yes, go on" | It counts as No or Cancel |
 | Tomb Editor | behaves differently | After an unexpected error the question was whether to go on | The question is "Do you want to close Tomb Editor?". No, or X, keeps it running |
 | All | new | A damaged part of a level or wad was left out with only a line in the log | A message says so. The file still opens; save it only under another name |
+| All | fix | A search in a drop-down list changed the chosen entry while it ran. In the trigger window a search without a match could throw away the other values | A search changes nothing until you press Enter on a match or click one. Without a match everything stays as it was |
+| All | behaves differently | A letter typed on a drop-down list with a search jumped to an entry and chose it | Typing opens the list and searches. Enter goes to the next match |
 | All | behaves differently | Pictures could be saved as GIF | GIF can still be opened, but no longer saved |
 
 ## Tomb Editor
@@ -150,6 +152,10 @@ An old level can show these warnings for the first time. The level itself is the
 | looks different | Titles and menu entries in mixed spelling | Many are in sentence case, and "..." marks an entry that opens a window |
 | fix | A double-click on the empty part or the scroll bar of some lists chose the selected row (SoundTool, WadTool) | Only a double-click on a row does |
 
+| fix | After Enter in the search of a drop-down list, the list opened again when it was closed | It closes at the first try |
+| fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
+| fix | The search of the item lists and the imported geometry list did not look at the names | It does |
+| fix | Letters typed on a drop-down list of a node added or linked nodes, and Delete deleted the node | These keys belong to the list |
 | fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
 | behaves differently | The next start deleted the log of a crash | The logs of the last three starts are kept. A batch build has a log of its own, `TombEditorBatchLog.txt` |
 | looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |

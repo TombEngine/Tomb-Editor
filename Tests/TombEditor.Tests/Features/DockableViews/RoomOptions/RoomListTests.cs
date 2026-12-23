@@ -96,7 +96,7 @@ public class RoomListTests
             list.FindNext();
             SurfaceRig.Pump();
 
-            Assert.AreEqual(1, list.Items.Count, "Only the room that matches is listed.");
+            Assert.AreEqual(1, list.Matches.Count, "Only the room that matches is listed.");
             Assert.AreSame(target, rig.Editor.SelectedRoom);
             Assert.AreEqual(rooms, level.ExistingRooms.Count(), "A search makes no room.");
 
@@ -111,7 +111,8 @@ public class RoomListTests
             }
 
             Assert.AreEqual(rooms, level.ExistingRooms.Count(), "A search by number makes no room.");
-            Assert.IsTrue(list.Items.Cast<RoomListItem>().All(item => level.Rooms[item.Slot] is not null), "The empty slots are not found.");
+            Assert.AreNotEqual(0, list.Matches.Count);
+            Assert.IsTrue(list.Matches.Cast<RoomListItem>().All(item => level.Rooms[item.Slot] is not null), "The empty slots are not found.");
 
             list.ClearFilter(true);
         });
@@ -145,7 +146,7 @@ public class RoomListTests
             list.FindNext();
             SurfaceRig.Pump();
 
-            Assert.AreEqual(0, list.Items.Count);
+            Assert.AreEqual(0, list.Matches.Count);
 
             list.ClearFilter(true);
             SurfaceRig.Pump();

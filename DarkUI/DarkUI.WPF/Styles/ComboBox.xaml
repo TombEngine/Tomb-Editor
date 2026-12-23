@@ -301,6 +301,16 @@
 
 							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</MultiTrigger>
+
+						<!--  An entry that is marked by the mouse or the arrow keys while a text box of the list keeps the focus  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsSelected" Value="False" />
+								<Condition Property="IsHighlighted" Value="True" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
+						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>

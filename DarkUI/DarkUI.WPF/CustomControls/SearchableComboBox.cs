@@ -1,18 +1,61 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace DarkUI.WPF.CustomControls;
 
+/// <summary>
+/// A drop-down list with a search box above its entries. Typing on the list starts the search, Enter goes to the next match and selects it.
+/// </summary>
+/// <remarks>
+/// A search only looks. The matches are shown in a list of their own (<see cref="SearchMatchList"/>) and <see cref="ItemsControl.Items"/> is never filtered, so the selected item, the index, the
+/// current item of a shared collection and the other lists over that collection stay as they are. Only a match that the user takes is selected, in one step from the old item.
+/// <para>While the list is open the search box keeps the keyboard focus; the arrow keys mark an entry without moving the focus.</para>
+/// </remarks>
 [TemplatePart(Name = "PART_SearchTextBox", Type = typeof(TextBox))]
 [TemplatePart(Name = "PART_SearchButton", Type = typeof(Button))]
+[TemplatePart(Name = "PART_MatchList", Type = typeof(SearchMatchList))]
 public class SearchableComboBox : ComboBox
 {
-	public static readonly DependencyProperty SearchTextProperty;
+	/// <summary>Identifies the <see cref="SearchText"/> dependency property.</summary>
+	public static readonly DependencyProperty SearchTextProperty = DependencyProperty.Register(
+		nameof(SearchText),
+		typeof(string),
+		typeof(SearchableComboBox),
+		new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSearchTextChanged));
 
+	private static readonly DependencyPropertyKey s_isPerformingSearchPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(IsPerformingSearch),
+		typeof(bool),
+		typeof(SearchableComboBox),
+		new PropertyMetadata(false));
+
+	/// <summary>Identifies the <see cref="IsPerformingSearch"/> dependency property.</summary>
+	public static readonly DependencyProperty IsPerformingSearchProperty = s_isPerformingSearchPropertyKey.DependencyProperty;
+
+	private SearchMatchList? _matchList;
+
+	// The matches as places in Items, and the place in them that the search stands on.
+	private List<int> _matches = [];
+	private int _position = -1;
+
+	// The text that the matches belong to. The text in the search box can be newer: it counts from the next Enter on.
+	private string _matchedText = string.Empty;
+
+	// The items changed since the matches were found.
+	private bool _areMatchesStale;
+
+	// The arrow keys marked an entry since the last search or change of the text, so Enter means that entry.
+	private bool _isMarkedByKey;
+
+	/// <summary>Gets or sets the text in the search box.</summary>
 	public string SearchText
 	{
 		get => (string)GetValue(SearchTextProperty);
@@ -25,32 +68,34 @@ public class SearchableComboBox : ComboBox
 	public Predicate<object>? IsSearchable { get; set; }
 
 	/// <summary>
-	/// Setting this to <see langword="true"/> in the <c>KeyDown</c> event will keep the drop down open when the user presses ENTER.
-	/// <para>NOTE: Focus will be shifted onto the control's ItemsPresenter.</para>
+	/// Gets whether the drop-down shows the matches of a search instead of the whole list.
 	/// </summary>
-	public bool PerformedSpecialAction { get; set; }
-
-	/// <summary>
-	/// Determines whether search is being performed by the user.
-	/// </summary>
-	public bool IsPerformingSearch { get; set; }
-
-	public TextBox? SearchTextBox { get; set; }
-	public Button? SearchButton { get; set; }
-
-	/// <summary>
-	/// Used to restore the selected item after an unsuccessful search is cleared.
-	/// </summary>
-	private object? _cachedSelectedItem;
-
-	static SearchableComboBox()
+	public bool IsPerformingSearch
 	{
-		SearchTextProperty = DependencyProperty.Register(
-			nameof(SearchText),
-			typeof(string),
-			typeof(SearchableComboBox),
-			new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+		get => (bool)GetValue(IsPerformingSearchProperty);
+		private set => SetValue(s_isPerformingSearchPropertyKey, value);
 	}
+
+	/// <summary>
+	/// Gets the items that the search found, or an empty list when there is no search.
+	/// </summary>
+	public IReadOnlyList<object> Matches
+	{
+		get
+		{
+			RefreshMatches();
+
+			return [.. _matches.Select(index => Items[index])];
+		}
+	}
+
+	/// <summary>Gets the search box of the template.</summary>
+	public TextBox? SearchTextBox { get; private set; }
+
+	/// <summary>Gets the button beside the search box, which goes to the next match.</summary>
+	public Button? SearchButton { get; private set; }
+
+	private bool HasSearchText => !string.IsNullOrWhiteSpace(SearchText);
 
 	/// <summary>
 	/// Opens the drop-down and moves keyboard focus to the search box with its text selected.
@@ -59,158 +104,360 @@ public class SearchableComboBox : ComboBox
 	{
 		Dispatcher.BeginInvoke(() =>
 		{
-			IsDropDownOpen = true;
+			SetCurrentValue(IsDropDownOpenProperty, true);
 			ApplyTemplate();
 			UpdateLayout();
-
-			Dispatcher.BeginInvoke(() =>
-			{
-				if (SearchTextBox is not { } searchTextBox)
-					return;
-
-				Keyboard.Focus(searchTextBox);
-				searchTextBox.Focus();
-				searchTextBox.SelectAll();
-			}, System.Windows.Threading.DispatcherPriority.Input);
-		}, System.Windows.Threading.DispatcherPriority.Input);
+			SearchTextBox?.SelectAll();
+			FocusSearchBox();
+		}, DispatcherPriority.Input);
 	}
 
+	/// <summary>
+	/// Goes to the next match of the text in the search box and selects it. Without a match the selection stays.
+	/// </summary>
+	public void FindNext()
+	{
+		_isMarkedByKey = false;
+
+		if (!HasSearchText)
+		{
+			ClearFilter();
+			return;
+		}
+
+		if (IsPerformingSearch && SearchText == _matchedText)
+		{
+			RefreshMatches();
+			_position = _position + 1 < _matches.Count ? _position + 1 : 0;
+		}
+		else
+		{
+			_matchedText = SearchText;
+			_position = 0;
+			FindMatches();
+		}
+
+		if (_matches.Count == 0)
+			_position = -1;
+
+		if (!IsPerformingSearch)
+			_matchList?.KeepWidth();
+
+		// The matches show before the selection changes: the selection scrolls in the whole list, which is hidden then.
+		IsPerformingSearch = true;
+		ShowMatches();
+
+		if (_position >= 0)
+			SetCurrentValue(SelectedIndexProperty, _matches[_position]);
+	}
+
+	/// <summary>
+	/// Ends the search and shows the whole list again. The selection stays.
+	/// </summary>
+	/// <param name="clearSearchText"><see langword="true"/> to empty the search box too.</param>
+	public void ClearFilter(bool clearSearchText = false)
+	{
+		_matches = [];
+		_matchedText = string.Empty;
+		_position = -1;
+		_areMatchesStale = false;
+		_isMarkedByKey = false;
+
+		bool wasSearching = IsPerformingSearch;
+
+		IsPerformingSearch = false;
+		ShowMatches();
+
+		// The whole list was hidden while the search selected its matches, so it did not scroll to them.
+		if (wasSearching && IsDropDownOpen && ItemContainerGenerator.ContainerFromIndex(SelectedIndex) is FrameworkElement entry)
+			entry.BringIntoView();
+
+		if (clearSearchText)
+			SetCurrentValue(SearchTextProperty, string.Empty);
+	}
+
+	/// <inheritdoc/>
 	public override void OnApplyTemplate()
 	{
-		base.OnApplyTemplate();
+		if (SearchButton is not null)
+			SearchButton.Click -= SearchButton_Click;
 
-		Items.IsLiveFiltering = true;
+		if (_matchList is not null)
+			_matchList.MatchClicked -= TakeMatch;
+
+		base.OnApplyTemplate();
 
 		SearchTextBox = GetTemplateChild("PART_SearchTextBox") as TextBox;
 		SearchButton = GetTemplateChild("PART_SearchButton") as Button;
-
-		if (SearchTextBox is not null)
-			SearchTextBox.KeyDown += SearchTextBox_KeyDown;
+		_matchList = GetTemplateChild("PART_MatchList") as SearchMatchList;
 
 		if (SearchButton is not null)
 			SearchButton.Click += SearchButton_Click;
+
+		if (_matchList is not null)
+			_matchList.MatchClicked += TakeMatch;
+
+		ShowMatches();
 	}
 
-	protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+	/// <inheritdoc/>
+	protected override void OnDropDownOpened(EventArgs e)
 	{
-		base.OnPropertyChanged(e);
+		base.OnDropDownOpened(e);
 
-		if (e.Property.Name == nameof(SearchText) && IsPerformingSearch && string.IsNullOrEmpty(SearchText))
-			ClearFilter();
-
-		if (e.Property.Name == nameof(IsDropDownOpen) && PerformedSpecialAction)
-		{
-			IsDropDownOpen = true;
-			PerformedSpecialAction = false;
-		}
-		else if (e.Property.Name == nameof(IsDropDownOpen) && !IsDropDownOpen && Items.Filter is not null)
-			ClearFilter(true);
-		else if (e.Property.Name == nameof(IsDropDownOpen) && !IsDropDownOpen)
-			SearchText = string.Empty;
+		// The drop-down opens after this call, so the search box cannot take the focus yet.
+		Dispatcher.BeginInvoke(FocusSearchBox, DispatcherPriority.Input);
 	}
 
+	/// <inheritdoc/>
+	protected override void OnDropDownClosed(EventArgs e)
+	{
+		base.OnDropDownClosed(e);
+		ClearFilter(true);
+	}
+
+	/// <inheritdoc/>
+	protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e)
+	{
+		base.OnItemsChanged(e);
+
+		if (!IsPerformingSearch || _areMatchesStale)
+			return;
+
+		// Many items can change one after the other, so the search runs again when they are done.
+		_areMatchesStale = true;
+		Dispatcher.BeginInvoke(RefreshMatches, DispatcherPriority.DataBind);
+	}
+
+	/// <inheritdoc/>
+	protected override void OnSelectionChanged(SelectionChangedEventArgs e)
+	{
+		base.OnSelectionChanged(e);
+
+		if (IsPerformingSearch && !_areMatchesStale && _matchList is not null)
+			_matchList.SelectedIndex = _matches.IndexOf(SelectedIndex);
+	}
+
+	/// <summary>
+	/// Keeps the keyboard focus in the search box: WPF gives it to the selected entry when the list opens and to the entry under the mouse, and the next typed key would go there.
+	/// </summary>
+	protected override void OnPreviewGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+	{
+		base.OnPreviewGotKeyboardFocus(e);
+
+		if (IsDropDownOpen && !IsEditable && SearchTextBox is not null && e.NewFocus is ComboBoxItem entry && ItemsControlFromItemContainer(entry) == this)
+			e.Handled = true;
+	}
+
+	/// <summary>
+	/// Gives the keys of the open list their meaning before the search box takes them.
+	/// </summary>
+	protected override void OnPreviewKeyDown(KeyEventArgs e)
+	{
+		base.OnPreviewKeyDown(e);
+
+		if (e.Handled || !IsDropDownOpen || IsEditable)
+			return;
+
+		Key key = e.Key is Key.System ? e.SystemKey : e.Key;
+		ModifierKeys modifiers = e.KeyboardDevice.Modifiers;
+		bool isAltDown = modifiers.HasFlag(ModifierKeys.Alt);
+
+		switch (key)
+		{
+			case Key.Enter when !isAltDown && !ReferenceEquals(e.OriginalSource, SearchButton):
+				if (HasSearchText && !_isMarkedByKey)
+					FindNext();
+				else
+					TakeMarkedEntry(e);
+
+				break;
+
+			case Key.F4 when !isAltDown:
+			case Key.Up or Key.Down when isAltDown:
+				if (HasSearchText && !_isMarkedByKey)
+					SetCurrentValue(IsDropDownOpenProperty, false);
+				else
+					TakeMarkedEntry(e);
+
+				break;
+
+			case Key.Up or Key.Down or Key.PageUp or Key.PageDown when !isAltDown:
+			case Key.Home or Key.End or Key.Left or Key.Right when modifiers is ModifierKeys.None && string.IsNullOrEmpty(SearchText):
+				MarkEntry(key, e);
+				break;
+
+			default:
+				return;
+		}
+
+		e.Handled = true;
+	}
+
+	/// <inheritdoc/>
 	protected override void OnKeyDown(KeyEventArgs e)
 	{
-		if (e.Key is not Key.Enter and not Key.Tab
-			and not Key.Up and not Key.Down
-			and not Key.Left and not Key.Right)
+		if (IsEditable)
 		{
-			var textBox = Template.FindName("PART_SearchTextBox", this) as TextBox;
-
-			if (textBox is not null && !textBox.IsFocused)
-				Dispatcher.BeginInvoke(() => textBox.Focus(), DispatcherPriority.Loaded);
+			base.OnKeyDown(e);
+			return;
 		}
 
-		// The control is the tab stop (its arrow button is not), so Space opens the list as it did on the button; the focus goes to the search box above.
-		if (e.Key is Key.Space && !IsDropDownOpen && ReferenceEquals(e.OriginalSource, this) && Keyboard.Modifiers is ModifierKeys.None)
+		if (IsDropDownOpen)
 		{
-			IsDropDownOpen = true;
+			// The other keys of the open list were taken in the preview phase, and WPF would use the ones that are left on the whole list, which a search hides.
+			if (e.Key is Key.Escape)
+				base.OnKeyDown(e);
+			else if (e.Key is Key.Left or Key.Right or Key.Home or Key.End)
+				e.Handled = true;
+
+			return;
+		}
+
+		// The control is the tab stop (its arrow button is not), so Space opens the list as it did on the button.
+		if (e.Key is Key.Space && ReferenceEquals(e.OriginalSource, this) && e.KeyboardDevice.Modifiers is ModifierKeys.None)
+		{
+			SetCurrentValue(IsDropDownOpenProperty, true);
 			e.Handled = true;
+			return;
 		}
 
 		base.OnKeyDown(e);
 	}
 
-	private void SearchTextBox_KeyDown(object sender, KeyEventArgs e)
+	/// <summary>
+	/// Puts text that is typed on the list into the search box, and opens the list for it. This takes the place of the letter jump of WPF, which would change the selection.
+	/// </summary>
+	/// <remarks>
+	/// The text and not the key starts the search, so a dead key or an input method has already made its text.
+	/// </remarks>
+	protected override void OnTextInput(TextCompositionEventArgs e)
 	{
-		if (e.Key is Key.Enter)
+		if (IsEditable || SearchTextBox is not { } searchTextBox)
 		{
-			FindNext();
-			PerformedSpecialAction = true;
-			// Prevent Enter from bubbling up to the parent Window's IsDefault button.
-			e.Handled = true;
+			base.OnTextInput(e);
+			return;
 		}
+
+		if (e.Handled || string.IsNullOrEmpty(e.Text) || e.Text.Any(char.IsControl) || (string.IsNullOrWhiteSpace(e.Text) && string.IsNullOrEmpty(SearchText)))
+			return;
+
+		SetCurrentValue(IsDropDownOpenProperty, true);
+
+		if (!IsDropDownOpen)
+			return;
+
+		FocusSearchBox();
+		searchTextBox.SelectedText = e.Text;
+		searchTextBox.Select(searchTextBox.SelectionStart + searchTextBox.SelectionLength, 0);
+		e.Handled = true;
+	}
+
+	private static void OnSearchTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+	{
+		var list = (SearchableComboBox)d;
+
+		list._isMarkedByKey = false;
+
+		if (list.IsPerformingSearch && string.IsNullOrEmpty(list.SearchText))
+			list.ClearFilter();
 	}
 
 	private void SearchButton_Click(object sender, RoutedEventArgs e)
 		=> FindNext();
 
-	public void FindNext()
+	private void FocusSearchBox()
 	{
-		if (Items.Count > 0)
-			_cachedSelectedItem = SelectedItem;
+		if (IsDropDownOpen)
+			SearchTextBox?.Focus();
+	}
 
-		if (string.IsNullOrWhiteSpace(SearchText))
+	private void MarkEntry(Key key, KeyEventArgs e)
+	{
+		if (IsPerformingSearch)
 		{
-			if (IsPerformingSearch)
-				ClearFilter();
-
-			return;
+			RefreshMatches();
+			_matchList?.MoveMark(key);
+		}
+		else
+		{
+			base.OnKeyDown(e);
 		}
 
-		bool containsExactMatches = Items.Cast<object>().Any(item =>
-			SearchedText(item) is { } itemString && itemString.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+		_isMarkedByKey = true;
+	}
 
-		Items.Filter = item =>
+	private void TakeMarkedEntry(KeyEventArgs e)
+	{
+		if (IsPerformingSearch)
+			TakeMatch(_matchList?.MarkedIndex ?? -1);
+		else
+			base.OnKeyDown(e);
+	}
+
+	private void TakeMatch(int position)
+	{
+		if (_matchList is not null && position >= 0 && position < _matches.Count)
 		{
-			if (SearchedText(item) is not { } itemString)
-				return false;
+			int index = _areMatchesStale ? Items.IndexOf(_matchList.Items[position]) : _matches[position];
 
-			bool exactlyMatches = itemString.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
+			if (index >= 0)
+				SetCurrentValue(SelectedIndexProperty, index);
+		}
 
-			if (containsExactMatches)
-				return exactlyMatches;
-			else
-			{
-				bool levenshteinValid = Levenshtein.DistanceSubstring(itemString.ToLower(), SearchText.ToLower(), out _) < 2;
-				return exactlyMatches || levenshteinValid;
-			}
-		};
+		SetCurrentValue(IsDropDownOpenProperty, false);
+	}
 
-		bool isNextStep = IsPerformingSearch;
-		IsPerformingSearch = true;
-
-		// WPF keeps an index that a list is too short for and selects that item as soon as the list has it again.
-		if (Items.Count == 0)
+	private void RefreshMatches()
+	{
+		if (!_areMatchesStale)
 			return;
 
-		if (!isNextStep || SelectedIndex + 1 >= Items.Count)
-			SelectedIndex = 0;
-		else
-			SelectedIndex++;
+		FindMatches();
+		_position = _matches.IndexOf(SelectedIndex);
+		ShowMatches();
 	}
 
-	// The text of an item that a search compares, or null for an item that a search never finds.
-	private string? SearchedText(object item)
-	{
-		if (IsSearchable is { } isSearchable && !isSearchable(item))
-			return null;
+	private void ShowMatches()
+		=> _matchList?.Show([.. _matches.Select(index => Items[index])], _matches.IndexOf(SelectedIndex), _position);
 
-		return item.ToString()!.Replace("System.Windows.Controls.ComboBoxItem: ", string.Empty); // TODO: Change this
+	// Texts that contain the searched text, or texts with one wrong letter when there are none.
+	private void FindMatches()
+	{
+		_areMatchesStale = false;
+		_matches = FindIndices(text => text.Contains(_matchedText, StringComparison.OrdinalIgnoreCase));
+
+		if (_matches.Count > 0)
+			return;
+
+		string searchedText = _matchedText.ToLower();
+
+		// Every text is one wrong letter away from a single letter.
+		if (searchedText.Length > 1)
+			_matches = FindIndices(text => Levenshtein.DistanceSubstring(text.ToLower(), searchedText, out _) < 2);
 	}
 
-	public void ClearFilter(bool clearSearchText = false)
+	private List<int> FindIndices(Predicate<string> isMatch)
 	{
-		bool wasUnsuccessfulSearch = Items.Count == 0;
+		var indices = new List<int>();
 
-		Items.Filter = null;
+		for (int i = 0; i < Items.Count; i++)
+		{
+			if (Items[i] is { } item && IsSearchable?.Invoke(item) != false && isMatch(GetText(item)))
+				indices.Add(i);
+		}
 
-		if (clearSearchText)
-			SearchText = string.Empty;
+		return indices;
+	}
 
-		IsPerformingSearch = false;
+	// The text that the list shows for an item.
+	private string GetText(object item)
+	{
+		object? content = item is ContentControl container ? container.Content : item;
 
-		if (wasUnsuccessfulSearch)
-			SelectedItem = _cachedSelectedItem;
+		if (content is not null && !string.IsNullOrEmpty(DisplayMemberPath) && TypeDescriptor.GetProperties(content).Find(DisplayMemberPath, false) is { } property)
+			content = property.GetValue(content);
+
+		return content?.ToString() ?? string.Empty;
 	}
 }

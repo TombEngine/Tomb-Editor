@@ -221,4 +221,9 @@ rows), `SectionHeader` and the section group box styles, `DialogFooter`, `Numeri
 floating-window helpers. One XAML namespace, `http://schemas.darkui.wpf/xaml` with the prefix `darkUI`, reaches the controls,
 attached properties, converters and extensions; the CLR namespace prefixes keep working.
 
+A search in `SearchableComboBox` never filters `Items`: the matches are shown in a list of their own, so the selection, its bindings
+and other lists over the same collection stay as they are until the user takes a match with Enter or a click. Text that is typed on
+the list goes to the search box, open or closed. Use `Matches` to read what a search found, and `KeyboardInput.IsListKey` of
+TombLib.WPF to keep the plain-letter shortcuts of a window away from drop-down lists.
+
 DarkUI's controls take their text from the caller, except the built-in watermark and empty text of `SearchableComboBox`.
