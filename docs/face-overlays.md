@@ -59,6 +59,14 @@ Levels without overlays compile byte for byte as before, because then there is n
 depth, and the first branch (`Nickelony/Decals`) moved each decal 8 units off its face, which passes either test. So one test level per game comes first. If the decal is missing, "less or
 equal" for room faces in TRX is the small fix.
 
+To pass on to the TRX team, by the owner, once the test level shows it (nothing was reported so far):
+
+- Until August 2025 the old 3D renderer set "less or equal" (`src/libtrx/gfx/3d/3d_renderer.c`, `glDepthFunc(GL_LEQUAL)`).
+- Commit d545f0054, "tr2: use tr1 rendering" (5 August 2025, pull request [#3734](https://github.com/LostArtefacts/TRX/pull/3734)), removed that file. Nothing sets the
+  test for rooms since then, so OpenGL uses its default, "less". Neither the commit nor the pull request mentions it, so it looks unintended.
+- The question to them: can room faces use "less or equal" again? `mesh_batcher/batcher.c` also goes back to "less" by hand after it draws faded objects.
+- Not known: which test TR1 used before that commit; its room drawing was rewritten earlier, from March 2025.
+
 A decal needs a texture with holes or a blend mode. A solid one hides its base, and the order of two solid faces is not certain.
 
 ### Paint and decal on the same face
