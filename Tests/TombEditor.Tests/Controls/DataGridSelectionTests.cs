@@ -38,6 +38,32 @@ public class DataGridSelectionTests
             }
         });
 
+    [TestMethod]
+    public void AFurtherSelectedRowLeavesTheListWhereItIs()
+        => StaUiThread.Run(() =>
+        {
+            string[] rows = [.. Enumerable.Range(0, 100).Select(static index => "Row " + index)];
+            var grid = new DataGrid { ItemsSource = rows, AutoGenerateColumns = false };
+
+            grid.Columns.Add(new DataGridTextColumn { Binding = new Binding() });
+            DataGridSelection.SetIsKeptInView(grid, true);
+
+            using (new ShownView(grid, height: 200.0))
+            {
+                ScrollViewer scroller = ShownView.Find<ScrollViewer>(grid).First();
+
+                grid.SelectedItem = rows[90];
+                ShownView.Pump();
+                Assert.IsTrue(scroller.VerticalOffset > 50.0, "A single row comes into view.");
+
+                scroller.ScrollToTop();
+                ShownView.Pump();
+                _ = grid.SelectedItems.Add(rows[1]);
+                ShownView.Pump();
+                Assert.AreEqual(0.0, scroller.VerticalOffset);
+            }
+        });
+
     private sealed class Selection
     {
         public IList? Rows { get; set; }

@@ -58,6 +58,63 @@ public class EventSetOrderTests
         },
         folderOfLast: "Folder");
 
+    [TestMethod]
+    public void AnotherOrderIsOneUndoStep()
+        => StaUiThread.Run(() =>
+        {
+            using var scope = new DialogServiceScope();
+            using Editor editor = CreateEditor("", "", "");
+            var viewModel = new EventSetEditorWindowViewModel(editor, global: false);
+
+            viewModel.MoveNode(viewModel.TreeRoots[2], viewModel.TreeRoots[0], SetDropPlace.Before);
+            Accept(viewModel);
+
+            Assert.AreEqual("C,A,B", Order(editor));
+
+            editor.UndoManager.Undo();
+
+            Assert.AreEqual("A,B,C", Order(editor));
+            Assert.IsFalse(editor.UndoManager.UndoPossible, "One step.");
+
+            editor.UndoManager.Redo();
+
+            Assert.AreEqual("C,A,B", Order(editor));
+        });
+
+    [TestMethod]
+    public void OkWithoutAChangeIsNoUndoStep_AlsoWhenTheListShowsTheSetsInAnotherOrder()
+        => StaUiThread.Run(() =>
+        {
+            // The list shows the sets of one folder together, although another set is between them in the level.
+            using var scope = new DialogServiceScope();
+            using Editor editor = CreateEditor("Folder", "", "Folder");
+
+            Accept(new EventSetEditorWindowViewModel(editor, global: false));
+
+            Assert.IsFalse(editor.UndoManager.UndoPossible);
+            Assert.AreEqual("A,B,C", Order(editor));
+        });
+
+    private static void Accept(EventSetEditorWindowViewModel viewModel)
+    {
+        viewModel.OkCommand.Execute(null);
+        viewModel.OnWindowClosed();
+    }
+
+    private static string Order(Editor editor)
+        => string.Join(",", editor.Level.Settings.VolumeEventSets.Select(static set => set.Name));
+
+    // The sets A, B and C with a folder each.
+    private static Editor CreateEditor(params string[] folders)
+    {
+        Editor editor = UndoTestSupport.CreateEditor();
+
+        for (int index = 0; index < folders.Length; index++)
+            editor.Level.Settings.VolumeEventSets.Add(new VolumeEventSet { Name = ((char)('A' + index)).ToString(), Folder = folders[index] });
+
+        return editor;
+    }
+
     private static void Run(Action<EventSetEditorWindowViewModel, Func<string>> body, string folderOfLast = "")
         => StaUiThread.Run(() =>
         {

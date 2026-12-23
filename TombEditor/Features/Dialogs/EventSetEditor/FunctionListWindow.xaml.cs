@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.Input;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -7,6 +8,7 @@ using System.Windows;
 using System.Windows.Input;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
+using TombLib.WPF;
 
 namespace TombEditor.Features.Dialogs.EventSetEditor;
 
@@ -37,6 +39,7 @@ public partial class FunctionListWindow : Window
         }
 
         functionTree.ItemsSource = _sections;
+        RowDoubleClick.SetCommand(functionTree, new RelayCommand(ApplySelected));
 
         // The window opens with its top-left corner at the cursor, kept inside the screen.
         Left = Math.Min(screenPosition.X, SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - Width);
@@ -145,8 +148,6 @@ public partial class FunctionListWindow : Window
         else if (e.Key == Key.Escape)
             CloseWith(null);
     }
-
-    private void FunctionTree_MouseDoubleClick(object sender, MouseButtonEventArgs e) => ApplySelected();
 
     /// <summary>A section or a function of the list.</summary>
     private sealed class FunctionTreeNode(string text, NodeFunction? function = null) : INotifyPropertyChanged

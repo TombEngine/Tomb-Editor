@@ -312,6 +312,8 @@
                         CanUserDeleteRows="False"
                         HeadersVisibility="Column"
                         ItemsSource="{Binding Textures}"
+                        SelectedItem="{Binding SelectedTexture, Mode=TwoWay}"
+                        tombLib:DataGridSelection.IsKeptInView="True"
                         tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedTextures, Mode=OneWayToSource}">
                         <DataGrid.InputBindings>
                             <KeyBinding Key="Delete" Command="{Binding DeleteTextureCommand}" />
@@ -376,6 +378,8 @@
                         CanUserDeleteRows="False"
                         HeadersVisibility="Column"
                         ItemsSource="{Binding WadRows}"
+                        SelectedItem="{Binding SelectedWad, Mode=TwoWay}"
+                        tombLib:DataGridSelection.IsKeptInView="True"
                         tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedWads, Mode=OneWayToSource}">
                         <DataGrid.InputBindings>
                             <KeyBinding Key="Delete" Command="{Binding DeleteWadCommand}" />
@@ -543,6 +547,8 @@
                             CanUserDeleteRows="False"
                             HeadersVisibility="Column"
                             ItemsSource="{Binding SoundCatalogs}"
+                            SelectedItem="{Binding SelectedSoundCatalog, Mode=TwoWay}"
+                            tombLib:DataGridSelection.IsKeptInView="True"
                             tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedSoundCatalogs, Mode=OneWayToSource}">
                             <DataGrid.InputBindings>
                                 <KeyBinding Key="Delete" Command="{Binding DeleteSoundCatalogCommand}" />
@@ -707,6 +713,8 @@
                         HeadersVisibility="Column"
                         Visibility="{Binding SupportsSamplePaths, Converter={StaticResource BoolToVis}}"
                         ItemsSource="{Binding SampleRows}"
+                        SelectedItem="{Binding SelectedSample, Mode=TwoWay}"
+                        tombLib:DataGridSelection.IsKeptInView="True"
                         tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedSamples, Mode=OneWayToSource}">
                         <DataGrid.InputBindings>
                             <KeyBinding Key="Delete" Command="{Binding DeleteSampleCommand}" />

@@ -41,6 +41,57 @@ public class LevelSettingsGridTests
     public void SamplePaths()
         => MoveAndDelete(static window => new(window.SampleRows, window.DeleteSampleCommand, window.MoveSampleUpCommand, window.MoveSampleDownCommand));
 
+    [TestMethod]
+    public void NewTexturesAreSelected()
+        => AddSelectsTheNewRow(static window => window.Textures, static window =>
+        {
+            window.AddTextureFiles(["new1.png", "new2.png"]);
+
+            return Task.CompletedTask;
+        });
+
+    [TestMethod]
+    public void NewObjectFilesAreSelected()
+        => AddSelectsTheNewRow(static window => window.WadRows, static window => window.AddWadFilesAsync(["new1.wad2", "new2.wad2"]));
+
+    [TestMethod]
+    public void NewSoundCatalogsAreSelected()
+        => AddSelectsTheNewRow(static window => window.SoundCatalogs, static window => window.AddSoundCatalogFilesAsync(["new1.xml", "new2.xml"]));
+
+    [TestMethod]
+    public void ANewSampleFolderIsSelected()
+        => AddSelectsTheNewRow(static window => window.SampleRows, static window =>
+        {
+            window.AddSampleFolder("NewSounds");
+
+            return Task.CompletedTask;
+        });
+
+    // Of several new rows the last one is selected, whatever was selected before.
+    private static void AddSelectsTheNewRow(Func<LevelSettingsWindowViewModel, IList> getRows, Func<LevelSettingsWindowViewModel, Task> add)
+        => Run((view, viewModel) =>
+        {
+            IList rows = getRows(viewModel);
+            DataGrid grid = ShowGrid(view, rows);
+
+            Select(grid, rows[0]!, rows[1]!);
+
+            Task added = add(viewModel);
+
+            Assert.IsTrue(SpinWait.SpinUntil(() =>
+            {
+                ShownView.Pump();
+
+                return added.IsCompleted;
+            }, TimeSpan.FromSeconds(30)));
+
+            added.GetAwaiter().GetResult();
+            ShownView.Pump();
+
+            Assert.IsTrue(rows.Count > 4);
+            Assert.AreSame(rows[^1], grid.SelectedItems.Cast<object>().Single());
+        });
+
     private sealed record ListOfTheWindow(IList Rows, ICommand Delete, ICommand? Up = null, ICommand? Down = null);
 
     private static void MoveAndDelete(Func<LevelSettingsWindowViewModel, ListOfTheWindow> getList)

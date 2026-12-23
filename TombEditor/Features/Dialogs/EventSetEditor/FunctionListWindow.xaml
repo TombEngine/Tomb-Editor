@@ -78,7 +78,6 @@
             Style="{DynamicResource {x:Type TreeView}}"
             HorizontalContentAlignment="Stretch"
             KeyDown="FunctionTree_KeyDown"
-            MouseDoubleClick="FunctionTree_MouseDoubleClick"
             SelectedItemChanged="FunctionTree_SelectedItemChanged">
             <controls:AlternatingTreeView.ItemContainerStyle>
                 <Style BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}" TargetType="controls:AlternatingTreeViewItem">

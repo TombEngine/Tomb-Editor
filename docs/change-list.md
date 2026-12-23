@@ -47,7 +47,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Files in folders whose names repeat in the path were not found | They are found |
 | fix | An animated texture with a high negative scroll speed, from an imported .prj, was damaged by saving | It is saved right |
 | fix | Tomb Editor did not start while TombIDE compiled a level, after a crashed copy, or with a damaged `user.config` | It starts. If a running copy does not answer, a message says so |
-| fix | Keys of the older version that two commands shared, or that cannot be used any more, were dropped without a word at the first start | A message at the first start names them |
+| fix | Keys of the older version that two commands shared, or that cannot be used any more, were dropped without a word at the first start | A message at the first start names them, but not the new commands, which had no key there |
+| fix | Animated textures: a change left the level without the mark for unsaved changes, so closing the editor lost it without a question. The same for a custom bump file that was picked or removed | Closing asks |
 
 ### Rooms, objects and selection
 
@@ -80,6 +81,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Changing the game version left old sprites and overlays in the 3D view | It is drawn again |
 | fix | Room tags were kept only when the text box lost the focus, and a suggestion needed two clicks | Every letter counts, one click takes a suggestion, and one input is one undo step |
 | fix | Resize room: after "Allow rooms bigger than ..." was switched off, OK still used the larger numbers that the boxes no longer showed | The numbers go down to the limit. A room that is too large already opens with its size and the warning |
+| fix | A double click on the scroll bar of the object list, the trigger list or the function list of a node opened or took the selected row | Only a double click on a row does |
+| fix | A click into the tags box of a room and out of it wrote existing tags in lower case, with an undo step | Nothing changes until you type |
 
 ### Dialogs and event sets
 
@@ -110,6 +113,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | The animated textures window, the material editor and the color picker did not keep or take over their old place | They do |
 | fix | Trigger window: Shift changed a number by 10 | By 256, one step of the upper byte, as before |
 | fix | Trigger window: importing a script line gave the objects that were shown before a script ID, even when you cancelled | Nothing changes before OK |
+| fix | A new order of the event sets could not be undone | It is one undo step. OK without a change leaves the order in the level alone |
+| fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
+| fix | Animated textures, also in WadTool: the texture of a frame could not be picked in the list, which showed an empty box. Check boxes in lists turned into such a box while they were edited | The list of textures and the check boxes are shown |
 
 ### Small sizes
 

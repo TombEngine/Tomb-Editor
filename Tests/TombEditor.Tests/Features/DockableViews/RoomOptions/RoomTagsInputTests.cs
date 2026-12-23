@@ -53,6 +53,28 @@ public class RoomTagsInputTests
         });
 
     [TestMethod]
+    public void AClickIntoTheBoxAndOutOfItChangesNothing()
+        => Run((rig, view, input) =>
+        {
+            Room room = rig.Handles.Hall;
+
+            // A level of an older version can have capitals in its tags.
+            room.Properties.Tags = ["Main", "CAVE"];
+            rig.Editor.RoomPropertiesChange(room);
+            ShownView.Pump();
+            rig.Editor.UndoManager.ClearAll();
+            rig.Editor.HasUnsavedChanges = false;
+
+            ShownView.Focus(input);
+            ShownView.Focus(ShownView.Find<CheckBox>(view).First(static box => box is { IsVisible: true, IsEnabled: true }));
+
+            Assert.AreEqual("Main CAVE", Tags(room));
+            Assert.AreEqual("Main CAVE", input.Text);
+            Assert.IsFalse(rig.Editor.UndoManager.UndoPossible);
+            Assert.IsFalse(rig.Editor.HasUnsavedChanges);
+        });
+
+    [TestMethod]
     public void OneClickTakesASuggestion()
         => Run((rig, view, input) =>
         {
