@@ -146,12 +146,21 @@ public partial class LevelCompilerClassicTR
             return null;
         }
 
+        tr_room_sector baseSector = trRoom.Sectors[x * teRoom.NumZSectors + z];
+
+        // TRX takes apart the word of the level file, but not the number that stands here (M_SectorOverwrite in game/inject/editors/floor_data.c).
+        if (_format.SharesBoxWithFootStepSound)
+        {
+            ushort box = SectorBoxWord.BoxOf(baseSector.BoxIndex);
+            baseSector.BoxIndex = box == SectorBoxWord.NoBox ? ushort.MaxValue : box;
+        }
+
         return new()
         {
             RoomIndex = (short)_roomRemapping[teRoom],
             X = x,
             Z = z,
-            BaseSector = trRoom.Sectors[x * teRoom.NumZSectors + z],
+            BaseSector = baseSector,
             RoomAboveExt = (short)roomAbove,
             RoomBelowExt = (short)roomBelow,
         };

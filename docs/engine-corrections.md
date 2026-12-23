@@ -22,7 +22,6 @@ original game.
 
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
-| 1 | TR3X | More than 255 rooms: a sector with a portal to one of the last rooms gets a wrong box number, and an enemy there can crash the game | Write the plain box number for TR3X | read |
 | 2 | TR1, TR2, TR3 | A room with more than 1500 vertices overruns a buffer. The editor allows 65536 | Limit 1500 | read (TR1: changelog of TRX) |
 | 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
 | 4 | TR4 | More than 256 moveables overrun a table. The editor names 1024 | Limit 256 for TR4 without TRNG | read |
