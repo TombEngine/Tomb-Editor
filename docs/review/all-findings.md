@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 54 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 55 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -251,7 +251,7 @@ Details: [soundtool-and-shared-ui.md](soundtool-and-shared-ui.md)
 | 7 | A sound file that cannot be read opens silently as nothing | minor | S | in part: only .txt catalogs |
 | 8 | The sample folders are searched again on every keystroke | minor | S | open |
 | 9 | Stop does not stop a rewound sound | minor | S | open |
-| 10 | The window place is forgotten on a monitor left of or above the main one | minor | S | open |
+| 10 | The window place is forgotten on a monitor left of or above the main one | minor | S | **fixed** |
 | 11 | Unpack MAIN.SFX overwrites samples without asking | minor | S | open |
 | 12 | A Yes/No box closed without an answer may throw | minor |  | **fixed** |
 | 13 | Two message boxes in one suite | cleanup | M | open |

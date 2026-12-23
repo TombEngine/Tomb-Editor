@@ -327,6 +327,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
 | fix | Import and export of models: when the file with your own presets was damaged or in use, they were gone from the list without a word, and saving a new preset overwrote the file | A message says so. A damaged file is kept under another name (`.corrupt-` and the time), and a file in use stays as it is until it can be read |
 | fix | A preset that could not be saved was lost without a word | A message says so |
+| fix | SoundTool forgot its place when its window was on a monitor left of the main one or above it | The window opens where you left it, and comes back onto the screen when that monitor is gone |
 
 ## Undocked panels and several monitors
 
