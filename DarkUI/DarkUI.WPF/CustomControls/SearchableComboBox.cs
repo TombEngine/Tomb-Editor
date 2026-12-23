@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using DarkUI.WPF.Extensions;
 
 namespace DarkUI.WPF.CustomControls;
 
@@ -41,6 +42,7 @@ public class SearchableComboBox : ComboBox
 	public static readonly DependencyProperty IsPerformingSearchProperty = s_isPerformingSearchPropertyKey.DependencyProperty;
 
 	private SearchMatchList? _matchList;
+	private ScrollViewer? _wholeList;
 
 	// The matches as places in Items, and the place in them that the search stands on.
 	private List<int> _matches = [];
@@ -169,8 +171,8 @@ public class SearchableComboBox : ComboBox
 		ShowMatches();
 
 		// The whole list was hidden while the search selected its matches, so it did not scroll to them.
-		if (wasSearching && IsDropDownOpen && ItemContainerGenerator.ContainerFromIndex(SelectedIndex) is FrameworkElement entry)
-			entry.BringIntoView();
+		if (wasSearching && IsDropDownOpen)
+			ScrollToSelectedItem();
 
 		if (clearSearchText)
 			SetCurrentValue(SearchTextProperty, string.Empty);
@@ -190,6 +192,7 @@ public class SearchableComboBox : ComboBox
 		SearchTextBox = GetTemplateChild("PART_SearchTextBox") as TextBox;
 		SearchButton = GetTemplateChild("PART_SearchButton") as Button;
 		_matchList = GetTemplateChild("PART_MatchList") as SearchMatchList;
+		_wholeList = GetTemplateChild("wholeList") as ScrollViewer;
 
 		if (SearchButton is not null)
 			SearchButton.Click += SearchButton_Click;
@@ -370,6 +373,22 @@ public class SearchableComboBox : ComboBox
 	{
 		if (IsDropDownOpen)
 			SearchTextBox?.Focus();
+	}
+
+	private void ScrollToSelectedItem()
+	{
+		if (SelectedIndex < 0)
+			return;
+
+		if (ItemContainerGenerator.ContainerFromIndex(SelectedIndex) is FrameworkElement entry)
+		{
+			entry.BringIntoView();
+			return;
+		}
+
+		// A list that makes only the entries in view has none for the item yet.
+		UpdateLayout();
+		_wholeList.FindVisualDescendants<VirtualizingPanel>().FirstOrDefault()?.BringIndexIntoViewPublic(SelectedIndex);
 	}
 
 	private void MarkEntry(Key key, KeyEventArgs e)

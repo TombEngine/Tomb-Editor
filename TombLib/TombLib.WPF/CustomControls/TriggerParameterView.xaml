@@ -25,7 +25,13 @@
 			Grid.Column="0"
 			VerticalAlignment="Stretch"
 			SelectionChanged="OnComboSelectionChanged"
-			Visibility="Collapsed" />
+			Visibility="Collapsed">
+			<ComboBox.ItemsPanel>
+				<ItemsPanelTemplate>
+					<controls:TextListPanel VirtualizationMode="Recycling" />
+				</ItemsPanelTemplate>
+			</ComboBox.ItemsPanel>
+		</controls:SearchableComboBox>
 
 		<controls:NumericUpDown
 			x:Name="numericPart"
