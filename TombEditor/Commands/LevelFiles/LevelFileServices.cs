@@ -212,7 +212,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
             throw;
         }
 
-        level.KnownFile = LevelFileStamp.Read(path);
+        level.KnownFile = DiskFileStamp.Read(path);
         GC.Collect();
 
         if (isOtherFile)
@@ -236,9 +236,9 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     // A file that is gone holds nothing that a save could replace.
     private void RequireUnchanged(string file)
     {
-        LevelFileStamp? known = Current.Level.KnownFile;
+        DiskFileStamp? known = Current.Level.KnownFile;
 
-        if (!File.Exists(file) || (known is not null && AgentFilePaths.AreSameFile(known.Path, file) && known == LevelFileStamp.Read(known.Path)))
+        if (!File.Exists(file) || (known is not null && AgentFilePaths.AreSameFile(known.Path, file) && known == DiskFileStamp.Read(known.Path)))
             return;
 
         throw new CommandRefusedException("The file \"" + file + "\"" + ChangedFileMessage, PopupType.Warning);
