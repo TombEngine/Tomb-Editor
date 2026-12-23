@@ -532,7 +532,7 @@ Run at a display scale of 125 percent, then once at 100 percent.
   Duplicate rooms (Ctrl+Shift+Alt+U), Crop room (Ctrl+Shift+Alt+O), Split room (Ctrl+Shift+Alt+S), Merge rooms
   horizontally, Delete rooms (Ctrl+Shift+Alt+D, in the 3D view and in the 2D map), Move rooms (Alt+arrows,
   Alt+PageUp, Alt+PageDown, and the 4-click moves), Transform rooms (Ctrl+F1 to Ctrl+F4), Select rooms (sky, water,
-  outside, quicksand, connected Ctrl+Shift+Alt+C, by tags), Export rooms, Import rooms, Apply room properties;
+  outside, quicksand, connected Ctrl+Shift+Alt+C, by tags), Export rooms, Import rooms (in the command search only), Apply room properties;
   Ctrl+Tab selects the previous room.
 - The room options panel: add, delete, duplicate, crop, split, lock, hide, move up and down, rename, previous room and
   the ambient light button (the color picker edits live, Cancel restores, one Ctrl+Z after OK).

@@ -70,6 +70,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | The buttons of the texture panel, the item browser, the imported geometry browser and the trigger list did not name their keys | The tooltip shows the key, as in the other panels |
 | fix | Two quick right clicks on overlapping portals or triggers in the sector grid reset its zoom | Every right click selects the next one, and its name stays in view. A right double-click elsewhere resets the zoom as before |
 | fix | The trigger list did not scroll to a trigger selected elsewhere | It does |
+| behaves differently | "Import rooms" was in the Rooms menu, though it does not place the rooms that the editor exports | It is hidden there, as in the classic editor. The search for commands still finds it |
 | looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
 
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |

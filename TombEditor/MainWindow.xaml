@@ -143,7 +143,6 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="ExportRooms" editor:EditorMenu.Icon="General/Export" />
-                <MenuItem editor:EditorMenu.Command="ImportRooms" editor:EditorMenu.Icon="General/Import" />
                 <MenuItem editor:EditorMenu.Command="ApplyRoomProperties" />
             </MenuItem>
 
