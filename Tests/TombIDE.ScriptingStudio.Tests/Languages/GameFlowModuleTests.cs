@@ -75,7 +75,7 @@ public class GameFlowModuleTests
 	{
 		await using StudioHarness studio = await StartAsync();
 
-		var settings = studio.Provider.GetRequiredService<ISettings>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
 
 		Assert.IsTrue(settings.Get(GameFlowSettings.PauseCompiler), "The window is the only place that says why a build failed.");
 
