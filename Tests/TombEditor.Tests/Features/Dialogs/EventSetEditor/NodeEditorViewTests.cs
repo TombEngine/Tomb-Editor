@@ -1,8 +1,10 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
 using TestSupport;
@@ -58,6 +60,40 @@ public class NodeEditorViewTests
 
             Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
             Assert.IsTrue(view.ActualWidth >= 590.0, $"The editor has {view.ActualWidth}.");
+        });
+
+    [TestMethod]
+    [DataRow(1.25)]
+    [DataRow(1.5)]
+    [DataRow(1.75)]
+    public void NoControlLosesAPixelAtItsEnd_AtAnyScaleOfTheScreen(double scale)
+        => WithModel((model, set) =>
+        {
+            var view = new EventSetEditorWindow { DataContext = model };
+            var screen = new Border { Child = view, UseLayoutRounding = true };
+
+            VisualTreeHelper.SetRootDpi(screen, new DpiScale(scale, scale));
+            model.SelectedSet = set;
+
+            foreach (int listWidth in new[] { 180, 250, 253 })
+            {
+                view.listColumn.Width = new GridLength(listWidth);
+
+                foreach (EventSetMode mode in new[] { EventSetMode.NodeEditor, EventSetMode.LevelScript })
+                {
+                    model.IsNodeEditorMode = mode is EventSetMode.NodeEditor;
+                    ShownView.Pump();
+
+                    // The rounding differs from pixel to pixel of the width.
+                    for (int pixels = 0; pixels < 4; pixels++)
+                    {
+                        LayoutFit.Lay(screen, (Math.Ceiling(930.0 * scale) + pixels) / scale, 500.0);
+
+                        foreach (FrameworkElement part in LayoutFit.Parts(view.editorPanel))
+                            Assert.AreEqual(0.0, GetLostWidth(part, screen) * scale, 0.1, $"{part} \"{(part as TextBlock)?.Text}\", {mode}, list {listWidth}, {pixels} pixels more");
+                    }
+                }
+            }
         });
 
     [TestMethod]
@@ -138,6 +174,21 @@ public class NodeEditorViewTests
             Assert.AreNotEqual(before, view.canvasScroll.VerticalOffset);
         });
 
+    // What the clips of the panels around an element take from its right end.
+    private static double GetLostWidth(FrameworkElement element, FrameworkElement root)
+    {
+        double right = element.TranslatePoint(new Point(element.ActualWidth, 0.0), root).X;
+        double end = right;
+
+        for (DependencyObject node = element; node != root; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is FrameworkElement panel && LayoutInformation.GetLayoutClip(panel) is { } clip)
+                end = Math.Min(end, panel.TranslatePoint(clip.Bounds.TopRight, root).X);
+        }
+
+        return right - end;
+    }
+
     private static void WheelStays(NodeEditorView view, FrameworkElement control, int delta)
     {
         ScrollViewer scroll = view.canvasScroll;
@@ -182,21 +233,10 @@ public class NodeEditorViewTests
         });
 
     private static void Run(double width, double height, int listWidth, Action<EventSetEditorWindow, NodeEditorViewModel, NodeEditorView> body)
-        => StaUiThread.Run(() =>
+        => WithModel((model, set) =>
         {
-            using var rig = SurfaceRig.Create();
-            using var scope = new DialogServiceScope();
-            var set = new VolumeEventSet { Name = "Nodes" };
+            _ = Editor.Instance.Settings.SetAsync(UiStateSettings.EventSetEditorSplitterDistance, listWidth);
 
-            foreach (Event entry in set.Events.Values)
-                entry.Mode = EventSetMode.NodeEditor;
-
-            rig.Editor.Level.Settings.VolumeEventSets.Clear();
-            rig.Editor.Level.Settings.VolumeEventSets.Add(set);
-            rig.Editor.SelectedObject = null;
-            _ = rig.Editor.Settings.SetAsync(UiStateSettings.EventSetEditorSplitterDistance, listWidth);
-
-            var model = new EventSetEditorWindowViewModel(rig.Editor, global: false);
             var window = new EventSetEditorWindow();
 
             using (new ShownView(window, model, width, height))
@@ -209,7 +249,25 @@ public class NodeEditorViewTests
                 ShownView.Pump();
                 body(window, model.NodeEditor!, ShownView.Find<NodeEditorView>(window).Single());
             }
+        });
 
+    private static void WithModel(Action<EventSetEditorWindowViewModel, VolumeEventSet> body)
+        => StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            using var scope = new DialogServiceScope();
+            var set = new VolumeEventSet { Name = "Nodes" };
+
+            foreach (Event entry in set.Events.Values)
+                entry.Mode = EventSetMode.NodeEditor;
+
+            rig.Editor.Level.Settings.VolumeEventSets.Clear();
+            rig.Editor.Level.Settings.VolumeEventSets.Add(set);
+            rig.Editor.SelectedObject = null;
+
+            var model = new EventSetEditorWindowViewModel(rig.Editor, global: false);
+
+            body(model, set);
             model.OnWindowClosed();
         });
 }

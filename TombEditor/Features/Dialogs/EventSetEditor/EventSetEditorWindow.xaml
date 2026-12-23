@@ -24,11 +24,11 @@
 
     <DockPanel
         x:Name="contentPanel"
-        Margin="{StaticResource Metric_MediumThickness}"
+        Margin="8,8,0,8"
         LastChildFill="True"
         SizeChanged="ContentPanel_SizeChanged">
 
-        <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0" ColumnDefinitions="Auto,*">
+        <Grid DockPanel.Dock="Bottom" Margin="0,8,8,0" ColumnDefinitions="Auto,*">
             <spaced:SpacedStackPanel
                 Grid.Column="0"
                 VerticalAlignment="Center"
@@ -52,7 +52,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="listColumn" Width="240" MinWidth="180" />
                 <ColumnDefinition x:Name="splitterColumn" Width="6" />
-                <ColumnDefinition x:Name="editorColumn" Width="*" MinWidth="590" />
+                <ColumnDefinition x:Name="editorColumn" Width="*" MinWidth="598" />
             </Grid.ColumnDefinitions>
 
             <!--  Event set list  -->
@@ -148,8 +148,8 @@
                 Width="6"
                 HorizontalAlignment="Stretch" />
 
-            <!--  Selected set editor  -->
-            <DockPanel x:Name="editorPanel" Grid.Column="2" IsEnabled="{Binding HasSelectedSet}">
+            <!--  Selected set editor. The margin of the window is in its column: at 125 percent the rounded columns can be a pixel wider than the grid, which cuts that pixel off.  -->
+            <DockPanel x:Name="editorPanel" Grid.Column="2" Margin="0,0,8,0" IsEnabled="{Binding HasSelectedSet}">
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,6" ColumnDefinitions="Auto,*,Auto,180">
                     <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,6,0" Text="{tombLib:Localize Name}" />
                     <TextBox x:Name="nameBox" Grid.Column="1" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
