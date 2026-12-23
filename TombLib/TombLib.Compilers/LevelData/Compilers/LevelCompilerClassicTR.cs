@@ -137,33 +137,7 @@ namespace TombLib.LevelData.Compilers
             _progressReporter.ReportInfo("\nWriting level file...\n");
 
             //Write the level
-            switch (_level.Settings.GameVersion)
-            {
-                case TRVersion.Game.TR1:
-                     WriteLevelTr1();
-                     break;
-                case TRVersion.Game.TR2:
-                     WriteLevelTr2();
-                     break;
-                 case TRVersion.Game.TR3:
-                     WriteLevelTr3();
-                     break;
-                case TRVersion.Game.TR4:
-                    WriteLevelTr4();
-                    break;
-                case TRVersion.Game.TRNG:
-                case TRVersion.Game.TRNGCE:
-                    WriteLevelTr4(ngVersion);
-                    break;
-                case TRVersion.Game.TR5:
-                    WriteLevelTr5();
-                    break;
-                case TRVersion.Game.TR1X or TRVersion.Game.TR2X or TRVersion.Game.TR3X:
-                    WriteLevelTrx();
-                    break;
-                default:
-                    throw new NotImplementedException("The selected game engine is not supported yet");
-            }
+            WriteLevel(ngVersion);
 
             cancelToken.ThrowIfCancellationRequested();
 

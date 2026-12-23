@@ -22,23 +22,9 @@ public partial class LevelCompilerClassicTR
     private const int _maxLuaNameLength = 4096;
     private const int _legacyOverlapIndexMask = 0x3FFF;
 
-    private void WriteLevelTrx()
+    // What the level file of the game cannot hold: each entry asks the spec of the game whether its file holds the thing itself.
+    private void WriteTrxData()
     {
-        switch (_level.Settings.GameVersion)
-        {
-            case TRVersion.Game.TR1X:
-                WriteLevelTr1();
-                break;
-            case TRVersion.Game.TR2X:
-                WriteLevelTr2();
-                break;
-            case TRVersion.Game.TR3X:
-                WriteLevelTr3();
-                break;
-            default:
-                throw new NotImplementedException("The selected game engine is not supported yet");
-        }
-
         ReportProgress(98, "Writing TRX data");
 
         var injData = new TrxInjectionData();
@@ -109,7 +95,7 @@ public partial class LevelCompilerClassicTR
     private TRXRoomPropertyEntry GetRoomPropertyEntry(Room teRoom, tr_room trRoom)
     {
         var alternateGroup = GetRoomAlternateGroup(teRoom);
-        if ((teRoom.Properties.Reverberation == 0 || _level.Settings.GameVersion == TRVersion.Game.TR3X)
+        if ((teRoom.Properties.Reverberation == 0 || _fileEngine.Rooms.HasReverb)
             && !teRoom.Properties.FlagCold && !teRoom.Properties.FlagDamage && alternateGroup == _noAlternate)
         {
             return null;
@@ -180,7 +166,7 @@ public partial class LevelCompilerClassicTR
 
     private TrxClimbEntry GetClimbEntry(Room teRoom, ushort x, ushort z)
     {
-        if (_level.Settings.GameVersion == TRVersion.Game.TR3X)
+        if (_fileEngine.Sectors.HasClimbing && _fileEngine.Sectors.HasMonkeySwing)
             return null;
 
         var teSector = teRoom.Sectors[x, z];
@@ -191,7 +177,7 @@ public partial class LevelCompilerClassicTR
             return null;
         }
 
-        if (_level.Settings.GameVersion == TRVersion.Game.TR2X && !hasMonkey)
+        if (_fileEngine.Sectors.HasClimbing && !hasMonkey)
         {
             return null;
         }
@@ -207,7 +193,7 @@ public partial class LevelCompilerClassicTR
 
     private TrxMineCartEntry GetMineCartEntry(Room teRoom, ushort x, ushort z)
     {
-        if (_level.Settings.GameVersion == TRVersion.Game.TR3X)
+        if (_fileEngine.Sectors.HasTriggerTriggerer && _fileEngine.Sectors.HasBeetle)
             return null;
 
         var teSector = teRoom.Sectors[x, z];
@@ -237,7 +223,7 @@ public partial class LevelCompilerClassicTR
 
     private TrxTriangulationEntry GetTriangulation(Room teRoom, ushort x, ushort z)
     {
-        if (_level.Settings.GameVersion == TRVersion.Game.TR3X)
+        if (_fileEngine.Sectors.HasTriangles)
             return null;
 
         var teSector = teRoom.Sectors[x, z];

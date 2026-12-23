@@ -47,13 +47,14 @@ fits in without changing a caller, because such questions take the level setting
 
 The spec says what an engine can do, not what its level file holds. Climbing in TR1X exists, but the level file is that of TR1, and the climbable
 walls travel in the file beside it. So the code that writes a level file asks the engine whose file it writes (`EngineSpec.LevelFileEngine`),
-not the engine of the level.
+not the engine of the level. The code that writes the data of TRX asks the same engine: it adds what the file cannot hold.
 
 ## What stays where it is
 
 - The layout of a file stays in the reader, the writer or the compiler of that engine. It is no rule. Where the classic compilers share a
   method, the differences between their files are in `ClassicFileFormat` in `TombLib.Compilers`, one entry for each file.
-- The choice of a compiler, a launcher or a script profile stays one `switch` at one place each.
+- The choice of a compiler, a launcher or a script profile stays one `switch` at one place each. The classic compiler chooses the writer of the
+  level file in `LevelCompilerClassicTR.WriteLevel`.
 - The engines of TombIDE are data already.
 - The spec has the name of an engine for a text (`Name`), and a message that says which engines can do something lists them from the specs
   (`EngineNames`). Other names and messages for the user stay with the window, or beside their topic when the agent commands give them too (`LightNotes`,
