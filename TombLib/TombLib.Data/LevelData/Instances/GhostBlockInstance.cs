@@ -29,6 +29,19 @@ namespace TombLib.LevelData
         public bool ValidFloor => Floor.XnZn != 0 || Floor.XpZn != 0 || Floor.XnZp != 0 || Floor.XpZp != 0;
         public bool ValidCeiling => Ceiling.XnZn != 0 || Ceiling.XpZn != 0 || Ceiling.XnZp != 0 || Ceiling.XpZp != 0;
 
+        /// <summary>
+        /// Gets the offsets that move the collision away from the drawn surface: none while the ghost block does not act (see <see cref="Valid"/>).
+        /// </summary>
+        /// <param name="floor">Whether to get the offsets of the floor instead of those of the ceiling.</param>
+        /// <returns>The offsets of the four corners, in world units.</returns>
+        public SectorSurface GetActingOffsets(bool floor)
+        {
+            if (!Valid)
+                return default;
+
+            return floor ? Floor : Ceiling;
+        }
+
         public GhostBlockInstance() : base(new RectangleInt2()) { }
 
         public override string ToString()

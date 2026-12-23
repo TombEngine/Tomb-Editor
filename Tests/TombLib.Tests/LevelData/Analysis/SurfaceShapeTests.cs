@@ -158,6 +158,25 @@ public class SurfaceShapeTests
     }
 
     [TestMethod]
+    public void AGhostBlockWithUnevenOffsetsTiltsTheFlatStepHalfThatLaraCollidesWith()
+    {
+        const int Click = Level.FullClickHeight;
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder room = builder.AddRoom("Ghost", 4, 4)
+            .FloorCorners(1, 1, xnZp: 4 * Click, xpZp: 4 * Click, xpZn: 0, xnZn: 4 * Click, split: DiagonalSplit.XnZp);
+
+        room.GhostBlock(1, 1, new SectorSurface { XnZp = 0, XpZp = 2 * Click, XpZn = Click, XnZn = 3 * Click }, default);
+        SurfaceShape collision = SurfaceShape.CollisionFloor(room.Room.Sectors[1, 1]);
+
+        Assert.AreEqual(new StepHalfHeights(3 * Click, 2 * Click), collision.StepHalf);
+        Assert.AreEqual(Click, collision.FlatPartHeight);
+        Assert.AreEqual(7 * Click, collision.XnZn);
+
+        // The drawn floor is as it was.
+        Assert.IsNull(SurfaceShape.Of(room.Room.Sectors[1, 1].Floor).StepHalf);
+    }
+
+    [TestMethod]
     public void APointOnTheDiagonalOfADiagonalStepIsReadOnTheStepWhenAsked_AndOtherwiseOnTheTriangleOfTheHigherZ()
     {
         // The step corner is 1024, the two corners on the diagonal 512 and the opposite corner, the flat triangle, 0; the middle of the sector is on the diagonal.
