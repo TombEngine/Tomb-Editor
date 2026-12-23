@@ -50,6 +50,10 @@ internal static partial class CommandRunner
 
     private static T RunOnThread<T>(CommandCase commandCase, Func<CommandExecution, T> consume, bool withoutUiState)
     {
+        // As the UI thread of the program does, this thread gets the end of its background work as a message. Without that, the end would come on a thread of the pool, now and then in the middle of the
+        // case. Nothing reads the messages, because a case ends with its command.
+        SynchronizationContext.SetSynchronizationContext(new QueuedSynchronizationContext());
+
         using var guard = new WindowCreationGuard();
 
         Editor editor;
