@@ -490,7 +490,7 @@
     <moveable id="491" name="FISH_EMITTER" description="NG Fish Emitter" ten="FISH_EMITTER" />
     <moveable id="492" name="KAYAK" description="NG Kayak" ten="KAYAK" />
     <moveable id="493" name="KAYAK_LARA" description="NG Kayak Lara" ten="KAYAK_LARA_ANIMS" />
-    <moveable id="494" name="CUSTOM_sprite_sequences" description="NG Custom sprites" ten="CUSTOM_SPRITES" />
+    <moveable id="494" name="CUSTOM_sprite_sequences" description="NG Custom sprites" />
     <moveable id="495" name="BRIDGE_TILT3" description="NG Bridge Tilt3" ten="BRIDGE_TILT3" />
     <moveable id="496" name="BRIDGE_TILT4" description="NG Bridge Tilt4" ten="BRIDGE_TILT4" />
     <moveable id="497" name="BRIDGE_CUSTOM" description="NG Bridge Custom" ten="BRIDGE_CUSTOM" />
