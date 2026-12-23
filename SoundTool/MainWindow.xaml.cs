@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         // Like the WinForms list, sounds are shown sorted by id.
         SoundList.Items.SortDescriptions.Add(new SortDescription(nameof(SoundInfoViewModel.Id), ListSortDirection.Ascending));
         SoundList.Columns[0].SortDirection = ListSortDirection.Ascending;
+        viewModel.GetShownSounds = () => SoundList.Items.OfType<SoundInfoViewModel>();
 
         RestorePlacement();
         Closing += WindowClosing;

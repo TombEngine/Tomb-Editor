@@ -228,6 +228,42 @@ public class CatalogEditingTests
     }
 
     [TestMethod]
+    [DataRow(new[] { 2 }, 3)]
+    [DataRow(new[] { 2, 3 }, 5)]
+    [DataRow(new[] { 5 }, 3)]
+    [DataRow(new[] { 1, 2, 3, 5 }, null)]
+    public void DeleteSelectsTheSoundThatTakesThePlaceInTheListOfIds(int[] deleted, int? expected)
+    {
+        var context = new EditorContext();
+
+        foreach (int id in (int[])[5, 1, 3, 2])
+            _ = context.AddSound(id);
+
+        context.ViewModel.SelectedSounds = [.. context.ViewModel.Sounds.Where(sound => deleted.Contains(sound.Id))];
+        context.ViewModel.SelectedSound = context.ViewModel.Sounds.Single(sound => sound.Id == deleted[0]);
+
+        context.ViewModel.DeleteSounds();
+
+        Assert.AreEqual(expected, context.ViewModel.SelectedSound?.Id);
+    }
+
+    [TestMethod]
+    public void DeleteFollowsTheOrderThatTheUserSees()
+    {
+        var context = new EditorContext();
+        var first = context.AddSound(1);
+        var second = context.AddSound(2);
+        _ = context.AddSound(3);
+        context.ViewModel.GetShownSounds = () => context.ViewModel.Sounds.OrderByDescending(static sound => sound.Id);
+        context.ViewModel.SelectedSounds = [second];
+        context.ViewModel.SelectedSound = second;
+
+        context.ViewModel.DeleteSounds();
+
+        Assert.AreSame(first, context.ViewModel.SelectedSound);
+    }
+
+    [TestMethod]
     public void PlaybackModesExposeLegacyNamesAndHints()
     {
         Assert.AreEqual(4, LoopBehaviourOption.All.Count);

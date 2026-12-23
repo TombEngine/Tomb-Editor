@@ -86,8 +86,8 @@
                         <Label Content="{tomb:Localize Id}" />
                     </Grid>
                     <TextBox Width="60" Text="{Binding Id, Mode=OneWay}" IsReadOnly="True" Margin="4,0,12,0" />
-                    <CheckBox Content="{tomb:Localize Global}" IsChecked="{Binding Global}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    <CheckBox Content="{tomb:Localize Indexed}" IsChecked="{Binding Indexed}" VerticalAlignment="Center" />
+                    <CheckBox Content="{tomb:Localize Global}" IsChecked="{Binding Global}" ToolTip="{tomb:Localize GlobalTooltip}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <CheckBox Content="{tomb:Localize Indexed}" IsChecked="{Binding Indexed}" ToolTip="{tomb:Localize IndexedTooltip}" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <!--  Name and sound actions  -->
@@ -110,24 +110,24 @@
                 <GroupBox Grid.Row="2" DataContext="{Binding SelectedSound}">
                     <Grid Margin="4" RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="Auto,80,Auto,24,*">
                         <Label Grid.Row="0" Content="{tomb:Localize Volume}" HorizontalAlignment="Right" />
-                        <controls:NumericUpDown Grid.Row="0" Grid.Column="1" DecimalPlaces="0" LargeIncrement="5" Minimum="0" Maximum="100" Value="{Binding Volume}" Margin="4,1" />
+                        <controls:NumericUpDown Grid.Row="0" Grid.Column="1" DecimalPlaces="0" LargeIncrement="5" Minimum="0" Maximum="100" Value="{Binding Volume}" ToolTip="{tomb:Localize VolumeTooltip}" Margin="4,1" />
                         <Label Grid.Row="0" Grid.Column="2" Content="%" />
                         <Label Grid.Row="1" Content="{tomb:Localize Pitch}" HorizontalAlignment="Right" />
-                        <controls:NumericUpDown Grid.Row="1" Grid.Column="1" DecimalPlaces="0" LargeIncrement="1" Minimum="-100" Maximum="100" Value="{Binding PitchFactor}" Margin="4,1" />
+                        <controls:NumericUpDown Grid.Row="1" Grid.Column="1" DecimalPlaces="0" LargeIncrement="1" Minimum="-100" Maximum="100" Value="{Binding PitchFactor}" ToolTip="{tomb:Localize PitchTooltip}" Margin="4,1" />
                         <Label Grid.Row="1" Grid.Column="2" Content="%" />
                         <Label Grid.Row="2" Content="{tomb:Localize Range}" HorizontalAlignment="Right" />
-                        <controls:NumericUpDown Grid.Row="2" Grid.Column="1" DecimalPlaces="0" LargeIncrement="1" Minimum="0" Maximum="255" Value="{Binding RangeInSectors}" Margin="4,1" />
+                        <controls:NumericUpDown Grid.Row="2" Grid.Column="1" DecimalPlaces="0" LargeIncrement="1" Minimum="0" Maximum="255" Value="{Binding RangeInSectors}" ToolTip="{tomb:Localize RangeTooltip}" Margin="4,1" />
                         <Label Grid.Row="2" Grid.Column="2" Content="{tomb:Localize Sectors}" />
                         <Label Grid.Row="3" Content="{tomb:Localize Chance}" HorizontalAlignment="Right" />
-                        <controls:NumericUpDown Grid.Row="3" Grid.Column="1" DecimalPlaces="0" LargeIncrement="1" Minimum="0" Maximum="100" Value="{Binding Chance}" Margin="4,1" />
+                        <controls:NumericUpDown Grid.Row="3" Grid.Column="1" DecimalPlaces="0" LargeIncrement="1" Minimum="0" Maximum="100" Value="{Binding Chance}" ToolTip="{tomb:Localize ChanceTooltip}" Margin="4,1" />
                         <Label Grid.Row="3" Grid.Column="2" Content="%" />
 
                         <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Label Content="{tomb:Localize Randomize}" />
-                            <CheckBox Content="{tomb:Localize RandomizePitch}" IsChecked="{Binding RandomizePitch}" VerticalAlignment="Center" Margin="4,0,8,0" />
-                            <CheckBox Content="{tomb:Localize RandomizeVolume}" IsChecked="{Binding RandomizeVolume}" VerticalAlignment="Center" />
+                            <CheckBox Content="{tomb:Localize RandomizePitch}" IsChecked="{Binding RandomizePitch}" ToolTip="{tomb:Localize RandomizePitchTooltip}" VerticalAlignment="Center" Margin="4,0,8,0" />
+                            <CheckBox Content="{tomb:Localize RandomizeVolume}" IsChecked="{Binding RandomizeVolume}" ToolTip="{tomb:Localize RandomizeVolumeTooltip}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <CheckBox Grid.Row="1" Grid.Column="4" Content="{tomb:Localize DisablePanning}" IsChecked="{Binding DisablePanning}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <CheckBox Grid.Row="1" Grid.Column="4" Content="{tomb:Localize DisablePanning}" IsChecked="{Binding DisablePanning}" ToolTip="{tomb:Localize DisablePanningTooltip}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         <DockPanel Grid.Row="2" Grid.Column="4" HorizontalAlignment="Right">
                             <Label Content="{tomb:Localize Loop}" />
                             <ComboBox Width="120" Margin="4,1,0,1" ItemsSource="{Binding DataContext.LoopBehaviours, RelativeSource={RelativeSource AncestorType=Window}}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding LoopBehaviour}" />
