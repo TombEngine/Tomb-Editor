@@ -277,7 +277,6 @@ public partial class AnimationEditorWindowViewModel
 
         // An undo step puts an animation back by its index, which means another animation now.
         _editor.UndoManager.ClearAll();
-        _editor.MadeChanges = false;
 
         if (!updateUi)
             return;

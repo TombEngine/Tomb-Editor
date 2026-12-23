@@ -10,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -22,6 +23,7 @@ using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
+using WadTool.Features.Dialogs.AnimEditor.UndoSteps;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
@@ -246,7 +248,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     // Another bone, gizmo or animation: the transform fields are read again, and the next edit pushes an undo step of its own.
     private void OnTransformTargetChanged()
     {
-        _editor.MadeChanges = false;
+        _editor.Edit.End();
         UpdateTransformUI();
     }
 
@@ -340,7 +342,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         var previousAnim = _editor.CurrentAnim;
         _editor.CurrentAnim = node;
 
-        _editor.MadeChanges = false;
+        _editor.Edit.End();
         _allowUpdate = false;
         if (node is not null)
         {
@@ -475,17 +477,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private bool ValidAnim() => _allowUpdate && _editor.ValidAnimationAndFrames;
 
-    private void PushUndoOnce()
-    {
-        // WinForms marks the animation dirty on every parameter edit, also when the undo entry is coalesced.
-        SetSaved(false);
-
-        if (!_editor.MadeChanges)
-        {
-            _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-            _editor.MadeChanges = true;
-        }
-    }
+    // Called before a parameter of the animation changes. The changes of one field are one undo step until the edit of the field ends.
+    private void PushUndoOnce([CallerMemberName] string field = "")
+        => _editor.Edit.Push(field, () => new AnimationParametersUndoInstance(_editor, _editor.CurrentAnim));
 
     private void AfterParameterChange()
     {

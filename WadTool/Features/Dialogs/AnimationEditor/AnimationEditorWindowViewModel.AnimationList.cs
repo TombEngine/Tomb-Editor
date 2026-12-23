@@ -73,7 +73,7 @@ public partial class AnimationEditorWindowViewModel
     }
 
     /// <summary>Allows the next parameter edit to push a fresh undo step.</summary>
-    public void ResetUndoCoalescing() => _editor.MadeChanges = false;
+    public void ResetUndoCoalescing() => _editor.Edit.End();
 
     /// <summary>Refreshes the transform fields from the current keyframe, e.g. while a gizmo is being dragged.</summary>
     public void RefreshTransformUI() => UpdateTransformUI();
