@@ -89,6 +89,8 @@ internal static class Tr1
         Objects = new()
         {
             HasMoveableOcb = false,
+            HasAiObjects = false,
+            SlotsWithHolsterForHead = [2],
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,

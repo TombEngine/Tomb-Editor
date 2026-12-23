@@ -111,7 +111,7 @@ public partial class EngineRulesGoldenTests
         table.Ask("sprites of a room with one sprite", game => ((ICollection?)Read(CompiledRoom(things.For(game), "sprite"), "Sprites"))?.Count);
         table.Ask("slots of the moveables that the level gets", game => things.For(game).Table<IList>("_moveables").Cast<object>().Select(static moveable => Read(moveable, "ObjectID")));
         table.AskEach("does bone 14 of slot {0} take the mesh of the skin", Enumerable.Range(0, 10), (game, slot)
-            => game == TRVersion.Game.TombEngine ? null : CompilerStateText.Call(things.For(game).Compiler, "IsSkinBoneValid", game, (uint)slot, 14));
+            => game == TRVersion.Game.TombEngine ? null : CompilerStateText.Call(things.For(game).Compiler, "IsSkinBoneValid", (uint)slot, 14));
     }
 
     private static void AddCameras(LevelBuilder builder)

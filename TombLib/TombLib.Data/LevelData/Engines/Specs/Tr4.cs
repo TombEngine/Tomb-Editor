@@ -93,6 +93,8 @@ internal static class Tr4
         Objects = new()
         {
             HasMoveableOcb = true,
+            HasAiObjects = true,
+            SlotsWithHolsterForHead = [3, 4, 5],
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,

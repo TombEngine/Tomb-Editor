@@ -325,8 +325,6 @@ namespace TombLib.LevelData.Compilers
 
         private void PrepareItems()
         {
-            bool isNewTR = _level.Settings.GameVersion.Native() > TRVersion.Game.TR3;
-
             ReportProgress(42, "Building items table");
 
             _moveablesTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
@@ -362,8 +360,8 @@ namespace TombLib.LevelData.Compilers
                     double angle = Math.Round(instance.RotationY * (65536.0 / 360.0));
                     ushort angleInt = unchecked((ushort)Math.Max(0, Math.Min(ushort.MaxValue, angle)));
 
-                    // Split AI objects and normal objects (only for TR4+)
-                    if (isNewTR && TrCatalog.IsMoveableAI(_level.Settings.GameVersion, wadMoveable.Id.TypeId))
+                    // Split AI objects and normal objects where the engine has a list for them
+                    if (_fileEngine.Objects.HasAiObjects && TrCatalog.IsMoveableAI(_level.Settings.GameVersion, wadMoveable.Id.TypeId))
                     {
                         _aiItems.Add(new tr_ai_item
                         {
@@ -385,7 +383,7 @@ namespace TombLib.LevelData.Compilers
                         var instanceColor = instance.Color;
 
                         // HACK: in TR3+, moveables have RGB components swapped to BGR
-                        if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR2)
+                        if (_format.SwapsMoveableColor)
                             instanceColor = new Vector3(instance.Color.Z, instance.Color.Y, instance.Color.X);
 
                         // HACK: original tom2pc/winroomedit compiler forced tint to be reset to 1.0f in case
@@ -408,7 +406,7 @@ namespace TombLib.LevelData.Compilers
                             Room = (short)_roomRemapping[instance.Room],
                             Angle = angleInt,
                             Intensity1 = color,
-                            Ocb = isNewTR ? instance.Ocb : unchecked((short)color),
+                            Ocb = _fileEngine.Objects.HasMoveableOcb ? instance.Ocb : unchecked((short)color),
                             Flags = unchecked((ushort)flags)
                         });
                         _moveablesTable.Add(instance, _moveablesTable.Count);
@@ -416,7 +414,7 @@ namespace TombLib.LevelData.Compilers
                 }
 
             // Sort AI objects and put all LARA_START_POS objects (last AI object by ID) in front
-            if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR3)
+            if (_fileEngine.Objects.HasAiObjects)
             {
                 _aiItems = _aiItems.OrderByDescending(item => item.ObjectID).ThenBy(item => item.OCB).ToList();
                 ReportProgress(45, "    Number of AI objects: " + _aiItems.Count);
@@ -455,7 +453,8 @@ namespace TombLib.LevelData.Compilers
         {
             var result = new List<tr_cinematicFrame>();
 
-            if (_level.IsTRX && !_level.Settings.TrxConvertFlybysToCinematicFrames)
+            // The flybys that the file cannot hold travel beside it.
+            if (_level.Settings.Engine.Cameras.HasFlybys(_level.Settings) && !_fileEngine.Cameras.HasFlybys(_level.Settings))
                 return result;
 
             var allObjects = _level.GetAllObjects().OfType<PositionBasedObjectInstance>().ToList();

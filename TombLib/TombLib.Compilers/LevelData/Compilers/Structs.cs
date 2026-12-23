@@ -1099,16 +1099,18 @@ namespace TombLib.LevelData.Compilers
 
         public void Write(BinaryWriterEx writer, Level level)
         {
+            ClassicFileFormat format = ClassicFileFormat.Of(level.Settings.GameVersion);
+
             writer.Write(FrameOffset);
             writer.Write(FrameRate);
-            if (level.Settings.GameVersion.Native() == TRVersion.Game.TR1)
+            if (format.HasLooseKeyFrames)
                 writer.Write((byte)0);
             else
                 writer.Write(FrameSize);
             writer.Write(StateID);
             writer.Write(Speed);
             writer.Write(Accel);
-            if (level.Settings.GameVersion.Native() >= TRVersion.Game.TR4)
+            if (format.HasLateralSpeed)
             {
                 writer.Write(SpeedLateral);
                 writer.Write(AccelLateral);

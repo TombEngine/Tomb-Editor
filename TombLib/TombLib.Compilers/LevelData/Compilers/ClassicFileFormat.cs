@@ -58,6 +58,30 @@ internal sealed record ClassicFileFormat
     /// <summary>Gets the bit depth of the texture pages that TRX shows from this file. Pages of another depth travel beside the file. The files of the engines that TRX does not extend have the default here.</summary>
     public required TrxTextureBitDepth TrxPageBitDepth { get; init; }
 
+    /// <summary>Gets a value indicating whether the texture of a sprite holds how far the sprite reaches from its center. The later files hold its place on the page there a second time.</summary>
+    public required bool StoresSpriteAlignment { get; init; }
+
+    /// <summary>Gets a value indicating whether the color of a moveable has red and blue the other way round.</summary>
+    public required bool SwapsMoveableColor { get; init; }
+
+    /// <summary>Gets a value indicating whether a textured face of a mesh has one more word, for its shine and transparency. The files without it hold the colored faces of a mesh behind the textured ones.</summary>
+    public required bool HasMeshFaceEffects { get; init; }
+
+    /// <summary>Gets a value indicating whether the flags of a static mesh are those of the wad. Otherwise they say which of its two boxes are empty.</summary>
+    public required bool CopiesStaticMeshFlags { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a key frame says how many rotations follow and has two words for each of them, so that no animation says how long its key frames are. In the other files a rotation
+    /// about one axis has one word, and the key frames of an animation are filled up to the longest one.
+    /// </summary>
+    public required bool HasLooseKeyFrames { get; init; }
+
+    /// <summary>Gets a value indicating whether the rotation of a key frame about one axis has 4096 steps instead of 1024.</summary>
+    public required bool HasFineKeyFrameRotations { get; init; }
+
+    /// <summary>Gets a value indicating whether an animation has a sideways speed and acceleration.</summary>
+    public required bool HasLateralSpeed { get; init; }
+
     /// <summary>Gets the file that an engine reads.</summary>
     /// <param name="version">The engine.</param>
     /// <returns>The file; that of TR4 for Tomb Engine, which has a compiler of its own and asks only where the room statistics measure its rooms as those of a classic level.</returns>
@@ -87,7 +111,14 @@ internal sealed record ClassicFileFormat
         CompensatesTextureAdjustment = false,
         HasHalfPixelTextureCorners = false,
         LightMapOffset = 1,
-        TrxPageBitDepth = TrxTextureBitDepth.Bit8
+        TrxPageBitDepth = TrxTextureBitDepth.Bit8,
+        StoresSpriteAlignment = true,
+        SwapsMoveableColor = false,
+        HasMeshFaceEffects = false,
+        CopiesStaticMeshFlags = false,
+        HasLooseKeyFrames = true,
+        HasFineKeyFrameRotations = false,
+        HasLateralSpeed = false
     };
 
     private static readonly ClassicFileFormat s_tr2 = new()
@@ -106,7 +137,14 @@ internal sealed record ClassicFileFormat
         CompensatesTextureAdjustment = false,
         HasHalfPixelTextureCorners = false,
         LightMapOffset = 0,
-        TrxPageBitDepth = TrxTextureBitDepth.Bit16
+        TrxPageBitDepth = TrxTextureBitDepth.Bit16,
+        StoresSpriteAlignment = true,
+        SwapsMoveableColor = false,
+        HasMeshFaceEffects = false,
+        CopiesStaticMeshFlags = false,
+        HasLooseKeyFrames = false,
+        HasFineKeyFrameRotations = false,
+        HasLateralSpeed = false
     };
 
     private static readonly ClassicFileFormat s_tr3 = new()
@@ -125,7 +163,14 @@ internal sealed record ClassicFileFormat
         CompensatesTextureAdjustment = false,
         HasHalfPixelTextureCorners = true,
         LightMapOffset = 0,
-        TrxPageBitDepth = TrxTextureBitDepth.Bit16
+        TrxPageBitDepth = TrxTextureBitDepth.Bit16,
+        StoresSpriteAlignment = true,
+        SwapsMoveableColor = true,
+        HasMeshFaceEffects = false,
+        CopiesStaticMeshFlags = false,
+        HasLooseKeyFrames = false,
+        HasFineKeyFrameRotations = false,
+        HasLateralSpeed = false
     };
 
     private static readonly ClassicFileFormat s_tr4 = new()
@@ -144,7 +189,14 @@ internal sealed record ClassicFileFormat
         CompensatesTextureAdjustment = true,
         HasHalfPixelTextureCorners = false,
         LightMapOffset = 0,
-        TrxPageBitDepth = TrxTextureBitDepth.Default
+        TrxPageBitDepth = TrxTextureBitDepth.Default,
+        StoresSpriteAlignment = false,
+        SwapsMoveableColor = true,
+        HasMeshFaceEffects = true,
+        CopiesStaticMeshFlags = true,
+        HasLooseKeyFrames = false,
+        HasFineKeyFrameRotations = true,
+        HasLateralSpeed = true
     };
 
     private static readonly ClassicFileFormat s_trng = s_tr4 with
@@ -169,6 +221,13 @@ internal sealed record ClassicFileFormat
         CompensatesTextureAdjustment = true,
         HasHalfPixelTextureCorners = false,
         LightMapOffset = 0,
-        TrxPageBitDepth = TrxTextureBitDepth.Default
+        TrxPageBitDepth = TrxTextureBitDepth.Default,
+        StoresSpriteAlignment = false,
+        SwapsMoveableColor = true,
+        HasMeshFaceEffects = true,
+        CopiesStaticMeshFlags = true,
+        HasLooseKeyFrames = false,
+        HasFineKeyFrameRotations = true,
+        HasLateralSpeed = true
     };
 }

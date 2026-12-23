@@ -188,13 +188,13 @@ namespace TombLib.LevelData.Compilers
                     else
                         newMesh.TexturedQuads[lastQuad++] = result.CreateFace4(indices, false, lightingEffect);
 
-                    var size = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR3 ? 8 : 10;
+                    var size = _format.HasMeshFaceEffects ? 10 : 8;
                     if (!poly.IsTriangle) size += 2;
                     currentMeshSize += size;
                 }
             }
 
-            if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
+            if (!_format.HasMeshFaceEffects)
                 currentMeshSize += 4; // Num colored quads and triangles
 
             if (currentMeshSize % 4 != 0)
@@ -300,15 +300,11 @@ namespace TombLib.LevelData.Compilers
                         unpaddedFrame.Add((short)Math.Round(Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.Offset.Z))));
 
                         // TR1 has also the number of angles to follow
-                        if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR1)
+                        if (_format.HasLooseKeyFrames)
                             unpaddedFrame.Add((short)wadFrame.Angles.Count);
 
                         foreach (var angle in wadFrame.Angles)
-                            WadKeyFrameRotation.ToTrAngle(angle, unpaddedFrame,
-                                _level.Settings.GameVersion.Native() == TRVersion.Game.TR1,
-                                _level.Settings.GameVersion == TRVersion.Game.TR4 ||
-                                _level.IsNG ||
-                                _level.Settings.GameVersion == TRVersion.Game.TR5);
+                            WadKeyFrameRotation.ToTrAngle(angle, unpaddedFrame, _format.HasLooseKeyFrames, _format.HasFineKeyFrameRotations);
                     }
 
                     // Figure out padding of the frames
@@ -320,7 +316,7 @@ namespace TombLib.LevelData.Compilers
                     foreach (List<short> unpaddedFrame in unpaddedFrames)
                     {
                         _frames.AddRange(unpaddedFrame);
-                        if (_level.Settings.GameVersion.Native() != TRVersion.Game.TR1)
+                        if (!_format.HasLooseKeyFrames)
                             _frames.AddRange(Enumerable.Repeat((short)0, longestFrame - unpaddedFrame.Count));
                     }
                     animationHelper.KeyFrameSize = longestFrame;
@@ -486,7 +482,7 @@ namespace TombLib.LevelData.Compilers
                         oldMoveable.Id.IsWaterfall(_level.Settings.GameVersion), oldMoveable.Id.IsOptics(_level.Settings.GameVersion));
                 }
 
-                MeshTrees.Append(_meshTrees, oldMoveable, skin, boneIndex => IsSkinBoneValid(_level.Settings.GameVersion, oldMoveable.Id.TypeId, boneIndex));
+                MeshTrees.Append(_meshTrees, oldMoveable, skin, boneIndex => IsSkinBoneValid(oldMoveable.Id.TypeId, boneIndex));
 
                 _moveables.Add(newMoveable);
             }
@@ -539,7 +535,7 @@ namespace TombLib.LevelData.Compilers
                     Z2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Maximum.Z))
                 };
 
-                if (_level.Settings.GameVersion.Native() > TRVersion.Game.TR3)
+                if (_format.CopiesStaticMeshFlags)
                     newStaticMesh.Flags = (ushort)oldStaticMesh.Flags;
                 else
                 {
@@ -850,7 +846,7 @@ namespace TombLib.LevelData.Compilers
 
             newMesh.TexturedQuads = new tr_face4[numQuads];
             newMesh.TexturedTriangles = new tr_face3[numTriangles];
-            if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
+            if (!_format.HasMeshFaceEffects)
                 currentMeshSize += 4; // Num colored quads and triangles
 
             if (currentMeshSize % 4 != 0)
@@ -869,48 +865,9 @@ namespace TombLib.LevelData.Compilers
             return newMesh;
         }
 
-        bool IsSkinBoneValid(TRVersion.Game version, uint moveableId, int boneIndex)
-        {
-            if (boneIndex != 14)
-                return true;
-
-            // HACK: Weapon animation slots in original games remap headmesh to a backholster mesh.
-            // We can't determine it programmatically, so an explicit check is needed.
-
-            switch (version.Native())
-            {
-                case TRVersion.Game.TR1:
-                    if (moveableId == 2)
-                        return false;
-                    break;
-
-                case TRVersion.Game.TR2:
-                    if (moveableId == 3 ||
-                        moveableId == 6 ||
-                        moveableId == 7 ||
-                        moveableId == 8)
-                        return false;
-                    break;
-
-                case TRVersion.Game.TR3:
-                    if (moveableId == 3 ||
-                        moveableId == 6 ||
-                        moveableId == 7 ||
-                        moveableId == 8 ||
-                        moveableId == 9)
-                        return false;
-                    break;
-
-                case TRVersion.Game.TR4:
-                case TRVersion.Game.TR5:
-                    if (moveableId == 3 ||
-                        moveableId == 4 ||
-                        moveableId == 5)
-                        return false;
-                    break;
-            }
-
-            return true;
-        }
+        // HACK: Weapon animation slots in original games remap headmesh to a backholster mesh.
+        // We can't determine it programmatically, so an explicit check is needed.
+        private bool IsSkinBoneValid(uint moveableId, int boneIndex)
+            => boneIndex != 14 || !_fileEngine.Objects.SlotsWithHolsterForHead.Contains(moveableId);
     }
 }

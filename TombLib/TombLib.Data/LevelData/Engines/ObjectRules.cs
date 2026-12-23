@@ -1,5 +1,7 @@
 #nullable enable
 
+using System.Collections.Generic;
+
 namespace TombLib.LevelData.Engines;
 
 /// <summary>
@@ -16,6 +18,17 @@ public sealed record ObjectRules
 
     /// <summary>Gets a value indicating whether a moveable has an OCB.</summary>
     public required bool HasMoveableOcb { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the moveables that only guide enemies and Lara, the AI objects of the catalog, are a list of their own in a level. Without it they are moveables like the others.
+    /// </summary>
+    public required bool HasAiObjects { get; init; }
+
+    /// <summary>
+    /// Gets the moveables whose joint 14 moves the holster on the back of Lara instead of her head: some of her weapon animations. The compiler leaves this joint out when it moves the joints of an
+    /// animation to those of her skin. Nothing in a wad tells it, so the slots are named here.
+    /// </summary>
+    public required IReadOnlyList<uint> SlotsWithHolsterForHead { get; init; }
 
     /// <summary>Gets a value indicating whether a static mesh has an OCB, which holds its flags (collision, glass, shatter) and its scale.</summary>
     public required bool HasStaticOcb { get; init; }

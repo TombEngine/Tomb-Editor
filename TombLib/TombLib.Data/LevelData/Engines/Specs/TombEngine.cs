@@ -86,6 +86,8 @@ internal static class TombEngine
         Objects = new()
         {
             HasMoveableOcb = true,
+            HasAiObjects = true,
+            SlotsWithHolsterForHead = [],
             HasStaticOcb = false,
             HasStaticScale = true,
             HasMoveableTilt = true,

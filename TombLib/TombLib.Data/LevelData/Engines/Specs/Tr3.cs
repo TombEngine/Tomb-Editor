@@ -90,6 +90,8 @@ internal static class Tr3
         Objects = new()
         {
             HasMoveableOcb = false,
+            HasAiObjects = false,
+            SlotsWithHolsterForHead = [3, 6, 7, 8, 9],
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,

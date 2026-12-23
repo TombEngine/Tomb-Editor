@@ -731,10 +731,10 @@ namespace TombLib.LevelData.Compilers
                     roomVertices[i] = trVertex;
                 }
 
-                // Add sprites and dummy vertices for them (only for TR1-2 targets, unsupported since TR3)
+                // Add sprites and dummy vertices for them
 
                 newRoom.Sprites = new List<tr_room_sprite>();
-                if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
+                if (_fileEngine.Objects.HasRoomSprites)
                     foreach (var sprite in room.Objects.OfType<SpriteInstance>())
                     {
                         if (!sprite.SpriteIsValid)
