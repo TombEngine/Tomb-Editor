@@ -93,7 +93,7 @@
     <moveable id="90" name="BAT" description="Bat" ten="BAT" />
     <moveable id="91" name="DOG" description="Dog" ten="DOG" />
     <moveable id="92" name="DOG_MIP" description="Dog Mip" hidden="true" />
-    <moveable id="93" name="HAMMERHEAD" description="Hammerhead" ten="SHARK" />
+    <moveable id="93" name="HAMMERHEAD" description="Hammerhead" ten="HAMMERHEAD" />
     <moveable id="94" name="HAMMERHEAD_MIP" description="Hammerhead Mip" hidden="true" />
     <moveable id="95" name="SAS" description="Sas" ten="SAS_CAIRO" />
     <moveable id="96" name="SAS_MIP" description="Sas Mip" hidden="true" />
@@ -115,7 +115,7 @@
     <moveable id="112" name="WHEEL_OF_FORTUNE" description="Wheel Of Fortune" ten="WHEEL_OF_FORTUNE" />
     <moveable id="113" name="SCALES" description="Scales" ten="SCALES" />
     <moveable id="114" name="DARTS" description="Darts" ten="DARTS" />
-    <moveable id="115" name="DART_EMITTER" description="Dart Emitter" ten="DARTS_EMITTER" />
+    <moveable id="115" name="DART_EMITTER" description="Dart Emitter" ten="DART_EMITTER" />
     <moveable id="116" name="HOMING_DART_EMITTER" description="Homing Dart Emitter" ten="HOMING_DART_EMITTER" />
     <moveable id="117" name="FALLING_CEILING" description="Falling Ceiling" ten="FALLING_CEILING" />
     <moveable id="118" name="FALLING_BLOCK" description="Falling Block" ten="FALLING_BLOCK" />
@@ -382,7 +382,7 @@
     <moveable id="379" name="PC_SAVE_INV_ITEM" description="Pc Save Inv Item" hidden="true" />
     <moveable id="380" name="SMOKE_EMITTER_WHITE" description="Smoke Emitter White" ten="SMOKE_EMITTER_WHITE" />
     <moveable id="381" name="SMOKE_EMITTER_BLACK" description="Smoke Emitter Black" ten="SMOKE_EMITTER_BLACK" />
-    <moveable id="382" name="STEAM_EMITTER" description="Steam Emitter" ten="STEAM_EMITTER" />
+    <moveable id="382" name="STEAM_EMITTER" description="Steam Emitter" ten="SMOKE_EMITTER" />
     <moveable id="383" name="EARTHQUAKE" description="Earthquake" ten="EARTHQUAKE" />
     <moveable id="384" name="BUBBLES" description="Bubbles" ten="ENERGY_BUBBLES" />
     <moveable id="385" name="WATERFALLMIST" description="Waterfallmist" ten="WATERFALLMIST" />
@@ -394,8 +394,8 @@
     <moveable id="391" name="RED_LIGHT" description="Red Light" />
     <moveable id="392" name="GREEN_LIGHT" description="Green Light" />
     <moveable id="393" name="BLUE_LIGHT" description="Blue Light" />
-    <moveable id="394" name="AMBER_LIGHT" description="Amber Light" ten="AMBER_LIGHT" />
-    <moveable id="395" name="WHITE_LIGHT" description="White Light" />
+    <moveable id="394" name="AMBER_LIGHT" description="Amber Light" ten="PULSE_LIGHT" />
+    <moveable id="395" name="WHITE_LIGHT" description="White Light" ten="ELECTRICAL_LIGHT" />
     <moveable id="396" name="BLINKING_LIGHT" description="Blinking Light" ten="BLINKING_LIGHT" />
     <moveable id="397" name="LENS_FLARE" description="Lens Flare" ten="LENS_FLARE" />
     <moveable id="398" ai="true" name="AI_GUARD" description="Ai Guard" ten="AI_GUARD" />
@@ -482,7 +482,7 @@
     <moveable id="483" name="LASER_HEAD_TENTACLE" description="NG Laser Head Tentacle" ten="LASERHEAD_TENTACLE" />
     <moveable id="484" name="HYDRA" description="NG Hydra" ten="HYDRA" />
     <moveable id="485" name="HYDRA_MISSILE" description="NG Hydra Missile" />
-    <moveable id="486" name="ENEMY_SUB_MARINE" description="NG Enemy Sub Marine" ten="ID_ATTACK_SUB" />
+    <moveable id="486" name="ENEMY_SUB_MARINE" description="NG Enemy Sub Marine" ten="ATTACK_SUB" />
     <moveable id="487" name="ENEMY_SUB_MARINE_MIP" description="NG Enemy Sub Marine Mip" />
     <moveable id="488" name="SUB_MARINE_MISSILE" description="NG Sub Marine Missile" ten="TORPEDO" />
     <moveable id="489" name="FROG_MAN" description="NG Frog Man" ten="SCUBA_DIVER" />
