@@ -68,6 +68,38 @@ public class NodeListKeyTests
         });
 
     [TestMethod]
+    public void AListOfTheLevelThatChangesWhileAFunctionListIsOpen_LeavesTheNodeWithItsNewFunction()
+        => WithNodes((nodes, view) =>
+        {
+            NodeFunction withLists = nodes.Nodes[0].AvailableFunctions.First(static function => function.Arguments.Any(static argument => argument.Type is ArgumentType.Moveables));
+
+            nodes.Nodes[0].SelectedFunction = withLists;
+            Settle();
+
+            NodeViewModel shown = nodes.Nodes[0];
+            NodeFunction[] others = [.. shown.AvailableFunctions.Where(static function => function.Arguments.Count == 0).Take(2)];
+            TriggerNode node = shown.Node;
+
+            Assert.IsTrue(shown.Arguments.Any(static argument => argument.Kind is ArgumentEditorKind.List));
+            shown.IsFunctionListOpen = true;
+
+            foreach (NodeFunction other in others)
+            {
+                shown.SelectedFunction = other;
+                Settle();
+                nodes.RefreshArgumentLists();
+            }
+
+            shown.IsFunctionListOpen = false;
+            Settle();
+
+            NodeViewModel rebuilt = nodes.Nodes.Single(model => ReferenceEquals(model.Node, node));
+
+            Assert.AreSame(others[^1], rebuilt.SelectedFunction);
+            Assert.AreEqual(0, rebuilt.Arguments.Count);
+        });
+
+    [TestMethod]
     public void EnterInTheFunctionList_GoesOnToTheNextMatch_AndTheNodeHasTheFunctionAtOnce()
         => WithNodes((nodes, view) =>
         {

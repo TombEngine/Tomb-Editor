@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using Moq;
 using TestSupport;
@@ -53,6 +54,51 @@ public class ImportedGeometryListTests
 
             Assert.AreEqual("Before", rig.Editor.Level.Settings.ImportedGeometryFromID(geometry.UniqueID).Info.Name);
             Assert.IsFalse(rig.Editor.UndoManager.UndoPossible);
+
+            viewModel.Dispose();
+        });
+
+    [TestMethod]
+    [DataRow(0, DisplayName = "Name")]
+    [DataRow(2, DisplayName = "Path")]
+    [DataRow(-1, DisplayName = "Status")]
+    public void ADoubleClickAssignsTheModel_AndEditsNothing(int column)
+        => StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            using var scope = new DialogServiceScope();
+            var settings = rig.Editor.Level.Settings;
+
+            settings.ImportedGeometries.Clear();
+
+            for (int index = 0; index < 3; index++)
+            {
+                var geometry = new ImportedGeometry();
+
+                settings.ImportedGeometryUpdate(geometry, ImportedGeometryInfo.Default with { Name = "Model " + index, Path = "missing.obj" });
+                settings.ImportedGeometries.Add(geometry);
+            }
+
+            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance(), settings, editor: rig.Editor);
+            var view = new ImportedGeometryWindow();
+
+            using (new ShownView(view, viewModel))
+            {
+                DataGrid grid = ShownView.Find<DataGrid>(view).Single();
+                DataGridColumn clicked = column < 0 ? grid.Columns[^1] : grid.Columns[column];
+                DataGridCell cell = ShownView.Find<DataGridCell>(grid).First(cell => cell.Column == clicked && ReferenceEquals(cell.DataContext, viewModel.Geometries[1]));
+                var point = new Point(12.0, cell.ActualHeight / 2.0);
+                string before = viewModel.AssignedModelDisplay;
+
+                WindowMouse.Click(cell, point);
+                ShownView.Pump();
+                Assert.AreEqual(before, viewModel.AssignedModelDisplay, "One click only selects.");
+
+                WindowMouse.Click(cell, point);
+                ShownView.Pump();
+                StringAssert.Contains(viewModel.AssignedModelDisplay, "Model 1");
+                Assert.IsFalse(cell.IsEditing);
+            }
 
             viewModel.Dispose();
         });

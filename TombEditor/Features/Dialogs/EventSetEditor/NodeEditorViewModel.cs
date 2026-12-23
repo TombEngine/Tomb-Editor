@@ -110,7 +110,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Reads the lists of the arguments of every node again after the level changed.</summary>
         public void RefreshArgumentLists()
         {
-            foreach (var argument in Nodes.SelectMany(static node => node.Arguments))
+            // A node that got another function in its open list still shows the arguments of the old one until it is rebuilt.
+            foreach (var argument in Nodes.Where(node => !_changedInOpenList.Contains(node)).SelectMany(static node => node.Arguments))
                 argument.RefreshItems();
         }
 
@@ -124,6 +125,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 link.Detach();
             Links.Clear();
             Nodes.Clear();
+            _changedInOpenList.Clear();
 
             var map = new Dictionary<TriggerNode, NodeViewModel>(ReferenceEqualityComparer.Instance);
             foreach (var node in TriggerNode.LinearizeNodes(_event.Nodes))
@@ -151,6 +153,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             SetSelection(Nodes.Where(n => previouslySelected.Contains(n.Node)));
         }
 
+        // The nodes that got another function while their function list is open.
+        private readonly HashSet<NodeViewModel> _changedInOpenList = [];
+
         /// <summary>Replaces the function of a node (chosen in the node's combo) and resets its arguments to the defaults.</summary>
         private void OnNodeFunctionChangeRequested(NodeViewModel nodeViewModel, NodeFunction function)
         {
@@ -159,10 +164,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             nodeViewModel.Node.FixArguments(function);
 
             // Rebuilding makes a new combo. Its list stays open while a search goes through the functions, so the new arguments show when it closes.
-            if (nodeViewModel.IsFunctionListOpen)
-                nodeViewModel.PropertyChanged += OnFunctionListClosed;
-            else
+            if (!nodeViewModel.IsFunctionListOpen)
                 RebuildLater();
+            else if (_changedInOpenList.Add(nodeViewModel))
+                nodeViewModel.PropertyChanged += OnFunctionListClosed;
         }
 
         private void OnFunctionListClosed(object? sender, PropertyChangedEventArgs e)

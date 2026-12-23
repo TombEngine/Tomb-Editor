@@ -53,6 +53,7 @@ New, or not compared with the build before:
 - **Thin fonts are hard to read in the 3D view** (13.2). The default font is bold and is not affected.
 - **Main windows above 880 pixels lose height** when the pointer is on the 125 percent monitor at the start: Tomb Editor and WadTool (4.1, 5.1).
 - **Searching the list of rooms with Enter** stops at the second hit, and Escape then makes a room in an empty slot (10.2).
+  The search is new since then, so run 9 looks again.
 - **"Launch Game" starts while the engine is being replaced** (29.3).
 - **`levels.removeScript` on TRNG** writes "EMPTY STRING SLOT 1" for "EMPTY STRING SLOT 01" (30.2).
 - **Ctrl+Up and Ctrl+Down do nothing** in the mesh tree of the skeleton editor (26.3).
@@ -91,6 +92,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   message about the damage does not say so (`AutoSaveBackups.DeleteOldest`).
 - **WadTool: a damaged reference project is reported at every start.** "Unload reference project" is greyed out then, because it needs a
   loaded one. Loading another project ends it (`WadToolCommandContributor.cs`).
+- **An agent does not see changes in an open animated textures window.** The level is marked unsaved when the main window is used again
+  or the tool window closes, so `level.open` and `level.new` replace the level without the refusal while the user still works in the
+  window, and a backup waits as long (`TombEditorAnimatedTexturesContext.MarkChanges`).
 - **WadTool: a number that is still typed when a window closes with X is lost.** The skeleton, static object, sprite, mesh and
   animation editors ask nothing about it. OK, Enter and a click elsewhere take it.
 - **A `.prj` handed to a running Tomb Editor.** The window comes to the front and the file is dropped without a message. Old.

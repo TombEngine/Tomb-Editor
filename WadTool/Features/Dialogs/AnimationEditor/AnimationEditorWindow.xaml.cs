@@ -82,7 +82,7 @@ public partial class AnimationEditorWindow : DialogView
 
         bool control = Keyboard.Modifiers == ModifierKeys.Control;
         bool none = Keyboard.Modifiers == ModifierKeys.None;
-        bool textInput = Keyboard.FocusedElement is TextBoxBase or ComboBox;
+        bool textInput = Keyboard.FocusedElement is TextBoxBase or ComboBox || KeyboardInput.IsListKey(Keyboard.FocusedElement as DependencyObject, e.Key, Keyboard.Modifiers);
 
         // Text inputs keep plain keys and Ctrl+A/X/C/V; the other Ctrl shortcuts stay global.
         if (textInput && !(control && e.Key is Key.S or Key.Z or Key.Y or Key.I))

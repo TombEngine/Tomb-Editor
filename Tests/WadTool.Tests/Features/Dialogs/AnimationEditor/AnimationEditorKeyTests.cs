@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Linq;
@@ -46,6 +47,37 @@ public sealed class AnimationEditorKeyTests
 
             Assert.IsTrue(window.Press(Key.Down));
             Assert.IsTrue(window.Press(Key.Up));
+        });
+    }
+
+    [TestMethod]
+    public void DeleteOnAnEntryOfTheOpenStateList_LeavesTheFrames()
+    {
+        Run((editor, view, window) =>
+        {
+            AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 1);
+            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
+
+            var states = InputWindow.Find<SearchableComboBox>(view).Single(static list => list.Name == "stateCombo");
+            states.ItemsSource = new[] { "Run", "Walk", "Jump" };
+            states.IsDropDownOpen = true;
+            InputWindow.Flush();
+
+            // Tab goes from the search box to the entries.
+            MethodInfo tab = typeof(SearchableComboBox).GetMethod("MoveFocusByTab", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("The method has another name.");
+
+            for (int i = 0; i < 4 && Keyboard.FocusedElement is not ComboBoxItem; i++)
+            {
+                _ = tab.Invoke(states, [false]);
+                InputWindow.Flush();
+            }
+
+            Assert.IsInstanceOfType(Keyboard.FocusedElement, typeof(ComboBoxItem));
+
+            int frames = animation.DirectXAnimation.KeyFrames.Count;
+
+            Assert.IsFalse(window.Press(Key.Delete));
+            Assert.AreEqual(frames, animation.DirectXAnimation.KeyFrames.Count);
         });
     }
 

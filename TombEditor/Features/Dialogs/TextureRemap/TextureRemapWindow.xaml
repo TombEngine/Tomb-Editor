@@ -9,7 +9,6 @@
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.TextureRemap"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
-    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.TextureRemap"
     d:DataContext="{d:DesignInstance Type=vm:TextureRemapWindowViewModel}"

@@ -108,11 +108,12 @@
             HeadersVisibility="Column"
             ItemsSource="{Binding Geometries}"
             SelectedItem="{Binding SelectedGeometry, Mode=TwoWay}"
+            BeginningEdit="OnBeginningEdit"
             tombLib:DataGridSelection.IsKeptInView="True"
-            tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedGeometries, Mode=OneWayToSource}">
+            tombLib:DataGridSelection.SelectedItemsList="{Binding SelectedGeometries, Mode=OneWayToSource}"
+            tombLib:RowDoubleClick.Command="{Binding AssignCommand}">
             <DataGrid.InputBindings>
                 <KeyBinding Key="Delete" Command="{Binding DeleteImportedGeometryCommand}" />
-                <MouseBinding Command="{Binding AssignCommand}" MouseAction="LeftDoubleClick" />
             </DataGrid.InputBindings>
             <DataGrid.Columns>
                 <DataGridTextColumn Width="160" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Header="{tombLib:Localize ColumnName}" />

@@ -135,7 +135,7 @@ internal static class TexturingInteractiveCommands
         TombEditorAnimatedTexturesContext? context = null;
         System.Windows.Window? mainWindow = System.Windows.Application.Current.MainWindow;
 
-        // The window can stay open while the level is saved or replaced or the editor closes, all of which start in the main window. The main window is also activated in the
+        // The window can stay open while the level is saved or replaced or the editor closes, which a user starts in the main window. The main window is also activated in the
         // middle of the close of the window, before Cancel has put the old sets back, so the look at the sets waits for the end of that.
         void MarkChanges(object? sender, EventArgs e) => mainWindow?.Dispatcher.BeginInvoke(() => context?.MarkChanges());
 

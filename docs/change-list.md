@@ -41,7 +41,6 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A model that changed on the disk while level settings were applied could freeze the editor | It is loaded again afterwards |
 | fix | A changed file that was still being written was given up after one try | It is tried a second time |
 | fix | Converting textures to PNG stored a full path | Stored relative to the level |
-
 | fix | A Tomb Engine level with a very long Lua name or event set name could not be saved, autosaved or copied | It can |
 | fix | Autosaves of a level named "Palace" deleted the backups of "Lost Palace" | Only its own backups are cleaned up, and at least one stays. After a change of the date format in the options, the older backups stay for good |
 | fix | Importing rooms did not mark the level as changed, so closing lost them without a question | Closing asks |
@@ -52,6 +51,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Tomb Editor did not start while TombIDE compiled a level, after a crashed copy, or with a damaged `user.config` | It starts. If a running copy does not answer, a message says so |
 | fix | Keys of the older version that two commands shared, or that cannot be used any more, were dropped without a word at the first start | A message at the first start names them, but not the new commands, which had no key there |
 | fix | Animated textures: a change left the level without the mark for unsaved changes, so closing the editor lost it without a question. The same for a custom bump file that was picked or removed | Closing asks |
+| behaves differently | A project whose number for the game version names no engine was opened with wrong rules | It is refused with a message, in the editor and in a batch build |
+| behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
 
 ### Rooms, objects and selection
 
@@ -77,7 +78,6 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | The trigger list did not scroll to a trigger selected elsewhere | It does |
 | behaves differently | "Import rooms" was in the Rooms menu, though it does not place the rooms that the editor exports | It is hidden there, as in the classic editor. The search for commands still finds it |
 | looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
-
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
 | fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
 | fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
@@ -92,6 +92,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | After a failure of the graphics driver the message asked to report an error, and closing could fail | The message says to save and start again, and closing works |
 | fix | Changing the game version left old sprites and overlays in the 3D view | It is drawn again |
 | fix | Room tags were kept only when the text box lost the focus, and a suggestion needed two clicks | Every letter counts, one click takes a suggestion, and one input is one undo step |
+| behaves differently | The suggestions for a room tag also held tags that only the selected room has | They hold the tags of the other rooms |
 | fix | Resize room: after "Allow rooms bigger than ..." was switched off, OK still used the larger numbers that the boxes no longer showed | The numbers go down to the limit. A room that is too large already opens with its size and the warning |
 | fix | A double click on the scroll bar of the object list, the trigger list or the function list of a node opened or took the selected row | Only a double click on a row does |
 | fix | A click into the tags box of a room and out of it wrote existing tags in lower case, with an undo step | Nothing changes until you type |
@@ -108,6 +109,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A sound that a node plays went on after the window was closed | It stops, also when another event is picked |
 | fix | Shift had no larger step for the vector values of a node | It has |
 | fix | Level settings: textures, object files, imported geometry, sound catalogs and sample paths could be added, but not deleted or moved. Delete in the imported geometry window did nothing either | The buttons and the Delete key work, on all selected rows |
+| fix | A double click on a model in the window of an imported geometry did nothing | It assigns the model, as the text of the window says and as in the classic editor |
 | fix | An imported geometry could not be renamed | The name can be edited in the level settings and in the window of the object |
 | behaves differently | A model that was just added had to be searched for in the list | It is selected, and the list scrolls to the selected model |
 | fix | Level settings: the paths no longer showed their absolute path, the pictures not their full size or why they could not be loaded, and the sound buttons had no explanation | Tooltips show them |
@@ -172,7 +174,6 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | The side columns of the main window could be 150 wide | At least 190 |
 | behaves differently | The static editor and the animation editor could not be made lower than a small screen | 700 x 500 and 906 x 600; what does not fit scrolls |
 | fix | Mesh editor: button widths changed with the mode, and "all textures of the wad" was hidden | Fixed places, all visible |
-
 | fix | Skeleton editor: OK after the warning about an unbalanced mesh tree dropped every edit | OK saves, Cancel goes back to the editor |
 | behaves differently | The static, sprite and skeleton editors dropped edits on Cancel or X | They ask first, if something was changed |
 | fix | Animation editor: undo after animations were deleted could overwrite another animation | Deleting an animation clears the undo steps. If a filter hides all that are left, it is cleared |
@@ -220,9 +221,10 @@ An old level can show these warnings for the first time. The level itself is the
 | looks different | Titles and menu entries in mixed spelling | Many are in sentence case, and "..." marks an entry that opens a window |
 | fix | A double-click on the empty part or the scroll bar of some lists chose the selected row (SoundTool, WadTool) | Only a double-click on a row does |
 | fix | A number that was typed without Enter went to another object when you then right-clicked a bone, turned the wheel over the timeline, searched the next sound or clicked in another window. Ctrl+S saved without it (WadTool, SoundTool) | It goes to the object that it was typed for, and is saved |
-
 | fix | The texture maps of Tomb Editor and WadTool had no scroll bars | They have, as in the classic tools |
 | fix | After Enter in the search of a drop-down list, the list opened again when it was closed | It closes at the first try |
+| looks different | The entry that the arrow keys reached in an open drop-down list was hard to see | It has a background |
+| behaves differently | A search for one letter that no entry contains showed every entry | It shows none |
 | fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
 | fix | The search of the item lists and the imported geometry list did not look at the names | It does |
 | fix | Enter in the search of the function list of a node closed the list | The next Enter goes on to the next match. The node has the function at once and shows its new fields when the list closes |

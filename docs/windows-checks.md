@@ -1464,6 +1464,7 @@ Trigger window (the rules of the older engines did not change; compare with the 
    then 78: pick a timer, OK, open it again: the same value.
 3. Type in a closed list: the search starts with the first letter, also with a dead key or an input method. Enter steps through the
    matches and does not press OK. Escape leaves the search, a second Escape closes the window. After Cancel nothing has changed.
+   The same in the list of rooms: Enter goes on after the second match, and Escape makes no room in an empty slot.
 4. A level with your own `.trg` plugins: their triggers are in the lists, and the script text is as in the classic editor.
 
 Levels:
