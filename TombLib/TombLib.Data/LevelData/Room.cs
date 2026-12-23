@@ -1523,32 +1523,59 @@ namespace TombLib.LevelData
             if (sectorBelow.IsAnyWall && sectorAbove.IsAnyWall && aboveDiagonalSplit != belowDiagonalSplit)
                 return RoomConnectionType.NoPortal;
 
-            if (!includeGhostBlock || !(sectorBelow.HasGhostBlock || sectorAbove.HasGhostBlock))
+            bool isMoved = includeGhostBlock && (sectorBelow.GhostBlock?.ValidCeiling == true || sectorAbove.GhostBlock?.ValidFloor == true);
+
+            if (!isMoved)
                 return MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove, sectorBelow.Ceiling, sectorAbove.Floor);
 
-            RoomConnectionType mainHalves = MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove,
-                GetGhostMainHalf(sectorBelow, floor: false), GetGhostMainHalf(sectorAbove, floor: true));
+            var result = RoomConnectionType.NoPortal;
 
-            if (mainHalves != RoomConnectionType.NoPortal)
-                return mainHalves;
+            foreach (SectorSurface ceilingBelow in GetGhostPortalSurfaces(sectorBelow, floor: false))
+            {
+                foreach (SectorSurface floorAbove in GetGhostPortalSurfaces(sectorAbove, floor: true))
+                {
+                    RoomConnectionType connection = MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove, ceilingBelow, floorAbove);
 
-            return MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove,
-                sectorBelow.GetCollisionSurface(floor: false), sectorAbove.GetCollisionSurface(floor: true));
+                    // Two different triangles are the whole portal: opposite steps that meet with both of their halves.
+                    if (result == RoomConnectionType.NoPortal)
+                        result = connection;
+                    else if (connection != RoomConnectionType.NoPortal && connection != result)
+                        return RoomConnectionType.FullPortal;
+                }
+            }
+
+            return result;
         }
 
-        // The handles of a ghost block on a diagonal step sit on the main half, so a ghost block that brings its four corners to the plane of a portal opens the
-        // portal there, whatever that makes of the step half. This is the surface of these corners, without the split; any other surface is the one of the collision.
-        private static SectorSurface GetGhostMainHalf(Sector sector, bool floor)
+        // Gets the surfaces of a sector that can meet the sector on the other side of a portal when a ghost block moves the collision there. The halves of a diagonal
+        // split come one by one, because heights of both together can meet the other side while neither half does.
+        private static IEnumerable<SectorSurface> GetGhostPortalSurfaces(Sector sector, bool floor)
         {
             SectorSurface collision = sector.GetCollisionSurface(floor);
 
-            if (sector.IsAnyWall || !sector.HasGhostBlock || !sector.GhostBlock.Valid)
-                return collision;
+            if (collision.DiagonalSplit == DiagonalSplit.None)
+            {
+                yield return collision;
+                yield break;
+            }
 
-            return new SectorSurface { XnZp = collision.XnZp, XpZp = collision.XpZp, XpZn = collision.XpZn, XnZn = collision.XnZn };
+            // The handles of a ghost block on a diagonal step sit on the four stored corners, so a ghost block that brings all of them to the plane of a portal opens
+            // the whole portal, whatever that makes of the step half.
+            if (!sector.IsAnyWall)
+                yield return new SectorSurface { XnZp = collision.XnZp, XpZp = collision.XpZp, XpZn = collision.XpZn, XnZn = collision.XnZn };
+
+            // The step half does not have the corner of the main half, so nothing may match there, not even a step half on the other side.
+            int nowhere = floor ? int.MaxValue / 2 : int.MinValue / 2;
+            var stepHalf = new SectorSurface();
+
+            for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+                stepHalf.SetHeight(corner, corner == collision.DiagonalSplit.GetMainCorner() ? nowhere : collision.GetHeight(corner, SurfaceHalf.Step));
+
+            yield return stepHalf;
         }
 
-        // Gets where the ceiling of the room below and the floor of the room above meet, as they are drawn or with their ghost blocks. The diagonals are the drawn ones.
+        // Gets where the ceiling of the room below and the floor of the room above meet, as they are drawn or with their ghost blocks. The diagonals are the drawn
+        // ones.
         private static RoomConnectionType MatchPortalSurfaces(Room roomBelow, Room roomAbove, Sector sectorBelow, Sector sectorAbove, SectorSurface ceilingBelow, SectorSurface floorAbove)
         {
             DiagonalSplit aboveDiagonalSplit = sectorAbove.Floor.DiagonalSplit;
