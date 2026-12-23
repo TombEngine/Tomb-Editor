@@ -32,6 +32,7 @@ WadTool:
  * Changed image export, which no longer offers GIF.
  * Fixed end frames, state changes and sounds of animations after inserting, deleting, pasting or resampling frames.
  * Fixed saving a wad without a question when something else had changed its file in the meantime.
+ * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing meshes of the skin into Lara.
 
 TombIDE:
  * Fixed wads and textures getting lost when a level is imported as a copy.

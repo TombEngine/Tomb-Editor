@@ -207,6 +207,12 @@ internal sealed class TestEditorLauncher : IEditorLauncher
     /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
     public Action? OnShowMeshEditor { get; set; }
 
+    /// <summary>Gets or sets what the mesh editor of a parent editor answers for the mesh that it gets; without it the user cancels.</summary>
+    public Func<WadMesh, WadMesh?>? OnEditMesh { get; set; }
+
+    /// <summary>Gets or sets the mesh that the user chooses from the wad; without it the user cancels.</summary>
+    public WadMesh? ChosenMesh { get; set; }
+
     public List<string> Requests { get; } = [];
 
     public void EditObject()
@@ -225,14 +231,14 @@ internal sealed class TestEditorLauncher : IEditorLauncher
     {
         Count(nameof(EditMesh));
 
-        return null;
+        return OnEditMesh?.Invoke(mesh);
     }
 
     public WadMesh? ChooseMesh(EditorSession parent, IWindowOwner owner)
     {
         Count(nameof(ChooseMesh));
 
-        return null;
+        return ChosenMesh;
     }
 
     private void Count(string request)

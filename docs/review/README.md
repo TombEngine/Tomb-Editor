@@ -31,7 +31,7 @@ different before, [all-findings.md](all-findings.md) has the state of every find
 - Files: long names, damaged parts, catalogs in use, paths, paste, the size of a room (tomblib-data 1 to 5, 8, 16); a late cancel (compilers 1, 2).
 - Tomb Editor: autosaves, export and import of rooms, Cut (across-shipping 1 and 11, tombeditor-commands 1, 2, 4); drawing failures
   (core-and-rendering 1 to 3, 6); static objects, the depth bar and the event set editor (tombeditor-views 1 to 4 and 8).
-- WadTool: wadtool 1 to 7, 9 and 10. TombIDE and the Studio: tombide 1, studio 1.
+- WadTool: wadtool 1 to 10. TombIDE and the Studio: tombide 1, studio 1.
 
 ## 2. Errors for after the merge
 
@@ -41,7 +41,6 @@ Most of them are as old as the WinForms programs. In each group the first is the
 
 | What happens | Where | Effort |
 |---|---|---|
-| The skeleton editor keeps two meshes for each bone; for Lara with a skin a change to one of them is lost | wadtool 8 | M |
 | Files are saved by deleting or emptying the old one first: level, wad, compiled level, sound catalogs, settings, geometry presets. A full disk or a crash at that moment loses the file. One safe way to write exists in the Toolkit | across-shipping 8 and 9, tomblib-data 6 and 7, compilers 10, soundtool 3 and 4 | M together |
 | A default texture, a palette or a favorite is stored in the level, but closing does not ask to save it | tombeditor-views 6 | S |
 | Two open projects in TombIDE share the active layout, so choosing a layout in one can overwrite a named layout of the other | studio 2 | S |
