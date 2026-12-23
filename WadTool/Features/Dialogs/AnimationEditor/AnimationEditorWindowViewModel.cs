@@ -41,6 +41,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private readonly WadMoveableId _moveableId;
     private readonly AnimationEditor _editor;
+    private readonly AnimationListEdits _listEdits;
     private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
     private readonly EditorToolWindows _toolWindows;
@@ -157,6 +158,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Configuration = configuration;
         ListSelection = new AnimationListSelection(Animations, () => SelectedAnim is not null);
         _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, _moveableId);
+        _listEdits = new AnimationListEdits(_editor, ListSelection);
         Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
 
         // Max state value in TR5 was 137 but just in case.
@@ -188,6 +190,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         panel.GizmoPicked += (_, _) => { OnTransformTargetChanged(); SetSaved(false); };
         // The signals of the parts of this editor come on its own messenger; a change of the reference level comes on the messenger of the program.
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationChangedMessage>(this, static (vm, message) => vm.OnAnimationChanged(message));
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationListChangedMessage>(this, static (vm, message) => vm.OnAnimationListChanged(message));
         _editor.Messenger.Register<AnimationEditorWindowViewModel, CurrentAnimationChangedMessage>(this, static (vm, _) => vm.OnCurrentAnimationChanged());
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimCommandsPreviewedMessage>(this, static (vm, _) => vm._timeline?.Invalidate());
         _editor.Messenger.Register<AnimationEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));

@@ -140,6 +140,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   `Count - 1`, so the last footstep sound is never chosen, and compares the index with a sound id. With exactly two
   `FOOTSTEPS_` sounds in the reference level the index is always 0, which equals the starting value, so the loop never
   ends.
+- **The rotation and position fields of the animation editor share one undo step** until another frame, selection, bone or
+  animation is picked. A change of the transform mode is applied to the whole edit again, so a step per field needs a rule
+  for what the mode covers then (`AnimationEditor.UpdateTransform`).
 - **An embedded texture is saved as an external one.** `MeshEditorTextureList.AddTextureFiles` with `isExternal` false
   keeps `image.FileName`, and `Wad2Writer` writes a relative path from it. `ReplaceTexture` clears the name; adding
   should too.

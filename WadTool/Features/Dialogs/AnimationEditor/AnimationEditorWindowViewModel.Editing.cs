@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.MessageBox;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using TombLib.Graphics;
 using TombLib.Utils;
@@ -85,7 +86,8 @@ public partial class AnimationEditorWindowViewModel
         var dxAnimation = Animation.FromWad2(_editor.Moveable.Bones, wadAnimation);
         var node = new AnimationNode(wadAnimation, dxAnimation, _editor.Animations.Count);
 
-        _editor.Animations.Add(node);
+        _listEdits.Add(node);
+
         var item = new AnimListItem(node, "(" + node.Index + ") " + node.WadAnimation.Name);
         Animations.Add(item);
         SelectedAnim = item;
@@ -254,31 +256,14 @@ public partial class AnimationEditorWindowViewModel
         if (UserDialogs.Show(Owner, "Do you really want to delete '" + _editor.CurrentAnim.WadAnimation.Name + "'?",
                 "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
-        DeleteAnimationCore(_editor.CurrentAnim);
+        DeleteAnimations([_editor.CurrentAnim]);
     }
 
-    internal void DeleteAnimationCore(AnimationNode animToDelete, bool updateUi = true)
+    /// <summary>Deletes animations as one undo step.</summary>
+    /// <param name="animations">The animations.</param>
+    internal void DeleteAnimations(IReadOnlyList<AnimationNode> animations)
     {
-        if (animToDelete is null || !_editor.Animations.Contains(animToDelete)) return;
-
-        int currentIndex = _editor.Animations.IndexOf(animToDelete);
-        for (int i = 0; i < _editor.Animations.Count; i++)
-        {
-            if (i == currentIndex) continue;
-            var animation = _editor.Animations[i];
-            if (animation.Index > currentIndex) animation.Index--;
-            if (animation.WadAnimation.NextAnimation > currentIndex) animation.WadAnimation.NextAnimation--;
-            foreach (var stateChange in animation.WadAnimation.StateChanges)
-                foreach (var dispatch in stateChange.Dispatches)
-                    if (dispatch.NextAnimation > currentIndex) dispatch.NextAnimation--;
-        }
-
-        _editor.Animations.Remove(animToDelete);
-
-        // An undo step puts an animation back by its index, which means another animation now.
-        _editor.UndoManager.ClearAll();
-
-        if (!updateUi)
+        if (!_listEdits.Delete(animations))
             return;
 
         ReloadStateChangesWindow();
@@ -292,7 +277,9 @@ public partial class AnimationEditorWindowViewModel
     private void CutAnimation()
     {
         if (_editor.CurrentAnim is null) { ShowPopup(L("MsgNoAnimationToCut"), PopupType.Warning); return; }
-        _editor.ClipboardNode = _editor.CurrentAnim;
+
+        // An undo can bring the deleted animation back, and an edit of it must not change what is pasted.
+        _editor.ClipboardNode = _editor.CurrentAnim.Clone();
         DeleteAnimation();
     }
 
@@ -309,8 +296,9 @@ public partial class AnimationEditorWindowViewModel
         if (_editor.ClipboardNode is null || _editor.CurrentAnim is null) { ShowPopup(L("MsgNoAnimationToPaste"), PopupType.Warning); return; }
         int animationIndex = _editor.Animations.Count;
         var pastedAnim = _editor.ClipboardNode.Clone(animationIndex);
-        _editor.Animations.Add(pastedAnim);
         pastedAnim.WadAnimation.Name += " - Copy";
+
+        _listEdits.Add(pastedAnim);
         RebuildAnimationsList();
         SelectAnimByIndex(animationIndex);
         SetSaved(false);
@@ -342,19 +330,7 @@ public partial class AnimationEditorWindowViewModel
         if (_timeline.Value == 0 || _timeline.Value == numFrames - 1)
         { ShowPopup(L("MsgSplitBadFrame"), PopupType.Error); return; }
 
-        var node = _editor.CurrentAnim;
-        int secondIndex = _editor.Animations.Count;
-        int keyFrame = _timeline.Value;
-        int cut = AnimationSplit.GetCut(node.WadAnimation, keyFrame);
-        node.StoreKeyFrames();
-        var second = node.WadAnimation.Clone();
-        second.Name += AnimationSplit.SecondNameSuffix;
-
-        node.EditKeyFrames(animation => AnimationSplit.Divide(animation, keyFrame, second));
-        _editor.Animations.Add(new AnimationNode(second, Animation.FromWad2(_editor.Moveable.Bones, second), secondIndex));
-
-        foreach (var animation in _editor.Animations)
-            _ = AnimationSplit.MoveLinks(animation.WadAnimation, node.Index, secondIndex, cut);
+        _listEdits.Split(_editor.CurrentAnim, _timeline.Value);
 
         ReloadStateChangesWindow();
         ReloadAnimCommandsWindow();
