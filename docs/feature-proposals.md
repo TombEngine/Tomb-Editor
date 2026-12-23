@@ -204,7 +204,8 @@ shortcuts and in the right-click menu. View state only: nothing is saved, and it
 - **An object can be in several groups**, as in Hammer. It is hidden when one of its groups is hidden.
 - **Hidden objects** are not drawn, not clicked, and not caught by a selection rectangle. The object list shows them grayed out.
   Selecting one there, or by a search, shows it for as long as it is selected.
-- **The game does not change.** A hidden object is compiled as always. The panel says so.
+- **Hidden is not left out.** A hidden object is compiled as always, so nobody loses objects by forgetting a check box. #787 asks for
+  groups that are left out of the level; that is a second switch of the group, "Not in the game", with a line in the compile log.
 - **Saved in the level:** the groups, their members and which are hidden, in a chunk that is written only when there are groups, so
   all other levels keep their bytes. An older editor skips the chunk and says that it found data it does not know; saving there
   loses the groups.
