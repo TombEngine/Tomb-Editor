@@ -805,19 +805,20 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void CleanUp(ref List<ParentTextureArea> textures)
         {
-            var result = new Dictionary<Hash, ParentTextureArea>();
+            var result = new Dictionary<(Hash, int Width, int Height), ParentTextureArea>();
 
             foreach (var tex in textures) // Do not parallelize this. For some reason it breaks everything.
             {
-                var bmpHash = Hash.FromByteArray(tex.Texture.Image.ToByteArray(tex.Area));
+                // The pixels alone do not tell the shape: areas of one color with 64x16 and 32x32 pixels hold the same bytes.
+                var picture = (Hash.FromByteArray(tex.Texture.Image.ToByteArray(tex.Area)), (int)tex.Area.Width, (int)tex.Area.Height);
 
-                if (result.ContainsKey(bmpHash))
+                if (result.ContainsKey(picture))
                 {
-                    tex.Children.ForEach(child => tex.MoveChildWithoutRepositioning(child, result[bmpHash]));
-                    if (tex.TopmostAndUnpadded) result[bmpHash].TopmostAndUnpadded = true;
+                    tex.Children.ForEach(child => tex.MoveChildWithoutRepositioning(child, result[picture]));
+                    if (tex.TopmostAndUnpadded) result[picture].TopmostAndUnpadded = true;
                 }
                 else
-                    result.TryAdd(bmpHash, tex);
+                    result.TryAdd(picture, tex);
             }
 
             textures = result.Select(entry => entry.Value).ToList();
