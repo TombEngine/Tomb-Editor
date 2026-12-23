@@ -139,6 +139,8 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Skeleton editor: the right-click menu acted on the selected bone, not on the one you clicked | The click selects the bone first |
 | fix | Skeleton editor: Ctrl+Up and Ctrl+Down did not move the bone while the tree or a number box had the keyboard | They always do |
 | fix | Skeleton editor: the tooltips of the buttons were missing | They are back |
+| fix | Mesh editor: after picking a vertex to remap you had to click the number box first | You can type the number at once |
+| fix | Mesh editor: the backslash key did not rotate the texture on a US keyboard | It does, with Shift it mirrors |
 
 ## TombIDE
 
