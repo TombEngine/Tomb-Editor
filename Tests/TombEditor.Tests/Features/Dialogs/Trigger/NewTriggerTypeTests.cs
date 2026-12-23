@@ -52,7 +52,7 @@ public class NewTriggerTypeTests
 
     [TestMethod]
     [DynamicData(nameof(Engines))]
-    public void AGroup_StartsWithItsFirstKnownObject_AndTheTypeOfItsLastOne(TRVersion.Game engine)
+    public void AGroup_StartsWithItsFirstKnownObject_AndItsType(TRVersion.Game engine)
         => WithBench(engine, isAutoFillOn: true, bench =>
         {
             MoveableInstance hole = bench.Place(TriggerType.Key);
@@ -72,10 +72,10 @@ public class NewTriggerTypeTests
             }
 
             Check(TriggerType.Switch, [other, lever, another], lever, other, another);
-            Check(TriggerType.Switch, [hole, other, lever], hole, lever, other);
-            Check(TriggerType.Key, [lever, other, hole], lever, hole, other);
-            Check(TriggerType.Dummy, [another, lever, hole, other, bridge], lever, hole, bridge, another, other);
-            Check(TriggerType.Key, [bridge, hole], bridge, hole);
+            Check(TriggerType.Key, [hole, other, lever], hole, lever, other);
+            Check(TriggerType.Switch, [lever, other, hole], lever, hole, other);
+            Check(TriggerType.Switch, [another, lever, hole, other, bridge], lever, hole, bridge, another, other);
+            Check(TriggerType.Dummy, [bridge, hole], bridge, hole);
             Check(TriggerType.Switch, [lever], lever);
             Check(TriggerType.Trigger, [another, other], another, other);
         });

@@ -81,6 +81,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
 | fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
 | fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
+| fix | A new trigger for a group with, for example, a switch and a key hole took the object of the one and the type of the other: a "Key" trigger on the switch | Object and type come from the first of these objects in the group |
 | fix (TRNG) | Trigger window: after a change from one flipeffect or action to another, a list could still show the entries of the first one, and what you picked was saved as 0. Flipeffect 78 after 54, for example | The list always belongs to the chosen flipeffect or action, and what you pick is saved |
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
 | fix | OK in the window of a static set its OCB to 0 | The OCB is shown and kept |
@@ -281,9 +282,11 @@ These differ from the classic tools and stay that way. A report about one of the
   mirrors.
 - **Backups of a level that was never saved** are in the data folder of the tools, `TombEditor\Autosave`, and no longer
   beside the program.
-- **Enter confirms** the level settings, as in all other windows.
+- **Enter confirms** the level settings and the trigger window, also from a number field, as in all other windows.
 - **UVRotate** of Tomb Engine also takes negative directions.
-- **New trigger on a lock**: "Lock" and "Slot ... empty" objects start with the type Key too.
+- **New trigger on a lock**: "Lock" and "Slot ... empty" objects start with the type Key too, alone and in a group.
+- **An open drop-down list with a search**: the arrow keys move through it, and only Enter or a click takes an entry. Escape or a click
+  elsewhere keeps the entry from before. The first click outside only closes the list, so OK needs a second one.
 - **Deleting an object** also deletes the triggers that name it as timer or extra. The question before it counts them.
 - **Split an animation** (WadTool) also divides the end frame, the speeds, the commands and the state changes, and links of
   other animations follow their frame. Commands without a frame are only in the second half. The first half still leads to

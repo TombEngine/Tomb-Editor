@@ -383,8 +383,8 @@ namespace TombEditor
                     .Select(o => (Object: o, Type: o is MoveableInstance moveable ? TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) : null))
                     .ToList();
 
-                // The last of these objects gives the trigger type, the first one becomes the root object.
-                if (typedObjects.LastOrDefault(typed => typed.Type is not null).Type is { } triggerType)
+                // The first of these objects becomes the root object, so it also gives the trigger type.
+                if (typedObjects.FirstOrDefault(typed => typed.Type is not null).Type is { } triggerType)
                 {
                     trigger.TriggerType = triggerType;
                     useDefaultTypeForBatchTriggers = true;
