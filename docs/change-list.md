@@ -69,6 +69,10 @@ is here; changes that only an AI agent sees are summed up at the end.
 | behaves differently | Copying several ghost blocks copied only one | A message says that it is not possible |
 | fix | A deleted room 0 came back as a new room | The slot stays empty |
 | fix | Raising several selected ghost blocks moved only the first one, without an undo step | All move, with one undo |
+| fix | Turning a diagonal step or a sector turned its ghost block too, but Undo left the ghost block turned | Undo brings the ghost block back |
+| new | A ghost block on a diagonal wall had no effect, and "Add ghost blocks to selected area" left such walls out | It moves the floor and ceiling in front of the wall, in the game too. It has three handles for each, none in the solid half. The offset of the hidden corner is kept for when the wall is removed. For ghost blocks of older levels see "Old levels" |
+| fix | Splitting an area out of the middle of a room left half of each diagonal step and diagonal wall there open in the old room | They become full walls, like the other sectors of the area |
+| behaves differently | A ghost block could be placed in a full wall, where it did nothing | A message says to make it a diagonal wall first. One that is there already keeps its offsets, shows only its marker and acts when the wall is removed |
 | fix | Walls behind a portal beside pasted sectors stayed as they were | They follow at once |
 | fix | A wall of a sector could be drawn twice in one place, when an extra split was level with the floor (or the ceiling, or the split before it) and the floor of the next sector crossed it | It is drawn once, with the texture of the last of the level splits, which was the visible one in the 3D view before |
 | fix | Beside a diagonal step or a diagonal wall with extra splits, a wall was missing where the floor lay above the sloped ceiling of the next sector (or the ceiling below its floor) | The wall is closed |
@@ -122,6 +126,15 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | "Delete lights in selected rooms" asked whether to delete all lights in the level | The question names the selected rooms. What the command deletes is the same |
 | fix | Moving a locked room asked "Unlock and continue?", and Yes only unlocked it | Yes unlocks the room and moves it. Undo takes back the move first, and then locks the room again. A room that you drag in the 2D map moves as far as you had dragged it when the question came |
 | fix | A part of an animated texture that a group tool had put on a face stood still when you picked it from the face and painted it on another | The painted part plays the animation too. A new selection on the texture map is a texture of its own again. Existing levels are not changed; paint the still faces again to animate them |
+| fix | "Delete all" of objects, triggers and lights, "Delete missing objects" and Delete in the search window could not be undone, and their questions said so | Each is one undo step, with the triggers that pointed at the objects. The questions no longer warn |
+| fix | Renaming an object and "Assign and copy script ID" could not be undone | Each is one undo step. The same name again is none |
+| fix | Undo of a flyby camera that you put between others left the later cameras with their raised numbers | They get their old numbers back |
+| fix | Pasting or dropping rooms could not be undone, and undo of a pasted object left the imported geometry and event sets that came with it in the level | One undo step takes all of it away, and redo brings it back |
+| fix | "Import rooms" could not be undone | One undo step takes the geometry and its objects away, also when the import failed half-way |
+| fix | Undo of a new room could not be redone | It can |
+| fix | Ctrl+drag of rooms in the 2D map left an undo step for a move that did not happen, and undo then moved the original rooms | Only a real move is a step |
+| fix | A click on the gizmo, and commands of the geometry that changed nothing (realign, smooth, flatten, set floor and others, also Y and H on a sector without a split), left an undo step that did nothing and emptied the redo list | Nothing changes: no step, redo stays, and the level is not marked as changed |
+| fix | A new default texture and a change of the palette could not be undone | Each is one undo step |
 
 ### Dialogs and event sets
 
@@ -170,6 +183,12 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Closing the window of a moveable, a static or an imported geometry by its X kept the color that you had only tried out. Cancel took it back, but the 3D view kept showing it. The test sound of the sound source window went on after the X | The X does what Cancel does: the old color is back at once in the 3D view too, and the sound stops |
 | fix | OK or Apply in the level settings, pressed while an added wad or sound catalog was still loading, dropped it without a word | OK and Apply are available again when the files have loaded |
 | fix | The level settings closed with an error when the list of merged static meshes held one that its wad no longer had | The list names the slot of such a static mesh |
+| fix | The windows of a trigger, camera, sink, sound source, memo and sprite made no undo step, so Ctrl+Z took back the step before | OK with a change is one undo step. OK without a change does nothing |
+| fix | The windows of a moveable, a static and an imported geometry left a step after Cancel when a color was tried out, and two after OK from a double click. The transform window and the color of a light left one after Cancel as well | OK is one step and Cancel none |
+| fix | The item properties panel made no undo step | Each change is one. Changes of one property that follow within a second are one step, and so is a visit to the color picker |
+| fix | Changes in the animated textures window could not be undone | They are one undo step when the window closes, and one more each time you go back to the main window in between |
+| fix | "Remap animated textures too" in the texture remap window could not be undone | Undo brings the rooms and the animated textures back together, and the text of the box no longer warns |
+| fix | "Build level" added missing sound catalogs, sounds and sample paths to the level settings without an undo step and without marking the level as changed | It is one undo step, and closing asks to save |
 
 ### Small sizes
 
@@ -217,6 +236,10 @@ A level compiles as before, with these exceptions:
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
 | fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |
+| fix | Enemies took the offsets of a ghost block for the height of the floor: on a floor that is not at height 0 of its room they saw a floor at the wrong height, and even a ghost block that had never been moved stood in their way | They see the floor that Lara stands on, the drawn floor with the offsets added. Enemies can now walk over such sectors, or no longer, so **play the places with ghost blocks where enemies walk once** |
+| fix | Enemies did not see a ghost block that closes a floor portal, a bridge over a pit that Lara can stand on: they saw the floor of the room below and did not cross | They see the bridge. The boxes of existing levels with such bridges change, and enemies can cross them after the next build, so **play the places with such bridges once** |
+| fix | A ghost block on a diagonal step or a diagonal wall closed the triangle portal of the sector, even without offsets: a hole that Lara could stand on. One that lowered only the corner of the raised half of a step by the height of the step opened the whole portal, and Lara fell through the raised half | Only offsets of the open half close the portal. A ghost block that levels a step opens the whole portal, any other one only the half that it brings into the plane of the portal. **Look at diagonal sectors with a ghost block over a floor or ceiling portal once** |
+| new message | A ghost block on a diagonal wall had no effect in the game, whatever its offsets | It moves the floor and ceiling in front of the wall. So that an old level plays as before, its ghost blocks on diagonal walls lose their offsets when the level is opened, and a message lists their rooms and sectors. TombIDE does the same when it imports the level or finds it in the levels folder, and shows the same message. The ghost blocks and the drawn sectors stay. A new level that an older Tomb Editor saves again loses these offsets too, since the older one does not know them. Ghost blocks on full walls and on diagonal steps are not touched |
 | fix (Tomb Engine) | The custom bump map of a texture (window "Bumpmaps") was never used, and every compile warned "Error while loading custom external bump map" | It is the normal map of the texture, unless the material of the texture has a normal map of its own. A file that is missing, damaged or of another size is still warned about, and the bump levels of the squares count then |
 | fix | Two texture areas of one color with the same number of pixels but another shape, for example 64 x 16 and 32 x 32, took one place on the texture page. A face with one of them showed parts of the neighbouring textures. Not in fast mode | Each shape has its own place. Only levels with such areas change |
 | fix (classic engines) | A state change to an animation that does not exist, and an animation command that only Tomb Engine knows, were left out of the level but still counted. The game then ran the state change or the command of the next animation | Only what is in the level is counted. Other levels do not change |
@@ -277,6 +300,7 @@ meant them:
 | behaves differently | Animation editor: undo of a change to an animation that the filter hides did not show it | The filter is cleared and the animation is selected |
 | fix | Slot window: a search took the selection away, and it did not come back | The chosen slot is selected again |
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
+| fix | State changes window: OK or Apply without a change left an undo step that did nothing, and the editor asked to save | Nothing changes: no step, no question, and what was undone can still be redone |
 | fix | State changes window: undo in the animation editor while a number was still typed there emptied the redo list | The number is dropped, and redo works |
 | fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
 | fix | Closing the animation editor, also with OK, lost open changes of the commands window. A number typed without Enter was lost there too | OK saves them. X and Cancel ask |
@@ -290,6 +314,8 @@ meant them:
 | fix | Animation editor: a change of the blend curve could not be undone, and a preset such as "Ease In" was not even saved without another change | A drag, a double click and a preset are one undo step each, and the editor asks to save |
 | fix | Animation editor: adding, pasting, splitting, deleting and cutting animations could not be undone, and deleting one dropped all undo steps. After a batch import that added animations, undo was refused | Each of them is one undo step. It brings back the list, the links between the animations and the selection, and the steps before it stay |
 | fix | Animation editor: a batch import that imported nothing left an undo step that did nothing, and the editor asked to save | Nothing changes |
+| fix | Animated textures window: what you changed there could not be undone, and an earlier undo step of the animated textures was refused after it | It is one undo step after you close the window, also when you opened it from the mesh editor and cancel that |
+| new | Sprite sequence editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Adding, deleting, moving, replacing and aligning sprites are one step each, and so is each alignment field that you type in. The number of steps is the setting of the animation editor |
 | fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
 | behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
 | fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |
@@ -298,6 +324,14 @@ meant them:
 | fix | Skeleton editor: the tooltips of the buttons were missing | They are back |
 | fix | Mesh editor: after picking a vertex to remap you had to click the number box first | You can type the number at once |
 | fix | The round handles of a blend curve were drawn over the border and the controls beside it, for example with "Ease In". In the classic version they were cut off there and nearly gone in a corner | The curve keeps a small distance to the border, so a handle is whole and can be grabbed anywhere, also in a corner |
+| new | Skeleton editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Every change of a bone, its mesh or the skin is one step, and so is a drag or what you type in one field. Undoing a deletion brings the angles in the key frames back |
+| fix | Skeleton editor: "Set to all" left out the bones that you had added since you opened the window, and so did "Hide unskinned meshes" | They reach every bone |
+| new | Static editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Every change of the boxes, the transform, the lights, the mesh and the shattering is one step, and so is a drag or what you type in one field |
+| fix | Skeleton and static editors: "Edit mesh" that you closed with OK and no change counted as a change, so closing the window asked to save | It counts only when the mesh changed |
+| behaves differently | Static editor: vertex colours that "Recalculate normals" changed did not count, so closing the window dropped them without a question | It asks |
+| fix | Mesh editor: selecting another mesh dropped the undo steps of the one before | The steps stay. Undo and redo select the mesh that they change |
+| fix | Mesh editor: hiding a mesh, and replacing a texture in all meshes, could not be undone | Each is one undo step |
+| fix | Mesh editor: when objects share a mesh, undo changed it only in the object that was selected | It changes the mesh in all of them, as the edit did |
 | fix | Mesh editor: the backslash key did not rotate the texture on a US keyboard | It does, with Shift it mirrors |
 | fix | Shift with an arrow key did not extend the selection in the object lists | It does |
 | fix | Shift and a click over a closed group also selected the objects hidden in it, and Delete removed them | Only the rows that you see are selected |

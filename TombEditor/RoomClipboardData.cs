@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Nickelony.Toolkit.MessageBox;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -7,7 +8,9 @@ using TombLib;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF;
 
 namespace TombEditor
 {
@@ -136,10 +139,29 @@ namespace TombEditor
             }
         }
 
-        public void MergeInto(Editor editor, VectorInt2 offset)
+#nullable enable
+        /// <summary>Adds the rooms to the level of the editor, and shows the user what had to be repaired in them, as opening their level does.</summary>
+        /// <param name="owner">The window that the dialog belongs to.</param>
+        /// <param name="editor">The editor.</param>
+        /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
+        public void Paste(IWindowOwner owner, Editor editor, VectorInt2 offset)
         {
+            if (MergeInto(editor, offset) is { } repair)
+                UserDialogs.Show(owner, repair, "Paste rooms", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>Adds copies of the rooms to the level of an editor, with the textures, the imported geometry and the event sets that they need, as one undo step.</summary>
+        /// <param name="editor">The editor.</param>
+        /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
+        /// <returns>What had to be repaired in rooms that an older version copied (<see cref="Level.RepairMessage"/>), or <see langword="null"/>.</returns>
+        public string? MergeInto(Editor editor, VectorInt2 offset)
+        {
+            using var step = editor.UndoManager.BeginNamedStep(editor.UndoManager.Bridge.Texts.Get("StepRooms"));
+            using var undo = new RoomStructureUndoInstance(editor.UndoManager, []);
+
             var level = CreateLevel();
             var newRooms = level.ExistingRooms;
+            var eventSets = newRooms.SelectMany(room => room.Objects.OfType<VolumeInstance>()).Any() ? EventSetsSnapshot.Capture(editor.Level) : null;
 
             foreach (Room room in newRooms)
             {
@@ -147,8 +169,12 @@ namespace TombEditor
                 room.Position += new VectorInt3(offset.X, 0, offset.Y);
             }
 
-            var newLevelSettings = editor.Level.Settings.Clone();
-            editor.Level.MergeFrom(level, true, newSettings => editor.UpdateLevelSettings(newSettings));
+            // The rooms are undone first and redone last, because they use what the settings hold.
+            editor.Level.MergeFrom(level, true, newSettings => editor.UndoManager.UpdateLevelSettingsWithUndo(newSettings));
+
+            if (eventSets is not null)
+                editor.UndoManager.PushEventSetsChanged(eventSets);
+
             editor.RoomListChange();
             editor.SelectRoomsAndResetCamera(newRooms);
 
@@ -157,6 +183,10 @@ namespace TombEditor
                 newRooms.SelectMany(r => r.Objects.OfType<IHasLuaName>().Where(ob => ob.SupportsLuaName())).ToList().ForEach(i => i.AllocateNewLuaName());
             if (editor.Level.Settings.Engine.Objects.GivesPastedRoomsScriptIds)
                 newRooms.ForEach(r => r.Objects.Where(ob => ob is PositionAndScriptBasedObjectInstance).ToList().ForEach(i => ((PositionAndScriptBasedObjectInstance)i).AllocateNewScriptId()));
+
+            undo.Push();
+            return level.RepairMessage;
         }
+#nullable restore
     }
 }

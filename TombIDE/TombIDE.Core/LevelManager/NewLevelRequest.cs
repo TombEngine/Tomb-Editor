@@ -88,7 +88,8 @@ public sealed record ImportLevelRequest
 /// <param name="Level">The imported level.</param>
 /// <param name="Registration">The request to register the level in the scripts, or <see langword="null"/> when none was asked for.</param>
 /// <param name="Failures">The <c>.prj2</c> files whose game settings could not be updated; the level is imported anyway.</param>
-public sealed record LevelImportResult(Project Project, ProjectLevel Level, ScriptRegistration? Registration, IReadOnlyList<Prj2UpdateFailure> Failures);
+/// <param name="Repairs">The <c>.prj2</c> files whose level was repaired when it was updated; the user is told about them.</param>
+public sealed record LevelImportResult(Project Project, ProjectLevel Level, ScriptRegistration? Registration, IReadOnlyList<Prj2UpdateFailure> Failures, IReadOnlyList<Prj2Repair> Repairs);
 
 /// <summary>
 /// How far an import of a level is.

@@ -9,7 +9,7 @@ namespace TombEditor;
 
 /// <summary>
 /// The choices of the panels that are stored in the level: the default texture, the palette and the favorites. Each method writes the value and marks the level as changed,
-/// unless it has that value already.
+/// unless it has that value already. The default texture and the palette make an undo step; a favorite goes back with the same click.
 /// </summary>
 internal static class LevelSettingsChoices
 {
@@ -23,7 +23,10 @@ internal static class LevelSettingsChoices
         if (settings.DefaultTexture == texture)
             return;
 
+        LevelSettingsSnapshot before = LevelSettingsSnapshot.Capture(editor.Level, settings);
+
         settings.DefaultTexture = texture;
+        editor.UndoManager.PushLevelSettingsChanged(before);
         editor.HasUnsavedChanges = true;
     }
 
@@ -37,6 +40,7 @@ internal static class LevelSettingsChoices
         if (settings.Palette.SequenceEqual(palette))
             return;
 
+        editor.UndoManager.Push(new PaletteUndoInstance(editor.UndoManager));
         settings.Palette = palette;
         editor.HasUnsavedChanges = true;
     }

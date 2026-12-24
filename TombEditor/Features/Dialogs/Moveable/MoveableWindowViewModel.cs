@@ -75,9 +75,10 @@ public partial class MoveableWindowViewModel : DialogViewModel
         EditorActions.ApplyObjectColor(_moveable, ColorToVector3(Colors.Gray) * 2.0f);
     }
 
+    // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
     [RelayCommand]
     private void PickColor()
-        => EditorActions.EditColor(null, _moveable, newColor => DisplayColor = newColor.ToWPFColor());
+        => EditorActions.EditColor(null, _moveable, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
 
     [RelayCommand]
     private void Confirm()
@@ -87,8 +88,6 @@ public partial class MoveableWindowViewModel : DialogViewModel
             _messageService.ShowError(_localizationService["InvalidOcbMessage"]);
             return;
         }
-
-        _editor.UndoManager.PushObjectPropertyChanged(_moveable);
 
         byte codeBits = 0;
         if (Bit1) codeBits |= 1 << 0;

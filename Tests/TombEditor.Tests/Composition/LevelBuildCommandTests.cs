@@ -2,13 +2,20 @@ using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelBuild;
+using TombEditor.Features.Dialogs.Operation;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.RoomStructureUndo;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.Wad;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Composition;
 
@@ -255,6 +262,55 @@ public class LevelBuildCommandTests
     }
 
     [TestMethod]
+    public void WhatBuildLevelOfTheMenuFillsIn_IsOneUndoStepToo()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-build-menu-" + Guid.NewGuid().ToString("N"))).FullName;
+        string legacy = Path.Combine(folder, "TombEngine.exe");
+        string upgraded = Path.Combine(folder, "Bin", Environment.Is64BitOperatingSystem ? "x64" : "x86", "TombEngine.exe");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(upgraded)!);
+        Directory.CreateDirectory(Path.Combine(folder, "Data"));
+        File.WriteAllText(upgraded, string.Empty);
+
+        try
+        {
+            StaUiThread.Run(() =>
+            {
+                // The view of the build is a fake that closes at once, so nothing is compiled.
+                using var services = new DialogServiceScope();
+                using ServiceProvider provider = new ServiceCollection()
+                    .AddDialogHost(static catalog => catalog.Add<OperationDialogWindowViewModel, ClosingView>())
+                    .AddSingleton<ILocalizationService>(static _ => new LocalizationService())
+                    .AddSingleton(services.Messages)
+                    .BuildServiceProvider();
+
+                ServiceLocator.Configure(provider);
+
+                using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+                Editor editor = scenario.Editor;
+                LevelSettings settings = editor.Level.Settings;
+
+                settings.GameDirectory = folder;
+                settings.GameExecutableFilePath = legacy;
+                settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
+
+                _ = EditorActions.BuildLevel(true, null);
+
+                Assert.AreEqual(1, editor.UndoManager.Bridge.History.UndoDescriptions.Count);
+                Assert.AreEqual(upgraded, ExecutableOf(editor));
+
+                editor.UndoManager.Undo();
+
+                Assert.AreEqual(legacy, ExecutableOf(editor));
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void APreviewPlaySetsTheFastModeForItsCompileOnly_AlsoWhenTheCompileFillsInTheSettings()
     {
         string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-preview-" + Guid.NewGuid().ToString("N"))).FullName;
@@ -327,6 +383,15 @@ public class LevelBuildCommandTests
 
         return run.ReadValue<T>()!;
     }
+
+    // The view of a dialog that the user closes as soon as it shows.
+    private sealed class ClosingView : UserControl
+    {
+        public ClosingView()
+            => Loaded += (_, _) => Dispatcher.BeginInvoke(() => Window.GetWindow(this)?.Close());
+    }
+
+    private static string ExecutableOf(Editor editor) => editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameExecutableFilePath);
 
     private static T WithFixture<T>(Func<Editor, T> body)
     {

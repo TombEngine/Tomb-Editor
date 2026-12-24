@@ -8,7 +8,6 @@ using TestSupport;
 using TombLib.Wad;
 using TombLib.WPF.Services;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
-using WadTool.Sessions;
 using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs.SpriteSequenceEditor;
@@ -70,6 +69,59 @@ public sealed class SpriteSequenceEditorWindowTests
         });
     }
 
+    [TestMethod]
+    public void TheUndoKeysWorkFromTheListAndFromANumberThatIsTyped()
+    {
+        Run((view, grid, editor, window) =>
+        {
+            editor.MoveTo([editor.Sprites[0]], 2);
+            editor.MoveTo([editor.Sprites[0]], 2);
+            SpriteRowViewModel[] moved = [.. editor.Sprites];
+
+            InputWindow.Focus(grid);
+            grid.SelectedItem = editor.Sprites[3];
+            grid.SelectedItems.Add(editor.Sprites[5]);
+            InputWindow.Flush();
+            editor.DeleteCommand.Execute(grid.SelectedItems);
+            Assert.AreEqual(58, editor.Sprites.Count);
+
+            window.Press(Key.Z, ModifierKeys.Control);
+            CollectionAssert.AreEqual(moved, editor.Sprites);
+            CollectionAssert.AreEquivalent(new[] { moved[3], moved[5] }, grid.SelectedItems);
+
+            // The number that is typed is a change, which the key takes back first.
+            int before = editor.SelectedSprite!.AlignmentTop;
+            InputWindow.Type(view, "SelectedSprite.AlignmentTop", (before + 5).ToString());
+            window.Press(Key.Z, ModifierKeys.Control);
+            Assert.AreEqual(before, editor.SelectedSprite.AlignmentTop);
+            CollectionAssert.AreEqual(moved, editor.Sprites);
+
+            window.Press(Key.Y, ModifierKeys.Control);
+            Assert.AreEqual(before + 5, editor.SelectedSprite.AlignmentTop);
+        });
+    }
+
+    [TestMethod]
+    public void EachFieldThatIsLeftIsAStep()
+    {
+        Run((view, grid, editor, window) =>
+        {
+            SpriteRowViewModel sprite = editor.Sprites[0];
+            int before = sprite.AlignmentLeft;
+
+            window.TypeAndEnter(view, "SelectedSprite.AlignmentLeft", (before + 5).ToString());
+            InputWindow.Type(view, "SelectedSprite.AlignmentLeft", (before + 6).ToString());
+            InputWindow.Focus(grid);
+
+            editor.History.UndoCommand.Execute(null);
+            Assert.AreEqual(before + 5, sprite.AlignmentLeft);
+
+            editor.History.UndoCommand.Execute(null);
+            Assert.AreEqual(before, sprite.AlignmentLeft);
+            Assert.IsFalse(editor.History.UndoCommand.CanExecute(null));
+        });
+    }
+
     private static DataGridRow RowAt(DataGrid grid, int index)
         => (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(index);
 
@@ -93,21 +145,25 @@ public sealed class SpriteSequenceEditorWindowTests
     }
 
     private static void Run(Action<SpriteSequenceEditorWindow, DataGrid, SpriteSequenceEditorWindowViewModel> body)
+        => Run((view, grid, editor, _) => body(view, grid, editor));
+
+    private static void Run(Action<SpriteSequenceEditorWindow, DataGrid, SpriteSequenceEditorWindowViewModel, InputWindow> body)
     {
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
             host.Wads.Destination = WadFixture.Create();
             WadSpriteSequence sequence = host.Wads.Destination.SpriteSequences.Values.First();
-            var editor = new SpriteSequenceEditorWindowViewModel((WadObjectTarget)host.OpenEditor(sequence.Id).Target, sequence, new LocalizationService());
 
-            while (editor.Sprites.Count < 60)
-                editor.Sprites.Add(new SpriteRowViewModel(new WadSprite { Texture = sequence.Sprites[0].Texture }, editor.Sprites.Count, static _ => null!));
+            while (sequence.Sprites.Count < 60)
+                sequence.Sprites.Add(new WadSprite { Texture = sequence.Sprites[0].Texture });
+
+            var editor = new SpriteSequenceEditorWindowViewModel(host.OpenEditor(sequence.Id), sequence, new LocalizationService());
 
             var view = new SpriteSequenceEditorWindow { DataContext = editor };
             using var window = new InputWindow(view, 800.0, 500.0);
 
-            body(view, (DataGrid)view.FindName("spritesGrid"), editor);
+            body(view, (DataGrid)view.FindName("spritesGrid"), editor, window);
         });
     }
 }

@@ -250,6 +250,8 @@ public sealed class ImportLevelPageViewModel : LevelFormViewModelBase
 					Text["TombIDE.Shell.Title"],
 					Text.Format("TombIDE.Shell.LevelManager.Import.Failures", result.Failures.Count, string.Join(Environment.NewLine, result.Failures.Take(10).Select(static failure => Path.GetFileName(failure.FilePath)))));
 			}
+
+			await Prj2RepairNotice.ShowAsync(Services.Prompts, Text["TombIDE.Shell.Title"], result.Repairs);
 		}
 		catch (OperationCanceledException)
 		{

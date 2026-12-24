@@ -171,15 +171,12 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   more than 256 rectangles; the smooth edit of a shape ignores the arrow.
 - **Smart raise** ([diagonal-halves.md](diagonal-halves.md), section 12). Should a main half that cannot move alone take
   the whole sector with it, as the step half does? Should the hidden half of a diagonal wall rise with its floor?
-- **Y and H on a sector without a split** change nothing but record an empty undo step.
 - **Seam cracks**: the toggle shares the icon `Misc/wireframe`, and its tint was chosen without seeing it on a real
   level.
 - **Taskbar**: after a compile in the background the button flashes until the window is brought forward; it used to
   flash once.
 - **Old event sets with nodes outside the grid** (#882): is a command that resets their positions wanted?
 - **A default key for `game.openLog`** in TombIDE. It has none.
-- **Build level from the menu** fills in missing level settings without an undo step; the same change by an agent is
-  one.
 - **Portal shading and stray vertices** (the idea of PR #1210 upstream, which is labelled for closing): a vertex that meets one of the
   other room by chance, inside the box around a portal, takes its light. The PR matches only the vertices on the portal edge, which
   gives seams at portals between rooms of other light. A fix has to allow for the one unit by which some portals are off the shared
@@ -203,8 +200,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - `geometry.raise` follows the user's option for connected halves: no argument overrides it, and the answer does not
   name the halves that the plan moved. Sectors connected through portals are not planned.
 - No command sets the four corners or the step half of a sector to given heights; an agent reaches them by raising.
-- `rooms.build` flattens a detached half of a wall that it writes again. `SurfaceShape` keeps a step half that is not
-  detached flat under a ghost block, while the compilers tilt it.
+- `rooms.build` flattens a detached half of a wall that it writes again.
 - Dragging a single corner is not built ([diagonal-halves.md](diagonal-halves.md), section 8, item 6). Diagonal arrows
   have no pictures of their own.
 - Wall faces take the arrow picture of the floor's split. The CPU path of `SectorTextures` (`SelectionArea`) has no use

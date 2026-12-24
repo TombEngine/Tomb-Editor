@@ -86,6 +86,10 @@ internal sealed class RoomGeometryFiles(Editor editor)
 
             ImportedGeometry newObject = new ImportedGeometry();
             editor.Level.Settings.ImportedGeometryUpdate(newObject, info);
+
+            // One undo step of the geometry and its instances, also of what an import that fails leaves behind.
+            using ResourceChangeScope undo = editor.BeginResourceChange(settings => settings.ImportedGeometries.Add(newObject));
+
             editor.Level.Settings.ImportedGeometries.Add(newObject);
 
             var model = newObject.LoadedModel ?? throw new InvalidOperationException("The geometry could not be loaded.", newObject.LoadException);
@@ -147,6 +151,7 @@ internal sealed class RoomGeometryFiles(Editor editor)
                 newImported.Position = Vector3.Zero;
                 newImported.Model = newObject;
                 room.AddObject(editor.Level, newImported);
+                undo.AddCompanion(new AddRemoveObjectUndoInstance(editor.UndoManager, newImported, true));
             }
         }
         catch (Exception exc)

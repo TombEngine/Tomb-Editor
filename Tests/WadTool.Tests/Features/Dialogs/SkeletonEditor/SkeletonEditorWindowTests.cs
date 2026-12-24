@@ -89,6 +89,33 @@ public sealed class SkeletonEditorWindowTests
         });
     }
 
+    [TestMethod]
+    public void TheUndoKeysWorkFromTheTreeAndFromANumberThatIsTyped_AndSelectTheBone()
+    {
+        Run((editor, tree, view, window) =>
+        {
+            Select(InputWindow.Find<TreeViewItem>(tree).Last());
+            WadMeshBoneNode bone = ((BoneTreeNode)tree.SelectedItem).BoneNode;
+            int place = PlaceOf((BoneTreeNode)tree.SelectedItem);
+            window.Press(Key.Up, ModifierKeys.Control);
+            Select(InputWindow.Find<TreeViewItem>(tree).First());
+
+            Assert.IsTrue(window.Press(Key.Z, ModifierKeys.Control));
+            Assert.AreSame(bone, ((BoneTreeNode)tree.SelectedItem).BoneNode);
+            Assert.AreEqual(place, PlaceOf((BoneTreeNode)tree.SelectedItem));
+
+            double before = editor.TranslationX;
+            InputWindow.Type(view, "TranslationX", (before + 50.0).ToString());
+            Assert.IsTrue(window.Press(Key.Z, ModifierKeys.Control));
+            Assert.AreEqual(before, editor.TranslationX);
+            Assert.IsFalse(editor.History.UndoCommand.CanExecute(null));
+
+            Assert.IsTrue(window.Press(Key.Y, ModifierKeys.Control));
+            Assert.AreEqual(before + 50.0, editor.TranslationX);
+            Assert.AreEqual((float)(before + 50.0), bone.Bone.Translation.X);
+        });
+    }
+
     private static WadBone BoneOf(TreeViewItem row)
         => ((BoneTreeNode)row.DataContext).BoneNode.Bone;
 

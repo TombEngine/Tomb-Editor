@@ -65,13 +65,25 @@ namespace TombEditor
             }
         }
 
-        public ObjectInstance MergeGetSingleObject(Editor editor)
+        /// <summary>
+        /// Creates the object of the clipboard, or a group when it holds several, and takes the imported geometry and the event sets that it needs over into the level. What that changes in
+        /// the level is an undo step, so open a step around it and the placement of the object.
+        /// </summary>
+        /// <param name="editor">The editor whose level gets the object.</param>
+        /// <param name="mergeSettings">Whether the level takes over what the object needs; <see langword="false"/> only looks at what the clipboard holds.</param>
+        public ObjectInstance MergeGetSingleObject(Editor editor, bool mergeSettings = true)
         {
             var newLevelSettings = editor.Level.Settings.Clone();
             var loadedObjects = CreateObjects(editor.Level);
 
             if (loadedObjects.Objects.Count == 0)
                 return null;
+
+            // The copy of the settings shares the list of the event sets with the level.
+            if (!mergeSettings)
+                newLevelSettings.VolumeEventSets = [.. newLevelSettings.VolumeEventSets];
+
+            var eventSets = mergeSettings && loadedObjects.Objects.OfType<VolumeInstance>().Any() ? EventSetsSnapshot.Capture(editor.Level) : null;
 
             var unpackedObjects = loadedObjects.Objects.Select(obj =>
             {
@@ -95,7 +107,13 @@ namespace TombEditor
             // The pasted cameras join the sequence that the flyby timeline shows, or sequence 0 when it shows none.
             FlybyPasteNumbering.ContinueSequence(editor.Level, editor.SelectedFlybySequence ?? 0, unpackedObjects.OfType<FlybyCameraInstance>());
 
-            editor.UpdateLevelSettings(newLevelSettings);
+            if (mergeSettings)
+            {
+                editor.UndoManager.UpdateLevelSettingsWithUndo(newLevelSettings);
+
+                if (eventSets is not null)
+                    editor.UndoManager.PushEventSetsChanged(eventSets);
+            }
 
             if (unpackedObjects.Count == 0)
                 return null;

@@ -44,6 +44,65 @@ public sealed class LevelSettingsChoicesTests
     }
 
     [TestMethod]
+    public void TheDefaultTextureAndThePalette_AreUndoSteps()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var texture = new TextureArea { Texture = new LevelTexture(), TexCoord1 = new(64.0f, 0.0f), TexCoord2 = new(64.0f, 64.0f) };
+        ColorC[] before = [.. editor.Level.Settings.Palette];
+        ColorC[] after = [new ColorC(1, 2, 3), .. before.Skip(1)];
+
+        editor.Level.Settings.Textures.Add((LevelTexture)texture.Texture);
+        editor.SetDefaultTexture(texture);
+        editor.SetPalette([.. after]);
+
+        AssertMarks(editor, true, editor.UndoManager.Undo);
+        CollectionAssert.AreEqual(before, editor.Level.Settings.Palette);
+        Assert.AreEqual(texture, editor.Level.Settings.DefaultTexture);
+
+        AssertMarks(editor, true, editor.UndoManager.Undo);
+        Assert.AreEqual(TextureArea.None, editor.Level.Settings.DefaultTexture);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(texture, editor.Level.Settings.DefaultTexture);
+        CollectionAssert.AreEqual(after, editor.Level.Settings.Palette);
+
+        // The values are there already, so there is no step to undo but the two.
+        editor.SetDefaultTexture(texture);
+        editor.SetPalette([.. after]);
+        editor.UndoManager.Undo();
+        editor.UndoManager.Undo();
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void ThePalettePanel_ShowsTheColorsOfAnUndo() => StaUiThread.Run(() =>
+    {
+        DarkUiTestApplication.Install(Application.Current);
+        using var services = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var view = new PaletteView();
+
+        try
+        {
+            ColorC[] before = [.. editor.Level.Settings.Palette];
+
+            view.PaletteGridControl.LoadPalette([new ColorC(1, 2, 3), .. before.Skip(1)]);
+            editor.SetPalette(view.PaletteGridControl.Palette);
+            editor.UndoManager.Undo();
+
+            CollectionAssert.AreEqual(before, view.PaletteGridControl.Palette.ToArray());
+        }
+        finally
+        {
+            view.Cleanup();
+        }
+    });
+
+    [TestMethod]
     public void ThePalettePanel_MarksTheLevelOnlyWhenAResetChangesTheColors() => StaUiThread.Run(() =>
     {
         DarkUiTestApplication.Install(Application.Current);

@@ -193,6 +193,20 @@ public class LevelFolderScannerTests
 	}
 
 	[TestMethod]
+	public async Task ALevelThatIsRepairedByTheScanIsReported()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+		string prj2 = Prj2Fixtures.Write(fixture.Absolute("Levels/Fresh Cave/Fresh Cave.prj2"));
+
+		Prj2Fixtures.AddGhostBlockOfAnOlderVersion(prj2);
+
+		LevelScanResult result = await _scanner.ScanAsync(project);
+
+		Assert.AreEqual(prj2, result.Repairs.Single().FilePath);
+		Assert.AreEqual(0, (await _scanner.ScanAsync(result.Project)).Repairs.Count);
+	}
+
+	[TestMethod]
 	public async Task ASecondScanFindsNothingAndWritesNothing()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();

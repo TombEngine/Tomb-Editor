@@ -852,10 +852,11 @@ namespace TombLib.LevelData.IO
                                 chunkIO.Raw.Write(instance.Properties.ReflectLights);
                             }
                         });
-                    else if (o is GhostBlockInstance)
+                    else if (o is GhostBlockInstance ghostBlock)
+                    {
                         using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectGhostBlock2, LEB128.MaximumSize2Byte))
                         {
-                            var instance = (GhostBlockInstance)o;
+                            var instance = ghostBlock;
                             LEB128.Write(chunkIO.Raw, objectInstanceLookup.TryGetOrDefault(instance, -1));
                             LEB128.Write(chunkIO.Raw, instance.Area.X0);
                             LEB128.Write(chunkIO.Raw, instance.Area.Y0);
@@ -868,6 +869,17 @@ namespace TombLib.LevelData.IO
                             LEB128.Write(chunkIO.Raw, instance.Ceiling.XpZn);
                             LEB128.Write(chunkIO.Raw, instance.Ceiling.XpZp);
                         }
+
+                        // Files without this chunk are from versions where a ghost block on a diagonal wall had no effect (see LegacyRepair).
+                        if (ghostBlock.HasOffsets && ghostBlock.Sector.IsDiagonalWall)
+                        {
+                            using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectGhostBlockDiagonal, LEB128.MaximumSize1Byte))
+                            {
+                                LEB128.Write(chunkIO.Raw, objectInstanceLookup.TryGetOrDefault(ghostBlock, -1));
+                                LEB128.Write(chunkIO.Raw, 0);
+                            }
+                        }
+                    }
                     else if (o is VolumeInstance)
                         using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectTriggerVolume4, LEB128.MaximumSize2Byte))
                         {

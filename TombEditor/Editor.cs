@@ -435,6 +435,9 @@ namespace TombEditor
         // For resetting global palette to default
         public class ResetPaletteEvent : IEditorEvent { }
 
+        // An undo or a redo changed the palette of the level
+        public class PaletteChangedEvent : IEditorEvent { }
+
         // Select different texture set
         public class SelectedLevelTextureChangedSetEvent : IEditorEvent
         {

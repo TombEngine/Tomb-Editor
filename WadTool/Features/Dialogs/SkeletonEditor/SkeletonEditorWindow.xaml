@@ -8,6 +8,7 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.SkeletonEditor"
+    xmlns:wadControls="clr-namespace:WadTool.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     d:DataContext="{d:DesignInstance Type=local:SkeletonEditorWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
@@ -56,6 +57,7 @@
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                <wadControls:UndoButtons DataContext="{Binding History}" />
                 <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGrid}" IsChecked="{Binding DrawGrid, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGridTooltip}" />
                 <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGizmo}" IsChecked="{Binding DrawGizmo, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGizmoTooltip}" />
             </spaced:SpacedStackPanel>

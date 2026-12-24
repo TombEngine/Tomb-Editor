@@ -19,6 +19,7 @@ using TombIDE.Core.Processes;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
+using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Notices;
@@ -574,6 +575,8 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 			if (result.Failures.Count > 0)
 				await _prompts.ShowInformationAsync(Text["TombIDE.Shell.Title"], Text.Format("TombIDE.Shell.ImportProject.Failures", result.Failures.Count, string.Join(Environment.NewLine, result.Failures.Take(10).Select(static failure => Path.GetFileName(failure.FilePath)))));
+
+			await Prj2RepairNotice.ShowAsync(_prompts, Text["TombIDE.Shell.Title"], result.Repairs);
 		}
 		catch (OperationCanceledException)
 		{

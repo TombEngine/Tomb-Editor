@@ -59,9 +59,9 @@ moveables: n=2 fnv=18fca2ca356788b1
 static meshes: n=2 fnv=bec79e61295614e1
 sprite textures: n=2 fnv=9dc1becfbd10c5b3
 sprite sequences: n=1 fnv=78e9140efe6c63d4
-boxes: n=35 fnv=bac4e372a6006c02
-overlaps: n=210 fnv=e636827d822a01e8
-zones: n=35 fnv=6b53a3a905f762c7
+boxes: n=35 fnv=be8f764cac48a608
+overlaps: n=216 fnv=48c140e9cd74ac93
+zones: n=35 fnv=b0f763c4d3dc75e9
 mirrors: n=0 fnv=cbf29ce484222325
 items: n=1 fnv=6164cc71c621ca9c
 ai items: n=0 fnv=cbf29ce484222325

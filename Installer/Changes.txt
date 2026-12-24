@@ -25,6 +25,8 @@ Please note:
  * TRNG levels can play differently after a rebuild: see "TRNG levels" below, and check conditions, actions, ranges and scrolling textures.
  * TombEngine slides now count from 36 degrees everywhere in the editor. Check slopes between two clicks and 36 degrees.
  * TombEngine: imported geometry can look different after the next build, because its edges now stay hard or smooth as in the model file.
+ * Ghost blocks on diagonal walls now work in the game. In older levels they lose their old offsets, so the levels play as before, and a message lists them.
+ * Enemies can take other ways past ghost blocks after the next build, as they now see the same floor as Lara. Play the places where enemies walk near them.
  * Tomb Editor 2.0.2 does not know TRNG Community Edition levels. Do not open or save them with an older version.
  * Delete in the 2D map now deletes the selected object of the selected room first, and only deletes rooms when there is none.
  * Each key now runs only one command. Your shortcuts are taken over, and you are told about those that could not be kept.
@@ -60,9 +62,12 @@ All tools:
 Tomb Editor - new features:
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
+ * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.
+ * Added undo for pasted and imported rooms, animated textures, the palette, the default texture and the "Delete all" commands.
  * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
+ * Added ghost blocks on diagonal walls. They move the floor and ceiling in front of the wall.
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
@@ -95,7 +100,10 @@ Tomb Editor - fixes:
  * Fixed "Unlock and continue?" not moving the locked room afterwards.
  * Fixed Shift+Up and Shift+Down also rotating the selected object while you select rows in the object list, trigger list or content browser.
  * Fixed raising and lowering ghost blocks moving only one of the selected blocks and not being undoable.
+ * Fixed undo of turning a sector leaving its ghost block turned.
+ * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
  * Fixed undo after dragging rooms in the depth bar moving them back by the wrong height.
+ * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
  * Fixed autosave cleanup deleting backups of another level with a similar name.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
@@ -109,6 +117,8 @@ Tomb Editor - fixes:
 Tomb Editor - level compiler:
  * Fixed flat halves of diagonal walls and steps having sloped collision, which could make Lara slide into the void.
  * Fixed floor and ceiling portals that are split or sloped, which could make rooms below or mirrors disappear.
+ * Fixed ghost blocks without offsets closing the triangle portal of a diagonal step or wall, and others opening the raised half of a step.
+ * Fixed enemies not crossing bridges made of ghost blocks over a floor portal, and seeing ghost blocks at a wrong height.
  * Fixed picked parts of group-textured animated textures not being animated on other faces.
  * Fixed faces with a one-colored texture area showing parts of other textures.
  * Fixed hard color edges of imported geometry with vertex colors turning into gradients in all engines except TEN.
@@ -148,6 +158,8 @@ Tomb Editor - AI agents:
 
 WadTool:
  * Added undo and redo for actions on wads, for adding, pasting, splitting and deleting animations, and for the blend curve.
+ * Added undo and redo to the skeleton, static and sprite sequence editors, and undo for the animated textures window.
+ * Added undo for hiding a mesh and for replacing a texture in all meshes. Undo steps of the mesh editor stay when you select another mesh.
  * Changed the animation editor, whose panels can now be docked and arranged.
  * Added AI agent commands for wads, objects, meshes, skeletons, animations and textures.
  * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.

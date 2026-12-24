@@ -46,8 +46,7 @@ internal static class SectorWpfContextMenu
             menu.Items.Add(Item("Add room sprite", "Objects/Sprite",
                 () => EditorActions.PlaceObject(targetRoom, targetSector, new SpriteInstance())));
 
-        menu.Items.Add(Item("Add flyby camera", "Objects/movie_projector",
-            () => EditorActions.PlaceObject(targetRoom, targetSector, new FlybyCameraInstance(editor.SelectedObject))));
+        menu.Items.Add(FlybyCameraItem(editor, targetRoom, targetSector));
 
         menu.Items.Add(Item("Add sink", "Objects/tornado",
             () => EditorActions.PlaceObject(targetRoom, targetSector, new SinkInstance())));

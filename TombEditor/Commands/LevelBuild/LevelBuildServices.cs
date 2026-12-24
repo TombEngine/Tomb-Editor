@@ -28,8 +28,8 @@ namespace TombEditor.Commands.LevelBuild;
 /// its steps.
 /// </para>
 /// <para>
-/// What the compile fills in that the level does not have (the default sound catalog, the sounds, the stock samples, the path of the Tomb Engine executable) is saved with the level, so for
-/// an agent it is one undo step of the run, which <c>edit.undo-own</c> takes back; Build level of the menu fills it in without one.
+/// What the compile fills in that the level does not have (the default sound catalog, the sounds, the stock samples, the path of the Tomb Engine executable) is saved with the level, so it
+/// is an undo step, for the user and for an agent.
 /// </para>
 /// <para>
 /// The service keeps the log of the last compile that it ran, for <c>level.compile-log</c>; a compile of the user from the menu shows its log in its window and is not kept.
@@ -209,9 +209,14 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
-    // Fills in what the level needs to be compiled and does not have, as Build level of the menu does, but as one undo step of the run, so edit.undo-own takes it back: the
-    // settings are filled in on a copy, which replaces them only when something was filled in.
-    private static string[] Prepare(Editor current)
+    /// <summary>
+    /// Fills in what the level needs to be compiled and does not have, as an undo step of the run, for Build level of the menu and for an agent: the settings are filled in on a copy,
+    /// which replaces them only when something was filled in.
+    /// </summary>
+    /// <param name="current">The editor.</param>
+    /// <returns>What was filled in, one line each.</returns>
+    /// <exception cref="CommandRefusedException">A resource of the level is still being reloaded.</exception>
+    internal static string[] Prepare(Editor current)
     {
         LevelSettings filled = current.Level.Settings.Clone();
         string[] prepared = EditorActions.PrepareSettingsForBuild(filled).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
