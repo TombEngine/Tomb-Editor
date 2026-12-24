@@ -242,7 +242,7 @@ public partial class TexturePackingGoldenTests
         WriteHex(text, "animated textures as written", CompilerStateText.Written(manager.WriteAnimatedTextures));
         text.AppendLine("object textures:");
 
-        foreach (TombEngineTexInfoManager.ObjectTexture texture in manager.GetObjectTextures())
+        foreach (TombEngineTexInfo texture in manager.GetObjectTextures())
         {
             int corners = texture.IsForTriangle ? 3 : 4;
             text.AppendLine("  " + texture.Destination + " " + texture.BlendMode + " bump " + texture.BumpLevel + " atlas " + Invariant.I(texture.AtlasIndex)
