@@ -171,17 +171,40 @@ public class GhostBlockPortalTests
         }
     }
 
+    [TestMethod]
+    public void AGhostBlockThatBringsTheCeilingBelowToTheRaisedHalfOfAStepLeavesItClosed()
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            Sector above = StepSector(split, ceiling: false);
+            Sector below = StepSector(DiagonalSplit.None, ceiling: true);
+            GhostBlockInstance ghostBlock = AddGhostBlock(below);
+
+            foreach (int apex in new[] { 0, 2 })
+            {
+                SectorSurface offsets = Step(split);
+                offsets.SetHeight(split.GetApex(), apex * Click);
+                ghostBlock.Ceiling = offsets;
+
+                Assert.AreEqual(Room.RoomConnectionType.NoPortal, Connect(below, above), $"{split} {apex}");
+            }
+        }
+    }
+
     // The open part of a portal by its definition: each triangle where the three corners of a part above and of a part below meet, and the whole portal where the four stored corners do
-    // and both sides are even or cut along the same diagonal.
+    // and both sides are even or cut along the same diagonal. The four corners of a step count together only when a ghost block moves that step.
     private static Room.RoomConnectionType ExpectedConnection(Sector below, Sector above)
     {
         SectorSurface floor = above.GetCollisionSurface(floor: true);
         SectorSurface ceiling = below.GetCollisionSurface(floor: false);
 
-        if (s_corners.All(corner => floor.GetHeight(corner) == ceiling.GetHeight(corner)) && (IsEven(floor) || IsCutXEqualsZ(floor) == IsCutXEqualsZ(ceiling)))
+        bool isFloorWhole = floor.DiagonalSplit == DiagonalSplit.None || above.GhostBlock?.ValidFloor == true;
+        bool isCeilingWhole = ceiling.DiagonalSplit == DiagonalSplit.None || below.GhostBlock?.ValidCeiling == true;
+
+        if (isFloorWhole && isCeilingWhole && s_corners.All(corner => floor.GetHeight(corner) == ceiling.GetHeight(corner)) && (IsEven(floor) || IsCutXEqualsZ(floor) == IsCutXEqualsZ(ceiling)))
             return Room.RoomConnectionType.FullPortal;
 
-        SectorEdge[] open = [.. s_corners.Where(own => Triangles(floor, own).Any(triangleAbove => Triangles(ceiling, own).Any(triangleBelow => triangleAbove.SequenceEqual(triangleBelow))))];
+        SectorEdge[] open = [.. s_corners.Where(own => Triangles(floor, own, isFloorWhole, Math.Min).Any(triangleAbove => Triangles(ceiling, own, isCeilingWhole, Math.Max).Any(triangleBelow => triangleAbove.SequenceEqual(triangleBelow))))];
 
         return open.Length switch
         {
@@ -192,11 +215,22 @@ public class GhostBlockPortalTests
     }
 
     // The heights of the triangle at a corner, once from the stored corners and once from the step half when the triangle is that half. A surface that is not even is cut along one diagonal, and
-    // only the two triangles beside it are parts of it.
-    private static IEnumerable<int[]> Triangles(SectorSurface surface, SectorEdge own)
+    // only the two triangles beside it are parts of it. Of a step that no ghost block moves, only the half nearest to the portal counts.
+    private static IEnumerable<int[]> Triangles(SectorSurface surface, SectorEdge own, bool isWhole, Func<int, int, int> nearest)
     {
         DiagonalSplit along = s_splits.Single(split => split.GetMainCorner() == own);
         SectorEdge[] corners = [own, along.GetDiagonalCorners().AtLowXEnd, along.GetDiagonalCorners().AtHighXEnd];
+
+        if (!isWhole)
+        {
+            SurfaceHalf half = surface.DiagonalSplit.GetMainCorner() == own ? SurfaceHalf.Main : SurfaceHalf.Step;
+
+            if ((half == SurfaceHalf.Main || surface.DiagonalSplit.GetApex() == own)
+                && corners[1..].All(corner => surface.GetHeight(corner, half) == nearest(surface.GetHeight(corner), surface.GetHeight(corner, SurfaceHalf.Step))))
+                yield return [.. corners.Select(corner => surface.GetHeight(corner, half))];
+
+            yield break;
+        }
 
         if (IsEven(surface) || IsCutXEqualsZ(surface) == (own is SectorEdge.XnZp or SectorEdge.XpZn))
             yield return [.. corners.Select(corner => surface.GetHeight(corner))];

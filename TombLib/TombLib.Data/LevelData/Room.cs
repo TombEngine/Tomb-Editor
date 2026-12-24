@@ -1567,19 +1567,40 @@ namespace TombLib.LevelData
                 yield break;
             }
 
+            bool isMoved = floor ? sector.GhostBlock?.ValidFloor == true : sector.GhostBlock?.ValidCeiling == true;
+
             // The handles of a ghost block on a diagonal step sit on the four stored corners, so a ghost block that brings all of them to the plane of a portal opens
             // the whole portal, whatever that makes of the step half.
-            if (!sector.IsAnyWall)
+            if (isMoved && !sector.IsAnyWall)
                 yield return new SectorSurface { XnZp = collision.XnZp, XpZp = collision.XpZp, XpZn = collision.XpZn, XnZn = collision.XnZn };
 
-            // The step half does not have the corner of the main half, so nothing may match there, not even a step half on the other side.
-            int nowhere = floor ? int.MaxValue / 2 : int.MinValue / 2;
-            var stepHalf = new SectorSurface();
+            // Without a ghost block of its own, a sector meets the other side only with the half that comes nearest to it, as in a drawn portal: a ghost block that
+            // brings the other side to the raised half of a step leaves the floor there closed.
+            if (!isMoved && !sector.IsAnyWall && IsNearestHalf(SurfaceHalf.Main))
+                yield return GetHalf(SurfaceHalf.Main, collision.DiagonalSplit.GetApex());
 
-            for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
-                stepHalf.SetHeight(corner, corner == collision.DiagonalSplit.GetMainCorner() ? nowhere : collision.GetHeight(corner, SurfaceHalf.Step));
+            if (isMoved || IsNearestHalf(SurfaceHalf.Step))
+                yield return GetHalf(SurfaceHalf.Step, collision.DiagonalSplit.GetMainCorner());
 
-            yield return stepHalf;
+            bool IsNearestHalf(SurfaceHalf half)
+            {
+                (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = collision.DiagonalSplit.GetDiagonalCorners();
+                return IsNearest(atLowXEnd) && IsNearest(atHighXEnd);
+
+                bool IsNearest(SectorEdge corner)
+                    => collision.GetHeight(corner, half) == (floor ? collision.GetActualMin(corner) : collision.GetActualMax(corner));
+            }
+
+            // A half does not have the corner of the other half, so nothing may match there, not even a half on the other side.
+            SectorSurface GetHalf(SurfaceHalf half, SectorEdge missingCorner)
+            {
+                var surface = new SectorSurface();
+
+                for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+                    surface.SetHeight(corner, corner == missingCorner ? (floor ? int.MaxValue / 2 : int.MinValue / 2) : collision.GetHeight(corner, half));
+
+                return surface;
+            }
         }
 
         // Gets where the ceiling of the room below and the floor of the room above meet, as they are drawn or with their ghost blocks. The diagonals are the drawn
