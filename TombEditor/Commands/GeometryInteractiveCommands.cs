@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
@@ -15,7 +14,6 @@ using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
 using TombLib.Services;
 using TombLib.Utils;
-using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Commands;
 
@@ -37,9 +35,10 @@ internal static class GeometryInteractiveCommands
     /// Adds the entries of the type <see cref="CommandType.Geometry"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
     /// <param name="table">The command table.</param>
-    public static void AddTo(InteractiveCommandTable table)
+    /// <param name="choosePortalDestination">Asks which of several rooms a portal leads to, with the window of a feature slice.</param>
+    public static void AddTo(InteractiveCommandTable table, Func<Editor, IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination)
     {
-        table.Add("AddPortal", "Add portal", CommandType.Geometry, AddPortal);
+        table.Add("AddPortal", "Add portal", CommandType.Geometry, args => AddPortal(args, SectorServices.For(args.Editor), (candidates, window) => choosePortalDestination(args.Editor, candidates, window)));
         table.Add("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 1, false, false));
         table.Add("RaiseQA4Click", "Raise selected floor or item (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 4, false, false));
         table.Add("LowerQA1Click", "Lower selected floor or item (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, -1, false, false));
@@ -247,26 +246,6 @@ internal static class GeometryInteractiveCommands
             return;
 
         CommandRefusedException.ReportOn(args.Editor, () => services.Reset(new ResetGeometryArguments(selected.Room, selected.Area, selected.Cells)));
-    }
-
-    /// <summary>
-    /// Adds a portal over the selected sectors, and asks the user which room it leads to when more than one room can be connected.
-    /// </summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void AddPortal(CommandArgs args)
-        => AddPortal(args, SectorServices.For(args.Editor), (candidates, window) => ChoosePortalDestination(args.Editor, candidates, window));
-
-    // Asks which of several rooms a portal leads to. The room that is picked in the window is also selected, so that the user sees it, and stays selected.
-    private static Room? ChoosePortalDestination(Editor editor, IEnumerable<Room> candidates, IWindowOwner? owner)
-    {
-        var chooser = new ChooseRoomWindowViewModel(
-            "More than one possible room found that can be connected. Please choose one:",
-            candidates,
-            room => editor.SelectedRoom = room);
-
-        DialogHost.Show(chooser, owner);
-
-        return chooser.DialogResult == true ? chooser.SelectedRoom : null;
     }
 
     /// <summary>

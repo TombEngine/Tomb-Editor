@@ -13,6 +13,7 @@ using TombEditor.Commands.Shell;
 using TombEditor.Commands.Texturing;
 using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
+using TombEditor.Features.Dialogs.ChooseRoom;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -107,7 +108,8 @@ namespace TombEditor
             // The Objects family declares its entries itself; the transform opens a window of a feature slice and gets its body from here.
             ObjectInteractiveCommands.AddTo(table, editObjectTransform: EditObjectTransform);
 
-            GeometryInteractiveCommands.AddTo(table);
+            // The Geometry family declares its entries itself; the choice of the room that a portal leads to opens a window of a feature slice and comes from here.
+            GeometryInteractiveCommands.AddTo(table, choosePortalDestination: PortalDestinationDialog.Choose);
 
             // The Textures family declares its entries itself; the remap and the search open windows of feature slices and get their bodies from here.
             TexturingInteractiveCommands.AddTo(
