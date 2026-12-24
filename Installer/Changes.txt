@@ -120,6 +120,7 @@ Tomb Editor - fixes:
  * Fixed object color and test sound staying after the window is closed with X.
  * Fixed sphere volumes resetting to the wrong scale, and depth of field of flyby cameras not returning on undo.
  * Fixed shape tools leaving halves of diagonal steps and splits at a wrong height when the mouse is moved back during a drag.
+ * Fixed smoothing next to a portal moving corners to a wrong height when the two rooms do not lie at the same height.
 
 Tomb Editor - level compiler:
  * Fixed flat halves of diagonal walls and steps having sloped collision, which could make Lara slide into the void.
