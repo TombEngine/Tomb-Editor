@@ -1,11 +1,12 @@
 == a level with a room for every thing ==
-warnings: 23
+warnings: 24
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  The rooms have 2 different flip maps, but TR3 flips all rooms with a flip room together. Plan the level so that they can all flip at once.
   Trigger 'HeavySwitch [FlipOn] #1 (Timer: 5) in 'trigger type HeavySwitch'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR3.
   Trigger 'HeavyAntitrigger [FlipOn] #1 (Timer: 5) in 'trigger type HeavyAntitrigger'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR3.
   Trigger 'ConditionNg [ParameterNg] #1 (Timer: 5) in 'trigger type ConditionNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR3.
@@ -147,7 +148,7 @@ moveables: bytes=94 fnv=f8fbe4ff2aa085e7
 static meshes: bytes=68 fnv=7b62da90dd55f973
 sprite textures: bytes=36 fnv=135ad49a0054076f
 sprite sequences: bytes=12 fnv=e1a8fb5b2eed10a7
-cameras and sinks: bytes=164 fnv=6bd2aa1203ee79bd
+cameras and sinks: bytes=164 fnv=24f5f11579a01c06
 sound sources: bytes=4 fnv=4d25767f9dce13f5
 boxes: bytes=812 fnv=90daef16602f9a22
 overlaps: bytes=4 fnv=4d25767f9dce13f5

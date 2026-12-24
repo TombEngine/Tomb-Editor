@@ -25,8 +25,8 @@ names of the reverbs in the room panel                                    | a   
     a = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipe
     b = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipeAsLarge
 reverbs in the room panel, with the extra reverb presets on               | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
-highest flip map group in the room panel                                  | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
-highest flip map group in the room panel, with alternate groups of TRX on | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip map group in the room panel                                  | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip map group in the room panel, with alternate groups of TRX on | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
 what the room panel shows and says for a quicksand room                   | a         | a         | b         | a         | a         | b         | b         | b         | b         | b         | b
     a = nothing
     b = RoomTypeQuicksand
@@ -84,21 +84,34 @@ rooms.edit reverb 5                                                       | refu
 rooms.edit reverb 5, with the extra reverb presets on                     | refused   | refused   | arguments | accepted  | arguments | arguments | arguments | arguments | accepted  | accepted  | arguments
     TR1 TR2: The rooms of {engine} have no reverb; it is from TR3 on.
     TR3 TR5 TR1X TR2X TR3X TEN: The reverb 5 is out of range; give from 0 to 4 (rooms.get describes the numbers).
-highest group that flipMaps.list tells                                    | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
-highest group that flipMaps.list tells, with alternate groups of TRX on   | 14        | 14        | 14        | 14        | 14        | 9         | 9         | 9         | 14        | 14        | 254
-flipMaps.set-group 9                                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-flipMaps.set-group 10                                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-flipMaps.set-group 14                                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+highest group that flipMaps.list tells                                    | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest group that flipMaps.list tells, with alternate groups of TRX on   | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
+flipMaps.set-group 9                                                      | arguments | arguments | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 9 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+flipMaps.set-group 10                                                     | arguments | arguments | arguments | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 10 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+    TR4: The flip group 10 is out of range; give from 0 to 9.
+flipMaps.set-group 14                                                     | arguments | arguments | arguments | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 14 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+    TR4: The flip group 14 is out of range; give from 0 to 9.
 flipMaps.set-group 15                                                     | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 15 is out of range; give from 0 to 14.
+    TR1 TR2 TR3: The flip group 15 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+    TR4: The flip group 15 is out of range; give from 0 to 9.
+    TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 15 is out of range; give from 0 to 14.
 flipMaps.set-group 254                                                    | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 254 is out of range; give from 0 to 14.
+    TR1 TR2 TR3: The flip group 254 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+    TR4: The flip group 254 is out of range; give from 0 to 9.
+    TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 254 is out of range; give from 0 to 14.
 flipMaps.set-group 255                                                    | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 255 is out of range; give from 0 to 14.
+    TR1 TR2 TR3: The flip group 255 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+    TR4: The flip group 255 is out of range; give from 0 to 9.
+    TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 255 is out of range; give from 0 to 14.
     TEN: The flip group 255 is out of range; give from 0 to 254.
-flipMaps.set-group 9, with alternate groups of TRX on                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-flipMaps.set-group 10, with alternate groups of TRX on                    | accepted  | accepted  | accepted  | accepted  | accepted  | arguments | arguments | arguments | accepted  | accepted  | accepted
-    TR1X TR2X TR3X: The flip group 10 is out of range; give from 0 to 9.
+flipMaps.set-group 9, with alternate groups of TRX on                     | arguments | arguments | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 9 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+flipMaps.set-group 10, with alternate groups of TRX on                    | arguments | arguments | arguments | arguments | accepted  | arguments | arguments | arguments | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 10 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+    TR4 TR1X TR2X TR3X: The flip group 10 is out of range; give from 0 to 9.
 
 == Sectors and geometry ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 climbing: enabled in the sector panel                       | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
@@ -691,21 +704,25 @@ textures.apply blend mode AlphaBlend, with the extra modes on            | refus
 texture panel: the button of the footstep sounds is enabled              | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 texture panel: the button of the bump maps is enabled                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 texture panel: the materials are shown                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-window of the footstep sounds: the sounds                                | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+window of the footstep sounds: the sounds                                | a         | a         | b         | b         | a         | a         | a         | a         | a         | a         | c
     a = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal, Custom 1, Custom 2
-    b = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal, Custom 1, Custom 2, Custom 3, Custom 4, Custom 5, Custom 6, Custom 7, Custom 8
+    b = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal
+    c = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal, Custom 1, Custom 2, Custom 3, Custom 4, Custom 5, Custom 6, Custom 7, Custom 8
 window of the bump maps: the levels                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = None, Level1, Level2, Level3
 textures.set-footstep Stone                                              | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR1X TR2X: {engine} levels have no footstep sounds of textures; they start with TR3.
-textures.set-footstep Custom2                                            | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
+textures.set-footstep Custom2                                            | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR1X TR2X: {engine} levels have no footstep sounds of textures; they start with TR3.
+    TR3 TR4: {engine} levels do not have the footstep sound custom2; they have the sounds up to oldMetal.
 textures.set-footstep Custom3                                            | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR1X TR2X: {engine} levels have no footstep sounds of textures; they start with TR3.
-    TR3 TR4 TR5 TR3X TRNG TRNGCE: The footstep sound custom3 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
+    TR3 TR4: The footstep sound custom3 is for Tomb Engine levels only; {engine} levels have the sounds up to oldMetal.
+    TR5 TR3X TRNG TRNGCE: The footstep sound custom3 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
 textures.set-footstep Custom8                                            | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR1X TR2X: {engine} levels have no footstep sounds of textures; they start with TR3.
-    TR3 TR4 TR5 TR3X TRNG TRNGCE: The footstep sound custom8 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
+    TR3 TR4: The footstep sound custom8 is for Tomb Engine levels only; {engine} levels have the sounds up to oldMetal.
+    TR5 TR3X TRNG TRNGCE: The footstep sound custom8 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
 textures.set-bump                                                        | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
     TR1 TR2 TR3 TR5 TR1X TR2X TR3X: {engine} levels have no bump maps; only TR4, TRNG and Tomb Engine levels have them.
 textures.get-tile-maps: tells the footstep sounds, the bump levels       | no, no    | no, no    | yes, no   | yes, yes  | yes, no   | no, no    | no, no    | yes, no   | yes, yes  | yes, yes  | yes, yes
@@ -786,12 +803,14 @@ cameras.edit move timer                                                         
 cameras.edit glide out                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Only TRNG and TRNG Community Edition use the glide out of a camera; the level is {engine}.
 flybys.list: the game plays flybys, with the conversion to cinematic frames off | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-flybys.add, with the conversion to cinematic frames off                         | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+flybys.add, with the conversion to cinematic frames off                         | refused   | refused   | refused   | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR3: {engine} plays no flyby sequences; they are from TR4 on, and in TRX when the level does not convert its flyby cameras to cinematic frames.
+    TR4: The sequence 9 is out of range; TR4 levels have the flyby sequences 0 to 7.
 flyby window: the flags are shown, with the conversion to cinematic frames off  | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 flybys.list: the game plays flybys, with the conversion to cinematic frames on  | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
-flybys.add, with the conversion to cinematic frames on                          | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted
+flybys.add, with the conversion to cinematic frames on                          | refused   | refused   | refused   | arguments | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted
     TR1 TR2 TR3 TR1X TR2X TR3X: {engine} plays no flyby sequences; they are from TR4 on, and in TRX when the level does not convert its flyby cameras to cinematic frames.
+    TR4: The sequence 9 is out of range; TR4 levels have the flyby sequences 0 to 7.
 flyby window: the flags are shown, with the conversion to cinematic frames on   | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 menu: Add flyby camera                                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = places a FlybyCameraInstance
@@ -831,27 +850,31 @@ trigger list: the title                                            | Triggers  |
 trigger list: the title after a level of the engine was opened     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
     a = Triggers
     b = Classic Triggers
-triggers.options: the trigger types                                | a         | a         | a         | b         | c         | d         | d         | d         | e         | e         | f
-    a = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger
-    b = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey
-    c = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb
-    d = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb
-    e = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg
-    f = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb
-triggers.options: the target types of Trigger                      | a         | a         | a         | b         | b         | b         | b         | b         | c         | c         | d
+triggers.options: the trigger types                                | a         | b         | b         | c         | d         | e         | e         | e         | f         | f         | g
+    a = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy
+    b = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger
+    c = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey
+    d = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb
+    e = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb
+    f = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg
+    g = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb
+triggers.options: the target types of Trigger                      | a         | a         | a         | b         | c         | b         | b         | b         | d         | d         | e
     a = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret
     b = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera
-    c = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg
-    d = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent
-triggers.options: the target types of Heavy                        | a         | a         | a         | b         | b         | b         | b         | b         | c         | c         | d
+    c = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, flyByCamera
+    d = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg
+    e = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent
+triggers.options: the target types of Heavy                        | a         | a         | a         | b         | c         | b         | b         | b         | d         | d         | e
     a = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret
     b = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera
-    c = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg
-    d = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent
+    c = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, flyByCamera
+    d = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg
+    e = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent
 triggers.options: the target types of ConditionNg                  | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
     a = refused
     b = parameterNg
-    TR1 TR2 TR3: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TR5: TR5 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb.
     TR1X TR2X TR3X: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb.
@@ -865,47 +888,59 @@ triggers.add of the type Heavy                                     | accepted  |
 triggers.add of the type Antipad                                   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 triggers.add of the type Combat                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 triggers.add of the type Dummy                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-triggers.add of the type Antitrigger                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+triggers.add of the type Antitrigger                               | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1: TR1 has no antitrigger triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
 triggers.add of the type HeavySwitch                               | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-    TR1 TR2 TR3: {engine} has no heavySwitch triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no heavySwitch triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no heavySwitch triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
 triggers.add of the type HeavyAntitrigger                          | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-    TR1 TR2 TR3: {engine} has no heavyAntitrigger triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no heavyAntitrigger triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no heavyAntitrigger triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
 triggers.add of the type ConditionNg                               | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused
-    TR1 TR2 TR3: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TR5: TR5 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb.
     TR1X TR2X TR3X: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb.
     TRNG TRNGCE: A conditionNg trigger in {engine} has no target type object; it has parameterNg.
     TEN: TombEngine has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb.
 triggers.add of the type Skeleton                                  | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | refused   | refused
-    TR1 TR2 TR3: {engine} has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TR1X TR2X TR3X: {engine} has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb.
     TRNG TRNGCE: {engine} has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
     TEN: TombEngine has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb.
 triggers.add of the type TightRope                                 | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | refused   | accepted
-    TR1 TR2 TR3: {engine} has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TR1X TR2X TR3X: {engine} has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb.
     TRNG TRNGCE: {engine} has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
 triggers.add of the type Crawl                                     | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | refused   | refused   | accepted
-    TR1 TR2 TR3: {engine} has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TRNG TRNGCE: {engine} has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
 triggers.add of the type Climb                                     | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | refused   | refused   | accepted
-    TR1 TR2 TR3: {engine} has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TRNG TRNGCE: {engine} has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
 triggers.add of the type Monkey                                    | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | refused   | refused   | accepted
-    TR1 TR2 TR3: {engine} has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TRNG TRNGCE: {engine} has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
-triggers.add with the target type FinishLevel                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+triggers.add with the target type FinishLevel                      | accepted  | accepted  | accepted  | accepted  | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR5: The target of a trigger trigger with the target type finishLevel takes one of 1 numbers that triggers.options lists with choices.
 triggers.add with the target type PlayAudio                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 triggers.add with the target type FlipEffect                       | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-triggers.add with the target type Secret                           | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+triggers.add with the target type Secret                           | accepted  | accepted  | accepted  | accepted  | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR5: A trigger trigger in TR5 has no target type secret; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, flyByCamera.
 triggers.add with a volume event                                   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3: A trigger trigger in {engine} has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret.
-    TR4 TR5 TR1X TR2X TR3X: A trigger trigger in {engine} has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera.
+    TR4 TR1X TR2X TR3X: A trigger trigger in {engine} has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera.
+    TR5: A trigger trigger in TR5 has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, flyByCamera.
     TRNG TRNGCE: A trigger trigger in {engine} has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg.
 triggers.add with a plugin                                         | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted  | accepted  | arguments
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Only a trigger of TRNG or TRNG Community Edition has a plugin; leave it out.
@@ -1133,35 +1168,32 @@ rooms.resize to 256 sectors, with larger rooms allowed                          
     all: The room would be 256 sectors along X; a room has at most 255.
 rooms.create-adjoining of a depth of 28                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.create-adjoining of a depth of 29                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-rooms.create-adjoining of a depth of 30                                         | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 30 must be from 1 to 29 sectors.
+rooms.create-adjoining of a depth of 30                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.create-adjoining of a depth of 253                                        | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 253 must be from 1 to 29 sectors.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 253 must be from 1 to 30 sectors.
 rooms.create-adjoining of a depth of 254                                        | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 254 must be from 1 to 29 sectors.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 254 must be from 1 to 30 sectors.
     TEN: The depth 254 must be from 1 to 253 sectors.
 rooms.merge into a room of 31 sectors                                           | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.build of a room of 31 sectors                                             | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.merge into a room of 32 sectors                                           | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-rooms.build of a room of 32 sectors                                             | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The room would be 32 by 4 sectors, and a room of {engine} is smaller than 32 by 32 sectors, its border walls included.
+rooms.build of a room of 32 sectors                                             | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.merge into a room of 33 sectors                                           | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: After merging all rooms, the new room would have size 32 by 7, which is bigger than the maximum of 32 by 32 for the engine. Pass allowOversize to go on.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: After merging all rooms, the new room would have size 33 by 8, which is bigger than the maximum of 32 by 32 for the engine. Pass allowOversize to go on.
 rooms.build of a room of 33 sectors                                             | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The room would be 33 by 4 sectors, and a room of {engine} is smaller than 32 by 32 sectors, its border walls included.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The room would be 33 by 4 sectors, and a room of {engine} has at most 32 by 32 sectors, its border walls included.
 build.corridor over a gap of 26 sectors                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 build.corridor over a gap of 27 sectors                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-build.corridor over a gap of 28 sectors                                         | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The corridor room would be 32 by 3 sectors with its border walls, more than the 31 that a room may have on a side.
+build.corridor over a gap of 28 sectors                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 build.corridor over a gap of 200 sectors                                        | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The corridor room would be 204 by 3 sectors with its border walls, more than the 31 that a room may have on a side.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The corridor room would be 204 by 3 sectors with its border walls, more than the 32 that a room may have on a side.
 
 == Limits that the statistics bar marks ==                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 the lowest number of objects of the level that is marked                           | 257       | 257       | 257       | 257       | 257       | 10241     | 10241     | 10241     | 257       | 257       | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Safe object count is exceeded.
 the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 32768     | 32768     | 32768     | 21        | 21        | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Maximum light count in current room is exceeded.
-the lowest number of vertices of a room that is marked                             | 65537     | 65537     | 65537     | 65537     | 65537     | 32768     | 32768     | 32768     | 65537     | 65537     | none
+the lowest number of vertices of a room that is marked                             | 1501      | 1501      | 65537     | 8193      | 65537     | 32768     | 32768     | 32768     | 65537     | 65537     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room vertex count is exceeded.
 the lowest number of faces of a room that is marked                                | 2801      | 2801      | 2801      | 2801      | 2801      | 32768     | 32768     | 32768     | 2801      | 2801      | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room face count is exceeded.
@@ -1169,7 +1201,7 @@ the lowest number of boxes that is marked                                       
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Box count is exceeded. Reduce level complexity.
 the lowest number of overlaps that is marked                                       | 16382     | 16382     | 16382     | 16382     | 16382     | none      | none      | none      | 16382     | 16382     | none
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Overlap count is exceeded. Reduce level complexity.
-the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 32768     | 32768     | 32769     | 32769     | 32769     | 32768     | 32768     | none
+the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 16385     | 16385     | 32769     | 32769     | 32769     | 32768     | 32768     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: TexInfo count is exceeded. Simplify level texturing.
 the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | none      | none      | 513       | 513       | none
     TR2 TR3 TR4 TR5 TRNG TRNGCE: Maximum room count is exceeded.
@@ -1190,10 +1222,10 @@ rules.get: the engine has the move monkeySwing                                  
 rules.get: the limit roomSize                                                    | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
 rules.get: the limit roomCount                                                   | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 512       | 512       | 1024
 rules.get: the limit verticalRoomCount                                           | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
-rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 1024      | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
+rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
 rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
 rules.get: the limit roomLightCount                                              | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
-rules.get: the limit roomVertexCount                                             | 65536     | 65536     | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
+rules.get: the limit roomVertexCount                                             | 1500      | 1500      | 65536     | 8192      | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
 rules.get: the limit roomFaceCount                                               | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
 rules.get: the limit floorHeight                                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
 rules.get: the limit boxCount                                                    | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
@@ -1202,7 +1234,7 @@ rules.get: the limit overlapCount                                               
     b = 1073741824
     c = none
 rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
-rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | none
+rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 16384     | 16384     | 32768     | 32768     | 32768     | 32767     | 32767     | none
 rules.set-movement of the crawl height                                           | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
     TR1 TR2: The engine of {engine} has no crawling, so the level has no crawl height. Leave crawlHeight out.
     TR1X TR2X: Lara can crawl in {engine}, but a level for it is judged without crawling, because a player can switch it off, so the level has no crawl height. Leave crawlHeight out.

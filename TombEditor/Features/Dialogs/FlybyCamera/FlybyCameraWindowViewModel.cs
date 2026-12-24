@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using TombEditor.Features.FlybyTimeline;
@@ -59,6 +60,9 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     /// <summary>Upper bound for the FOV editor; a full 180 degrees would make the projection degenerate.</summary>
     public decimal MaxFov => (decimal)FlybyConstants.MaxFlybyFieldOfViewDegrees;
 
+    /// <summary>The highest sequence that can be chosen: that of the engine, or a higher one that the camera has already.</summary>
+    public decimal MaxSequence { get; }
+
     /// <summary>Whether the flags are shown; an engine without flyby sequences ignores them, and the window is compact.</summary>
     public bool ShowFlags { get; }
 
@@ -76,6 +80,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
         CameraRules rules = _editor.Level.Settings.Engine.Cameras;
 
         HasDepthOfField = rules.HasDepthOfField;
+        MaxSequence = Math.Max(rules.MaxFlybySequence, flyByCamera.Sequence);
         ShowFlags = rules.HasFlybys(_editor.Level.Settings);
 
         DofModes = new List<DofModeItem>

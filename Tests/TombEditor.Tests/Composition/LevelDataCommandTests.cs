@@ -192,6 +192,58 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR2, TriggerType.Trigger, TriggerTargetType.FlipMap, 12, CommandRunOutcome.InvalidArguments, "has room for 0 to 9")]
+    [DataRow(TRVersion.Game.TR4, TriggerType.Trigger, TriggerTargetType.FlipOn, 14, CommandRunOutcome.InvalidArguments, "has room for 0 to 9")]
+    [DataRow(TRVersion.Game.TR1, TriggerType.Antitrigger, TriggerTargetType.FlipMap, 1, CommandRunOutcome.Unavailable, "does not have it and takes it as Trigger")]
+    [DataRow(TRVersion.Game.TR5, TriggerType.Trigger, TriggerTargetType.Secret, 2, CommandRunOutcome.Unavailable, "does nothing with it")]
+    [DataRow(TRVersion.Game.TR5, TriggerType.Trigger, TriggerTargetType.FinishLevel, 3, CommandRunOutcome.InvalidArguments, "always goes to the next level")]
+    public void AnEditOfATriggerWithAValueThatIsNotOfferedKeepsIt_WithANote_AndANewOneIsRefused(
+        TRVersion.Game version, TriggerType type, TriggerTargetType targetType, int target, CommandRunOutcome refusal, string note)
+    {
+        WithRig(rig =>
+        {
+            rig.Editor.Level.Settings.GameVersion = version;
+
+            var trigger = new TriggerInstance(new RectangleInt2(1, 5, 1, 5))
+            {
+                TriggerType = type,
+                TargetType = targetType,
+                Target = new TriggerParameterUshort((ushort)target),
+                Timer = new TriggerParameterUshort(0)
+            };
+
+            rig.Handles.Hall.AddObject(rig.Editor.Level, trigger);
+
+            TriggerResult edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), codeBits = 3 })).ReadValue<TriggerResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "codeBits" }, edited.Changed.ToArray());
+            Assert.IsTrue(edited.Notes.Any(text => text.Contains(note, StringComparison.Ordinal)), string.Join(" ", edited.Notes));
+
+            string another = Json(new { room = 0, area = new { x0 = 2, z0 = 5, x1 = 2, z1 = 5 }, type = EnumNames.Of(type), targetType = EnumNames.Of(targetType), target = new { number = target } });
+
+            Assert.AreEqual(refusal, rig.Run(TriggersCommandIds.Add, another).Outcome);
+        }, FixtureKind.Tr2);
+    }
+
+    [TestMethod]
+    public void AFlybySequenceThatTheEngineHasNoRoomForIsRefused_ButACameraKeepsTheOneItHas()
+    {
+        WithRig(rig =>
+        {
+            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
+            rig.Handles.FlybyFirst.Sequence = 12;
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 8 })).Outcome);
+            rig.Run(CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 7 })).AssertCompleted();
+
+            FlybyResult edited = rig.Run(CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybyFirst), sequence = 12, timer = 7 })).ReadValue<FlybyResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "timer" }, edited.Changed.ToArray());
+            Assert.IsTrue(edited.Notes.Any(static note => note.StartsWith("The flyby sequence 12 is above 7", StringComparison.Ordinal)), string.Join(" ", edited.Notes));
+        });
+    }
+
+    [TestMethod]
     public void ARenameOfAnEventSetListsTheTriggersThatKeepTheOldName_AndARemoveClearsTheVolumes()
     {
         WithRig(rig =>
@@ -586,6 +638,7 @@ public class LevelDataCommandTests
         yield return ("a locked camera in TR2", Tr2, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), mode = "locked" })));
         yield return ("a glide out outside TRNG", Ten, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), glideOut = true })));
         yield return ("a flip group above 14 in TR2", Tr2, Invalid, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 20 })));
+        yield return ("a second flip group in TR2", Tr2, Invalid, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 1 })));
         yield return ("a second flip room", Ten, Refused, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = FixtureLevel.FlippedSlot, group = 1 })));
         yield return ("a room without a flip room", Ten, Refused, static rig => (FlipMapsCommandIds.RemoveRoom, Json(new { room = 1 })));
         yield return ("a box too small", Ten, Invalid, static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "box", size = new { x = 16, y = 512, z = 512 } })));

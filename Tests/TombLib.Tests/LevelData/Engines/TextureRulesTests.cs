@@ -26,9 +26,17 @@ public class TextureRulesTests
         => Assert.AreEqual(expected, EngineSpec.Of(version).Textures.HasBumpMaps);
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR3, TextureFootStep.Type.OldMetal)]
+    [DataRow(TRVersion.Game.TR4, TextureFootStep.Type.OldMetal)]
+    [DataRow(TRVersion.Game.TRNG, TextureFootStep.Type.Custom2)]
+    [DataRow(TRVersion.Game.TRNGCE, TextureFootStep.Type.Custom2)]
+    [DataRow(TRVersion.Game.TR3X, TextureFootStep.Type.Custom2)]
+    public void TheGamesHaveNoCustomSounds_AndTheirExtensionsHaveTwo(TRVersion.Game version, TextureFootStep.Type last)
+        => Assert.AreEqual(last, EngineSpec.Of(version).Textures.FootStepSounds[^1]);
+
+    [TestMethod]
     public void OnlyTombEngineHasTheLastCustomSounds()
     {
-        Assert.AreEqual(TextureFootStep.Type.Custom2, EngineSpec.Of(TRVersion.Game.TR4).Textures.FootStepSounds[^1]);
         Assert.AreEqual(TextureFootStep.Type.Custom8, EngineSpec.Of(TRVersion.Game.TombEngine).Textures.FootStepSounds[^1]);
         Assert.AreEqual(TextureFootStep.Type.Mud, EngineSpec.Of(TRVersion.Game.TR3).Textures.FootStepSounds[0]);
     }

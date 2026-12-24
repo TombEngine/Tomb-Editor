@@ -13,6 +13,7 @@ using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Building;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -56,7 +57,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         RequirePositive(arguments.Height, "height", "world units");
 
         MovementProfile profile = ProfileOf(Level);
-        int maxRoomSectors = Math.Min(Level.Settings.Engine.LimitOf(Limit.RoomDimensions), 256) - 1;
+        int maxRoomSectors = Math.Min(Level.Settings.Engine.LimitOf(Limit.RoomDimensions), RoomResize.MaxOversizedDimensions);
         CorridorPlan plan = Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 

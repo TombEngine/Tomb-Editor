@@ -55,7 +55,8 @@
 						Grid.Row="1"
 						Grid.Column="1"
 						ItemsSource="{Binding FlipMaps}"
-						SelectedIndex="{Binding SelectedFlipMap}" />
+						SelectedIndex="{Binding SelectedFlipMap}"
+						ToolTip="{Binding FlipMapsTooltip}" />
 
 					<Label Grid.Column="2" Content="{tombLib:Localize Reverb}" />
 					<ComboBox

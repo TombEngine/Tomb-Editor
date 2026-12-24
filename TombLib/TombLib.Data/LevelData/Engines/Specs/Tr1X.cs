@@ -19,6 +19,7 @@ internal static class Tr1X
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasReverb = true,
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
+            MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutsideInRoomPanel = true,
             HasCold = true,
             HasDamage = true,
@@ -44,6 +45,7 @@ internal static class Tr1X
         Cameras = Tr1.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            WritesGlideOut = true,
             HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
             FlybyStopCamera = FlybyStopCamera.Last
         },
@@ -79,8 +81,10 @@ internal static class Tr1X
 
         Triggers = Tr1.Spec.Triggers with
         {
-            Types = [.. Tr1.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
-            TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera]
+            Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
+            MisreadTypes = [],
+            TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
+            MaxFlipMap = null
         },
 
         Sounds = Tr1.Spec.Sounds with

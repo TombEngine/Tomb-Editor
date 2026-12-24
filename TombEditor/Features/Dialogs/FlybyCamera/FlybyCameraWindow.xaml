@@ -67,7 +67,7 @@
                 Grid.Row="0"
                 Grid.Column="1"
                 Increment="1"
-                Maximum="255"
+                Maximum="{Binding MaxSequence}"
                 Minimum="0"
                 Value="{Binding Sequence, Mode=TwoWay}" />
 

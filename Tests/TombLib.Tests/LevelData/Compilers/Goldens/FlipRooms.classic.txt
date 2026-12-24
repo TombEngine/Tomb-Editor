@@ -1,11 +1,12 @@
 == TR1 ==
-warnings: 7
+warnings: 8
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  The rooms have 2 different flip maps, but TR1 flips all rooms with a flip room together. Plan the level so that they can all flip at once.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 rooms: 6
   0 Hall:
@@ -169,13 +170,14 @@ samples:
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TR2 ==
-warnings: 6
+warnings: 7
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  The rooms have 2 different flip maps, but TR2 flips all rooms with a flip room together. Plan the level so that they can all flip at once.
 rooms: 6
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
@@ -337,13 +339,14 @@ sound infos:
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TR3 ==
-warnings: 6
+warnings: 7
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  The rooms have 2 different flip maps, but TR3 flips all rooms with a flip room together. Plan the level so that they can all flip at once.
 rooms: 6
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
