@@ -3,6 +3,7 @@
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows.Controls;
 using TombEditor.Commands;
+using TombEditor.Features.Dialogs.ResizeRoom;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -67,8 +68,8 @@ internal static class SelectedGeometryWpfContextMenu
 
         menu.Items.Add(Sep());
 
-        menu.Items.Add(Item("Crop room",  "General/crop", () => EditorActions.CropRoom(targetRoom, targetArea, owner)));
-        menu.Items.Add(Item("Split room", "Actions/Split", () => EditorActions.SplitRoom(owner)));
+        menu.Items.Add(Item("Crop room",  "General/crop", () => RoomCropDialog.Crop(editor, targetRoom, targetArea, owner)));
+        menu.Items.Add(Item("Split room", "Actions/Split", () => RoomInteractiveCommands.For(editor).Split(owner)));
 
         Open(menu, screenPoint);
         return menu;

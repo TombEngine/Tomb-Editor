@@ -1,3 +1,4 @@
+using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
@@ -69,5 +70,47 @@ public class RoomResizeTests
     {
         Assert.IsFalse(RoomResize.IsOversized(RoomResize.NewArea(new VectorInt2(31, 10), default), 31));
         Assert.IsTrue(RoomResize.IsOversized(RoomResize.NewArea(new VectorInt2(32, 10), default), 31));
+    }
+
+    [TestMethod]
+    [DataRow(0, false, DisplayName = "The room as it is")]
+    [DataRow(1, false, DisplayName = "The trigger is beside the new border wall")]
+    [DataRow(2, true, DisplayName = "The trigger is under the new border wall")]
+    public void AResizeRemovesTheTriggersOutsideTheNewBorderWalls(int cut, bool removes)
+    {
+        Room room = CreateRoom();
+
+        // The portal in the floor over the whole room never counts.
+        AddPortal(room, new VectorInt3(0, -3072, 0), new RectangleInt2(1, 1, 8, 8), PortalDirection.Floor);
+        room.AddObject(room.Level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2)));
+
+        Assert.AreEqual(removes, RoomResize.RemovesPortalsOrTriggers(room, new RectangleInt2(cut, cut, 9, 9)));
+    }
+
+    [TestMethod]
+    [DataRow(0, true, DisplayName = "The wall of the portal stays, which counts as removed")]
+    [DataRow(1, false, DisplayName = "The wall of the portal moves outwards")]
+    public void APortalInAWallCountsUnlessTheRoomGrowsThere(int grow, bool removes)
+    {
+        Room room = CreateRoom();
+
+        AddPortal(room, new VectorInt3(8, 0, 0), new RectangleInt2(9, 1, 9, 8), PortalDirection.WallPositiveX);
+
+        Assert.AreEqual(removes, RoomResize.RemovesPortalsOrTriggers(room, new RectangleInt2(0, 0, 9 + grow, 9)));
+    }
+
+    private static Room CreateRoom()
+    {
+        var level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+
+        return level.Rooms[0] = new Room(level, 10, 10, Vector3.One);
+    }
+
+    private static void AddPortal(Room room, VectorInt3 position, RectangleInt2 area, PortalDirection direction)
+    {
+        var neighbor = new Room(room.Level, 10, 10, Vector3.One) { Position = position };
+
+        room.Level.Rooms[1] = neighbor;
+        room.AddObject(room.Level, new PortalInstance(area, direction, neighbor));
     }
 }

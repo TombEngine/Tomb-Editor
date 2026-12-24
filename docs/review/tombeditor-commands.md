@@ -203,7 +203,7 @@ All of this comes from reading. "Proven" means proven by the code path, not by a
 
 **37. Small slips**
 - Kind: readability. Severity: none. When: after. Proven. Effort S, no risk.
-- EditorActions.cs:2391: the name of a split room has an unbalanced ")". TombLauncher.cs:170: the comment says 2 seconds, the limit (:150) is 4000 ms. EditorActions.cs switches `#nullable` 14 times.
+- TombEditor/Rooms/RoomSplitting.cs: the name of the flip room of a split room has an unbalanced ")". TombLauncher.cs:170: the comment says 2 seconds, the limit (:150) is 4000 ms. EditorActions.cs switches `#nullable` 14 times.
 
 ## Known entries
 I found no entry in the scout reports or the open work to be wrong.

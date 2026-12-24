@@ -50,7 +50,8 @@ internal sealed class RoomInteractiveCommands
     /// <param name="table">The command table.</param>
     /// <param name="editAmbientLight">The body of the ambient light command, which opens the color picker of a feature slice.</param>
     /// <param name="applyRoomProperties">The body of the room properties command, which opens the tool window of a feature slice.</param>
-    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editAmbientLight, Action<CommandArgs> applyRoomProperties)
+    /// <param name="cropRoom">The body of the crop, which opens the resize window of a feature slice.</param>
+    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editAmbientLight, Action<CommandArgs> applyRoomProperties, Action<CommandArgs> cropRoom)
     {
         table.Add("SelectPreviousRoom", "Select previous room", CommandType.Rooms, args => For(args.Editor).SelectPrevious());
         table.Add("MoveRoomLeft", "Move room left", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(-1, 0, 0)));
@@ -65,21 +66,21 @@ internal sealed class RoomInteractiveCommands
         table.Add("DeleteRooms", "Delete rooms", CommandType.Rooms, DeleteSelected);
         table.Add("DuplicateRoom", "Duplicate rooms", CommandType.Rooms, args => For(args.Editor).Duplicate());
         table.Add("SelectConnectedRooms", "Select connected rooms", CommandType.Rooms, args => For(args.Editor).SelectConnected());
-        table.Add("RotateRoomsClockwise", "Rotate rooms clockwise", CommandType.Rooms, args => EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = -1 }, args.Window));
-        table.Add("RotateRoomsCounterClockwise", "Rotate rooms counterclockwise", CommandType.Rooms, args => EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = 1 }, args.Window));
-        table.Add("MirrorRoomsX", "Mirror rooms on X axis", CommandType.Rooms, args => EditorActions.TransformRooms(new RectTransformation { MirrorX = true }, args.Window));
-        table.Add("MirrorRoomsZ", "Mirror rooms on Z axis", CommandType.Rooms, args => EditorActions.TransformRooms(new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, args.Window));
+        table.Add("RotateRoomsClockwise", "Rotate rooms clockwise", CommandType.Rooms, args => Transform(args.Editor, new RectTransformation { QuadrantRotation = -1 }, args.Window));
+        table.Add("RotateRoomsCounterClockwise", "Rotate rooms counterclockwise", CommandType.Rooms, args => Transform(args.Editor, new RectTransformation { QuadrantRotation = 1 }, args.Window));
+        table.Add("MirrorRoomsX", "Mirror rooms on X axis", CommandType.Rooms, args => Transform(args.Editor, new RectTransformation { MirrorX = true }, args.Window));
+        table.Add("MirrorRoomsZ", "Mirror rooms on Z axis", CommandType.Rooms, args => Transform(args.Editor, new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, args.Window));
         table.Add("LockRoom", "Lock room position", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Locked));
         table.Add("HideRoom", "Hide room", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Hidden));
         table.Add("SplitRoom", "Split room", CommandType.Rooms, args => For(args.Editor).Split(args.Window));
-        table.Add("CropRoom", "Crop room...", CommandType.Rooms, args => EditorActions.CropRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window));
+        table.Add("CropRoom", "Crop room...", CommandType.Rooms, cropRoom);
         table.Add("NewRoomUp", "New room up", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Up));
         table.Add("NewRoomDown", "New room down", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Down));
         table.Add("NewRoomLeft", "New room left", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Left));
         table.Add("NewRoomRight", "New room right", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Right));
         table.Add("NewRoomFront", "New room front", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Front));
         table.Add("NewRoomBack", "New room back", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Back));
-        table.Add("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, args => EditorActions.MergeRoomsHorizontally(args.Editor.SelectedRooms, args.Window));
+        table.Add("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, args => Merge(args.Editor, args.Editor.SelectedRooms, args.Window));
         table.Add("ExportRooms", "Export rooms...", CommandType.Rooms, args => EditorActions.ExportRooms(args.Editor.SelectedRooms, args.Window));
         table.Add("ImportRooms", "Import rooms...", CommandType.Rooms, args => EditorActions.ImportRooms(args.Window));
         table.Add("EditAmbientLight", "Edit ambient light...", CommandType.Rooms, editAmbientLight);
@@ -134,6 +135,41 @@ internal sealed class RoomInteractiveCommands
         }
     }
 
+    /// <summary>Asks whether to unlock the locked rooms that stop a move (<see cref="LockedRooms.StopMove"/>).</summary>
+    /// <param name="owner">The window that asks.</param>
+    /// <param name="question">The question.</param>
+    /// <returns>The answer.</returns>
+    public static MessageBoxOutcome AskToUnlock(IWindowOwner? owner, string question)
+        => UserDialogs.Show(owner, question, "Locked rooms", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+
+    /// <summary>Turns or mirrors the selected rooms and selects the new ones, after a question when portals lead to other rooms.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="transformation">The turn or the mirror.</param>
+    /// <param name="owner">The window that asks.</param>
+    public static void Transform(Editor editor, RectTransformation transformation, IWindowOwner? owner)
+        => new RoomTransforms(editor).Transform(editor.SelectedRooms, transformation, portals => UserDialogs.Show(
+            owner,
+            "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside?  Portals to remove: " + string.Join("\n", portals),
+            "Outside portals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes);
+
+    /// <summary>Merges rooms side by side, after a question when they overlap and another when the merged room is bigger than the engine allows.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="rooms">The rooms.</param>
+    /// <param name="owner">The window that asks.</param>
+    public static void Merge(Editor editor, IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
+        => CommandRefusedException.ReportOn(editor, () => new RoomMerging(editor).Merge(
+            rooms,
+            priority => UserDialogs.Show(
+                owner,
+                "The selected rooms overlap horizontally. To resolve the conflict manually, put down walls on the overlapped sectors. " +
+                    "You can continue anyway, the rooms are then taken in this priority: " + string.Join(", ", priority.Select(static room => room.Name)),
+                "Rooms are overlapping", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == MessageBoxOutcome.OK,
+            (size, limit) => UserDialogs.Show(
+                owner,
+                $"After merging all rooms, the new room will have size {size.X} by {size.Y}. It is bigger than {limit} by {limit} which is maximum size for the engine. " +
+                    "You can continue anyway, but in game there will be issues with rendering. Are you sure?",
+                "Room too big", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes));
+
     /// <summary>
     /// Creates the wrappers over the cores of an editor, for the command table, which has no container.
     /// </summary>
@@ -161,7 +197,7 @@ internal sealed class RoomInteractiveCommands
         if (delta == VectorInt3.Zero)
             return;
 
-        if (EditorActions.CheckForLockedRooms(null, [.. _editor.SelectedRooms.SelectMany(static room => room.Versions).Distinct()], _askToUnlock))
+        if (new LockedRooms(_editor).StopMove([.. _editor.SelectedRooms.SelectMany(static room => room.Versions).Distinct()], _askToUnlock ?? (static question => AskToUnlock(null, question))))
             return;
 
         CommandRefusedException.ReportOn(_editor, () => _services.Move(new MoveRoomsArguments(GetSlots(_editor.SelectedRooms), delta.X, delta.Y, delta.Z)));

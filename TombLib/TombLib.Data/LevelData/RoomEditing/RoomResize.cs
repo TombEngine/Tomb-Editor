@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.RoomEditing;
@@ -53,6 +54,21 @@ public static class RoomResize
         int fromLow = Math.Min(excess - fromHigh, Math.Max(low, 0));
 
         return (low - fromLow, high - (excess - fromLow));
+    }
+
+    /// <summary>
+    /// Tells whether a portal in a wall or a trigger of a room lies outside the border walls that a resize gives it. A portal in a border wall that stays counts as well; one in the floor or the
+    /// ceiling never does.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="area">The area that the room gets, in its present sectors and with the border walls.</param>
+    /// <returns><see langword="true"/> when there is such a portal or trigger.</returns>
+    public static bool RemovesPortalsOrTriggers(Room room, RectangleInt2 area)
+    {
+        RectangleInt2 inside = area.Inflate(-1);
+
+        return room.Portals.Any(portal => portal.Direction is not (PortalDirection.Floor or PortalDirection.Ceiling) && !inside.Contains(portal.Area))
+            || room.Triggers.Any(trigger => !inside.Contains(trigger.Area));
     }
 
     /// <summary>Tells whether an area is at least as large as the engine takes on an axis, for which the window warns.</summary>

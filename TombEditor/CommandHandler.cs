@@ -14,6 +14,7 @@ using TombEditor.Commands.Texturing;
 using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
 using TombEditor.Features.Dialogs.ChooseRoom;
+using TombEditor.Features.Dialogs.ResizeRoom;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -117,12 +118,13 @@ namespace TombEditor
                 remapTexture: args => DialogHost.Show(new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindowViewModel(args.Editor), args.Window),
                 searchTextures: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window));
 
-            // The Rooms family declares its entries itself; the two that open a window of a feature slice get their bodies from here.
+            // The Rooms family declares its entries itself; the ones that open a window of a feature slice get their bodies from here.
             RoomInteractiveCommands.AddTo(
                 table,
                 editAmbientLight: args => AmbientLightEditor.Edit(args.Editor),
                 // Surface the existing window if one is already open instead of stacking duplicates.
-                applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow));
+                applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow),
+                cropRoom: args => RoomCropDialog.Crop(args.Editor, args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window));
 
             LevelFileInteractiveCommands.AddTo(table);
 

@@ -42,15 +42,15 @@ internal static class SelectedRoomWpfContextMenu
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Rotate rooms clockwise", null,
-            () => EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = -1 }, owner)));
+            () => RoomInteractiveCommands.Transform(editor, new RectTransformation { QuadrantRotation = -1 }, owner)));
         menu.Items.Add(Item("Rotate rooms counterclockwise", null,
-            () => EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = 1 }, owner)));
+            () => RoomInteractiveCommands.Transform(editor, new RectTransformation { QuadrantRotation = 1 }, owner)));
         menu.Items.Add(Item("Mirror rooms on X axis", null,
-            () => EditorActions.TransformRooms(new RectTransformation { MirrorX = true }, owner)));
+            () => RoomInteractiveCommands.Transform(editor, new RectTransformation { MirrorX = true }, owner)));
         menu.Items.Add(Item("Mirror rooms on Z axis", null,
-            () => EditorActions.TransformRooms(new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, owner)));
+            () => RoomInteractiveCommands.Transform(editor, new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, owner)));
         menu.Items.Add(Item("Merge rooms horizontally", null,
-            () => EditorActions.MergeRoomsHorizontally(editor.SelectedRooms, owner)));
+            () => RoomInteractiveCommands.Merge(editor, editor.SelectedRooms, owner)));
 
         Open(menu, screenPoint);
         return menu;

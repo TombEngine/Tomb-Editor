@@ -113,6 +113,11 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   changes the lighting of existing levels.
 - **Turned and mirrored rooms lose their name and their flip group.** `Level.TransformRooms` copies neither to the new rooms, so they are
   called "Unnamed" and the flip group is -1. See `Tests/TombEditor.Tests/Rooms/Goldens/TransformedRooms.txt`.
+- **A merge of rooms can cut a trigger or a floor portal that lies over a border wall.** `RoomMerge.IsSectorOfRoom` compares the position of
+  the wall in its room with the areas of the other rooms in the level. So it depends on the position of the rooms whether the part over
+  the wall stays.
+- **The crop asks about portals and triggers although none goes**, for every room with a portal in a wall whose wall stays
+  (`RoomResize.RemovesPortalsOrTriggers`; the command `rooms.crop` then wants `removeOutside`).
 - **Undo of a new room while a trigger elsewhere still points at it.** The undo takes the room away and the trigger keeps the room that is
   gone. It takes an edit without an undo step to get there, such as the trigger window (`EditorActions.EditObject`): make a room, let an
   old trigger point at it in that window, press Ctrl+Z. `RoomStructureSnapshot.CanRestore` could refuse, as the undo of a new room did

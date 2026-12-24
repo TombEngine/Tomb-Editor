@@ -600,7 +600,7 @@ public class RoomGroupTests
             var wrappers = RoomInteractiveCommands.For(editor);
 
             // The context menu of the sectors and the 3D view reach the same code as the key.
-            EditorActions.SplitRoom(null);
+            wrappers.Split(null);
             wrappers.CreateAdjoining(RoomSide.Up);
             CommandRefusedException.ReportOn(editor, () => new AdjoiningRooms(editor).Make(editor.SelectedRoom, editor.SelectedSectors, TombLib.LevelData.PortalDirection.Ceiling, true, Room.DefaultHeight));
             wrappers.Duplicate();

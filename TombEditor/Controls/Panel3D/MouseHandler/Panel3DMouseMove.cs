@@ -129,7 +129,7 @@ namespace TombEditor.Controls.Panel3D
                             bool? operateOnFloor = null;
                             if (_toolHandler.ReferencePicking.IsVerticalPlane) operateOnFloor = true;
                             currRoom.Resize(_editor.Level, resizeArea, resizeHeight[0], resizeHeight[1], operateOnFloor);
-                            EditorActions.MoveRooms(move, currRoom.Versions, true);
+                            _roomMoves.Move(currRoom.Versions, move);
                             if (_toolHandler.ReferenceRoom == _editor.SelectedRoom)
                                 _editor.HighlightedSectors = new SectorSelection() { Region = _toolHandler.ReferenceRoom.LocalArea };
                         }

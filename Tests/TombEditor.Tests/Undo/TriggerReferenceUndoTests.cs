@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands;
 using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
@@ -254,7 +255,7 @@ public class TriggerReferenceUndoTests
         var inside = AddTrigger(scenario.Room2, RoomTimerTrigger(scenario.Room2, new RectangleInt2(5, 5, 5, 5)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
+        scenario.AssertRoundTrip(() => RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1, scenario.Room2], null));
 
         // After the last redo the rooms are merged: nothing is deleted, and nothing points at the merged room any more.
         Assert.IsNull(scenario.Level.Rooms[2]);
@@ -286,7 +287,7 @@ public class TriggerReferenceUndoTests
         var byBase = AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(7, 7, 7, 7)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
+        scenario.AssertRoundTrip(() => RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1, scenario.Room2], null));
 
         Assert.AreSame(scenario.Room3, byFlip.Room);
         Assert.AreSame(keptFlip, byFlip.Timer, "The trigger that held the merged flip room must hold the kept flip room.");
@@ -389,7 +390,7 @@ public class TriggerReferenceUndoTests
         var byKeptFlip = AddTrigger(scenario.Room3, RoomTimerTrigger(keptFlip, new RectangleInt2(7, 7, 7, 7)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
+        scenario.AssertRoundTrip(() => RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1, scenario.Room2], null));
 
         Assert.AreSame(scenario.Room3, byMerged.Room);
         Assert.AreSame(scenario.Room1, byMerged.Timer, "A merged room without a flip room goes into the kept base room.");
@@ -424,7 +425,7 @@ public class TriggerReferenceUndoTests
         var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(oldRoom, new RectangleInt2(6, 6, 6, 6)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(new RectTransformation { QuadrantRotation = 1 }, _ => true)));
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform(scenario.Editor.SelectedRooms, new RectTransformation { QuadrantRotation = 1 }, _ => true)));
 
         // After the last redo the room is a new instance, and the trigger of the untouched room follows it.
         var newRoom = scenario.Level.Rooms[1];
@@ -454,7 +455,7 @@ public class TriggerReferenceUndoTests
         });
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(new RectTransformation { MirrorX = true }, _ => true)));
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform(scenario.Editor.SelectedRooms, new RectTransformation { MirrorX = true }, _ => true)));
 
         var newRoom = scenario.Level.Rooms[1];
 
@@ -478,7 +479,7 @@ public class TriggerReferenceUndoTests
 
         scenario.Editor.SelectedRooms = [scenario.Room1, scenario.Room2];
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(new RectTransformation { QuadrantRotation = 1 }, _ => true)));
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform(scenario.Editor.SelectedRooms, new RectTransformation { QuadrantRotation = 1 }, _ => true)));
 
         Assert.AreSame(scenario.Level.Rooms[2], inside.Timer);
         Assert.IsTrue(scenario.Level.Rooms[2]!.ExistsInLevel);
@@ -492,7 +493,7 @@ public class TriggerReferenceUndoTests
         var byFlip = AddTrigger(scenario.Room3, RoomTimerTrigger(flip, new RectangleInt2(6, 6, 6, 6)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(new RectTransformation { MirrorX = true }, _ => true)));
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform(scenario.Editor.SelectedRooms, new RectTransformation { MirrorX = true }, _ => true)));
 
         var newRoom = scenario.Level.Rooms[1]!;
 

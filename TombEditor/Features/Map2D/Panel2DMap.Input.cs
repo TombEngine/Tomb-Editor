@@ -4,7 +4,9 @@ using System.Linq;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Input;
+using TombEditor.Commands;
 using TombEditor.Features.ContextMenus;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -398,7 +400,7 @@ namespace TombEditor.Features.Map2D
 
             if (roomMovement != new VectorInt2())
             {
-                if (EditorActions.CheckForLockedRooms(WPFUtils.GetWindowOwner(), _roomsToMove))
+                if (new LockedRooms(_editor).StopMove(_roomsToMove, static question => RoomInteractiveCommands.AskToUnlock(WPFUtils.GetWindowOwner(), question)))
                     _roomMouseClicked = null;
                 else
                 {
@@ -410,7 +412,7 @@ namespace TombEditor.Features.Map2D
                         if (moveRooms)
                         {
                             _movedDelta += delta;
-                            EditorActions.MoveRooms(delta, _roomsToMove, true);
+                            _roomMoves.Move(_roomsToMove, delta);
                             return true;
                         }
                     }

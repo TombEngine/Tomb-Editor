@@ -188,7 +188,7 @@ public sealed class RoomServices : IRoomServices
         }
 
         _editor.Current.UndoManager.PushRoomsMoved(all, delta);
-        EditorActions.MoveRooms(delta, all, true);
+        new RoomMoves(_editor.Current).Move(all, delta);
 
         return new RoomsResult(GetSlots(all));
     }
@@ -208,7 +208,7 @@ public sealed class RoomServices : IRoomServices
             _ => throw new CommandInvalidArgumentsException($"The transformation {arguments.Transformation} is not known.")
         };
 
-        IReadOnlyList<Room>? transformed = EditorActions.TransformRooms(
+        IReadOnlyList<Room>? transformed = new RoomTransforms(_editor.Current).Transform(
             rooms,
             transformation,
             portals =>
@@ -240,7 +240,7 @@ public sealed class RoomServices : IRoomServices
         if (rooms.Select(static room => room.AlternateBaseRoom ?? room).Distinct().Count() < 2)
             throw new CommandRefusedException("Select at least 2 rooms to merge them.", PopupType.Info);
 
-        Room merged = EditorActions.MergeRoomsHorizontally(
+        Room merged = new RoomMerging(_editor.Current).Merge(
                 rooms,
                 priority => ConfirmOverlap(arguments, priority),
                 (size, maxSize) => ConfirmOversize(arguments, size, maxSize))
@@ -254,7 +254,7 @@ public sealed class RoomServices : IRoomServices
     {
         Room room = RoomLookup.Get(Level, arguments.Room);
         RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
-        Room split = EditorActions.SplitRoom(room, area);
+        Room split = new RoomSplitting(_editor.Current).Split(room, area);
 
         return new SplitRoomResult(GetSlot(split), split.AlternateOpposite is { } flip ? GetSlot(flip) : null);
     }
@@ -268,14 +268,14 @@ public sealed class RoomServices : IRoomServices
         if (area.Width < 2 || area.Height < 2)
             throw new CommandInvalidArgumentsException("The area must be at least 3 by 3 sectors, with the border wall sectors, to leave a room.");
 
-        if (!arguments.RemoveOutside && EditorActions.CropRemovesPortalsOrTriggers(room, area))
+        if (!arguments.RemoveOutside && RoomResize.RemovesPortalsOrTriggers(room, area))
         {
             throw new CommandRefusedException(
                 "If you crop this room, all portals and triggers outside the new area will be deleted. Pass removeOutside to go on.",
                 PopupType.Warning);
         }
 
-        EditorActions.CropRoomToArea(room, area, arguments.UseFloor);
+        new RoomCropping(_editor.Current).Crop(room, area, arguments.UseFloor);
 
         return new RoomResult(arguments.Room);
     }
@@ -298,14 +298,14 @@ public sealed class RoomServices : IRoomServices
 
         RectangleInt2 area = RoomResize.NewArea(room.SectorSize, sides);
 
-        if (!arguments.RemoveOutside && EditorActions.CropRemovesPortalsOrTriggers(room, area))
+        if (!arguments.RemoveOutside && RoomResize.RemovesPortalsOrTriggers(room, area))
         {
             throw new CommandRefusedException(
                 "If you shrink this room, all portals on its sides and triggers outside the new area will be deleted. Pass removeOutside to go on.",
                 PopupType.Warning);
         }
 
-        EditorActions.CropRoomToArea(room, area, arguments.UseFloor);
+        new RoomCropping(_editor.Current).Crop(room, area, arguments.UseFloor);
 
         return new RoomResizeResult(arguments.Room, room.NumXSectors, room.NumZSectors, sides.West, sides.South, RoomResize.IsOversized(area, recommended));
     }
