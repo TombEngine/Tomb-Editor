@@ -103,7 +103,8 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         if (GetIncompatibility(level) is { } reason)
             throw new CommandRefusedException(reason, PopupType.Error);
 
-        return Install(level, fullPath);
+        IReadOnlyList<string> warnings = Install(level, fullPath);
+        return level.RepairMessage is { } repair ? [.. warnings, repair] : warnings;
     }
 
     /// <inheritdoc />

@@ -198,8 +198,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - `geometry.raise` follows the user's option for connected halves: no argument overrides it, and the answer does not
   name the halves that the plan moved. Sectors connected through portals are not planned.
 - No command sets the four corners or the step half of a sector to given heights; an agent reaches them by raising.
-- `rooms.build` flattens a detached half of a wall that it writes again. `SurfaceShape` keeps a step half that is not
-  detached flat under a ghost block, while the compilers tilt it.
+- `rooms.build` flattens a detached half of a wall that it writes again.
 - Dragging a single corner is not built ([diagonal-halves.md](diagonal-halves.md), section 8, item 6). Diagonal arrows
   have no pictures of their own.
 - Wall faces take the arrow picture of the floor's split. The CPU path of `SectorTextures` (`SelectionArea`) has no use
@@ -306,6 +305,8 @@ references](agents) list; the entries below are wider than one command.
 - The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
 - Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The design is in [room-geometry-rework.md](room-geometry-rework.md). What their rework must leave behind for decals, painting, finer faces and
   brushes is in [face-overlays.md](face-overlays.md) and [freeform-geometry.md](freeform-geometry.md), section 10. The level loaders stay as they are.
+- Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
+  the plan are in [attractors.md](attractors.md).
 - An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
 
 ## WadTool

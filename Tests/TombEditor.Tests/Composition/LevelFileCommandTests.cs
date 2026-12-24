@@ -7,8 +7,11 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests.Composition;
 
@@ -322,6 +325,35 @@ public class LevelFileCommandTests
 
             services.WriteTo(cellar);
             Assert.IsTrue(File.Exists(cellar));
+        });
+    }
+
+    [TestMethod]
+    public void AnOldLevelWithGhostBlocksOnDiagonalWallsOpensWithAMessageThatNamesTheirSectors()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+        Room room = level.Rooms[0];
+
+        room.Sectors[4, 5].Type = SectorType.Wall;
+        room.Sectors[4, 5].Floor.DiagonalSplit = DiagonalSplit.XnZp;
+        room.Sectors[4, 5].Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+        room.AddObject(level, new GhostBlockInstance { SectorPosition = new VectorInt2(4, 5), Floor = new SectorSurface { XpZn = Level.FullClickHeight } });
+        Prj2Writer.SaveToPrj2(cellar, level);
+
+        // An old file does not have the chunk of such a ghost block. Here it has a name that no version knows.
+        byte[] file = File.ReadAllBytes(cellar);
+        file[file.AsSpan().IndexOf("TeGhostDiag"u8)] = (byte)'X';
+        File.WriteAllBytes(cellar, file);
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            IReadOnlyList<string> warnings = LevelFileServices.For(editor).Open(cellar, discardUnsavedChanges: true);
+
+            Assert.AreEqual(editor.Level.RepairMessage, warnings.Last());
+            StringAssert.Contains(warnings.Last(), room.Name + " [4, 5]");
+            Assert.IsFalse(editor.Level.Rooms[0].Sectors[4, 5].GhostBlock.HasOffsets);
         });
     }
 

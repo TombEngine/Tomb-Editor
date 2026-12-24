@@ -339,6 +339,7 @@ Makes a project of a game folder that has none, as the Import Project page does:
 | `backupFolder` | string or null | The full path of the folder with the backup of the .prj2 files, or nothing when none was made. |
 | `prj2FilesUpdated` | integer | The number of .prj2 files whose game settings were changed. |
 | `failures` | array of string | The .prj2 files that could not be changed, each with the reason; the import went on without them. |
+| `repairs` | array of string | The .prj2 files of an older Tomb Editor whose level was changed when it was read, each with what was changed and where. Tell the user: the files are written, so Tomb Editor does not say it again. |
 
 ### `project.rename`
 
@@ -658,6 +659,7 @@ Creates a level as the New Level page does: a folder of the levels folder named 
 | `script.canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
 | `scriptProblem` | string or null | Why the level was not registered in the scripts when that was asked for, or nothing. |
 | `gameSettingsFailures` | array of string | The .prj2 files whose game settings could not be set to those of the project, with the reason and, for a copy, the wads, textures and other files that it does not find from its new folder; the level is there anyway. |
+| `repairs` | array of string | The .prj2 files of an older Tomb Editor whose level was changed when it was read, each with what was changed and where. Tell the user: the files are written, so Tomb Editor does not say it again. |
 | `fingerprint` | string | The fingerprint of the project file after the change. |
 
 ### `levels.import`
@@ -704,6 +706,7 @@ Imports a level from a .prj2 file as the Import Level page does: copied into a n
 | `script.canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
 | `scriptProblem` | string or null | Why the level was not registered in the scripts when that was asked for, or nothing. |
 | `gameSettingsFailures` | array of string | The .prj2 files whose game settings could not be set to those of the project, with the reason and, for a copy, the wads, textures and other files that it does not find from its new folder; the level is there anyway. |
+| `repairs` | array of string | The .prj2 files of an older Tomb Editor whose level was changed when it was read, each with what was changed and where. Tell the user: the files are written, so Tomb Editor does not say it again. |
 | `fingerprint` | string | The fingerprint of the project file after the change. |
 
 ### `levels.addScript`

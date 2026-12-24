@@ -105,7 +105,7 @@ internal static class ClipboardInteractiveCommands
             if (roomClipboardData == null)
                 args.Editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
             else
-                roomClipboardData.MergeInto(args.Editor, new VectorInt2());
+                roomClipboardData.Paste(args.Window, args.Editor, new VectorInt2());
         }
     }
 

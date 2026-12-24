@@ -52,7 +52,7 @@ public sealed partial class MeshEditorSphere : ObservableObject
         if (_readingValues || _context.PanelWithMesh is not { } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         panel.Mesh.BoundingSphere = new BoundingSphere(new Vector3((float)SphereX, (float)SphereY, (float)SphereZ), (float)SphereRadius);
         panel.InvalidateMesh();
     }
@@ -63,7 +63,7 @@ public sealed partial class MeshEditorSphere : ObservableObject
         if (_context.PanelWithMesh is not { } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         panel.Mesh.BoundingSphere = panel.Mesh.CalculateBoundingSphere();
         panel.InvalidateMesh();
         Read();

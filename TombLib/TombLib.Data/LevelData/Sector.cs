@@ -91,8 +91,20 @@ namespace TombLib.LevelData
 
         public bool IsFullWall => Type == SectorType.BorderWall || (Type == SectorType.Wall && Floor.DiagonalSplit == DiagonalSplit.None);
         public bool IsAnyWall => Type != SectorType.Floor;
+        public bool IsDiagonalWall => IsAnyWall && !IsFullWall;
         public bool IsAnyPortal => FloorPortal != null || CeilingPortal != null || WallPortal != null;
         public bool HasGhostBlock => GhostBlock != null;
+
+        /// <summary>
+        /// Gets the floor or the ceiling that the game collides with: the drawn surface, moved by the offsets of the ghost block of the sector.
+        /// </summary>
+        /// <param name="floor">Whether to get the floor instead of the ceiling.</param>
+        /// <returns>The surface, in world units.</returns>
+        public SectorSurface GetCollisionSurface(bool floor)
+        {
+            SectorSurface surface = floor ? Floor : Ceiling;
+            return HasGhostBlock ? surface.WithOffsets(GhostBlock.GetActingOffsets(floor)) : surface;
+        }
 
         public bool SetFaceTexture(SectorFace face, TextureArea texture)
         {

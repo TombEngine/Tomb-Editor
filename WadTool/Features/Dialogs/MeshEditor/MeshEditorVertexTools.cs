@@ -192,7 +192,7 @@ public sealed partial class MeshEditorVertexTools : ObservableObject
             return;
         }
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         var count = MeshVertexEdits.Remap(panel.Mesh, panel.CurrentElement, newVertexIndex);
 
         if (count <= 0)
@@ -238,7 +238,7 @@ public sealed partial class MeshEditorVertexTools : ObservableObject
             return;
         }
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         int count = MeshVertexEdits.AutoFit(panel.Mesh, panel.SafeVertexRemapLimit);
 
         if (count == 0)
@@ -257,7 +257,7 @@ public sealed partial class MeshEditorVertexTools : ObservableObject
         if (_context.PanelWithMesh is not { EditingMode: MeshEditingMode.VertexEffects } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         GenerateMissingVertexData(panel.Mesh);
         MeshVertexEdits.SetAllAttributes(panel.Mesh, new VertexAttributes { Glow = (int)Glow, Move = (int)Move });
         panel.InvalidateMesh();
@@ -269,7 +269,7 @@ public sealed partial class MeshEditorVertexTools : ObservableObject
         if (_context.PanelWithMesh is not { EditingMode: MeshEditingMode.VertexWeights } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         GenerateMissingVertexData(panel.Mesh);
         MeshVertexEdits.SetAllWeights(panel.Mesh, Weight);
         panel.ColorizeVertexWeights();
@@ -289,7 +289,7 @@ public sealed partial class MeshEditorVertexTools : ObservableObject
         if (_context.PanelWithMesh is not { EditingMode: MeshEditingMode.VertexColorsAndNormals } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         panel.Mesh.CalculateNormals(weighted);
         panel.InvalidateMesh();
     }
@@ -300,7 +300,7 @@ public sealed partial class MeshEditorVertexTools : ObservableObject
         if (_context.PanelWithMesh is not { EditingMode: MeshEditingMode.VertexColorsAndNormals } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         GenerateMissingVertexData(panel.Mesh);
         MeshVertexEdits.SetAllColors(panel.Mesh, _vertexColor.ToFloat3Color());
         panel.InvalidateVertexColors();
@@ -312,7 +312,7 @@ public sealed partial class MeshEditorVertexTools : ObservableObject
         if (_context.PanelWithMesh is not { } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         MeshVertexEdits.ConvertShadesToEffects(panel.Mesh);
         panel.InvalidateMesh();
     }

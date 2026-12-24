@@ -1,10 +1,12 @@
 using Nickelony.Toolkit.AtomicFiles;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
+using TombIDE.Core.ProjectSetup;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 
@@ -16,6 +18,8 @@ namespace TombIDE.Core.LevelManager;
 /// </summary>
 public static class Prj2GameSettings
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	/// <summary>
 	/// Updates a <c>.prj2</c> file. A file that already has the settings is not written, and a file that is written keeps its time of the last change, so that "the file that
 	/// was changed last" of a level is still the one that the user worked on.
@@ -28,10 +32,10 @@ public static class Prj2GameSettings
 	/// <param name="dataFileName">The name of the data file of the level without its extension, or <see langword="null"/> to keep the name that the file has and move it into the engine folder.</param>
 	/// <param name="copiedFrom">The file that this one is a copy of, or <see langword="null"/> for a file that stayed in its folder.</param>
 	/// <param name="cancellationToken">A token that stops the work before the file is loaded.</param>
-	/// <returns><see langword="true"/> when the file was written.</returns>
+	/// <returns>What was done.</returns>
 	/// <exception cref="FileNotFoundException">The project has no engine executable, or the file is not there.</exception>
 	/// <exception cref="IOException">The file cannot be read or written; a file that is read-only, or that a newer version of the level editor wrote, is not written. The file is unchanged.</exception>
-	public static bool Update(string prj2Path, Project project, string? dataFileName = null, string? copiedFrom = null, CancellationToken cancellationToken = default)
+	public static Prj2UpdateResult Update(string prj2Path, Project project, string? dataFileName = null, string? copiedFrom = null, CancellationToken cancellationToken = default)
 	{
 		string executable = project.FindEngineExecutable() ?? throw new FileNotFoundException("The project has no engine executable.");
 		var target = new Target(project, executable, string.IsNullOrWhiteSpace(dataFileName) ? null : dataFileName);
@@ -40,7 +44,7 @@ public static class Prj2GameSettings
 		string savedAs = copiedFrom ?? prj2Path;
 
 		if (!NeedsUpdate(prj2Path, savedAs, target))
-			return false;
+			return new Prj2UpdateResult(false, null);
 
 		// A read-only file is the user's choice: it is reported and left as it is, before the whole level is loaded.
 		if (File.GetAttributes(prj2Path).HasFlag(FileAttributes.ReadOnly))
@@ -68,7 +72,14 @@ public static class Prj2GameSettings
 		WriteAtomically(prj2Path, level);
 		File.SetLastWriteTimeUtc(prj2Path, lastWrite);
 
-		return true;
+		// The written file holds the repaired level, so the level editor has nothing left to tell when it opens it.
+		if (level.RepairMessage is not { } repair)
+			return new Prj2UpdateResult(true, null);
+
+		// The log keeps it when the work around this file is canceled before the user is told.
+		s_logger.Warn("{0} was repaired. {1}", prj2Path, repair);
+
+		return new Prj2UpdateResult(true, new Prj2Repair(prj2Path, repair));
 	}
 
 	/// <summary>

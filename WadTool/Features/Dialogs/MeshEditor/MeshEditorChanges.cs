@@ -7,7 +7,7 @@ namespace WadTool.Features.Dialogs.MeshEditor;
 
 /// <summary>
 /// What a mesh editor changed, which decides what accepting it tells its wad. An edit is an undo step that can be undone or redone, a change that pushes no step of the editor
-/// (the hidden flag, vertex data that the editor generated or painted, a texture replaced in every mesh), or a mesh that took the place of another in its object.
+/// (vertex data that the editor generated), or a mesh that took the place of another in its object.
 /// </summary>
 public sealed class MeshEditorChanges
 {
@@ -21,8 +21,7 @@ public sealed class MeshEditorChanges
         => HasEdits = true;
 
     /// <summary>
-    /// Records a change of the undo stack of the editor: only a step that can be undone or redone is an edit, since the stack also announces that it forgot its steps, at every
-    /// change of the selected mesh.
+    /// Records a change of the undo stack of the editor: only a step that can be undone or redone is an edit, since the stack also announces that it forgot its steps.
     /// </summary>
     /// <param name="message">The change of the stack.</param>
     public void OnUndoStackChanged(UndoStackChangedMessage message)

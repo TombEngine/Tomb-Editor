@@ -497,7 +497,7 @@ namespace TombEditor.Features.Map2D
             _insertionContourLineData = null;
             RoomClipboardData clipboardData = ClipboardHelper.Get<RoomClipboardData>(e.Data);
             if (clipboardData != null)
-                clipboardData.MergeInto(_editor, GetDragDropOffset(e));
+                clipboardData.Paste(WPFUtils.GetWindowOwner(), _editor, GetDragDropOffset(e));
             else if (e.Data.GetDataPresent(DataFormats.FileDrop))
                 EditorActions.DragDropCommonFiles(e.ToPointerDragEventArgs(), WPFUtils.GetWindowOwner());
             InvalidateVisual();

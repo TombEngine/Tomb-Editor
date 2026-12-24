@@ -132,6 +132,39 @@ public partial struct SectorSurface
     }
 
     /// <summary>
+    /// Gets the surface with an offset added at each corner, as a ghost block moves the collision away from the drawn surface. The surface stays cut the
+    /// same way: it keeps its diagonal split and the direction of the split that it has without the offsets. The offset of a diagonal corner moves both
+    /// halves there, so a step half that is flat at its apex tilts, and is detached in the result, when the offsets of its three corners differ.
+    /// </summary>
+    /// <param name="offsets">The offsets; only its four corners count.</param>
+    /// <returns>The moved surface.</returns>
+    public readonly SectorSurface WithOffsets(SectorSurface offsets)
+    {
+        SectorSurface moved = this;
+        moved.XnZp += offsets.XnZp;
+        moved.XpZp += offsets.XpZp;
+        moved.XpZn += offsets.XpZn;
+        moved.XnZn += offsets.XnZn;
+
+        if (DiagonalSplit == DiagonalSplit.None)
+        {
+            moved.SplitDirectionIsXEqualsZ = SplitDirectionIsXEqualsZ;
+            return moved;
+        }
+
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = DiagonalSplit.GetDiagonalCorners();
+        int atApex = offsets.GetHeight(DiagonalSplit.GetApex());
+
+        if (_stepHalfDetached || offsets.GetHeight(lowXEnd) != atApex || offsets.GetHeight(highXEnd) != atApex)
+        {
+            (int atLowXEnd, int atHighXEnd) = GetStepDiagonal();
+            moved.SetStepDiagonal(atLowXEnd + offsets.GetHeight(lowXEnd), atHighXEnd + offsets.GetHeight(highXEnd));
+        }
+
+        return moved;
+    }
+
+    /// <summary>
     /// Gets the half that a cardinal edge of the sector belongs to: the step half has the two edges at the apex, the main half the other two. Every edge of
     /// a surface with no diagonal split belongs to the main half.
     /// </summary>

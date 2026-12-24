@@ -294,6 +294,9 @@ public sealed class ObjectServices : IObjectServices
         }
         else if (instance is GhostBlockInstance ghost)
         {
+            if (room.GetSector(sector).IsFullWall)
+                throw new CommandRefusedException("A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.", PopupType.Info);
+
             if (!EditorActions.PlaceGhostBlockWithoutUpdate(room, sector, ghost, _selectResults))
                 throw new CommandRefusedException("You can't place two ghost blocks in one sector.", PopupType.Info);
 
@@ -312,7 +315,7 @@ public sealed class ObjectServices : IObjectServices
         {
             for (int z = area.Y0; z <= area.Y1; z++)
             {
-                if (!region.Contains(x, z) || room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsAnyWall)
+                if (!region.Contains(x, z) || room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsFullWall)
                     continue;
 
                 var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(x, z) };

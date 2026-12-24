@@ -3541,6 +3541,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `ghostBlock.ceiling.xpZn` | integer | The offset of the corner of the higher X and the lower Z, in units. |
 | `ghostBlock.ceiling.xpZp` | integer | The offset of the corner of the higher X and the higher Z, in units. |
 | `ghostBlock.ceiling.xnZp` | integer | The offset of the corner of the lower X and the higher Z, in units. |
+| `ghostBlock.cornersWithoutEffect` | string or null | The corners whose offsets have no effect because they are hidden in a wall, separated by commas: the one in the solid half of a diagonal wall, all four of a full wall. The offsets are kept for when the wall is removed. Null when all four act. |
 | `triggeredBy` | array of object | The triggers that point at the object, each as triggers.list shows it: its room, its index, the fingerprint of the object list of its room (the address the objects commands take) and its type, target and parameters; empty when none does. |
 | `triggeredBy[].object` | object | The trigger as objects.list shows it: its room, its index in the object list of the room, its sectors and the words that the editor uses for it. |
 | `triggeredBy[].object.room` | integer | The slot of the room of the object. |
@@ -3834,7 +3835,7 @@ Adds an object of a kind (camera, flyby camera, sprite, sink, memo, ghost block,
 
 **Add ghost blocks**. Action, recommended: Auto runs it without asking.
 
-Adds a ghost block to each sector of an area of a room that has none and is not a wall.
+Adds a ghost block to each sector of an area of a room that has none and is not a full wall. On a diagonal wall it moves the floor and ceiling of the open half.
 
 **Arguments**
 
@@ -4293,6 +4294,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.ghostBlock.ceiling.xpZn` | integer | The offset of the corner of the higher X and the lower Z, in units. |
 | `object.ghostBlock.ceiling.xpZp` | integer | The offset of the corner of the higher X and the higher Z, in units. |
 | `object.ghostBlock.ceiling.xnZp` | integer | The offset of the corner of the lower X and the higher Z, in units. |
+| `object.ghostBlock.cornersWithoutEffect` | string or null | The corners whose offsets have no effect because they are hidden in a wall, separated by commas: the one in the solid half of a diagonal wall, all four of a full wall. The offsets are kept for when the wall is removed. Null when all four act. |
 | `object.triggeredBy` | array of object | The triggers that point at the object, each as triggers.list shows it: its room, its index, the fingerprint of the object list of its room (the address the objects commands take) and its type, target and parameters; empty when none does. |
 | `object.triggeredBy[].object` | object | The trigger as objects.list shows it: its room, its index in the object list of the room, its sectors and the words that the editor uses for it. |
 | `object.triggeredBy[].object.room` | integer | The slot of the room of the object. |

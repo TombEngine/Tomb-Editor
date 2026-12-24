@@ -11,6 +11,7 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -714,6 +715,38 @@ public class ObjectsCommandTests
             Assert.AreEqual(new PortalReflections(true, true, true, true, true), rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal) })).ReadValue<ObjectDetailsResult>()!.Portal!.Reflections,
                 "One undo step takes back the mirror and the reflections together.");
             Assert.AreEqual(steps - 1, rig.UndoSteps);
+        });
+    }
+
+    [TestMethod]
+    public void AGhostBlockGoesOnADiagonalWallButNotInAFullWall_AndTheAnswerNamesTheCornerWithoutEffect()
+    {
+        WithRig(rig =>
+        {
+            Room room = rig.Editor.Level.Rooms[0];
+
+            // A full wall, a diagonal wall and a sector without a wall, side by side.
+            int z = Enumerable.Range(1, room.NumZSectors - 2).First(row => Enumerable.Range(1, 3).All(x => !room.Sectors[x, row].HasGhostBlock && !room.Sectors[x, row].IsAnyWall));
+            room.Sectors[1, z].Type = SectorType.Wall;
+            room.Sectors[2, z].Type = SectorType.Wall;
+            room.Sectors[2, z].Floor.DiagonalSplit = room.Sectors[2, z].Ceiling.DiagonalSplit = DiagonalSplit.XpZn;
+
+            CommandRunResult refused = rig.Run(ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z, kind = "ghostBlock" }));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+            Assert.AreEqual("A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.", refused.Message);
+
+            AddGhostBlocksResult added = rig.Run(ObjectsCommandIds.AddGhostBlocks, Json(new { room = 0, area = new { x0 = 1, z0 = z, x1 = 3, z1 = z } })).ReadValue<AddGhostBlocksResult>()!;
+
+            Assert.AreEqual(2, added.Added);
+            Assert.IsFalse(room.Sectors[1, z].HasGhostBlock);
+
+            GhostBlockInstance ghostBlock = room.Sectors[2, z].GhostBlock;
+            ObjectEditResult edited = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, ghostBlock), floorCorners = new { xpZn = 256 } })).ReadValue<ObjectEditResult>()!;
+
+            Assert.AreEqual(256, edited.Object.GhostBlock!.Floor.XpZn, "The offset is kept.");
+            Assert.AreEqual("xpZn", edited.Object.GhostBlock.CornersWithoutEffect);
+            Assert.IsNull(rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, room.Sectors[3, z].GhostBlock) })).ReadValue<ObjectDetailsResult>()!.GhostBlock!.CornersWithoutEffect);
         });
     }
 

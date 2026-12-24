@@ -98,13 +98,13 @@ public interface IObjectServices
     /// <returns>The new object.</returns>
     ObjectInstance Add(Room room, VectorInt2 sector, AddableObjectKind kind, int? itemId, ObjectInstance? after);
 
-    /// <summary>Places an object in a sector of a room, with the checks of the editor (no moveable in a flipped room, one ghost block a sector).</summary>
+    /// <summary>Places an object in a sector of a room, with the checks of the editor (no moveable in a flipped room, one ghost block a sector and none in a full wall).</summary>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector.</param>
     /// <param name="instance">The object, which is not part of a room yet.</param>
     void Place(Room room, VectorInt2 sector, ObjectInstance instance);
 
-    /// <summary>Adds ghost blocks to the sectors of a region that have none and are no wall.</summary>
+    /// <summary>Adds ghost blocks to the sectors of a region that have none and are no full wall.</summary>
     /// <param name="room">The room.</param>
     /// <param name="region">The sectors, in the coordinates of the room.</param>
     /// <returns>The number of ghost blocks that were added.</returns>

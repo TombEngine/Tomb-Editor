@@ -8,6 +8,7 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.StaticEditor"
+    xmlns:wadControls="clr-namespace:WadTool.Controls"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     d:DataContext="{d:DesignInstance Type=local:StaticEditorWindowViewModel}"
@@ -34,32 +35,34 @@
     <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
 
-        <!--  Footer: mesh import/export + OK / Cancel  -->
-        <spaced:SpacedGrid
-            Width="260"
-            DockPanel.Dock="Bottom"
-            HorizontalAlignment="Right"
-            ColumnDefinitions="*,*,*,*"
-            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
-            <spaced:SpacedGrid.Margin>
+        <!--  Footer: undo / redo, mesh import/export + OK / Cancel  -->
+        <DockPanel DockPanel.Dock="Bottom" LastChildFill="False">
+            <DockPanel.Margin>
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-            </spaced:SpacedGrid.Margin>
-            <Button
-                Command="{Binding ImportMeshCommand}"
-                Content="{tombLib:Localize ~WadTool.StaticEditor.Import}" />
-            <Button
-                Grid.Column="1"
-                Command="{Binding ExportMeshCommand}"
-                Content="{tombLib:Localize ~WadTool.StaticEditor.Export}" />
-            <Button
-                Grid.Column="2"
-                Command="{Binding SaveCommand}"
-                Content="{tombLib:Localize ~WadTool.StaticEditor.OK}" />
-            <Button
-                Grid.Column="3"
-                Command="{Binding CancelCommand}"
-                Content="{tombLib:Localize ~WadTool.StaticEditor.Cancel}" />
-        </spaced:SpacedGrid>
+            </DockPanel.Margin>
+            <wadControls:UndoButtons DataContext="{Binding History}" />
+            <spaced:SpacedGrid
+                Width="260"
+                DockPanel.Dock="Right"
+                ColumnDefinitions="*,*,*,*"
+                ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+                <Button
+                    Command="{Binding ImportMeshCommand}"
+                    Content="{tombLib:Localize ~WadTool.StaticEditor.Import}" />
+                <Button
+                    Grid.Column="1"
+                    Command="{Binding ExportMeshCommand}"
+                    Content="{tombLib:Localize ~WadTool.StaticEditor.Export}" />
+                <Button
+                    Grid.Column="2"
+                    Command="{Binding SaveCommand}"
+                    Content="{tombLib:Localize ~WadTool.StaticEditor.OK}" />
+                <Button
+                    Grid.Column="3"
+                    Command="{Binding CancelCommand}"
+                    Content="{tombLib:Localize ~WadTool.StaticEditor.Cancel}" />
+            </spaced:SpacedGrid>
+        </DockPanel>
 
         <!--  Right column: editing controls. It scrolls when the warnings of both boxes do not fit.  -->
         <ScrollViewer DockPanel.Dock="Right" VerticalScrollBarVisibility="Auto">

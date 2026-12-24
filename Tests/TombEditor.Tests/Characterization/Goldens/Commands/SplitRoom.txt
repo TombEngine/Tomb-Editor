@@ -5,7 +5,7 @@ case: (primary)
 selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
 
 outcome: completed
-level: changed, 94 lines differ from the fixture
+level: changed, 98 lines differ from the fixture
 messages: none
 events: 
   SelectedSectorsChangedEvent
@@ -32,14 +32,16 @@ level difference (- fixture, + after the command):
 - level rooms=5
 + level rooms=7
 - room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
-+ room[0] geometry vertices=912 triangles=304 positions=(n=912 fnv=5f23e1f2029f210a) uvs=(n=912 fnv=a227ded02f571795) textures=(n=304 fnv=28636f20ca26a788)
+- room[0] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=XpZp SelectedFloor=true
++ room[0] geometry vertices=903 triangles=301 positions=(n=903 fnv=8bfade4c0195d1df) uvs=(n=903 fnv=beeb4da29d6b18bc) textures=(n=301 fnv=4471e8c0850bfa5f)
++ room[0] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=null SelectedFloor=true
 - room[0] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#3 TargetType=Camera Timer=ushort(0) TriggerType=Pad
 + room[0] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#1 TargetType=Camera Timer=ushort(0) TriggerType=Pad
 - room[0] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[2,2] type=Wall flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[2,3] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[0] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
-+ room[0] sector[3,2] type=Wall flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[3,2] type=Wall flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[3,3] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[3,4] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[0] sector[4,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) floorSplit[0]=(XnZp=768 XpZp=768 XpZn=1024 XnZn=1024) ceilingSplit[0]=(XnZp=2560 XpZp=2560 XpZn=2560 XnZn=2560)
@@ -70,12 +72,14 @@ level difference (- fixture, + after the command):
 + room[0] obj[7] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
 + room[0] obj[8] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
 - room[3] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=5770e5e84ce9220f)
-+ room[3] geometry vertices=912 triangles=304 positions=(n=912 fnv=5f23e1f2029f210a) uvs=(n=912 fnv=a227ded02f571795) textures=(n=304 fnv=9519bec1a61494e5)
+- room[3] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=XpZp SelectedFloor=true
++ room[3] geometry vertices=903 triangles=301 positions=(n=903 fnv=8bfade4c0195d1df) uvs=(n=903 fnv=beeb4da29d6b18bc) textures=(n=301 fnv=0a2392399fb519ff)
++ room[3] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=null SelectedFloor=true
 - room[3] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[3] sector[2,2] type=Wall flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[3] sector[2,3] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[3] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
-+ room[3] sector[3,2] type=Wall flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[3] sector[3,2] type=Wall flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[3] sector[3,3] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[3] sector[3,4] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[3] sector[4,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) floorSplit[0]=(XnZp=768 XpZp=768 XpZn=1024 XnZn=1024) ceilingSplit[0]=(XnZp=2560 XpZp=2560 XpZn=2560 XnZn=2560)

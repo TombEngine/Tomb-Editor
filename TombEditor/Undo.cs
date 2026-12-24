@@ -510,6 +510,9 @@ namespace TombEditor
         private RectangleInt2 Area;
         private Sector[,] Sectors;
 
+        // The offsets of the ghost blocks of the room: turning a sector turns them with it.
+        private readonly List<(GhostBlockInstance GhostBlock, SectorSurface Floor, SectorSurface Ceiling)> _ghostBlocks;
+
         public GeometryUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
         {
             Area.Start = VectorInt2.Zero;
@@ -520,6 +523,8 @@ namespace TombEditor
             for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
                 for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
                     Sectors[i, j] = Room.Sectors[x, z].Clone();
+
+            _ghostBlocks = [.. room.GhostBlocks.Select(ghostBlock => (ghostBlock, ghostBlock.Floor, ghostBlock.Ceiling))];
 
             Valid = () => (Room != null && Room.ExistsInLevel && Room.SectorSize == Area.Size);
 
@@ -535,6 +540,7 @@ namespace TombEditor
                             Room.Sectors[x, z].ReplaceGeometry(Parent.Level, Sectors[i, j]);
                     }
 
+                    RestoreGhostBlocks();
                     Room.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
                     Parent.Changes.RoomGeometryChange(Room);
                     Parent.Changes.RoomSectorPropertiesChange(Room);
@@ -567,7 +573,20 @@ namespace TombEditor
                 }
             }
 
-            return false;
+            return _ghostBlocks.Any(before => before.GhostBlock.Room == Room && !(before.GhostBlock.Floor.Equals(before.Floor) && before.GhostBlock.Ceiling.Equals(before.Ceiling)));
+        }
+
+        private void RestoreGhostBlocks()
+        {
+            foreach ((GhostBlockInstance ghostBlock, SectorSurface floor, SectorSurface ceiling) in _ghostBlocks)
+            {
+                if (ghostBlock.Room != Room || (ghostBlock.Floor.Equals(floor) && ghostBlock.Ceiling.Equals(ceiling)))
+                    continue;
+
+                ghostBlock.Floor = floor;
+                ghostBlock.Ceiling = ceiling;
+                Parent.Changes.ObjectChange(ghostBlock, ObjectChangeType.Change);
+            }
         }
     }
 

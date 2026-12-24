@@ -23,7 +23,12 @@ to TRX commit 674c77e and TombEngine commit ca19e7d; the function names are stab
 ## How the engines use the data
 
 - **Boxes** are rectangles of sectors with one floor height. A sector points to its box. Boxes with the box flag of a
-  sector (pushable blocks) are one sector each and blockable.
+  sector (pushable blocks) are one sector each and blockable. The floor is the one of the collision: the drawn
+  floor with the offsets of a ghost block added (`Sector.GetCollisionSurface`), so enemies and Lara stand on the same floor.
+  The floor portals are those of the collision too: a ghost block that closes one, from above or by the ceiling of the
+  room below, is a floor with a box of its own. The engines know no ghost blocks: the sector is written without a room
+  below, as over any solid floor, so an enemy stands there like Lara (tomb4 `GetFloor` and TRX `Room_GetSector` go down
+  only through a pit room; TombEngine `FloorInfo::GetNextRoomNumber` only through the portal of the triangle).
 - **Overlaps** list, for each box, the boxes an enemy can step to. TR4 and later mark an overlap that takes a jump or
   a monkey swing (TRX `pathing/box.c:13-20`, `M_GetOverlapFlags` at `pathing/box.c:43-47`; TombEngine
   `Game/control/box.h:90-93`); TombEngine also marks the overlaps an amphibious enemy may take.
@@ -188,47 +193,42 @@ no enemy searches (`Pathfinding/Preview/EnemySearch.cs`).
 Not engine disagreements, but places where the generator does not do what the level says. They are kept because the
 goldens pin the output; each is a candidate fix.
 
-1. **Ghost blocks are read as heights, not offsets.** The floor data adds a ghost block's corners to the sector's floor
-   and only for a valid ghost block (`Collision/RoomSectorShape.cs:50-56`, which both compilers read). The generator
-   takes the ghost block's corners as the floor and its ceiling as the ceiling, valid or not
-   (`Pathfinding/PathfindingGenerator.cs:413` and `:421`). The goldens do not show it because their ghost blocks stand
-   on a floor at height 0.
-2. **Classic water depth mixes frames.** The classic test of a water surface takes the ceiling with the room's height
+1. **Classic water depth mixes frames.** The classic test of a water surface takes the ceiling with the room's height
    but the floor without it (`Pathfinding/ClassicPathfindingRules.cs:59-61`), so it is right only for rooms at height 0.
    TombEngine measures both with the room's height (`Pathfinding/TombEnginePathfindingRules.cs:39-47`).
-3. **The monkey bit of an overlap can come from the last sector probed.** The overlap test clears the monkey state, then
+2. **The monkey bit of an overlap can come from the last sector probed.** The overlap test clears the monkey state, then
    probes sectors, each of which sets it (`Pathfinding/PathfindingGenerator.cs:461` and `:631`); an overlap found by a
    jump or an edge test keeps the monkey state of the last sector probed (`:622`), not of the two boxes.
-4. **Room bounds tested in world coordinates.** `NeedsClamping` compares world sector coordinates with the size of the
+3. **Room bounds tested in world coordinates.** `NeedsClamping` compares world sector coordinates with the size of the
    room (`Pathfinding/PathfindingGenerator.cs:396-397`), so the probe only looks for a neighbouring room through
    portals when the coordinates fall outside the room's size from the origin of the map.
-5. **TombEngine has no portal loop guard.** The classic walk through wall portals stops with a warning when it comes
+4. **TombEngine has no portal loop guard.** The classic walk through wall portals stops with a warning when it comes
    back to the room it came from (`Pathfinding/PathfindingGenerator.cs:351-360`); TombEngine's does not
    (`Pathfinding/TombEnginePathfindingRules.cs:49`), so a portal loop could hang the TombEngine compile. TombEngine also
    follows floor portals for a sector that needed no clamping (`ResolvesSectorOnlyAfterClamping`,
    `Pathfinding/PathfindingGenerator.cs:325-328`).
-6. **The TombEngine jump test starts the second side in the other box's room** (`JumpProbeStartsBeforeGap`,
+5. **The TombEngine jump test starts the second side in the other box's room** (`JumpProbeStartsBeforeGap`,
    `Pathfinding/PathfindingGenerator.cs:744`); the classic one starts in the first box's room.
-7. **TombEngine stops filling a zone at a box without overlaps** (`ZoneEndsAtBoxWithoutOverlaps`,
+6. **TombEngine stops filling a zone at a box without overlaps** (`ZoneEndsAtBoxWithoutOverlaps`,
    `Pathfinding/PathfindingGenerator.cs:822-828`): boxes still waiting on the stack get zones of their own, so connected
    boxes can end up in different zones. The classic fill skips such a box and goes on.
-8. **Classic zone number 2047 is the "no zone yet" marker** (`Pathfinding/ClassicPathfindingRules.cs:73`): in a level
+7. **Classic zone number 2047 is the "no zone yet" marker** (`Pathfinding/ClassicPathfindingRules.cs:73`): in a level
    with more than 2046 zones of one kind, the box that gets zone 2047 is numbered again by the next box. Only TR1 and TR2
    allow that many boxes.
-9. **Duplicate boxes.** The classic generator keeps two boxes with the same rectangle and height apart when one is in
+8. **Duplicate boxes.** The classic generator keeps two boxes with the same rectangle and height apart when one is in
    water; TombEngine merges them and takes over the room and the water flags (`DuplicateBoxesMatchWater`,
    `Pathfinding/PathfindingGenerator.cs:132-156`). The classic box takes its water flag from the room the probe started
    in, TombEngine's from the room it ended in (`BoxWaterFromStartRoom`, `:187`).
-10. **Diagonal floor steps are read by their four stored corners.** The generator takes the average of the four stored
-    corners of a floor and tests its edges (`Pathfinding/PathfindingGenerator.cs:405-440`), whatever its diagonal split.
-    The step half of a diagonal floor step counts only through its apex, and a detached step half's own heights at the
-    two diagonal corners are not read, so enemies see a detached floor step half as the flat step at the height of its
-    apex. The collision of both compilers follows the true halves (`Collision/RoomSectorShape.cs`). A box has one height
-    per sector, so reading the halves means choosing one height for two triangles, and it would change the boxes of every
-    existing diagonal step as well; it is left as it is. The ceiling is read differently: its height is
-    `SectorSurface.Max` (`:421`), the highest corner, which includes a detached step half's own diagonal heights. It
-    decides only where a water surface lies under a ceiling portal. The preview cache stamp
-    (`Preview/PathfindingInputStamp.cs`) hashes a detached step half for that reason.
+9. **Diagonal floor steps are read by their four stored corners.** The generator takes the average of the four stored
+   corners of a floor and tests its edges (`Pathfinding/PathfindingGenerator.cs:405-440`), whatever its diagonal split.
+   The step half of a diagonal floor step counts only through its apex, and a detached step half's own heights at the
+   two diagonal corners are not read, so enemies see a detached floor step half as the flat step at the height of its
+   apex. The collision of both compilers follows the true halves (`Collision/RoomSectorShape.cs`). A box has one height
+   per sector, so reading the halves means choosing one height for two triangles, and it would change the boxes of every
+   existing diagonal step as well; it is left as it is. The ceiling is read differently: its height is
+   `SectorSurface.Max` (`:421`), the highest corner, which includes a detached step half's own diagonal heights. It
+   decides only where a water surface lies under a ceiling portal. The preview cache stamp
+   (`Preview/PathfindingInputStamp.cs`) hashes a detached step half for that reason.
 
 ## Copied code in the compilers (follow-ups)
 

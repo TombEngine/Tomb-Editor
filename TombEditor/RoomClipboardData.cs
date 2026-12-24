@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Nickelony.Toolkit.MessageBox;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -7,7 +8,9 @@ using TombLib;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF;
 
 namespace TombEditor
 {
@@ -136,12 +139,22 @@ namespace TombEditor
             }
         }
 
-        /// <summary>
-        /// Adds copies of the rooms to the level of an editor, with the textures, the imported geometry and the event sets that they need, as one undo step.
-        /// </summary>
+#nullable enable
+        /// <summary>Adds the rooms to the level of the editor, and shows the user what had to be repaired in them, as opening their level does.</summary>
+        /// <param name="owner">The window that the dialog belongs to.</param>
         /// <param name="editor">The editor.</param>
-        /// <param name="offset">How far the copies are from the place of the rooms that were copied.</param>
-        public void MergeInto(Editor editor, VectorInt2 offset)
+        /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
+        public void Paste(IWindowOwner owner, Editor editor, VectorInt2 offset)
+        {
+            if (MergeInto(editor, offset) is { } repair)
+                UserDialogs.Show(owner, repair, "Paste rooms", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>Adds copies of the rooms to the level of an editor, with the textures, the imported geometry and the event sets that they need, as one undo step.</summary>
+        /// <param name="editor">The editor.</param>
+        /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
+        /// <returns>What had to be repaired in rooms that an older version copied (<see cref="Level.RepairMessage"/>), or <see langword="null"/>.</returns>
+        public string? MergeInto(Editor editor, VectorInt2 offset)
         {
             using var step = editor.UndoManager.BeginNamedStep(editor.UndoManager.Bridge.Texts.Get("StepRooms"));
             using var undo = new RoomStructureUndoInstance(editor.UndoManager, []);
@@ -172,6 +185,8 @@ namespace TombEditor
                 newRooms.ForEach(r => r.Objects.Where(ob => ob is PositionAndScriptBasedObjectInstance).ToList().ForEach(i => ((PositionAndScriptBasedObjectInstance)i).AllocateNewScriptId()));
 
             undo.Push();
+            return level.RepairMessage;
         }
+#nullable restore
     }
 }

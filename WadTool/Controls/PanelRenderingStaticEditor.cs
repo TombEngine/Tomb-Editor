@@ -33,6 +33,12 @@ public class PanelRenderingStaticEditor : RenderingPanel
     /// <summary>Raised after the vertex colours of the static were lit again from its lights.</summary>
     public event EventHandler? LightsChanged;
 
+    /// <summary>Raised while a gizmo is dragged, after it changed the static or its selected light.</summary>
+    public event Action? GizmoMoved;
+
+    /// <summary>Raised after the user placed or deleted a light.</summary>
+    public event Action? LightListChanged;
+
     public enum StaticEditorAction
     {
         Normal,
@@ -299,12 +305,16 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
     private void PlaceLight(Ray ray)
     {
-        if (!DrawLights || !Collision.RayIntersectsPlane(ray, new Plane(Vector3.UnitY, 0.0f), out Vector3 point))
-            return;
+        if (DrawLights && Collision.RayIntersectsPlane(ray, new Plane(Vector3.UnitY, 0.0f), out Vector3 point))
+            PlaceLight(point);
+    }
 
+    internal void PlaceLight(Vector3 point)
+    {
         Static.Lights.Add(new WadLight(point, 1.0f, 0.5f));
         Action = StaticEditorAction.Normal;
         UpdateLights();
+        LightListChanged?.Invoke();
     }
 
     public void DeleteLight(WadLight light)
@@ -315,6 +325,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
             Static.Lights.Remove(light);
             SelectedLight = null;
             UpdateLights();
+            LightListChanged?.Invoke();
         }
     }
 
@@ -451,9 +462,16 @@ public class PanelRenderingStaticEditor : RenderingPanel
     {
         bool hover = gizmo.GizmoUpdateHoverEffect(PickGizmo(gizmo, ray));
 
-        if (gizmo.MouseMoved(viewProjection, ray) || hover)
-            Invalidate();
+        if (gizmo.MouseMoved(viewProjection, ray))
+            OnGizmoMoved();
+        else if (!hover)
+            return;
+
+        Invalidate();
     }
+
+    internal void OnGizmoMoved()
+        => GizmoMoved?.Invoke();
 
     protected override void OnMouseUp(PointerEventArgs e)
     {

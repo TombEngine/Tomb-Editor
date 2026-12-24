@@ -62,7 +62,8 @@ public sealed record ImportProjectRequest
 /// <param name="BackupFolder">The folder of the backup of the levels, or <see langword="null"/> when none was made.</param>
 /// <param name="Prj2FilesUpdated">The number of <c>.prj2</c> files whose game settings were changed.</param>
 /// <param name="Failures">The <c>.prj2</c> files that could not be updated; the import went on without them.</param>
-public sealed record ProjectImportResult(Project Project, string? BackupFolder, int Prj2FilesUpdated, IReadOnlyList<Prj2UpdateFailure> Failures);
+/// <param name="Repairs">The <c>.prj2</c> files whose level was repaired when it was updated; the user is told about them.</param>
+public sealed record ProjectImportResult(Project Project, string? BackupFolder, int Prj2FilesUpdated, IReadOnlyList<Prj2UpdateFailure> Failures, IReadOnlyList<Prj2Repair> Repairs);
 
 /// <summary>
 /// A <c>.prj2</c> file whose game settings could not be changed.
@@ -70,6 +71,20 @@ public sealed record ProjectImportResult(Project Project, string? BackupFolder, 
 /// <param name="FilePath">The file.</param>
 /// <param name="Message">What went wrong, for the log.</param>
 public sealed record Prj2UpdateFailure(string FilePath, string Message);
+
+/// <summary>
+/// A <c>.prj2</c> file of an older version of the level editor whose level was changed when it was read.
+/// </summary>
+/// <param name="FilePath">The file.</param>
+/// <param name="Message">What was changed and where, in the words of the level editor (<see cref="TombLib.LevelData.Level.RepairMessage"/>).</param>
+public sealed record Prj2Repair(string FilePath, string Message);
+
+/// <summary>
+/// What an update of the game settings of a <c>.prj2</c> file did.
+/// </summary>
+/// <param name="IsWritten">Whether the file was written; a file that has the settings already is not.</param>
+/// <param name="Repair">The repair that the written file holds, or <see langword="null"/> when the level needed none.</param>
+public sealed record Prj2UpdateResult(bool IsWritten, Prj2Repair? Repair);
 
 /// <summary>
 /// How far an import is.

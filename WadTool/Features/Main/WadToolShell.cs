@@ -338,8 +338,7 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Opens the editor of the animated textures.</summary>
     /// <remarks>
-    /// The editor changes the animated texture sets of the wad only, which no step holds, so it ends no history. The dialog raises the unsaved mark when it
-    /// closes with another set of sets, and that mark stays whatever an undo does (<see cref="WadHistory"/>).
+    /// The editor changes the animated texture sets of the wad only. The dialog records one step when it closes with other sets (<see cref="AnimatedTextureChanges"/>).
     /// </remarks>
     public void ShowAnimatedTextures()
         => _dialogs.ShowAnimatedTextures();

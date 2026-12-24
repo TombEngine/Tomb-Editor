@@ -55,6 +55,41 @@ namespace TombEditor.Controls.Panel3D
             return Ray.GetPickRay(new Vector2(x, y), _viewProjection, size.Width, size.Height);
         }
 
+        /// <summary>
+        /// Selects the handle of a ghost block that a ray hits first. The corners that are hidden in a wall have none.
+        /// </summary>
+        /// <param name="ghost">The ghost block.</param>
+        /// <param name="ray">The ray, in the world.</param>
+        /// <param name="nearest">The distance of what the ray hits already; a handle behind it is not hit.</param>
+        /// <returns>The distance of the handle, or <see langword="null"/> when none was hit and the selected handle stays.</returns>
+        internal static float? PickGhostBlockHandle(GhostBlockInstance ghost, Ray ray, float nearest)
+        {
+            float? picked = null;
+
+            foreach (bool floor in new[] { true, false })
+            {
+                Vector3[] positions = ghost.ControlPositions(floor);
+
+                for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+                {
+                    if (ghost.IsHiddenCorner(corner))
+                        continue;
+
+                    Vector3 position = positions[(int)corner];
+                    var box = new BoundingBox(position - new Vector3(_littleCubeRadius), position + new Vector3(_littleCubeRadius));
+
+                    if (Collision.RayIntersectsBox(ray, box, out float distance) && distance < nearest)
+                    {
+                        ghost.SelectedFloor = floor;
+                        ghost.SelectedCorner = corner;
+                        picked = nearest = distance;
+                    }
+                }
+            }
+
+            return picked;
+        }
+
         private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false)
         {
             // The gizmo has the priority because it always drawn on top
@@ -130,34 +165,10 @@ namespace TombEditor.Controls.Panel3D
                 if (!skipObjects && ShowGhostBlocks)
                     foreach (var ghost in _levelRenderer is null ? [.. room.GhostBlocks] : _levelRenderer.GetGhostBlocks(room))
                     {
-                        if (_editor.SelectedObject == ghost)
+                        if (_editor.SelectedObject == ghost && ghost.Editable)
                         {
-                            for (int f = 0; f < 2; f++)
-                            {
-                                bool floor = f == 0;
-                                var pos = ghost.ControlPositions(floor);
-
-                                for (int i = 0; i < 4; i++)
-                                {
-                                    BoundingBox nodeBox = new BoundingBox(
-                                        pos[i] - new Vector3(_littleCubeRadius),
-                                        pos[i] + new Vector3(_littleCubeRadius));
-
-                                    if (Collision.RayIntersectsBox(ray, nodeBox, out distance) && (result == null || distance < result.Distance))
-                                    {
-                                        ghost.SelectedFloor = floor;
-                                        switch (i)
-                                        {
-                                            case 0: ghost.SelectedCorner = SectorEdge.XnZp; break;
-                                            case 1: ghost.SelectedCorner = SectorEdge.XpZp; break;
-                                            case 2: ghost.SelectedCorner = SectorEdge.XpZn; break;
-                                            case 3: ghost.SelectedCorner = SectorEdge.XnZn; break;
-                                        }
-
-                                        result = new PickingResultObject(distance, ghost);
-                                    }
-                                }
-                            }
+                            if (PickGhostBlockHandle(ghost, ray, result?.Distance ?? float.PositiveInfinity) is { } handleDistance)
+                                result = new PickingResultObject(handleDistance, ghost);
                         }
                         else if (_viewport.CameraPreview == CameraPreviewType.None)
                         {
