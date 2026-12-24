@@ -8,11 +8,11 @@ namespace TombLib.LevelData.Analysis;
 
 /// <summary>
 /// Finds the diagonal steps whose collision an engine does not hold as the editor draws them (<see cref="SectorRules.HasUnevenDiagonalSteps"/> and
-/// <see cref="SectorRules.HasCrossingDiagonalSteps"/>). The level check, the hint of the status bar and the notes of the agent commands all ask here.
+/// <see cref="SectorRules.HasCrossingDiagonalSteps"/>), and the diagonals of ghost blocks that do not fit the drawn sector or the engine. The level check, the hint of the status bar and the notes of the agent commands all ask here.
 /// </summary>
 public static class DiagonalStepIssues
 {
-    /// <summary>Finds what the collision of the engine of the level gets wrong on the diagonal step of a floor or a ceiling.</summary>
+    /// <summary>Finds what the collision of the engine of the level gets wrong on the diagonal step of a floor or a ceiling, a drawn one or one of a ghost block.</summary>
     /// <param name="room">The room.</param>
     /// <param name="position">The sector, in the coordinates of the room.</param>
     /// <param name="floor">Whether to look at the floor instead of the ceiling.</param>
@@ -22,12 +22,23 @@ public static class DiagonalStepIssues
     public static DiagonalStepIssue Find(Room room, VectorInt2 position, bool floor)
     {
         Sector sector = room.Sectors[position.X, position.Y];
-        SectorSurface surface = floor ? sector.Floor : sector.Ceiling;
+        SectorRules rules = room.Level.Settings.Engine.Sectors;
+        DiagonalStepIssue issue;
 
-        if (sector.IsAnyWall || surface.DiagonalSplit == DiagonalSplit.None)
+        if (sector.IsAnyWall)
             return DiagonalStepIssue.None;
 
-        DiagonalStepIssue issue = Find(surface, room.Level.Settings.Engine.Sectors);
+        if (sector.GhostBlock?.HasActingDiagonal(floor) == true)
+        {
+            issue = !rules.HasTriangles ? DiagonalStepIssue.OneSlope : sector.HasCollisionWall ? DiagonalStepIssue.None : Find(sector.GetCollisionSurface(floor), rules);
+
+            if (issue == DiagonalStepIssue.None && sector.GhostBlock.ReplacesDrawnDiagonal(floor))
+                issue = DiagonalStepIssue.ReplacedDiagonal;
+        }
+        else
+        {
+            issue = Find(floor ? sector.Floor : sector.Ceiling, rules);
+        }
 
         if (issue == DiagonalStepIssue.None)
             return issue;

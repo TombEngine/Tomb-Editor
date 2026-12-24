@@ -198,11 +198,16 @@ public partial struct SectorSurface
     /// Gets the surface with an offset added at each corner, as a ghost block moves the collision away from the drawn surface. The surface stays cut the
     /// same way: it keeps its diagonal split and the direction of the split that it has without the offsets. The offset of a diagonal corner moves both
     /// halves there, so a step half that is flat at its apex tilts, and is detached in the result, when the offsets of its three corners differ.
+    /// <para>Offsets with a diagonal split cut the result along that split instead, and each of their halves moves the part of the surface under it: the half on its side when the surface is
+    /// split along the same line, otherwise the four stored corners.</para>
     /// </summary>
-    /// <param name="offsets">The offsets; only its four corners count.</param>
+    /// <param name="offsets">The offsets, of the four corners or of the two halves of a split.</param>
     /// <returns>The moved surface.</returns>
     public readonly SectorSurface WithOffsets(SectorSurface offsets)
     {
+        if (offsets.DiagonalSplit != DiagonalSplit.None)
+            return WithOffsetsOfHalves(offsets);
+
         SectorSurface moved = this;
         moved.XnZp += offsets.XnZp;
         moved.XpZp += offsets.XpZp;
@@ -226,6 +231,31 @@ public partial struct SectorSurface
 
         return moved;
     }
+
+    private readonly SectorSurface WithOffsetsOfHalves(SectorSurface offsets)
+    {
+        DiagonalSplit split = offsets.DiagonalSplit;
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = split.GetDiagonalCorners();
+        SurfaceHalf underMain = GetHalfBeside(split.GetMainCorner());
+        SurfaceHalf underStep = GetHalfBeside(split.GetApex());
+        var moved = new SectorSurface { DiagonalSplit = split };
+
+        moved.SetHeight(split.GetMainCorner(), GetHeight(split.GetMainCorner()) + offsets.GetHeight(split.GetMainCorner()));
+        moved.SetHeight(lowXEnd, GetHeight(lowXEnd, underMain) + offsets.GetHeight(lowXEnd));
+        moved.SetHeight(highXEnd, GetHeight(highXEnd, underMain) + offsets.GetHeight(highXEnd));
+        moved.SetHeight(split.GetApex(), GetHeight(split.GetApex()) + offsets.GetHeight(split.GetApex()));
+        moved.SetStepDiagonal(GetHeight(lowXEnd, underStep) + offsets.GetHeight(lowXEnd, SurfaceHalf.Step), GetHeight(highXEnd, underStep) + offsets.GetHeight(highXEnd, SurfaceHalf.Step));
+
+        return moved;
+    }
+
+    /// <summary>
+    /// Gets the half on the side of a corner, for a line that cuts this corner off: the step half when the corner is the apex of the diagonal split, otherwise the main half, whose heights are the
+    /// stored corners.
+    /// </summary>
+    /// <param name="corner">The corner.</param>
+    public readonly SurfaceHalf GetHalfBeside(SectorEdge corner)
+        => DiagonalSplit != DiagonalSplit.None && corner == DiagonalSplit.GetApex() ? SurfaceHalf.Step : SurfaceHalf.Main;
 
     /// <summary>
     /// Gets the half that a cardinal edge of the sector belongs to: the step half has the two edges at the apex, the main half the other two. Every edge of

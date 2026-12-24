@@ -40,7 +40,7 @@ public static class CompileLevels
 
     // The pathfinding levels whose floors, walls and portals the floor data, the collision and the room geometry of the compilers read.
     private static readonly string[] s_pathfindingLevels =
-        ["Steps", "Slopes", "DiagonalSplits", "Walls", "Water", "MonkeySwings", "WallPortals", "FloorPortals", "FlipRooms", "GhostBlocks"];
+        ["Steps", "Slopes", "DiagonalSplits", "Walls", "Water", "MonkeySwings", "WallPortals", "FloorPortals", "FlipRooms", "GhostBlocks", "DiagonalGhostBlocks"];
 
     private static readonly Dictionary<string, Action<LevelBuilder>> s_levels = new(StringComparer.Ordinal)
     {

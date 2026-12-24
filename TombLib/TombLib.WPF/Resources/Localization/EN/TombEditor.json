@@ -283,14 +283,21 @@
         "CeilingStep": "Ceiling step",
         "CeilingStepTooltip": "Set or rotate diagonal ceiling step",
         "DiagonalWall": "Diag wall",
-        "DiagonalWallTooltip": "Set or rotate diagonal wall"
+        "DiagonalWallTooltip": "Set or rotate diagonal wall",
+        "GhostFloorStepTooltip": "Set or rotate the diagonal floor step of the selected ghost block",
+        "GhostCeilingStepTooltip": "Set or rotate the diagonal ceiling step of the selected ghost block",
+        "GhostDiagonalWallTooltip": "Set or rotate the diagonal wall of the selected ghost block"
     },
 
     "StatusBar": {
         "UnevenDiagonalStep": "Diagonal step: {0} collides with one step height for both ends",
         "UnevenDiagonalStepTooltip": "A selected diagonal step is a different height at the two ends of the diagonal. The editor draws it and builds it, but {0} knows one step height for both ends, so Lara stands at another height than the drawn one there.",
         "CrossingDiagonalStep": "Diagonal step: {0} has no collision for halves that cross",
-        "CrossingDiagonalStepTooltip": "The two halves of a selected diagonal step cross. The editor draws them and builds them, but {0} does not collide with such a step correctly: Lara can stand at a wrong height or walk through it."
+        "CrossingDiagonalStepTooltip": "The two halves of a selected diagonal step cross. The editor draws them and builds them, but {0} does not collide with such a step correctly: Lara can stand at a wrong height or walk through it.",
+        "OneSlopeGhostBlock": "Ghost block: {0} has no collision for its diagonal",
+        "OneSlopeGhostBlockTooltip": "The ghost block has a diagonal of its own. {0} writes one slope for a whole floor or ceiling, so the two halves are not in the collision and a wall half is not solid.",
+        "ReplacedDiagonal": "Ghost block: its diagonal replaces the drawn one",
+        "ReplacedDiagonalTooltip": "The diagonal of the ghost block runs along the other line than the drawn fold or step. The collision has one diagonal in every game, and it is the one of the ghost block, so Lara stands higher or lower than the drawn floor there."
     },
 
     "RoomOptions": {

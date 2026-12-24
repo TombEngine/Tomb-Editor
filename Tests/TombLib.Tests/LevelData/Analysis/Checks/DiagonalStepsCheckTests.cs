@@ -87,6 +87,51 @@ public class DiagonalStepsCheckTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1, "one slope for a whole floor or ceiling")]
+    [DataRow(TRVersion.Game.TR2, "one slope for a whole floor or ceiling")]
+    [DataRow(TRVersion.Game.TR4, "")]
+    [DataRow(TRVersion.Game.TombEngine, "")]
+    public void AWallHalfOfAGhostBlockIsFoundInAGameWithOneSlope(TRVersion.Game game, string expected)
+    {
+        var builder = new LevelBuilder(game);
+        RoomBuilder room = builder.AddRoom("Room", 6, 6);
+        room.GhostWall(2, 2, DiagonalSplit.XnZp);
+
+        // Over a drawn wall the ghost block has no effect.
+        room.DiagonalWall(4, 4, DiagonalSplit.XpZp).GhostWall(4, 4, DiagonalSplit.XnZp);
+
+        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+
+        Assert.AreEqual(expected.Length == 0 ? 0 : 1, findings.Length);
+
+        if (findings.Length > 0)
+            StringAssert.Contains(findings[0].Message, "(2, 2) floor, (2, 2) ceiling is one of a ghost block. The game of the level writes " + expected);
+    }
+
+    [TestMethod]
+    [DataRow(DiagonalSplit.XnZp, 0)]
+    [DataRow(DiagonalSplit.XpZn, 0)]
+    [DataRow(DiagonalSplit.XpZp, 1)]
+    [DataRow(DiagonalSplit.XnZn, 1)]
+    public void ADiagonalOfAGhostBlockAlongTheOtherLineThanADrawnStepIsFound(DiagonalSplit split, int expected)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = builder.AddRoom("Room", 6, 6);
+        room.Room.Sectors[2, 3].Floor = Step(1, 1);
+        room.GhostBlock(2, 3, new SectorSurface { DiagonalSplit = split }, default);
+
+        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+
+        Assert.AreEqual(expected, findings.Length);
+
+        if (expected == 0)
+            return;
+
+        StringAssert.Contains(findings[0].Message, "runs along the other line than the drawn fold or step");
+        Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector);
+    }
+
+    [TestMethod]
     public void AHiddenRoomIsLeftOut()
     {
         var builder = new LevelBuilder(TRVersion.Game.TR4);

@@ -96,7 +96,13 @@ namespace TombLib.LevelData
         public bool HasGhostBlock => GhostBlock != null;
 
         /// <summary>
-        /// Gets the floor or the ceiling that the game collides with: the drawn surface, moved by the offsets of the ghost block of the sector.
+        /// Gets whether the collision has a wall in the sector: a drawn one, or the wall that the ghost block has in one half. The diagonal of a wall in one half is that of the collision
+        /// (<see cref="GetCollisionSurface"/>).
+        /// </summary>
+        public bool HasCollisionWall => IsAnyWall || GhostBlock?.ActsAsWallHalf == true;
+
+        /// <summary>
+        /// Gets the floor or the ceiling that the game collides with: the drawn surface, moved by the offsets of the ghost block of the sector and cut along its diagonal when it has one.
         /// </summary>
         /// <param name="floor">Whether to get the floor instead of the ceiling.</param>
         /// <returns>The surface, in world units.</returns>
@@ -360,9 +366,6 @@ namespace TombLib.LevelData
                     transformation.TransformValueDiagonalQuad(ref split.XpZp, ref split.XnZp, ref split.XnZn, ref split.XpZn);
                 }
 
-                if (HasGhostBlock)
-                    transformation.TransformValueDiagonalQuad(ref GhostBlock.Floor.XpZp, ref GhostBlock.Floor.XnZp, ref GhostBlock.Floor.XnZn, ref GhostBlock.Floor.XpZn);
-
             }
 
             bool oldCeilingSplitDirectionIsXEqualsZReal = Ceiling.SplitDirectionIsXEqualsZWithDiagonalSplit;
@@ -376,9 +379,9 @@ namespace TombLib.LevelData
                     transformation.TransformValueDiagonalQuad(ref split.XpZp, ref split.XnZp, ref split.XnZn, ref split.XpZn);
                 }
 
-                if (HasGhostBlock)
-                    transformation.TransformValueDiagonalQuad(ref GhostBlock.Ceiling.XpZp, ref GhostBlock.Ceiling.XnZp, ref GhostBlock.Ceiling.XnZn, ref GhostBlock.Ceiling.XpZn);
             }
+
+            GhostBlock?.TransformOffsets(transformation, onlyFloor);
 
             // Rotate applied textures
             if (onlyFloor != false)

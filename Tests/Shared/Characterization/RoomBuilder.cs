@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 
 namespace TestSupport;
@@ -219,6 +220,21 @@ public sealed class RoomBuilder
     {
         CheckArea(new RectangleInt2(x, z, x, z));
         return Add(new GhostBlockInstance { Floor = floor, Ceiling = ceiling, SectorPosition = new VectorInt2(x, z) });
+    }
+
+    /// <summary>Adds a ghost block with a wall in the main half of its diagonal.</summary>
+    /// <param name="x">The sector on X.</param>
+    /// <param name="z">The sector on Z.</param>
+    /// <param name="split">The diagonal, whose main half is the wall.</param>
+    /// <param name="floorRise">The offset of the floor of the open half.</param>
+    public GhostBlockInstance GhostWall(int x, int z, DiagonalSplit split, int floorRise = 0)
+    {
+        GhostBlockInstance ghostBlock = GhostBlock(x, z, default, default);
+        var floor = new SectorSurface { DiagonalSplit = split };
+        floor.SetHeight(split.GetApex(), floorRise);
+        ghostBlock.SetShape(floor, new SectorSurface { DiagonalSplit = split }, wallHalf: true);
+
+        return ghostBlock;
     }
 
     /// <summary>Adds an object, a trigger or a volume to the room, the way the editor does.</summary>

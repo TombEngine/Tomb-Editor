@@ -2,15 +2,21 @@
 
 namespace TombLib.LevelData.Analysis;
 
-/// <summary>What the collision of an engine gets wrong on a diagonal step that the editor draws (<see cref="DiagonalStepIssues"/>).</summary>
+/// <summary>What the collision gets wrong on a diagonal step or a diagonal of a ghost block (<see cref="DiagonalStepIssues"/>), the worst last.</summary>
 public enum DiagonalStepIssue
 {
     /// <summary>The collision holds the step, or there is no diagonal step.</summary>
     None,
 
+    /// <summary>The diagonal of a ghost block runs along the other line than the drawn fold or step, which is not in the collision then. This holds in every engine.</summary>
+    ReplacedDiagonal,
+
     /// <summary>The halves are a different height apart at the two ends of the diagonal, and the collision knows one step for both ends.</summary>
     Uneven,
 
     /// <summary>The halves cross between the two ends of the diagonal, which the collision does not know.</summary>
-    Crossing
+    Crossing,
+
+    /// <summary>The diagonal of a ghost block in a game that writes one slope for the whole surface, so its collision has no halves.</summary>
+    OneSlope
 }

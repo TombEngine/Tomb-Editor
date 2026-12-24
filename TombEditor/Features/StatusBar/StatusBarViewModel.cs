@@ -100,8 +100,8 @@ public partial class StatusBarViewModel : ObservableObject
             UpdateStepHint();
         }
 
-        // Another engine can hold a step that the last one did not.
-        if (obj is Editor.GameVersionChangedEvent or Editor.LevelChangedEvent)
+        // Another engine can hold a step that the last one did not, and a ghost block can have a step of its own.
+        if (obj is Editor.GameVersionChangedEvent or Editor.LevelChangedEvent or Editor.SelectedObjectChangedEvent or Editor.ObjectChangedEvent { Object: GhostBlockInstance })
             UpdateStepHint();
     }
 
@@ -167,32 +167,39 @@ public partial class StatusBarViewModel : ObservableObject
         {
             DiagonalStepIssue.Uneven => (_localizationService.Format("UnevenDiagonalStep", engine), _localizationService.Format("UnevenDiagonalStepTooltip", engine)),
             DiagonalStepIssue.Crossing => (_localizationService.Format("CrossingDiagonalStep", engine), _localizationService.Format("CrossingDiagonalStepTooltip", engine)),
+            DiagonalStepIssue.OneSlope => (_localizationService.Format("OneSlopeGhostBlock", engine), _localizationService.Format("OneSlopeGhostBlockTooltip", engine)),
+            DiagonalStepIssue.ReplacedDiagonal => (_localizationService["ReplacedDiagonal"], _localizationService["ReplacedDiagonalTooltip"]),
             _ => (string.Empty, null)
         };
     }
 
-    // The issue of a diagonal step of the selection; one that crosses goes before one that is only uneven.
+    // The worst issue of a diagonal step of the selected sectors or of the sector of the selected ghost block.
     private DiagonalStepIssue FindSelectedIssue()
     {
         var found = DiagonalStepIssue.None;
+
+        if (_editor.SelectedObject is GhostBlockInstance { Room: { } roomOfGhostBlock } ghostBlock)
+            found = FindIssue(roomOfGhostBlock, ghostBlock.SectorPosition);
 
         if (_editor.SelectedRoom is not { } room || !_editor.SelectedSectors.Valid)
             return found;
 
         foreach (VectorInt2 position in _editor.SelectedSectors.Region.SectorsWidened())
         {
-            foreach (bool floor in new[] { true, false })
-            {
-                DiagonalStepIssue issue = DiagonalStepIssues.Find(room, position, floor);
+            DiagonalStepIssue issue = FindIssue(room, position);
 
-                if (issue == DiagonalStepIssue.Crossing)
-                    return issue;
-
-                if (issue != DiagonalStepIssue.None)
-                    found = issue;
-            }
+            if (issue > found)
+                found = issue;
         }
 
         return found;
+    }
+
+    private static DiagonalStepIssue FindIssue(Room room, VectorInt2 position)
+    {
+        DiagonalStepIssue floor = DiagonalStepIssues.Find(room, position, floor: true);
+        DiagonalStepIssue ceiling = DiagonalStepIssues.Find(room, position, floor: false);
+
+        return floor > ceiling ? floor : ceiling;
     }
 }

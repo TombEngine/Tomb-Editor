@@ -900,6 +900,19 @@ namespace TombLib.LevelData.Compilers
             // The slope that TRX has beside its triangles is not what the engine uses, so only the triangles are reported.
             bool isSlopeBesideTriangles = !rules.HasTriangles && _level.Settings.Engine.Sectors.HasTriangles;
 
+            if (shape.IsGhostBlockDiagonal && !isSlopeBesideTriangles)
+            {
+                if (shape.DescribeReplacedDiagonal(isCeiling, reportRoom, reportPos) is string replaced)
+                    _progressReporter.ReportWarn(replaced);
+
+                if (!rules.HasTriangles)
+                {
+                    _progressReporter.ReportWarn(Step() + ": the game writes one slope for the whole " + (isCeiling ? "ceiling" : "floor") + ", so the two halves are approximated" +
+                        (shape.SplitWallFirst || shape.SplitWallSecond ? " and the wall half is not solid." : "."));
+                    return;
+                }
+            }
+
             if (shape.HalvesCross && !rules.HasCrossingDiagonalSteps)
             {
                 if (!isSlopeBesideTriangles)

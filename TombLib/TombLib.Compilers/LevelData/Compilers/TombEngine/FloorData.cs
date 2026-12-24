@@ -354,10 +354,12 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (!shape.HasPortal)
                 portal = null;
 
+            if (shape.DescribeReplacedDiagonal(isCeiling, reportRoom, reportPos) is string replaced)
+                _progressReporter.ReportWarn(replaced);
+
             if (shape.HalvesCross && !_level.Settings.Engine.Sectors.HasCrossingDiagonalSteps)
             {
-                _progressReporter.ReportWarn(shape.DescribeStep(isCeiling, reportRoom, reportPos) + " has two halves that cross. The engine gets the heights of both, " +
-                    "but it compares them only in the middle of the sector, so it can miss the wall between them.");
+                _progressReporter.ReportWarn(shape.DescribeStep(isCeiling, reportRoom, reportPos) + " has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.");
             }
 
             if (shape.IsSplit)

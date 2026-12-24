@@ -41,6 +41,18 @@ internal static class DiagonalStepNotes
                 + "wrong height or walk through it.");
         }
 
+        if (found.Contains(DiagonalStepIssue.OneSlope))
+        {
+            notes.Add($"The ghost block of {Listed(found[DiagonalStepIssue.OneSlope])} has a diagonal. {engine} writes one slope for a whole floor or ceiling, so the two halves are not in the "
+                + "collision and a wall half is not solid.");
+        }
+
+        if (found.Contains(DiagonalStepIssue.ReplacedDiagonal))
+        {
+            notes.Add($"The ghost block of {Listed(found[DiagonalStepIssue.ReplacedDiagonal])} has its diagonal along the other line than the drawn fold or step. The collision has one diagonal, "
+                + "which is the one of the ghost block, so the drawn one is not in it.");
+        }
+
         return notes.Count > 0 ? notes : null;
     }
 

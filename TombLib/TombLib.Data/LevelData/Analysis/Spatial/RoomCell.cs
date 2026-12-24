@@ -46,7 +46,7 @@ public readonly record struct RoomCell(Room Room, int X, int Z)
         => Room.Position.Y + Ceiling.HeightAt(u, v);
 
     /// <summary>
-    /// Gets whether a point of the sector is inside a wall: a whole wall, or the wall triangle of a diagonal wall.
+    /// Gets whether a point of the sector is inside a wall: a whole wall, or the wall triangle of a diagonal wall or of a ghost block.
     /// </summary>
     /// <param name="u">The fraction on X, 0 to 1.</param>
     /// <param name="v">The fraction on Z, 0 to 1.</param>
@@ -55,9 +55,9 @@ public readonly record struct RoomCell(Room Room, int X, int Z)
     {
         Sector sector = Sector;
 
-        if (sector.Type == SectorType.Floor)
+        if (!sector.HasCollisionWall)
             return false;
 
-        return sector.IsFullWall || SurfaceShape.IsOnSideOf(sector.Floor.DiagonalSplit.GetMainCorner(), u, v);
+        return sector.IsFullWall || SurfaceShape.IsOnSideOf(Floor.DiagonalSplit.GetMainCorner(), u, v);
     }
 }

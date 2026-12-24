@@ -422,26 +422,27 @@ namespace TombEditor
         private GhostBlockInstance UndoObject;
         private SectorSurface Floor;
         private SectorSurface Ceiling;
+        private readonly bool _hasWallHalf;
 
         public TransformGhostBlockUndoInstance(EditorUndoManager parent, GhostBlockInstance obj) : base(parent, obj.Room)
         {
             UndoObject = obj;
             Floor = obj.Floor;
             Ceiling = obj.Ceiling;
+            _hasWallHalf = obj.HasWallHalf;
 
             Valid = () => UndoObject != null && UndoObject.Room != null && Room.ExistsInLevel &&
                           !Room.CoordinateInvalid(UndoObject.SectorPosition);
 
             UndoAction = () =>
             {
-                UndoObject.Floor = Floor;
-                UndoObject.Ceiling = Ceiling;
+                UndoObject.SetShape(Floor, Ceiling, _hasWallHalf);
                 Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
             };
             RedoInstance = () => new TransformGhostBlockUndoInstance(Parent, UndoObject);
         }
 
-        internal override bool HasChanged() => !UndoObject.Floor.Equals(Floor) || !UndoObject.Ceiling.Equals(Ceiling);
+        internal override bool HasChanged() => !UndoObject.HasShape(Floor, Ceiling, _hasWallHalf);
     }
 
     public class RoomPropertyUndoInstance : EditorUndoRedoInstance
@@ -472,7 +473,7 @@ namespace TombEditor
         private Sector[,] Sectors;
 
         // The offsets of the ghost blocks of the room: turning a sector turns them with it.
-        private readonly List<(GhostBlockInstance GhostBlock, SectorSurface Floor, SectorSurface Ceiling)> _ghostBlocks;
+        private readonly List<(GhostBlockInstance GhostBlock, SectorSurface Floor, SectorSurface Ceiling, bool HasWallHalf)> _ghostBlocks;
 
         public GeometryUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
         {
@@ -485,7 +486,7 @@ namespace TombEditor
                 for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
                     Sectors[i, j] = Room.Sectors[x, z].Clone();
 
-            _ghostBlocks = [.. room.GhostBlocks.Select(ghostBlock => (ghostBlock, ghostBlock.Floor, ghostBlock.Ceiling))];
+            _ghostBlocks = [.. room.GhostBlocks.Select(ghostBlock => (ghostBlock, ghostBlock.Floor, ghostBlock.Ceiling, ghostBlock.HasWallHalf))];
 
             Valid = () => (Room != null && Room.ExistsInLevel && Room.SectorSize == Area.Size);
 
@@ -534,18 +535,17 @@ namespace TombEditor
                 }
             }
 
-            return _ghostBlocks.Any(before => before.GhostBlock.Room == Room && !(before.GhostBlock.Floor.Equals(before.Floor) && before.GhostBlock.Ceiling.Equals(before.Ceiling)));
+            return _ghostBlocks.Any(before => before.GhostBlock.Room == Room && !before.GhostBlock.HasShape(before.Floor, before.Ceiling, before.HasWallHalf));
         }
 
         private void RestoreGhostBlocks()
         {
-            foreach ((GhostBlockInstance ghostBlock, SectorSurface floor, SectorSurface ceiling) in _ghostBlocks)
+            foreach ((GhostBlockInstance ghostBlock, SectorSurface floor, SectorSurface ceiling, bool hasWallHalf) in _ghostBlocks)
             {
-                if (ghostBlock.Room != Room || (ghostBlock.Floor.Equals(floor) && ghostBlock.Ceiling.Equals(ceiling)))
+                if (ghostBlock.Room != Room || ghostBlock.HasShape(floor, ceiling, hasWallHalf))
                     continue;
 
-                ghostBlock.Floor = floor;
-                ghostBlock.Ceiling = ceiling;
+                ghostBlock.SetShape(floor, ceiling, hasWallHalf);
                 Parent.Changes.ObjectChange(ghostBlock, ObjectChangeType.Change);
             }
         }

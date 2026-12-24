@@ -50,17 +50,29 @@ internal readonly struct RoomSectorShape
     /// </summary>
     public readonly bool HalvesCross;
 
+    /// <summary>Gets whether the diagonal is the one of a ghost block instead of a drawn one (<see cref="GhostBlockInstance.HasActingDiagonal"/>).</summary>
+    public readonly bool IsGhostBlockDiagonal;
+
+    /// <summary>Gets whether a fold or a step is drawn along the other line, which the diagonal of the ghost block replaces in the collision.</summary>
+    public readonly bool ReplacesDrawnDiagonal;
+
     /// <summary>Reads a floor or ceiling of a sector.</summary>
     /// <param name="sector">The sector.</param>
     /// <param name="floor">Whether to read the floor instead of the ceiling.</param>
     /// <param name="portalType">The traversable portal through the surface.</param>
-    /// <param name="wall">Whether the sector is a wall.</param>
+    /// <param name="wall">Whether the sector is drawn as a wall.</param>
     /// <param name="rules">The rules of the engine.</param>
     public RoomSectorShape(Sector sector, bool floor, Room.RoomConnectionType portalType, bool wall, SectorShapeRules rules)
     {
-        SectorSurface collision = floor ? sector.Floor : sector.Ceiling;
+        IsGhostBlockDiagonal = sector.GhostBlock?.HasActingDiagonal(floor) == true;
+        ReplacesDrawnDiagonal = sector.GhostBlock?.ReplacesDrawnDiagonal(floor) == true;
+
+        // With a diagonal of the ghost block the surface of the collision is a step or a wall of its own, written as a drawn one of that shape is. Otherwise the offsets of the ghost block are
+        // added to the drawn surface, which keeps its shape.
+        bool isCollisionWall = wall || (IsGhostBlockDiagonal && sector.HasCollisionWall);
+        SectorSurface collision = IsGhostBlockDiagonal ? sector.GetCollisionSurface(floor) : floor ? sector.Floor : sector.Ceiling;
         SectorSurface surface = rules.ToEngineUnits(collision);
-        SectorSurface ghost = sector.HasGhostBlock ? rules.ToEngineUnits(sector.GhostBlock.GetActingOffsets(floor)) : default;
+        SectorSurface ghost = sector.HasGhostBlock && !IsGhostBlockDiagonal ? rules.ToEngineUnits(sector.GhostBlock.GetActingOffsets(floor)) : default;
 
         var heights = new ShapeHeights(surface.XnZn + ghost.XnZn, surface.XnZp + ghost.XnZp, surface.XpZn + ghost.XpZn, surface.XpZp + ghost.XpZp,
             StepAtXn: 0, StepAtXp: 0, StepHalfApproximation.None);
@@ -110,15 +122,15 @@ internal readonly struct RoomSectorShape
                 break;
             case DiagonalSplit.XnZn:
             case DiagonalSplit.XnZp:
-                SplitWallFirst = wall;
+                SplitWallFirst = isCollisionWall;
                 SplitWallSecond = false;
-                heights = rules.ReadDiagonalStep(heights, surface, ghost, wall);
+                heights = rules.ReadDiagonalStep(heights, surface, ghost, isCollisionWall);
                 break;
             case DiagonalSplit.XpZn:
             case DiagonalSplit.XpZp:
                 SplitWallFirst = false;
-                SplitWallSecond = wall;
-                heights = rules.ReadDiagonalStep(heights, surface, ghost, wall);
+                SplitWallSecond = isCollisionWall;
+                heights = rules.ReadDiagonalStep(heights, surface, ghost, isCollisionWall);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(sector));
@@ -132,7 +144,7 @@ internal readonly struct RoomSectorShape
         DiagonalStepAtXp = heights.StepAtXp;
         StepHalfApproximation = heights.StepHalfApproximation;
         StepHalfHasOwnHeights = StepHalfShape.HasOwnHeights(surface);
-        HalvesCross = !wall && !(SplitPortalFirst && SplitPortalSecond) && collision.StepHalfDetached && collision.HalvesCross;
+        HalvesCross = !isCollisionWall && !(SplitPortalFirst && SplitPortalSecond) && collision.StepHalfDetached && collision.HalvesCross;
     }
 
     /// <summary>Reads the floor and the ceiling of a sector that is not a complete wall, each with the traversable portal through it.</summary>
@@ -154,7 +166,18 @@ internal readonly struct RoomSectorShape
     /// <param name="room">The room.</param>
     /// <param name="position">The position of the sector in the room.</param>
     public string DescribeStep(bool isCeiling, Room room, VectorInt2 position)
-        => $"Diagonal {(isCeiling ? "ceiling" : "floor")} step in room '{room}' at {position}";
+        => $"Diagonal {(isCeiling ? "ceiling" : "floor")} step {(IsGhostBlockDiagonal ? "of the ghost block " : string.Empty)}in room '{room}' at {position}";
+
+    /// <summary>
+    /// Describes a diagonal of a ghost block that a drawn one does not fit (<see cref="ReplacesDrawnDiagonal"/>), or gets <see langword="null"/>. It is no fault: the collision is the one of the
+    /// ghost block.
+    /// </summary>
+    /// <param name="isCeiling">Whether the shape is that of the ceiling.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="position">The position of the sector in the room.</param>
+    public string? DescribeReplacedDiagonal(bool isCeiling, Room room, VectorInt2 position)
+        => !ReplacesDrawnDiagonal ? null : $"The ghost block in room '{room}' at {position} cuts the {(isCeiling ? "ceiling" : "floor")} along the other diagonal than the drawn one. " +
+            "The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.";
 
     /// <summary>Gets whether a traversable portal leads through the surface, through both triangles or one of them.</summary>
     public bool HasPortal => SplitPortalFirst || SplitPortalSecond;

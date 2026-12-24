@@ -6,6 +6,7 @@ using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -64,6 +65,50 @@ public class StatusBarStepHintTests
             SetStep(editor, -1, 2);
 
             StringAssert.Contains(bar.StepHintText, "cross");
+        });
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR2, "TR2 has no collision for its diagonal")]
+    [DataRow(TRVersion.Game.TR4, "")]
+    public void TheDiagonalOfASelectedGhostBlockHasAHintToo(TRVersion.Game game, string expected)
+    {
+        WithBar(game, (editor, bar) =>
+        {
+            var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(3, 3) };
+            editor.SelectedRoom.AddObject(editor.Level, ghostBlock);
+            editor.SelectedObject = ghostBlock;
+
+            Assert.IsFalse(bar.HasStepHint, "The ghost block has no diagonal.");
+
+            ghostBlock.SetDiagonalWall();
+            editor.ObjectChange(ghostBlock, ObjectChangeType.Change);
+
+            Assert.AreEqual(expected.Length > 0, bar.HasStepHint);
+            StringAssert.Contains(bar.StepHintText, expected);
+
+            editor.SelectedObject = null;
+
+            Assert.IsFalse(bar.HasStepHint);
+        });
+    }
+
+    [TestMethod]
+    public void AGhostBlockThatIsCutAlongTheOtherLineThanTheDrawnStepHasAHint()
+    {
+        WithBar(TRVersion.Game.TombEngine, static (editor, bar) =>
+        {
+            SetStep(editor, 1, 1);
+            var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(2, 2), Floor = new SectorSurface { DiagonalSplit = DiagonalSplit.XpZp } };
+            editor.SelectedRoom.AddObject(editor.Level, ghostBlock);
+            editor.SelectedObject = ghostBlock;
+
+            StringAssert.Contains(bar.StepHintText, "drawn");
+
+            ghostBlock.TurnDiagonal();
+            editor.ObjectChange(ghostBlock, ObjectChangeType.Change);
+
+            Assert.IsFalse(bar.HasStepHint, bar.StepHintText);
         });
     }
 

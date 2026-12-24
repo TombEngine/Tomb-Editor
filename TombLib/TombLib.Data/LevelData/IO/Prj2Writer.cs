@@ -871,12 +871,12 @@ namespace TombLib.LevelData.IO
                         }
 
                         // Files without this chunk are from versions where a ghost block on a diagonal wall had no effect (see LegacyRepair).
-                        if (ghostBlock.HasOffsets && ghostBlock.Sector.IsDiagonalWall)
+                        if (ghostBlock.HasDiagonal || (ghostBlock.HasOffsets && ghostBlock.Sector.IsDiagonalWall))
                         {
                             using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectGhostBlockDiagonal, LEB128.MaximumSize1Byte))
                             {
                                 LEB128.Write(chunkIO.Raw, objectInstanceLookup.TryGetOrDefault(ghostBlock, -1));
-                                LEB128.Write(chunkIO.Raw, 0);
+                                GhostBlockDiagonalData.Write(chunkIO.Raw, ghostBlock);
                             }
                         }
                     }

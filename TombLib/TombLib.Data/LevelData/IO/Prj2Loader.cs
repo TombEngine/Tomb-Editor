@@ -1821,11 +1821,12 @@ namespace TombLib.LevelData.IO
                 else if (id3 == Prj2Chunks.ObjectGhostBlockDiagonal)
                 {
                     if (newObjects.GetValueOrDefault(objectID) is GhostBlockInstance ghostBlock)
+                    {
                         diagonalGhostBlocks?.Add(ghostBlock);
 
-                    // Other flags are data of a newer version.
-                    if (LEB128.ReadLong(chunkIO.Raw) != 0)
-                        chunkIO.ReportUnknownData();
+                        if (!GhostBlockDiagonalData.Read(chunkIO.Raw, ghostBlock))
+                            chunkIO.ReportUnknownData();
+                    }
                 }
                 else if (id3 == Prj2Chunks.ObjectTrigger)
                 {
