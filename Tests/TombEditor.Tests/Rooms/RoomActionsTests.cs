@@ -209,7 +209,6 @@ public sealed class RoomActionsTests
         }, static s => EditorActions.DeleteRooms([s.Room1, s.Room2]));
         log.Write("a room that is not selected", static s => { }, static s => EditorActions.DeleteRooms([s.Room2]));
         log.Write("in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => EditorActions.DeleteRooms([s.Room2]));
-        log.Write("without an undo step", static s => { }, static s => EditorActions.DeleteRooms([s.Room1], recordUndo: false));
         log.Write("without the notice of the triggers", static s => { }, static s => EditorActions.DeleteRooms([s.Room1], announceTriggers: false));
         log.Write("next to a flipped room", static s => Flip(s, s.Room2), static s => EditorActions.DeleteRooms([s.Room1]));
         log.Write("a flipped room, given twice", static s => Flip(s, s.Room1), static s => EditorActions.DeleteRooms([s.Room1, s.Room1.AlternateRoom, s.Room1]));

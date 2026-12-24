@@ -127,10 +127,6 @@ public sealed class UndoStepChanges
                     AddRooms(UndoChangeKind.RoomProperties, [((EditorUndoRedoInstance)instance).Room]);
                     break;
 
-                case AddRoomUndoInstance or AddAdjoiningRoomUndoInstance:
-                    AddRooms(UndoChangeKind.RoomsAdded, [((EditorUndoRedoInstance)instance).Room]);
-                    break;
-
                 case MoveRoomsUndoInstance move:
                     AddRooms(UndoChangeKind.RoomsMoved, move.MovedRooms);
                     break;

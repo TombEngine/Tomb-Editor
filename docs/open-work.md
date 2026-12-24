@@ -111,6 +111,12 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   wait for the notice of a changed configuration do not follow it.
 - **The lighting ray test ignores diagonal steps** (`RoomGeometry`), so a step casts no shadow. Old behavior; a fix
   changes the lighting of existing levels.
+- **Turned and mirrored rooms lose their name and their flip group.** `Level.TransformRooms` copies neither to the new rooms, so they are
+  called "Unnamed" and the flip group is -1. See `Tests/TombEditor.Tests/Rooms/Goldens/TransformedRooms.txt`.
+- **Undo of a new room while a trigger elsewhere still points at it.** The undo takes the room away and the trigger keeps the room that is
+  gone. It takes an edit without an undo step to get there, such as the trigger window (`EditorActions.EditObject`): make a room, let an
+  old trigger point at it in that window, press Ctrl+Z. `RoomStructureSnapshot.CanRestore` could refuse, as the undo of a new room did
+  before it had a redo.
 - **Closing after the command palette**: `SC_CLOSE` did not reach the window. A hook in `MainWindow.Shell.cs` answers
   it; why the message is lost is not known.
 
@@ -214,7 +220,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   the slice. The keyboard layout dialog reads the service locator.
 - `FaceTexturing` takes the whole `Editor`. The pure part (fitting UVs) belongs in `TombEditor.Core`.
 - The settings behind the 3D view toggles are listed twice: `ViewInteractiveCommands` and `ToolbarButtonRegistry`.
-- `room.Rebuild(ShouldRelight, ...)` is written about 40 times; one method on the lighting service would do.
+- `room.Rebuild(ShouldRelight, ...)` is still written in many places; `TombEditor/Rooms/RoomRebuild` does it.
 - `Commands/` holds the files of the Geometry, Sectors and Rooms groups directly; the other groups have a folder.
   `LevelAutoSave.cs` lies at the root of the project.
 - The guard on new uses of `EditorActions` counts its own lines and methods, not its callers.

@@ -61,13 +61,11 @@ public class RoomStructureUndoTests
     public void UndoOfRoomCreationDoesNotPushAnEntry()
     {
         using var scenario = new RoomStructureScenario();
-        var room = new Room(scenario.Level, 12, 12, Vector3.Zero, "New room") { Position = new VectorInt3(0, 0, 40) };
-        scenario.Level.Rooms[3] = room;
-        scenario.Editor.UndoManager.PushRoomCreated(room);
 
+        EditorActions.MakeNewRoom(5);
         scenario.Editor.UndoManager.Undo();
 
-        Assert.IsNull(scenario.Level.Rooms[3]);
+        Assert.IsNull(scenario.Level.Rooms[5]);
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
 

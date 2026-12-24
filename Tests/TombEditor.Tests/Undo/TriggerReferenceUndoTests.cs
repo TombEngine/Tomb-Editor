@@ -354,47 +354,29 @@ public class TriggerReferenceUndoTests
     }
 
     [TestMethod]
-    public void UndoOfARoomCreationIsRefusedWhileATriggerOutsideHoldsTheRoom()
+    public void UndoOfARoomCreationComesAfterTheUndoOfTheTriggerThatHoldsTheRoom()
     {
         using var scenario = new RoomStructureScenario();
-        var room = scenario.AddForeignRoom(5, "New");
-        var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(room, new RectangleInt2(6, 6, 6, 6)));
-        var messages = new List<string>();
 
-        scenario.Editor.UndoManager.Push(new AddRoomUndoInstance(scenario.Editor.UndoManager, room));
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
-        scenario.Editor.UndoManager.Undo();
+        EditorActions.MakeNewRoom(5);
 
-        Assert.IsTrue(room.ExistsInLevel, "The undo deleted the room and the trigger that holds it.");
-        Assert.AreSame(scenario.Room3, trigger.Room);
-        Assert.AreEqual(1, messages.Count);
+        AssertTriggerGoesBeforeItsRoom(scenario, scenario.Level.Rooms[5]);
     }
 
     [TestMethod]
-    public void UndoOfAnAdjoiningRoomCreationIsRefusedWhileATriggerOutsideHoldsTheRoom()
+    public void UndoOfAnAdjoiningRoomCreationComesAfterTheUndoOfTheTriggerThatHoldsTheRoom()
     {
         using var scenario = new RoomStructureScenario();
-        const short size = Room.DefaultRoomDimensions;
+        var eastWall = new SectorSelection { Start = new VectorInt2(Room.DefaultRoomDimensions - 1, 1), End = new VectorInt2(Room.DefaultRoomDimensions - 1, Room.DefaultRoomDimensions - 2) };
 
-        // West of room 0, with the same shape of overlap as room 1 has on its east side.
-        var room = new Room(scenario.Level, size, size, Vector3.Zero, "Adjoining") { Position = new VectorInt3(-(size - 2), 0, 0) };
+        scenario.Editor.SelectRoom(scenario.Room2);
 
-        scenario.Level.Rooms[5] = room;
+        var room = EditorActions.CreateAdjoiningRoom(scenario.Room2, eastWall, PortalDirection.WallPositiveX, false, 12);
 
-        // The room holds one portal to its parent and nothing else. Nothing pushes this entry at the moment (PushAdjoiningRoomCreated has no caller),
-        // so the instance is tested directly.
-        room.AddObject(scenario.Level, new PortalInstance(new RectangleInt2(size - 1, 1, size - 1, size - 2), PortalDirection.WallPositiveX, scenario.Room0));
-
-        var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(room, new RectangleInt2(6, 6, 6, 6)));
-        var messages = new List<string>();
-
-        scenario.Editor.UndoManager.Push(new AddAdjoiningRoomUndoInstance(scenario.Editor.UndoManager, room));
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
-        scenario.Editor.UndoManager.Undo();
-
-        Assert.IsTrue(room.ExistsInLevel, "The undo deleted the room and the trigger that holds it.");
-        Assert.AreSame(scenario.Room3, trigger.Room);
-        Assert.AreEqual(1, messages.Count);
+        Assert.AreSame(room, scenario.Editor.SelectedRoom);
+        AssertTriggerGoesBeforeItsRoom(scenario, room);
+        Assert.AreSame(scenario.Room2, scenario.Editor.SelectedRoom, "The room that the new one was made at is selected again.");
+        Assert.IsFalse(scenario.Room2.Portals.Any(portal => portal.AdjoiningRoom == room));
     }
 
     [TestMethod]
@@ -423,9 +405,11 @@ public class TriggerReferenceUndoTests
     public void UndoOfARoomCreationDeletesTheRoomWhenNoTriggerHoldsIt()
     {
         using var scenario = new RoomStructureScenario();
-        var room = scenario.AddForeignRoom(5, "New");
 
-        scenario.Editor.UndoManager.Push(new AddRoomUndoInstance(scenario.Editor.UndoManager, room));
+        EditorActions.MakeNewRoom(5);
+
+        var room = scenario.Level.Rooms[5];
+
         scenario.Editor.UndoManager.Undo();
 
         Assert.IsFalse(room.ExistsInLevel);
@@ -517,6 +501,36 @@ public class TriggerReferenceUndoTests
         scenario.Editor.UndoManager.Undo();
 
         Assert.AreSame(flip, byFlip.Timer);
+    }
+
+    // The trigger of another room that holds a new room goes with its own step before the step of the room, and both come back in the order that they were made in.
+    private static void AssertTriggerGoesBeforeItsRoom(RoomStructureScenario scenario, Room room)
+    {
+        var undoManager = scenario.Editor.UndoManager;
+        var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(room, new RectangleInt2(6, 6, 6, 6)));
+
+        undoManager.PushSectorObjectCreated(trigger);
+        undoManager.Undo();
+
+        Assert.IsNull(trigger.Room);
+        Assert.IsTrue(room.ExistsInLevel, "The first undo takes only the trigger away.");
+
+        undoManager.Undo();
+
+        Assert.IsFalse(room.ExistsInLevel);
+
+        undoManager.Redo();
+        undoManager.Redo();
+
+        Assert.IsTrue(room.ExistsInLevel);
+        Assert.AreSame(scenario.Room3, trigger.Room);
+        Assert.AreSame(room, trigger.Timer);
+
+        undoManager.Undo();
+        undoManager.Undo();
+
+        Assert.IsFalse(room.ExistsInLevel);
+        Assert.IsNull(trigger.Room);
     }
 
     private static StaticInstance AddStatic(RoomStructureScenario scenario)

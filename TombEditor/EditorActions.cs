@@ -1292,7 +1292,7 @@ namespace TombEditor
 
         /// <param name="announceTriggers">Whether a delete that does not ask tells the user how many triggers went with the rooms.
         /// A caller that asked the user already (with the count) passes <see langword="false"/>.</param>
-        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null, bool recordUndo = true, bool announceTriggers = true)
+        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null, bool announceTriggers = true)
         {
             if (!rooms_.Any())
                 return;
@@ -1321,7 +1321,7 @@ namespace TombEditor
             }
 
             // Do it finally
-            using var undo = recordUndo ? new RoomStructureUndoInstance(_editor.UndoManager, rooms) : null;
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, rooms);
             List<Room> adjoiningRooms = rooms.SelectMany(room => room.Portals)
                 .Select(portal => portal.AdjoiningRoom)
                 .Distinct()
@@ -1362,7 +1362,7 @@ namespace TombEditor
             _editor.RoomListChange();
             _editor.RoomGeometryChange(_editor.SelectedRoom);
 
-            undo?.Push();
+            undo.Push();
 
             if (owner == null && announceTriggers)
                 DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: true, selectedRoomCount);

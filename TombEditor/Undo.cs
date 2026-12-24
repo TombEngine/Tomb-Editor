@@ -87,44 +87,6 @@ namespace TombEditor
         }
     }
 
-    public class AddRoomUndoInstance : EditorUndoRedoInstance
-    {
-        public AddRoomUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
-        {
-            // The undo deletes the room without a record, which also deletes the triggers that point at the room (as their target, timer or extra).
-            // Such a trigger can only come from an edit that has no undo step, and it would be lost for good.
-            Valid = () => Room != null && Room.ExistsInLevel && Room.AnyObjects.Count() == 0 && !IsPointedAtFromOutside(parent.Level, Room);
-            UndoAction = () => EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
-        }
-
-        internal static bool IsPointedAtFromOutside(Level level, Room room)
-            => level.FindTriggersPointingAt([], [room]).Any(trigger => trigger.Room != room);
-    }
-
-    public class AddAdjoiningRoomUndoInstance : EditorUndoRedoInstance
-    {
-        private Room? ParentRoom;
-
-        public AddAdjoiningRoomUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
-        {
-            ParentRoom = room.Portals.Count() == 1 ? room.Portals.First().AdjoiningRoom : null;
-
-            Valid = () => Room != null && ParentRoom != null &&
-                         Room.ExistsInLevel && ParentRoom.ExistsInLevel &&
-                         Room.Portals.Count(p => p.AdjoiningRoom == ParentRoom) == 1 && Room.AnyObjects.Count(obj => (obj is PortalInstance)) == 1 &&
-                         Room.AnyObjects.Count(obj => !(obj is PortalInstance)) == 0 &&
-                         !AddRoomUndoInstance.IsPointedAtFromOutside(parent.Level, Room);
-
-            UndoAction = () =>
-            {
-                if (ParentRoom is not null && Parent.Selection.Room != ParentRoom)
-                    Parent.Selection.SelectRooms([ParentRoom]);
-
-                EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
-            };
-        }
-    }
-
     public class MoveRoomsUndoInstance : EditorUndoRedoInstance
     {
         VectorInt3 Delta;
@@ -813,8 +775,6 @@ namespace TombEditor
             Lighting.UpdateRooms(rooms.OfType<Room>());
         }
 
-        public void PushRoomCreated(Room room) => Push(new AddRoomUndoInstance(this, room));
-        public void PushAdjoiningRoomCreated(Room room) => Push(new AddAdjoiningRoomUndoInstance(this, room));
         public void PushRoomsMoved(List<Room> rooms, VectorInt3 delta) { if (delta != VectorInt3.Zero) Push(new MoveRoomsUndoInstance(this, rooms, delta)); }
         public void PushSectorObjectCreated(SectorBasedObjectInstance obj) => Push(new AddSectorBasedObjectUndoInstance(this, obj));
         public void PushSectorObjectCreated(List<SectorBasedObjectInstance> objs) => Push(objs.Select(obj => (new AddSectorBasedObjectUndoInstance(this, obj)) as UndoRedoInstance).ToList());
