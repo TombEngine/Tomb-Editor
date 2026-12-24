@@ -16,6 +16,8 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
@@ -438,6 +440,41 @@ public sealed class LevelViewportTests
             ClickCenter(panel);
             Assert.AreSame(ghost, editor.SelectedObject);
         });
+    }
+
+    [TestMethod]
+    public void TheHandlesOfAGhostBlockOnADiagonalWallArePickedInTheOpenHalfOnly()
+    {
+        var level = Level.CreateSimpleLevel();
+        var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(2, 2) };
+        level.Rooms[0].AddObject(level, ghost);
+        ghost.Sector.Type = SectorType.Wall;
+
+        foreach (DiagonalSplit split in new[] { DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn, DiagonalSplit.None })
+        {
+            ghost.Sector.Floor.DiagonalSplit = ghost.Sector.Ceiling.DiagonalSplit = split;
+
+            for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+            {
+                foreach (bool floor in new[] { true, false })
+                {
+                    ghost.SelectedCorner = null;
+
+                    // Up to the ceiling or down to the floor, from just before the handle.
+                    Vector3 direction = floor ? -Vector3.UnitY : Vector3.UnitY;
+                    var ray = new Ray(ghost.ControlPositions(floor)[(int)corner] - (direction * 200.0f), direction);
+                    bool isHidden = split == DiagonalSplit.None || corner == split.GetMainCorner();
+                    string message = split + " " + corner + " floor " + floor;
+
+                    Assert.IsNull(LevelPanel.PickGhostBlockHandle(ghost, ray, nearest: 50.0f), message);
+                    Assert.IsNull(ghost.SelectedCorner, message);
+
+                    Assert.AreEqual(!isHidden, LevelPanel.PickGhostBlockHandle(ghost, ray, float.PositiveInfinity) is not null, message);
+                    Assert.AreEqual(isHidden ? null : (SectorEdge?)corner, ghost.SelectedCorner, message);
+                    Assert.IsTrue(isHidden || ghost.SelectedFloor == floor, message);
+                }
+            }
+        }
     }
 
     [TestMethod]

@@ -3,6 +3,8 @@ using System.Windows;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests;
 
@@ -141,6 +143,38 @@ public class ClipboardDataTests
         copy.MergeInto(target, new VectorInt2(20, 0));
 
         Assert.AreEqual(2, target.Level.ExistingRooms.Count);
+    }
+
+    [TestMethod]
+    public void RoomsThatAnOlderVersionCopied_TellWhatWasRepairedInThem()
+    {
+        byte[] bytes;
+
+        using (Editor source = UndoTestSupport.CreateEditor())
+        {
+            Sector sector = source.SelectedRoom.Sectors[4, 5];
+            sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
+            sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+            source.SelectedRoom.AddObject(source.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(4, 5), Floor = new SectorSurface { XpZn = Level.FullClickHeight } });
+            bytes = ClipboardHelper.ToBytes(new RoomClipboardData(source, Vector2.Zero));
+        }
+
+        using (Editor current = UndoTestSupport.CreateEditor())
+        {
+            Assert.IsNull(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!.MergeInto(current, new VectorInt2(20, 0)));
+            Assert.IsTrue(current.SelectedRoom.Sectors[4, 5].GhostBlock.HasOffsets);
+        }
+
+        // An older version does not write the chunk of such a ghost block. Here it has a name that no version knows.
+        bytes[bytes.AsSpan().IndexOf("TeGhostDiag"u8)] = (byte)'X';
+
+        using Editor target = UndoTestSupport.CreateEditor();
+        string? repair = ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!.MergeInto(target, new VectorInt2(20, 0));
+
+        StringAssert.Contains(repair, "ghost blocks on diagonal walls");
+        StringAssert.Contains(repair, "[4, 5]");
+        Assert.IsFalse(target.SelectedRoom.Sectors[4, 5].GhostBlock.HasOffsets);
     }
 
     private static T ThroughBytes<T>(T data) where T : class, IClipboardData<T>

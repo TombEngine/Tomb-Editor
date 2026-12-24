@@ -115,6 +115,7 @@ public sealed class LevelImporter : ILevelImporter
 		CancellationToken cancellationToken)
 	{
 		var failures = new List<Prj2UpdateFailure>();
+		var repairs = new List<Prj2Repair>();
 		bool updates = request.Mode != LevelImportMode.KeepInPlace || request.UpdateGameSettings;
 		(string File, string? CopiedFrom)[] toUpdate = request.Mode == LevelImportMode.KeepInPlace
 			? [.. (updates ? Prj2Files.ListLevelFiles(folder) : []).Select(static file => (file, (string?)null))]
@@ -159,7 +160,8 @@ public sealed class LevelImporter : ILevelImporter
 
 					try
 					{
-						_ = Prj2GameSettings.Update(file, project, names.DataFileName, copiedFrom, cancellationToken);
+						if (Prj2GameSettings.Update(file, project, names.DataFileName, copiedFrom, cancellationToken).Repair is { } repair)
+							repairs.Add(repair);
 					}
 					catch (Exception exception) when (exception is not OperationCanceledException)
 					{
@@ -182,7 +184,7 @@ public sealed class LevelImporter : ILevelImporter
 			? LevelScriptSection.For(project.Engine).Register(names.Name, names.DataFileName, request.AmbientSoundId, request.EnableHorizon)
 			: null;
 
-		return new LevelImportResult(changed, LevelRecords.ToLevel(changed, entry), registration, failures);
+		return new LevelImportResult(changed, LevelRecords.ToLevel(changed, entry), registration, failures, repairs);
 	}
 
 	// A copy that could not be updated keeps the paths of the original, which lead to other places from its folder.

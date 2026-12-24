@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Nickelony.Toolkit.MessageBox;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -7,7 +8,9 @@ using TombLib;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF;
 
 namespace TombEditor
 {
@@ -136,7 +139,22 @@ namespace TombEditor
             }
         }
 
-        public void MergeInto(Editor editor, VectorInt2 offset)
+#nullable enable
+        /// <summary>Adds the rooms to the level of the editor, and shows the user what had to be repaired in them, as opening their level does.</summary>
+        /// <param name="owner">The window that the dialog belongs to.</param>
+        /// <param name="editor">The editor.</param>
+        /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
+        public void Paste(IWindowOwner owner, Editor editor, VectorInt2 offset)
+        {
+            if (MergeInto(editor, offset) is { } repair)
+                UserDialogs.Show(owner, repair, "Paste rooms", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>Adds the rooms to the level of the editor.</summary>
+        /// <param name="editor">The editor.</param>
+        /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
+        /// <returns>What had to be repaired in rooms that an older version copied (<see cref="Level.RepairMessage"/>), or <see langword="null"/>.</returns>
+        public string? MergeInto(Editor editor, VectorInt2 offset)
         {
             var level = CreateLevel();
             var newRooms = level.ExistingRooms;
@@ -157,6 +175,9 @@ namespace TombEditor
                 newRooms.SelectMany(r => r.Objects.OfType<IHasLuaName>().Where(ob => ob.SupportsLuaName())).ToList().ForEach(i => i.AllocateNewLuaName());
             if (editor.Level.Settings.Engine.Objects.GivesPastedRoomsScriptIds)
                 newRooms.ForEach(r => r.Objects.Where(ob => ob is PositionAndScriptBasedObjectInstance).ToList().ForEach(i => ((PositionAndScriptBasedObjectInstance)i).AllocateNewScriptId()));
+
+            return level.RepairMessage;
         }
+#nullable restore
     }
 }

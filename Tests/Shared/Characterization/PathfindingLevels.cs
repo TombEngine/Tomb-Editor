@@ -35,6 +35,8 @@ public static class PathfindingLevels
         ["FloorPortals"] = FloorPortals,
         ["FlipRooms"] = FlipRooms,
         ["GhostBlocks"] = GhostBlocks,
+        ["GhostBlocksOnRaisedFloors"] = GhostBlocksOnRaisedFloors,
+        ["GhostBridges"] = GhostBridges,
         ["NoPathfinding"] = NoPathfinding
     };
 
@@ -281,6 +283,59 @@ public static class PathfindingLevels
         room.GhostBlock(8, 2, Surface(-Click, -Click, -Click, -Click), default);
         room.GhostBlock(2, 4, default, Surface(-Click, -Click, -Click, -Click));
         room.GhostBlock(4, 4, default, Surface(-2 * Click, -2 * Click, -2 * Click, -2 * Click));
+    }
+
+    // Ghost blocks on floors that are not at the height of their room: on a floor four clicks up raised as a whole, one corner raised, with only a ceiling,
+    // without offsets and lowered; on a slope; and on a diagonal step and a diagonal wall. Beside them a dry bank over a pool four clicks deep with a floor
+    // of two clicks, where a ghost block raises the floor by one click, lowers it by one, and lowers only the ceiling.
+    private static void GhostBlocksOnRaisedFloors(LevelBuilder builder)
+    {
+        RoomBuilder room = builder.AddRoom("Raised", 14, 8);
+
+        room.Floor(new RectangleInt2(1, 1, 12, 6), 4 * Click);
+        room.FloorSlope(new RectangleInt2(2, 4, 4, 4), Direction.PositiveX, Click, 4 * Click);
+        room.FloorCorners(6, 4, 6 * Click, 6 * Click, 4 * Click, 6 * Click, DiagonalSplit.XnZp);
+        room.FloorCorners(8, 4, 6 * Click, 6 * Click, 4 * Click, 6 * Click).DiagonalWall(8, 4, DiagonalSplit.XnZp);
+
+        room.GhostBlock(2, 2, Surface(Click, Click, Click, Click), default);
+        room.GhostBlock(4, 2, Surface(3 * Click, 0, 0, 0), default);
+        room.GhostBlock(6, 2, default, Surface(-Click, -Click, -Click, -Click));
+        room.GhostBlock(8, 2, default, default);
+        room.GhostBlock(10, 2, Surface(-2 * Click, -2 * Click, -2 * Click, -2 * Click), default);
+        room.GhostBlock(3, 4, Surface(Click, Click, Click, Click), default);
+        room.GhostBlock(6, 4, Surface(Click, Click, Click, Click), default);
+        room.GhostBlock(8, 4, Surface(Click, Click, Click, Click), default);
+
+        RoomBuilder bank = builder.AddRoom("Bank", 10, 4, new VectorInt3(0, 0, 11));
+        RoomBuilder pool = builder.AddRoom("Pool", 10, 4, new VectorInt3(0, -4 * Click, 11), ceiling: 4 * Click);
+
+        pool.Room.Properties.Type = RoomType.Water;
+        pool.Floor(new RectangleInt2(1, 1, 8, 2), 2 * Click);
+        pool.GhostBlock(2, 1, Surface(Click, Click, Click, Click), default);
+        pool.GhostBlock(4, 1, Surface(-Click, -Click, -Click, -Click), default);
+        pool.GhostBlock(6, 1, default, Surface(-Click, -Click, -Click, -Click));
+        bank.Portal(new RectangleInt2(1, 1, 8, 2), PortalDirection.Floor, pool.Room);
+    }
+
+    // Two rooms cut in half by a pit under an open floor portal, too deep to step out of and too wide to jump over. Ghost blocks close the portal
+    // along one lane: in the first room they raise the floor over the pit by one click, in the second they lower the ceiling of the pit, so the floor over it stays level.
+    private static void GhostBridges(LevelBuilder builder)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            RoomBuilder bank = builder.AddRoom(i == 0 ? "FloorBridge" : "CeilingBridge", 10, 6, new VectorInt3(0, 0, 10 * i));
+            RoomBuilder pit = builder.AddRoom("Pit" + i, 6, 6, new VectorInt3(2, -8 * Click, 10 * i), ceiling: 8 * Click);
+
+            bank.Portal(new RectangleInt2(3, 1, 6, 4), PortalDirection.Floor, pit.Room);
+
+            for (int x = 0; x < 4; x++)
+            {
+                if (i == 0)
+                    bank.GhostBlock(3 + x, 2, Surface(Click, Click, Click, Click), default);
+                else
+                    pit.GhostBlock(1 + x, 2, default, Surface(-Click, -Click, -Click, -Click));
+            }
+        }
     }
 
     // The flags that keep enemies out: a room left out of pathfinding beside one that is not, and in another room the box flag on one sector and on a

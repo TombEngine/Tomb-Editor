@@ -23,7 +23,7 @@ internal static class Space2DMapWpfContextMenu
                 if (data == null)
                     editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
                 else
-                    data.MergeInto(editor, VectorInt2.FromRounded(position - data.DropPosition));
+                    data.Paste(owner, editor, VectorInt2.FromRounded(position - data.DropPosition));
             },
             enabled: ClipboardHelper.Contains<RoomClipboardData>()));
 

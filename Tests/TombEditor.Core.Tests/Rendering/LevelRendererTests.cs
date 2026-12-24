@@ -6,6 +6,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
@@ -1646,6 +1647,63 @@ public sealed class LevelRendererTests
         room.AddObject(level, ghost);
         renderer.InvalidateGhostBlocks(room);
         Assert.IsTrue(Filled(center, 1.0f, selected: false));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [DataRow(DiagonalSplit.XnZp)]
+    [DataRow(DiagonalSplit.XpZp)]
+    [DataRow(DiagonalSplit.XpZn)]
+    [DataRow(DiagonalSplit.XnZn)]
+    public void AGhostBlockOnADiagonalWallIsDrawnOverTheOpenHalfOnly(DiagonalSplit split)
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var sector = room.Sectors[2, 2];
+        sector.Type = SectorType.Wall;
+        sector.Floor.DiagonalSplit = sector.Ceiling.DiagonalSplit = split;
+
+        const int offset = 2 * Level.FullClickHeight;
+        var ghost = new GhostBlockInstance
+        {
+            SectorPosition = new VectorInt2(2, 2),
+            Floor = new SectorSurface { XnZp = offset, XpZp = offset, XpZn = offset, XnZn = offset }
+        };
+        room.AddObject(level, ghost);
+        room.BuildGeometry();
+
+        var middle = room.WorldPos + new Vector3(2.5f * Level.SectorSizeUnit, offset + 16.0f, 2.5f * Level.SectorSizeUnit);
+        var handles = ghost.ControlPositions(true);
+        var towardsWall = (handles[(int)split.GetMainCorner()] - middle) with { Y = 0.0f };
+        var camera = new ArcBallCamera(middle, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        bool Drawn(Vector3 point, bool selected)
+        {
+            // From above, with nothing but the raised surface and the handles in range.
+            var projection = Matrix4x4.CreateTranslation(-point) * Matrix4x4.CreateRotationX(MathF.PI / 2.0f) *
+                Matrix4x4.CreateScale(1.0f / 256.0f, 1.0f / 256.0f, 1.0f / 256.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, false,
+                false, false, false, EditorMode.FaceEdit, 10, highlighted: selected ? HighlightedObjects.Create(ghost) : null,
+                showGhostBlocks: true, ghostBlockColor: Vector4.One, ghostBlockUnfold: 1.0f, cameraPreview: true);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return pixels[(32 * 65 + 32) * 4 + 3] != 0;
+        }
+
+        Assert.IsFalse(Drawn(middle + (towardsWall * 0.4f), selected: false));
+        Assert.IsTrue(Drawn(middle - (towardsWall * 0.4f), selected: false));
+
+        // The body ends in front of the wall, so only the handle covers a point that is inside the wall and beside the corner.
+        for (int corner = 0; corner < 4; corner++)
+        {
+            bool hidden = (SectorEdge)corner == split.GetMainCorner();
+            Assert.AreEqual(!hidden, Drawn(handles[corner] + (Vector3.Normalize(towardsWall) * 60.0f), selected: true), ((SectorEdge)corner).ToString());
+        }
+
         AssertNoValidationErrors(device);
     }
 
