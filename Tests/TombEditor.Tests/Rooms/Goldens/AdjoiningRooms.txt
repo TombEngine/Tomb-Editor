@@ -1,0 +1,238 @@
+== Ceiling <3, 4> to <6, 8>
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug above)
+  UndoStackChanged
+  returns Room 4 (dug above)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug above)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 7ed08a44 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 10086
+      Portal Ceiling <3, 4> to <6, 8> to 'Room 4 (dug above)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug above)' at <2, 3072, 43> size <6, 7> heights 0..6 sectors 08d50365 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 288
+      Portal Floor <1, 1> to <4, 5> to 'Room 3' None None
+== Floor <3, 4> to <6, 8>
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug below)
+  UndoStackChanged
+  returns Room 4 (dug below)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug below)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 7ed08a44 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 10116
+      Portal Floor <3, 4> to <6, 8> to 'Room 4 (dug below)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug below)' at <2, -6, 43> size <6, 7> heights 0..6 sectors 08d50365 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 318
+      Portal Ceiling <1, 1> to <4, 5> to 'Room 3' None None
+== WallNegativeX <0, 4> to <0, 8>
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug left)
+  UndoStackChanged
+  returns Room 4 (dug left)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug left)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 7ed08a44 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 10116
+      Portal WallNegativeX <0, 4> to <0, 8> to 'Room 4 (dug left)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug left)' at <-6, 256, 43> size <8, 7> heights 0..2560 sectors a8eb3685 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 474
+      Portal WallPositiveX <7, 1> to <7, 5> to 'Room 3' None None
+== WallNegativeX <0, 4> to <3, 8>
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug left)
+  UndoStackChanged
+  returns Room 4 (dug left)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug left)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 7ed08a44 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 10116
+      Portal WallNegativeX <0, 4> to <0, 8> to 'Room 4 (dug left)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug left)' at <-6, 0, 43> size <8, 7> heights 0..3072 sectors 78015705 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 522
+      Portal WallPositiveX <7, 1> to <7, 5> to 'Room 3' None None
+== WallPositiveX <19, 4> to <19, 8>
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug right)
+  UndoStackChanged
+  returns Room 4 (dug right)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug right)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 7ed08a44 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 10056
+      Portal WallPositiveX <19, 4> to <19, 8> to 'Room 4 (dug right)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug right)' at <18, 0, 43> size <8, 7> heights 0..3072 sectors 78015705 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 480
+      Portal WallNegativeX <0, 1> to <0, 5> to 'Room 3' None None
+== WallNegativeZ <4, 0> to <9, 0>
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug back)
+  UndoStackChanged
+  returns Room 4 (dug back)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug back)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 7ed08a44 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 10098
+      Portal WallNegativeZ <4, 0> to <9, 0> to 'Room 4 (dug back)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug back)' at <3, 0, 34> size <8, 8> heights 0..3072 sectors 7083f145 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 588
+      Portal WallPositiveZ <1, 7> to <6, 7> to 'Room 3' None None
+== WallPositiveZ <4, 19> to <9, 19>
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug in front)
+  UndoStackChanged
+  returns Room 4 (dug in front)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug in front)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 7ed08a44 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 10086
+      Portal WallPositiveZ <4, 19> to <9, 19> to 'Room 4 (dug in front)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug in front)' at <3, 0, 58> size <8, 8> heights 0..3072 sectors 7083f145 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 582
+      Portal WallNegativeZ <1, 0> to <6, 0> to 'Room 3' None None
+== WallPositiveZ <4, 16> to <9, 19>
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug in front)
+  UndoStackChanged
+  returns Room 4 (dug in front)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug in front)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 7ed08a44 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 10086
+      Portal WallPositiveZ <4, 19> to <9, 19> to 'Room 4 (dug in front)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug in front)' at <3, 0, 58> size <8, 8> heights 0..3072 sectors 7083f145 flip '' base '' group -1 locked False Water:2 cold damage outside sky ambient <0.25, 0.5, 0.75> relight True vertices 582
+      Portal WallNegativeZ <1, 0> to <6, 0> to 'Room 3' None None
+== over the whole ceiling, for no selection
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug above)
+  UndoStackChanged
+  returns Room 4 (dug above)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug above)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 2376
+      Portal Ceiling <1, 1> to <18, 18> to 'Room 4 (dug above)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug above)' at <0, 3072, 40> size <20, 20> heights 0..2048 sectors 002c2645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 2376
+      Portal Floor <1, 1> to <18, 18> to 'Room 3' None None
+== without a grid and without the words of its place
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4
+  UndoStackChanged
+  returns Room 4
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4200
+      Portal Ceiling <3, 4> to <6, 8> to 'Room 4' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4' at <2, 3072, 43> size <6, 7> heights 0..2048 sectors ab3e7f65 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 228
+      Portal Floor <1, 1> to <4, 5> to 'Room 3' None None
+== that is not selected
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomSectorPropertiesChanged Room 3
+  RoomSectorPropertiesChanged Room 4 (dug below)
+  UndoStackChanged
+  returns Room 4 (dug below)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 3] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4200
+      Portal Floor <3, 4> to <6, 8> to 'Room 4 (dug below)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug below)' at <2, -2048, 43> size <6, 7> heights 0..2048 sectors ab3e7f65 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 228
+      Portal Ceiling <1, 1> to <4, 5> to 'Room 3' None None
+== of a room that is not selected
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomSectorPropertiesChanged Room 3
+  RoomSectorPropertiesChanged Room 4 (dug below)
+  UndoStackChanged
+  returns Room 4 (dug below)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4200
+      Portal Floor <3, 4> to <6, 8> to 'Room 4 (dug below)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug below)' at <2, -2048, 43> size <6, 7> heights 0..2048 sectors ab3e7f65 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 228
+      Portal Ceiling <1, 1> to <4, 5> to 'Room 3' None None
+== of a flipped room in the lighting mode
+  RoomListChanged
+  SelectedRoomChanged Room 5 (dug below)
+  UndoStackChanged
+  returns Room 5 (dug below)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 5 (dug below)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip 'Room 3 (Flipped)' base '' group 1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4200
+      Portal Floor <3, 4> to <6, 8> to 'Room 5 (dug below)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 changed 'Room 3 (Flipped)' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base 'Room 3' group 1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4200
+      Portal Floor <3, 4> to <6, 8> to 'Room 5 (dug below)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #5 made 'Room 5 (dug below)' at <2, -2048, 43> size <6, 7> heights 0..2048 sectors ab3e7f65 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 228
+      Portal Ceiling <1, 1> to <4, 5> to 'Room 3' None None
+== Ceiling that flattens the sectors under it
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug above)
+  UndoStackChanged
+  returns Room 4 (dug above)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug above)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 20663e04 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 9930
+      Portal Ceiling <3, 4> to <6, 8> to 'Room 4 (dug above)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug above)' at <2, 3072, 43> size <6, 7> heights 0..2048 sectors ab3e7f65 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 228
+      Portal Floor <1, 1> to <4, 5> to 'Room 3' None None
+== Floor that flattens the sectors under it
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4 (dug below)
+  UndoStackChanged
+  returns Room 4 (dug below)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4 (dug below)] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors d02e3304 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 9816
+      Portal Floor <3, 4> to <6, 8> to 'Room 4 (dug below)' None None
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 made 'Room 4 (dug below)' at <2, -2048, 43> size <6, 7> heights 0..2048 sectors ab3e7f65 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 228
+      Portal Ceiling <1, 1> to <4, 5> to 'Room 3' None None
+== refused inside the border walls
+  Message Error: Can't create adjoining room. |Selection is inside border walls.
+  selected rooms [Room 1] object nothing sectors none action none
+== refused over a portal
+  Message Error: Can't create adjoining room. |Selection contains existing portals.
+  selected rooms [Room 1] object nothing sectors none action none
+== refused for sectors that are not a rectangle
+  Message Info: Creating an adjoining room needs a rectangle of sectors, not a selection of another shape.
+  selected rooms [Room 1] object nothing sectors none action none
+== WallNegativeX refused away from the border, before a full level
+  Message Error: Can't create horizontally adjoining room. |Select room border to attach it.
+  selected rooms [Room 1] object nothing sectors none action none
+== WallNegativeX refused in a full level
+  Message Error: Maximum amount of rooms reached. Can't create new room.
+  selected rooms [Room 1] object nothing sectors none action none
+== WallPositiveX refused away from the border, before a full level
+  Message Error: Can't create horizontally adjoining room. |Select room border to attach it.
+  selected rooms [Room 1] object nothing sectors none action none
+== WallPositiveX refused in a full level
+  Message Error: Maximum amount of rooms reached. Can't create new room.
+  selected rooms [Room 1] object nothing sectors none action none
+== WallNegativeZ refused away from the border, before a full level
+  Message Error: Can't create horizontally adjoining room. |Select room border to attach it.
+  selected rooms [Room 1] object nothing sectors none action none
+== WallNegativeZ refused in a full level
+  Message Error: Maximum amount of rooms reached. Can't create new room.
+  selected rooms [Room 1] object nothing sectors none action none
+== WallPositiveZ refused away from the border, before a full level
+  Message Error: Can't create horizontally adjoining room. |Select room border to attach it.
+  selected rooms [Room 1] object nothing sectors none action none
+== WallPositiveZ refused in a full level
+  Message Error: Maximum amount of rooms reached. Can't create new room.
+  selected rooms [Room 1] object nothing sectors none action none
+== Ceiling refused in a full level
+  Message Error: Maximum amount of rooms reached. Can't create new room.
+  selected rooms [Room 1] object nothing sectors none action none
+== refused as an exception
+  refused Error: Maximum amount of rooms reached. Can't create new room.
+  selected rooms [Room 1] object nothing sectors none action none

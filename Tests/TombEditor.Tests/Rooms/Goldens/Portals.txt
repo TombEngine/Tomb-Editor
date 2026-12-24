@@ -1,0 +1,160 @@
+== create over a wall, with splits
+  SelectedSectorsChanged
+  SelectedObjectChanged CameraInstance
+  HasUnsavedChangesChanged
+  ObjectChanged Add PortalInstance in Room 2
+  ObjectChanged Add PortalInstance in Side
+  SelectedSectorsChanged
+  SelectedObjectChanged nothing
+  RoomSectorPropertiesChanged Room 2
+  RoomSectorPropertiesChanged Side
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+      Portal WallPositiveX <19, 1> to <19, 3> to 'Side' None None
+  #4 changed 'Side' at <54, 0, 0> size <5, 5> heights 0..3072 sectors 460fc5d4 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 162
+      Portal WallNegativeX <0, 1> to <0, 3> to 'Room 2' None None
+== create over a wall and keep the selection
+  SelectedSectorsChanged
+  SelectedObjectChanged CameraInstance
+  HasUnsavedChangesChanged
+  ObjectChanged Add PortalInstance in Room 2
+  ObjectChanged Add PortalInstance in Side
+  RoomSectorPropertiesChanged Room 2
+  RoomSectorPropertiesChanged Side
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors <19, 1> to <19, 3> action none
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+      Portal WallPositiveX <19, 1> to <19, 3> to 'Side' None None
+  #4 changed 'Side' at <54, 0, 0> size <5, 5> heights 0..3072 sectors 460fc5d4 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 162
+      Portal WallNegativeX <0, 1> to <0, 3> to 'Room 2' None None
+== create over a wall between flipped rooms
+  SelectedSectorsChanged
+  SelectedObjectChanged CameraInstance
+  ObjectChanged Add PortalInstance in Room 2
+  ObjectChanged Add PortalInstance in Side
+  ObjectChanged Add PortalInstance in Side (Flipped)
+  RoomSectorPropertiesChanged Room 2
+  RoomSectorPropertiesChanged Side
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors <19, 1> to <19, 3> action none
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+      Portal WallPositiveX <19, 1> to <19, 3> to 'Side' None None
+  #4 changed 'Side' at <54, 0, 0> size <5, 5> heights 0..3072 sectors 460fc5d4 flip 'Side (Flipped)' base '' group 1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 162
+      Portal WallNegativeX <0, 1> to <0, 3> to 'Room 2' None None
+  #5 changed 'Side (Flipped)' at <54, 0, 0> size <5, 5> heights 0..3072 sectors 460fc5d4 flip '' base 'Side' group 1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 162
+      Portal WallNegativeX <0, 1> to <0, 3> to 'Room 2' None None
+== create in the lighting mode
+  SelectedSectorsChanged
+  SelectedObjectChanged CameraInstance
+  HasUnsavedChangesChanged
+  ObjectChanged Add PortalInstance in Room 2
+  ObjectChanged Add PortalInstance in Side
+  RoomSectorPropertiesChanged Room 2
+  RoomSectorPropertiesChanged Side
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors <19, 1> to <19, 3> action none
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4194
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+      Portal WallPositiveX <19, 1> to <19, 3> to 'Side' None None
+  #4 changed 'Side' at <54, 0, 0> size <5, 5> heights 0..3072 sectors 460fc5d4 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 162
+      Portal WallNegativeX <0, 1> to <0, 3> to 'Room 2' None None
+== create over a floor, which keeps the splits
+  HasUnsavedChangesChanged
+  ObjectChanged Add PortalInstance in Room 1
+  ObjectChanged Add PortalInstance in Cellar
+  RoomSectorPropertiesChanged Room 1
+  RoomSectorPropertiesChanged Cellar
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 23d4729f flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4080
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal Floor <2, 2> to <3, 3> to 'Cellar' None None
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #4 changed 'Cellar' at <18, -3072, 0> size <8, 8> heights 0..3072 sectors 7083f145 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 552
+      Portal Ceiling <2, 2> to <3, 3> to 'Room 1' None None
+== opacity in the mode Geometry
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
+  ObjectChanged Change PortalInstance in Room 1
+  undo steps 1, newest 'Change room properties'
+  selected rooms [Room 1] object Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' SolidFaces None sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4212
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' SolidFaces None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== opacity in the mode Lighting
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
+  ObjectChanged Change PortalInstance in Room 1
+  undo steps 1, newest 'Change room properties'
+  selected rooms [Room 1] object Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' SolidFaces None sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' SolidFaces None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== the opacity that the portal has
+  HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
+  ObjectChanged Change PortalInstance in Room 1
+  selected rooms [Room 1] object Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== opacity of no portal
+  Message Error: No portal selected.
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+== mirror
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change PortalInstance in Room 1
+  undo steps 1, newest 'Change room properties'
+  selected rooms [Room 1] object Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None ClassicMirror sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None ClassicMirror
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== mirror off
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change PortalInstance in Room 1
+  undo steps 1, newest 'Change room properties'
+  selected rooms [Room 1] object Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== mirror of no portal
+  Message Error: No portal selected.
+  selected rooms [Room 1] object nothing sectors none action none
+== mirror in a game without it
+  Message Info: Classic mirror effect is not supported in current game version.
+  selected rooms [Room 1] object Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None sectors none action none
