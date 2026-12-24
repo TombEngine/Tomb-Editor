@@ -144,6 +144,19 @@ Tomb Editor - TRNG levels:
  * Changed flip effects 77 and 80 to offer only animation slots 0 to 127, the ones that the engine can read.
  * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, and more than 512 rooms.
 
+Tomb Editor - TR1 to TR5 levels:
+ * Fixed the horizon of TR5 levels missing in the 3D view.
+ * Fixed the face count of a room leaving out the second side of double-sided faces (TR1, TR2, TRX and TombEngine).
+ * Fixed the warning about rooms of 32 sectors, which work. Larger ones do not, and the warning now says what happens.
+ * Added a warning for quicksand rooms in engines without quicksand, where they are dry.
+ * Removed the footstep sounds "Custom 1" and "Custom 2" from TR3 and TR4, which play the sound of mud. TRNG keeps them. Levels that have them get a warning.
+ * Changed the flip maps of triggers to those that the game has, 0 to 9 in TR1 to TR4, and those of rooms in TR4 too. Rooms and triggers with a higher number stay, with a warning.
+ * Changed the flipmaps of rooms in TR1, TR2 and TR3 to one, because these games flip all rooms together. Rooms with another one keep it.
+ * Changed the flyby sequences to those that the game has, 0 to 7 in TR4 and 0 to 15 in TR5, and added a warning above 128 (TR4) or 256 (TR5) flyby cameras, and above 16 in a sequence with a tracking camera. Existing cameras stay as they are.
+ * Removed antitriggers from TR1, which takes them as plain triggers. TR1X keeps them. Levels that have them get a warning.
+ * Changed the triggers of TR5 to what the game does: a trigger that finishes the level offers the next level only, and there is no secret trigger. Existing ones stay, with a warning.
+ * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1 and TR2, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
+
 Tomb Editor - TombEngine and TRX:
  * Changed level checks for TRX to use the higher limits of TRX instead of those of the old games.
  * Fixed wrong pathfinding boxes in TR3X levels with more than 255 rooms, and false portal errors for the last rooms in TRX.

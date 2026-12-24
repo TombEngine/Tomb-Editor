@@ -1576,3 +1576,61 @@ In the game (Tomb Engine, and TR4 or TRNG):
    of the room below: an enemy crosses the bridge to Lara and does not fall. An enemy in the pit under the bridge stays there.
 9. A diagonal step two clicks high over a triangle floor portal, with a ghost block that lowers only the corner of the raised half by two
    clicks: Lara stands on the raised half and falls through the other one.
+
+## Run 11: the fixes before version 3.0
+
+Only what changed after run 10. [change-list.md](change-list.md) says what is new, and [engine-corrections.md](engine-corrections.md) what is
+known to be wrong and left. Most corrections of the engines were only read in their sources, so this run is the first time that a game says
+yes or no. A "no" is a result too: write down what the game did.
+
+**A. Without a person: tests**
+
+1. All test projects once. Look at these: `LevelRendererTests` and `LevelViewportTests` with `TOMBEDITOR_VK_VALIDATION=1`, `WadSampleSizeTests`,
+   `ClassicCompiledOutputGoldenTests` and the DirectXTex golden, the safe saving tests (rights and hard links on NTFS), and `EngineAnswersTests`
+   of the four tools.
+2. Save a level, a wad and a sound catalog ten times each in a folder of OneDrive and on a network share, with the virus scanner on. Then look
+   for files that were left behind beside them.
+
+**B. Without a person: levels that show the result by themselves**
+
+Build each level through the agent commands, one room or two and Lara, in a folder of its own. Write the expected result down first. Build it
+once with this branch and once with `Nickelony/NEW-WPF`, and compare the files. "Same file" means that only the build says something new. Name
+the levels after the points, and put into each start room only what the point needs, so that a person sees the result within seconds.
+
+3. TRNG:
+   - A door behind the condition "Present inventory item" in one sector. Before it never opened; now it opens when Lara has the item.
+   - A door with the timer -5 and two triggers that each have a part of the code bits. Before one of them opened it; now it waits for both.
+   - Six flyby cameras in sequence 0, one in sequence 1, and action 45 on the last one. It starts sequence 1.
+   - Two animation ranges of frames, the first one also on an additive face, and flip effect 56 on range 2. It changes range 2.
+   - A scrolling range of two frames, only on additive faces. It scrolls.
+   - Condition 34 on a static mesh, and a running timed object of the same number. The timer is not reset.
+   - Frames of 16 textures cut into 130 parts by a group tool. All parts play at the speed of the set.
+4. Ghost blocks, in TombEngine and in TRNG (points 5 to 9 of [Ghost blocks on diagonal walls](#ghost-blocks-on-diagonal-walls)). The most
+   important one is the bridge of ghost blocks over a pit with a floor portal: an enemy crosses it and does not fall.
+5. TR1 to TR5, as far as the original games are there. TR2Main and tomb3 are changed engines, so say which program played the level.
+   - TR1: an antitrigger on an open door. It does not close the door; an antipad does.
+   - TR2 or TR3: two flip rooms with the flip maps 0 and 1. Both flip with a trigger of flip map 0.
+   - TR4: a flyby in sequence 7 plays. The same one in sequence 8 does not, or something else goes wrong. Same file.
+   - TR4: two cameras on neighbouring sectors, each looking at a target of its own, once with the move timer 0 and once with 10. Does the view
+     jump with one and slide with the other?
+   - TR5: a finish trigger with the number 3 in the first of three levels. It goes to the second. A secret trigger does nothing. Same file.
+   - One room of 32 by 32 sectors in any of them: all walls stand in place.
+6. TR3X: a level with 257 rooms and an enemy that walks under a floor portal of one of the last rooms: it takes the right way. One room with a
+   sprite in it: the sprite is there.
+7. TombEngine: an imported arch with sharp and round edges looks as in its model file. A texture with a custom bump map shows it.
+
+**C. With a person, about 15 minutes**
+
+8. Play the levels of B.
+9. Points 1 to 4 of [Ghost blocks on diagonal walls](#ghost-blocks-on-diagonal-walls).
+10. Undo with a real mouse in Tomb Editor: drag a gizmo, Ctrl+drag an object and a room in the 2D map, place and paste an object by a click in
+    the 3D view, try a color in the color picker and cancel. Each is one step, or none after Cancel. Go from the animated textures window to
+    the main window and back: one step for each visit.
+11. Drag a ramp or a pyramid with a shape tool, over other ground and back: the ground comes back while you drag.
+12. 2D map: drag a locked room and answer Yes. It moves as far as you had dragged it.
+13. SoundTool: move the window to the second monitor, close and open it, also with another scale on each monitor. It comes back in the same place.
+
+**D. Only when the two pull requests on top are checked too**
+
+14. `claude/texture-packing`: build a copy of a large TRNG level with it and with this branch, and compare the two files. They are the same.
+15. `claude/animation-editor`: play a chain of animations with a blend, drag the gizmo in a key frame, and open every menu once.

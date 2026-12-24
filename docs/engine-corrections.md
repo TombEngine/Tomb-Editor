@@ -22,37 +22,29 @@ original game.
 
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
-| 2 | TR1, TR2, TR3 | A room with more than 1500 vertices overruns a buffer. The editor allows 65536 | Limit 1500 | read (TR1: changelog of TRX) |
+| 2 | TR3 | A room with more than 1500 vertices overruns a buffer of the original game. The TR3 exe that the suite ships has room for 12000. The editor allows 65536. TR1 and TR2 are corrected | The owner decides between 1500 and 12000 | read, the shipped exe too |
+| 2b | TRNG, TRNG CE | A room with more than 8192 vertices overruns a buffer. It is the one of TR4, which TRNG leaves as it is. TR4 is corrected, the editor still allows 65536 for TRNG | Limit 8192 | read in the exe |
 | 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
-| 4 | TR4 | More than 256 moveables overrun a table. The editor names 1024 | Limit 256 for TR4 without TRNG | read |
-| 5 | TR2, TR3, TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
-| 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
-| 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |
+| 5 | TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
 
 ## 2. The level does something else than the editor shows
 
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
 | 11f | TRNG, TRNG CE | Action 70 has no speed to choose, so nothing moves | Offer the extra 1 to 127 | read |
-| 13 | TR1, TR2, TR3, TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group | read |
-| 14 | TR4, TR5 | Quicksand left from another engine is hidden in the editor and still written. It does nothing there | Do not write it | read |
-| 15 | all | Camera modes and timers left from another engine are hidden and still written | Write what the engine has | read |
+| 13 | TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group, as for TR1, TR2 and TR3 | read |
+| 15 | TR3, TR4, TR5 | The move timer of a camera is hidden and still written. The games set the speed of the camera from it, but move the camera with a fixed speed, so it may only matter where two cameras with different targets follow each other. Modes and glide out that the engine does not read are corrected | Keep the timer unless a game check shows that it does harm | read, needs the game |
 | 16 | TR3, TR3X | The engine draws room sprites, the editor leaves them out | Write them | read, the tint needs the game |
-| 18 | TR5 | A finish trigger ignores its level number, a secret trigger does nothing | Say so or do not offer it | read |
 | 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
-| 20 | TR4, TR5 | Texture infos above 16384 show wrong textures on rooms | Limit 16384 | read |
-| 21 | TR4, TR5 | Footstep sounds Custom 1 and 2 play a random sound | Do not offer them without TRNG | read |
+| 20 | TRNG, TRNG CE | Texture infos above 16384 show wrong textures on rooms, unless the script turns on the extra tail infos. The editor says 32767. TR4 and TR5 are corrected | Limit 16384, and name the setting of the script | read in the exe |
+| 21 | TR5, TR3X | Footstep sounds Custom 1 and 2 are offered. The table of the TR5 source has 14 sounds, and what lies behind it in the game is not known; TR3X was not looked at. (In TR3 and TR4 both play the sound of mud, and they are not offered any more) | Do not offer them | TR5 read, TR3X not known |
 | 23 | TR3, TR3X | Enemy zones are joined across monkey swings, which no enemy uses before TR4 | From TR4 on. It changes existing levels | read |
 
 ## 3. The editor shows or offers something wrong
 
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
-| 24 | TR5 | The horizon is not found in the 3D view: slot 459 instead of 454 | 454 | read |
 | 27 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
-| 32 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
-| 33 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |
-| 36 | all but TEN | Room size 32 is allowed, "too big" or not offered, by place | One limit | read |
 | 37 | TR4, TRNG, TRNG CE, TEN | Four places disagree about script IDs. A placed object gets one in TR4, TRNG and TRNG CE. The name and the context menu show it, and pasted rooms get new ones, only in TRNG and TRNG CE. `objects.assign-script-id` also gives one in TEN, and refuses TR4 | One rule, after reading what each engine does with the IDs | read in the suite only |
 
 ## 4. Only a name or a hint

@@ -49,7 +49,8 @@ public sealed class RoomMerge
             lastSector = VectorInt2.Max(lastSector, position);
         }
 
-        Size = lastSector - _firstSector + new VectorInt2(2, 2);
+        // The last sector itself and a border wall on each side.
+        Size = lastSector - _firstSector + new VectorInt2(3, 3);
     }
 
     /// <summary>Gets the rooms in the order of their priority, without the flip rooms.</summary>
@@ -61,7 +62,7 @@ public sealed class RoomMerge
     /// <summary>Gets a value indicating whether a sector within the border walls is in several rooms.</summary>
     public bool Overlaps { get; }
 
-    /// <summary>Gets the size of the merged room, in sectors, one less on each axis than its number of sectors.</summary>
+    /// <summary>Gets the size of the merged room in sectors, with its border walls.</summary>
     public VectorInt2 Size { get; }
 
     /// <summary>
@@ -72,7 +73,7 @@ public sealed class RoomMerge
     public IReadOnlyCollection<Room> Run(Level level)
     {
         HashSet<Room> changed = [.. Rooms.SelectMany(static room => room.Portals).Select(static portal => portal.AdjoiningRoom)];
-        var area = RectangleInt2.FromLTRB(_firstSector - Kept.SectorPos - VectorInt2.One, Size);
+        var area = RectangleInt2.FromLTRB(_firstSector - Kept.SectorPos - VectorInt2.One, Size - VectorInt2.One);
 
         if (_isFlipped)
         {

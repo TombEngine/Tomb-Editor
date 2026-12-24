@@ -35,7 +35,7 @@ public sealed class RoomMerging(Editor editor)
 
         int limit = level.Settings.Engine.LimitOf(Limit.RoomDimensions);
 
-        if ((merge.Size.X >= limit || merge.Size.Y >= limit) && !confirmOversize(merge.Size, limit))
+        if ((merge.Size.X > limit || merge.Size.Y > limit) && !confirmOversize(merge.Size, limit))
             return null;
 
         using var undo = new RoomStructureUndoInstance(editor.UndoManager, merge.Rooms);

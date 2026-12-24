@@ -199,6 +199,10 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 ### TombIDE
 
+- **Undo after "Save As" or a rename in the text editor** can write the file from before, or refuse and lose the step. It
+  takes a rare order: the file was open in two tab groups, its first tab was closed, one undo and redo, then "Save As" and
+  an undo. The step comes from the CodeKit packages (`DocumentTextUndoEntry` keeps the path it was made for) and is repaired
+  there; it reaches TombIDE with the next packages. The string table does not have this fault.
 - **Script Catalog**: after a change of the category by key a cell has the focus but no row is selected, so Ctrl+C
   copies nothing until an arrow key or a click selects one (run 6, 3.3).
 

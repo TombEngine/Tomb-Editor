@@ -40,8 +40,8 @@ public static class GeneralSettings
         "Default game version for new projects", "The game version of a new level.");
 
     public static SettingDescriptor<int> DefaultNewRoomSize { get; } = Whole(
-        "newRoom.size", Defaults, 20, 3, 31,
-        "Default new room size (with border walls)", "The width and the depth of a new room in sectors, border walls included (3 to 31).");
+        "newRoom.size", Defaults, 20, 3, 32,
+        "Default new room size (with border walls)", "The width and the depth of a new room in sectors, border walls included (3 to 32).");
 
     public static SettingDescriptor<bool> GridNewRoom { get; } = Flag(
         "newRoom.gridBorderWalls", Defaults, false,

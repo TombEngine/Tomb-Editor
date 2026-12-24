@@ -52,6 +52,12 @@ public sealed record TextureRules
     /// <summary>Gets a value indicating whether a face can be drawn from both sides. Without it the compiler writes a double-sided face twice, once for each side.</summary>
     public required bool HasDoubleSidedFaces { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether a double-sided face is two faces in the level file, one for each side. That is so where a face has one side only (<see cref="HasDoubleSidedFaces"/>), and in
+    /// Tomb Engine, whose compiler writes the second side itself.
+    /// </summary>
+    public required bool HasFaceForEachSide { get; init; }
+
     /// <summary>Gets a value indicating whether a texture has a material: textures for its normals, its shine and the like beside the color.</summary>
     public required bool HasMaterials { get; init; }
 

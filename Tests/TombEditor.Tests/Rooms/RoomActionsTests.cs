@@ -341,7 +341,7 @@ public sealed class RoomActionsTests
         }, static (_, _) => throw new InvalidOperationException("The question of the size comes after the one of the overlap.")));
         log.Write("rooms that are too big together, refused", static s => { }, static s => new RoomMerging(s.Editor).Merge([s.Room0, s.Room1], static _ => throw new InvalidOperationException("Nothing overlaps."), static (size, limit) =>
         {
-            Assert.AreEqual((new VectorInt2(37, 19), 32), (size, limit));
+            Assert.AreEqual((new VectorInt2(38, 20), 32), (size, limit));
             return false;
         }));
         log.Write("one room", static s => { }, static s => Merge(s, [s.Room1]));

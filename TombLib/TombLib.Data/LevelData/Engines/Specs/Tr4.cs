@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -15,6 +16,18 @@ internal static class Tr4
         Version = TRVersion.Game.TR4,
         Name = "TR4",
 
+        OwnLimits = new Dictionary<Limit, int>
+        {
+            // The original game has a table of 256 moveables. The number in the catalog of the game is the one of TRNG, which made the table larger.
+            [Limit.ItemMaxCount] = 256,
+
+            // The clip flags of the vertices of a room have a table of 8192 places. The catalog says 65536.
+            [Limit.RoomVertexCount] = 8192,
+
+            // The game reads 14 bits of the texture info of a room face, and 15 bits of that of an object. The catalog says 32767.
+            [Limit.TexInfos] = 16384
+        },
+
         Rooms = new()
         {
             Types = [RoomType.Normal, RoomType.Water],
@@ -25,8 +38,8 @@ internal static class Tr4
             HasReverb = true,
             ReverbCount = static settings => (settings.GameEnableExtraReverbPresets ? StringEnums.ExtraReverberationTypes : StringEnums.ReverberationTypes).Count,
             PlaysPipeAsLarge = false,
-            MaxFlipGroup = static _ => 14,
-            MaxFlipGroupInRoomPanel = 14,
+            MaxFlipGroup = static _ => 9,
+            MaxFlipGroupInRoomPanel = 9,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = true,
             HasCold = false,
@@ -67,9 +80,16 @@ internal static class Tr4
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+
+            // The game reads the bit of a locked camera, which a sniper camera has too, and does not know the other bit.
+            ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode> { [CameraInstanceMode.Sniper] = CameraInstanceMode.Locked },
             HasMoveTimer = false,
             HasGlideOut = false,
+            WritesGlideOut = false,
             HasFlybys = static _ => true,
+            MaxFlybySequence = 7,
+            MaxFlybyCameras = 128,
+            MaxTrackingFlybyCameras = 16,
             HasFlybyVignette = false,
             DrawsFlybyVignette = false,
             CanHideLaraInFlybys = false,
@@ -83,7 +103,7 @@ internal static class Tr4
         Textures = new()
         {
             HasFootStepSounds = true,
-            LastFootStepSound = TextureFootStep.Type.Custom2,
+            LastFootStepSound = TextureFootStep.Type.OldMetal,
             HasFontTexture = true,
             HasSkyTexture = true,
             HasExtraSprites = false,
@@ -92,6 +112,7 @@ internal static class Tr4
             HasBumpMaps = true,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasFaceForEachSide = false,
             HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static settings => settings.GameEnableExtraBlendingModes == true ? [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten] : TextureRules.ClassicBlendModes,
@@ -173,6 +194,7 @@ internal static class Tr4
         {
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
+            MaxFlipMap = 9,
             FlipEffects = FlipEffectSet.Tr4,
             HasFloodSound = true,
             HasPlugins = false,
@@ -182,6 +204,7 @@ internal static class Tr4
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
             HasFinishTimer = true,
+            FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },

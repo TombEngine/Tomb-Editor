@@ -66,10 +66,10 @@ public class RoomResizeTests
         => Assert.AreEqual(32, EngineSpec.Of(TRVersion.Game.TR4).LimitOf(Limit.RoomDimensions));
 
     [TestMethod]
-    public void AnAreaAsLargeAsTheEngineSizeIsOversized()
+    public void AnAreaLargerThanTheEngineSizeIsOversized()
     {
-        Assert.IsFalse(RoomResize.IsOversized(RoomResize.NewArea(new VectorInt2(31, 10), default), 31));
-        Assert.IsTrue(RoomResize.IsOversized(RoomResize.NewArea(new VectorInt2(32, 10), default), 31));
+        Assert.IsFalse(RoomResize.IsOversized(RoomResize.NewArea(new VectorInt2(32, 10), default), 32));
+        Assert.IsTrue(RoomResize.IsOversized(RoomResize.NewArea(new VectorInt2(33, 10), default), 32));
     }
 
     [TestMethod]

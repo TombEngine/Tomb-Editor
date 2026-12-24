@@ -181,10 +181,10 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
     {
         int limit = level.Settings.Engine.LimitOf(Limit.RoomDimensions);
 
-        if (limit > 0 && (plan.SizeX >= limit || plan.SizeZ >= limit))
+        if (limit > 0 && (plan.SizeX > limit || plan.SizeZ > limit))
         {
             throw new CommandInvalidArgumentsException(
-                $"The room would be {plan.SizeX} by {plan.SizeZ} sectors, and a room of {level.Settings.GameVersion} is smaller than {limit} by {limit} sectors, its border walls included.");
+                $"The room would be {plan.SizeX} by {plan.SizeZ} sectors, and a room of {level.Settings.GameVersion} has at most {limit} by {limit} sectors, its border walls included.");
         }
     }
 

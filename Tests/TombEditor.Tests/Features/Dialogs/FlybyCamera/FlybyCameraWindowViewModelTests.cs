@@ -167,6 +167,41 @@ public class FlybyCameraWindowViewModelTests
         viewModel.Speed = 13m;
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, (ushort)3, 7)]
+    [DataRow(TRVersion.Game.TR4, (ushort)12, 12)]
+    [DataRow(TRVersion.Game.TR5, (ushort)3, 15)]
+    [DataRow(TRVersion.Game.TRNG, (ushort)3, 255)]
+    public void TheWindowOffersTheSequencesOfTheEngine_AndTheOneThatTheCameraHas(TRVersion.Game version, ushort sequence, int highest)
+    {
+        using var services = new DialogServiceScope();
+        using Editor editor = UndoTestSupport.CreateEditor();
+        editor.Level.Settings.GameVersion = version;
+
+        var camera = new FlybyCameraInstance { Sequence = sequence };
+        editor.SelectedRoom.AddObject(editor.Level, camera);
+
+        var viewModel = new FlybyCameraWindowViewModel(camera, editor);
+
+        Assert.AreEqual(highest, viewModel.MaxSequence);
+        Assert.AreEqual(sequence, viewModel.Sequence);
+    }
+
+    [TestMethod]
+    public void TheTimelineAddsNoSequenceThatTheEngineHasNoRoomFor()
+    {
+        using var services = new DialogServiceScope();
+        using Editor editor = UndoTestSupport.CreateEditor();
+        editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
+
+        var timeline = new FlybyTimelineViewModel(editor, Dispatcher.CurrentDispatcher);
+
+        for (int i = 0; i < 10; i++)
+            timeline.AddSequenceCommand.Execute(null);
+
+        CollectionAssert.AreEqual(Enumerable.Range(0, 8).Select(static sequence => (ushort)sequence).ToArray(), timeline.AvailableSequences.ToArray());
+    }
+
     private static void AssertSpeeds(FlybyCameraInstance[] cameras, params float[] expected)
         => CollectionAssert.AreEqual(expected, cameras.Select(camera => camera.Speed).ToArray());
 

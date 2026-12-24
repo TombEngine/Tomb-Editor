@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -25,8 +26,8 @@ internal static class Tr3
             HasReverb = true,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
-            MaxFlipGroup = static _ => 14,
-            MaxFlipGroupInRoomPanel = 14,
+            MaxFlipGroup = static _ => 0,
+            MaxFlipGroupInRoomPanel = 0,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = false,
             HasCold = false,
@@ -67,9 +68,20 @@ internal static class Tr3
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default],
+
+            // The game reads nothing of a camera but whether it was used up.
+            ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>
+            {
+                [CameraInstanceMode.Locked] = CameraInstanceMode.Default,
+                [CameraInstanceMode.Sniper] = CameraInstanceMode.Default
+            },
             HasMoveTimer = false,
             HasGlideOut = false,
+            WritesGlideOut = false,
             HasFlybys = static _ => false,
+            MaxFlybySequence = CameraRules.MaxFlybyNumber,
+            MaxFlybyCameras = null,
+            MaxTrackingFlybyCameras = null,
             HasFlybyVignette = false,
             DrawsFlybyVignette = false,
             CanHideLaraInFlybys = false,
@@ -83,7 +95,7 @@ internal static class Tr3
         Textures = new()
         {
             HasFootStepSounds = true,
-            LastFootStepSound = TextureFootStep.Type.Custom2,
+            LastFootStepSound = TextureFootStep.Type.OldMetal,
             HasFontTexture = false,
             HasSkyTexture = false,
             HasExtraSprites = false,
@@ -92,6 +104,7 @@ internal static class Tr3
             HasBumpMaps = false,
             GetsBumpMaps = false,
             HasDoubleSidedFaces = true,
+            HasFaceForEachSide = false,
             HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static _ => TextureRules.ClassicBlendModes,
@@ -169,6 +182,7 @@ internal static class Tr3
         {
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
+            MaxFlipMap = 9,
             FlipEffects = FlipEffectSet.AnyNumber,
             HasFloodSound = false,
             HasPlugins = false,
@@ -178,6 +192,7 @@ internal static class Tr3
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
             HasFinishTimer = false,
+            FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },

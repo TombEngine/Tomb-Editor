@@ -355,10 +355,9 @@ public sealed class RoomServices : IRoomServices
         }
         else
         {
-            // The new room is the depth and two border sectors long, and the engine calls a room of its limit too big (as the merge does), so the room stays below the limit; the cap of 256 keeps an
-            // engine that has no limit from allocating a room that no level needs.
+            // The new room is the depth and two border sectors long. The cap keeps an engine that has no limit from allocating a room that no level needs.
             int limit = Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
-            int maxDepth = Math.Min(limit, 256) - 3;
+            int maxDepth = Math.Min(limit, RoomResize.MaxOversizedDimensions) - 2;
 
             if (depth < 1 || depth > maxDepth)
                 throw new CommandInvalidArgumentsException($"The depth {depth} must be from 1 to {maxDepth} sectors.");

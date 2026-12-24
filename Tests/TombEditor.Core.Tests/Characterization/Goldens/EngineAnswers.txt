@@ -128,8 +128,8 @@ the light of rooms, with 32-bit lighting on                                 | gr
 the widest texture of a face, in pixels, that is not drawn as out of bounds | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1024
 
 == Views: the objects of the wads ==                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-3D view: the slot that is drawn as the horizon                       | none      | 254       | 355       | 459       | 459       | 184       | 254       | 355       | 459       | 459       | none
-look at the level: the slots that make the background of the horizon | nothing   | 254       | 355       | 459       | 459       | 184       | 254       | 355       | 459       | 459       | nothing
+3D view: the slot that is drawn as the horizon                       | none      | 254       | 355       | 459       | 454       | 184       | 254       | 355       | 459       | 459       | none
+look at the level: the slots that make the background of the horizon | nothing   | 254       | 355       | 459       | 454       | 184       | 254       | 355       | 459       | 459       | nothing
 views: the slot whose meshes Lara has                                | 0         | 0         | 315       | 8         | 8         | 0         | 0         | 315       | 8         | 8         | 12
 views: the skinned mesh of a moveable is shown                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 atlas: holds the textures of skinned meshes                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes

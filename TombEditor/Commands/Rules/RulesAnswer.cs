@@ -49,7 +49,7 @@ public sealed record EngineMoves(
 }
 
 /// <summary>The limits of the engine of a level, as the level compiler checks them; a limit is <see langword="null"/> when the engine has none.</summary>
-/// <param name="RoomSize">The size a side of a room stays below.</param>
+/// <param name="RoomSize">The most sectors of a side of a room.</param>
 /// <param name="RoomCount">The most rooms.</param>
 /// <param name="VerticalRoomCount">The rooms that vertical portals reach.</param>
 /// <param name="MoveableCount">The most moveables.</param>
@@ -63,7 +63,7 @@ public sealed record EngineMoves(
 /// <param name="TexturePages">The most texture pages.</param>
 /// <param name="TextureInfos">The most texture infos.</param>
 public sealed record EngineLimitsInfo(
-    [property: Description("The size, in sectors with the border walls, that each side of a room must stay below; the compiler warns that a room of this size or larger may not draw right (32 in the classic engines: at most 31 sectors, 29 inside the walls). Null for no limit.")] int? RoomSize,
+    [property: Description("The most sectors of each side of a room, with the border walls (32 in the classic engines: 30 inside the walls). The far walls of a larger room turn up on its wrong side in the game, and the compiler warns. Null for no limit.")] int? RoomSize,
     [property: Description("The most rooms a level holds, flip rooms included.")] int? RoomCount,
     [property: Description("How many of the first rooms (by slot, after the compiler's sorting of vertically connected rooms) floor and ceiling portals can lead to; a passable vertical portal to a room further down is dropped. Null for no limit.")] int? VerticalRoomCount,
     [property: Description("The most moveables (enemies, pickups, doors, switches and other items; TR4 and later count AI objects apart) before the game may crash. Null for no limit.")] int? MoveableCount,

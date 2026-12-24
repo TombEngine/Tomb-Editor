@@ -53,7 +53,11 @@ public class RoomRulesTests
     public void TheHighestFlipGroupFollowsTheGameVersion()
     {
         Assert.AreEqual(254, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TombEngine }));
-        Assert.AreEqual(14, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR4 }));
+        Assert.AreEqual(9, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR4 }));
+        Assert.AreEqual(0, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR1 }), "All rooms flip together.");
+        Assert.AreEqual(0, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR2 }));
+        Assert.AreEqual(0, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR3 }));
+        Assert.AreEqual(14, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TRNG }));
         Assert.AreEqual(14, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR1X }));
         Assert.AreEqual(9, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR1X, TrxUseAlternateGroups = true }));
     }

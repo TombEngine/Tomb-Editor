@@ -62,6 +62,7 @@ public sealed class RoomMergeTests
         var changed = merge.Run(_level);
 
         Assert.AreEqual(new VectorInt2((2 * Size) - 2, Size), kept.SectorSize);
+        Assert.AreEqual(kept.SectorSize, merge.Size);
         Assert.AreEqual(0, kept.Portals.Count(), "The portal between the rooms is gone.");
         Assert.IsTrue(changed.Contains(kept));
         Assert.AreEqual(256 + 512, kept.Sectors[Size - 2 + 2, 3].Floor.Max, "A floor keeps its height in the level.");
