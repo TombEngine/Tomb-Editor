@@ -17,7 +17,7 @@ namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
 /// The one settings file of the agents for the whole suite: the master switch, the mode and the choices about Auto of every tool, by tool id. Every tool of the suite
-/// reads and writes it, so the AI agents page of TombIDE can list and switch all of them.
+/// reads and writes it, so the Agents page of TombIDE can list and switch all of them.
 /// </summary>
 /// <remarks>
 /// <para>

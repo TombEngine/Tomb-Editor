@@ -26,7 +26,7 @@ namespace WadTool.Features.Dialogs.Options
 
         /// <summary>The page of the file types of the suite; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
         FileTypes,
-        /// <summary>The AI agents of WadTool, which live in the agent settings of the suite and not in a <see cref="Configuration"/> property.</summary>
+        /// <summary>The agents of WadTool, which live in the agent settings of the suite and not in a <see cref="Configuration"/> property.</summary>
         Agents
     }
 

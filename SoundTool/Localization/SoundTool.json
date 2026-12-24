@@ -5,7 +5,7 @@
     "VolumeTooltip": "Volume in percent of the volume used in the sample.", "PitchTooltip": "Pitch of the sound. Value is relative.", "RangeTooltip": "Range in sectors from where the sample can be heard relative to where it was triggered.", "ChanceTooltip": "Probability that any sample will play when triggered.", "RandomizeVolumeTooltip": "Slightly vary the volume for each playback of the sound info (around 12%).", "RandomizePitchTooltip": "Slightly vary the pitch for each playback of the sound info (around 10%).", "DisablePanningTooltip": "Disable 3D environment for this sound.", "GlobalTooltip": "Always include sound when Tomb Editor autodetect option is used", "IndexedTooltip": "Include this sound for TR2-3 MAIN.SFX file"
   },
   "Options": {
-    "Options": "Options", "General": "General", "FileTypes": "File types", "SetPageToDefault": "Set page to default", "AllowMultipleInstances": "Allow multiple instances", "ColorTheme": "Theme:", "Agents": "AI agents"
+    "Options": "Options", "General": "General", "FileTypes": "File types", "SetPageToDefault": "Set page to default", "AllowMultipleInstances": "Allow multiple instances", "ColorTheme": "Theme:", "Agents": "Agents"
   },
   "Commands": {
     "CategoryFile": "File", "CategoryReference": "Reference project", "CategoryCatalog": "Catalog", "CategorySound": "Sound", "CategorySample": "Sample", "CategorySfx": "MAIN.SFX", "CategoryTools": "Tools", "CategoryHelp": "Help", "CategoryApplication": "Application", "CategoryEdit": "Edit",

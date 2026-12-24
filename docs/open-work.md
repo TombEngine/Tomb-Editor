@@ -284,7 +284,7 @@ references](agents) list; the entries below are wider than one command.
 ### TombIDE
 
 - The agent commands of the projects bridge cannot be undone.
-- The AI agents page is in the options of the Scripting Studio, so somebody without a project cannot turn `tombide-projects` on,
+- The Agents page is in the options of the Scripting Studio, so somebody without a project cannot turn `tombide-projects` on,
   although [connect-an-agent.md](connect-an-agent.md) says that it works without one. "TombIDE" and "TombIDE projects" are easy
   to mix up ([agent-bridge-report.md](agent-bridge-report.md), 4).
 - A new Tomb Engine project has no `title.ten`, and the walkthrough does not say so (the same report, 5).

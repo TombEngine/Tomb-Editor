@@ -35,7 +35,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <param name="settings">The settings session, which Options shows and writes and whose configuration the windows read.</param>
     /// <param name="slot">The holder of the main window.</param>
     /// <param name="agents">
-    /// Gets the agent bridge of WadTool, whose settings and commands the AI agents tab of Options shows. It is read when Options opens, not here: the bridge needs the
+    /// Gets the agent bridge of WadTool, whose settings and commands the Agents tab of Options shows. It is read when Options opens, not here: the bridge needs the
     /// command host, whose contributors need these dialogs.
     /// </param>
     /// <param name="agentRequest">Marks the write of the agent settings that the user made in Options.</param>

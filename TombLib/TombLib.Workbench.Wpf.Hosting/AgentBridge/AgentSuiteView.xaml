@@ -10,7 +10,7 @@
     d:DataContext="{d:DesignInstance Type=agent:AgentSuiteViewModel}"
     mc:Ignorable="d">
 
-    <!--  The AI agents page: the one Copy agent setup of the suite, then the same control as in the options of each tool, once per tool.  -->
+    <!--  The Agents page: the one Copy agent setup of the suite, then the same control as in the options of each tool, once per tool.  -->
     <spaced:SpacedStackPanel Spacing="{StaticResource Metric_LargeThicknessWidth}">
         <TextBlock
             Style="{StaticResource MutedText}"

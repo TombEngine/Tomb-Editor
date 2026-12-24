@@ -13,7 +13,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The page "AI agents" of the Options window: the one Copy Agent Setup of the suite, and every tool of the suite with the same control as in its own options (the switch, the mode, and
+/// The page "Agents" of the Options window: the one Copy Agent Setup of the suite, and every tool of the suite with the same control as in its own options (the switch, the mode, and
 /// under Advanced what Auto allows of the commands of TombIDE, its studio and its projects). The values live in the agent settings of the suite, a file of the Windows account that every
 /// tool follows, so the page belongs to the user in every project.
 /// </summary>

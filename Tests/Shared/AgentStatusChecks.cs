@@ -26,7 +26,7 @@ namespace TestSupport;
 /// </summary>
 internal static class AgentStatusChecks
 {
-    private const string LongText = "AI agent working: Import the geometry of a room from a file and place it at the selected sector of the room (Ask before every edit)";
+    private const string LongText = "Agent working: Import the geometry of a room from a file and place it at the selected sector of the room (Ask before every edit)";
 
     /// <summary>Makes the services of a tool with an agent bridge that is off, over a settings file of its own: the status and the controller resolve from them.</summary>
     /// <param name="folder">A folder that the test deletes.</param>

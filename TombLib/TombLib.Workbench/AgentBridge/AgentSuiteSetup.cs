@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// Writes the configuration entries of the common AI agents (MCP clients) for every tool of the suite at once: one server entry for each tool, which starts the executable of
+/// Writes the configuration entries of the common agents (MCP clients) for every tool of the suite at once: one server entry for each tool, which starts the executable of
 /// the tool with the arguments of its relay, so the agent reaches the running tool through its bridge.
 /// </summary>
 /// <remarks>

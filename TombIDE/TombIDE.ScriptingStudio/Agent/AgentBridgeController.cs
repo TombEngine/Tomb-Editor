@@ -119,7 +119,7 @@ internal sealed class AgentBridgeController(
 			})
 			.WithTitle(localization["~TombIDE.Agent.CopySetup"])
 			.WithCategory("Agent")
-			.WithDescription("Copies the configuration entries of every tool of the suite for an AI agent (Claude Code, Codex, Visual Studio Code and others) to the clipboard. They name the programs and the relay argument.");
+			.WithDescription("Copies the configuration entries of every tool of the suite for an agent (Claude Code, Codex, Visual Studio Code and others) to the clipboard. They name the programs and the relay argument.");
 
 	// A click is the user's request: a start that fails is shown, and so is a write of the file that fails.
 	private async Task ToggleAsync(CommandContext context, CancellationToken cancellationToken)

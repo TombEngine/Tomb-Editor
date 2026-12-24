@@ -136,7 +136,7 @@ internal static class AgentInstanceRelayTools
     public static string DisplayNameOf(string toolId)
         => AgentTools.All.FirstOrDefault(tool => tool.Id == toolId)?.DisplayName ?? toolId;
 
-    // The tools in the order of the AI agents page; a tool this version does not know comes last. The sort is stable, so each tool keeps the order of the list.
+    // The tools in the order of the Agents page; a tool this version does not know comes last. The sort is stable, so each tool keeps the order of the list.
     private static int OrderOf(string toolId)
     {
         for (int i = 0; i < AgentTools.All.Count; i++)

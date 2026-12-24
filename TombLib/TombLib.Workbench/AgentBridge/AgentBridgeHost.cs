@@ -16,7 +16,7 @@ using TombLib.Workbench.Commands;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// The agent bridge of the workbench: an MCP server that serves an explicit list of commands to a local AI agent, off until the
+/// The agent bridge of the workbench: an MCP server that serves an explicit list of commands to a local agent, off until the
 /// user turns it on and asking the user before an agent runs a command.
 /// </summary>
 /// <remarks>
