@@ -2,8 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using TombEditor.Selection;
-using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;

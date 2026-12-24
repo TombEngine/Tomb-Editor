@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
-using TombEditor.Commands;
 using TombEditor.SectorEditing;
 using TombEditor.Texturing;
 using TombLib;

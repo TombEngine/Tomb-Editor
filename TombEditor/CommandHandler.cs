@@ -15,6 +15,7 @@ using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
 using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Features.Dialogs.ResizeRoom;
+using TombEditor.Features.Dialogs.SelectRoomByTags;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -124,7 +125,8 @@ namespace TombEditor
                 editAmbientLight: args => AmbientLightEditor.Edit(args.Editor),
                 // Surface the existing window if one is already open instead of stacking duplicates.
                 applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow),
-                cropRoom: args => RoomCropDialog.Crop(args.Editor, args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window));
+                cropRoom: args => RoomCropDialog.Crop(args.Editor, args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window),
+                selectRoomsByTags: args => RoomTagsDialog.Select(args.Editor, args.Window));
 
             LevelFileInteractiveCommands.AddTo(table);
 

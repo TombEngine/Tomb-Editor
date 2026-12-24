@@ -3,7 +3,6 @@
 using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
-using TombEditor.Commands;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Selection;
 using TombLib;

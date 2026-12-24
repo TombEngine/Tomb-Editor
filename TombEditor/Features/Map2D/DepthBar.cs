@@ -9,7 +9,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
 using TombEditor.Rooms;
-using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;

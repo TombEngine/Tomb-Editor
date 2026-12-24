@@ -51,7 +51,8 @@ internal sealed class RoomInteractiveCommands
     /// <param name="editAmbientLight">The body of the ambient light command, which opens the color picker of a feature slice.</param>
     /// <param name="applyRoomProperties">The body of the room properties command, which opens the tool window of a feature slice.</param>
     /// <param name="cropRoom">The body of the crop, which opens the resize window of a feature slice.</param>
-    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editAmbientLight, Action<CommandArgs> applyRoomProperties, Action<CommandArgs> cropRoom)
+    /// <param name="selectRoomsByTags">The body of the search by tags, which opens the window of a feature slice.</param>
+    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editAmbientLight, Action<CommandArgs> applyRoomProperties, Action<CommandArgs> cropRoom, Action<CommandArgs> selectRoomsByTags)
     {
         table.Add("SelectPreviousRoom", "Select previous room", CommandType.Rooms, args => For(args.Editor).SelectPrevious());
         table.Add("MoveRoomLeft", "Move room left", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(-1, 0, 0)));
@@ -81,8 +82,8 @@ internal sealed class RoomInteractiveCommands
         table.Add("NewRoomFront", "New room front", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Front));
         table.Add("NewRoomBack", "New room back", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Back));
         table.Add("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, args => Merge(args.Editor, args.Editor.SelectedRooms, args.Window));
-        table.Add("ExportRooms", "Export rooms...", CommandType.Rooms, args => EditorActions.ExportRooms(args.Editor.SelectedRooms, args.Window));
-        table.Add("ImportRooms", "Import rooms...", CommandType.Rooms, args => EditorActions.ImportRooms(args.Window));
+        table.Add("ExportRooms", "Export rooms...", CommandType.Rooms, args => RoomFileInteractiveCommands.Export(args.Editor, args.Editor.SelectedRooms, args.Window));
+        table.Add("ImportRooms", "Import rooms...", CommandType.Rooms, args => RoomFileInteractiveCommands.Import(args.Editor, args.Window));
         table.Add("EditAmbientLight", "Edit ambient light...", CommandType.Rooms, editAmbientLight);
         table.Add("ApplyRoomProperties", "Apply room properties...", CommandType.Rooms, applyRoomProperties);
         table.Add("ToggleFlipMap", "Toggle flip map", CommandType.Rooms, args => For(args.Editor).SwitchFlip());
@@ -99,7 +100,7 @@ internal sealed class RoomInteractiveCommands
         table.Add("SelectWaterRooms", "Select water rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Water));
         table.Add("SelectOutsideRooms", "Select outside rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Outside));
         table.Add("SelectQuicksandRooms", "Select quicksand rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Quicksand));
-        table.Add("SelectRoomsByTags", "Select rooms by tags...", CommandType.Rooms, args => EditorActions.SelectRoomsByTags(args.Window));
+        table.Add("SelectRoomsByTags", "Select rooms by tags...", CommandType.Rooms, selectRoomsByTags);
     }
 
     /// <summary>

@@ -550,16 +550,16 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomsResult SelectWhere(SelectRoomsWhereArguments arguments)
     {
-        IReadOnlyList<Room> matches = arguments.Kind switch
+        Func<Room, bool> isOfKind = arguments.Kind switch
         {
-            RoomSelectionKind.Sky => EditorActions.SelectSkyRooms(),
-            RoomSelectionKind.Water => EditorActions.SelectWaterRooms(),
-            RoomSelectionKind.Outside => EditorActions.SelectOutsideRooms(),
-            RoomSelectionKind.Quicksand => EditorActions.SelectQuicksandRooms(),
+            RoomSelectionKind.Sky => static room => room.Properties.FlagHorizon,
+            RoomSelectionKind.Water => static room => room.Properties.Type == RoomType.Water,
+            RoomSelectionKind.Outside => static room => room.Properties.FlagOutside,
+            RoomSelectionKind.Quicksand => static room => room.Properties.Type == RoomType.Quicksand,
             _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
         };
 
-        return new RoomsResult(GetSlots(matches));
+        return new RoomsResult(GetSlots(new MatchingRooms(_editor.Current).Select(isOfKind)));
     }
 
     /// <inheritdoc />
@@ -569,9 +569,9 @@ public sealed class RoomServices : IRoomServices
             throw new CommandInvalidArgumentsException("Pass at least one tag, and no empty tag.");
 
         // A tag that is named twice is one tag, or a room could never have all of them.
-        IReadOnlyList<Room> matches = EditorActions.SelectRoomsByTags([.. arguments.Tags.Distinct(StringComparer.Ordinal)], arguments.All);
+        string[] tags = [.. arguments.Tags.Distinct(StringComparer.Ordinal)];
 
-        return new RoomsResult(GetSlots(matches));
+        return new RoomsResult(GetSlots(new MatchingRooms(_editor.Current).Select(room => RoomTags.Match(room.Properties.Tags, tags, arguments.All))));
     }
 
     /// <inheritdoc />

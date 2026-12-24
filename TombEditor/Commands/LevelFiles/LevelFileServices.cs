@@ -4,7 +4,6 @@ using Nickelony.Toolkit.Commands;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading;
 using TombEditor.Composition;
 using TombEditor.Rooms;

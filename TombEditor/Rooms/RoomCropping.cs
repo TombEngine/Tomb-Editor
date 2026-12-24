@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Rooms;
 

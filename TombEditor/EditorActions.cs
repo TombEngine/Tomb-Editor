@@ -6,8 +6,6 @@ using DragEventArgs = TombLib.Input.PointerDragEventArgs;
 using Keys = TombLib.Input.EditorKey;
 using Nickelony.Toolkit.MessageBox;
 using NLog;
-using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
-using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -15,7 +13,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TextDataFormat = System.Windows.TextDataFormat;
@@ -23,16 +20,12 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
-using TombEditor.Commands.Texturing;
 using TombEditor.Features.Dialogs.Camera;
-using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Features.Dialogs.ImportPrj;
 using TombEditor.Features.Dialogs.Memo;
 using TombEditor.Features.Dialogs.Moveable;
 using TombEditor.Features.Dialogs.Portal;
 using TombEditor.Features.Dialogs.QuickItemGroup;
-using TombEditor.Features.Dialogs.ResizeRoom;
-using TombEditor.Features.Dialogs.SelectRoomByTags;
 using TombEditor.Features.Dialogs.Sink;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
@@ -50,11 +43,8 @@ using TombLib.LevelData.Engines;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.SectorStructs;
-using TombLib.LevelData.Texturing;
 using TombLib.LevelData.Triggers;
 using TombLib.LevelData.VisualScripting;
-using TombLib.Rendering;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -2106,68 +2096,6 @@ namespace TombEditor
             DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindowViewModel(_editor, fromContext), owner);
         }
 
-        public static void ExportRooms(IEnumerable<Room> rooms, IWindowOwner owner)
-        {
-            var saveFileDialog = new SaveFileDialog();
-            saveFileDialog.Title = "Export current room";
-            saveFileDialog.Filter = BaseGeometryExporter.FileExtensions.GetFilter(true);
-            saveFileDialog.AddExtension = true;
-            saveFileDialog.DefaultExt = "dae";
-            saveFileDialog.FileName = _editor.SelectedRoom.Name;
-
-            if (saveFileDialog.ShowDialog(owner) != true)
-                return;
-
-            if (!saveFileDialog.FileName.IsANSI())
-            {
-                UserDialogs.NonANSIFilePathError(owner);
-                ExportRooms(rooms, owner);
-                return;
-            }
-
-            var config = Editor.Instance?.Settings;
-
-            var viewModel = new GeometryIOSettingsWindowViewModel(
-                IOSettingsPresets.GeometryExportSettingsPresets,
-                new() { Export = true, ExportRoom = true }
-            );
-
-            viewModel.SelectPreset(config?.Get(Settings.UiStateSettings.GeometryExportPreset));
-
-            DialogHost.Show(viewModel, owner);
-
-            if (viewModel.DialogResult != true)
-                return;
-
-            if (config is not null)
-                _ = config.SetAsync(Settings.UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
-
-            var settings = viewModel.GetCurrentSettings();
-
-            BaseGeometryExporter.GetTextureDelegate getTextureCallback = txt =>
-            {
-                if (txt is LevelTexture)
-                    return _editor.Level.Settings.MakeAbsolute(((LevelTexture)txt).Path);
-                else
-                    return "";
-            };
-
-            BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(saveFileDialog.FileName, settings, getTextureCallback);
-            string fileName = saveFileDialog.FileName;
-            new Thread(() => new RoomGeometryFiles(_editor).Export(rooms, exporter, fileName)).Start();
-        }
-
-        public static void ImportRooms(IWindowOwner owner)
-        {
-            var openFileDialog = new OpenFileDialog();
-            openFileDialog.Title = "Import rooms";
-            openFileDialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
-            openFileDialog.FileName = _editor.SelectedRoom.Name;
-            if (openFileDialog.ShowDialog(owner) != true)
-                return;
-            new RoomGeometryFiles(_editor).Import(openFileDialog.FileName);
-        }
-
         public static bool ConvertLevelToTombEngine(IWindowOwner owner)
         {
             var fileName = LevelFileDialog.BrowseFile(owner, "Select project to convert",
@@ -2309,73 +2237,6 @@ namespace TombEditor
         {
             _editor.BookmarkedObject = objectToBookmark;
             _editor.SendMessage("Object bookmarked: " + _editor.BookmarkedObject, PopupType.Info);
-        }
-
-        public static IReadOnlyList<Room> SelectWaterRooms()
-        {
-            var waterRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.Type == RoomType.Water);
-            return TrySelectRooms(waterRooms);
-        }
-
-        public static IReadOnlyList<Room> SelectSkyRooms()
-        {
-            var skyRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.FlagHorizon);
-            return TrySelectRooms(skyRooms);
-        }
-
-        public static IReadOnlyList<Room> SelectQuicksandRooms()
-        {
-            var quicksandRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.Type == RoomType.Quicksand);
-            return TrySelectRooms(quicksandRooms);
-        }
-        public static IReadOnlyList<Room> SelectOutsideRooms()
-        {
-            var outsideRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.FlagOutside);
-            return TrySelectRooms(outsideRooms);
-        }
-
-        public static void SelectRoomsByTags(IWindowOwner owner)
-        {
-            var tagsViewModel = new SelectRoomByTagsWindowViewModel(_editor);
-
-            DialogHost.Show(tagsViewModel, owner);
-
-            if (tagsViewModel.DialogResult != true)
-                return;
-
-            string[] tags = tagsViewModel.TagSearchText.Split(' ');
-            if (!tags.Any())
-                return;
-
-            SelectRoomsByTags(tags, tagsViewModel.FindAllTags);
-        }
-
-        /// <summary>
-        /// Selects the rooms that have the tags, when there are some.
-        /// </summary>
-        /// <param name="tags">The tags.</param>
-        /// <param name="findAllTags">Whether a room needs all the tags; otherwise one is enough.</param>
-        /// <returns>The rooms that have the tags; the selection stays as it was when there are none.</returns>
-        public static IReadOnlyList<Room> SelectRoomsByTags(string[] tags, bool findAllTags)
-        {
-            var matchingRooms = _editor.Level.ExistingRooms.Where(r =>
-            {
-                if (findAllTags)
-                    return r.Properties.Tags.Intersect(tags).Count() == tags.Count();
-                else
-                    return r.Properties.Tags.Intersect(tags).Any();
-            });
-            return TrySelectRooms(matchingRooms);
-        }
-
-        private static IReadOnlyList<Room> TrySelectRooms(IEnumerable<Room> rooms)
-        {
-            List<Room> matches = rooms.ToList();
-
-            if (matches.Count > 0)
-                _editor.SelectRooms(matches);
-
-            return matches;
         }
 
         public static void SetStaticMeshesColorToRoomAmbientLight()

@@ -12,7 +12,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.Analysis.Portals;
-using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Building;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;

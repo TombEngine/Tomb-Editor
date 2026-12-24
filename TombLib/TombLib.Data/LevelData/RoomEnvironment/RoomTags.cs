@@ -34,4 +34,16 @@ public static class RoomTags
 
         return null;
     }
+
+    /// <summary>Tells whether a room has the tags of a search.</summary>
+    /// <param name="roomTags">The tags of the room.</param>
+    /// <param name="wanted">The tags of the search. One that is named twice counts twice, so no room has all of them then.</param>
+    /// <param name="all">Whether the room needs all the tags; otherwise one is enough.</param>
+    /// <returns><see langword="true"/> when the room has them.</returns>
+    public static bool Match(IEnumerable<string> roomTags, IReadOnlyCollection<string> wanted, bool all)
+    {
+        int found = roomTags.Intersect(wanted).Count();
+
+        return all ? found == wanted.Count : found > 0;
+    }
 }

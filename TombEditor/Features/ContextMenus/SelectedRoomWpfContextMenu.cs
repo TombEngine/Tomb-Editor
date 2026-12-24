@@ -18,7 +18,7 @@ internal static class SelectedRoomWpfContextMenu
         var menu = new ContextMenu();
 
         menu.Items.Add(Item("Export rooms...", "General/Export",
-            () => EditorActions.ExportRooms(editor.SelectedRooms, owner)));
+            () => RoomFileInteractiveCommands.Export(editor, editor.SelectedRooms, owner)));
 
         menu.Items.Add(Sep());
 

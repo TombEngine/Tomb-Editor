@@ -1,11 +1,9 @@
 #nullable enable
 
-using System.Linq;
 using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 
 namespace TombEditor.SectorEditing;

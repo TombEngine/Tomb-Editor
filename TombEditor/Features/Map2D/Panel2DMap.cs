@@ -6,7 +6,6 @@ using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
 using System.Windows;
-using System.Windows.Media;
 using System.Windows.Threading;
 using TombEditor.Rooms;
 using TombEditor.Settings;

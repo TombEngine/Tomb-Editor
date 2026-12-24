@@ -1,7 +1,7 @@
 # Retiring Command.cs and EditorActions.cs - design
 
 Scope: `TombEditor/Command.cs` (2,190 lines; `CommandHandler`, the interactive command table; retired) and
-`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 2,603 lines, 114 methods), the two files of
+`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 2,464 lines, 105 methods), the two files of
 Tomb Editor that hold the work of every area at once. Paths are relative to the repository root. The numbers about Command.cs are
 from when this was written; the lines and the methods of EditorActions.cs (sections 3 and 8) are kept at the present file.
 Counts of callers are from the start and are occurrences of `EditorActions.<Name>` in the sources (not `Tests/`) outside EditorActions.cs,
@@ -165,7 +165,7 @@ names the files under `TombEditor/Commands` that call the method, so a core alre
 | Sector geometry | 0 (0) | 0 | 0 | 0 | B D H I J M |
 | Sector flags and portals | 0 (0) | 0 | 0 | 0 | A B D G H I J |
 | Room structure | 0 (0) | 0 | 0 | 0 | A B D G H I J |
-| Room selection and exchange | 9 (8) | 121 | 5 | 3 | B G J |
+| Room selection and exchange | 0 (0) | 0 | 0 | 0 | B G J |
 | Objects | 46 (42) | 858 | 8 | 11 | A B C D E G H I J K |
 | Triggers and event sets | 7 (5) | 204 | 3 | 2 | B C H I J |
 | Lights | 7 (7) | 82 | 0 | 1 | B C D G I J K |
@@ -176,9 +176,9 @@ names the files under `TombEditor/Commands` that call the method, so a core alre
 | Level files and drops | 7 (7) | 216 | 0 | 6 | G H J |
 | Level build | 7 (6) | 129 | 2 | 2 | G J |
 | Tools | 0 (0) | 0 | 0 | 0 | D |
-| **All** | **114 (105)** | **2,387** | **23** | **40** | |
+| **All** | **105 (97)** | **2,266** | **18** | **37** | |
 
-The other 216 lines are the usings, the logger, `_editor` and the `ObjectCommands` property.
+The other 198 lines are the usings, the logger, `_editor` and the `ObjectCommands` property.
 
 `SelectConnectedRooms`, `ExportCurrentRoom` and `MoveSelectedRooms` had no caller and were deleted with their area (the command of the
 first name goes through `RoomServices`).
@@ -206,6 +206,8 @@ work on sector regions, diagonal halves and texturing.
 | `MergeRoomsHorizontally` (GF-24) | `Rooms/RoomMerge` | `Rooms/RoomMerging`; the questions in `Commands/RoomInteractiveCommands` |
 | `SplitRoom`, `TransformRooms`, `TransformSelectedRooms`, `ConfirmOutsidePortalRemoval` (GF-24) | - | `Rooms/RoomSplitting`, `Rooms/RoomTransforms`; the question in `Commands/RoomInteractiveCommands` |
 | `MoveRooms`, `CheckForLockedRooms`, `UnlockRooms` (GF-24) | `Rooms/RoomPositions` | `Rooms/RoomMoves`, `Rooms/LockedRooms`; the question in `Commands/RoomInteractiveCommands` |
+| `SelectWaterRooms`, `SelectSkyRooms`, `SelectQuicksandRooms`, `SelectOutsideRooms`, `SelectRoomsByTags` (GF-25) | `RoomTags.Match` (TombLib.Data) | `Rooms/MatchingRooms`; the window in `Features/Dialogs/SelectRoomByTags/RoomTagsDialog` |
+| `ExportRooms`, `ImportRooms` (GF-25) | - | `Commands/RoomFileInteractiveCommands` |
 
 ## 4. Target layout
 
@@ -228,7 +230,7 @@ declared the unclaimed ones, was deleted with Command.cs:
 | Family | Group that claims it |
 |---|---|
 | Geometry, Sectors | Geometry, Sectors (done, GF-10A; the blocks sit beside the two groups in `Commands/`) |
-| Rooms | Rooms (done, GF-02), `ExportRooms`, `ImportRooms` and `ApplyRoomProperties` included; the room exchange service that GF-25 builds for `ExportRooms` and `ImportRooms` serves the Rooms group. `EditAmbientLight` with Lights, `ToggleClassicPortalMirror` with Sectors (portals), both claimed |
+| Rooms | Rooms (done, GF-02), `ExportRooms`, `ImportRooms` and `ApplyRoomProperties` included; the bodies of the last two are in `Commands/RoomFileInteractiveCommands`. `EditAmbientLight` with Lights, `ToggleClassicPortalMirror` with Sectors (portals), both claimed |
 | Objects | Objects (done, GF-03); `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` with LevelSetup |
 | Edit | (done, GF-06) Cut, Copy, Paste: a new Clipboard group (the clipboard is app-wide, editor-state.md section 4), in `Commands/CopyPaste`, because a namespace `TombEditor.Commands.Clipboard` would hide `System.Windows.Clipboard` below `TombEditor.Commands`; the delete-all commands, `DeleteMissingObjects` and `SearchAndReplaceObjects`: Objects; the event set editors: Volumes; `Search` and `WidenHalfSelection`: Navigation |
 | Textures | Texturing (done, CMD-TEX and GF-10A); the three portal opacity toggles with Sectors (portals), claimed (GF-09) |
@@ -327,7 +329,7 @@ Dependencies on other work:
 | GF-22 | Done. Portals: `CreatePortal`, `SetPortalOpacity` and `ToggleClassicPortalMirror` into `RoomPortals`, which is told the portal; the reading of the selected portal in the interactive bodies, the question which room a portal leads to with its window (`Features/Dialogs/ChooseRoom`). The two guards of the interactive bodies came along (they were in GF-32), because the portal commands need them. The sector flags had moved into `SectorServices` before | 6 methods, 189 lines | GF-20 |
 | GF-23 | Done. Rooms, create and delete: one class for new rooms and copies, one for a room at a side, one for the delete, one for the flip rooms; the questions in `RoomInteractiveCommands`. The crop, listed between them in the file, stays with GF-24. The two undo classes and the pushes of a new room that only tests used are gone | 12 methods, 452 lines | GF-02, GF-20 |
 | GF-24 | Done. Rooms, reshape and move: crop, merge, split, turn and mirror, move and locked rooms, a class each. The merge itself is a class of the core (it only needs the level), and so is what a move tears apart; the undo of a move uses `RoomMoves` with what the undo manager has. The question before a crop, with its window, is in `Features/Dialogs/ResizeRoom`; the others are in `RoomInteractiveCommands` | 16 methods, 620 lines | GF-23 |
-| GF-25 | Room selection and exchange; the room exchange service; delete the three methods without callers | 11 methods, 240 lines | GF-02 |
+| GF-25 | Done. Rooms, selection and exchange: one class selects the rooms that a condition is true for, the conditions are in `RoomServices` and the rule for the tags in TombLib.Data; the files of the export and the import, whose work `LevelResources/RoomGeometryFiles` does, are asked for in their own interactive bodies. The methods without callers are deleted | 11 methods, 240 lines | GF-02 |
 | GF-26 | Objects, transform and colors: move, rotate, scale, resize, reset, the colors | 18 methods, 250 lines | GF-03 |
 | GF-27 | Objects, placement, deletion and selection: place, delete, find, bookmark, the item group, the statistics, the script ids | 28 methods, 691 lines | GF-26 |
 | GF-28 | Triggers and event sets | 7 methods, 205 lines | GF-03, GF-06 |
@@ -417,158 +419,149 @@ Moved out (section 3).
 
 ### Room selection and exchange
 
-| Method | Line | Lines | Callers | Slices | UI | Wrapped by |
-|---|---|---|---|---|---|---|
-| `ExportRooms` | 2109 | 50 | 2 / 1 / 0 | BGJ | dialog | - |
-| `ImportRooms` | 2160 | 10 | 1 / 0 / 0 | BGJ | dialog | - |
-| `SelectWaterRooms` | 2314 | 5 | 1 / 0 / 0 | J | - | RoomServices |
-| `SelectSkyRooms` | 2320 | 5 | 1 / 0 / 0 | J | - | RoomServices |
-| `SelectQuicksandRooms` | 2326 | 5 | 1 / 0 / 0 | J | - | RoomServices |
-| `SelectOutsideRooms` | 2331 | 5 | 1 / 0 / 0 | J | - | RoomServices |
-| `SelectRoomsByTags` x2 | 2337 | 32 | 2 / 1 / 0 | J | dialog | RoomServices |
-| `TrySelectRooms` (private) | 2371 | 9 | 0 / 5 / 0 | B | - | - |
+Moved out (section 3).
 
 ### Objects
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `ResetObjectRotation` | 103 | 26 | 4 / 0 / 4 | IJ | - | - |
-| `ResetObjectScale` | 130 | 13 | 1 / 0 / 0 | IJ | - | - |
-| `ApplyObjectColor` | 144 | 5 | 2 / 2 / 2 | - | - | - |
-| `NotifyObjectColorChanged` (private) | 150 | 8 | 0 / 2 / 0 | J | - | - |
-| `CaptureObjectColors` (private) | 159 | 7 | 0 / 1 / 0 | - | - | - |
-| `RestoreObjectColors` (private) | 167 | 5 | 0 / 1 / 0 | - | - | - |
-| `EditColor` | 174 | 31 | 4 / 3 / 0 | EI | dialog | - |
-| `AddGhostBlocks` | 341 | 2 | 1 / 0 / 0 | - | - | - |
-| `AddBoxVolumeInSelectedArea` | 344 | 25 | 1 / 0 / 0 | ABIJ | owner | - |
-| `GetMovementPrecision` | 370 | 8 | 0 / 1 / 0 | - | - | - |
-| `ScaleObject` | 379 | 19 | 6 / 0 / 0 | BJ | - | - |
-| `ResizeObject` | 399 | 11 | 3 / 0 / 0 | BJ | - | - |
-| `MoveObject` x3 | 411 | 50 | 4 / 4 / 2 | IJK | - | LightServices |
-| `MoveObjectRelative` | 464 | 5 | 2 / 0 / 0 | I | - | ObjectServices, GeometryInteractiveCommands |
-| `MoveObjectToOtherRoom` | 470 | 7 | 2 / 0 / 1 | - | - | - |
-| `RotateObject` | 478 | 44 | 4 / 0 / 0 | IJ | - | ObjectServices |
-| `RenameObject` | 534 | 30 | 2 / 0 / 0 | GJ | dialog | - |
-| `EditObject` | 565 | 92 | 7 / 0 / 0 | BGIJ | dialog | - |
-| `DeleteObjects` | 697 | 51 | 5 / 1 / 18 | BHIJ | dialog | ObjectServices |
-| `FindMissingObjects` | 749 | 7 | 2 / 0 / 0 | - | - | - |
-| `DeleteObject` | 757 | 5 | 3 / 0 / 33 | - | owner | - |
-| `DeleteObjectWithoutUpdate` | 763 | 44 | 7 / 2 / 2 | DHJK | - | - |
-| `AllocateScriptIds` x2 | 1040 | 34 | 4 / 5 / 0 | J | - | CameraServices, VolumeServices |
-| `AllocateScriptIdsWithCache` (private) | 1076 | 18 | 0 / 1 / 0 | J | - | - |
-| `PlaceObject` | 1103 | 2 | 20 / 2 / 0 | - | - | - |
-| `PlaceObjectWithoutUpdate` x2 | 1106 | 17 | 2 / 4 / 0 | BJ | - | ObjectServices |
-| `PlaceGhostBlockWithoutUpdate` | 1125 | 18 | 2 / 0 / 1 | BJ | - | ObjectServices |
-| `PlaceObjectGroupContents` | 1144 | 30 | 1 / 0 / 0 | BIJ | - | ObjectServices |
-| `SelectObjectsInArea` | 1175 | 32 | 4 / 0 / 0 | ABG | owner | - |
-| `MultiSelect` | 1208 | 39 | 2 / 1 / 0 | B | - | - |
-| `SelectFloorBelowObject` | 1972 | 14 | 2 / 0 / 0 | ABG | - | - |
-| `MoveLara` | 1987 | 2 | 3 / 0 / 0 | - | owner | - |
-| `GetCurrentItemWithMessage` | 2052 | 8 | 0 / 1 / 0 | - | - | - |
-| `FindItem` | 2061 | 21 | 2 / 0 / 0 | BGJ | - | - |
-| `FindImportedGeometry` | 2083 | 20 | 2 / 0 / 0 | BGJ | - | - |
-| `ReplaceObject` | 2104 | 4 | 2 / 0 / 0 | - | dialog | - |
-| `SplitSectorObjectOnSelection` | 2295 | 12 | 1 / 0 / 5 | AG | - | - |
-| `BookmarkObject` | 2308 | 5 | 3 / 1 / 0 | CG | - | - |
-| `SetStaticMeshesColorToRoomAmbientLight` | 2381 | 2 | 1 / 0 / 4 | B | - | - |
-| `SetStaticMeshesColor` | 2385 | 9 | 1 / 0 / 1 | B | dialog | - |
-| `MakeQuickItemGroup` | 2396 | 49 | 1 / 0 / 0 | BGJ | dialog, clipboard | - |
-| `GetObjectStatistics` | 2574 | 27 | 1 / 0 / 0 | J | - | - |
+| `ResetObjectRotation` | 93 | 26 | 4 / 0 / 4 | IJ | - | - |
+| `ResetObjectScale` | 120 | 13 | 1 / 0 / 0 | IJ | - | - |
+| `ApplyObjectColor` | 134 | 5 | 2 / 2 / 2 | - | - | - |
+| `NotifyObjectColorChanged` (private) | 140 | 8 | 0 / 2 / 0 | J | - | - |
+| `CaptureObjectColors` (private) | 149 | 7 | 0 / 1 / 0 | - | - | - |
+| `RestoreObjectColors` (private) | 157 | 5 | 0 / 1 / 0 | - | - | - |
+| `EditColor` | 164 | 31 | 4 / 3 / 0 | EI | dialog | - |
+| `AddGhostBlocks` | 331 | 2 | 1 / 0 / 0 | - | - | - |
+| `AddBoxVolumeInSelectedArea` | 334 | 25 | 1 / 0 / 0 | ABIJ | owner | - |
+| `GetMovementPrecision` | 360 | 8 | 0 / 1 / 0 | - | - | - |
+| `ScaleObject` | 369 | 19 | 6 / 0 / 0 | BJ | - | - |
+| `ResizeObject` | 389 | 11 | 3 / 0 / 0 | BJ | - | - |
+| `MoveObject` x3 | 401 | 50 | 4 / 4 / 2 | IJK | - | LightServices |
+| `MoveObjectRelative` | 454 | 5 | 2 / 0 / 0 | I | - | ObjectServices, GeometryInteractiveCommands |
+| `MoveObjectToOtherRoom` | 460 | 7 | 2 / 0 / 1 | - | - | - |
+| `RotateObject` | 468 | 44 | 4 / 0 / 0 | IJ | - | ObjectServices |
+| `RenameObject` | 524 | 30 | 2 / 0 / 0 | GJ | dialog | - |
+| `EditObject` | 555 | 92 | 7 / 0 / 0 | BGIJ | dialog | - |
+| `DeleteObjects` | 687 | 51 | 5 / 1 / 18 | BHIJ | dialog | ObjectServices |
+| `FindMissingObjects` | 739 | 7 | 2 / 0 / 0 | - | - | - |
+| `DeleteObject` | 747 | 5 | 3 / 0 / 33 | - | owner | - |
+| `DeleteObjectWithoutUpdate` | 753 | 44 | 7 / 2 / 2 | DHJK | - | - |
+| `AllocateScriptIds` x2 | 1030 | 34 | 4 / 5 / 0 | J | - | CameraServices, VolumeServices |
+| `AllocateScriptIdsWithCache` (private) | 1066 | 18 | 0 / 1 / 0 | J | - | - |
+| `PlaceObject` | 1093 | 2 | 20 / 2 / 0 | - | - | - |
+| `PlaceObjectWithoutUpdate` x2 | 1096 | 17 | 2 / 4 / 0 | BJ | - | ObjectServices |
+| `PlaceGhostBlockWithoutUpdate` | 1115 | 18 | 2 / 0 / 1 | BJ | - | ObjectServices |
+| `PlaceObjectGroupContents` | 1134 | 30 | 1 / 0 / 0 | BIJ | - | ObjectServices |
+| `SelectObjectsInArea` | 1165 | 32 | 4 / 0 / 0 | ABG | owner | - |
+| `MultiSelect` | 1198 | 39 | 2 / 1 / 0 | B | - | - |
+| `SelectFloorBelowObject` | 1962 | 14 | 2 / 0 / 0 | ABG | - | - |
+| `MoveLara` | 1977 | 2 | 3 / 0 / 0 | - | owner | - |
+| `GetCurrentItemWithMessage` | 2042 | 8 | 0 / 1 / 0 | - | - | - |
+| `FindItem` | 2051 | 21 | 2 / 0 / 0 | BGJ | - | - |
+| `FindImportedGeometry` | 2073 | 20 | 2 / 0 / 0 | BGJ | - | - |
+| `ReplaceObject` | 2094 | 4 | 2 / 0 / 0 | - | dialog | - |
+| `SplitSectorObjectOnSelection` | 2223 | 12 | 1 / 0 / 5 | AG | - | - |
+| `BookmarkObject` | 2236 | 5 | 3 / 1 / 0 | CG | - | - |
+| `SetStaticMeshesColorToRoomAmbientLight` | 2242 | 2 | 1 / 0 / 4 | B | - | - |
+| `SetStaticMeshesColor` | 2246 | 9 | 1 / 0 / 1 | B | dialog | - |
+| `MakeQuickItemGroup` | 2257 | 49 | 1 / 0 / 0 | BGJ | dialog, clipboard | - |
+| `GetObjectStatistics` | 2435 | 27 | 1 / 0 / 0 | J | - | - |
 
 ### Triggers and event sets
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `AddTrigger` x3 | 208 | 115 | 4 / 4 / 0 | BCHJ | dialog | - |
-| `AddTriggers` | 211 | 14 | 2 / 2 / 0 | IJ | - | BuildingServices |
-| `EditEventSets` | 808 | 20 | 2 / 2 / 0 | - | dialog | - |
-| `DeleteEventSet` | 829 | 29 | 4 / 0 / 6 | IJ | - | VolumeServices |
-| `ReplaceEventSetNames` | 859 | 26 | 2 / 0 / 0 | - | - | VolumeServices |
+| `AddTrigger` x3 | 198 | 115 | 4 / 4 / 0 | BCHJ | dialog | - |
+| `AddTriggers` | 201 | 14 | 2 / 2 / 0 | IJ | - | BuildingServices |
+| `EditEventSets` | 798 | 20 | 2 / 2 / 0 | - | dialog | - |
+| `DeleteEventSet` | 819 | 29 | 4 / 0 / 6 | IJ | - | VolumeServices |
+| `ReplaceEventSetNames` | 849 | 26 | 2 / 0 / 0 | - | - | VolumeServices |
 
 ### Lights
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `RebuildLightsForObject` | 523 | 2 | 6 / 6 / 1 | K | - | - |
-| `GetLightingRoomsForObject` | 526 | 7 | 1 / 1 / 0 | - | - | - |
-| `PlaceLight` | 1095 | 7 | 7 / 0 / 0 | CDJ | - | - |
-| `UpdateLight` | 1248 | 19 | 2 / 2 / 3 | BIJK | - | - |
-| `UpdateLightQuality` | 1268 | 10 | 1 / 0 / 0 | BIJK | - | - |
-| `UpdateLightType` | 1279 | 10 | 1 / 0 / 0 | IJK | - | - |
-| `EditLightColor` | 1291 | 27 | 1 / 1 / 0 | GIJ | dialog | - |
+| `RebuildLightsForObject` | 513 | 2 | 6 / 6 / 1 | K | - | - |
+| `GetLightingRoomsForObject` | 516 | 7 | 1 / 1 / 0 | - | - | - |
+| `PlaceLight` | 1085 | 7 | 7 / 0 / 0 | CDJ | - | - |
+| `UpdateLight` | 1238 | 19 | 2 / 2 / 3 | BIJK | - | - |
+| `UpdateLightQuality` | 1258 | 10 | 1 / 0 / 0 | BIJK | - | - |
+| `UpdateLightType` | 1269 | 10 | 1 / 0 / 0 | IJK | - | - |
+| `EditLightColor` | 1281 | 27 | 1 / 1 / 0 | GIJ | dialog | - |
 
 ### Texturing
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `RotateTexture` | 886 | 15 | 1 / 0 / 0 | BIJ | - | - |
-| `MirrorTexture` | 902 | 14 | 1 / 0 / 0 | BIJ | - | - |
-| `PickTexture` | 917 | 34 | 1 / 0 / 0 | CEH | - | - |
-| `FindTextures` | 952 | 87 | 1 / 0 / 0 | BJ | - | - |
+| `RotateTexture` | 876 | 15 | 1 / 0 / 0 | BIJ | - | - |
+| `MirrorTexture` | 892 | 14 | 1 / 0 / 0 | BIJ | - | - |
+| `PickTexture` | 907 | 34 | 1 / 0 / 0 | CEH | - | - |
+| `FindTextures` | 942 | 87 | 1 / 0 / 0 | BJ | - | - |
 
 ### Clipboard and selection guards
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `PasteObject` | 658 | 38 | 2 / 0 / 0 | GJ | clipboard | - |
-| `TryCopyObject` | 1874 | 32 | 2 / 0 / 0 | BG | owner, clipboard | - |
-| `TryCopySectors` | 1907 | 10 | 1 / 0 / 0 | B | owner, clipboard | - |
-| `TryStampObject` | 1918 | 19 | 2 / 0 / 0 | BDG | owner | - |
-| `TryPasteSectors` | 1938 | 17 | 1 / 0 / 0 | ABDHIJ | owner, clipboard | - |
+| `PasteObject` | 648 | 38 | 2 / 0 / 0 | GJ | clipboard | - |
+| `TryCopyObject` | 1864 | 32 | 2 / 0 / 0 | BG | owner, clipboard | - |
+| `TryCopySectors` | 1897 | 10 | 1 / 0 / 0 | B | owner, clipboard | - |
+| `TryStampObject` | 1908 | 19 | 2 / 0 / 0 | BDG | owner | - |
+| `TryPasteSectors` | 1928 | 17 | 1 / 0 / 0 | ABDHIJ | owner, clipboard | - |
 
 ### Resources: wads, textures, imported geometry
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `AddAndPlaceImportedGeometry` x2 | 1457 | 36 | 2 / 1 / 3 | BIJ | owner | ImportedGeometryServices |
-| `AddImportedGeometry` | 1482 | 13 | 2 / 0 / 0 | I | owner | - |
-| `LoadImportedGeometry` (private) | 1496 | 30 | 0 / 2 / 0 | J | dialog | - |
-| `AddImportedGeometryToLevel` | 1542 | 21 | 1 / 2 / 1 | IJ | - | ImportedGeometryServices |
-| `AddWad` | 1566 | 77 | 5 / 1 / 1 | IJ | dialog | LevelSetupServices |
-| `AddWadsToLevel` | 1646 | 35 | 1 / 1 / 4 | GIJ | - | LevelSetupServices |
-| `AutoswitchGameVersion` | 1684 | 40 | 2 / 1 / 5 | GH | - | LevelSetupServices |
-| `RemoveWads` | 1725 | 8 | 1 / 0 / 0 | J | dialog | - |
-| `RemoveAllWads` | 1736 | 13 | 0 / 1 / 6 | IJ | - | - |
-| `ReloadWads` | 1752 | 2 | 1 / 0 / 0 | J | owner | - |
-| `ReloadResource` | 1755 | 10 | 5 / 0 / 1 | - | dialog | - |
-| `ReloadResourceFromPath` | 1766 | 56 | 0 / 1 / 2 | GIJ | dialog | - |
-| `ReplaceResourceFiles` (private) | 1823 | 47 | 0 / 1 / 0 | J | - | - |
-| `ReloadSounds` | 1871 | 2 | 1 / 0 / 0 | J | owner | - |
+| `AddAndPlaceImportedGeometry` x2 | 1447 | 36 | 2 / 1 / 3 | BIJ | owner | ImportedGeometryServices |
+| `AddImportedGeometry` | 1472 | 13 | 2 / 0 / 0 | I | owner | - |
+| `LoadImportedGeometry` (private) | 1486 | 30 | 0 / 2 / 0 | J | dialog | - |
+| `AddImportedGeometryToLevel` | 1532 | 21 | 1 / 2 / 1 | IJ | - | ImportedGeometryServices |
+| `AddWad` | 1556 | 77 | 5 / 1 / 1 | IJ | dialog | LevelSetupServices |
+| `AddWadsToLevel` | 1636 | 35 | 1 / 1 / 4 | GIJ | - | LevelSetupServices |
+| `AutoswitchGameVersion` | 1674 | 40 | 2 / 1 / 5 | GH | - | LevelSetupServices |
+| `RemoveWads` | 1715 | 8 | 1 / 0 / 0 | J | dialog | - |
+| `RemoveAllWads` | 1726 | 13 | 0 / 1 / 6 | IJ | - | - |
+| `ReloadWads` | 1742 | 2 | 1 / 0 / 0 | J | owner | - |
+| `ReloadResource` | 1745 | 10 | 5 / 0 / 1 | - | dialog | - |
+| `ReloadResourceFromPath` | 1756 | 56 | 0 / 1 / 2 | GIJ | dialog | - |
+| `ReplaceResourceFiles` (private) | 1813 | 47 | 0 / 1 / 0 | J | - | - |
+| `ReloadSounds` | 1861 | 2 | 1 / 0 / 0 | J | owner | - |
 
 ### Sounds
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `AutoLoadSamplePath` | 2446 | 21 | 0 / 1 / 0 | - | - | - |
-| `AutodetectAndAssignSounds` | 2468 | 11 | 1 / 1 / 0 | - | dialog | - |
-| `AssignHardcodedSounds` | 2480 | 15 | 1 / 1 / 0 | - | - | - |
-| `AssignCatalogSounds` | 2496 | 7 | 1 / 0 / 0 | - | - | - |
-| `AssignSoundSourcesSounds` | 2504 | 15 | 1 / 1 / 0 | J | - | - |
-| `AssignWadSounds` | 2520 | 10 | 1 / 1 / 0 | J | - | - |
-| `AssignTriggerSounds` | 2531 | 42 | 0 / 1 / 0 | J | - | - |
+| `AutoLoadSamplePath` | 2307 | 21 | 0 / 1 / 0 | - | - | - |
+| `AutodetectAndAssignSounds` | 2329 | 11 | 1 / 1 / 0 | - | dialog | - |
+| `AssignHardcodedSounds` | 2341 | 15 | 1 / 1 / 0 | - | - | - |
+| `AssignCatalogSounds` | 2357 | 7 | 1 / 0 / 0 | - | - | - |
+| `AssignSoundSourcesSounds` | 2365 | 15 | 1 / 1 / 0 | J | - | - |
+| `AssignWadSounds` | 2381 | 10 | 1 / 1 / 0 | J | - | - |
+| `AssignTriggerSounds` | 2392 | 42 | 0 / 1 / 0 | J | - | - |
 
 ### Level files and drops
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `ContinueOnFileDrop` | 82 | 20 | 5 / 2 / 0 | J | dialog | - |
-| `DragDropFileSupported` | 1956 | 15 | 3 / 0 / 0 | - | - | - |
-| `DragDropCommonFiles` | 1990 | 30 | 3 / 0 / 0 | J | owner | - |
-| `SaveLevel` | 2021 | 30 | 2 / 1 / 0 | GJ | dialog | - |
-| `ConvertLevelToTombEngine` | 2171 | 25 | 1 / 0 / 0 | - | dialog | - |
-| `OpenLevel` | 2197 | 50 | 6 / 2 / 0 | GJ | dialog | - |
-| `OpenLevelPrj` | 2248 | 46 | 2 / 1 / 0 | HJ | dialog | - |
+| `ContinueOnFileDrop` | 72 | 20 | 5 / 2 / 0 | J | dialog | - |
+| `DragDropFileSupported` | 1946 | 15 | 3 / 0 / 0 | - | - | - |
+| `DragDropCommonFiles` | 1980 | 30 | 3 / 0 / 0 | J | owner | - |
+| `SaveLevel` | 2011 | 30 | 2 / 1 / 0 | GJ | dialog | - |
+| `ConvertLevelToTombEngine` | 2099 | 25 | 1 / 0 / 0 | - | dialog | - |
+| `OpenLevel` | 2125 | 50 | 6 / 2 / 0 | GJ | dialog | - |
+| `OpenLevelPrj` | 2176 | 46 | 2 / 1 / 0 | HJ | dialog | - |
 
 ### Level build
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `BuildLevel` | 1321 | 35 | 2 / 1 / 0 | GJ | dialog | - |
-| `PrepareSettingsForBuild` | 1357 | 30 | 3 / 1 / 0 | - | - | LevelBuildServices |
-| `CompileLevel` | 1388 | 17 | 3 / 1 / 0 | - | - | LevelBuildServices |
-| `FormatElapsedSmart` x2 (private) | 1406 | 29 | 0 / 2 / 0 | - | - | - |
-| `BuildLevelAndPlay` | 1437 | 16 | 2 / 0 / 0 | GJ | owner | - |
-| `IsLaraInLevel` | 1454 | 2 | 0 / 1 / 0 | J | - | - |
+| `BuildLevel` | 1311 | 35 | 2 / 1 / 0 | GJ | dialog | - |
+| `PrepareSettingsForBuild` | 1347 | 30 | 3 / 1 / 0 | - | - | LevelBuildServices |
+| `CompileLevel` | 1378 | 17 | 3 / 1 / 0 | - | - | LevelBuildServices |
+| `FormatElapsedSmart` x2 (private) | 1396 | 29 | 0 / 2 / 0 | - | - | - |
+| `BuildLevelAndPlay` | 1427 | 16 | 2 / 0 / 0 | GJ | owner | - |
+| `IsLaraInLevel` | 1444 | 2 | 0 / 1 / 0 | J | - | - |
 
 ### Tools
 

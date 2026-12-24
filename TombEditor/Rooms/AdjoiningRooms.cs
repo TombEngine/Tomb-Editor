@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using TombEditor.Commands;
 using TombEditor.SectorEditing;
 using TombEditor.Settings;
-using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 

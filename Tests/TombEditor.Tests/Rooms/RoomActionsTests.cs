@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Text;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Composition;
 using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -12,6 +13,7 @@ using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.RoomEditing;
+using TombLib.LevelData.RoomEnvironment;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.Utils;
@@ -423,14 +425,14 @@ public sealed class RoomActionsTests
             s.Room3.Properties.Tags = ["cave"];
         }
 
-        log.Write("water", Mark, static s => EditorActions.SelectWaterRooms());
-        log.Write("quicksand", Mark, static s => EditorActions.SelectQuicksandRooms());
-        log.Write("sky", Mark, static s => EditorActions.SelectSkyRooms());
-        log.Write("outside", Mark, static s => EditorActions.SelectOutsideRooms());
-        log.Write("outside, of which there are none", static s => { }, static s => EditorActions.SelectOutsideRooms());
-        log.Write("one of the tags", Mark, static s => EditorActions.SelectRoomsByTags(["cave", "dark"], false));
-        log.Write("all of the tags", Mark, static s => EditorActions.SelectRoomsByTags(["cave", "dark"], true));
-        log.Write("a tag that no room has", Mark, static s => EditorActions.SelectRoomsByTags(["wet"], false));
+        log.Write("water", Mark, static s => SelectWhere(s, RoomSelectionKind.Water));
+        log.Write("quicksand", Mark, static s => SelectWhere(s, RoomSelectionKind.Quicksand));
+        log.Write("sky", Mark, static s => SelectWhere(s, RoomSelectionKind.Sky));
+        log.Write("outside", Mark, static s => SelectWhere(s, RoomSelectionKind.Outside));
+        log.Write("outside, of which there are none", static s => { }, static s => SelectWhere(s, RoomSelectionKind.Outside));
+        log.Write("one of the tags", Mark, static s => new MatchingRooms(s.Editor).Select(static room => RoomTags.Match(room.Properties.Tags, ["cave", "dark"], false)));
+        log.Write("all of the tags", Mark, static s => new MatchingRooms(s.Editor).Select(static room => RoomTags.Match(room.Properties.Tags, ["cave", "dark"], true)));
+        log.Write("a tag that no room has", Mark, static s => new MatchingRooms(s.Editor).Select(static room => RoomTags.Match(room.Properties.Tags, ["wet"], false)));
 
         log.Verify();
     }
@@ -444,6 +446,9 @@ public sealed class RoomActionsTests
 
         return made;
     }
+
+    private static IReadOnlyList<Room> SelectWhere(RoomStructureScenario scenario, RoomSelectionKind kind)
+        => [.. new RoomServices(new EditorAccessor(() => scenario.Editor)).SelectWhere(new SelectRoomsWhereArguments(kind)).Rooms.Select(slot => scenario.Level.Rooms[slot]!)];
 
     private static Room? Merge(RoomStructureScenario scenario, IReadOnlyCollection<Room> rooms)
         => new RoomMerging(scenario.Editor).Merge(rooms, static _ => true, static (_, _) => true);
