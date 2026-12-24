@@ -130,6 +130,23 @@ namespace TombLib.Wad
         }
         object ICloneable.Clone() => Clone();
 
+        /// <summary>Takes over everything of another mesh, whose lists belong to this mesh from now on.</summary>
+        /// <param name="content">The mesh, such as an earlier <see cref="Clone"/>, that nobody uses any more.</param>
+        public void TakeContent(WadMesh content)
+        {
+            Name = content.Name;
+            VertexPositions = content.VertexPositions;
+            VertexNormals = content.VertexNormals;
+            VertexColors = content.VertexColors;
+            VertexWeights = content.VertexWeights;
+            VertexAttributes = content.VertexAttributes;
+            Polys = content.Polys;
+            BoundingSphere = content.BoundingSphere;
+            BoundingBox = content.BoundingBox;
+            LightingType = content.LightingType;
+            Hidden = content.Hidden;
+        }
+
         public byte[] ToByteArray()
         {
             using (var ms = new MemoryStream())

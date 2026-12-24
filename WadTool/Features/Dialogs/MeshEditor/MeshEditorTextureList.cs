@@ -210,7 +210,7 @@ public sealed partial class MeshEditorTextureList : ObservableObject
         AddTextureFiles(paths, isExternal);
     }
 
-    // Replaces the texture on the map: in the mesh (one undo step), or, in tree mode, in every mesh of the wad after a confirmation, which no undo of the editor takes back.
+    // Replaces the texture on the map: in the mesh (one undo step), or, in tree mode, in every mesh of the wad after a confirmation (one undo step too).
     private void ReplaceTexture(bool isExternal)
     {
         if (_context.Panel is not { } panel || _context.TextureMap is not { VisibleTexture: { IsUnavailable: false } visible } map)
@@ -238,8 +238,9 @@ public sealed partial class MeshEditorTextureList : ObservableObject
 
         if (!TreeMode)
         {
-            _context.Undo.PushMeshChanged(panel);
+            _context.PushMeshChanged();
             MeshTextures.Replace(panel.Mesh, visible, newTexture);
+            FollowReplacement(newTexture);
         }
         else
         {
@@ -251,18 +252,43 @@ public sealed partial class MeshEditorTextureList : ObservableObject
                 return;
             }
 
-            if (check == TextureReplacementCheck.Used && UserDialogs.Show(_context.Owner, "Replacing current texture will affect all meshes using it.\nThis action can't be undone. Continue?",
+            if (check == TextureReplacementCheck.Used && UserDialogs.Show(_context.Owner, "Replacing current texture will affect all meshes using it.\nContinue?",
                 "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
             {
                 return;
             }
 
-            MeshTextures.Replace(_context.Wad, visible, newTexture);
-
-            // The replacement reaches every mesh that uses the texture and pushes no undo of the editor, so the editor's own flag is the only record of it.
-            if (check == TextureReplacementCheck.Used)
-                _context.Changes.MarkEdited();
+            ReplaceInAllMeshes(visible, newTexture);
         }
+    }
+
+    /// <summary>Replaces a texture in every mesh of the wad, as one undo step.</summary>
+    /// <param name="texture">The texture that is replaced.</param>
+    /// <param name="replacement">The texture that replaces it.</param>
+    internal void ReplaceInAllMeshes(Texture texture, Texture replacement)
+    {
+        var uses = MeshTextures.FindUses(_context.Wad, texture);
+
+        if (uses.Count > 0)
+        {
+            _context.Undo.Push(new TextureReplacementStep(uses, texture, replacement, ReplaceIn));
+            _context.Changes.MarkEdited();
+        }
+
+        ReplaceIn(uses, replacement);
+    }
+
+    private void ReplaceIn(IReadOnlyList<(WadMesh Mesh, int[] Faces)> uses, Texture replacement)
+    {
+        MeshTextures.Replace(uses, replacement);
+        FollowReplacement(replacement);
+    }
+
+    // Lists the textures again after a replacement, and shows the selected area on the texture that the faces have now.
+    private void FollowReplacement(Texture newTexture)
+    {
+        if (_context.TextureMap is not { } map)
+            return;
 
         Repopulate(true);
         Replaced?.Invoke();

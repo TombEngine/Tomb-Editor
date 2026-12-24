@@ -6,8 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.Graphics;
 using TombLib.Utils;
-using TombLib.Wad;
-using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Sessions;
 
@@ -45,27 +43,6 @@ namespace WadTool
         }
     }
 
-    public class MeshUndoInstance : UndoRedoInstance
-    {
-        private WadMesh Mesh;
-        private PanelRenderingMesh Parent;
-
-        public MeshUndoInstance(PanelRenderingMesh parent, WadMesh mesh)
-        {
-            Mesh = mesh.Clone();
-            Parent = parent;
-
-            Valid = () => Parent.Mesh is not null;
-            UndoAction = () =>
-            {
-                Parent.ResetCameraOnMeshChange = false;
-                Parent.Mesh = Mesh;
-                Parent.ResetCameraOnMeshChange = true;
-            };
-            RedoInstance = () => new MeshUndoInstance(Parent, Parent.Mesh);
-        }
-    }
-
     /// <summary>
     /// The undo stack of one editor (each editor pushes to its own), a service of its editor session: it ends with the editor, so accepting or closing an
     /// editor drops its steps, and no editor reaches the steps of another. Every change of the stack is announced on the messenger of the editor.
@@ -86,6 +63,5 @@ namespace WadTool
 
         public void PushAnimationChanged(AnimationEditor editor, AnimationNode anim) => Push(new AnimationUndoInstance(editor, anim));
         public void PushAnimationChanged(AnimationEditor editor, List<AnimationNode> anims) => Push(anims.Select(anim => (new AnimationUndoInstance(editor, anim)) as UndoRedoInstance).ToList());
-        public void PushMeshChanged(PanelRenderingMesh editor) => Push(new MeshUndoInstance(editor, editor.Mesh));
     }
 }
