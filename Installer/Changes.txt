@@ -143,7 +143,7 @@ Tomb Editor - TRNG levels:
  * Fixed animated texture sets and scrolling textures playing wrong or standing still, especially with many sets or frames.
  * Changed animation range numbers to count texture sets, as NGLE did. A number that you found by trying may mean another set now.
  * Changed flip effects 77 and 80 to offer only animation slots 0 to 127, the ones that the engine can read.
- * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, and more than 512 rooms.
+ * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, more than 512 rooms, and more than 8192 vertices in a room.
 
 Tomb Editor - TR1 to TR5 levels:
  * Fixed the horizon of TR5 levels missing in the 3D view.

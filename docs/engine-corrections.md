@@ -22,7 +22,6 @@ original game.
 
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
-| 2b | TRNG, TRNG CE | A room with more than 8192 vertices overruns a buffer. It is the one of TR4, which TRNG leaves as it is. TR4 is corrected, the editor still allows 65536 for TRNG | Limit 8192 | read in the exe |
 | 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
 | 5 | TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
 

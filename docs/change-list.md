@@ -274,6 +274,7 @@ meant them:
 | behaves differently | More than 1024 animated sequences overran another table, without a warning | The last ones stand still, with a warning |
 | fix (every engine) | The warning about a sound that is too long measured its file. 20 seconds at 11 kHz and 8 bit passed without one, although they are four times as long in the level, and a long stereo file gave one for nothing | It measures the sound as it goes into the level. The limit is the same: 256 KB, which are about 6 seconds, and 32 MB for Tomb Engine |
 | new warning | TRNG has room for 512 rooms, flip rooms included. A level with more overwrites other data of the engine, and saving a game in it can crash. The editor said that 1023 are fine | The build warns above 512, and the statistics bar and `rules.get` show 512. You can still make more rooms, and the level is built as before |
+| new warning | The editor said that a room takes 65536 vertices. TRNG has the table of TR4 with 8192 places, and more overwrite its memory | The build warns above 8192, and the statistics bar and `rules.get` show 8192. The level is built as before |
 | new warning | A room in a slot above 511 cannot be found by its number in the script, and a static mesh in it can be mixed up with another one | The build names the first such room. A new room takes the lowest free slot, so a room that is copied and deleted moves down |
 
 ### TR1 to TR5
