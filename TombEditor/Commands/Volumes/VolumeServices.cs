@@ -8,6 +8,7 @@ using System.Numerics;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -66,7 +67,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         Editor current = Current;
 
         room.AddObject(current.Level, volume);
-        EditorActions.AllocateScriptIds([volume]);
+        NewObjectIds.Give(current.Level, [volume]);
         current.ObjectChange(volume, ObjectChangeType.Add);
         current.UndoManager.PushObjectCreated(volume);
 

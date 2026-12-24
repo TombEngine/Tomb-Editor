@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Objects;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -153,13 +154,13 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             if (placed.Count == 0)
                 return;
 
-            EditorActions.AllocateScriptIds(placed);
+            NewObjectIds.Give(editor.Level, placed);
             editor.UndoManager.Push(placed.Select(o => (UndoRedoInstance)new AddRemoveObjectUndoInstance(editor.UndoManager, o, true)).ToList());
         }
 
         public static void EndBrushStroke(Editor editor)
         {
-            EditorActions.AllocateScriptIds(_strokePlacedObjects);
+            NewObjectIds.Give(editor.Level, _strokePlacedObjects);
 
             if (_strokeUndoList.Count > 0)
                 editor.UndoManager.Push(_strokeUndoList.ToList());

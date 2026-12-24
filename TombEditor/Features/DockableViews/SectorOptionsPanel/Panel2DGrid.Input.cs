@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using TombEditor.Features.Dialogs;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
@@ -535,7 +536,7 @@ public partial class Panel2DGrid
         }
         else if (selectedSectorObject is TriggerInstance)
         {
-            EditorActions.EditObject(selectedSectorObject, WPFUtils.GetWindowOwner());
+            ObjectWindows.Edit(editor, selectedSectorObject, WPFUtils.GetWindowOwner());
         }
     }
 

@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Features.DockableViews.ResourcePreview;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -215,6 +216,6 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
     private void LocateSelected()
     {
         if (SelectedGeometry?.Geometry is { } geo)
-            EditorActions.FindImportedGeometry(geo);
+            ObjectInteractiveCommands.LocateImportedGeometry(_editor, geo);
     }
 }

@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using TombEditor.Commands.Objects;
+using TombEditor.Features.Dialogs;
 using TombEditor.Selection;
 using TombLib.LevelData;
 using TombLib.WPF;
@@ -216,9 +218,9 @@ public partial class ObjectListViewModel : ObservableObject
     private void EditSelected()
     {
         if (SelectedItems is [{ Instance: { } instance }])
-            EditorActions.EditObject(instance, WPFUtils.GetWindowOwner());
+            ObjectWindows.Edit(_editor, instance, WPFUtils.GetWindowOwner());
     }
 
     private void DeleteSelection()
-        => EditorActions.DeleteObjects(Selection.Objects, WPFUtils.GetWindowOwner());
+        => ObjectDeletionCommands.Delete(_editor, Selection.Objects, WPFUtils.GetWindowOwner());
 }

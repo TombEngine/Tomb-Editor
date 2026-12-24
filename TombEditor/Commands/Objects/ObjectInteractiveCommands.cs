@@ -1,14 +1,14 @@
 #nullable enable
 
-using Nickelony.Toolkit.MessageBox;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
 using TombEditor.Objects;
+using TombEditor.Statistics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -25,14 +25,14 @@ namespace TombEditor.Commands.Objects;
 /// The interactive commands of the type <see cref="CommandType.Objects"/>: their entries in the command table (<see cref="AddTo"/>), and the bodies of the commands of the Objects group
 /// (<see cref="ObjectsCommandContributor"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core of <see cref="IObjectServices"/> shows a
 /// refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn"/>). The bodies of the commands that have no core (the dialogs, the selection, the
-/// clipboard) call the static methods of <see cref="EditorActions"/>; a command whose whole body is one call of <see cref="EditorActions"/> has no method here, its entry makes that call.
+/// clipboard) are here; those that delete objects are in <see cref="ObjectDeletionCommands"/>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A command that does nothing for a selection that it cannot take (no object selected, an object that does not turn around that axis, a sector object that has no position) stays silent, as it always was.
 /// </para>
 /// <para>
-/// The body of <c>EditObjectTransform</c> is not here: it opens the transform window of a feature slice, and the command groups do not reference the feature slices, so the table passes it in.
+/// What opens a window of a feature slice is not here: the command groups do not reference the feature slices, so the table passes it in.
 /// </para>
 /// </remarks>
 internal static class ObjectInteractiveCommands
@@ -42,13 +42,16 @@ internal static class ObjectInteractiveCommands
     /// the sound catalogs are in the block too, although the LevelSetup group claims them.
     /// </summary>
     /// <param name="table">The command table.</param>
+    /// <param name="editObject">The body of the command that edits the selected object, which opens a window of a feature slice.</param>
+    /// <param name="editVolume">Lets the user edit a volume that was added, in the window of a feature slice.</param>
+    /// <param name="makeItemGroup">The body of the item group command, which opens a window of a feature slice.</param>
     /// <param name="editObjectTransform">The body of the transform command, which opens the transform window of a feature slice.</param>
-    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editObjectTransform)
+    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editObject, Action<CommandArgs, VolumeInstance> editVolume, Action<CommandArgs> makeItemGroup, Action<CommandArgs> editObjectTransform)
     {
         table.Add("AddTrigger", "Add trigger...", CommandType.Objects, AddTrigger);
         table.Add("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, AddTriggerWithBookmark);
-        table.Add("RenameObject", "Rename object...", CommandType.Objects, args => EditorActions.RenameObject(args.Editor.SelectedObject, args.Window));
-        table.Add("EditObject", "Edit object properties...", CommandType.Objects, Edit);
+        table.Add("RenameObject", "Rename object...", CommandType.Objects, args => Rename(args.Editor, args.Editor.SelectedObject, args.Window));
+        table.Add("EditObject", "Edit object properties...", CommandType.Objects, editObject);
         table.Add("EditObjectColor", "Edit object color", CommandType.Objects, EditColor);
         table.Add("RotateObjectLeft", "Rotate object left", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.Y, -1.0f));
         table.Add("RotateObjectRight", "Rotate object right", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.Y, 1.0f));
@@ -60,12 +63,12 @@ internal static class ObjectInteractiveCommands
         table.Add("MoveObjectBack", "Move object back (4 clicks)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, 0, -Level.SectorSizeUnit)));
         table.Add("MoveObjectUp", "Move object up", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, Level.SectorSizeUnit, 0)));
         table.Add("MoveObjectDown", "Move object down", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, -Level.SectorSizeUnit, 0)));
-        table.Add("SelectFloorBelowObject", "Select floor below current object", CommandType.Objects, SelectFloorBelow);
+        table.Add("SelectFloorBelowObject", "Select floor below current object", CommandType.Objects, args => SelectFloorBelow(args.Editor, args.Editor.SelectedObject));
         table.Add("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.Y, 5.0f));
         table.Add("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.Y, 45.0f));
         table.Add("MoveObjectToCurrentRoom", "Move object to current room", CommandType.Objects, MoveToCurrentRoom);
-        table.Add("StampObject", "Stamp object", CommandType.Objects, args => EditorActions.TryStampObject(args.Editor.SelectedObject, args.Window));
-        table.Add("BookmarkObject", "Bookmark object", CommandType.Objects, args => EditorActions.BookmarkObject(args.Editor.SelectedObject));
+        table.Add("StampObject", "Stamp object", CommandType.Objects, args => Stamp(args.Editor, args.Editor.SelectedObject));
+        table.Add("BookmarkObject", "Bookmark object", CommandType.Objects, args => Bookmark(args.Editor, args.Editor.SelectedObject));
         table.Add("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, SelectBookmarked);
         table.Add("AddWad", "Add wad...", CommandType.Objects, args => EditorActions.AddWad(args.Window));
         table.Add("RemoveWads", "Remove all wads", CommandType.Objects, args => EditorActions.RemoveWads(args.Window));
@@ -79,21 +82,21 @@ internal static class ObjectInteractiveCommands
         table.Add("AddGhostBlock", "Add ghost block", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.GhostBlock));
         table.Add("AddSoundSource", "Add sound source", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.SoundSource));
         table.Add("AddImportedGeometry", "Add imported geometry", CommandType.Objects, BeginImportedGeometryPlacement);
-        table.Add("AddBoxVolumeInSelectedArea", "Add box volume in selected area", CommandType.Objects, AddBoxVolumeInSelectedArea);
+        table.Add("AddBoxVolumeInSelectedArea", "Add box volume in selected area", CommandType.Objects, args => AddBoxVolumeInSelectedArea(args, editVolume));
         table.Add("AddBoxVolume", "Add box volume", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.BoxVolume));
         table.Add("AddSphereVolume", "Add sphere volume", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.SphereVolume));
         table.Add("AddItem", "Add item", CommandType.Objects, args => BeginItemPlacement(args.Editor));
-        table.Add("LocateItem", "Locate item", CommandType.Objects, args => EditorActions.FindItem());
+        table.Add("LocateItem", "Locate item", CommandType.Objects, args => LocateItem(args.Editor));
         table.Add("MoveLara", "Move Lara here", CommandType.Objects, MoveLara);
         table.Add("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, args => AssignScriptIdAndCopy(args.Editor));
         table.Add("GenerateObjectNames", "Generate Lua names for unnamed objects", CommandType.Objects, args => GenerateLuaNames(args.Editor));
-        table.Add("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, args => EditorActions.SplitSectorObjectOnSelection(args.Editor.SelectedObject as SectorBasedObjectInstance));
+        table.Add("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, args => SplitOnSelection(args.Editor, args.Editor.SelectedObject as SectorBasedObjectInstance));
         table.Add("EditObjectTransform", "Edit object transform", CommandType.Objects, editObjectTransform);
         table.Add("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, AddGhostBlocksToSelection);
         table.Add("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => ColorStaticMeshes(args.Editor, null));
         table.Add("SetStaticMeshesColor", "Set room static meshes color...", CommandType.Objects, args => PickColorOfStaticMeshes(args.Editor));
-        table.Add("MakeQuickItemGroup", "Make quick itemgroup...", CommandType.Objects, MakeQuickItemGroup);
-        table.Add("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors));
+        table.Add("MakeQuickItemGroup", "Make quick itemgroup...", CommandType.Objects, makeItemGroup);
+        table.Add("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => SelectInArea(args.Editor, args.Editor.SelectedSectors));
         table.Add("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, CopyStatistics);
         table.Add("MoveObjectLeftPrecise", "Move object left (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(-8, 0, 0)));
         table.Add("MoveObjectRightPrecise", "Move object right (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(8, 0, 0)));
@@ -127,14 +130,6 @@ internal static class ObjectInteractiveCommands
         {
             EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
         }
-    }
-
-    /// <summary>Opens the properties of the selected object.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void Edit(CommandArgs args)
-    {
-        if (args.Editor.SelectedObject != null)
-            EditorActions.EditObject(args.Editor.SelectedObject, args.Window);
     }
 
     /// <summary>Opens the color picker for the selected object when it can be colored.</summary>
@@ -176,14 +171,168 @@ internal static class ObjectInteractiveCommands
         CommandRefusedException.ReportOn(editor, () => objects.Move(selected, delta));
     }
 
-    /// <summary>Selects the floor sector below the selected object.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void SelectFloorBelow(CommandArgs args)
+    /// <summary>Selects the sector of the lowest floor below an object, in the room that it belongs to.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object; one without a position is refused with a message.</param>
+    public static void SelectFloorBelow(Editor editor, ObjectInstance? instance)
     {
-        if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-            EditorActions.SelectFloorBelowObject(args.Editor.SelectedObject as PositionBasedObjectInstance);
-        else
-            args.Editor.SendMessage("Please select an object.", PopupType.Error);
+        if (instance is not PositionBasedObjectInstance positioned)
+        {
+            editor.SendMessage("Please select an object.", PopupType.Error);
+            return;
+        }
+
+        Room? room = positioned.Room.ProbeLowestSector(positioned.SectorPosition, true, out VectorInt2 sector).Room;
+
+        if (room is null)
+        {
+            editor.SendMessage("Current object position is out of room bounds.", PopupType.Error);
+            return;
+        }
+
+        editor.SelectedRoom = room;
+        editor.SelectedSectors = new SectorSelection { Start = sector, End = sector };
+    }
+
+    /// <summary>Asks for the Lua name of an object, again for as long as another object has it.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object; one that has no Lua name in the game version is left alone.</param>
+    /// <param name="owner">The window that owns the dialogs.</param>
+    public static void Rename(Editor editor, ObjectInstance? instance, IWindowOwner? owner)
+    {
+        if (instance is null)
+        {
+            editor.SendMessage("Please select an object.", PopupType.Error);
+            return;
+        }
+
+        if (!InteractiveChecks.IsSupported(editor, editor.Level.Settings.Engine.Objects.HasLuaNames, "Object name"))
+            return;
+
+        if (instance is not PositionAndScriptBasedObjectInstance named || !named.SupportsLuaName())
+            return;
+
+        while (InputBox.Show(owner, "Edit object name", "Enter new Lua name for this object:", named.LuaName, allowEmpty: true) is { } name)
+        {
+            if (named.CanSetLuaName(name))
+            {
+                CommandRefusedException.ReportOn(editor, () => ObjectServices.For(editor).Rename(named, name));
+                return;
+            }
+
+            UserDialogs.LuaNameAlreadyTakenError(owner);
+        }
+    }
+
+    /// <summary>Starts the placement mode for copies of an object.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object; one without a place of its own, such as a trigger, is refused with a message. It is selected and bookmarked when nothing is selected.</param>
+    public static void Stamp(Editor editor, ObjectInstance? instance)
+    {
+        if (instance is not ISpatial)
+        {
+            editor.SendMessage("No object selected. \nYou have to select position-based object before you can copy it.", PopupType.Info);
+            return;
+        }
+
+        if (editor.SelectedObject is null)
+        {
+            editor.SelectedObject = instance;
+            Bookmark(editor, instance);
+        }
+
+        editor.Action = new EditorActionPlace(true, (_, _) => instance.Clone());
+    }
+
+    /// <summary>Remembers an object, which the user can then select again and use for triggers.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object, or <see langword="null"/> to forget the one that is remembered.</param>
+    public static void Bookmark(Editor editor, ObjectInstance? instance)
+    {
+        editor.BookmarkedObject = instance;
+        editor.SendMessage("Object bookmarked: " + editor.BookmarkedObject, PopupType.Info);
+    }
+
+    /// <summary>Cuts a sector object along the selected sectors.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object.</param>
+    public static void SplitOnSelection(Editor editor, SectorBasedObjectInstance? instance)
+    {
+        if (instance is null || !editor.SelectedSectors.Valid)
+        {
+            editor.SendMessage("Please select a sector object as well as some sectors.", PopupType.Info);
+            return;
+        }
+
+        SectorRegion region = editor.SelectedSectors.Region;
+
+        CommandRefusedException.ReportOn(editor, () => ObjectServices.For(editor).SplitSectorObject(instance, RectangularRegion.Require(region, "Splitting a sector object")));
+    }
+
+    /// <summary>Adds an object to the selected ones, or takes it out when it is one of them. Only objects with a position are selected together; any other object, or a group, changes nothing.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object.</param>
+    public static void ToggleSelection(Editor editor, ObjectInstance instance)
+    {
+        if (instance is PositionBasedObjectInstance toggled and not ObjectGroup)
+            editor.SelectedObject = ObjectGroups.Toggle(editor.SelectedObject, toggled);
+    }
+
+    /// <summary>Selects the objects on sectors of the selected room together with what is selected already.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="area">The sectors.</param>
+    /// <param name="clearsSectors">Whether no sector is selected afterwards.</param>
+    public static void SelectInArea(Editor editor, SectorSelection area, bool clearsSectors = true)
+    {
+        if (editor.SelectedRoom is null || !area.Valid)
+        {
+            editor.SendMessage("Please define a valid group of sectors.", PopupType.Error);
+            return;
+        }
+
+        ObjectInstance? selected = editor.SelectedObject;
+        bool hasFound = false;
+
+        foreach (PositionBasedObjectInstance instance in editor.SelectedRoom.Objects)
+        {
+            if (instance == selected || !area.Region.Contains(instance.SectorPosition))
+                continue;
+
+            ToggleSelection(editor, instance);
+            hasFound = true;
+        }
+
+        if (!hasFound && selected is null)
+        {
+            editor.SendMessage("Defined area has no objects. None were selected.", PopupType.Info);
+            return;
+        }
+
+        if (clearsSectors)
+            editor.SelectedSectors = SectorSelection.None;
+    }
+
+    /// <summary>Shows the next object of the item that is chosen in the browsers.</summary>
+    /// <param name="editor">The editor.</param>
+    public static void LocateItem(Editor editor)
+        => CommandRefusedException.ReportOn(editor, () =>
+        {
+            ItemType item = ObjectServices.For(editor).GetChosenItem();
+
+            if (!new ObjectSearch(editor).ShowNext(instance => instance is ItemInstance found && found.ItemType == item))
+                editor.SendMessage("No object of the selected item type found.", PopupType.Info);
+        });
+
+    /// <summary>Shows the next object that shows an imported geometry.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="geometry">The geometry, or <see langword="null"/> for none, which shows nothing.</param>
+    public static void LocateImportedGeometry(Editor editor, ImportedGeometry? geometry)
+    {
+        if (geometry is null)
+            return;
+
+        if (!new ObjectSearch(editor).ShowNext(instance => instance is ImportedGeometryInstance found && found.Model?.UniqueID == geometry.UniqueID))
+            editor.SendMessage("No such imported geometry found.", PopupType.Info);
     }
 
     /// <summary>Moves the selected object to the selected room.</summary>
@@ -244,13 +393,29 @@ internal static class ObjectInteractiveCommands
         => editor.ChosenItems.OfType<ImportedGeometry>().FirstOrDefault()
             ?? editor.Level.Settings.ImportedGeometries.FirstOrDefault(static geometry => geometry.LoadException is null && geometry.LoadedModel is not null);
 
-    /// <summary>Places a box volume over the selected area, for TombEngine levels only.</summary>
+    /// <summary>Places a box volume over the selected area, for TombEngine levels only, and lets the user edit it.</summary>
     /// <param name="args">The arguments of the command.</param>
-    public static void AddBoxVolumeInSelectedArea(CommandArgs args)
+    /// <param name="editVolume">Lets the user edit the volume.</param>
+    public static void AddBoxVolumeInSelectedArea(CommandArgs args, Action<CommandArgs, VolumeInstance> editVolume)
     {
-        if (!InteractiveChecks.IsSupported(args.Editor, args.Editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
+        Editor editor = args.Editor;
+
+        if (!InteractiveChecks.IsSupported(editor, editor.Level.Settings.Engine.Objects.HasVolumes, "Volume") || !InteractiveChecks.AreSectorsSelected(editor))
             return;
-        EditorActions.AddBoxVolumeInSelectedArea(args.Window);
+
+        RectangleInt2 area = editor.SelectedSectors.Bounds;
+
+        var box = new BoxVolumeInstance
+        {
+            Size = new Vector3(area.Width + 1, 1.0f, area.Height + 1) * Level.SectorSizeUnit,
+            EventSet = editor.Level.Settings.VolumeEventSets.FirstOrDefault()
+        };
+
+        new ObjectPlacing(editor).Place(editor.SelectedRoom, (Vector2)(area.Start + area.End) / 2.0f, box);
+        box.Position += new Vector3(0.0f, Level.HalfSectorSizeUnit, 0.0f); // The box stands on the floor.
+        editor.UndoManager.PushObjectCreated(box);
+
+        editVolume(args, box);
     }
 
     /// <summary>Starts the placement mode for the item that is chosen in the item browser.</summary>
@@ -273,8 +438,15 @@ internal static class ObjectInteractiveCommands
         SectorSelection selection = args.Editor.SelectedSectors;
         VectorInt2 target = selection.Region.Contains(selection.Start) ? selection.Start : selection.Region.SectorsWidened().First();
 
-        EditorActions.MoveLara(args.Window, args.Editor.SelectedRoom, target);
+        MoveLara(args.Editor, args.Editor.SelectedRoom, target);
     }
+
+    /// <summary>Moves Lara to a sector, or adds her to a level that has none.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="sector">The sector of the room.</param>
+    public static void MoveLara(Editor editor, Room room, VectorInt2 sector)
+        => CommandRefusedException.ReportOn(editor, () => ObjectServices.For(editor).MoveLara(room, sector));
 
     /// <summary>Gives the selected object a script id and copies it to the clipboard.</summary>
     /// <param name="editor">The editor.</param>
@@ -314,94 +486,32 @@ internal static class ObjectInteractiveCommands
     {
         if (!InteractiveChecks.AreSectorsSelected(args.Editor))
             return;
-        EditorActions.AddGhostBlocks(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region);
-    }
 
-    /// <summary>Makes an item group of the selected objects, for TRNG levels only.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void MakeQuickItemGroup(CommandArgs args)
-    {
-        if (!InteractiveChecks.IsSupported(args.Editor, args.Editor.Level.Settings.Engine.Objects.HasItemGroups, "Item grouping"))
-            return;
-        EditorActions.MakeQuickItemGroup(args.Window);
+        CommandRefusedException.ReportOn(args.Editor, () => ObjectServices.For(args.Editor).AddGhostBlocks(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region));
     }
 
     /// <summary>Copies the count of each moveable and static of the level to the clipboard.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void CopyStatistics(CommandArgs args)
     {
-        SortedDictionary<WadMoveableId,uint> moveablesCount = new SortedDictionary<WadMoveableId, uint>();
-        SortedDictionary<WadStaticId,uint> staticsCount = new SortedDictionary<WadStaticId, uint>();
-        int totalMoveablesCount;
-        int totalStaticsCount;
-
-        EditorActions.GetObjectStatistics(args.Editor, moveablesCount, staticsCount, out totalMoveablesCount, out totalStaticsCount);
+        TRVersion.Game game = args.Editor.Level.Settings.GameVersion;
+        SlotCounts counts = SlotCounts.Of(args.Editor.Level);
 
         var sb = new StringBuilder();
-        foreach (var kvp in moveablesCount) {
-            string name = TrCatalog.GetMoveableName(args.Editor.Level.Settings.GameVersion, kvp.Key.TypeId);
-            sb.AppendLine(name + "\t\t\tx" + kvp.Value);
-        }
+
+        foreach ((WadMoveableId id, int count) in counts.Moveables)
+            sb.AppendLine(TrCatalog.GetMoveableName(game, id.TypeId) + "\t\t\tx" + count);
+
         sb.AppendLine("----------------------------------------------------");
-        foreach (var kvp in staticsCount) {
-            string name = TrCatalog.GetStaticName(args.Editor.Level.Settings.GameVersion, kvp.Key.TypeId);
-            sb.AppendLine(name + "\t\t\tx" + kvp.Value);
-        }
+
+        foreach ((WadStaticId id, int count) in counts.Statics)
+            sb.AppendLine(TrCatalog.GetStaticName(game, id.TypeId) + "\t\t\tx" + count);
+
         sb.AppendLine("----------------------------------------------------");
-        sb.AppendLine("Total Moveables :\t\t\t" + totalMoveablesCount);
-        sb.AppendLine("Total Statics :\t\t\t" + totalStaticsCount);
+        sb.AppendLine("Total Moveables :\t\t\t" + counts.Moveables.Values.Sum());
+        sb.AppendLine("Total Statics :\t\t\t" + counts.Statics.Values.Sum());
         Clipboard.SetText(sb.ToString());
         args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
-    }
-
-    /// <summary>Deletes every selected object in one undo step, or, in the 2D map with no object selected, the selected rooms, each after its confirmation.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void Delete(CommandArgs args)
-    {
-        if (DeleteCommandTarget.IsSelectedObject(args.Editor.Mode, args.Editor.SelectedObject, args.Editor.SelectedRoom))
-        {
-            EditorActions.DeleteObjects(args.Editor.UndoManager.Selection.Objects, args.Window);
-            return;
-        }
-
-        if (args.Editor.Mode == EditorMode.Map2D)
-            RoomInteractiveCommands.Delete(args.Editor, args.Editor.SelectedRooms, args.Window);
-    }
-
-    /// <summary>Deletes, after a question, the objects of the level whose wad object or model is missing.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void DeleteMissing(CommandArgs args)
-    {
-        var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room)).ToList();
-
-        if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
-                               "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-        {
-            DeleteInOneStep(args.Editor, missing);
-        }
-    }
-
-    /// <summary>Deletes, after a question, the positioned objects but the lights of the selected rooms.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void DeleteAllObjects(CommandArgs args)
-    {
-        // The command deletes no room, so the triggers of the selected rooms that point at a deleted object go too, and the question says so.
-        if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
-                               "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-        {
-            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Objects).Where(instance => instance is not LightInstance));
-        }
-    }
-
-    /// <summary>Deletes, after a question, the triggers of the selected rooms.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void DeleteAllTriggers(CommandArgs args)
-    {
-        if (UserDialogs.Show(args.Window, "Do you want to delete all triggers in selected rooms?",
-                               "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-        {
-            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Triggers));
-        }
     }
 
     /// <summary>Selects every room in the 2D map, or every sector of the selected room in the other modes.</summary>
@@ -412,26 +522,5 @@ internal static class ObjectInteractiveCommands
             args.Editor.SelectRooms(args.Editor.Level.ExistingRooms, true);
         else
             args.Editor.SelectedSectors = new SectorSelection { Region = args.Editor.SelectedRoom.LocalArea };
-    }
-
-    /// <summary>Deletes, after a question, the lights of the selected rooms.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void DeleteAllLights(CommandArgs args)
-    {
-        if (UserDialogs.Show(args.Window, "Do you want to delete all lights in selected rooms?",
-                               "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-        {
-            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Objects).Where(instance => instance is LightInstance));
-        }
-    }
-
-    // Deletes objects and triggers, with the triggers that point at them, as one undo step; without an object nothing happens.
-    internal static void DeleteInOneStep(Editor editor, IEnumerable<ObjectInstance> objects)
-    {
-        if (ObjectsDeletionUndoInstance.Capture(editor.UndoManager, objects) is not { } deletion)
-            return;
-
-        editor.UndoManager.Push(deletion);
-        deletion.Delete();
     }
 }

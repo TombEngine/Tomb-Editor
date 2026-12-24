@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Commands.Objects;
 using TombEditor.Features.FlybyTimeline.Sequence;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -36,7 +37,7 @@ public partial class FlybyTimelineViewModel
 
         try
         {
-            EditorActions.DeleteObjects(cameras.Cast<ObjectInstance>(), dialogOwner, false);
+            ObjectDeletionCommands.Delete(_editor, cameras, dialogOwner, recordUndo: false);
         }
         finally
         {

@@ -1,4 +1,5 @@
 using TestSupport;
+using TombEditor.Commands.Objects;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -21,7 +22,7 @@ public sealed class EditorActionsTests
         scenario.Room0.AddObject(scenario.Level, new ImportedGeometryInstance());
         scenario.Room1.AddObject(scenario.Level, instance);
 
-        EditorActions.FindImportedGeometry(geometry);
+        ObjectInteractiveCommands.LocateImportedGeometry(scenario.Editor, geometry);
 
         Assert.AreSame(instance, scenario.Editor.SelectedObject);
     }

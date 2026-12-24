@@ -35,20 +35,20 @@ public sealed class ObjectTransformRulesTests
     {
         var light = new LightInstance(LightType.Spot);
 
-        ObjectRotation.Set(light, RotationAxis.X, 10.0f);
-        ObjectRotation.Set(light, RotationAxis.Y, 20.0f);
-        ObjectRotation.Set(light, RotationAxis.Roll, 30.0f);
+        ObjectAngles.Set(light, RotationAxis.X, 10.0f);
+        ObjectAngles.Set(light, RotationAxis.Y, 20.0f);
+        ObjectAngles.Set(light, RotationAxis.Roll, 30.0f);
 
-        Assert.AreEqual(10.0f, ObjectRotation.Get(light, RotationAxis.X));
-        Assert.AreEqual(20.0f, ObjectRotation.Get(light, RotationAxis.Y));
-        Assert.IsNull(ObjectRotation.Get(light, RotationAxis.Roll));
+        Assert.AreEqual(10.0f, ObjectAngles.Get(light, RotationAxis.X));
+        Assert.AreEqual(20.0f, ObjectAngles.Get(light, RotationAxis.Y));
+        Assert.IsNull(ObjectAngles.Get(light, RotationAxis.Roll));
 
         var geometry = new ImportedGeometryInstance();
 
-        ObjectRotation.Set(geometry, RotationAxis.Roll, 30.0f);
+        ObjectAngles.Set(geometry, RotationAxis.Roll, 30.0f);
 
-        Assert.AreEqual(30.0f, ObjectRotation.Get(geometry, RotationAxis.Roll));
-        Assert.AreEqual(0.0f, ObjectRotation.Get(geometry, RotationAxis.Y));
+        Assert.AreEqual(30.0f, ObjectAngles.Get(geometry, RotationAxis.Roll));
+        Assert.AreEqual(0.0f, ObjectAngles.Get(geometry, RotationAxis.Y));
     }
 
     [TestMethod]
@@ -64,7 +64,7 @@ public sealed class ObjectTransformRulesTests
         room.AddObject(level, first);
         room.AddObject(level, second);
 
-        ObjectRotation.Set(new ObjectGroup([first, second]), RotationAxis.Y, 180.0f, aroundGroup);
+        ObjectAngles.Set(new ObjectGroup([first, second]), RotationAxis.Y, 180.0f, aroundGroup);
 
         Assert.AreEqual(180.0f, second.RotationY);
         Assert.AreEqual(aroundGroup ? 0.0f : 4096.0f, second.Position.X, 0.01f);

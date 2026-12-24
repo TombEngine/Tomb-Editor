@@ -7,6 +7,7 @@ using DarkUI.WPF.AvalonDock;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Features.Dialogs;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
@@ -169,7 +170,8 @@ public partial class MainWindow : Window, IShellCommands
             services.GetRequiredService<ILevelSessionHost>(),
             services.GetRequiredService<IViewportService>(),
             services.GetRequiredService<ISectorColoring>(),
-            services.GetRequiredService<CameraRequests>());
+            services.GetRequiredService<CameraRequests>(),
+            (instance, owner) => ObjectWindows.Edit(_editor, instance, owner));
 
         if (initializeViewports)
             _panel3D.InitializeRendering();

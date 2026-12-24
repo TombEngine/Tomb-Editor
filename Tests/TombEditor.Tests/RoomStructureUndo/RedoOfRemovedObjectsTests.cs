@@ -1,3 +1,4 @@
+using TombEditor.Commands.Objects;
 using TombEditor.Rooms;
 using TombLib;
 
@@ -43,7 +44,7 @@ public class RedoOfRemovedObjectsTests
         scenario.Editor.SelectedObject = trigger;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(9, 9), End = new VectorInt2(10, 9) };
 
-        scenario.AssertRoundTrip(() => EditorActions.SplitSectorObjectOnSelection(trigger));
+        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, trigger));
 
         Assert.IsNull(trigger.Room, "The old trigger was replaced by pieces and is part of no room.");
         CollectionAssert.DoesNotContain(scenario.Room1.Triggers.ToList(), trigger);
@@ -60,7 +61,7 @@ public class RedoOfRemovedObjectsTests
         scenario.Editor.SelectedObject = portal;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(19, 5), End = new VectorInt2(19, 8) };
 
-        scenario.AssertRoundTrip(() => EditorActions.SplitSectorObjectOnSelection(portal));
+        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, portal));
 
         Assert.IsNull(portal.Room);
         Assert.IsNull(oppositePortal.Room);

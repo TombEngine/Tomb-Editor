@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Flybys;
 using TombLib.LevelData.Cameras;
@@ -240,7 +241,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         camera.Position = room.GetFloorMidpointPosition(arguments.X, arguments.Z) + new Vector3(0.0f, arguments.Height, 0.0f);
         room.AddObject(level, camera);
-        EditorActions.AllocateScriptIds([camera]);
+        NewObjectIds.Give(current.Level, [camera]);
         current.ObjectChange(camera, ObjectChangeType.Add);
         current.UndoManager.PushObjectCreated(camera);
 

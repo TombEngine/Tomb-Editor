@@ -3,7 +3,7 @@ using TombLib.LevelData;
 namespace TombEditor.Objects;
 
 /// <summary>Reads and sets the angle of an object around one of its axes.</summary>
-public static class ObjectRotation
+public static class ObjectAngles
 {
     /// <summary>Gets the angle of an object around an axis.</summary>
     /// <param name="instance">The object.</param>

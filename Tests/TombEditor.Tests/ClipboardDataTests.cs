@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Windows;
+using TombEditor.Commands.Objects;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -184,7 +185,7 @@ public class ClipboardDataTests
     {
         ObjectInstance instance = clipboard.MergeGetSingleObject(editor);
 
-        EditorActions.PlaceObject(room, new VectorInt2(4, 4), instance);
+        ObjectPlacement.Place(editor, instance, room, new VectorInt2(4, 4));
 
         return instance;
     }

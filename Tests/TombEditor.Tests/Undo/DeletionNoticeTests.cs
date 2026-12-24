@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using TombEditor.Features.Dialogs.Search;
+using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
@@ -168,7 +169,7 @@ public class DeletionNoticeTests
         scenario.Editor.EditorEventRaised += events.Add;
 
         // What the search window does after its own question named the count.
-        EditorActions.DeleteObjects([mesh], null, false, announceTriggers: false);
+        new ObjectDeletion(scenario.Editor).Delete([mesh], recordUndo: false, announceTriggers: false);
         new RoomDeletion(scenario.Editor).Delete([scenario.Room2], announceTriggers: false);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
@@ -214,7 +215,7 @@ public class DeletionNoticeTests
         AddTrigger(scenario.Room3, StaticExtraTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
         scenario.Editor.EditorEventRaised += events.Add;
 
-        EditorActions.DeleteObject(mesh, null);
+        new ObjectDeletion(scenario.Editor).Delete([mesh]);
 
         var message = events.OfType<Editor.MessageEvent>().Single();
 
@@ -232,7 +233,7 @@ public class DeletionNoticeTests
 
         scenario.Editor.EditorEventRaised += events.Add;
 
-        EditorActions.DeleteObject(mesh, null);
+        new ObjectDeletion(scenario.Editor).Delete([mesh]);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
     }
@@ -247,7 +248,7 @@ public class DeletionNoticeTests
 
         scenario.Editor.EditorEventRaised += events.Add;
 
-        EditorActions.DeleteObjects([mesh, trigger], null);
+        new ObjectDeletion(scenario.Editor).Delete([mesh, trigger]);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count(), "The selected trigger is not news to the user.");
     }

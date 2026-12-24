@@ -196,7 +196,7 @@ public partial class FlybyTimelineView : UserControl
         if (!TrySelectSingleCamera(index, out var item))
             return;
 
-        EditorActions.EditObject(item.Camera, _viewModel?.DialogOwner);
+        _viewModel?.EditCamera(item.Camera);
     }
 
     /// <summary>

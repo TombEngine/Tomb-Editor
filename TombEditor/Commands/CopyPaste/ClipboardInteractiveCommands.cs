@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombLib;
@@ -49,7 +50,7 @@ internal static class ClipboardInteractiveCommands
                 new RoomRebuild(args.Editor).RebuildArea(room, region.Bounds);
             }
             else if (args.Editor.SelectedObject != null)
-                EditorActions.DeleteObject(args.Editor.SelectedObject);
+                new ObjectDeletion(args.Editor).Delete([args.Editor.SelectedObject]);
         }
     }
 

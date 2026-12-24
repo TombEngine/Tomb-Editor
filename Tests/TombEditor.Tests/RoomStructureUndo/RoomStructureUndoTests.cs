@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
@@ -156,7 +157,7 @@ public class RoomStructureUndoTests
         scenario.Editor.SelectedObject = trigger;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(9, 9), End = new VectorInt2(10, 9) };
 
-        scenario.AssertRoundTrip(() => EditorActions.SplitSectorObjectOnSelection(trigger));
+        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, trigger));
 
         scenario.Editor.UndoManager.Undo();
 
@@ -176,7 +177,7 @@ public class RoomStructureUndoTests
         scenario.Editor.SelectedObject = portal;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(19, 5), End = new VectorInt2(19, 8) };
 
-        scenario.AssertRoundTrip(() => EditorActions.SplitSectorObjectOnSelection(portal));
+        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, portal));
 
         scenario.Editor.UndoManager.Undo();
 
@@ -193,7 +194,7 @@ public class RoomStructureUndoTests
         scenario.Editor.SelectedObject = scenario.TriggerInRoom1;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(2, 2), End = new VectorInt2(3, 3) };
 
-        EditorActions.SplitSectorObjectOnSelection(scenario.TriggerInRoom1);
+        ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, scenario.TriggerInRoom1);
 
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }

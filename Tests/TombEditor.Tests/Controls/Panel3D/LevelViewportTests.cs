@@ -1227,7 +1227,8 @@ public sealed class LevelViewportTests
         rig.Provider.GetRequiredService<ILevelSessionHost>(),
         rig.Provider.GetRequiredService<IViewportService>(),
         rig.Provider.GetRequiredService<ISectorColoring>(),
-        rig.Provider.GetRequiredService<CameraRequests>())
+        rig.Provider.GetRequiredService<CameraRequests>(),
+        static (_, _) => { })
     {
         public void Fail(Exception exception)
             => ReportRenderingError(exception);
@@ -1245,7 +1246,8 @@ public sealed class LevelViewportTests
                 rig.Provider.GetRequiredService<ILevelSessionHost>(),
                 rig.Provider.GetRequiredService<IViewportService>(),
                 rig.Provider.GetRequiredService<ISectorColoring>(),
-                rig.Provider.GetRequiredService<CameraRequests>());
+                rig.Provider.GetRequiredService<CameraRequests>(),
+                static (_, _) => { });
             panel.InitializeRendering();
 
             var window = new Window

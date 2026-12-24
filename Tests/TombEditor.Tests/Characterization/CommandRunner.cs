@@ -19,7 +19,7 @@ namespace TombEditor.Tests.Characterization;
 /// <remarks>
 /// <para>
 /// The command runs with no window owner (<c>CommandArgs.Window</c> is <see langword="null"/>). Three actions treat a missing owner as silent mode and skip a
-/// confirmation: <c>EditorActions.DeleteObjects</c> (the commands Delete and Cut), <c>DeleteRooms</c> (DeleteRooms, Delete in the 2D map, Cut) and
+/// confirmation: <c>ObjectDeletionCommands.Delete</c> (the commands Delete and Cut), <c>DeleteRooms</c> (DeleteRooms, Delete in the 2D map, Cut) and
 /// <c>AutodetectAndAssignSounds</c>. The runner keeps that mode, because it records the data effect of an answered "Yes". That holds for the first two (the
 /// confirmation only gates the deletion; the code after it is the same). It does not hold for AutodetectAndAssignSounds, where "Yes" first clears the selected
 /// sounds and silent mode is the answer "No"; no covered command calls it (only the open level path and the level settings dialog do), so no golden depends on it.

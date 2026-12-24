@@ -1,6 +1,5 @@
 #nullable enable
 
-using Clipboard = System.Windows.Clipboard;
 using DataFormats = System.Windows.DataFormats;
 using DragEventArgs = TombLib.Input.PointerDragEventArgs;
 using Keys = TombLib.Input.EditorKey;
@@ -15,22 +14,13 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using TextDataFormat = System.Windows.TextDataFormat;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
-using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.ImportPrj;
-using TombEditor.Features.Dialogs.Memo;
-using TombEditor.Features.Dialogs.Moveable;
-using TombEditor.Features.Dialogs.Portal;
-using TombEditor.Features.Dialogs.QuickItemGroup;
-using TombEditor.Features.Dialogs.Sink;
-using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.LevelResources;
-using TombEditor.Lighting;
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
@@ -223,312 +213,6 @@ namespace TombEditor
             }
 
             AddTriggers(room, area, triggerList);
-        }
-
-        public static void AddGhostBlocks(Room room, SectorRegion region)
-            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.AddGhostBlocks(room, region));
-
-        public static void AddBoxVolumeInSelectedArea(IWindowOwner owner)
-        {
-            if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
-                return;
-
-            if (!InteractiveChecks.AreSectorsSelected(_editor))
-                return;
-
-            var box = new BoxVolumeInstance()
-            {
-                Size = new Vector3((_editor.SelectedSectors.Bounds.Size.X + 1) * Level.SectorSizeUnit,
-                Level.SectorSizeUnit, (_editor.SelectedSectors.Bounds.Size.Y + 1) * Level.SectorSizeUnit),
-                EventSet = _editor.Level.Settings.VolumeEventSets.Count > 0 ? _editor.Level.Settings.VolumeEventSets[0] : null
-            };
-
-            var overallArea = _editor.SelectedSectors.Bounds.Start + _editor.SelectedSectors.Bounds.End;
-            var localCenter = new Vector2(overallArea.X, overallArea.Y) / 2.0f;
-            PlaceObjectWithoutUpdate(_editor.SelectedRoom, localCenter, box);
-            box.Position += new Vector3(0, Level.HalfSectorSizeUnit, 0); // Lift it up a bit
-            _editor.UndoManager.PushObjectCreated(box);
-            AllocateScriptIds(box);
-
-            // Display form
-            EditEventSets(owner, false, box);
-        }
-
-        public static void RenameObject(ObjectInstance instance, IWindowOwner owner)
-        {
-            if (instance == null)
-            {
-                _editor.SendMessage("Please select an object.", PopupType.Error);
-                return;
-            }
-
-            if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasLuaNames, "Object name"))
-                return;
-
-            if (instance is not PositionAndScriptBasedObjectInstance luaInstance || !luaInstance.SupportsLuaName())
-                return;
-
-            {
-                string result = TombLib.WPF.InputBox.Show(owner, "Edit object name", "Enter new Lua name for this object:", luaInstance.LuaName, allowEmpty: true);
-                if (result == null)
-                    return;
-
-                if (!luaInstance.CanSetLuaName(result))
-                {
-                    UserDialogs.LuaNameAlreadyTakenError(owner);
-                    RenameObject(luaInstance, owner);
-                }
-                else
-                {
-                    CommandRefusedException.ReportOn(_editor, () => ObjectCommands.Rename(luaInstance, result));
-                }
-            }
-        }
-
-        private static void EditObjectColor(IColorable instance)
-            => new ObjectColors(_editor).Pick(instance);
-
-        public static void EditObject(ObjectInstance instance, IWindowOwner owner)
-        {
-            if (instance is MoveableInstance moveable)
-            {
-                if (instance.CanBeColored() && KeyboardState.ModifierKeys.HasFlag(Keys.Control))
-                    EditObjectColor(moveable);
-                else
-                    ObjectWindowEditing.Edit(_editor, instance, new MoveableWindowViewModel(moveable), owner);
-            }
-            else if (instance is StaticInstance staticMesh)
-            {
-                // Use static editing dialog only for levels whose statics have an OCB for now (bypass it if Ctrl/Alt key is pressed)
-                if (instance.CanBeColored() && (!_editor.Level.Settings.Engine.Objects.HasStaticOcb || KeyboardState.ModifierKeys.HasFlag(Keys.Control)))
-                    EditObjectColor(staticMesh);
-                else if (_editor.Level.Settings.Engine.Objects.HasStaticOcb)
-                    ObjectWindowEditing.Edit(_editor, instance, new StaticWindowViewModel(staticMesh), owner);
-                else
-                    _editor.SendMessage("Light mode for this static mesh was set to dynamic. Color can't be edited.", PopupType.Info);
-            }
-            else if (instance is FlybyCameraInstance flybyCamera)
-            {
-                FlybyCameraEditing.Edit(_editor, flybyCamera, owner);
-            }
-            else if (instance is CameraInstance cameraInstance)
-            {
-                ObjectWindowEditing.Edit(_editor, instance, new CameraWindowViewModel(cameraInstance), owner);
-            }
-            else if (instance is SpriteInstance spriteInstance)
-            {
-                if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasRoomSprites, "Room sprite"))
-                    return;
-
-                ObjectWindowEditing.Edit(_editor, instance, new TombEditor.Features.Dialogs.Sprite.SpriteWindowViewModel(spriteInstance), owner);
-            }
-            else if (instance is SinkInstance sinkInstance)
-            {
-                ObjectWindowEditing.Edit(_editor, instance, new SinkWindowViewModel(sinkInstance), owner);
-            }
-            else if (instance is SoundSourceInstance soundSourceInstance)
-            {
-                ObjectWindowEditing.Edit(_editor, instance, new SoundSourceWindowViewModel(soundSourceInstance), owner);
-            }
-            else if (instance is TriggerInstance triggerInstance)
-            {
-                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(triggerInstance, _editor.Level)
-                {
-                    SelectObject = obj => _editor.ShowObject(obj),
-                    SelectRoom = r => _editor.SelectRoom(r)
-                };
-
-                ObjectWindowEditing.Edit(_editor, instance, triggerVm, owner);
-            }
-            else if (instance is ImportedGeometryInstance geometry)
-            {
-                if (KeyboardState.ModifierKeys.HasFlag(Keys.Control))
-                    EditObjectColor(geometry);
-                else
-                {
-                    var geometryViewModel = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindowViewModel(geometry, _editor.Level.Settings);
-                    ObjectWindowEditing.Edit(_editor, instance, geometryViewModel, owner, () => geometryViewModel.NewLevelSettings);
-                }
-            }
-            else if (instance is LightInstance)
-            {
-                EditLightColor(owner);
-            }
-            else if (instance is VolumeInstance)
-            {
-                if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasVolumes, "Trigger volume"))
-                    return;
-
-                EditEventSets(owner, false, (VolumeInstance)instance);
-            }
-            else if (instance is MemoInstance memoInstance)
-            {
-                ObjectWindowEditing.Edit(_editor, instance, new MemoWindowViewModel(memoInstance), owner);
-            }
-            else if (instance is PortalInstance portalInstance)
-            {
-                if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasPortalMirror, "Portal properties"))
-                    return;
-
-                var portalViewModel = new PortalWindowViewModel(portalInstance, _editor.UndoManager);
-
-                DialogHost.Show(portalViewModel, owner);
-
-                if (portalViewModel.DialogResult != true)
-                    return;
-
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
-            }
-        }
-
-        public static void PasteObject(VectorInt2 pos, Room room)
-        {
-            ObjectClipboardData data = ClipboardHelper.Get<ObjectClipboardData>();
-            if (data == null)
-                _editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
-            else
-            {
-                using var step = _editor.UndoManager.BeginObjectStep();
-                ObjectInstance instance = data.MergeGetSingleObject(_editor);
-
-                if (instance is ISpatial)
-                {
-                    // HACK: fix imported geometry reference
-                    var importedGeometries = new List<ImportedGeometryInstance>();
-
-                    if (instance is ImportedGeometryInstance)
-                        importedGeometries.Add(instance as ImportedGeometryInstance);
-                    else if (instance is ObjectGroup)
-                        importedGeometries.AddRange((instance as ObjectGroup).OfType<ImportedGeometryInstance>());
-
-                    foreach (var imported in importedGeometries)
-                    {
-                        var pastedPath = _editor.Level.Settings.MakeAbsolute(imported.Model.Info.Path);
-                        foreach (var model in _editor.Level.Settings.ImportedGeometries)
-                        {
-                            var currentPath = _editor.Level.Settings.MakeAbsolute(model.Info.Path);
-                            if (currentPath == pastedPath)
-                            {
-                                imported.Model = model;
-                                break;
-                            }
-                        }
-                    }
-
-                    PlaceObject(room, pos, instance);
-                }
-            }
-        }
-
-        /// <param name="announceTriggers">Whether a delete that does not ask tells the user how many triggers went with the objects.
-        /// A caller that asked the user already (with the count) passes <see langword="false"/>.</param>
-        public static void DeleteObjects(IEnumerable<ObjectInstance> objects, IWindowOwner owner = null, bool undo = true, bool announceTriggers = true)
-        {
-            if (!objects.Any())
-                return;
-
-            bool silent = !_editor.Settings.Get(Settings.InterfaceSettings.WarnBeforeDeletingObjects);
-            silent &= (!objects.Any(obj => obj is TriggerInstance) && !objects.Any(obj => obj is PortalInstance));
-            silent |= owner == null;
-
-            // Deleting an object also deletes the triggers that point at it; the user is told how many.
-            int pointingTriggers = DeletionNotice.CountForObjects(_editor.Level, objects);
-            int deletedItems = DeletionNotice.CountPointable(objects);
-
-            if (!silent)
-            {
-                string prompt = "Do you really want to delete ";
-                prompt += (objects.Count() > 1 || objects.Any(o => o is ObjectGroup)) ? "specified objects?" : (objects.First() + "?");
-
-                prompt = DeletionNotice.WithNotice(prompt, pointingTriggers, inOtherRooms: false, deletedItems);
-
-                if (UserDialogs.Show(owner, prompt, "Confirm delete", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
-                    return;
-            }
-
-            if (undo)
-            {
-                // Prepare undo: one step for the whole delete (ghost blocks, portals as a room structure step, objects and triggers).
-                ObjectsDeletionStep.Capture(_editor.UndoManager, objects.ToList()).Push();
-            }
-
-            // Delete objects
-            foreach (var instance in objects)
-            {
-                if (instance is ObjectGroup group)
-                {
-                    // Deselect the group as a whole, so that no member is selected on the way.
-                    _editor.UndoManager.Selection.Forget(group);
-                    group.ToList().ForEach(DeleteObjectWithoutUpdate);
-                }
-                else if (instance.Room is not null) // A trigger has no room when the delete of its target object removed it already.
-                {
-                    DeleteObjectWithoutUpdate(instance);
-                }
-            }
-
-            // A delete that asked for a confirmation told the user already.
-            if (silent && announceTriggers)
-                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: false, deletedItems);
-        }
-
-        /// <summary>
-        /// Finds the objects of a room that have no entry in the wads of the level (the objects that "Delete missing objects" deletes).
-        /// </summary>
-        public static List<PositionBasedObjectInstance> FindMissingObjects(Level level, Room room)
-            => room.Objects.Where(obj => (obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model == null) ||
-                                         (obj is MoveableInstance && level.Settings.WadTryGetMoveable(((MoveableInstance)obj).WadObjectId) == null) ||
-                                         (obj is StaticInstance && level.Settings.WadTryGetStatic(((StaticInstance)obj).WadObjectId) == null)).ToList();
-
-        public static void DeleteObject(ObjectInstance instance, IWindowOwner owner = null)
-        {
-            var objectsToDelete = new List<ObjectInstance>() { instance };
-            DeleteObjects(objectsToDelete, owner);
-        }
-
-        public static void DeleteObjectWithoutUpdate(ObjectInstance instance)
-        {
-            var room = instance.Room;
-            var adjoiningRoom = (instance as PortalInstance)?.AdjoiningRoom;
-            room.RemoveObject(_editor.Level, instance);
-
-            // Delete triggers if is necessary
-            var affectedRooms = _editor.Level.DeleteTriggersForObject(instance);
-            foreach (var r in affectedRooms)
-                _editor.RoomSectorPropertiesChange(r);
-
-            // Avoid having the removed object still selected
-            _editor.ObjectChange(instance, ObjectChangeType.Remove, room);
-
-            // Additional updates
-            if (instance is SectorBasedObjectInstance)
-                _editor.RoomSectorPropertiesChange(room);
-
-            if (instance is LightInstance)
-                _editor.UpdateRoomLighting(room);
-
-            if (instance is PortalInstance)
-            {
-                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-
-                if (adjoiningRoom != null)
-                {
-                    adjoiningRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-                    _editor.RoomSectorPropertiesChange(adjoiningRoom);
-
-                    if (adjoiningRoom.AlternateOpposite != null)
-                    {
-                        adjoiningRoom.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-                        _editor.RoomSectorPropertiesChange(adjoiningRoom.AlternateOpposite);
-                    }
-                }
-
-                if (room.AlternateOpposite != null)
-                {
-                    room.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-                    _editor.RoomSectorPropertiesChange(room.AlternateOpposite);
-                }
-            }
         }
 
         public static void EditEventSets(IWindowOwner owner, bool global, VolumeInstance targetVolume = null)
@@ -763,212 +447,12 @@ namespace TombEditor
             return result.Distinct().ToList();
         }
 
-        private static void AllocateScriptIds(PositionBasedObjectInstance instance)
-        {
-            if (instance is IHasScriptID &&
-                _editor.Level.Settings.Engine.Objects.GivesNewObjectsScriptIds)
-            {
-                var si = instance as IHasScriptID;
-                if (si.ScriptId == null)
-                    si.AllocateNewScriptId();
-            }
-            else if (instance is IHasLuaName luaInstance && luaInstance.SupportsLuaName())
-            {
-                if (string.IsNullOrEmpty(luaInstance.LuaName))
-                    luaInstance.AllocateNewLuaName();
-            }
-
-            if (instance is ObjectGroup)
-                foreach (var obj in (ObjectGroup)instance)
-                    AllocateScriptIds(obj);
-        }
-
-        // Batch-optimized version that allocates script IDs in bulk.
-        public static void AllocateScriptIds(IEnumerable<PositionBasedObjectInstance> instances)
-        {
-            if (_editor.Level.Settings.Engine.Objects.HasLuaNames)
-            {
-                var existingNames = _editor.Level.GetAllLuaNames();
-                foreach (var instance in instances)
-                    AllocateScriptIdsWithCache(instance, existingNames);
-            }
-            else
-            {
-                foreach (var instance in instances)
-                    AllocateScriptIds(instance);
-            }
-        }
-
-        private static void AllocateScriptIdsWithCache(PositionBasedObjectInstance instance, HashSet<string> luaNameCache)
-        {
-            if (instance is IHasScriptID && _editor.Level.Settings.Engine.Objects.GivesNewObjectsScriptIds)
-            {
-                var si = instance as IHasScriptID;
-                if (si.ScriptId == null)
-                    si.AllocateNewScriptId();
-            }
-            else if (instance is PositionAndScriptBasedObjectInstance scriptObj && scriptObj.SupportsLuaName())
-            {
-                if (string.IsNullOrEmpty(scriptObj.LuaName))
-                    scriptObj.AllocateNewLuaName(luaNameCache);
-            }
-
-            if (instance is ObjectGroup group)
-                foreach (var obj in group)
-                    AllocateScriptIdsWithCache(obj, luaNameCache);
-        }
-
         public static void PlaceLight(LightType type)
         {
             var color = (type == LightType.FogBulb && !_editor.Level.Settings.Engine.Lights.HasFogBulbColor) ?
                 Vector3.One : (Vector3)_editor.LastUsedPaletteColor * 2.0f;
 
             _editor.Action = new EditorActionPlace(false, (l, r) => new LightInstance(type) { Color = color });
-        }
-
-        public static void PlaceObject(Room room, VectorInt2 pos, ObjectInstance instance)
-            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.Place(room, pos, instance));
-
-        public static void PlaceObjectWithoutUpdate(Room room, VectorInt2 pos, PositionBasedObjectInstance instance, bool updateLighting = true, bool select = true) =>
-            PlaceObjectWithoutUpdate(room, new Vector2(pos.X, pos.Y), instance, updateLighting, select);
-
-        public static void PlaceObjectWithoutUpdate(Room room, Vector2 pos, PositionBasedObjectInstance instance, bool updateLighting = true, bool select = true)
-        {
-            instance.Position = room.GetFloorMidpointPosition(pos.X, pos.Y);
-            room.AddObject(_editor.Level, instance);
-
-            if (updateLighting)
-                _editor.UpdateRoomsLighting(LitRooms.Of(instance));
-
-            AllocateScriptIds(instance);
-
-            _editor.ObjectChange(instance, ObjectChangeType.Add);
-
-            if (select)
-                _editor.SelectedObject = instance;
-        }
-
-        public static bool PlaceGhostBlockWithoutUpdate(Room room, VectorInt2 pos, GhostBlockInstance instance, bool select = true)
-        {
-            Sector sector = room.GetSector(pos);
-            if (sector.HasGhostBlock)
-                return false;
-
-            instance.SectorPosition = pos;
-
-            room.AddObject(_editor.Level, instance);
-            _editor.ObjectChange(instance, ObjectChangeType.Add);
-
-            if (select)
-                _editor.SelectedObject = instance;
-
-            _editor.RoomSectorPropertiesChange(room);
-
-            return true;
-        }
-
-        public static void PlaceObjectGroupContents(Room room, VectorInt2 pos, ObjectGroup instance, bool select = true)
-        {
-            var undoList = new List<UndoRedoInstance>();
-            var addedObjects = new List<ObjectInstance>();
-
-            // Update group position
-            instance.Position = room.GetFloorMidpointPosition(pos.X, pos.Y);
-            instance.SetRoom(room);
-
-            // Place children
-            foreach (var child in instance)
-            {
-                room.AddObject(_editor.Level, child);
-                AllocateScriptIds(child);
-                addedObjects.Add(child);
-                undoList.Add(new AddRemoveObjectUndoInstance(_editor.UndoManager, child, true));
-            }
-
-            // Keep listeners in sync with grouped pastes before selection is mirrored back into the UI.
-            _editor.ObjectChange(addedObjects, ObjectChangeType.Add);
-
-            // Update state
-            _editor.UndoManager.Push(undoList);
-
-            if (select)
-                _editor.SelectedObject = instance;
-
-            // Relight room just once
-            _editor.UpdateRoomsLighting(LitRooms.Of(instance));
-        }
-
-        public static void SelectObjectsInArea(IWindowOwner owner, SectorSelection area, bool resetCurrentSelection = true)
-        {
-            if (_editor.SelectedRoom == null || !area.Valid)
-            {
-                _editor.SendMessage("Please define a valid group of sectors.", PopupType.Error);
-                return;
-            }
-
-            int objectCount = 0;
-
-            var rootObject = _editor.SelectedObject;
-            foreach (var obj in _editor.SelectedRoom.Objects)
-            {
-                if (obj == rootObject)
-                    continue;
-
-                if (area.Region.Contains(obj.SectorPosition))
-                {
-                    MultiSelect(obj);
-                    objectCount++;
-                }
-            }
-
-            if (objectCount == 0 && rootObject == null)
-            {
-                _editor.SendMessage("Defined area has no objects. None were selected.", PopupType.Info);
-                return;
-            }
-
-            if (resetCurrentSelection)
-                _editor.SelectedSectors = SectorSelection.None;
-        }
-
-        public static void MultiSelect(ObjectInstance instance)
-        {
-            var objPositionBased = instance as PositionBasedObjectInstance;
-
-            // Ignore ctrl-clicks on things that are not multi-selectable
-
-            if (objPositionBased == null || objPositionBased is ObjectGroup)
-                return;
-
-            // We've clicked on something multi-selectable
-
-            var selectedItemInstance = _editor.SelectedObject as PositionBasedObjectInstance;
-            if (selectedItemInstance != null)
-            {
-                // Selected object is also multi-selectable or already an object-group
-
-                var objectGroup = selectedItemInstance is ObjectGroup existingGroup
-                    ? new ObjectGroup(existingGroup)
-                    : new ObjectGroup(selectedItemInstance);
-
-                objectGroup.AddOrRemove(objPositionBased);
-
-                if (objectGroup.Count() > 1)
-                {
-                    // There is more than one object in the group, keep it
-                    _editor.SelectedObject = objectGroup;
-                }
-                else
-                {
-                    // We're left with one object, there is no reason to keep the object group
-                    _editor.SelectedObject = objectGroup.FirstOrDefault();
-                }
-            }
-            else
-            {
-                // Selected object is not multi-selectable or there's no selected object
-                _editor.SelectedObject = instance;
-            }
         }
 
         // Callers that manage undo themselves leave pushUndo disabled.
@@ -1201,7 +685,7 @@ namespace TombEditor
                 return true;
             }
 
-            PlaceObject(_editor.SelectedRoom, position, new ImportedGeometryInstance { Model = geometryToPlace });
+            ObjectPlacement.Place(_editor, new ImportedGeometryInstance { Model = geometryToPlace }, _editor.SelectedRoom, position);
             return true;
         }
 
@@ -1261,7 +745,7 @@ namespace TombEditor
             using var undo = AddImportedGeometryToLevel(geometry);
             var instance = new ImportedGeometryInstance { Model = geometry };
 
-            PlaceObjectWithoutUpdate(_editor.SelectedRoom, position, instance);
+            new ObjectPlacing(_editor).Place(_editor.SelectedRoom, position, instance);
             undo.AddCompanion(new AddRemoveObjectUndoInstance(_editor.UndoManager, instance, true));
         }
 
@@ -1623,7 +1107,7 @@ namespace TombEditor
             if (_editor.SelectedObject == null && instance != null)
             {
                 _editor.SelectedObject = instance;
-                BookmarkObject(instance);
+                ObjectInteractiveCommands.Bookmark(_editor, instance);
             }
 
             ClipboardHelper.Copy(new ObjectClipboardData(_editor));
@@ -1639,26 +1123,6 @@ namespace TombEditor
 
             ClipboardHelper.Copy(new SectorsClipboardData(_editor.SelectedRoom, area));
             return true;
-        }
-
-        public static void TryStampObject(ObjectInstance instance, IWindowOwner owner)
-        {
-            if (!(instance is ISpatial))
-            {
-                _editor.SendMessage("No object selected. \nYou have to select position-based object before you can copy it.", PopupType.Info);
-                return;
-            }
-
-            if (_editor.SelectedObject == null && instance == null)
-                return;
-
-            if (_editor.SelectedObject == null && instance != null)
-            {
-                _editor.SelectedObject = instance;
-                EditorActions.BookmarkObject(instance);
-            }
-
-            _editor.Action = new EditorActionPlace(true, (level, room) => instance.Clone());
         }
 
         public static void TryPasteSectors(SectorsClipboardData data, IWindowOwner owner)
@@ -1694,24 +1158,6 @@ namespace TombEditor
                     return true;
             return false;
         }
-
-        public static void SelectFloorBelowObject(PositionBasedObjectInstance instance)
-        {
-            VectorInt2 relPos;
-            var pair = instance.Room.ProbeLowestSector(instance.SectorPosition, true, out relPos);
-
-            if (pair.Room == null)
-            {
-                _editor.SendMessage("Current object position is out of room bounds.", PopupType.Error);
-                return;
-            }
-
-            _editor.SelectedRoom = pair.Room;
-            _editor.SelectedSectors = new SectorSelection { Start = relPos, End = relPos };
-        }
-
-        public static void MoveLara(IWindowOwner owner, Room targetRoom, VectorInt2 p)
-            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.MoveLara(targetRoom, p));
 
         public static int DragDropCommonFiles(DragEventArgs e, IWindowOwner owner)
         {
@@ -1773,63 +1219,6 @@ namespace TombEditor
             }
 
             return true;
-        }
-
-        public static ItemType? GetCurrentItemWithMessage()
-        {
-            ItemType? item = null;
-
-            CommandRefusedException.ReportOn(_editor, () => item = ObjectCommands.GetChosenItem());
-
-            return item;
-        }
-
-        public static void FindItem()
-        {
-            ItemType? currentItem = GetCurrentItemWithMessage();
-            if (currentItem == null)
-                return;
-
-            // Search for matching objects after the previous one
-            ObjectInstance previousFind = _editor.SelectedObject;
-            ObjectInstance instance = _editor.Level.Rooms
-                .Where(room => room != null)
-                .SelectMany(room => room.Objects)
-                .FindFirstAfterWithWrapAround(
-                obj => previousFind == obj,
-                obj => obj is ItemInstance && ((ItemInstance)obj).ItemType == currentItem.Value);
-
-            // Show result
-            if (instance == null)
-                _editor.SendMessage("No object of the selected item type found.", PopupType.Info);
-            else
-                _editor.ShowObject(instance);
-        }
-
-        public static void FindImportedGeometry(ImportedGeometry item)
-        {
-            if (item == null)
-                return;
-
-            // Search for matching objects after the previous one
-            ObjectInstance previousFind = _editor.SelectedObject;
-            ObjectInstance instance = _editor.Level.Rooms
-                .Where(room => room != null)
-                .SelectMany(room => room.Objects)
-                .FindFirstAfterWithWrapAround(
-                obj => previousFind == obj,
-                obj => obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model?.UniqueID == item.UniqueID);
-
-            // Show result
-            if (instance == null)
-                _editor.SendMessage("No such imported geometry found.", PopupType.Info);
-            else
-                _editor.ShowObject(instance);
-        }
-
-        public static void ReplaceObject(IWindowOwner owner, bool fromContext = false)
-        {
-            DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindowViewModel(_editor, fromContext), owner);
         }
 
         public static bool ConvertLevelToTombEngine(IWindowOwner owner)
@@ -1954,75 +1343,6 @@ namespace TombEditor
                     GC.Collect(); // Clean up memory
                 }
             }
-        }
-
-        public static void SplitSectorObjectOnSelection(SectorBasedObjectInstance @object)
-        {
-            if (@object == null || !_editor.SelectedSectors.Valid)
-            {
-                _editor.SendMessage("Please select a sector object as well as some sectors.", PopupType.Info);
-                return;
-            }
-
-            SectorRegion region = _editor.SelectedSectors.Region;
-
-            CommandRefusedException.ReportOn(_editor, () => ObjectCommands.SplitSectorObject(@object, RectangularRegion.Require(region, "Splitting a sector object")));
-        }
-
-        public static void BookmarkObject(ObjectInstance objectToBookmark)
-        {
-            _editor.BookmarkedObject = objectToBookmark;
-            _editor.SendMessage("Object bookmarked: " + _editor.BookmarkedObject, PopupType.Info);
-        }
-
-        public static void MakeQuickItemGroup(IWindowOwner owner)
-        {
-            if (!_editor.Level.Settings.Engine.Objects.HasItemGroups)
-            {
-                _editor.SendMessage("Itemgroup is a feature of TRNG and TRNG Community Edition only.", PopupType.Info);
-                return;
-            }
-
-            var items = new List<PositionBasedObjectInstance>();
-
-            if (_editor.SelectedObject is ObjectGroup)
-                items.AddRange((_editor.SelectedObject as ObjectGroup).Where(o => o is ItemInstance));
-
-            if (items.Count <= 1)
-            {
-                var vm = new QuickItemGroupWindowViewModel(_editor);
-                DialogHost.Show(vm, owner);
-
-                if (vm.DialogResult != true || vm.SelectedValue is null)
-                    return;
-
-                foreach (var item in _editor.Level.GetAllObjects().OfType<ItemInstance>())
-                {
-                    if (item is StaticInstance && vm.SelectedValue is WadStaticId staticId)
-                    {
-                        if ((item as StaticInstance).WadObjectId == staticId)
-                            items.Add(item);
-                    }
-                    else if (item is MoveableInstance && vm.SelectedValue is WadMoveableId moveableId)
-                    {
-                        if ((item as MoveableInstance).WadObjectId == moveableId)
-                            items.Add(item);
-                    }
-                }
-            }
-
-            if (items.Count > 0)
-            {
-                // Create ItemGroup string
-                string scriptString = string.Format(";Itemgroup of {0} objects\n", items.Count.ToString());
-                scriptString += "ItemGroup= 1";
-                foreach (ItemInstance item in items)
-                    scriptString += "," + item.ScriptId;
-                Clipboard.SetText(scriptString, TextDataFormat.Text);
-                _editor.SendMessage("Itemgroup copied into clipboard.", PopupType.Info);
-            }
-            else
-                _editor.SendMessage("No items were selected. Itemgroup was not created.", PopupType.Warning);
         }
 
         public static bool AutoLoadSamplePath(LevelSettings settings)
@@ -2152,34 +1472,5 @@ namespace TombEditor
                                 settings.SelectedSounds.Add(foundId);
                         }
         }
-
-        public static void GetObjectStatistics(Editor editor, IDictionary<WadMoveableId,uint> resultMoveables, IDictionary<WadStaticId, uint> resultStatics, out int totalMoveables, out int totalStatics)
-        {
-            totalMoveables = 0;
-            totalStatics = 0;
-            foreach (var room in editor.Level.ExistingRooms) {
-                var roomMoveables = room.Objects.Where(ob => ob is MoveableInstance).Cast<MoveableInstance>().ToList();
-                var roomStatics = room.Objects.Where(ob => ob is StaticInstance).Cast<StaticInstance>().ToList();
-
-                foreach (var m in roomMoveables) {
-                    if (resultMoveables.ContainsKey(m.WadObjectId)) {
-                        resultMoveables[m.WadObjectId]++;
-                    } else {
-                        resultMoveables.Add(m.WadObjectId, 1);
-                    }
-                    totalMoveables++;
-                }
-                foreach (var s in roomStatics) {
-                    if (resultStatics.ContainsKey(s.WadObjectId)) {
-                        resultStatics[s.WadObjectId]++;
-                    } else {
-                        resultStatics.Add(s.WadObjectId, 1);
-                    }
-                    totalStatics++;
-                }
-
-            }
-        }
-
     }
 }

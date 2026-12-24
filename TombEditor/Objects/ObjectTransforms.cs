@@ -25,7 +25,7 @@ public sealed class ObjectTransforms(Editor editor)
         editor.UndoManager.PushObjectTransformed(instance);
 
         foreach (RotationAxis each in axis == RotationAxis.None ? [RotationAxis.X, RotationAxis.Y, RotationAxis.Roll] : new[] { axis })
-            ObjectRotation.Set(instance, each, 0.0f);
+            ObjectAngles.Set(instance, each, 0.0f);
 
         TellTransformed(instance);
     }
@@ -57,7 +57,7 @@ public sealed class ObjectTransforms(Editor editor)
         if (instance is PositionBasedObjectInstance positioned)
             editor.UndoManager.PushObjectTransformed(positioned);
 
-        TurnTo(instance, axis, degrees + (ObjectRotation.Get(instance, axis) ?? 0.0f), 0.0f, aroundGroup);
+        TurnTo(instance, axis, degrees + (ObjectAngles.Get(instance, axis) ?? 0.0f), 0.0f, aroundGroup);
     }
 
     /// <summary>Gives an object an angle while the user drags it. An object that does not turn around the axis is left alone.</summary>
@@ -68,13 +68,13 @@ public sealed class ObjectTransforms(Editor editor)
     /// <param name="aroundGroup">Whether the objects of a group turn around the middle of the group.</param>
     public void TurnTo(ObjectInstance instance, RotationAxis axis, float degrees, float step, bool aroundGroup)
     {
-        if (ObjectRotation.Get(instance, axis) is null)
+        if (ObjectAngles.Get(instance, axis) is null)
             return;
 
         if (step != 0.0f)
             degrees = MathF.Round(degrees / step) * step;
 
-        ObjectRotation.Set(instance, axis, degrees, aroundGroup);
+        ObjectAngles.Set(instance, axis, degrees, aroundGroup);
         TellTransformed(instance);
     }
 
@@ -134,7 +134,7 @@ public sealed class ObjectTransforms(Editor editor)
         editor.UndoManager.PushObjectTransformed(instance);
         sourceRoom.RemoveObject(editor.Level, instance);
         editor.ObjectChange(instance, ObjectChangeType.Remove, sourceRoom);
-        EditorActions.PlaceObjectWithoutUpdate(room, sector, instance, updateLighting: false);
+        new ObjectPlacing(editor).Place(room, sector, instance, relight: false);
 
         if (instance is LightInstance)
             editor.UpdateRoomsLighting([sourceRoom, room]);

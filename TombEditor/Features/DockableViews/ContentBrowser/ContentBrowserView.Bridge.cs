@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Windows.Threading;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
@@ -142,12 +143,12 @@ public partial class ContentBrowserView
 
         if (item.WadObject is ImportedGeometry geo)
         {
-            EditorActions.FindImportedGeometry(geo);
+            ObjectInteractiveCommands.LocateImportedGeometry(_bridgeEditor, geo);
         }
         else if (item.WadObject is WadMoveable or WadStatic)
         {
             _bridgeEditor.ChosenItems = new[] { item.WadObject };
-            EditorActions.FindItem();
+            ObjectInteractiveCommands.LocateItem(_bridgeEditor);
         }
 
         ScrollToItem(item);

@@ -1,6 +1,8 @@
 using System.Numerics;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Features.DockableViews.ObjectList;
+using TombEditor.Objects;
 using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Tests.RoomStructureUndo;
@@ -47,13 +49,13 @@ public class ObjectListViewModelTests
         using var scenario = new RoomStructureScenario();
         var list = new ObjectListViewModel(scenario.Editor);
 
-        EditorActions.MultiSelect(scenario.Camera);
-        EditorActions.MultiSelect(scenario.Light);
+        ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Camera);
+        ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Light);
 
         CollectionAssert.AreEquivalent(new ObjectInstance[] { scenario.Camera, scenario.Light }, Selected(list));
 
         // An object of another room joins the group: it has no row, and the group stays as it is.
-        EditorActions.MultiSelect(scenario.FarCamera);
+        ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.FarCamera);
 
         CollectionAssert.AreEquivalent(new ObjectInstance[] { scenario.Camera, scenario.Light }, Selected(list));
         Assert.AreEqual(3, ((ObjectGroup)scenario.Editor.SelectedObject).Count());
@@ -120,7 +122,7 @@ public class ObjectListViewModelTests
         var list = new ObjectListViewModel(scenario.Editor);
 
         list.SelectRows(Rows(list, ghost, scenario.Light));
-        EditorActions.DeleteObject(scenario.Light);
+        new ObjectDeletion(scenario.Editor).Delete([scenario.Light]);
 
         CollectionAssert.AreEqual(new ObjectInstance[] { ghost }, Selected(list));
         CollectionAssert.AreEqual(new ObjectInstance[] { ghost }, scenario.Editor.UndoManager.Selection.GetSingleObjects().ToArray());
@@ -138,7 +140,7 @@ public class ObjectListViewModelTests
         list.SelectRows(Rows(list, scenario.Light, otherLight, scenario.Camera));
 
         // The context menu of the 3D view deletes the clicked object alone.
-        EditorActions.DeleteObject(scenario.Light);
+        new ObjectDeletion(scenario.Editor).Delete([scenario.Light]);
         scenario.Editor.UndoManager.ClearAll();
 
         CollectionAssert.AreEquivalent(new ObjectInstance[] { otherLight, scenario.Camera }, Selected(list));
@@ -159,7 +161,7 @@ public class ObjectListViewModelTests
         var list = new ObjectListViewModel(scenario.Editor);
 
         list.SelectRows(Rows(list, scenario.Light, otherLight));
-        EditorActions.DeleteObject(scenario.Light);
+        new ObjectDeletion(scenario.Editor).Delete([scenario.Light]);
 
         CollectionAssert.AreEqual(new ObjectInstance[] { otherLight }, Selected(list));
         Assert.AreSame(otherLight, scenario.Editor.SelectedObject, "The lighting panel shows the light only when it is selected as itself.");
@@ -178,7 +180,7 @@ public class ObjectListViewModelTests
             if (raised is Editor.SelectedObjectChangedEvent change)
                 selected.Add(change.Current);
         };
-        EditorActions.DeleteObjects(scenario.Editor.UndoManager.Selection.Objects);
+        new ObjectDeletion(scenario.Editor).Delete(scenario.Editor.UndoManager.Selection.Objects);
 
         CollectionAssert.AreEqual(new ObjectInstance[] { null }, selected);
     }

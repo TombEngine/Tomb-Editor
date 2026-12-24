@@ -11,6 +11,7 @@ using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
+using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Services;
@@ -80,7 +81,7 @@ namespace TombEditor
         {
             SectorObject = obj;
             Valid = () => SectorObject != null && SectorObject.Room != null && Room != null && SectorObject.Room == Room && Room.ExistsInLevel;
-            UndoAction = () => EditorActions.DeleteObjectWithoutUpdate(SectorObject);
+            UndoAction = () => Parent.RemoveObject(SectorObject);
 
             // The redo puts a trigger back at its place in the trigger lists of its sectors, which are recorded before the undo deletes it.
             if (obj is TriggerInstance trigger)
@@ -103,7 +104,7 @@ namespace TombEditor
             Valid = () => Rooms != null && Rooms.All(room => room != null && room.ExistsInLevel && !room.Properties.Locked) &&
                                            Rooms.All(room => !Parent.Level.GetConnectedRooms(room).Except(Rooms).Any()) &&
                                            Rooms.All(room => Sizes.ContainsKey(room) && room.SectorSize == Sizes[room]);
-            UndoAction = () => new RoomMoves(Parent.Changes, room => room.Rebuild(Parent.ShouldRelight, Parent.Settings.Get(ViewportSettings.HighQualityLightPreview))).Move(Rooms, Delta);
+            UndoAction = () => new RoomMoves(Parent.Changes, Parent.RebuildRoom).Move(Rooms, Delta);
             RedoInstance = () => new MoveRoomsUndoInstance(Parent, Rooms, Delta);
         }
 
@@ -147,7 +148,7 @@ namespace TombEditor
                     if (Parent.Selection.Object is ObjectGroup group && group.Contains(UndoObject))
                         Parent.Selection.SelectObject(null);
 
-                    EditorActions.DeleteObjectWithoutUpdate(UndoObject);
+                    Parent.RemoveObject(UndoObject);
                 }
                 else
                 {
@@ -399,12 +400,9 @@ namespace TombEditor
             UndoAction = () =>
             {
                 if (Created)
-                    EditorActions.DeleteObjectWithoutUpdate(UndoObject);
+                    Parent.RemoveObject(UndoObject);
                 else
-                {
-                    var backupPos = obj.SectorPosition; // Preserve original position and reassign it after placement
-                    EditorActions.PlaceGhostBlockWithoutUpdate(Room, obj.SectorPosition, UndoObject);
-                }
+                    new GhostBlockPlacing(Parent.Changes, Parent.Selection.SelectObject).TryPlace(Room, obj.SectorPosition, UndoObject);
             };
 
             RedoInstance = () =>
@@ -735,6 +733,14 @@ namespace TombEditor
         /// <summary>Raises the legacy event, then draws the 3D view again after <see cref="SuspendRendering"/>.</summary>
         internal void ResumeRendering()
             => _shell.ResumeRendering(Changes);
+
+        /// <summary>Builds the geometry of a room again, with its lighting in the lighting mode.</summary>
+        internal void RebuildRoom(Room room)
+            => room.Rebuild(ShouldRelight, Settings.Get(ViewportSettings.HighQualityLightPreview));
+
+        /// <summary>Takes an object out of its room, with the triggers that point at it.</summary>
+        internal void RemoveObject(ObjectInstance instance)
+            => new ObjectRemoval(Changes, Lighting.UpdateRoom, RebuildRoom).Remove(instance);
 
         internal void BeginLightingBatch()
         {

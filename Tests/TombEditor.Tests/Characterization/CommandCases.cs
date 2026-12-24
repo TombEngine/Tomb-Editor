@@ -1,5 +1,6 @@
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Objects;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -112,11 +113,11 @@ public static class CommandCases
         Add("Delete", "trigger", Selection.Object("SwitchTrigger"));
 
         // The object list deletes a selection of an object and a trigger that points at it; the command deletes one selected object only.
-        Add("Delete", "object-and-trigger", Selection.Object("Door"), action: (editor, handles) => EditorActions.DeleteObjects([handles.Get("Door"), handles.Get("SwitchTrigger")], null));
+        Add("Delete", "object-and-trigger", Selection.Object("Door"), action: (editor, handles) => new ObjectDeletion(editor).Delete([handles.Get("Door"), handles.Get("SwitchTrigger")]));
 
         // A portal exists on both sides of a wall, so its delete is a room structure step; with an object it is still one step.
         Add("Delete", "portal", Selection.Object("WallPortal"));
-        Add("Delete", "portal-and-object", Selection.Object("WallPortal"), action: (editor, handles) => EditorActions.DeleteObjects([handles.Get("WallPortal"), handles.Get("Door")], null));
+        Add("Delete", "portal-and-object", Selection.Object("WallPortal"), action: (editor, handles) => new ObjectDeletion(editor).Delete([handles.Get("WallPortal"), handles.Get("Door")]));
 
         // A flip effect keeps the static mesh or the room that it works on in its timer, and an action trigger keeps one in its extra. The trigger is in the
         // island, which no portal connects to the room of the object, so only the parameter ties it to the object.

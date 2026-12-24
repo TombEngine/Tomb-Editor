@@ -1,4 +1,6 @@
 using TestSupport;
+using TombEditor.Commands.Objects;
+using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.Moveable;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.Dialogs.Transform;
@@ -38,7 +40,7 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return bench.Do(() => EditorActions.EditObject(instance, null));
+                return bench.Do(() => ObjectWindows.Edit(bench.Editor, instance, null));
             });
         }
 
@@ -46,10 +48,10 @@ public partial class EngineAnswersTests
         {
             var instance = bench.Open(engine, static settings => settings.AddStatic(3, WadMeshLightingType.VertexColors)).Place(new StaticInstance { WadObjectId = new WadStaticId(3) });
 
-            return bench.Do(() => EditorActions.EditObject(instance, null));
+            return bench.Do(() => ObjectWindows.Edit(bench.Editor, instance, null));
         });
 
-        table.Ask("Edit object: portal", engine => bench.Open(engine).Do(() => EditorActions.EditObject(bench.Handles.WallPortal, null)));
+        table.Ask("Edit object: portal", engine => bench.Open(engine).Do(() => ObjectWindows.Edit(bench.Editor, bench.Handles.WallPortal, null)));
 
         AskAboutObjectNames(table, bench);
         AskAboutObjectProperties(table, bench);
@@ -65,7 +67,7 @@ public partial class EngineAnswersTests
             {
                 var instance = (PositionAndScriptBasedObjectInstance)create();
 
-                EditorActions.PlaceObject(bench.Open(engine).Handles.Hall, new VectorInt2(6, 2), instance);
+                ObjectPlacement.Place(bench.Editor, instance, bench.Open(engine).Handles.Hall, new VectorInt2(6, 2));
 
                 return Identity(instance);
             });
@@ -74,7 +76,7 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return bench.Do(() => EditorActions.RenameObject(instance, null));
+                return bench.Do(() => ObjectInteractiveCommands.Rename(bench.Editor, instance, null));
             });
 
             table.Ask($"objects.rename: {name}", engine =>

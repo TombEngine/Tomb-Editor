@@ -121,7 +121,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **The agent command that rotates a group depends on the keyboard of the user.** `ObjectServices.Rotate` reads whether Alt is held, which turns
   the objects around the middle of the group; that is meant for the key commands alone.
 - **Undo of a new room while a trigger elsewhere still points at it.** The undo takes the room away and the trigger keeps the room that is
-  gone. It takes an edit without an undo step to get there, such as the trigger window (`EditorActions.EditObject`): make a room, let an
+  gone. It takes an edit without an undo step to get there, such as the trigger window (`ObjectWindows.Edit`): make a room, let an
   old trigger point at it in that window, press Ctrl+Z. `RoomStructureSnapshot.CanRestore` could refuse, as the undo of a new room did
   before it had a redo.
 - **Closing after the command palette**: `SC_CLOSE` did not reach the window. A hook in `MainWindow.Shell.cs` answers

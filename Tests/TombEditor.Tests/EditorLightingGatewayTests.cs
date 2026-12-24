@@ -559,7 +559,7 @@ public class EditorLightingGatewayTests
                 geometryEventCount++;
         };
 
-        EditorActions.DeleteObjectWithoutUpdate(light);
+        new ObjectRemoval(editor).Remove(light);
 
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(1, lightingEventCount);
@@ -577,7 +577,7 @@ public class EditorLightingGatewayTests
         editor.Mode = EditorMode.Lighting;
 
         var undo = new AddRemoveObjectUndoInstance(editor.UndoManager, light, created: false);
-        EditorActions.DeleteObjectWithoutUpdate(light);
+        new ObjectRemoval(editor).Remove(light);
 
         var lightingEventCount = 0;
 
@@ -816,8 +816,8 @@ public class EditorLightingGatewayTests
         AssertPartial("redoing the move", editor.UndoManager.Redo);
         AssertPartial("changing a value", () => EditorActions.UpdateLight<float>(static (l, value) => l.Intensity == value, static (l, value) => l.Intensity = value, static _ => 0.8f, pushUndo: true));
         AssertPartial("undoing the value", editor.UndoManager.Undo);
-        AssertPartial("placing a light", () => EditorActions.PlaceObjectWithoutUpdate(room, new VectorInt2(20, 20), added));
-        AssertPartial("deleting a light", () => EditorActions.DeleteObjectWithoutUpdate(added));
+        AssertPartial("placing a light", () => new ObjectPlacing(editor).Place(room, new VectorInt2(20, 20), added));
+        AssertPartial("deleting a light", () => new ObjectRemoval(editor).Remove(added));
 
         AssertPartial("raising a sector", () =>
         {

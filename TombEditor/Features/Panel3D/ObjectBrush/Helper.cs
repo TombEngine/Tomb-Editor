@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Commands.Objects;
 using TombEditor.Lighting;
 using TombLib;
 using TombLib.LevelData;
@@ -758,7 +759,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     bool alreadySelected = editor.SelectedObject == obj ||
                         editor.SelectedObject is ObjectGroup existing && existing.Contains(obj);
                     if (!alreadySelected)
-                        EditorActions.MultiSelect(obj);
+                        ObjectInteractiveCommands.ToggleSelection(editor, obj);
                 }
             }
         }

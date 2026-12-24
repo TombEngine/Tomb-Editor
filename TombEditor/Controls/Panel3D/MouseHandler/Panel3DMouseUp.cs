@@ -3,6 +3,7 @@
 using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Commands.Objects;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Selection;
 using TombLib;
@@ -58,7 +59,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Handle multiple object selection
             if (_editor.Tool.Tool == EditorToolType.Selection && _toolHandler.Engaged && ModifierKeys.HasFlag(Keys.Control))
-                EditorActions.SelectObjectsInArea(this, _editor.HighlightedSectors, false);
+                ObjectInteractiveCommands.SelectInArea(_editor, _editor.HighlightedSectors, false);
         }
 
         private void OnMouseButtonUpRight(Point location)

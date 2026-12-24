@@ -27,6 +27,7 @@ using TombEditor.Settings;
 using TombEditor.Viewport;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.Services;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Services;
@@ -154,6 +155,8 @@ namespace TombEditor.Controls.Panel3D
         // attachment through which the camera requests of the editor reach this view.
         private readonly IViewportService _viewport;
         private readonly ISectorColoring _coloring;
+        // Opens the window of an object, which belongs to a feature slice.
+        private readonly Action<ObjectInstance, IWindowOwner> _editObject;
         private readonly IDisposable? _cameraAttachment;
         private Vector3? _currentRoomLastPos;
 
@@ -213,13 +216,14 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests)
+        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, Action<ObjectInstance, IWindowOwner> editObject)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
             _sessions = sessions;
             _viewport = viewport;
             _coloring = coloring;
+            _editObject = editObject;
 
             if (Editor.Instance is not null)
             {

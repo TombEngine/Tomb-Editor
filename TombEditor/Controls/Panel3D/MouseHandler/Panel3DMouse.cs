@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Commands.Objects;
 using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.Graphics;
@@ -251,7 +252,7 @@ namespace TombEditor.Controls.Panel3D
 
                     // Put item from object browser
                     if (instance != null)
-                        EditorActions.PlaceObject(_editor.SelectedRoom, newSectorPicking.Pos, instance);
+                        ObjectPlacement.Place(_editor, instance, _editor.SelectedRoom, newSectorPicking.Pos);
                 }
                 else if (objArray != null && objArray.Length > 0)
                 {
@@ -273,9 +274,9 @@ namespace TombEditor.Controls.Panel3D
                     }
 
                     if (instances.Count == 1)
-                        EditorActions.PlaceObject(_editor.SelectedRoom, newSectorPicking.Pos, instances[0]);
+                        ObjectPlacement.Place(_editor, instances[0], _editor.SelectedRoom, newSectorPicking.Pos);
                     else if (instances.Count > 1)
-                        EditorActions.PlaceObject(_editor.SelectedRoom, newSectorPicking.Pos, new ObjectGroup(instances));
+                        ObjectPlacement.Place(_editor, new ObjectGroup(instances), _editor.SelectedRoom, newSectorPicking.Pos);
                 }
                 else if (filesToProcess != -1)
                 {

@@ -268,7 +268,7 @@ namespace TombEditor.Controls.Panel3D
 
                 // Auto-bookmark any object
                 if (_editor.Settings.Get(ViewportSettings.AutoBookmarkSelectedObject) && !(obj is ImportedGeometryInstance) && !ModifierKeys.HasFlag(Keys.Alt))
-                    EditorActions.BookmarkObject(obj);
+                    ObjectInteractiveCommands.Bookmark(_editor, obj);
 
                 if (ModifierKeys.HasFlag(Keys.Alt)) // Pick item or imported geo without selection
                 {
@@ -294,7 +294,7 @@ namespace TombEditor.Controls.Panel3D
                 }
                 else if (_editor.SelectedObject != obj) // User is attempting to multi-select
                 {
-                    EditorActions.MultiSelect(obj);
+                    ObjectInteractiveCommands.ToggleSelection(_editor, obj);
                 }
 
                 if (obj is ItemInstance || obj is CameraInstance || obj is SinkInstance)
