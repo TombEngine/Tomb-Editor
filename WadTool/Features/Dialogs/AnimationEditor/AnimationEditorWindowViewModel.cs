@@ -39,7 +39,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private readonly AnimationEditor _editor;
     private readonly AnimationEditorContext _context;
     private readonly AnimationListEdits _listEdits;
-    private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
     private readonly EditorToolWindows _toolWindows;
 
@@ -70,7 +69,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private int _chainedInitialCursorPos;
     private TombLib.VectorInt2 _chainedInitialSelection;
     private readonly AnimBlendPreviewState _blendState = new();
-    private readonly AnimationSoundPreview _sounds = new();
 
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _isPlaying;
@@ -106,9 +104,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _rootPosX, _rootPosY, _rootPosZ, _rootRotX, _rootRotY, _rootRotZ;
     [ObservableProperty] private int _blendPresetIndex = -1;
     [ObservableProperty] private bool _chainPlayback;
-    [ObservableProperty] private bool _soundPreview;
-    [ObservableProperty] private string _soundConditionLabel = "Land";
-    [ObservableProperty] private string _soundConditionToolTip = string.Empty;
 
     // View / config toggles.
     [ObservableProperty] private bool _scrollGrid;
@@ -119,7 +114,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _showCollisionBox;
     [ObservableProperty] private bool _showSkin;
 
-    [ObservableProperty] private bool _roomsEnabled;
     [ObservableProperty] private double _growX, _growY, _growZ;
 
     public RangeObservableCollection<AnimListItem> Animations { get; } = new();
@@ -130,6 +124,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     // A separate list for the State drop-down: the suggestion box filters the shared default view of StateNames.
     public List<string> StateNameChoices { get; } = new();
+
+    /// <summary>Gets the sound preview.</summary>
+    public AnimationEditorSounds Sounds { get; }
 
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
@@ -144,7 +141,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     public AnimationEditorWindowViewModel(EditorSession session, WadTool.Configuration configuration, IReferenceLevelService referenceLevel, IMessenger messenger)
     {
         _moveableId = (WadMoveableId)((WadObjectTarget)session.Target).Id;
-        _referenceLevel = referenceLevel;
         _messenger = messenger;
         _toolWindows = EditorToolWindows.Of(session);
         Configuration = configuration;
@@ -153,6 +149,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _listEdits = new AnimationListEdits(_editor, ListSelection);
         _context = new AnimationEditorContext(_editor, Notifications);
         _context.SavedChanged += OnSavedChanged;
+        Sounds = new AnimationEditorSounds(_context, referenceLevel);
         ShowTitle();
 
         // Max state value in TR5 was 137 but just in case.
@@ -190,7 +187,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimCommandsPreviewedMessage>(this, static (vm, _) => vm._timeline?.Invalidate());
         _editor.Messenger.Register<AnimationEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));
         _editor.Messenger.Register<AnimationEditorWindowViewModel, StateChangePlayedMessage>(this, static (vm, message) => vm.OnStateChangePlayed(message));
-        _messenger.Register<AnimationEditorWindowViewModel, ReferenceLevelChangedMessage>(this, static (vm, _) => vm.UpdateReferenceLevel());
+        _messenger.Register<AnimationEditorWindowViewModel, ReferenceLevelChangedMessage>(this, static (vm, _) => vm.Sounds.UpdateReferenceLevel());
         _editor.UndoManager.MessageSent += OnUndoMessageSent;
         Notifications.Posted += OnNotificationPosted;
 
@@ -200,13 +197,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         HasRootMotion = rules.HasRootMotion;
         HasSkinnedMeshes = rules.HasSkinnedMeshes;
 
-        if (!AnimationSoundPreview.HasLiquidConditions(_editor.Wad.GameVersion) && Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
-            Configuration.AnimationEditor_SoundPreviewType = SoundPreviewType.Land;
+        Sounds.ReadCondition();
 
         _allowUpdate = false;
         ChainPlayback = Configuration.AnimationEditor_ChainPlayback;
-        SoundPreview = Configuration.AnimationEditor_SoundPreview && _referenceLevel.Level is not null;
-        UpdateSoundCondition();
         ScrollGrid = Configuration.AnimationEditor_ScrollGrid;
         RestoreGridHeight = Configuration.AnimationEditor_RecoverGridAfterPositionChange;
         SmoothAnimation = Configuration.AnimationEditor_SmoothAnimation;
@@ -220,7 +214,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         for (int i = 0; i < panel.Model.Bones.Count; i++)
             Bones.Add(new MeshBoneItem(i, panel.Model.Bones[i].Name));
 
-        UpdateReferenceLevel();
+        Sounds.UpdateReferenceLevel();
 
         RebuildAnimationsList();
         if (Animations.Count > 0)
@@ -434,7 +428,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         }
 
         _panel.Invalidate();
-        PreviewSounds();
+        Sounds.Play(_frameCount);
         UpdateStatusLabel();
     }
 

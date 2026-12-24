@@ -106,7 +106,7 @@ public sealed class AnimationEditorFieldTests
 
             Assert.AreEqual((false, true, false, true), (second.ScrollGrid, second.RestoreGridHeight, second.SmoothAnimation, second.ShowGizmo));
             Assert.AreEqual((false, true, false, true), (second.ShowGrid, second.ShowCollisionBox, second.ShowSkin, second.ChainPlayback));
-            Assert.AreEqual((SoundPreviewType.Land, "Land"), (configuration.AnimationEditor_SoundPreviewType, second.SoundConditionLabel));
+            Assert.AreEqual((SoundPreviewType.Land, "Land"), (configuration.AnimationEditor_SoundPreviewType, second.Sounds.SoundConditionLabel));
             second.Detach();
         });
 
@@ -119,20 +119,20 @@ public sealed class AnimationEditorFieldTests
             trace.Do("no level", () => { });
             trace.Do("a level", () => levels.Replace(Level.CreateSimpleLevel()));
             Assert.AreSame(levels.Level, trace.Panel.Level);
-            trace.Do("condition", () => editor.CycleSoundConditionCommand.Execute(null));
-            trace.Do("condition again", () => editor.CycleSoundConditionCommand.Execute(null));
+            trace.Do("condition", () => editor.Sounds.CycleSoundConditionCommand.Execute(null));
+            trace.Do("condition again", () => editor.Sounds.CycleSoundConditionCommand.Execute(null));
             Assert.AreEqual(SoundPreviewType.Water, editor.Configuration.AnimationEditor_SoundPreviewType);
-            trace.Do("condition once more", () => editor.CycleSoundConditionCommand.Execute(null));
+            trace.Do("condition once more", () => editor.Sounds.CycleSoundConditionCommand.Execute(null));
 
             // The third frame of this animation plays a sound that the level does not have.
             editor.Select(1);
             trace.Do("play", () => editor.PlayCommand.Execute(null));
             trace.Play(4);
-            trace.Do("no sounds", () => editor.ToggleSoundCommand.Execute(null));
+            trace.Do("no sounds", () => editor.Sounds.ToggleSoundCommand.Execute(null));
             Assert.IsFalse(editor.Configuration.AnimationEditor_SoundPreview);
             trace.Play(6);
             trace.Do("stop", () => editor.PlayCommand.Execute(null));
-            trace.Do("sounds", () => editor.ToggleSoundCommand.Execute(null));
+            trace.Do("sounds", () => editor.Sounds.ToggleSoundCommand.Execute(null));
             trace.Do("no level any more", () => levels.Replace(null));
         }, TRVersion.Game.TR4, nameof(AnimationEditorFieldTests) + "." + nameof(TheSoundPreview_NeedsAReferenceLevel));
 

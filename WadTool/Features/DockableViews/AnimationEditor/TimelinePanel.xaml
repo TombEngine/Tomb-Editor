@@ -67,16 +67,16 @@
                     </ToggleButton>
                     <ToggleButton
                         Style="{StaticResource TransportToggle}"
-                        Command="{Binding ToggleSoundCommand}"
-                        IsEnabled="{Binding RoomsEnabled}"
-                        IsChecked="{Binding SoundPreview, Mode=OneWay}"
+                        Command="{Binding Sounds.ToggleSoundCommand}"
+                        IsEnabled="{Binding Sounds.HasReferenceLevel}"
+                        IsChecked="{Binding Sounds.SoundPreview, Mode=OneWay}"
                         ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ToggleSoundPreview}">
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
                                     <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Mute}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SoundPreview}" Value="True">
+                                        <DataTrigger Binding="{Binding Sounds.SoundPreview}" Value="True">
                                             <Setter Property="Source" Value="{tomb:Icon Objects/speaker}" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -86,24 +86,24 @@
                     </ToggleButton>
                     <Button
                         Style="{StaticResource TransportBtn}"
-                        Command="{Binding CycleSoundConditionCommand}"
-                        IsEnabled="{Binding RoomsEnabled}"
-                        ToolTip="{Binding SoundConditionToolTip}">
+                        Command="{Binding Sounds.CycleSoundConditionCommand}"
+                        IsEnabled="{Binding Sounds.HasReferenceLevel}"
+                        ToolTip="{Binding Sounds.SoundConditionToolTip}">
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
                                     <Setter Property="Source" Value="{tomb:Icon General/animcommand}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SoundConditionLabel}" Value="LandWithMaterial">
+                                        <DataTrigger Binding="{Binding Sounds.SoundConditionLabel}" Value="LandWithMaterial">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/OnLand}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding SoundConditionLabel}" Value="Water">
+                                        <DataTrigger Binding="{Binding Sounds.SoundConditionLabel}" Value="Water">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/InShallowWater}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding SoundConditionLabel}" Value="Quicksand">
+                                        <DataTrigger Binding="{Binding Sounds.SoundConditionLabel}" Value="Quicksand">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Sand}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding SoundConditionLabel}" Value="Underwater">
+                                        <DataTrigger Binding="{Binding Sounds.SoundConditionLabel}" Value="Underwater">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Underwater}" />
                                         </DataTrigger>
                                     </Style.Triggers>

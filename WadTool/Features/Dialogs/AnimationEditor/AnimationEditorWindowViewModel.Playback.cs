@@ -28,29 +28,6 @@ public partial class AnimationEditorWindowViewModel
             _editor.PlaybackToggled(IsPlaying, value);
     }
 
-    [RelayCommand]
-    private void ToggleSound()
-    {
-        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, _context.Owner)) return;
-        Configuration.AnimationEditor_SoundPreview = !Configuration.AnimationEditor_SoundPreview;
-        SoundPreview = Configuration.AnimationEditor_SoundPreview;
-    }
-
-    [RelayCommand]
-    private void CycleSoundCondition()
-    {
-        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, _context.Owner)) return;
-        Configuration.AnimationEditor_SoundPreviewType = AnimationSoundPreview.Next(Configuration.AnimationEditor_SoundPreviewType, AnimationSoundPreview.HasLiquidConditions(_editor.Wad.GameVersion));
-        UpdateSoundCondition();
-    }
-
-    private void UpdateSoundCondition()
-    {
-        var previewType = Configuration.AnimationEditor_SoundPreviewType;
-        SoundConditionLabel = previewType.ToString();
-        SoundConditionToolTip = "Sound preview type: " + previewType.ToString().SplitCamelcase();
-    }
-
     private void UpdateStatusLabel()
     {
         if (_timeline is null || _editor.CurrentAnim is null || _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0)
@@ -360,24 +337,6 @@ public partial class AnimationEditorWindowViewModel
         22 or 27 or 30 or 48 or 58 or 77 => new Vector3(-velocity.Z, 0.0f, -velocity.X),
         _ => velocity
     };
-
-    private void PreviewSounds()
-    {
-        if (!Configuration.AnimationEditor_SoundPreview || _referenceLevel.Level is null)
-            return;
-
-        _sounds.Play(_referenceLevel.Level, _editor.CurrentAnim.WadAnimation, _frameCount, Configuration.AnimationEditor_SoundPreviewType, _editor.Wad.GameVersion,
-            (key, args) => _context.ShowPopup(AnimationEditorContext.Localize(key, args), PopupType.Warning));
-    }
-
-    private void UpdateReferenceLevel()
-    {
-        if (_panel is null) return;
-        _panel.Level = _referenceLevel.Level;
-        _panel.Invalidate();
-        SoundPreview = Configuration.AnimationEditor_SoundPreview && _referenceLevel.Level is not null;
-        RoomsEnabled = _referenceLevel.Level is not null;
-    }
 
     [RelayCommand]
     private void GotoStart() { if (_timeline is not null) _timeline.Value = _timeline.Minimum; }

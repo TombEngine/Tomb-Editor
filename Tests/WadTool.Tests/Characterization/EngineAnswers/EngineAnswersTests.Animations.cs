@@ -71,7 +71,7 @@ public sealed partial class EngineAnswersTests
             table.Ask($"animation editor: the sound condition that a click takes after {condition}", engine => OfAnimations(bench, engine, (opened, editor) =>
             {
                 opened.Host.Session.Configuration.AnimationEditor_SoundPreviewType = condition;
-                editor.CycleSoundConditionCommand.Execute(null);
+                editor.Sounds.CycleSoundConditionCommand.Execute(null);
 
                 return opened.Host.Session.Configuration.AnimationEditor_SoundPreviewType;
             }));
