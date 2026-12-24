@@ -276,6 +276,15 @@ meant them:
 | new warning | TRNG has room for 512 rooms, flip rooms included. A level with more overwrites other data of the engine, and saving a game in it can crash. The editor said that 1023 are fine | The build warns above 512, and the statistics bar and `rules.get` show 512. You can still make more rooms, and the level is built as before |
 | new warning | A room in a slot above 511 cannot be found by its number in the script, and a static mesh in it can be mixed up with another one | The build names the first such room. A new room takes the lowest free slot, so a room that is copied and deleted moves down |
 
+### TR1 to TR5
+
+What the editor said about these engines was compared with their sources and with the original games. Where a level does something else after the next
+build, the row says so. The levels of TRNG and TRX stay as they were, unless a row names them.
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix (every engine but TombEngine) | The build warned about 256 moveables, although 256 still fit, and a saved game takes them too | It warns from 257 on. In TRNG the warning about crashes comes from 1025 on |
+
 ## WadTool
 
 | Kind | Before | Now |

@@ -590,7 +590,7 @@ namespace TombLib.LevelData.Compilers
                 // Check for the limits reached
 
                 int maxVertexCount = _limits[Limit.RoomVertexCount];
-                if (roomVertices.Count >= maxVertexCount)
+                if (roomVertices.Count > maxVertexCount)
                     _progressReporter.ReportWarn("Room '" + room.Name + "' has too many vertices (limit is " + maxVertexCount + ")! Try to remove some imported geometry objects.");
 
                 int maxPolyCount = _limits[Limit.RoomFaceCount];

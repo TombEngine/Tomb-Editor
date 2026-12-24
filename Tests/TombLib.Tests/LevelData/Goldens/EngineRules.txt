@@ -607,17 +607,14 @@ warnings about a plain level              | a         | b         | b         | 
 
 == Compiled level: limits ==                                   | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 warnings with 255 moveables                                    | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
-warnings with 256 moveables                                    | a         | a         | a         | b         | a         | c         | c         | c         | b         | b         | c
-    a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
-    b = Moveable count is beyond 256, which may lead to savegame handling issues.
-    c = nothing
+warnings with 256 moveables                                    | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
 warnings with 1023 moveables                                   | a         | a         | a         | b         | a         | c         | c         | c         | b         | b         | c
     a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
     b = Moveable count is beyond 256, which may lead to savegame handling issues.
     c = nothing
 warnings with 1024 moveables                                   | a         | a         | a         | b         | a         | c         | c         | c         | b         | b         | c
     a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
-    b = Level has more than 1024 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
+    b = Moveable count is beyond 256, which may lead to savegame handling issues.
     c = nothing
 warnings with 20 lights in a room                              | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
 warnings with 21 lights in a room                              | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | b
