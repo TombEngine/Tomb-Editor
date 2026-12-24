@@ -179,7 +179,7 @@ public sealed record KeyFrameEditResult(
     [property: Description("The fingerprint of the animation list of the moveable after the change, for the next command.")] string Fingerprint,
     [property: Description(KeyFrameTexts.FramesFingerprint)] string FramesFingerprint,
     [property: Description("Whether something changed; false means that the wad already was as asked, and there is no undo step.")] bool Changed,
-    [property: Description("What may need a look or a fix, in words; empty when nothing does.")] IReadOnlyList<string> Warnings);
+    [property: Description("What may need a look or a fix, in words; empty when nothing does.")] IReadOnlyList<string> Warnings) : WadEditAnswer;
 
 /// <summary>The descriptions that the arguments and the answers of the key frame commands share.</summary>
 internal static class KeyFrameTexts

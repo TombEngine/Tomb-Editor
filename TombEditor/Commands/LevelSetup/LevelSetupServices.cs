@@ -414,6 +414,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         var objectFiles = new WadAndCatalogFiles(Current, Current);
 
         // The reload commands of the menus, without their dialogs: a file that cannot be read keeps its load error, which the answer lists.
+        DiskFileStamp?[] loadedWads = [.. Level.Settings.Wads.Select(static wad => wad.Wad?.KnownFile)];
+
         if (kinds.Contains(ReloadedResource.Wads))
             objectFiles.ReloadWads(null);
 
@@ -445,7 +447,15 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             moreFailed,
             CountMissingObjects(),
             settings.SelectedAndMissingSounds.Count,
-            Get().Fingerprint);
+            Get().Fingerprint,
+            kinds.Contains(ReloadedResource.Wads) ? UnchangedWads(loadedWads, settings.Wads) : null);
+    }
+
+    private static int[]? UnchangedWads(IReadOnlyList<DiskFileStamp?> before, IReadOnlyList<ReferencedWad> wads)
+    {
+        int[] unchanged = [.. Enumerable.Range(0, Math.Min(before.Count, wads.Count)).Where(index => before[index] is { } file && file == wads[index].Wad?.KnownFile)];
+
+        return unchanged.Length > 0 ? unchanged : null;
     }
 
     private LevelResourcesResult Resources(TRVersion.Game before, IReadOnlyList<string> notes)

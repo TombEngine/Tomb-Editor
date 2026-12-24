@@ -88,6 +88,7 @@ internal static class WadAnswers
     /// <typeparam name="TArguments">The arguments.</typeparam>
     /// <typeparam name="TResult">The answer.</typeparam>
     /// <param name="text">The texts of the program.</param>
+    /// <param name="workspace">The open wads, which tell whether a change still has to be saved.</param>
     /// <param name="id">The id of the command.</param>
     /// <param name="kind">Whether it only reads.</param>
     /// <param name="titleKey">The key of its title; its description has the same key with Description after it.</param>
@@ -96,6 +97,7 @@ internal static class WadAnswers
     /// <returns>The command.</returns>
     public static CommandDescriptor CreateCommand<TArguments, TResult>(
         ILocalizationService text,
+        IWadWorkspace workspace,
         string id,
         CommandKind kind,
         string titleKey,
@@ -105,7 +107,7 @@ internal static class WadAnswers
         return CommandDescriptor.Create<TArguments, TResult>(
                 id,
                 kind,
-                (arguments, _, _) => Task.FromResult(Guarded(() => run(arguments))))
+                (arguments, _, _) => Task.FromResult(Guarded(() => kind == CommandKind.Action ? WadEditAnswer.Complete(run(arguments), workspace) : run(arguments))))
             .WithTitle(Text(titleKey))
             .WithCategory(Text(categoryKey))
             .WithDescription(Text(titleKey + "Description"));

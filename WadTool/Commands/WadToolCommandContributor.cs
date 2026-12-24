@@ -285,7 +285,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return CommandDescriptor.Create<RemoveObjectsArguments, ConversionResult>(
                 WadToolCommandIds.ObjectRemove,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => new ConversionResult(_shell.RemoveObjects(RequireIds(arguments.Ids))))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => WadEditAnswer.Complete(new ConversionResult(_shell.RemoveObjects(RequireIds(arguments.Ids))), _workspace))))
             .WithTitle(Text("ObjectRemove"))
             .WithCategory(Text("CategoryObject"))
             .WithDescription(Text("ObjectRemoveDescription"));
@@ -293,22 +293,22 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
     private CommandDescriptor CreateAssignId()
     {
-        return CommandDescriptor.Create<AssignIdArguments, WadObjectSummary>(
+        return CommandDescriptor.Create<AssignIdArguments, AssignIdResult>(
                 WadToolCommandIds.ObjectAssignId,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => AssignId(arguments))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => WadEditAnswer.Complete(AssignId(arguments), _workspace))))
             .WithTitle(Text("ObjectAssignId"))
             .WithCategory(Text("CategoryObject"))
             .WithDescription(Text("ObjectAssignIdDescription"));
     }
 
-    private WadObjectSummary AssignId(AssignIdArguments arguments)
+    private AssignIdResult AssignId(AssignIdArguments arguments)
     {
         var newId = arguments.To.ToId();
 
         _shell.AssignId(arguments.From.ToId(), newId);
 
-        return new WadObjectSummary(arguments.To, _workspace.Destination is { } destination ? newId.ToString(destination.Wad.GameVersion) : string.Empty);
+        return new AssignIdResult(arguments.To, _workspace.Destination is { } destination ? newId.ToString(destination.Wad.GameVersion) : string.Empty);
     }
 
     // A conversion needs the ids: the menus run it with the objects that are selected, and an agent names them. The availability is the one that the menus read.
@@ -317,7 +317,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return CommandDescriptor.Create<ObjectIdsArguments, ConversionResult>(
                 id,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => new ConversionResult(convert(RequireIds(arguments.Ids))))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => WadEditAnswer.Complete(new ConversionResult(convert(RequireIds(arguments.Ids))), _workspace))))
             .WithTitle(Text(titleKey))
             .WithCategory(Text("CategorySelection"))
             .WithDescription(Text(titleKey + "Description"))

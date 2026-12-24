@@ -477,8 +477,8 @@ public sealed class WadContentCommandContributor : ICommandContributor
         => new(WadObjectIdArgument.From(id), id.ToString(wad.GameVersion));
 
     private CommandDescriptor Query<TArguments, TResult>(string id, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-        => WadAnswers.CreateCommand(_text, id, CommandKind.Query, titleKey, categoryKey, run);
+        => WadAnswers.CreateCommand(_text, _workspace, id, CommandKind.Query, titleKey, categoryKey, run);
 
     private CommandDescriptor Action<TArguments, TResult>(string id, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-        => WadAnswers.CreateCommand(_text, id, CommandKind.Action, titleKey, categoryKey, run);
+        => WadAnswers.CreateCommand(_text, _workspace, id, CommandKind.Action, titleKey, categoryKey, run);
 }

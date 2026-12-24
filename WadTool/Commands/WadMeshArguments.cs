@@ -94,4 +94,4 @@ public sealed record TextureList(
     [property: Description("The wad of the object: destination or source.")] string Area,
     [property: Description("The object.")] WadObjectIdArgument Id,
     [property: Description("The fingerprint of the list, which texture.replace and texture.export take to check that the indices still name the same textures.")] string Fingerprint,
-    [property: Description("The textures of the meshes of the object, in the order in which the bones (then the skin) first use them.")] IReadOnlyList<TextureSummary> Textures);
+    [property: Description("The textures of the meshes of the object, in the order in which the bones (then the skin) first use them.")] IReadOnlyList<TextureSummary> Textures) : WadEditAnswer;

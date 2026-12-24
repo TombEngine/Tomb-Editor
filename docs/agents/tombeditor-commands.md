@@ -8377,6 +8377,7 @@ Reads the wads, the sound catalogs or the level textures of the level again from
 | `missingObjects` | integer | The number of moveables and static meshes in the rooms that no loaded wad of the level holds after the reload; the compiler leaves them out. |
 | `missingSounds` | integer | The number of selected sounds that no loaded sound catalog holds after the reload; the compiler leaves them out. |
 | `fingerprint` | string | The fingerprint of the answer of levelSettings.get after the reload, which wads.remove and soundCatalogs.remove take. |
+| `unchangedWads` | array of integer or null | The indices of the wads whose file has not changed since the editor loaded it before, so the reload brought nothing new: when you changed such a wad in WadTool, it is not saved yet (wad.save there). Left out when there are none. |
 
 ## Building blocks
 

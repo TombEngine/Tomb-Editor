@@ -54,7 +54,7 @@ public sealed record CopyObjectsResult(
     [property: Description("The objects that were copied, each with the slot that it went to.")] IReadOnlyList<CopiedObject> Copied,
     [property: Description("The objects of the destination wad that a copy replaced; empty when no slot was occupied.")] IReadOnlyList<WadObjectSummary> Replaced,
     [property: Description("Whether the textures of the copies were packed into shared texture pages, which the user's options ask for after a copy.")] bool TexturesConsolidated,
-    [property: Description("Warnings of the copy, for example that Lara of an older game was copied as she is into a TombEngine wad, where she does not work; empty when there are none.")] IReadOnlyList<string> Warnings);
+    [property: Description("Warnings of the copy, for example that Lara of an older game was copied as she is into a TombEngine wad, where she does not work; empty when there are none.")] IReadOnlyList<string> Warnings) : WadEditAnswer;
 
 /// <summary>A Lua property of an object: its name and its value in the Lua text form.</summary>
 /// <param name="Name">The internal name of the property.</param>
@@ -221,4 +221,4 @@ public sealed record ObjectDetails(
     [property: Description("The Lua properties that the property catalogs define for the object; empty when the game version or the object has none.")] IReadOnlyList<LuaPropertyInfo> AvailableLuaProperties,
     [property: Description("What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? Warning = null);
+    string? Warning = null) : WadEditAnswer;

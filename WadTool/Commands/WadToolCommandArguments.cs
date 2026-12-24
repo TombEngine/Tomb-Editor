@@ -75,6 +75,13 @@ public sealed record AssignIdArguments(
     [property: Description("The object of the destination wad, by its slot now.")] WadObjectIdArgument From,
     [property: Description("The slot to move it to, of the same kind; it must be free.")] WadObjectIdArgument To);
 
+/// <summary>What <c>object.assignId</c> answers.</summary>
+/// <param name="Id">The new slot of the object.</param>
+/// <param name="Name">The name of the slot in the game version of the wad.</param>
+public sealed record AssignIdResult(
+    [property: Description("The new slot of the object, as the other commands take it.")] WadObjectIdArgument Id,
+    [property: Description("The name of the slot in the game version of the wad.")] string Name) : WadEditAnswer;
+
 /// <summary>The arguments of <c>wad.info</c> and <c>objects.list</c>.</summary>
 /// <param name="Area">The wad: <c>destination</c> (the default) or <c>source</c>.</param>
 public sealed record WadAreaArguments(
@@ -83,7 +90,7 @@ public sealed record WadAreaArguments(
 /// <summary>What a command that changes meshes or objects did.</summary>
 /// <param name="Changed">The number of meshes, objects or ids that the command changed; zero when it did nothing.</param>
 public sealed record ConversionResult(
-    [property: Description("The number of meshes, objects or ids that the command changed; zero when it did nothing.")] int Changed);
+    [property: Description("The number of meshes, objects or ids that the command changed; zero when it did nothing.")] int Changed) : WadEditAnswer;
 
 /// <summary>What <c>reference.load</c> answers.</summary>
 /// <param name="Loaded">Whether a reference level is loaded now.</param>

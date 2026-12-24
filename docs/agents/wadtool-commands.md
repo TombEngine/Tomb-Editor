@@ -246,6 +246,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `wad.validate`
 
@@ -359,6 +360,7 @@ Lists the textures that the meshes of a moveable or a static use, with their siz
 | `textures[].height` | integer | The height of the image, in pixels. |
 | `textures[].polygons` | integer | The number of polygons of the object that use the texture. |
 | `textures[].external` | string or null | The file of an external texture, or null for a texture that is embedded in the wad. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `mesh.getFaces`
 
@@ -635,6 +637,7 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `mesh.export`
 
@@ -723,6 +726,7 @@ Writes a texture, the blend mode, the shine or the double-sided flag on faces of
 | `mesh.sphere.y` | number | The center on Y, in world units. |
 | `mesh.sphere.z` | number | The center on Z, in world units. |
 | `mesh.sphere.radius` | number | The radius, in world units. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `mesh.setVertices`
 
@@ -777,6 +781,7 @@ Writes the shade, the glow and move effects or the bone weights of vertices of o
 | `mesh.sphere.y` | number | The center on Y, in world units. |
 | `mesh.sphere.z` | number | The center on Z, in world units. |
 | `mesh.sphere.radius` | number | The radius, in world units. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `mesh.setProperties`
 
@@ -829,6 +834,7 @@ Changes one mesh of the destination wad as a whole, as the mesh editor does: whe
 | `mesh.sphere.y` | number | The center on Y, in world units. |
 | `mesh.sphere.z` | number | The center on Z, in world units. |
 | `mesh.sphere.radius` | number | The radius, in world units. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `texture.replace`
 
@@ -864,6 +870,7 @@ Replaces one texture of a moveable or a static of the destination wad, by its in
 | `textures[].height` | integer | The height of the image, in pixels. |
 | `textures[].polygons` | integer | The number of polygons of the object that use the texture. |
 | `textures[].external` | string or null | The file of an external texture, or null for a texture that is embedded in the wad. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `texture.export`
 
@@ -946,6 +953,7 @@ Adds an animated texture set to the destination wad, as the animated textures wi
 | `set.faces` | integer | The number of faces of the meshes of the wad that show the rectangle of one of the frames, so the set animates them; 0 means that the set does nothing yet. |
 | `total` | integer | The number of sets of the wad after the change. |
 | `fingerprint` | string | The fingerprint of the sets after the change, for the next command. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animatedSets.edit`
 
@@ -1004,6 +1012,7 @@ Changes an animated texture set of the destination wad: its name, kind, speeds o
 | `set.faces` | integer | The number of faces of the meshes of the wad that show the rectangle of one of the frames, so the set animates them; 0 means that the set does nothing yet. |
 | `total` | integer | The number of sets of the wad after the change. |
 | `fingerprint` | string | The fingerprint of the sets after the change, for the next command. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animatedSets.remove`
 
@@ -1045,6 +1054,7 @@ Removes animated texture sets from the destination wad, named by their indices. 
 | `set.faces` | integer | The number of faces of the meshes of the wad that show the rectangle of one of the frames, so the set animates them; 0 means that the set does nothing yet. |
 | `total` | integer | The number of sets of the wad after the change. |
 | `fingerprint` | string | The fingerprint of the sets after the change, for the next command. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ## Animations
 
@@ -1162,6 +1172,7 @@ Answers one animation of a moveable of either wad with its parameters, its state
 | `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
 | `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
 | `warnings` | array of string | What to check: the playSound commands whose sound no sound catalog of the reference level holds. Empty when there are none, and always without a reference level (reference.open). |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.getFrames`
 
@@ -1289,6 +1300,7 @@ Adds an animation at the end of the list of a moveable of the destination wad: o
 | `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.delete`
 
@@ -1313,6 +1325,7 @@ Deletes an animation of a moveable of the destination wad. The animations after 
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
 | `orphaned` | array of integer | The indices (after the change) of the animations whose next animation or a state change pointed at the deleted animation; they now point at the animation that took its index, and may need a fix. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.setProperties`
 
@@ -1365,6 +1378,7 @@ Changes the name, frame rate, end frame, state, next animation and frame, veloci
 | `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.setStateChanges`
 
@@ -1450,6 +1464,7 @@ Replaces all state changes of an animation of a moveable of the destination wad,
 | `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
 | `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
 | `warnings` | array of string | What to check: the playSound commands whose sound no sound catalog of the reference level holds. Empty when there are none, and always without a reference level (reference.open). |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.setCommands`
 
@@ -1533,6 +1548,7 @@ Replaces all animation commands of an animation of a moveable of the destination
 | `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
 | `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
 | `warnings` | array of string | What to check: the playSound commands whose sound no sound catalog of the reference level holds. Empty when there are none, and always without a reference level (reference.open). |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.setFrames`
 
@@ -1595,6 +1611,7 @@ Changes key frames of an animation of a moveable of the destination wad: the pos
 | `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
 | `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
 | `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.insertFrames`
 
@@ -1667,6 +1684,7 @@ Inserts key frames into an animation of a moveable of the destination wad: copie
 | `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
 | `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
 | `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.deleteFrames`
 
@@ -1714,6 +1732,7 @@ Deletes a range of key frames of an animation of a moveable of the destination w
 | `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
 | `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
 | `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.interpolateFrames`
 
@@ -1761,6 +1780,7 @@ Replaces the key frames between two key frames of an animation of a moveable of 
 | `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
 | `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
 | `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.resample`
 
@@ -1807,6 +1827,7 @@ Makes more key frames for the same movement of an animation of a moveable of the
 | `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
 | `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
 | `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.mirror`
 
@@ -1853,6 +1874,7 @@ Mirrors key frames of an animation of a moveable of the destination wad from lef
 | `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
 | `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
 | `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.reverse`
 
@@ -1899,6 +1921,7 @@ Turns key frames of an animation of a moveable of the destination wad around, as
 | `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
 | `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
 | `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.split`
 
@@ -1962,6 +1985,7 @@ Splits an animation of a moveable of the destination wad in two at a key frame, 
 | `second.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.fix`
 
@@ -1986,6 +2010,7 @@ Repairs broken links and frame ranges of the animations of a moveable of the des
 |---|---|---|
 | `changed` | array of integer | The indices of the animations that were repaired; empty when nothing was broken, and there is no undo step then. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.setBoundingBoxes`
 
@@ -2034,6 +2059,7 @@ Calculates, sets, grows or clears the bounding boxes of key frames of one animat
 | `enclosing.bottom` | number | The height of the bottom, in world units. |
 | `enclosing.minZ` | number | The smallest Z, in world units. |
 | `enclosing.maxZ` | number | The largest Z, in world units. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.import`
 
@@ -2089,6 +2115,7 @@ Imports an animation into a moveable of the destination wad from a .fbx or .dae 
 | `source.keyFrames` | integer | The number of key frames. |
 | `source.bones` | integer | The number of bones that each key frame rotates. The animation fits only a moveable with this number of bones (object.get lists them). |
 | `warnings` | array of string | What may need a fix, in words: a next animation, a state change or a next frame that names an animation or a frame the moveable does not have (set them with animation.setProperties or in the animation editor), and what could not be read from the file. Empty when nothing needs a fix. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.importBatch`
 
@@ -2122,6 +2149,7 @@ Imports the .anim files of a folder that have a number in their name in place of
 | `count` | integer | The number of animations of the moveable after the import. |
 | `warnings` | array of string | What may need a fix, in words: next animations, state changes and next frames that name an animation or a frame that the moveable does not have. At most 100; animation.fix repairs them all. |
 | `moreWarnings` | integer | The number of further warnings that this answer leaves out. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `animation.export`
 
@@ -2185,6 +2213,7 @@ Lists the sprites of a sprite sequence of either wad with the size of each image
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `object.create`
 
@@ -2296,6 +2325,7 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `object.copy`
 
@@ -2336,6 +2366,7 @@ Copies objects of the source wad (or of the destination wad itself) into the des
 | `replaced[].name` | string | The name of the slot in the game version of the wad. |
 | `texturesConsolidated` | boolean | Whether the textures of the copies were packed into shared texture pages, which the user's options ask for after a copy. |
 | `warnings` | array of string | Warnings of the copy, for example that Lara of an older game was copied as she is into a TombEngine wad, where she does not work; empty when there are none. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `object.remove`
 
@@ -2356,6 +2387,7 @@ Removes objects from the destination wad and clears the selected object. The ids
 | Field | Type | Description |
 |---|---|---|
 | `changed` | integer | The number of meshes, objects or ids that the command changed; zero when it did nothing. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `object.assignId`
 
@@ -2378,10 +2410,11 @@ Moves an object of the destination wad to a slot that is free.
 
 | Field | Type | Description |
 |---|---|---|
-| `id` | object | The slot of the object, as the other commands take it. |
+| `id` | object | The new slot of the object, as the other commands take it. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `name` | string | The name of the slot in the game version of the wad. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `object.setLuaProperties`
 
@@ -2497,6 +2530,7 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.import`
 
@@ -2608,6 +2642,7 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.setProperties`
 
@@ -2738,6 +2773,7 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.setLights`
 
@@ -2856,6 +2892,7 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.setBones`
 
@@ -2975,6 +3012,7 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.addBone`
 
@@ -3099,6 +3137,7 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.removeBone`
 
@@ -3212,6 +3251,7 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.moveBone`
 
@@ -3326,6 +3366,7 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `sprite.add`
 
@@ -3363,6 +3404,7 @@ Adds sprites from image files at the end of a sprite sequence of the destination
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `sprite.replace`
 
@@ -3401,6 +3443,7 @@ Replaces one sprite of a sprite sequence of the destination wad with an image fi
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `sprite.remove`
 
@@ -3435,6 +3478,7 @@ Removes sprites of a sprite sequence of the destination wad by their indices, as
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `sprite.align`
 
@@ -3472,6 +3516,7 @@ Recalculates the alignment rectangle of sprites of a sprite sequence of the dest
 | `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
 | `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
 | `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ## Reference level
 
@@ -3634,6 +3679,7 @@ Sets the lighting of the meshes of the objects to vertex colors. The ids of the 
 | Field | Type | Description |
 |---|---|---|
 | `changed` | integer | The number of meshes, objects or ids that the command changed; zero when it did nothing. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `lighting.toNormals`
 
@@ -3654,6 +3700,7 @@ Sets the lighting of the meshes of the objects to normals. The ids of the object
 | Field | Type | Description |
 |---|---|---|
 | `changed` | integer | The number of meshes, objects or ids that the command changed; zero when it did nothing. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `uv.toTiled`
 
@@ -3674,6 +3721,7 @@ Changes the textures of the meshes of the objects to tiled mapping. The ids of t
 | Field | Type | Description |
 |---|---|---|
 | `changed` | integer | The number of meshes, objects or ids that the command changed; zero when it did nothing. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `uv.toUvMapped`
 
@@ -3694,6 +3742,7 @@ Changes the textures of the meshes of the objects to UV-mapped textures. The ids
 | Field | Type | Description |
 |---|---|---|
 | `changed` | integer | The number of meshes, objects or ids that the command changed; zero when it did nothing. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `textures.consolidate`
 
@@ -3714,3 +3763,4 @@ Packs the textures of the meshes of the objects into shared texture pages. The i
 | Field | Type | Description |
 |---|---|---|
 | `changed` | integer | The number of meshes, objects or ids that the command changed; zero when it did nothing. |
+| `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |

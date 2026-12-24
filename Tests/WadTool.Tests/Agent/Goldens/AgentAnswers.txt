@@ -12,31 +12,31 @@ answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"
 
 run: lighting.toVertexColors
 outcome: Completed
-answer: {"changed":5}
+answer: {"changed":5,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: lighting.toNormals
 outcome: Completed
-answer: {"changed":9}
+answer: {"changed":9,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: uv.toUvMapped
 outcome: Completed
-answer: {"changed":9}
+answer: {"changed":9,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: uv.toTiled
 outcome: Completed
-answer: {"changed":9}
+answer: {"changed":9,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: textures.consolidate
 outcome: Completed
-answer: {"changed":5}
+answer: {"changed":5,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: object.assignId
 outcome: Completed
-answer: {"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00"}
+answer: {"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00","notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: object.remove
 outcome: Completed
-answer: {"changed":1}
+answer: {"changed":1,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: objects.list
 outcome: Completed

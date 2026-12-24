@@ -161,7 +161,7 @@ public sealed record MeshEditResult(
     [property: Description("Whether something changed; false when the mesh had the values already, and then there is no undo step.")] bool Changed,
     [property: Description("The number of faces that mesh.setFaces changed; 0 for the other commands.")] int ChangedFaces,
     [property: Description("The fingerprint of the mesh after the change, for the next command.")] string Fingerprint,
-    [property: Description("The mesh after the change.")] MeshSummary Mesh);
+    [property: Description("The mesh after the change.")] MeshSummary Mesh) : WadEditAnswer;
 
 /// <summary>The arguments of <c>mesh.getVertices</c>.</summary>
 /// <param name="Id">The object.</param>
