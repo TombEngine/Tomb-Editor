@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.SectorEnums;
@@ -296,12 +297,12 @@ namespace TombLib.LevelData.Compilers
                         if (_format.HasColorInRoomVertices)
                             SetRoomNormal(room, roomVertices, face, vertex0Index, vertex1Index, vertex2Index, vertex3Index);
 
-                        var result = _textureInfoManager.AddTexture(face.FrontTexture, true, false);
+                        var result = _textureInfoManager.AddTexture(new TextureRequest(face.FrontTexture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
                         roomQuads.Add(result.CreateFace4(new ushort[] { vertex0Index, vertex1Index, vertex2Index, vertex3Index },
                                         doubleSided, 0));
                         if (copyFace)
                         {
-                            result = _textureInfoManager.AddTexture(face.BackTexture, true, false);
+                            result = _textureInfoManager.AddTexture(new TextureRequest(face.BackTexture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
                             roomQuads.Add(result.CreateFace4(new ushort[] { vertex3Index, vertex2Index, vertex1Index, vertex0Index },
                                             doubleSided, 0));
                         }
@@ -311,7 +312,7 @@ namespace TombLib.LevelData.Compilers
                         if (_format.HasColorInRoomVertices)
                             SetRoomNormal(room, roomVertices, face, vertex0Index, vertex1Index, vertex2Index);
 
-                        var result = _textureInfoManager.AddTexture(face.FrontTexture, true, true);
+                        var result = _textureInfoManager.AddTexture(new TextureRequest(face.FrontTexture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
 
                         if (result.ConvertToQuad)
                             roomQuads.Add(result.CreateFace4(new ushort[] { vertex0Index, vertex1Index, vertex2Index, vertex2Index },
@@ -322,7 +323,7 @@ namespace TombLib.LevelData.Compilers
 
                         if (copyFace)
                         {
-                            result = _textureInfoManager.AddTexture(face.BackTexture, true, true);
+                            result = _textureInfoManager.AddTexture(new TextureRequest(face.BackTexture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
                             roomTriangles.Add(result.CreateFace3(new ushort[] { vertex2Index, vertex1Index, vertex0Index },
                                             doubleSided, 0));
                         }
@@ -440,13 +441,13 @@ namespace TombLib.LevelData.Compilers
 
                             if (poly.IsTriangle)
                             {
-                                var result = _textureInfoManager.AddTexture(texture, true, true);
+                                var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
                                 tr_face3 tri = result.CreateFace3(new ushort[] { index0, index1, index2 }, doubleSided, 0);
                                 roomTriangles.Add(tri);
                             }
                             else
                             {
-                                var result = _textureInfoManager.AddTexture(texture, true, false);
+                                var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
                                 tr_face4 quad = result.CreateFace4(new ushort[] { index0, index1, index2, index3 }, doubleSided, 0);
                                 roomQuads.Add(quad);
                             }
@@ -456,14 +457,14 @@ namespace TombLib.LevelData.Compilers
                                 if (poly.IsTriangle)
                                 {
                                     texture.Mirror(true);
-                                    var result = _textureInfoManager.AddTexture(texture, true, true);
+                                    var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
                                     tr_face3 tri = result.CreateFace3(new ushort[] { index2, index1, index0 }, doubleSided, 0);
                                     roomTriangles.Add(tri);
                                 }
                                 else
                                 {
                                     texture.Mirror();
-                                    var result = _textureInfoManager.AddTexture(texture, true, false);
+                                    var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
                                     tr_face4 quad = result.CreateFace4(new ushort[] { index3, index2, index1, index0 }, doubleSided, 0);
                                     roomQuads.Add(quad);
                                 }
@@ -583,13 +584,13 @@ namespace TombLib.LevelData.Compilers
                                 var doubleSided = hasDoubleSidedFaces && texture.DoubleSided;
                                 var copyFace    = !hasDoubleSidedFaces && texture.DoubleSided;
 
-                                var result = _textureInfoManager.AddTexture(texture, true, true);
+                                var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
                                 roomTriangles.Add(result.CreateFace3(new ushort[] { index0, index1, index2 }, doubleSided, 0));
 
                                 if (copyFace)
                                 {
                                     texture.Mirror(true);
-                                    result = _textureInfoManager.AddTexture(texture, true, true);
+                                    result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
                                     roomTriangles.Add(result.CreateFace3(new ushort[] { index2, index1, index0 }, doubleSided, 0));
                                 }
                             }

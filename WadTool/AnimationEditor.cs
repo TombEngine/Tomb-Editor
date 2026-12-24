@@ -32,10 +32,17 @@ namespace WadTool
 
     public class AnimationEditor
     {
-        public List<AnimationNode> Animations;
-        public AnimationNode CurrentAnim;
-        public int CurrentFrameIndex;
-        public VectorInt2 Selection;
+        /// <summary>Gets the animations as they are edited. The moveable gets them with <see cref="SaveChanges"/>.</summary>
+        public List<AnimationNode> Animations { get; }
+
+        /// <summary>Gets or sets the animation that is edited, or <see langword="null"/> when there is none.</summary>
+        public AnimationNode CurrentAnim { get; set; }
+
+        /// <summary>Gets or sets the index of the key frame at the cursor.</summary>
+        public int CurrentFrameIndex { get; set; }
+
+        /// <summary>Gets or sets the first and the last selected key frame. Both are -1 without a selection.</summary>
+        public VectorInt2 Selection { get; set; }
 
         // The editor session of the window: the moveable of its target, its undo stack and its messenger
         public EditorSession Session { get; }
@@ -50,15 +57,8 @@ namespace WadTool
         public Wad2 Wad { get; private set; }
         public WadMoveable Moveable { get; private set; }
 
-        // Clipboard
-        public List<KeyFrame> ClipboardKeyFrames = new List<KeyFrame>();
-        public AnimationNode ClipboardNode = null;
-
-        // General state
-        public bool Saved;
-
-        // Editing state
-        public AnimTransformMode TransformMode;
+        /// <summary>Gets or sets how a transform goes on over the selected key frames.</summary>
+        public AnimTransformMode TransformMode { get; set; }
 
         // The notifications of the window of the editor, which shows what the checks find
         private readonly INotificationService _notifications;

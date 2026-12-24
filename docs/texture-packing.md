@@ -1,60 +1,55 @@
-# The texture packer: why it is hard to follow, and a plan
+# The texture packers
 
-A plan, nothing is built. It is about `Compilers/Util/TexInfoManager.cs` (1263 lines) and `Compilers/TombEngine/TombEngineTexInfoManager.cs`
-(1725 lines). The classic one was read from collecting to layout, the other one in part.
+Each compiler has one: `Compilers/Util/TexInfoManager.cs` for the classic engines and `Compilers/TombEngine/TombEngineTexInfoManager.cs`. Both hold only the
+order of the work and what goes into the level file. The parts that do the work are small classes, most of them shared by both in `Compilers/TexturePacking`.
 
-## What it does
+## What they do
 
-1. **Collect.** Each face asks for its texture. The packer gives back a number and how far the corners of the face have to be turned.
+1. **Collect.** Each face asks for its texture (`TextureRequest`). It gets the number of a texture info and how far its corners have to be turned (`FaceTexture`).
 2. **Place.** The areas get a place on the texture pages.
 3. **Draw.** The pictures, their borders, bump maps and material maps are copied to the pages.
 4. **Write.** Texture infos and animations go into the level file.
 
-That is not much. The ideas in it are good, and turning faces to share infos is what makes large levels possible in the old engines.
+## Who does what
 
-## Why it is hard to follow
+| Class | Job |
+|---|---|
+| `TextureCollector` | Answers a face: a frame of an animation, an area that is there, or a new one |
+| `TextureAreaCollection` | The areas that belong together. `Find` and `FindNear` search and change nothing, `Add` adds |
+| `ParentTextureArea`, `ChildTextureArea` | A rectangle that goes onto a page as one picture, and the areas of the faces in it. `ParentTextureArea.Use` notes what a face needs |
+| `TextureAnimations`, `TextureAnimation` | Which animation a face shows. All shapes of all sets are prepared; the first face that shows one brings a copy of it into the level |
+| `TexInfoLookupRules` | When two textures and two corners count as the same, for each packer |
+| `CopiedPicture` | The same picture in a level texture and in the texture of an object ("Remap animated textures") |
+| `EqualPictures` | Areas with equal pixels share one place |
+| `ClassicTexturePages`, `CustomBumpMaps`, `ScrollingPicture` | Classic: the pages of rooms, objects and bump maps |
+| `TombEngineAtlasBuilder`, `TombEngineMaterialMaps` | TombEngine: the atlases, one for each animation, and the maps of the materials |
+| `ClassicTexInfo`, `TombEngineTexInfo` | A texture info in the form that the level file needs |
 
-- **One class does all four steps** and remembers in flags which step it is in.
-- **Asking changes the answer.** `GetTexInfo` looks like a search, but it also changes the area, the blend mode or the "top without border" mark of what it finds. So the
-  order of the faces matters, and nobody can move a call without risk.
-- **One number has three meanings.** `TexInfoIndex` is the place of a frame in its animation, then the real number in the level, and -2 for "nothing".
-- **Animations are found by a detour.** All shapes of all animations are made as if they were ordinary textures. The first face that fits makes a real copy, and then the same method calls
-  itself to find that copy. Nothing in the names says so. This is where the decals got lost ([face-overlays.md](face-overlays.md)).
-- **Four methods share two names** (`AddTexture`, twice in each packer) and take up to five yes/no values, so a call does not say what it wants.
-- **The two packers are copies that grew apart.** The search and the animation part are nearly the same, but a fix must be made twice.
-- One comment says "Do not parallelize this. For some reason it breaks everything."
+What a reader has to know:
 
-Already better: small parts with tests lie in `Compilers/TexturePacking` (turning corners, comparing coordinates, the shapes of animations, borders, placing on a page), and
-stored results of 14 packed cases compare the output.
+- **The order of the faces matters.** The first face that shows an area gives it its corners, and the first one that shows an animation decides its place among the sequences. So the faces cannot ask
+  from several threads.
+- **Pages, borders and the file stay separate**, because the engines really differ there.
+- The stored results of `TexturePackingGoldenTests` hold the output of both packers. When the cleanup of a part changes one, the code is wrong and not the result.
 
-## Things that look wrong
+## What decals need
 
-Found while reading and not proven. Check each one with a test, and fix it on its own, not inside the cleanup.
+The condition for the turn ([face-overlays.md](face-overlays.md)) comes with the first face that has one. It is a new value of `TextureRequest`, and three places have to respect it:
 
-- `GetTexInfo` (classic) replaces the coordinates it looks for when another texture set shows the same picture. They stay replaced for all areas after that one. Only with
-  "Remap animated textures".
-- `TextureSimilar` compares the middle point of the picture with itself, and at a place that does not depend on the area. Harmless, because the whole area is compared afterwards.
-- The TombEngine packer has a grid to find areas quickly, but each search without a result still goes over all of them. That is every new texture, so the grid helps least where it is needed
-  most.
-- Two older ones are in [open-work.md](open-work.md), "Level compilers": the grid is not updated when an area grows, and two textures with the same hash code count as one.
+- `TextureAreaCollection.FindIn` passes over an area whose turn does not fit. This is one place for ordinary textures and for animations.
+- `TextureAreaCollection.Add` turns the corners of a new area until the turn fits. Today the first corner becomes the top left one.
+- `TextureAnimations.Show` turns the corners of all frames of a copy in the same way, when a face shows the animation only with another turn.
 
-## The plan
+## Known faults
 
-No rewrite. The output is byte for byte the same after each step.
+They change level files when they are fixed, so each needs a decision and new stored results.
 
-| Step | What | Size |
-|---|---|---|
-| 1 | More stored results first: animated sets with frames, turned, mirrored and as triangles, the same picture in a level texture and a wad, "Remap animated textures", the same faces in another order | small |
-| 2 | Name things: one small type for "what I want" (texture, for a room or not, triangle or not) instead of the yes/no values; one type for a frame number and one for a texture info number | small |
-| 3 | Split search and change: `Find` changes nothing, `Use` notes what the face needs | medium |
-| 4 | Take the animations out into a class of their own: "which animation does this face show, and with which turn?" | medium |
-| 5 | Take placing, drawing and writing out of both classes. The TombEngine material maps get their own class | medium |
-| 6 | One search for both packers. Pages, borders and the file stay separate, because they really differ | medium |
-| 7 | The condition for the turn that decals need | small |
-
-Stop after step 5 when step 6 would need many special cases.
-
-**When.** Before decals (step 7 is their first part) and before the speed work on compiling, which wants to change the same search. It does not depend on the rework of `Room` and
-`RoomGeometry`. Decided: it is a pull request of its own, after the one with the fixes.
-
-**Check at the end:** the large TRNG level and a TombEngine level, compiled before and after, must be the same byte for byte.
+- **Triangles with a scrolling texture (TR4, TR5, TRNG).** The engines scroll quads only, so the packer answers with the texture info of a quad and `FaceTexture.ConvertToQuad`. Only the triangles of a
+  room respect that. With "Remap animated textures" the triangles of merged statics, of imported geometry (`Compilers/Rooms.cs`) and of objects (`Compilers/Wad.cs`) can get such an info too, and they
+  stay triangles. A turn of three corners is lost then, so the texture can lie turned on the face. Small for the rooms: the same branch in two more places. The mesh of an object counts its triangles
+  before it asks, so it needs more there.
+- **The same texture file twice in a level** counts as one texture. Areas with other bump map strengths get those of the texture that a face showed first. In TombEngine this also holds when the two
+  have different bump map files. Small, in the two rules classes.
+- **A scrolling texture one pixel high ends the build** with "Parameter is not valid" (`ScrollingPicture`), because half of it has no height. Small.
+- **Equal frames of a TombEngine animation** share a place, but the others stay on the atlas and cost space. Small.
+- **A face from a group texturing tool enlarges the prepared animation**, so all later copies take the larger area too. This costs space on the pages only.

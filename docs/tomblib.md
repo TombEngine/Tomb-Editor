@@ -111,7 +111,8 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   How both place pictures on texture
   pages and atlases, look up texture infos and their animations, and collect sprites (`SpriteAllocator`, with
   `SpritePackingRules` and `TexInfoLookupRules`) is in `LevelData/Compilers/TexturePacking/`, with no renderer, drawing
-  or logging code; the texture managers that hold the parent areas and write the texture infos stay in each compiler.
+  or logging code; the packers that place, draw and write the textures stay in each compiler
+  ([texture-packing.md](texture-packing.md)).
   How both number their cameras, flyby cameras and sinks, read their sound sources and turn trigger parameters into
   numbers (`CameraTables` with `ObjectTableRules`, `SoundSources`, `FlybyCameraEntry`, `TriggerParameterEncoder`) is in
   `LevelData/Compilers/Objects/`, with no renderer, drawing or logging code; the structures and flags of each level file

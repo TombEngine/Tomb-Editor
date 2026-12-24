@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 76 of them fixed, 7 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 77 of them fixed, 8 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -224,8 +224,8 @@ Details: [wadtool.md](wadtool.md)
 | 22 | Small wrong results in the editors, one line each | minor | S | in part: "Set to all" and "Set skin" of the skeleton editor, and OK without an edit in the state changes window |
 | 23 | Selection conversions leave out the skin mesh | minor | S | open |
 | 24 | A save that failed is shown in a popup that goes away | minor | S | **fixed** |
-| 25 | The animation editor is one large object over several files | cleanup | L | open |
-| 26 | List rules of animations exist twice | cleanup | M | open |
+| 25 | The animation editor is one large object over several files | cleanup | L | **fixed** |
+| 26 | List rules of animations exist twice | cleanup | M | in part: a new frame rate rounds the end frame in the window otherwise than in the command |
 | 27 | `WadToolShell` holds operations without any dialog | cleanup | S to M | open |
 | 28 | The "Save As" latch | minor | S | open |
 | 29 | `MainWindow` does the work of a view model | cleanup | M | open |

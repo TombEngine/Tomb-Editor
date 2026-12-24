@@ -34,11 +34,11 @@ public sealed class AnimationEditorDeleteTests
             last.WadAnimation.Name = "Edited";
             string edited = editor.Describe();
 
-            window.DeleteAnimations([editor.Animations[0]]);
+            window.ListTools.Delete([editor.Animations[0]]);
             string deleted = editor.Describe();
 
             // As many animations as before the deletion, so only the count cannot tell that the step is of another list.
-            window.AddAnimationCommand.Execute(null);
+            window.ListTools.AddAnimationCommand.Execute(null);
             Assert.AreEqual(3, editor.Animations.Count);
 
             foreach (string expected in new[] { deleted, edited, before })
@@ -58,18 +58,18 @@ public sealed class AnimationEditorDeleteTests
             var editor = window.Editor;
             AnimationNode deleted = editor.Animations[0];
             deleted.WadAnimation.Name = "TheOnlyMatch";
-            window.FilterText = "TheOnlyMatch";
+            window.AnimationList.FilterText = "TheOnlyMatch";
 
-            Assert.AreSame(deleted, window.Animations.Single().Node);
+            Assert.AreSame(deleted, window.AnimationList.Animations.Single().Node);
 
             // The view, which follows the selection, is not there.
             editor.CurrentAnim = deleted;
 
-            window.DeleteAnimations([deleted]);
+            window.ListTools.Delete([deleted]);
 
-            CollectionAssert.Contains(editor.Animations, window.SelectedAnim?.Node, "An edit of the deleted animation would come back over another one with the undo.");
-            Assert.AreEqual(editor.Animations.Count, window.Animations.Count);
-            Assert.AreEqual(string.Empty, window.FilterText);
+            CollectionAssert.Contains(editor.Animations, window.AnimationList.SelectedAnim?.Node, "An edit of the deleted animation would come back over another one with the undo.");
+            Assert.AreEqual(editor.Animations.Count, window.AnimationList.Animations.Count);
+            Assert.AreEqual(string.Empty, window.AnimationList.FilterText);
         });
     }
 
@@ -84,7 +84,7 @@ public sealed class AnimationEditorDeleteTests
             var tool = new StateChangesEditorWindowViewModel(editor, shown, localizationService: new LocalizationService());
             EditorToolWindows.Of(session).Show(tool, owner: null);
 
-            window.DeleteAnimations([editor.Animations[0]]);
+            window.ListTools.Delete([editor.Animations[0]]);
 
             Assert.AreEqual(1, shown.WadAnimation.StateChanges[0].Dispatches[0].NextAnimation);
             Assert.AreEqual(1, tool.Rows[0].NextAnimation);

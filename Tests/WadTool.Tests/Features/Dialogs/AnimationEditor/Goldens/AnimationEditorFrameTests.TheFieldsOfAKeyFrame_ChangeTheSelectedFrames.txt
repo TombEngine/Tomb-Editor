@@ -1,0 +1,146 @@
+== open
+  list (0) Stand, (1) Walk, (2) Jump | shown 0 current 0 selected 0 | filter ''
+  title 'Animation editor - (35) SKELETON' | save False undo False redo False
+  timeline 0 of 0-3 animation 0 selection -1--1 editor 0 selection 0-0 | Frame: 0 / 6   Keyframe: 0 / 3
+  parameters 'Stand' state '0' 'State ID = 0' rate 2 end 6 next 1:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+  data 0   animation[0] name="Stand" frameRate=2 state=0 endFrame=6 next=1:0
+  data velocity start=0.0000 end=0.0000 lateralStart=0.0000 lateralEnd=0.0000
+  data blend frames=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000) rootMotion=None
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=bc6417bf1d556874
+  data
+  data 1   animation[0] name="Walk" frameRate=1 state=1 endFrame=5 next=2:1
+  data velocity start=12.5000 end=20.0000 lateralStart=1.5000 lateralEnd=2.5000
+  data blend frames=4 curve=(0.0000,0.0000)(0.2500,0.0000)(0.7500,1.0000)(1.0000,1.0000) rootMotion=TranslationX, RotationY
+  data stateChange[0] state=2 dispatches=2
+  data dispatch[0] in=1 out=3 next=2:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data dispatch[1] in=4 out=5 next=0:1-2 blend=3 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data stateChange[1] state=0 dispatches=1
+  data dispatch[0] in=0 out=2 next=0:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data command[0] SetPosition 10,-20,30
+  data command[1] PlaySound 3,5,1
+  data command[2] FlipEffect 2,7,1
+  data command[3] EmptyHands 0,0,0
+  data keyFrames=6 anglesPerFrame=4 n=6 fnv=89cbe988eef2a923
+  data 2   animation[0] name="Jump" frameRate=3 state=2 endFrame=6 next=0:0
+  data command[0] SetJumpDistance 40,50,0
+  data keyFrames=3 anglesPerFrame=4 n=3 fnv=1a7178da3b674f56
+== select a bone
+  timeline 1 of 0-3 animation 0 selection -1--1 editor 1 selection 0-0 | Frame: 2 / 6   Keyframe: 1 / 3
+  key frame 'Transform (ArmLeft)' bone ArmLeft mesh 2 mode 0 rotation 29 82 29 position 8 -4 2 box -101 -200 -100 101 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -101 -200 -100 101 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 82 29 29 8 -4 2 #0 off
+  view grid (0 0 0) picking True pose (8 -4 2) (-143.8 -145.27 -189.26) 0.29 -0.22
+== select its mesh
+  key frame 'Transform (ArmLeft)' bone ArmLeft mesh 1 mode 0 rotation 29 82 29 position 8 -4 2 box -101 -200 -100 101 0 100
+== turn it
+  > UndoStackChanged True False | shown 0 current 0 of 3 name 'Stand' end 6 timeline 1 box -101 undo True save True playing False
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo False
+  key frame 'Transform (ArmLeft)' bone ArmLeft mesh 1 mode 0 rotation 29 33 29 position 8 -4 2 box -101 -200 -100 101 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -101 -200 -100 101 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 33 29 29 8 -4 2 #0 off
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=bcb40c8b7fcfbfd6
+== turn it on
+  key frame 'Transform (ArmLeft)' bone ArmLeft mesh 1 mode 0 rotation 29 44 29 position 8 -4 2 box -101 -200 -100 101 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -101 -200 -100 101 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 44 29 29 8 -4 2 #0 off
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=273ba476a448c92e
+== move
+  key frame 'Transform (ArmLeft)' bone ArmLeft mesh 1 mode 0 rotation 29 44 29 position 8 -4 5 box -101 -200 -100 101 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -101 -200 -100 101 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 44 29 29 8 -4 5 #0 off
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=383bdaf352c7c637
+== the gizmo
+== grow the box of some
+  > UndoStackChanged True False | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  timeline 2 of 0-3 animation 0 selection 1-3 editor 2 selection 1-3 | Frame: 4 / 6   Keyframe: 2 / 3   Selected keyframes: 1 to 3
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 0 rotation 37 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 37 37 16 -8 4 #0 off
+  view grid (0 0 0) picking True pose (16 -8 4) (-86.96 -66.39 -243.81) 0.56 -0.38
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=907747e9b1dd78a1
+== mode 1
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 1 rotation 37 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 37 37 16 -8 4 #1 off
+== turn with mode 1
+  > UndoStackChanged True False | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 1 rotation 10 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 10 37 16 -8 4 #1 off
+  view grid (0 0 0) picking True pose (16 -8 4) (-95.14 -67.22 -234.93) 0.56 0.02
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=f9089a9599adde14
+== mode 2
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 2 rotation 10 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 10 37 16 -8 4 #2 off
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=8eb03d669033195f
+== turn with mode 2
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 2 rotation 20 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 20 37 16 -8 4 #2 off
+  view grid (0 0 0) picking True pose (16 -8 4) (-91.82 -66.41 -237.88) 0.56 -0.13
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=798fc3decd11744f
+== mode 3
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 3 rotation 20 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 20 37 16 -8 4 #3 off
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=5034e2aff0906580
+== turn with mode 3
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 3 rotation 30 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 30 37 16 -8 4 #3 off
+  view grid (0 0 0) picking True pose (16 -8 4) (-88.82 -66.19 -241.25) 0.56 -0.28
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=898c7dcf31cc4654
+== mode 4
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 4 rotation 30 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 30 37 16 -8 4 #4 off
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=72cca214b80bfd42
+== turn with mode 4
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 4 rotation 40 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 40 37 16 -8 4 #4 off
+  view grid (0 0 0) picking True pose (16 -8 4) (-86.23 -66.56 -244.94) 0.56 -0.42
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=1208bfbe16057599
+== mode 5
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 5 rotation 40 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 40 37 16 -8 4 #5 off
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=3cca2b3d70d8ff47
+== turn with mode 5
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 5 rotation 50 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 50 37 16 -8 4 #5 off
+  view grid (0 0 0) picking True pose (16 -8 4) (-84.13 -67.52 -248.82) 0.56 -0.55
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=17a41bba3ba626fe
+== mode 6
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 6 rotation 50 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 50 37 16 -8 4 #6 off
+== turn with mode 6
+  key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 6 rotation 60 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 60 37 16 -8 4 #6 off
+  view grid (0 0 0) picking True pose (16 -8 4) (-82.58 -69.03 -252.78) 0.56 -0.67
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=daa3bab61dd00b69
+== clear the selections
+  timeline 2 of 0-3 animation 0 selection -1--1 editor 2 selection -1--1 | Frame: 4 / 6   Keyframe: 2 / 3
+  key frame 'Transform (Root)' bone  mesh -1 mode 6 rotation 30 70 40 position 16 -8 4 box -102 -200 -100 102 11 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected -1 on on on on | TimelinePanel off off! | TransformPanel 70 30 40 16 -8 4 #6 off
+== undo 1
+  > CurrentAnimationChanged 0 to 0 | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  > AnimationChanged 0 focus True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  > UndoStackChanged True True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo True
+  view grid (0 0 0) picking True pose (16 -8 4) (-86.96 -66.39 -243.81) 0.56 -0.38
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=907747e9b1dd78a1
+== undo 2
+  > CurrentAnimationChanged 0 to 0 | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  > AnimationChanged 0 focus True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  > UndoStackChanged True True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  key frame 'Transform (Root)' bone  mesh -1 mode 6 rotation 30 70 40 position 16 -8 4 box -102 -200 -100 102 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected -1 on on on on | TimelinePanel off off! | TransformPanel 70 30 40 16 -8 4 #6 off
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=383bdaf352c7c637
+== undo 3
+  > CurrentAnimationChanged 0 to 0 | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  > AnimationChanged 0 focus True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  > UndoStackChanged False True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo False save True playing False
+  title 'Animation editor - (35) SKELETON*' | save True undo False redo True
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=bc6417bf1d556874
+== undo 4
+== undo 5
+== undo 6
+== undo 7
+== undo 8
+== redo
+  > CurrentAnimationChanged 0 to 0 | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo False save True playing False
+  > AnimationChanged 0 focus True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo False save True playing False
+  > UndoStackChanged True True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 2 box -102 undo True save True playing False
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo True
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=383bdaf352c7c637

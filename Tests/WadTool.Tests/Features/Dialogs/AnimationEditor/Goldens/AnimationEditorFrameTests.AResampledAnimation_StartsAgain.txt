@@ -1,0 +1,110 @@
+== open
+  list (0) Stand, (1) Walk, (2) Jump | shown 0 current 0 selected 0 | filter ''
+  title 'Animation editor - (35) SKELETON' | save False undo False redo False
+  timeline 0 of 0-3 animation 0 selection -1--1 editor 0 selection 0-0 | Frame: 0 / 6   Keyframe: 0 / 3
+  parameters 'Stand' state '0' 'State ID = 0' rate 2 end 6 next 1:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+  data 0   animation[0] name="Stand" frameRate=2 state=0 endFrame=6 next=1:0
+  data velocity start=0.0000 end=0.0000 lateralStart=0.0000 lateralEnd=0.0000
+  data blend frames=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000) rootMotion=None
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=bc6417bf1d556874
+  data
+  data 1   animation[0] name="Walk" frameRate=1 state=1 endFrame=5 next=2:1
+  data velocity start=12.5000 end=20.0000 lateralStart=1.5000 lateralEnd=2.5000
+  data blend frames=4 curve=(0.0000,0.0000)(0.2500,0.0000)(0.7500,1.0000)(1.0000,1.0000) rootMotion=TranslationX, RotationY
+  data stateChange[0] state=2 dispatches=2
+  data dispatch[0] in=1 out=3 next=2:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data dispatch[1] in=4 out=5 next=0:1-2 blend=3 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data stateChange[1] state=0 dispatches=1
+  data dispatch[0] in=0 out=2 next=0:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data command[0] SetPosition 10,-20,30
+  data command[1] PlaySound 3,5,1
+  data command[2] FlipEffect 2,7,1
+  data command[3] EmptyHands 0,0,0
+  data keyFrames=6 anglesPerFrame=4 n=6 fnv=89cbe988eef2a923
+  data 2   animation[0] name="Jump" frameRate=3 state=2 endFrame=6 next=0:0
+  data command[0] SetJumpDistance 40,50,0
+  data keyFrames=3 anglesPerFrame=4 n=3 fnv=1a7178da3b674f56
+  > CurrentAnimationChanged 0 to 1 | shown 1 current 1 of 3 name 'Walk' end 5 timeline 0 box -100 undo False save False playing False
+== twice as slow
+  > UndoStackChanged True False | shown 1 current 1 of 3 name 'Walk' end 5 timeline 4 box -104 undo True save True playing False
+  > CurrentAnimationChanged 1 to 1 | shown 1 current 1 of 3 name 'Walk' end 10 timeline 4 box -102 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump | shown 1 current 1 selected 1 | filter ''
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo False
+  timeline 4 of 0-10 animation 1 selection -1--1 editor 4 selection -1--1 highlight 0-10 | Frame: 4 / 10   Keyframe: 4 / 10
+  parameters 'Walk' state '1' 'State ID = 1' rate 1 end 10 next 2:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 30 70 40 position 16 -8 4 box -102 -200 -100 102 0 100
+  panels AnimationListPanel 3 rows, selected 1 | BoundingBoxPanel -102 -200 -100 102 0 100 0 0 0 | CurrentAnimationPanel 'Walk' #-1 off '1' 'State ID = 1' 1 10 2 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 70 30 40 16 -8 4 #0 off
+  view grid (0 0 0) picking True pose (16 -8 4) (-86.96 -66.39 -243.81) 0.56 -0.38
+  data 1   animation[0] name="Walk" frameRate=1 state=1 endFrame=10 next=2:1
+  data command[1] PlaySound 6,5,1
+  data command[2] FlipEffect 4,7,1
+  data keyFrames=11 anglesPerFrame=4 n=11 fnv=fd4b9cddad8f1c0d
+== not at all
+  popup Error: You must insert a number greater than 1
+  timeline 4 of 0-10 animation 1 selection -1--1 editor 4 selection -1--1 | Frame: 4 / 10   Keyframe: 4 / 10
+== cancel
+== one key frame for a game frame already
+  popup Error: Animation is already at framerate 1. You need other framerate to resample.
+== undo 1
+  > CurrentAnimationChanged 1 to 1 | shown 1 current 1 of 3 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+  > AnimationChanged 1 focus True | shown 1 current 1 of 3 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+  > UndoStackChanged False True | shown 1 current 1 of 3 name 'Walk' end 5 timeline 0 box -100 undo False save True playing False
+  title 'Animation editor - (35) SKELETON*' | save True undo False redo True
+  timeline 0 of 0-5 animation 1 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 5   Keyframe: 0 / 5
+  parameters 'Walk' state '1' 'State ID = 1' rate 1 end 5 next 2:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 3 rows, selected 1 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk' #-1 off '1' 'State ID = 1' 1 5 2 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+  data 1   animation[0] name="Walk" frameRate=1 state=1 endFrame=5 next=2:1
+  data command[1] PlaySound 3,5,1
+  data command[2] FlipEffect 2,7,1
+  data keyFrames=6 anglesPerFrame=4 n=6 fnv=89cbe988eef2a923
+== redo
+  > CurrentAnimationChanged 1 to 1 | shown 1 current 1 of 3 name 'Walk' end 10 timeline 0 box -100 undo False save True playing False
+  > AnimationChanged 1 focus True | shown 1 current 1 of 3 name 'Walk' end 10 timeline 0 box -100 undo False save True playing False
+  > UndoStackChanged True False | shown 1 current 1 of 3 name 'Walk' end 10 timeline 0 box -100 undo True save True playing False
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo False
+  timeline 0 of 0-10 animation 1 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 10   Keyframe: 0 / 10
+  parameters 'Walk' state '1' 'State ID = 1' rate 1 end 10 next 2:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  panels AnimationListPanel 3 rows, selected 1 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk' #-1 off '1' 'State ID = 1' 1 10 2 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  data 1   animation[0] name="Walk" frameRate=1 state=1 endFrame=10 next=2:1
+  data command[1] PlaySound 6,5,1
+  data command[2] FlipEffect 4,7,1
+  data keyFrames=11 anglesPerFrame=4 n=11 fnv=fd4b9cddad8f1c0d
+  > CurrentAnimationChanged 1 to 2 | shown 2 current 2 of 3 name 'Jump' end 6 timeline 0 box -100 undo True save True playing False
+== to the frame rate
+  > UndoStackChanged True False | shown 2 current 2 of 3 name 'Jump' end 6 timeline 1 box -101 undo True save True playing False
+  > CurrentAnimationChanged 2 to 2 | shown 2 current 2 of 3 name 'Jump' end 6 timeline 1 box -100.33 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump | shown 2 current 2 selected 2 | filter ''
+  timeline 1 of 0-6 animation 2 selection -1--1 editor 1 selection -1--1 highlight 0-6 | Frame: 1 / 6   Keyframe: 1 / 6
+  parameters 'Jump' state '2' 'State ID = 2' rate 1 end 6 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 4.9 86.55 31.94 position 2.67 -1.33 0.67 box -100.33 -200 -100 100.33 0 100
+  panels AnimationListPanel 3 rows, selected 2 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Jump' #-1 off '2' 'State ID = 2' 1 6 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 86.55 4.9 31.94 2.67 -1.33 0.67 #0 off
+  view grid (0 0 0) picking True pose (2.67 -1.33 0.67) (-148.8 -196.87 -147.25) 0.1 -0.04
+  data 2   animation[0] name="Jump" frameRate=1 state=2 endFrame=6 next=0:0
+  data keyFrames=7 anglesPerFrame=4 n=7 fnv=21c5bbe1d3729050
+== undo 1
+  > CurrentAnimationChanged 2 to 2 | shown 2 current 2 of 3 name 'Jump' end 6 timeline 0 box -100 undo True save True playing False
+  > AnimationChanged 2 focus True | shown 2 current 2 of 3 name 'Jump' end 6 timeline 0 box -100 undo True save True playing False
+  > UndoStackChanged True True | shown 2 current 2 of 3 name 'Jump' end 6 timeline 0 box -100 undo True save True playing False
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo True
+  timeline 0 of 0-2 animation 2 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 6   Keyframe: 0 / 2
+  parameters 'Jump' state '2' 'State ID = 2' rate 3 end 6 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 3 rows, selected 2 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Jump' #-1 off '2' 'State ID = 2' 3 6 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+  data 2   animation[0] name="Jump" frameRate=3 state=2 endFrame=6 next=0:0
+  data keyFrames=3 anglesPerFrame=4 n=3 fnv=1a7178da3b674f56
+== redo
+  > CurrentAnimationChanged 2 to 2 | shown 2 current 2 of 3 name 'Jump' end 6 timeline 0 box -100 undo True save True playing False
+  > AnimationChanged 2 focus True | shown 2 current 2 of 3 name 'Jump' end 6 timeline 0 box -100 undo True save True playing False
+  > UndoStackChanged True False | shown 2 current 2 of 3 name 'Jump' end 6 timeline 0 box -100 undo True save True playing False
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo False
+  timeline 0 of 0-6 animation 2 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 6   Keyframe: 0 / 6
+  parameters 'Jump' state '2' 'State ID = 2' rate 1 end 6 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  panels AnimationListPanel 3 rows, selected 2 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Jump' #-1 off '2' 'State ID = 2' 1 6 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  data 2   animation[0] name="Jump" frameRate=1 state=2 endFrame=6 next=0:0
+  data keyFrames=7 anglesPerFrame=4 n=7 fnv=21c5bbe1d3729050

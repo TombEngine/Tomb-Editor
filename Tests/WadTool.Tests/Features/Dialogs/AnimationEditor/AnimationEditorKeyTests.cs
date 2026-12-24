@@ -52,7 +52,7 @@ public sealed class AnimationEditorKeyTests
         AnimationEditorInWindow.Run((editor, view, window) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 1);
-            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
+            editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => ReferenceEquals(item.Node, animation));
 
             var states = InputWindow.Find<SearchableComboBox>(view).Single(static list => list.Name == "stateCombo");
             states.ItemsSource = new[] { "Run", "Walk", "Jump" };
@@ -86,7 +86,7 @@ public sealed class AnimationEditorKeyTests
         AnimationEditorInWindow.Run((editor, view, window) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 1);
-            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
+            editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => ReferenceEquals(item.Node, animation));
             InputWindow.Flush();
 
             var frames = animation.DirectXAnimation.KeyFrames;
@@ -94,7 +94,7 @@ public sealed class AnimationEditorKeyTests
             AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
             Assert.AreEqual(0, timeline.Value);
 
-            InputWindow.Type(view, "TranslationX", "50");
+            InputWindow.Type(view, "KeyFrame.TranslationX", "50");
             Assert.AreNotEqual(50.0f, frames[0].Translations[0].X, "The number is not taken over yet.");
 
             if (way == "wheel over the timeline")
@@ -132,8 +132,8 @@ public sealed class AnimationEditorKeyTests
             int frame = current.DirectXAnimation.KeyFrames.Count - 1;
             AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
 
-            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, current));
-            list.SelectedItems.Add(editor.Animations[0]);
+            editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => ReferenceEquals(item.Node, current));
+            list.SelectedItems.Add(editor.AnimationList.Animations[0]);
             timeline.Value = frame;
             InputWindow.Flush();
 
@@ -144,7 +144,7 @@ public sealed class AnimationEditorKeyTests
             Assert.AreEqual(0, list.SelectedItems.Count);
 
             // Nothing that the list shows is selected, so there is nothing to delete.
-            editor.DeleteSelectedAnimationsCommand.Execute(null);
+            editor.ListTools.DeleteSelectedAnimationsCommand.Execute(null);
             Assert.AreEqual(nodes.Length, editor.Editor.Animations.Count);
 
             Apply("second");
@@ -183,19 +183,19 @@ public sealed class AnimationEditorKeyTests
         AnimationEditorInWindow.Run((editor, view, _) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 0);
-            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
+            editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => ReferenceEquals(item.Node, animation));
             InputWindow.Flush();
 
             var frame = animation.DirectXAnimation.KeyFrames[0];
 
             if (savedBefore)
             {
-                InputWindow.Type(view, "TranslationX", "40");
+                InputWindow.Type(view, "KeyFrame.TranslationX", "40");
                 TypedNumber.Commit();
                 editor.SaveCommand.Execute(null);
             }
 
-            InputWindow.Type(view, "TranslationX", "50");
+            InputWindow.Type(view, "KeyFrame.TranslationX", "50");
             Assert.AreNotEqual(50.0f, frame.Translations[0].X, "The number is not taken over yet.");
 
             using var answer = new MessageBoxAnswer("Cancel");

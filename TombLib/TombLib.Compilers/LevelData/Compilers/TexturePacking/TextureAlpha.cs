@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
@@ -13,19 +14,20 @@ namespace TombLib.LevelData.Compilers.TexturePacking;
 /// </summary>
 internal static class TextureAlpha
 {
-    /// <summary>Sets the blend mode of the opaque children of a parent area to the one its pixels need, when that is not the normal one.</summary>
-    /// <param name="texture">The texture of the parent area.</param>
-    /// <param name="area">The parent area in the texture.</param>
-    /// <param name="children">The children of the parent area.</param>
+    /// <summary>Sets the blend mode of the opaque children of each parent area to the one its pixels need, when that is not the normal one.</summary>
+    /// <param name="areas">The parent areas.</param>
     /// <param name="hasAlphaBlending">Whether a texture can be half transparent in the engine (<see cref="TextureRules.HasAlphaBlending"/>).</param>
-    public static void Resolve(Texture texture, Rectangle2 area, IEnumerable<ChildTextureArea> children, bool hasAlphaBlending)
-    {
-        var opaqueChildren = children.Where(child => child.BlendMode < BlendMode.Additive);
+    public static void Resolve(IReadOnlyList<ParentTextureArea> areas, bool hasAlphaBlending)
+        => Parallel.For(0, areas.Count, i => Resolve(areas[i], hasAlphaBlending));
 
-        if (!opaqueChildren.Any())
+    private static void Resolve(ParentTextureArea parent, bool hasAlphaBlending)
+    {
+        ChildTextureArea[] opaqueChildren = [.. parent.Children.Where(static child => child.BlendMode < BlendMode.Additive)];
+
+        if (opaqueChildren.Length == 0)
             return;
 
-        BlendMode realBlendMode = texture.Image.HasAlpha(hasAlphaBlending, (int)area.X0, (int)area.Y0, (int)area.Width, (int)area.Height);
+        BlendMode realBlendMode = parent.Texture.Image.HasAlpha(hasAlphaBlending, (int)parent.Area.X0, (int)parent.Area.Y0, parent.Size.X, parent.Size.Y);
 
         if (realBlendMode == BlendMode.Normal)
             return;

@@ -1,0 +1,117 @@
+== TR4, padding 8 ==
+faces:
+  alone -> 0 turned 0
+  alone at the side -> 1 turned 0
+  same area in a group -> 0 turned 0
+  other area in the group -> 2 turned 0
+  large moveable -> 3 turned 0
+  moveable -> 4 turned 0
+  same picture on top -> 5 turned 0
+texture infos: 6
+uv rotate sets: 0
+pages: rooms 1 objects 1 bump 0
+animated textures:
+object textures as written: 232 bytes
+  060000000000000000807f177f177f387f177f387f387f177f38000000000000
+  000000fc034600fc03460000000000807f977f077fc07f077fc07f307f977f30
+  000000000000000000fc234600fc23460000000000807f537f537f7c7f537f7c
+  7f7c7f537f7c000000000000000000fc234600fc23460000000000007f077f4f
+  7f887f4f7f887fd07f077fd0000000000000000000ff004700ff004700000000
+  00007f0700007f4800007f487f407f077f40000000000000000000fe814600fc
+  80460000000000007f0700007f4800007f487f407f077f400000000000000000
+  00fe814600fc8046
+animated textures as written: 6 bytes
+  010000000000
+warnings: 0
+room pages: 256x256 fnv=defab47eaa18efaf
+object pages: 256x256 fnv=039633bbb3a97d53
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR4, padding 8, in the other order ==
+faces:
+  same picture on top -> 0 turned 0
+  moveable -> 1 turned 0
+  large moveable -> 2 turned 0
+  other area in the group -> 3 turned 0
+  same area in a group -> 4 turned 0
+  alone at the side -> 5 turned 0
+  alone -> 4 turned 0
+texture infos: 6
+uv rotate sets: 0
+pages: rooms 1 objects 1 bump 0
+animated textures:
+object textures as written: 232 bytes
+  060000000000000000007f0700007f4800007f487f407f077f40000000000000
+  000000fe814600fc80460000000000007f0700007f4800007f487f407f077f40
+  000000000000000000fe814600fc80460000000000007f077f4f7f887f4f7f88
+  7fd07f077fd0000000000000000000ff004700ff00470000000000807f077f07
+  7f307f077f307f307f077f30000000000000000000fc234600fc234600000000
+  00807f177f4f7f387f4f7f387f707f177f70000000000000000000fc034600fc
+  03460000000000807f3f7f077f687f077f687f307f3f7f300000000000000000
+  00fc234600fc2346
+animated textures as written: 6 bytes
+  010000000000
+warnings: 0
+room pages: 256x256 fnv=a30aa58c5feb0cd8
+object pages: 256x256 fnv=039633bbb3a97d53
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TombEngine, padding 8 ==
+faces:
+  alone -> 0 turned 0
+  alone at the side -> 1 turned 0
+  same area in a group -> 0 turned 0
+  other area in the group -> 2 turned 0
+  large moveable -> 3 turned 0
+  moveable -> 4 turned 0
+  same picture on top -> 5 turned 0
+texture infos: 6
+uv rotate sets: 0
+animated textures:
+animated textures as written: 4 bytes
+  00000000
+object textures:
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (6144,6144) (14336,6144) (14336,14336) (6144,14336) uv (0.046875,0.046875) (0.109375,0.046875) (0.109375,0.109375) (0.046875,0.109375)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (38912,2048) (49152,2048) (49152,12288) (38912,12288) uv (0.296875,0.015625) (0.375,0.015625) (0.375,0.09375) (0.296875,0.09375)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (21504,21504) (31744,21504) (31744,31744) (21504,31744) uv (0.1640625,0.1640625) (0.2421875,0.1640625) (0.2421875,0.2421875) (0.1640625,0.2421875)
+  Moveable Normal bump None atlas 0 of (512,512) corners (2048,2048) (34816,2048) (34816,34816) (2048,34816) uv (0.015625,0.015625) (0.265625,0.015625) (0.265625,0.265625) (0.015625,0.265625)
+  Moveable Normal bump None atlas 0 of (512,512) corners (38912,2048) (55296,2048) (55296,18432) (38912,18432) uv (0.296875,0.015625) (0.421875,0.015625) (0.421875,0.140625) (0.296875,0.140625)
+  Moveable Normal bump None atlas 0 of (512,512) corners (38912,2048) (55296,2048) (55296,18432) (38912,18432) uv (0.296875,0.015625) (0.421875,0.015625) (0.421875,0.140625) (0.296875,0.140625)
+room atlases: 1
+  color 512x512 fnv=bc704c831b41bfaf
+  normal 512x512 fnv=97a1475a6f9552b5
+moveable atlases: 1
+  color 512x512 fnv=487b34a875e3b363
+static atlases: 0
+animated atlases: 0
+warnings: 0
+
+== TombEngine, padding 8, in the other order ==
+faces:
+  same picture on top -> 0 turned 0
+  moveable -> 1 turned 0
+  large moveable -> 2 turned 0
+  other area in the group -> 3 turned 0
+  same area in a group -> 4 turned 0
+  alone at the side -> 5 turned 0
+  alone -> 4 turned 0
+texture infos: 6
+uv rotate sets: 0
+animated textures:
+animated textures as written: 4 bytes
+  00000000
+object textures:
+  Moveable Normal bump None atlas 0 of (512,512) corners (38912,2048) (55296,2048) (55296,18432) (38912,18432) uv (0.296875,0.015625) (0.421875,0.015625) (0.421875,0.140625) (0.296875,0.140625)
+  Moveable Normal bump None atlas 0 of (512,512) corners (38912,2048) (55296,2048) (55296,18432) (38912,18432) uv (0.296875,0.015625) (0.421875,0.015625) (0.421875,0.140625) (0.296875,0.140625)
+  Moveable Normal bump None atlas 0 of (512,512) corners (2048,2048) (34816,2048) (34816,34816) (2048,34816) uv (0.015625,0.015625) (0.265625,0.015625) (0.265625,0.265625) (0.015625,0.265625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (38912,2048) (49152,2048) (49152,12288) (38912,12288) uv (0.296875,0.015625) (0.375,0.015625) (0.375,0.09375) (0.296875,0.09375)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (6144,6144) (14336,6144) (14336,14336) (6144,14336) uv (0.046875,0.046875) (0.109375,0.046875) (0.109375,0.109375) (0.046875,0.109375)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (38912,16384) (49152,16384) (49152,26624) (38912,26624) uv (0.296875,0.125) (0.375,0.125) (0.375,0.203125) (0.296875,0.203125)
+room atlases: 1
+  color 512x512 fnv=7a0219b4652b1bf0
+  normal 512x512 fnv=ed97e5a46d607805
+moveable atlases: 1
+  color 512x512 fnv=487b34a875e3b363
+static atlases: 0
+animated atlases: 0
+warnings: 0

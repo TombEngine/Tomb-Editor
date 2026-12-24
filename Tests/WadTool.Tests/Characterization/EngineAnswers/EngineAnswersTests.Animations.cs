@@ -71,7 +71,7 @@ public sealed partial class EngineAnswersTests
             table.Ask($"animation editor: the sound condition that a click takes after {condition}", engine => OfAnimations(bench, engine, (opened, editor) =>
             {
                 opened.Host.Session.Configuration.AnimationEditor_SoundPreviewType = condition;
-                editor.CycleSoundConditionCommand.Execute(null);
+                editor.Sounds.CycleSoundConditionCommand.Execute(null);
 
                 return opened.Host.Session.Configuration.AnimationEditor_SoundPreviewType;
             }));
@@ -92,7 +92,7 @@ public sealed partial class EngineAnswersTests
             {
                 editor.Editor.CurrentAnim.WadAnimation.StateId = state;
 
-                var velocity = (Vector3)Private(editor, "GetPreviewVelocity", new Vector3(1.0f, 2.0f, 3.0f))!;
+                var velocity = (Vector3)Private(editor.Playback, "GetPreviewVelocity", new Vector3(1.0f, 2.0f, 3.0f))!;
 
                 return $"{velocity.X} {velocity.Y} {velocity.Z}";
             }));

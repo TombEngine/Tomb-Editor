@@ -32,30 +32,18 @@ internal static class ParentTextureAreaBounds
         return newArea;
     }
 
-    /// <summary>
-    /// Gets whether a parent area can take an incoming area: it holds it, or overlaps are allowed and the two overlap with a union no larger than
-    /// <paramref name="maxOverlappedSize"/> on each side.
-    /// </summary>
+    /// <summary>Gets a value that says whether a parent area can take an incoming area: it holds it, or the two overlap and both together are small enough.</summary>
     /// <param name="area">The area of the parent.</param>
     /// <param name="rect">The incoming area.</param>
-    /// <param name="allowOverlaps">Whether an overlapping area may join the parent.</param>
-    /// <param name="maxOverlappedSize">The largest side the union may have, in pixels.</param>
-    public static bool CanTake(Rectangle2 area, Rectangle2 rect, bool allowOverlaps, uint maxOverlappedSize)
+    /// <param name="maxJoinedSize">The largest side that both together may have when they only overlap, in pixels; zero when the parent has to hold the area.</param>
+    public static bool CanTake(Rectangle2 area, Rectangle2 rect, int maxJoinedSize)
     {
         if (area.Contains(rect))
             return true;
 
-        if (!allowOverlaps)
-            return false;
+        Rectangle2 overlap = rect.Intersect(area);
+        Rectangle2 joined = rect.Union(area);
 
-        var intersection = rect.Intersect(area);
-
-        if (intersection.Width > 0 && intersection.Height > 0)
-        {
-            var potentialNewArea = rect.Union(area);
-            return potentialNewArea.Width <= maxOverlappedSize && potentialNewArea.Height <= maxOverlappedSize;
-        }
-
-        return false;
+        return overlap.Width > 0 && overlap.Height > 0 && joined.Width <= maxJoinedSize && joined.Height <= maxJoinedSize;
     }
 }

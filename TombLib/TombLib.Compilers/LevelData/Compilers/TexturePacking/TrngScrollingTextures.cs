@@ -20,28 +20,31 @@ internal static class TrngScrollingTextures
     // The engine tests this bit of the blend mode, which other modes than the additive one have too.
     private const int AdditiveBit = 2;
 
-    /// <summary>Gets a frame that makes a plain sequence for a set whose sequences are all passed over.</summary>
-    /// <param name="sequences">The sequences of one set that scrolls.</param>
-    /// <returns>A frame of the set to make it from (see <see cref="PlainAreaOf"/>), or <see langword="null"/> when the set has a plain sequence.</returns>
-    public static ChildTextureArea? FindFrameForPlainSequence(IEnumerable<AnimatedSequence> sequences)
-        => sequences.All(IsPassedOver) ? sequences.First().Frames[0] : null;
-
-    /// <summary>Gets the area of a frame, neither additive nor mirrored.</summary>
-    /// <param name="frame">The frame.</param>
-    /// <param name="texture">The texture of the frame.</param>
-    /// <returns>The area.</returns>
-    public static TextureArea PlainAreaOf(ChildTextureArea frame, Texture texture)
+    /// <summary>Makes an animation of one plain texture for each set that scrolls, but that the level only shows additive or mirrored. No face shows that texture.</summary>
+    /// <param name="animations">The animations that the faces of the level show.</param>
+    /// <param name="counter">Numbers the texture infos.</param>
+    /// <returns>The new animations.</returns>
+    public static List<TextureAnimation> CreatePlainAnimations(IReadOnlyList<TextureAnimation> animations, TexInfoCounter counter)
     {
-        Rectangle2 area = frame.GetRect();
+        List<TextureAnimation> result = [];
 
-        return new TextureArea
+        foreach (var set in animations.Where(static animation => animation.Origin.IsUvRotate).GroupBy(static animation => animation.Origin, ReferenceEqualityComparer.Instance))
         {
-            Texture = texture,
-            TexCoord0 = area.TopLeft,
-            TexCoord1 = area.TopRight,
-            TexCoord2 = area.BottomRight,
-            TexCoord3 = area.BottomLeft
-        };
+            if (!set.All(static animation => IsPassedOver(animation.ToSequence())))
+                continue;
+
+            ChildTextureArea frame = set.First().Frames.First();
+            ParentTextureArea parent = set.First().Areas.Parents.First(area => area.Children.Contains(frame));
+
+            var plainParent = new ParentTextureArea(parent.Area, parent.Texture, parent.Destination) { IsScrolled = true };
+            plainParent.AddChild(GetPlainArea(frame, parent.Texture), false).TexInfoIndex = counter.Take();
+
+            var plainAnimation = new TextureAnimation(set.First().Origin, new TextureAreaCollection(TexInfoLookupRules.Classic), false);
+            plainAnimation.Areas.Add(plainParent);
+            result.Add(plainAnimation);
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -100,4 +103,19 @@ internal static class TrngScrollingTextures
     // The engine keeps the additive textures of a river apart from the others.
     private static bool ScrollsAlone(AnimatedSequence sequence)
         => sequence.Origin.AnimationType == AnimatedTextureAnimationType.RiverRotate && IsAdditive(sequence);
+
+    // The area of a frame, neither additive nor mirrored.
+    private static TextureArea GetPlainArea(ChildTextureArea frame, Texture texture)
+    {
+        Rectangle2 area = frame.GetRect();
+
+        return new TextureArea
+        {
+            Texture = texture,
+            TexCoord0 = area.TopLeft,
+            TexCoord1 = area.TopRight,
+            TexCoord2 = area.BottomRight,
+            TexCoord3 = area.BottomLeft
+        };
+    }
 }

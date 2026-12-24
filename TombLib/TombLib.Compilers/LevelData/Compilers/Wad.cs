@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.WadConversion;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -165,7 +166,7 @@ namespace TombLib.LevelData.Compilers
                 bool topmostAndUnpadded = (j == 0) ? isWaterfall : false;
 
                 // Check if we should merge object and room textures in same texture tiles.
-                bool agressivePacking = _level.Settings.AgressiveTexturePacking;
+                var destination = _level.Settings.AgressiveTexturePacking ? TextureDestination.RoomOrAggressive : TextureDestination.Object;
 
                 var texture = poly.Texture;
                 texture.ClampToBounds();
@@ -178,8 +179,8 @@ namespace TombLib.LevelData.Compilers
                     if (doubleSided) 
                         texture.Mirror(poly.IsTriangle);
 
-                    var result = _textureInfoManager.AddTexture(texture, agressivePacking, poly.IsTriangle, topmostAndUnpadded);
-                    if (isOptics) result.Rotation = 0; // Very ugly hack for TR4-5 binocular/target optics!
+                    var result = _textureInfoManager.AddTexture(new TextureRequest(texture, destination, poly.IsTriangle) { TopmostAndUnpadded = topmostAndUnpadded });
+                    if (isOptics) result = result with { Rotation = 0 }; // Very ugly hack for TR4-5 binocular/target optics!
 
                     ushort[] indices = poly.IsTriangle ? new ushort[] { (ushort)poly.Index0, (ushort)poly.Index1, (ushort)poly.Index2 } :
                                                          new ushort[] { (ushort)poly.Index0, (ushort)poly.Index1, (ushort)poly.Index2, (ushort)poly.Index3 };

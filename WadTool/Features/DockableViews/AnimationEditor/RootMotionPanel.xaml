@@ -14,13 +14,13 @@
                 <Border Padding="2">
                     <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="0,2,0,0">
                         <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Pos}" />
-                        <CheckBox Content="X" IsChecked="{Binding RootPosX, Mode=TwoWay}" />
-                        <CheckBox Content="Y" IsChecked="{Binding RootPosY, Mode=TwoWay}" />
-                        <CheckBox Content="Z" IsChecked="{Binding RootPosZ, Mode=TwoWay}" />
+                        <CheckBox Content="X" IsChecked="{Binding Parameters.RootPosX, Mode=TwoWay}" />
+                        <CheckBox Content="Y" IsChecked="{Binding Parameters.RootPosY, Mode=TwoWay}" />
+                        <CheckBox Content="Z" IsChecked="{Binding Parameters.RootPosZ, Mode=TwoWay}" />
                         <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Rot}" />
-                        <CheckBox Content="X" IsChecked="{Binding RootRotX, Mode=TwoWay}" />
-                        <CheckBox Content="Y" IsChecked="{Binding RootRotY, Mode=TwoWay}" />
-                        <CheckBox Content="Z" IsChecked="{Binding RootRotZ, Mode=TwoWay}" />
+                        <CheckBox Content="X" IsChecked="{Binding Parameters.RootRotX, Mode=TwoWay}" />
+                        <CheckBox Content="Y" IsChecked="{Binding Parameters.RootRotY, Mode=TwoWay}" />
+                        <CheckBox Content="Z" IsChecked="{Binding Parameters.RootRotZ, Mode=TwoWay}" />
                     </spaced:SpacedStackPanel>
                 </Border>
 </UserControl>

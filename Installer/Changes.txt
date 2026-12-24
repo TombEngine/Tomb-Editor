@@ -192,6 +192,7 @@ WadTool:
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
+ * Fixed crash when all animations were deleted during chained playback and the playback was stopped.
  * Fixed links to external wad textures getting lost when the files are moved or missing.
  * Fixed new static objects getting a slot that is already used.
  * Changed failed saves to be told in a message box instead of a popup that disappears.
