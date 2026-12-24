@@ -180,7 +180,7 @@ namespace TombLib.LevelData.Compilers
                         texture.Mirror(poly.IsTriangle);
 
                     var result = _textureInfoManager.AddTexture(new TextureRequest(texture, destination, poly.IsTriangle) { TopmostAndUnpadded = topmostAndUnpadded });
-                    if (isOptics) result.Rotation = 0; // Very ugly hack for TR4-5 binocular/target optics!
+                    if (isOptics) result = result with { Rotation = 0 }; // Very ugly hack for TR4-5 binocular/target optics!
 
                     ushort[] indices = poly.IsTriangle ? new ushort[] { (ushort)poly.Index0, (ushort)poly.Index1, (ushort)poly.Index2 } :
                                                          new ushort[] { (ushort)poly.Index0, (ushort)poly.Index1, (ushort)poly.Index2, (ushort)poly.Index3 };

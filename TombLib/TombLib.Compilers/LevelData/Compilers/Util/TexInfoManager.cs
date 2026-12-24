@@ -237,57 +237,20 @@ namespace TombLib.LevelData.Compilers.Util
             GenerateAnimLookups(_level.Settings.AnimatedTextureSets);  // Generate anim texture lookup table
         }
 
-        public struct Result
-        {
-            // TexInfoIndex is saved as int for forward compatibility with engines such as TombEngine.
-            public int TexInfoIndex;
-
-            // Rotation value indicate that incoming TextureArea should be rotated N times. 
-            // This approach allows to tightly pack TexInfos in same manner as tom2pc does.
-            // As result, CreateFace3/4 should return a face with changed index order.
-            public byte Rotation;
-
-            // This value indicates that if used on triangle, it must be converted to
-            // degenerate quad. It's needed to fake UVRotate application to triangular areas.
-            public bool ConvertToQuad;
-
-            public tr_face3 CreateFace3(ushort[] indices, bool doubleSided, ushort lightingEffect)
-            {
-                if (indices.Length != 3)
-                    throw new ArgumentOutOfRangeException(nameof(indices.Length));
-
-                ushort objectTextureIndex = (ushort)(TexInfoIndex | (doubleSided ? 0x8000 : 0));
-                ushort[] transformedIndices = FaceCorners.Turn(indices, Rotation);
-
-                return new tr_face3 { Vertices = transformedIndices, Texture = objectTextureIndex, LightingEffect = lightingEffect };
-            }
-
-            public tr_face4 CreateFace4(ushort[] indices, bool doubleSided, ushort lightingEffect)
-            {
-                if (indices.Length != 4)
-                    throw new ArgumentOutOfRangeException(nameof(indices.Length));
-
-                ushort objectTextureIndex = (ushort)(TexInfoIndex | (doubleSided ? 0x8000 : 0));
-                ushort[] transformedIndices = FaceCorners.Turn(indices, Rotation);
-
-                return new tr_face4 { Vertices = transformedIndices, Texture = objectTextureIndex, LightingEffect = lightingEffect };
-            }
-        }
-
         // Gets the texture info of the animation frame that a face shows, if the animation has one.
 
-        private static Result? FindFrame(TextureRequest request, ParentAnimatedTexture animation, bool anyBlendMode, bool findCopies)
+        private static FaceTexture? FindFrame(TextureRequest request, ParentAnimatedTexture animation, bool anyBlendMode, bool findCopies)
         {
             if (animation.CompiledAnimation.FindNear(request, _animTextureLookupMargin, anyBlendMode, findCopies) is not { } match)
                 return null;
 
             match.Parent.Use(request);
-            return new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation };
+            return new FaceTexture(match.Child.TexInfoIndex, match.Rotation);
         }
 
         // Gets the texture info for what a face asks for.
 
-        public Result AddTexture(TextureRequest request)
+        public FaceTexture AddTexture(TextureRequest request)
         {
             if (_dataHasBeenLaidOut)
                 throw new InvalidOperationException("Data has been already laid out for this TexInfoManager. Reinitialize it if you want to restart texture collection.");
@@ -299,7 +262,7 @@ namespace TombLib.LevelData.Compilers.Util
             {
                 _progressReporter.ReportWarn("Texture (" + texture.TexCoord0 + ", " + texture.TexCoord1 + ", " + 
                     texture.TexCoord2 + ", " + texture.TexCoord3 + ") is out of bounds and will be ignored.");
-                return new Result();
+                return new FaceTexture();
             }
 
             if (texture.ParentArea.Width > MaxTileSize || texture.ParentArea.Height > MaxTileSize)
@@ -336,7 +299,7 @@ namespace TombLib.LevelData.Compilers.Util
 
                     var existing = FindFrame(toQuad ? quadRequest : animationRequest, actualTex, false, remapAnimatedTextures);
                     if (existing.HasValue)
-                        return new Result() { ConvertToQuad = toQuad, Rotation = existing.Value.Rotation, TexInfoIndex = existing.Value.TexInfoIndex };
+                        return existing.Value with { ConvertToQuad = toQuad };
 
                 }
 
@@ -352,7 +315,7 @@ namespace TombLib.LevelData.Compilers.Util
                     {
                         GenerateAnimTexture(refTex, request);
                         var result = AddTexture(request);
-                        return new Result() { ConvertToQuad = toQuad, Rotation = result.Rotation, TexInfoIndex = result.TexInfoIndex };
+                        return result with { ConvertToQuad = toQuad };
                     }
                 }
 
@@ -367,7 +330,7 @@ namespace TombLib.LevelData.Compilers.Util
         // Gets the texture info of a part of an animation frame, from the animation of that part which another face already
         // made or else from a new one.
 
-        private Result AddAnimatedTexturePart(AnimatedTexturePart part, bool isForTriangle)
+        private FaceTexture AddAnimatedTexturePart(AnimatedTexturePart part, bool isForTriangle)
         {
             var request = new TextureRequest(part.Shown, TextureDestination.RoomOrAggressive, isForTriangle);
 
@@ -387,17 +350,17 @@ namespace TombLib.LevelData.Compilers.Util
 
             return FindIn(_actualAnimTextures[^1]) ?? throw new InvalidOperationException("The part of an animation frame is not in the animation made from it.");
 
-            Result? FindIn(ParentAnimatedTexture animation)
+            FaceTexture? FindIn(ParentAnimatedTexture animation)
             {
                 return animation.CompiledAnimation.FindNear(request, AnimatedTexturePart.LookupMargin, false, false) is { } match
-                    ? new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation }
+                    ? new FaceTexture(match.Child.TexInfoIndex, match.Rotation)
                     : null;
             }
         }
 
         // Gets the texture info of an area that belongs to no animation, a new one when no face showed the area before.
 
-        private Result AddOrdinaryTexture(TextureRequest request)
+        private FaceTexture AddOrdinaryTexture(TextureRequest request)
         {
             if (_parentTextures.Find(request) is not { } match)
             {
@@ -406,7 +369,7 @@ namespace TombLib.LevelData.Compilers.Util
             }
 
             match.Parent.Use(request);
-            return new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation };
+            return new FaceTexture(match.Child.TexInfoIndex, match.Rotation);
         }
 
         // Adds a frame to an animation. It is not compared with the others, because an animation can show the same area more than once.

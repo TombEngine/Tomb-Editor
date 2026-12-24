@@ -235,87 +235,20 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         }
 
-        public struct Result
-        {
-            // TexInfoIndex is saved as int for forward compatibility with engines such as TombEngine.
-            public int TexInfoIndex;
-
-            // Rotation value indicate that incoming TextureArea should be rotated N times. 
-            // This approach allows to tightly pack TexInfos in same manner as tom2pc does.
-            // As result, CreateFace3/4 should return a face with changed index order.
-            public byte Rotation;
-
-            public bool Animated;
-
-            public TombEnginePolygon CreateTombEnginePolygon3(int[] indices, BlendMode blendMode, int materialIndex, List<TombEngineVertex> vertices)
-            {
-                if (indices.Length != 3)
-                    throw new ArgumentOutOfRangeException(nameof(indices.Length));
-
-                int objectTextureIndex = TexInfoIndex;
-                int[] transformedIndices = FaceCorners.Turn(indices, Rotation);
-
-                var polygon = new TombEnginePolygon();
-                polygon.Shape = TombEnginePolygonShape.Triangle;
-                polygon.Indices.AddRange(transformedIndices);
-                polygon.TextureId = objectTextureIndex;
-                polygon.MaterialIndex = materialIndex;
-                polygon.BlendMode = (byte)blendMode;
-                polygon.Animated = Animated;
-
-                if (vertices != null)
-                {
-                    // Calculate the normal
-                    var e1 = vertices[polygon.Indices[1]].Position - vertices[polygon.Indices[0]].Position;
-                    var e2 = vertices[polygon.Indices[2]].Position - vertices[polygon.Indices[0]].Position;
-                    polygon.Normal = Vector3.Normalize(Vector3.Cross(e1, e2));
-                }
-
-                return polygon;
-            }
-
-            public TombEnginePolygon CreateTombEnginePolygon4(int[] indices, BlendMode blendMode, int materialIndex, List<TombEngineVertex> vertices)
-            {
-                if (indices.Length != 4)
-                    throw new ArgumentOutOfRangeException(nameof(indices.Length));
-
-                int objectTextureIndex = TexInfoIndex;
-                int[] transformedIndices = FaceCorners.Turn(indices, Rotation);
-
-                var polygon = new TombEnginePolygon();
-                polygon.Shape = TombEnginePolygonShape.Quad;
-                polygon.Indices.AddRange(transformedIndices);
-                polygon.TextureId = objectTextureIndex;
-                polygon.MaterialIndex = materialIndex;
-                polygon.BlendMode = (byte)blendMode;
-                polygon.Animated = Animated;
-
-                if (vertices != null)
-                {
-                    // Calculate the normal
-                    Vector3 e1 = vertices[polygon.Indices[1]].Position - vertices[polygon.Indices[0]].Position;
-                    Vector3 e2 = vertices[polygon.Indices[2]].Position - vertices[polygon.Indices[0]].Position;
-                    polygon.Normal = Vector3.Normalize(Vector3.Cross(e1, e2));
-                }
-
-                return polygon;
-            }
-        }
-
         // Gets the texture info of the animation frame that a face shows, if the animation has one.
 
-        private static Result? FindFrame(TextureRequest request, ParentAnimatedTexture animation, bool anyBlendMode)
+        private static FaceTexture? FindFrame(TextureRequest request, ParentAnimatedTexture animation, bool anyBlendMode)
         {
             if (animation.CompiledAnimation.FindNear(request, _animTextureLookupMargin, anyBlendMode, false) is not { } match)
                 return null;
 
             match.Parent.Use(request);
-            return new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation, Animated = true };
+            return new FaceTexture(match.Child.TexInfoIndex, match.Rotation) { Animated = true };
         }
 
         // Gets the texture info for what a face asks for.
 
-        public Result AddTexture(TextureRequest request)
+        public FaceTexture AddTexture(TextureRequest request)
         {
             if (_dataHasBeenLaidOut)
                 throw new InvalidOperationException("Data has been already laid out for this TexInfoManager. Reinitialize it if you want to restart texture collection.");
@@ -355,7 +288,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         // Gets the texture info of a part of an animation frame, from the animation of that part which another face already
         // made or else from a new one.
 
-        private Result AddAnimatedTexturePart(AnimatedTexturePart part, bool isForTriangle)
+        private FaceTexture AddAnimatedTexturePart(AnimatedTexturePart part, bool isForTriangle)
         {
             var request = new TextureRequest(part.Shown, TextureDestination.RoomOrAggressive, isForTriangle);
 
@@ -375,17 +308,17 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             return FindIn(_actualAnimTextures[^1]) ?? throw new InvalidOperationException("The part of an animation frame is not in the animation made from it.");
 
-            Result? FindIn(ParentAnimatedTexture animation)
+            FaceTexture? FindIn(ParentAnimatedTexture animation)
             {
                 return animation.CompiledAnimation.FindNear(request, AnimatedTexturePart.LookupMargin, false, false) is { } match
-                    ? new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation, Animated = true }
+                    ? new FaceTexture(match.Child.TexInfoIndex, match.Rotation) { Animated = true }
                     : null;
             }
         }
 
         // Gets the texture info of an area that belongs to no animation, a new one when no face showed the area before.
 
-        private Result AddOrdinaryTexture(TextureRequest request)
+        private FaceTexture AddOrdinaryTexture(TextureRequest request)
         {
             var parentTextures = request.Destination switch
             {
@@ -401,7 +334,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             }
 
             match.Parent.Use(request);
-            return new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation };
+            return new FaceTexture(match.Child.TexInfoIndex, match.Rotation);
         }
 
         // Adds a frame to an animation. It is not compared with the others, because an animation can show the same area more than once.

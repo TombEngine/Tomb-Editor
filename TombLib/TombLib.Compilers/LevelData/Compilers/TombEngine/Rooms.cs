@@ -24,7 +24,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<TombEnginePortal, PortalInstance> _portalRemapping = new Dictionary<TombEnginePortal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
-        private Dictionary<WadPolygon, TombEngineTexInfoManager.Result> _mergedStaticMeshTextureInfos = new Dictionary<WadPolygon, TombEngineTexInfoManager.Result>();
+        private Dictionary<WadPolygon, FaceTexture> _mergedStaticMeshTextureInfos = new Dictionary<WadPolygon, FaceTexture>();
 		private Dictionary<Vector3, List<(TombEngineRoom room, int vertexIndex, NormalHelper poly)>> _normalGroups;
 
 		// The faces that the normal of a vertex is averaged over, for the vertices where they are more than the faces that share it.

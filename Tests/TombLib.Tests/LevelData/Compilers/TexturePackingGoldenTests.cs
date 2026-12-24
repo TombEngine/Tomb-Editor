@@ -182,7 +182,7 @@ public partial class TexturePackingGoldenTests
 
         foreach (Face face in scene.Faces)
         {
-            TexInfoManager.Result result = manager.AddTexture(ClassicRequest(face));
+            FaceTexture result = manager.AddTexture(ClassicRequest(face));
             text.AppendLine("  " + face.Name + " -> " + Invariant.I(result.TexInfoIndex) + " turned " + Invariant.I(result.Rotation)
                 + (result.ConvertToQuad ? " as quad" : string.Empty));
         }
@@ -229,7 +229,7 @@ public partial class TexturePackingGoldenTests
                 _ => TextureDestination.RoomOrAggressive
             };
 
-            TombEngineTexInfoManager.Result result = manager.AddTexture(new TextureRequest(face.Area, destination, face.Triangle) { SortingBlendMode = face.Area.BlendMode });
+            FaceTexture result = manager.AddTexture(new TextureRequest(face.Area, destination, face.Triangle) { SortingBlendMode = face.Area.BlendMode });
             text.AppendLine("  " + face.Name + " -> " + Invariant.I(result.TexInfoIndex) + " turned " + Invariant.I(result.Rotation)
                 + (result.Animated ? " animated" : string.Empty));
         }
