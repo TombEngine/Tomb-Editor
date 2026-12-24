@@ -1,21 +1,16 @@
 using Nickelony.Toolkit.MessageBox;
-using System.IO;
 using System.Numerics;
-using System.Text;
-using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
-using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.RoomEnvironment;
 using TombLib.LevelData.SectorEnums;
-using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
 
@@ -41,7 +36,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void Portals()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
 
         log.Write("create over a wall, with splits", static s => AddSideRoom(s), static s => CreateSidePortal(s, true));
         log.Write("create over a wall and keep the selection", static s => AddSideRoom(s), static s => CreateSidePortal(s, false));
@@ -84,7 +79,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void NewRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
 
         log.Write("new room", static s => { }, static s => new NewRooms(s.Editor).Make(FreeSlot + 1));
         log.Write("new room that is not selected, without a grid", static s => SetSetting(s, GeneralSettings.GridNewRoom, false), static s => new NewRooms(s.Editor).Make(FreeSlot, false));
@@ -122,7 +117,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void AdjoiningRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
         RectangleInt2 border = new(0, 0, RoomSize - 1, RoomSize - 1);
         RectangleInt2 inside = new(3, 4, 6, 8);
 
@@ -198,7 +193,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void DeletedRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
 
         log.Write("the selected room, after another room", static s =>
         {
@@ -224,7 +219,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void FlipRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
 
         log.Write("made", static s => s.Room1.Properties.Locked = true, static s => new FlipRooms(s.Editor).Make(s.Room1, 3));
         log.Write("made in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new FlipRooms(s.Editor).Make(s.Room1, 3));
@@ -244,7 +239,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void ReshapedRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
         RectangleInt2 crop = new(2, 2, 12, 15);
 
         foreach (bool useFloor in new[] { false, true })
@@ -300,7 +295,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void MergedRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
 
         log.Write("neighbors", static s =>
         {
@@ -357,7 +352,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void MovedRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
 
         log.Write("connected rooms", static s => { }, static s =>
         {
@@ -387,7 +382,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void TransformedRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
         var clockwise = new RectTransformation { QuadrantRotation = -1 };
 
         log.Write("turned, with the portals to the outside removed", static s => ShapeRoom(s.Room1), s => new RoomTransforms(s.Editor).Transform([s.Room1], clockwise, portals =>
@@ -412,7 +407,7 @@ public sealed class RoomActionsTests
     [TestMethod]
     public void SelectedRooms()
     {
-        var log = new Log();
+        var log = new ActionLog("Rooms");
 
         static void Mark(RoomStructureScenario s)
         {
@@ -543,34 +538,5 @@ public sealed class RoomActionsTests
                 }
             }
         }
-    }
-
-    private sealed class Log([System.Runtime.CompilerServices.CallerMemberName] string name = "")
-    {
-        private readonly StringBuilder _text = new();
-
-        public void Write(string title, Action<RoomStructureScenario> prepare, Action<RoomStructureScenario> action, TRVersion.Game game = TRVersion.Game.TRNG)
-            => Write(title, prepare, s =>
-            {
-                action(s);
-                return null;
-            }, game);
-
-        public void Write(string title, Action<RoomStructureScenario> prepare, Func<RoomStructureScenario, object?> action, TRVersion.Game game = TRVersion.Game.TRNG)
-        {
-            using var scenario = new RoomStructureScenario(game);
-            Editor editor = scenario.Editor;
-
-            prepare(scenario);
-
-            foreach (Room room in scenario.Level.ExistingRooms)
-                room.Rebuild(!editor.ShouldRelight);
-
-            _text.Append("== ").AppendLine(title);
-            _text.Append(ActionTrace.Of(editor, () => action(scenario)));
-        }
-
-        public void Verify()
-            => Golden.Verify(Path.Combine(Golden.RepositoryRoot, "Tests", "TombEditor.Tests", "Rooms", "Goldens"), name, _text.ToString());
     }
 }

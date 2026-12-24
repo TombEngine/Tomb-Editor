@@ -5,7 +5,6 @@ using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 
 namespace TombEditor.Tests.SectorEditing;

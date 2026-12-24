@@ -1,0 +1,170 @@
+== rotation of an imported geometry, axis Y
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change ImportedGeometryInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y0 x10 r30 scale 2 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of a light, axis Y
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x10 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of an imported geometry, axis X
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change ImportedGeometryInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y20 x0 r30 scale 2 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of a light, axis X
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y20 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of an imported geometry, axis Roll
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change ImportedGeometryInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y20 x10 r0 scale 2 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of a light, axis Roll
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y20 x10 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of an imported geometry, axis None
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change ImportedGeometryInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y0 x0 r0 scale 2 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of a light, axis None
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of a static mesh in the lighting mode
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change StaticInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <4000, 100, 4000> y0 scale 1 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== rotation of a camera
+  selected rooms [Room 1] object nothing sectors none action none
+== rotation of a group with a light, in the lighting mode
+  UndoStackChanged
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change LightInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>) sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== scale of an imported geometry
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change ImportedGeometryInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y20 x10 r30 scale 1 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== scale of a sphere volume
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change SphereVolumeInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      SphereVolumeInstance <4000, 100, 4000> scale 8
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== size of a box volume
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change BoxVolumeInstance in Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      BoxVolumeInstance <4000, 100, 4000> y0 x0 r0 size <1024, 1024, 1024>
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== scale of a camera
+  selected rooms [Room 1] object nothing sectors none action none

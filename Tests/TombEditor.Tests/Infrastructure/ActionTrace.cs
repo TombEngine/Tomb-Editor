@@ -1,10 +1,8 @@
 using System.Globalization;
 using System.Text;
 using TombEditor.Commands;
-using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Tests.Infrastructure;

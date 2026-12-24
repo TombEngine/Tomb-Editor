@@ -1,6 +1,5 @@
 using TombEditor.Rooms;
 using TombLib;
-using TombLib.LevelData;
 
 namespace TombEditor.Tests.RoomStructureUndo;
 

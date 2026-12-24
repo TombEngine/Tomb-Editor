@@ -5,8 +5,6 @@ using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
-using TombLib.Utils;
 
 namespace TombEditor.Tests.Undo;
 

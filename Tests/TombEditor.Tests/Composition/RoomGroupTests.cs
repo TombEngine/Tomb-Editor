@@ -13,8 +13,6 @@ using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Services;
-using TombLib.Utils;
 
 namespace TombEditor.Tests.Composition;
 
