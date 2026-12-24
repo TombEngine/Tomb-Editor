@@ -1,5 +1,6 @@
 using TestSupport;
 using TombEditor.Features.StatusBar;
+using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
@@ -125,6 +126,62 @@ public class StatusBarStepHintTests
                 SetStep(editor, 1, height);
 
             Assert.AreEqual(1, changes);
+        });
+    }
+
+    [TestMethod]
+    [DataRow("merge")]
+    [DataRow("merge, ghost block")]
+    [DataRow("grow")]
+    [DataRow("crop")]
+    [DataRow("split")]
+    public void TheBarStaysInTheRoomThatAnUndoOrARedoMakesSmaller(string operation)
+    {
+        WithBar(TRVersion.Game.TR4, (editor, bar) =>
+        {
+            Room room = editor.SelectedRoom;
+            (int width, int depth) = (room.NumXSectors, room.NumZSectors);
+            var farCorner = new RectangleInt2(width - 3, depth - 3, width - 2, depth - 2);
+
+            switch (operation)
+            {
+                case "merge" or "merge, ghost block":
+                    var beside = new Room(editor.Level, width, depth, editor.Level.Settings.DefaultAmbientLight, "Beside") { Position = room.Position + new VectorInt3(width - 2, 0, 0) };
+                    editor.Level.Rooms[1] = beside;
+                    var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(width - 3, 3) };
+                    beside.AddObject(editor.Level, ghostBlock);
+                    ghostBlock.SetDiagonalWall();
+                    new RoomMerging(editor).Merge([room, beside], static _ => true, static (_, _) => true);
+                    editor.SelectedSectors = Selected(width, 2, width + 2, 4);
+
+                    if (operation != "merge")
+                        editor.SelectedObject = room.Sectors[(2 * width) - 5, 3].GhostBlock;
+
+                    editor.UndoManager.Undo();
+                    break;
+
+                case "grow":
+                    new RoomCropping(editor).Crop(room, new RectangleInt2(0, 0, width + 3, depth - 1), useFloor: true);
+                    editor.SelectedSectors = Selected(width, 2, width + 2, 4);
+                    editor.UndoManager.Undo();
+                    break;
+
+                case "crop":
+                    new RoomCropping(editor).Crop(room, new RectangleInt2(0, 0, 7, 7), useFloor: true);
+                    editor.UndoManager.Undo();
+                    editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(farCorner) };
+                    editor.UndoManager.Redo();
+                    break;
+
+                case "split":
+                    new RoomSplitting(editor).Split(room, new RectangleInt2(1, 1, 5, depth - 2));
+                    editor.UndoManager.Undo();
+                    editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(farCorner) };
+                    editor.UndoManager.Redo();
+                    break;
+            }
+
+            Assert.IsFalse(bar.HasStepHint);
         });
     }
 

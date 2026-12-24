@@ -184,7 +184,8 @@ public partial class StatusBarViewModel : ObservableObject
         if (_editor.SelectedRoom is not { } room || !_editor.SelectedSectors.Valid)
             return found;
 
-        foreach (VectorInt2 position in _editor.SelectedSectors.Region.SectorsWidened())
+        // An undo that makes the room smaller tells about the room before it puts the selection back.
+        foreach (VectorInt2 position in _editor.SelectedSectors.Region.Intersect(room.LocalArea).SectorsWidened())
         {
             DiagonalStepIssue issue = FindIssue(room, position);
 
