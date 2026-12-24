@@ -176,7 +176,7 @@ public partial class AnimationEditorWindow : DialogView
 
     private void OnPanelPointerEntered(object? sender, EventArgs e) => _vm?.ResetUndoCoalescing();
 
-    private void OnPanelPointerDragged(object? sender, EventArgs e) => _vm?.RefreshTransformUI();
+    private void OnPanelPointerDragged(object? sender, EventArgs e) => _vm?.KeyFrame.Read();
 
     private void OnClosed(object? sender, EventArgs e)
     {

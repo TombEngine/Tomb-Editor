@@ -94,7 +94,7 @@ public sealed class AnimationEditorKeyTests
             AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
             Assert.AreEqual(0, timeline.Value);
 
-            InputWindow.Type(view, "TranslationX", "50");
+            InputWindow.Type(view, "KeyFrame.TranslationX", "50");
             Assert.AreNotEqual(50.0f, frames[0].Translations[0].X, "The number is not taken over yet.");
 
             if (way == "wheel over the timeline")
@@ -190,12 +190,12 @@ public sealed class AnimationEditorKeyTests
 
             if (savedBefore)
             {
-                InputWindow.Type(view, "TranslationX", "40");
+                InputWindow.Type(view, "KeyFrame.TranslationX", "40");
                 TypedNumber.Commit();
                 editor.SaveCommand.Execute(null);
             }
 
-            InputWindow.Type(view, "TranslationX", "50");
+            InputWindow.Type(view, "KeyFrame.TranslationX", "50");
             Assert.AreNotEqual(50.0f, frame.Translations[0].X, "The number is not taken over yet.");
 
             using var answer = new MessageBoxAnswer("Cancel");

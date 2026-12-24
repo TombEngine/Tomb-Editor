@@ -75,12 +75,12 @@ public sealed class AnimationEditorUndoTests
                 () => editor.Parameters.StartHorVel = 3.5,
                 () => editor.Parameters.EndHorVel = 4.5,
                 () => editor.Parameters.BlendFrameCount = 9,
-                () => editor.BBoxMinX = -500,
-                () => editor.BBoxMinY = -501,
-                () => editor.BBoxMinZ = -502,
-                () => editor.BBoxMaxX = 500,
-                () => editor.BBoxMaxY = 501,
-                () => editor.BBoxMaxZ = 502,
+                () => editor.KeyFrame.BBoxMinX = -500,
+                () => editor.KeyFrame.BBoxMinY = -501,
+                () => editor.KeyFrame.BBoxMinZ = -502,
+                () => editor.KeyFrame.BBoxMaxX = 500,
+                () => editor.KeyFrame.BBoxMaxY = 501,
+                () => editor.KeyFrame.BBoxMaxZ = 502,
                 () => editor.Parameters.RootPosY = true,
                 () => editor.Parameters.RootPosZ = true,
                 () => editor.Parameters.RootPosZ = false,
@@ -100,9 +100,9 @@ public sealed class AnimationEditorUndoTests
             },
             () =>
             {
-                editor.BBoxMinX = -300;
-                editor.BBoxMinX = -301;
-                editor.BBoxMinX = -302;
+                editor.KeyFrame.BBoxMinX = -300;
+                editor.KeyFrame.BBoxMinX = -301;
+                editor.KeyFrame.BBoxMinX = -302;
             }));
     }
 
@@ -141,8 +141,8 @@ public sealed class AnimationEditorUndoTests
         AnimationEditorInWindow.Run((editor, view, window) => UndoSteps.Check(editor,
             () => window.TypeAndEnter(view, "Parameters.EndFrame", "2"),
             () => window.TypeAndEnter(view, "Parameters.EndFrame", "3"),
-            () => window.TypeAndEnter(view, "BBoxMaxX", "250"),
-            () => window.TypeAndEnter(view, "BBoxMaxX", "260"),
+            () => window.TypeAndEnter(view, "KeyFrame.BBoxMaxX", "250"),
+            () => window.TypeAndEnter(view, "KeyFrame.BBoxMaxX", "260"),
             () => window.TypeAndEnter(view, "Parameters.BlendFrameCount", "5"),
             () => window.TypeAndEnter(view, "Parameters.BlendFrameCount", "6")), TRVersion.Game.TombEngine);
     }
@@ -165,17 +165,17 @@ public sealed class AnimationEditorUndoTests
             AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
 
             UndoSteps.Check(editor,
-                () => editor.BBoxMinX = -300,
+                () => editor.KeyFrame.BBoxMinX = -300,
                 () =>
                 {
                     timeline.Value = 1;
-                    editor.BBoxMinX = -400;
+                    editor.KeyFrame.BBoxMinX = -400;
                 },
                 () =>
                 {
                     timeline.SelectionStart = 0;
                     timeline.SelectionEnd = 2;
-                    editor.BBoxMinX = -500;
+                    editor.KeyFrame.BBoxMinX = -500;
                 });
         });
     }
@@ -188,17 +188,17 @@ public sealed class AnimationEditorUndoTests
             AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
 
             UndoSteps.Check(editor,
-                () => editor.TranslationX = 300.0,
+                () => editor.KeyFrame.TranslationX = 300.0,
                 () =>
                 {
                     timeline.Value = 1;
-                    editor.TranslationX = 400.0;
+                    editor.KeyFrame.TranslationX = 400.0;
                 },
                 () =>
                 {
                     timeline.SelectionStart = 0;
                     timeline.SelectionEnd = 2;
-                    editor.TranslationX = 500.0;
+                    editor.KeyFrame.TranslationX = 500.0;
                 });
         });
     }
@@ -235,10 +235,10 @@ public sealed class AnimationEditorUndoTests
         AnimationEditorInWindow.Run((editor, _, _) =>
         {
             editor.Parameters.AnimName = "A";
-            editor.BBoxMinX = -300;
+            editor.KeyFrame.BBoxMinX = -300;
             editor.SaveCommand.Execute(null);
 
-            editor.BBoxMinX = -301;
+            editor.KeyFrame.BBoxMinX = -301;
             Assert.IsTrue(editor.SaveCommand.CanExecute(null));
             editor.SaveCommand.Execute(null);
             string saved = editor.Editor.Describe();

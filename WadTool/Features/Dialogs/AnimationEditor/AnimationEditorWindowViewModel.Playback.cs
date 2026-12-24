@@ -372,11 +372,11 @@ public partial class AnimationEditorWindowViewModel
         if (_panel is not null)
         {
             _panel.SelectedMesh = null;
-            UpdateTransformUI();
+            KeyFrame.Read();
             _panel.Invalidate();
         }
 
-        SelectedBoneItem = null;
+        Skeleton.SelectedBoneItem = null;
         _timeline?.ResetSelection();
     }
 

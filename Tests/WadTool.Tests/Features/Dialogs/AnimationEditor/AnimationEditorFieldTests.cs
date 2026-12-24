@@ -143,7 +143,7 @@ public sealed class AnimationEditorFieldTests
             LayoutAnchorable panel = ((DockingManager)view.FindName("dockManager")).Layout.Descendents().OfType<LayoutAnchorable>().Single(static panel => panel.ContentId == "transform");
 
             Assert.AreEqual("Transform (Root)", panel.Title);
-            editor.SelectedBoneItem = editor.Bones[3];
+            editor.Skeleton.SelectedBoneItem = editor.Skeleton.Bones[3];
             Assert.AreEqual("Transform (ArmRight)", panel.Title);
         });
 
@@ -151,12 +151,12 @@ public sealed class AnimationEditorFieldTests
     public void AClickInTheView_SelectsTheBone_AndEndsTheEdit()
         => AnimationEditorTrace.Run(static (editor, _, trace) =>
         {
-            trace.Do("turn the root", () => editor.RotationY = 10.0);
+            trace.Do("turn the root", () => editor.KeyFrame.RotationY = 10.0);
             trace.Do("click on a mesh", () => Pick(2));
-            Assert.AreSame(editor.Bones[2], editor.SelectedBoneItem);
-            trace.Do("turn it", () => editor.RotationY = 20.0);
+            Assert.AreSame(editor.Skeleton.Bones[2], editor.Skeleton.SelectedBoneItem);
+            trace.Do("turn it", () => editor.KeyFrame.RotationY = 20.0);
             trace.Do("click beside the meshes", () => Pick(-1));
-            Assert.IsNull(editor.SelectedBoneItem);
+            Assert.IsNull(editor.Skeleton.SelectedBoneItem);
             trace.Do("undo", () => editor.UndoCommand.Execute(null));
             trace.Do("undo the other one", () => editor.UndoCommand.Execute(null));
             trace.Do("save", () => editor.SaveCommand.Execute(null));
@@ -227,9 +227,9 @@ public sealed class AnimationEditorFieldTests
             Assert.AreEqual(0, model.CurrentAnim.DirectXAnimation.KeyFrames.Count);
             InputWindow.Focus(timeline);
             Press(Key.Z, ModifierKeys.Control);
-            editor.SelectedBoneItem = editor.Bones[1];
+            editor.Skeleton.SelectedBoneItem = editor.Skeleton.Bones[1];
             Press(Key.Escape);
-            Assert.IsNull(editor.SelectedBoneItem);
+            Assert.IsNull(editor.Skeleton.SelectedBoneItem);
             Assert.IsTrue(timeline.SelectionIsEmpty);
             Press(Key.Space);
             Assert.IsTrue(editor.IsPlaying);

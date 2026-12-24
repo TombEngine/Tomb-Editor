@@ -147,8 +147,8 @@ public sealed class AnimationEditorFrameTests
             trace.Do("calculate the frame", () => editor.CalculateCurrentFrameBoundingBoxCommand.Execute(null));
             trace.Do("delete it", () => editor.DeleteCurrentFrameBoundingBoxCommand.Execute(null));
             trace.Do("calculate all", () => editor.CalcBoundingBoxCommand.Execute(null));
-            editor.Bones[0].Checked = false;
-            editor.Bones[2].Checked = false;
+            editor.Skeleton.Bones[0].Checked = false;
+            editor.Skeleton.Bones[2].Checked = false;
             Select(timeline, 2, 3, cursor: 3);
             trace.Do("calculate some with two bones", () => editor.CalcBoundingBoxCommand.Execute(null));
             trace.Do("grow by nothing", () => editor.GrowBoundingBoxCommand.Execute(null));
@@ -161,8 +161,8 @@ public sealed class AnimationEditorFrameTests
             Select(timeline, 0, 0, cursor: 3);
             trace.Do("delete some", () => editor.ClearBoundingBoxCommand.Execute(null));
             timeline.ResetSelection();
-            editor.Bones[1].Checked = false;
-            editor.Bones[3].Checked = false;
+            editor.Skeleton.Bones[1].Checked = false;
+            editor.Skeleton.Bones[3].Checked = false;
             trace.Do("calculate without bones", () => editor.CalcBoundingBoxCommand.Execute(null));
             Undo(editor, trace, 8);
         });
@@ -172,20 +172,20 @@ public sealed class AnimationEditorFrameTests
         => Trace((editor, timeline, trace) =>
         {
             timeline.Value = 1;
-            trace.Do("select a bone", () => editor.SelectedBoneItem = editor.Bones[2]);
+            trace.Do("select a bone", () => editor.Skeleton.SelectedBoneItem = editor.Skeleton.Bones[2]);
             trace.Do("select its mesh", () => trace.Panel.SelectedMesh = trace.Panel.Model.Meshes[1]);
-            trace.Do("turn it", () => editor.RotationY = 33.0);
-            trace.Do("turn it on", () => editor.RotationY = 44.0);
-            trace.Do("move", () => editor.TranslationZ = 5.0);
+            trace.Do("turn it", () => editor.KeyFrame.RotationY = 33.0);
+            trace.Do("turn it on", () => editor.KeyFrame.RotationY = 44.0);
+            trace.Do("move", () => editor.KeyFrame.TranslationZ = 5.0);
             trace.Do("the gizmo", () => editor.ResetUndoCoalescing());
             Select(timeline, 1, 3, cursor: 2);
-            trace.Do("grow the box of some", () => editor.BBoxMaxY = 11.0);
+            trace.Do("grow the box of some", () => editor.KeyFrame.BBoxMaxY = 11.0);
 
             for (int mode = 1; mode < 7; mode++)
             {
                 int index = mode;
-                trace.Do("mode " + mode, () => editor.TransformModeIndex = index);
-                trace.Do("turn with mode " + mode, () => editor.RotationX = index * 10.0);
+                trace.Do("mode " + mode, () => editor.KeyFrame.TransformModeIndex = index);
+                trace.Do("turn with mode " + mode, () => editor.KeyFrame.RotationX = index * 10.0);
             }
 
             trace.Do("clear the selections", editor.ClearSelections);

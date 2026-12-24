@@ -138,9 +138,9 @@ public sealed class AnimationEditorPlaybackTests
             editor.PlayCommand.Execute(null);
             Send(editor, nextAnimation: 0, nextFrame: 2);
             trace.Play(3);
-            trace.Do("a number that is typed while the pose is a blend", () => editor.TranslationX = 99.0);
+            trace.Do("a number that is typed while the pose is a blend", () => editor.KeyFrame.TranslationX = 99.0);
             trace.Do("stop", () => editor.PlayCommand.Execute(null));
-            trace.Do("the number again", () => editor.TranslationX = 98.0);
+            trace.Do("the number again", () => editor.KeyFrame.TranslationX = 98.0);
             trace.Do("play again", () => editor.PlayCommand.Execute(null));
             trace.Play(2);
             trace.Do("stop", () => editor.PlayCommand.Execute(null));

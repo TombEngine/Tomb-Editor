@@ -10,9 +10,6 @@ public partial class AnimationEditorWindowViewModel
 {
     // ---- Bounding box ----
 
-    private System.Collections.Generic.List<int> GetSelectedMeshList()
-        => Bones.Where(b => b.Checked).Select(b => b.Index).ToList();
-
     [RelayCommand]
     private void CalcBoundingBox() => CalculateAnimationBoundingBox(false);
     [RelayCommand]
@@ -38,7 +35,7 @@ public partial class AnimationEditorWindowViewModel
         if (_panel is null || _timeline is null || !_editor.ValidAnimationAndFrames) return;
         if (undo) _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
-        var meshList = GetSelectedMeshList();
+        var meshList = Skeleton.GetChecked();
         var keyFrame = _editor.CurrentAnim.DirectXAnimation.KeyFrames[index];
         _panel.Model.BuildAnimationPose(keyFrame);
 
@@ -49,7 +46,7 @@ public partial class AnimationEditorWindowViewModel
 
         if (index == _timeline.Value)
         {
-            UpdateTransformUI();
+            KeyFrame.Read();
             _panel.Invalidate();
         }
 
@@ -77,7 +74,7 @@ public partial class AnimationEditorWindowViewModel
 
         if (_panel is not null)
         {
-            UpdateTransformUI();
+            KeyFrame.Read();
             _panel.Invalidate();
         }
     }

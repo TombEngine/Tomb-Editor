@@ -71,25 +71,15 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _isPlaying;
+    [ObservableProperty] private bool _chainPlayback;
     [ObservableProperty] private bool _hasBlending;
     [ObservableProperty] private bool _hasRootMotion;
     [ObservableProperty] private bool _hasSkinnedMeshes;
     [ObservableProperty] private AnimListItem? _selectedAnim;
 
-    // Per-bone transform + bounding box.
-    [ObservableProperty] private string _transformHeader = "Transform";
-    [ObservableProperty] private int _transformModeIndex;
-    [ObservableProperty] private double _rotationX, _rotationY, _rotationZ;
-    [ObservableProperty] private double _translationX, _translationY, _translationZ;
-    [ObservableProperty] private double _bBoxMinX, _bBoxMinY, _bBoxMinZ, _bBoxMaxX, _bBoxMaxY, _bBoxMaxZ;
-    [ObservableProperty] private MeshBoneItem? _selectedBoneItem;
-
-    [ObservableProperty] private bool _chainPlayback;
-
     [ObservableProperty] private double _growX, _growY, _growZ;
 
     public RangeObservableCollection<AnimListItem> Animations { get; } = new();
-    public ObservableCollection<MeshBoneItem> Bones { get; } = new();
 
     /// <summary>Gets what the 3D view draws and how the playback moves it.</summary>
     public AnimationEditorViewOptions ViewOptions { get; }
@@ -99,6 +89,12 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     /// <summary>Gets the parameters of the current animation.</summary>
     public AnimationEditorParameters Parameters { get; }
+
+    /// <summary>Gets the numbers of the key frame at the cursor.</summary>
+    public AnimationEditorKeyFrame KeyFrame { get; }
+
+    /// <summary>Gets the bones.</summary>
+    public AnimationEditorSkeleton Skeleton { get; }
 
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
@@ -125,8 +121,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Sounds = new AnimationEditorSounds(_context, referenceLevel);
         Parameters = new AnimationEditorParameters(_context);
         Parameters.Renamed += UpdateSelectedLabel;
+        KeyFrame = new AnimationEditorKeyFrame(_context, _blendState);
+        Skeleton = new AnimationEditorSkeleton(_context, KeyFrame);
         ShowTitle();
-
     }
 
     /// <summary>Called by the window once the hosted controls exist.</summary>
@@ -167,11 +164,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         ChainPlayback = Configuration.AnimationEditor_ChainPlayback;
         _allowUpdate = true;
         ViewOptions.Read();
-
-        Bones.Clear();
-        for (int i = 0; i < panel.Model.Bones.Count; i++)
-            Bones.Add(new MeshBoneItem(i, panel.Model.Bones[i].Name));
-
+        Skeleton.Read(panel.Model);
         Sounds.UpdateReferenceLevel();
 
         RebuildAnimationsList();
@@ -179,8 +172,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             SelectedAnim = Animations[0];
 
         // The WinForms grid selects its first row on load, which selects the root mesh and draws its gizmo.
-        if (Bones.Count > 0)
-            SelectedBoneItem = Bones[0];
+        if (Skeleton.Bones.Count > 0)
+            Skeleton.SelectedBoneItem = Skeleton.Bones[0];
 
         // Nothing edited yet, whatever the initial selection raised.
         _context.IsSaved = true;
@@ -200,23 +193,13 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private void OnTransformTargetChanged()
     {
         _editor.Edit.End();
-        UpdateTransformUI();
+        KeyFrame.Read();
     }
 
     private void OnMeshSelected(object? sender, AnimationMeshSelectedEventArgs e)
     {
         OnTransformTargetChanged();
-
-        // Sync the bone list selection to the 3D-picked mesh.
-        int index = e.Mesh is null ? -1 : e.Model.Meshes.IndexOf(e.Mesh);
-        var item = Bones.FirstOrDefault(b => b.Index == index);
-        if (!ReferenceEquals(item, SelectedBoneItem))
-        {
-            bool prev = _allowUpdate;
-            _allowUpdate = false; // avoid re-driving panel selection
-            SelectedBoneItem = item;
-            _allowUpdate = prev;
-        }
+        Skeleton.Follow(e);
     }
 
     private void OnAnimationChanged(AnimationChangedMessage message)
@@ -294,7 +277,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _editor.CurrentAnim = node;
 
         _editor.Edit.End();
-        _allowUpdate = false;
         Parameters.Read(node);
         _timeline.Animation = node;
 
@@ -307,7 +289,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             SelectFrame();
             _timeline.ResetSelection();
         }
-        _allowUpdate = true;
 
         if (node?.DirectXAnimation.KeyFrames.Count > 0)
             _panel.Model.BuildAnimationPose(_editor.CurrentKeyFrame);
@@ -349,42 +330,12 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         {
             _panel.Model.BuildAnimationPose(keyFrames[frameIndex]);
             OnKeyframesListChanged();
-            UpdateTransformUI();
+            KeyFrame.Read();
         }
 
         _panel.Invalidate();
         Sounds.Play(_frameCount);
         UpdateStatusLabel();
-    }
-
-    /// <summary>Reads the current keyframe's per-bone rotation/translation + bounding box into the UI.</summary>
-    private void UpdateTransformUI()
-    {
-        if (_panel is null || _editor.CurrentKeyFrame is null)
-            return;
-
-        _allowUpdate = false;
-        int meshIndex = _panel.SelectedMesh is null ? 0 : _panel.Model.Meshes.IndexOf(_panel.SelectedMesh);
-
-        RotationX = TombLib.MathC.RadToDeg(_editor.CurrentKeyFrame.Rotations[meshIndex].X);
-        RotationY = TombLib.MathC.RadToDeg(_editor.CurrentKeyFrame.Rotations[meshIndex].Y);
-        RotationZ = TombLib.MathC.RadToDeg(_editor.CurrentKeyFrame.Rotations[meshIndex].Z);
-        TranslationX = _editor.CurrentKeyFrame.Translations[0].X;
-        TranslationY = _editor.CurrentKeyFrame.Translations[0].Y;
-        TranslationZ = _editor.CurrentKeyFrame.Translations[0].Z;
-        if (TransformModeIndex < 0) TransformModeIndex = 0;
-
-        BBoxMinX = _editor.CurrentKeyFrame.BoundingBox.Minimum.X;
-        BBoxMinY = _editor.CurrentKeyFrame.BoundingBox.Minimum.Y;
-        BBoxMinZ = _editor.CurrentKeyFrame.BoundingBox.Minimum.Z;
-        BBoxMaxX = _editor.CurrentKeyFrame.BoundingBox.Maximum.X;
-        BBoxMaxY = _editor.CurrentKeyFrame.BoundingBox.Maximum.Y;
-        BBoxMaxZ = _editor.CurrentKeyFrame.BoundingBox.Maximum.Z;
-
-        var boneName = _panel.Model.Bones[meshIndex].Name;
-        if (string.IsNullOrEmpty(boneName)) boneName = "Bone " + meshIndex;
-        TransformHeader = "Transform (" + boneName + ")";
-        _allowUpdate = true;
     }
 
     /// <summary>Called by the window when the timeline selection changes (drives bounding-box range edits).</summary>

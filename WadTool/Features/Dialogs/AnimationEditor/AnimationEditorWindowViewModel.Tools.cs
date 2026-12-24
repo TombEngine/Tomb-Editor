@@ -63,7 +63,7 @@ public partial class AnimationEditorWindowViewModel
 
         _timeline.Highlight(start, end);
         SelectFrame();
-        UpdateTransformUI();
+        KeyFrame.Read();
     }
 
     [RelayCommand]
@@ -94,7 +94,7 @@ public partial class AnimationEditorWindowViewModel
 
         _timeline.Highlight(start, end);
         SelectFrame();
-        UpdateTransformUI();
+        KeyFrame.Read();
     }
 
     // ---- Import / export ----

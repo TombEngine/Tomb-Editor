@@ -91,9 +91,9 @@ internal sealed class AnimationEditorTrace : IDisposable
         WriteChange("parameters", $"'{_editor.Parameters.AnimName}' state '{_editor.Parameters.StateIdText}' '{_editor.Parameters.StateIdToolTip}' rate {N(_editor.Parameters.FrameRate)} end {N(_editor.Parameters.EndFrame)} next {N(_editor.Parameters.NextAnimation)}:{N(_editor.Parameters.NextFrame)}" +
             $" velocity {N(_editor.Parameters.StartVertVel)} {N(_editor.Parameters.EndVertVel)} {N(_editor.Parameters.StartHorVel)} {N(_editor.Parameters.EndHorVel)} blend {N(_editor.Parameters.BlendFrameCount)} preset {_editor.Parameters.BlendPresetIndex}" +
             $" root {B(_editor.Parameters.RootPosX, _editor.Parameters.RootPosY, _editor.Parameters.RootPosZ, _editor.Parameters.RootRotX, _editor.Parameters.RootRotY, _editor.Parameters.RootRotZ)}");
-        WriteChange("key frame", $"'{_editor.TransformHeader}' bone {_editor.SelectedBoneItem?.Name} mesh {(Panel.SelectedMesh is null ? -1 : Panel.Model.Meshes.IndexOf(Panel.SelectedMesh))} mode {_editor.TransformModeIndex}" +
-            $" rotation {N(_editor.RotationX)} {N(_editor.RotationY)} {N(_editor.RotationZ)} position {N(_editor.TranslationX)} {N(_editor.TranslationY)} {N(_editor.TranslationZ)}" +
-            $" box {N(_editor.BBoxMinX)} {N(_editor.BBoxMinY)} {N(_editor.BBoxMinZ)} {N(_editor.BBoxMaxX)} {N(_editor.BBoxMaxY)} {N(_editor.BBoxMaxZ)}");
+        WriteChange("key frame", $"'{_editor.KeyFrame.TransformHeader}' bone {_editor.Skeleton.SelectedBoneItem?.Name} mesh {(Panel.SelectedMesh is null ? -1 : Panel.Model.Meshes.IndexOf(Panel.SelectedMesh))} mode {_editor.KeyFrame.TransformModeIndex}" +
+            $" rotation {N(_editor.KeyFrame.RotationX)} {N(_editor.KeyFrame.RotationY)} {N(_editor.KeyFrame.RotationZ)} position {N(_editor.KeyFrame.TranslationX)} {N(_editor.KeyFrame.TranslationY)} {N(_editor.KeyFrame.TranslationZ)}" +
+            $" box {N(_editor.KeyFrame.BBoxMinX)} {N(_editor.KeyFrame.BBoxMinY)} {N(_editor.KeyFrame.BBoxMinZ)} {N(_editor.KeyFrame.BBoxMaxX)} {N(_editor.KeyFrame.BBoxMaxY)} {N(_editor.KeyFrame.BBoxMaxZ)}");
         WriteChange("panels", DescribeFields());
         WriteChange("view", DescribeView());
 
@@ -136,7 +136,7 @@ internal sealed class AnimationEditorTrace : IDisposable
 
     private void Heard(string message)
         => Write($"> {message} | shown {_editor.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} of {_editor.Editor.Animations.Count} name '{_editor.Parameters.AnimName}' end {N(_editor.Parameters.EndFrame)}" +
-            $" timeline {_timeline.Value} box {N(_editor.BBoxMinX)} undo {_editor.UndoCommand.CanExecute(null)} save {_editor.SaveCommand.CanExecute(null)} playing {_editor.IsPlaying}");
+            $" timeline {_timeline.Value} box {N(_editor.KeyFrame.BBoxMinX)} undo {_editor.UndoCommand.CanExecute(null)} save {_editor.SaveCommand.CanExecute(null)} playing {_editor.IsPlaying}");
 
     private string DescribeTimeline()
     {

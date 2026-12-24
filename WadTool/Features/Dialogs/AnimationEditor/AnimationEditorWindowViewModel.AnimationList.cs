@@ -100,9 +100,6 @@ public partial class AnimationEditorWindowViewModel
     /// <summary>Allows the next parameter edit to push a fresh undo step.</summary>
     public void ResetUndoCoalescing() => _editor.Edit.End();
 
-    /// <summary>Refreshes the transform fields from the current keyframe, e.g. while a gizmo is being dragged.</summary>
-    public void RefreshTransformUI() => UpdateTransformUI();
-
     private void UpdateSelectedLabel()
     {
         if (SelectedAnim is not null)
@@ -155,7 +152,7 @@ public partial class AnimationEditorWindowViewModel
             if (_timeline is not null)
                 _timeline.Value = cursorPosition != -1 ? cursorPosition : _timeline.Minimum;
 
-            UpdateTransformUI();
+            KeyFrame.Read();
         }
 
         _context.IsSaved = false;
