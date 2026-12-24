@@ -6,7 +6,8 @@
   LoadedWadsChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\new/a.wad2' loaded
   file new\a.wad2 made
 == a texture
@@ -17,7 +18,8 @@
   LoadedTexturesChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Texture '<folder>\new/a.png' loaded
   file new\a.png made
 == a sound catalog
@@ -28,7 +30,8 @@
   LoadedSoundsCatalogsChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   SoundCatalog '<folder>\new/a.xml' loaded
   file new\a.xml made
 == a model
@@ -39,7 +42,8 @@
   LoadedImportedGeometriesChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   ImportedGeometry '<folder>\new/a.obj' loaded
   file new\a.mtl made
   file new\a.obj made
@@ -52,7 +56,8 @@
   LoadedWadsChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\new/a.wad2' NotSupportedException
   file new\a.wad2 made
 == a wad when two others are found beside it: Yes
@@ -68,7 +73,8 @@
   LoadedWadsChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\new/a.wad2' loaded
   Wad '<folder>\new\b.wad2' loaded
   Wad '<folder>\new\c.wad2' loaded
@@ -85,7 +91,8 @@
   LoadedWadsChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\new/a.wad2' loaded
   Wad '<folder>\b.wad2' FileNotFoundException
   Wad '<folder>\c.wad2' FileNotFoundException
@@ -102,7 +109,8 @@
   LoadedWadsChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\new/a.wad2' loaded
   Wad '<folder>\b.wad2' FileNotFoundException
   Wad '<folder>\c.wad2' FileNotFoundException
@@ -121,7 +129,8 @@
   LoadedImportedGeometriesChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   ImportedGeometry '<folder>\new/a.obj' loaded
   ImportedGeometry '<folder>\new\b.obj' loaded
   file new\a.mtl made
@@ -138,7 +147,8 @@
   LoadedWadsChanged
   UndoStackChanged
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\new/a.wad2' loaded
   Wad '<folder>\b.wad2' loaded
   file new\a.wad2 made
@@ -148,6 +158,7 @@
   HasUnsavedChangesChanged
   LoadedWadsChanged
   returns new\a.wad2
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 0
+  recent files []
   Wad '<folder>\a.wad2' FileNotFoundException
   file new\a.wad2 made

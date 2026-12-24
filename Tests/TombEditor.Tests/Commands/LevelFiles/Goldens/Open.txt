@@ -1,0 +1,59 @@
+== a level
+  operation 'Open level'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged other
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\other.prj2' TR4 to '$(LevelName).tr4' first room 'other' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+== a level with a missing wad
+  operation 'Open level'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged other
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\other.prj2' TR4 to '$(LevelName).tr4' first room 'other' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+  Wad 'C:\gone\gone.wad2' DirectoryNotFoundException
+== a file that is no level
+  operation 'Open level'
+  operation ended: Failed|There was an error. Message: The header of the file was unrecognizable. Most likely it is not a valid file.
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== half a level
+  operation 'Open level'
+  operation ended: Failed|There was an error. Message: Index was outside the bounds of the array.
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== a file that is gone
+  operation 'Open level'
+  operation ended: Failed|There was an error. Message: Could not find file '<folder>\other.prj2'.
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files [<folder>\other.prj2, <folder>\level.prj2]
+== a level for an engine that nobody knows
+  operation 'Open level'
+  box 'Error' [OK*] This project is for a game version that this Tomb Editor version does not know (number 19).|Use newest Tomb Editor version to open this project. -> OK
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []

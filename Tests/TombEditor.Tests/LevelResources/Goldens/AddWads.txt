@@ -1,12 +1,14 @@
 == no file
   returns 0 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
 == a wad with the catalog beside it
   HasUnsavedChangesChanged
   LoadedWadsChanged
   UndoStackChanged
   returns 1 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\a.wad2' loaded
   SoundCatalog '<folder>\a.xml' loaded
 == a wad with a damaged catalog beside it
@@ -14,7 +16,8 @@
   LoadedWadsChanged
   UndoStackChanged
   returns 1 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\a.wad2' loaded
   SoundCatalog '<folder>\a.xml' InvalidOperationException
 == a wad with a path of the level folder
@@ -22,14 +25,16 @@
   LoadedWadsChanged
   UndoStackChanged
   returns 1 wads
-  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '$(LevelDirectory)\a.wad2' loaded
 == two wads go before the others
   HasUnsavedChangesChanged
   LoadedWadsChanged
   UndoStackChanged
   returns 2 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\a.wad2' loaded
   Wad '<folder>\b.wad2' loaded
   Wad '<folder>\old.wad2' loaded
@@ -40,7 +45,8 @@
   Message Info: Game version was changed to TR3 to match loaded wads version.
   UndoStackChanged
   returns 1 wads
-  level '' TR3 to '$(LevelName).tr2' unsaved True undo steps 1
+  level '' TR3 to '$(LevelName).tr2' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\a.wad2' loaded
 == a wad of TR4 when new levels are for TRNG
   HasUnsavedChangesChanged
@@ -49,7 +55,8 @@
   Message Info: Game version was changed to TRNG to match loaded wads version.
   UndoStackChanged
   returns 1 wads
-  level '' TRNG to '$(LevelName).tr4' unsaved True undo steps 1
+  level '' TRNG to '$(LevelName).tr4' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\a.wad2' loaded
 == wads of two games
   HasUnsavedChangesChanged
@@ -57,46 +64,55 @@
   Message Warning: Loaded wads have different game version.|Remove wrong wads or use WadTool to fix the problem.
   UndoStackChanged
   returns 2 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\a.wad2' loaded
   Wad '<folder>\b.wad2' loaded
 == one missing wad: Retry
   box 'Unable to load object file.' [Retry, Cancel*] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.IO.FileNotFoundException -> Retry
   box 'Unable to load object file.' [Retry, Cancel*] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.IO.FileNotFoundException -> Cancel
   returns 0 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
 == one missing wad: Cancel
   box 'Unable to load object file.' [Retry, Cancel*] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.IO.FileNotFoundException -> Cancel
   returns 0 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
 == one missing wad: X
   box 'Unable to load object file.' [Retry, Cancel*] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.IO.FileNotFoundException -> X
   returns 0 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
 == a damaged wad with its catalog and a good wad: Retry
   box 'Unable to load object file.' [Abort*, Retry, Ignore] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.NotSupportedException -> Retry
   box 'Unable to load object file.' [Abort*, Retry, Ignore] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.NotSupportedException -> Abort
   returns 0 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
 == a damaged wad with its catalog and a good wad: Ignore
   box 'Unable to load object file.' [Abort*, Retry, Ignore] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.NotSupportedException -> Ignore
   HasUnsavedChangesChanged
   LoadedWadsChanged
   UndoStackChanged
   returns 1 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
   Wad '<folder>\b.wad2' loaded
   SoundCatalog '<folder>\a.xml' loaded
 == a damaged wad with its catalog and a good wad: Abort
   box 'Unable to load object file.' [Abort*, Retry, Ignore] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.NotSupportedException -> Abort
   returns 0 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
 == a damaged wad with its catalog and a good wad: X
   box 'Unable to load object file.' [Abort*, Retry, Ignore] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.NotSupportedException -> X
   returns 0 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
 == two missing wads: Ignore
   box 'Unable to load object file.' [Abort*, Retry, Ignore] An error occurred while loading object file '<folder>\a.wad2'.|Error message: System.IO.FileNotFoundException -> Ignore
   box 'Unable to load object file.' [Abort*, Retry, Ignore] An error occurred while loading object file '<folder>\b.wad2'.|Error message: System.IO.FileNotFoundException -> Ignore
   returns 0 wads
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []

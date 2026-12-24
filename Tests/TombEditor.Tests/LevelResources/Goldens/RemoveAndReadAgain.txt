@@ -4,31 +4,37 @@
   LoadedWadsChanged
   LevelSettingsReplaced
   UndoStackChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
 == remove two wads: No
   box 'Are you sure?' [Yes*, No] Are you sure to delete ALL 2 wad files loaded? -> No
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
   Wad '<folder>\a.wad2' loaded
   Wad '<folder>\b.wad2' loaded
 == remove two wads: X
   box 'Are you sure?' [Yes*, No] Are you sure to delete ALL 2 wad files loaded? -> X
-  level '' TombEngine to '$(LevelName).ten' unsaved False undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
   Wad '<folder>\a.wad2' loaded
   Wad '<folder>\b.wad2' loaded
 == remove no wads
   box 'Are you sure?' [Yes*, No] Are you sure to delete ALL 0 wad files loaded? -> Yes
   HasUnsavedChangesChanged
   LevelSettingsReplaced
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 0
+  recent files []
 == read the wads again, of which one was deleted
   HasUnsavedChangesChanged
   LoadedWadsChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 0
+  recent files []
   Wad '<folder>\a.wad2' FileNotFoundException
   Wad '<folder>\b.wad2' loaded
 == read the sound catalogs again, of which one was deleted
   HasUnsavedChangesChanged
   LoadedSoundsCatalogsChanged
-  level '' TombEngine to '$(LevelName).ten' unsaved True undo steps 0
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 0
+  recent files []
   SoundCatalog '<folder>\a.xml' loaded
   SoundCatalog '<folder>\b.xml' Exception

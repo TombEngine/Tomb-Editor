@@ -1,4 +1,5 @@
 using CustomMessageBox.WPF;
+using DarkUI.WPF;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
@@ -27,7 +28,7 @@ internal sealed class DialogAnswers : IDisposable
 
     /// <summary>Starts to answer.</summary>
     /// <param name="answers">The text of the button to press in each box or dialog, or <c>X</c> for the button that closes the window.</param>
-    /// <param name="write">Takes a line for each window that opens and for each operation that ends.</param>
+    /// <param name="write">Takes a line for each window that opens and for each operation that ends and leaves its window open.</param>
     public DialogAnswers(IEnumerable<string> answers, Action<string> write)
     {
         _answers = new(answers);
@@ -101,10 +102,13 @@ internal sealed class DialogAnswers : IDisposable
                 return;
 
             timer.Stop();
-            _write($"operation ended: {operation.State}{string.Concat(operation.LogEntries.Select(static entry => $"|{entry.Severity} {entry.Text}"))}");
 
-            if (window.IsVisible)
-                Invoke(Buttons(window).First(static button => button.IsEnabled));
+            if (!window.IsVisible)
+                return;
+
+            // The other lines come from the background and may still be on their way.
+            _write($"operation ended: {operation.State}{string.Concat(operation.LogEntries.Where(static entry => entry.Severity is StatusSeverity.Error).Select(static entry => "|" + entry.Text))}");
+            Invoke(Buttons(window).First(static button => button.IsEnabled));
         };
         timer.Start();
     }

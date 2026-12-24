@@ -5,11 +5,14 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Features.Dialogs;
+using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.IO;
 using TombLib.Services.Abstract;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -109,6 +112,9 @@ internal sealed class FileActionScenario : IDisposable
         Editor = new Editor(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher), TestSettings.Quiet(), Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
     }
 
+    // Files that another program has open.
+    private readonly List<FileStream> _held = [];
+
     public Editor Editor { get; }
 
     public string Folder { get; }
@@ -167,9 +173,28 @@ internal sealed class FileActionScenario : IDisposable
         return PathOf(name);
     }
 
-    /// <summary>Takes the folder out of a text, so that a golden can hold it.</summary>
+    /// <summary>Writes a level.</summary>
+    /// <param name="name">The path within the folder.</param>
+    /// <param name="change">What is done to the level before.</param>
+    /// <returns>The full path.</returns>
+    public string CreateLevel(string name, Action<Level>? change = null)
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+
+        level.Rooms[0].Name = Path.GetFileNameWithoutExtension(name);
+        change?.Invoke(level);
+        Prj2Writer.SaveToPrj2(PathOf(name), level);
+        return PathOf(name);
+    }
+
+    /// <summary>Keeps a file open for reading until the scenario ends, so that nothing can replace it.</summary>
+    /// <param name="name">The path within the folder.</param>
+    public void Hold(string name)
+        => _held.Add(new FileStream(PathOf(name), FileMode.Open, FileAccess.Read, FileShare.Read));
+
+    /// <summary>Takes the folder and the random names of temporary files out of a text, so that a golden can hold it.</summary>
     /// <param name="text">The text.</param>
-    public string WithoutFolder(string text) => text.Replace(Folder, "<folder>", StringComparison.OrdinalIgnoreCase);
+    public string WithoutFolder(string text) => Regex.Replace(text.Replace(Folder, "<folder>", StringComparison.OrdinalIgnoreCase), @"\.[0-9a-f]{32}\.tmp", ".<name>.tmp");
 
     /// <summary>Waits until a change of the resources that runs in the background has ended.</summary>
     public void WaitForPendingChange()
@@ -190,7 +215,9 @@ internal sealed class FileActionScenario : IDisposable
     /// <param name="steps">The number of undo steps that the action made.</param>
     public IEnumerable<string> DescribeLevel(int steps)
     {
-        yield return $"level '{Settings.LevelFilePath}' {Settings.GameVersion} to '{Path.GetFileName(Settings.GameLevelFilePath)}' unsaved {Editor.HasUnsavedChanges} undo steps {steps}";
+        yield return $"level '{Settings.LevelFilePath}' {Settings.GameVersion} to '{Path.GetFileName(Settings.GameLevelFilePath)}' first room '{Editor.Level.Rooms[0].Name}' unsaved {Editor.HasUnsavedChanges} undo steps {steps}";
+
+        yield return $"recent files [{string.Join(", ", Editor.Settings.Get(UiStateSettings.RecentLevelFiles))}]";
 
         IEnumerable<IReloadableResource> resources = [.. Settings.Wads, .. Settings.SoundCatalogs, .. Settings.Textures, .. Settings.ImportedGeometries];
 
@@ -206,6 +233,7 @@ internal sealed class FileActionScenario : IDisposable
     public void Dispose()
     {
         Editor.Dispose();
+        _held.ForEach(static file => file.Dispose());
 
         try
         {

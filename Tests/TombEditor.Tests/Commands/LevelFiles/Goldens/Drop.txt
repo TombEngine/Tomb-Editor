@@ -1,0 +1,46 @@
+== no files
+  returns supported False, over the 3D view False, files left -1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== nothing that the editor knows
+  returns supported False, over the 3D view False, files left 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== a model
+  returns supported False, over the 3D view True, files left 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== wads, an image and a model
+  HasUnsavedChangesChanged
+  LoadedWadsChanged
+  UndoStackChanged
+  LoadedTexturesChanged
+  UndoStackChanged
+  returns supported True, over the 3D view True, files left 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 2
+  recent files []
+  Wad '<folder>\a.wad2' loaded
+  Wad '<folder>\d.wad2' loaded
+  Texture '<folder>\b.png' loaded
+== a wad and two levels
+  operation 'Open level'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged first
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns supported True, over the 3D view True, files left 2
+  level '<folder>\first.prj2' TR4 to '$(LevelName).tr4' first room 'first' unsaved False undo steps 0
+  recent files [<folder>\first.prj2]
+== a level and an old level
+  dialog 'Import PRJ (old)' -> Cancel
+  returns supported True, over the 3D view True, files left 1
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
