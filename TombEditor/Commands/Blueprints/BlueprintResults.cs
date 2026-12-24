@@ -25,6 +25,7 @@ namespace TombEditor.Commands.Blueprints;
 /// <param name="Layers">The plan, floor and ceiling grids of the result.</param>
 /// <param name="Portals">The portals of the area, by letter.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
+/// <param name="NewTriangles">The floors and ceilings that the build was allowed to make into triangles, or <see langword="null"/>.</param>
 public sealed record BuildRoomResult(
     [property: Description("The slot of the room that was built or reshaped.")] int Room,
     [property: Description("The name of the room.")] string Name,
@@ -42,7 +43,8 @@ public sealed record BuildRoomResult(
     [property: Description("How to read the grids: the orientation, the labels and the units.")] string Reading,
     [property: Description("The plan, floor and ceiling grids of the result, in the format of rooms.map, each with its legend; edit them and pass them to rooms.build again to change the room further.")] IReadOnlyList<TextLayer> Layers,
     [property: Description("The portals that cover a sector of the area, by letter: the room each leads to (its slot), its side and its sectors.")] IReadOnlyList<MapPortal> Portals,
-    [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);
+    [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint,
+    [property: Description(TriangleGuard.ListDescription)] IReadOnlyList<TriangleSector>? NewTriangles = null);
 
 /// <summary>A portal that a blueprint added.</summary>
 /// <param name="BlueprintLetter">The letter that marked the portal in the blueprint.</param>

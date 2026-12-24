@@ -2364,7 +2364,7 @@ Tells whether an enemy of one kind standing in a sector can reach another sector
 
 **Build room from blueprint**. Action, recommended: Auto runs it without asking.
 
-Builds a new room, or reshapes a room, from a text blueprint written in the grids of rooms.map, as one undo step: read a room with rooms.map (layers plan, floor and ceiling), edit the grids and write them back. The blueprint holds one or more of the plan, floor and ceiling grids. Each starts with a line that names it, then the row z\x with the x of each column, then one row per z from the highest down, each starting with its z; cells are separated by spaces. Plan cells: . floor, # wall, F 7 L J a diagonal wall in the north-west, north-east, south-west or south-east half, a letter for a portal. Floor and ceiling cells, in clicks of 256 units relative to the y of the room: h flat (2, -1.5), a>b a<b a^b avb a plane that rises from a to b toward east, west, north or south, # wall, a letter for an opening; a~b (uneven) is kept where rooms.map draws it but cannot be built. Only the cells that differ from what rooms.map draws change the room, so the shapes that the text cannot spell survive a round trip, and a grid that is left out keeps what it would draw. Without room, a new room is built: the blueprint starts at x 0 and z 0, needs a plan grid, and its border is # or portal letters; x and z place its corner in world sectors and y in units, and without floor or ceiling grids the floors are at 0 and the ceilings at 12 clicks. With room, the labels are the sectors of that room: a blueprint inside it reshapes those sectors, and one that covers the whole room and reaches beyond it grows the room to its own size (new sectors start at the lowest floor and the highest ceiling of the room; a room with a flip room keeps its size; rooms.crop makes a room smaller). Portals: the letters of the portals of the room stay where rooms.map draws them, and a blueprint cannot remove, move or open one (objects.delete removes a portal). A letter that no portal of the room has marks a new portal on a rectangle of sectors: on the border, a portal in that wall to the room beyond it; inside, in the plan and floor grids an opening in the floor to the room below, in the ceiling grid an opening in the ceiling to the room above, whose surface (in the room and in its flip room) takes the heights of that room so it opens. When more than one room could be connected, name one in portalRooms. A new or growing room must be smaller than the room size limit of the engine (32 by 32 sectors for the classic engines); a reshape that keeps the size of a larger room is allowed. Extra floor and ceiling splits, which the grids do not show, are kept, but a lowered floor or a raised ceiling pushes them along so they never cross it. In every engine except Tomb Engine the heights that change and the y of a new room must be whole clicks, because collision there knows no other heights: 1.5 is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). A bad blueprint is refused whole, with the line and the column of the problem, and nothing changes. The answer gives the slot, size and position of the room, the number of sectors changed (the sectors of new portals included), the new portals with the letters they have now, and the plan, floor and ceiling grids of the result over the area of the blueprint, with a fingerprint. Leaves the selection alone, except that a selection of sectors in a room that grew west or south moves with its sectors.
+Builds a new room, or reshapes a room, from a text blueprint written in the grids of rooms.map, as one undo step: read a room with rooms.map (layers plan, floor and ceiling), edit the grids and write them back. The blueprint holds one or more of the plan, floor and ceiling grids. Each starts with a line that names it, then the row z\x with the x of each column, then one row per z from the highest down, each starting with its z; cells are separated by spaces. Plan cells: . floor, # wall, F 7 L J a diagonal wall in the north-west, north-east, south-west or south-east half, a letter for a portal. Floor and ceiling cells, in clicks of 256 units relative to the y of the room: h flat (2, -1.5), a>b a<b a^b avb a plane that rises from a to b toward east, west, north or south, # wall, a letter for an opening; a~b (uneven) is kept where rooms.map draws it but cannot be built. Only the cells that differ from what rooms.map draws change the room, so the shapes that the text cannot spell survive a round trip, and a grid that is left out keeps what it would draw. Without room, a new room is built: the blueprint starts at x 0 and z 0, needs a plan grid, and its border is # or portal letters; x and z place its corner in world sectors and y in units, and without floor or ceiling grids the floors are at 0 and the ceilings at 12 clicks. With room, the labels are the sectors of that room: a blueprint inside it reshapes those sectors, and one that covers the whole room and reaches beyond it grows the room to its own size (new sectors start at the lowest floor and the highest ceiling of the room; a room with a flip room keeps its size; rooms.crop makes a room smaller). Portals: the letters of the portals of the room stay where rooms.map draws them, and a blueprint cannot remove, move or open one (objects.delete removes a portal). A letter that no portal of the room has marks a new portal on a rectangle of sectors: on the border, a portal in that wall to the room beyond it; inside, in the plan and floor grids an opening in the floor to the room below, in the ceiling grid an opening in the ceiling to the room above, whose surface (in the room and in its flip room) takes the heights of that room so it opens. When more than one room could be connected, name one in portalRooms. A new or growing room must be smaller than the room size limit of the engine (32 by 32 sectors for the classic engines); a reshape that keeps the size of a larger room is allowed. Extra floor and ceiling splits, which the grids do not show, are kept, but a lowered floor or a raised ceiling pushes them along so they never cross it. In every engine except Tomb Engine the heights that change and the y of a new room must be whole clicks, because collision there knows no other heights: 1.5 is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). A bad blueprint is refused whole, with the line and the column of the problem, and nothing changes. The answer gives the slot, size and position of the room, the number of sectors changed (the sectors of new portals included), the new portals with the letters they have now, and the plan, floor and ceiling grids of the result over the area of the blueprint, with a fingerprint. Leaves the selection alone, except that a selection of sectors in a room that grew west or south moves with its sectors. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2381,6 +2381,7 @@ Builds a new room, or reshapes a room, from a text blueprint written in the grid
 | `portalRooms[].letter` | string | yes |  | The letter that marks the new portal in the blueprint. |
 | `portalRooms[].room` | integer | yes |  | The slot of the room that the portal leads to. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2430,6 +2431,11 @@ Builds a new room, or reshapes a room, from a text blueprint written in the grid
 | `portals[].z1` | integer | The highest z of the sectors of the portal. |
 | `portals[].traversable` | boolean | Whether the player can pass the portal; false when its faces are solid. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ## Sectors
 
@@ -2533,7 +2539,7 @@ Reads the sectors of an area of a room, at most 256 sectors in all (any shape: 1
 
 **Set floor, ceiling or wall**. Action, recommended: Auto runs it without asking.
 
-Sets the sectors of an area to a floor, a ceiling or a wall.
+Sets the sectors of an area to a floor, a ceiling or a wall. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2551,6 +2557,7 @@ Sets the sectors of an area to a floor, a ceiling or a wall.
 | `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2571,6 +2578,11 @@ Sets the sectors of an area to a floor, a ceiling or a wall.
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `sectors.set-flag`
 
@@ -2614,12 +2626,17 @@ Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetl
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `sectors.set-diagonal`
 
 **Set or rotate diagonal**. Action, recommended: Auto runs it without asking.
 
-Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal wall, of the sectors of an area: the first call splits a sector along a diagonal, each further call turns the split by a quarter. On a level floor or ceiling the split changes no height; it only makes the two triangles faces of their own, so that each can take a texture of its own (the solid triangle at the edge of a pool, for example). floorTriangles and ceilingTriangles of sectors.get tell which triangle is which.
+Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal wall, of the sectors of an area: the first call splits a sector along a diagonal, each further call turns the split by a quarter. On a level floor or ceiling the split changes no height; it only makes the two triangles faces of their own, so that each can take a texture of its own (the solid triangle at the edge of a pool, for example). floorTriangles and ceilingTriangles of sectors.get tell which triangle is which. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2637,6 +2654,7 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 | `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2657,6 +2675,11 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `sectors.toggle-force-floor-solid`
 
@@ -2699,6 +2722,11 @@ Toggles the forced solid floor of the sectors of an area.
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `seams.list`
 
@@ -2756,7 +2784,7 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 
 **Raise or lower sectors**. Action, recommended: Auto runs it without asking.
 
-Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge, a corner or a diagonal of each sector (arrow), or moves only one diagonal half of split sectors (halves). On a split floor or ceiling the raise moves the main half and oppositeDiagonal the step half (a named half moves itself, and oppositeDiagonal the other one), and the arrow picks the corners of that half, so the two halves can be shaped apart. With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half moves with the whole sector. An amount of zero is refused, and so is an edge, corner or diagonal arrow without smooth that names no corner of the half that moves on any sector. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step. In every engine except Tomb Engine the amount for a floor or a ceiling must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into).
+Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge, a corner or a diagonal of each sector (arrow), or moves only one diagonal half of split sectors (halves). On a split floor or ceiling the raise moves the main half and oppositeDiagonal the step half (a named half moves itself, and oppositeDiagonal the other one), and the arrow picks the corners of that half, so the two halves can be shaped apart. With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half moves with the whole sector. An amount of zero is refused, and so is an edge, corner or diagonal arrow without smooth that names no corner of the half that moves on any sector. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step. In every engine except Tomb Engine the amount for a floor or a ceiling must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2783,6 +2811,7 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `halves[].z` | integer | yes |  | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | yes |  | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2803,12 +2832,17 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.randomize`
 
 **Randomize sector heights**. Action, recommended: Auto runs it without asking.
 
-Moves the corners of the sectors of an area up or down by random steps of the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smooth moves the corners together, sharp moves each corner on its own. A seed makes the result repeatable; a run without a seed cannot be repeated. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into).
+Moves the corners of the sectors of an area up or down by random steps of the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smooth moves the corners together, sharp moves each corner on its own. A seed makes the result repeatable; a run without a seed cannot be repeated. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2831,6 +2865,7 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2851,12 +2886,17 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.realign`
 
 **Re-align to step height**. Action, recommended: Auto runs it without asking.
 
-Moves the corners of a surface of an area to the nearest step height (256 units, one click, when no step height is given; the commands of the menu pass the step height of the toolbar). This also brings heights that are off the clicks back to whole clicks. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into).
+Moves the corners of a surface of an area to the nearest step height (256 units, one click, when no step height is given; the commands of the menu pass the step height of the toolbar). This also brings heights that are off the clicks back to whole clicks. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2876,6 +2916,7 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2896,6 +2937,11 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.convert-to-quads`
 
@@ -2921,6 +2967,7 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2941,12 +2988,17 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.smooth`
 
 **Smooth surface**. Action, recommended: Auto runs it without asking.
 
-Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smoothing moves the corners that the area shares with the sectors around it, so the sectors of the adjoining rooms that touch the area can change too, and with cells so can the sectors between the cells. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into).
+Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smoothing moves the corners that the area shares with the sectors around it, so the sectors of the adjoining rooms that touch the area can change too, and with cells so can the sectors between the cells. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2966,6 +3018,7 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2986,6 +3039,11 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.average`
 
@@ -3011,6 +3069,7 @@ Gives every sector of an area the average height of its corners, using the step 
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -3031,6 +3090,11 @@ Gives every sector of an area the average height of its corners, using the step 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.flip-split`
 
@@ -3074,12 +3138,17 @@ Flips the direction in which a surface of the sectors of an area is split into t
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.detach-halves`
 
 **Detach diagonal halves**. Action, recommended: Auto runs it without asking.
 
-Detaches the two diagonal halves of the floor or ceiling of the sectors of an area of a room, so each half can be raised alone. The shape does not change: a split surface keeps its split and its step half gets its own heights at the diagonal, and a surface with no split is split along the diagonal it is drawn with, its step half being the corner asked for (stepCorner) or else the lower triangle of a floor or the higher triangle of a ceiling. Walls, and surfaces with no split that have a portal, are left as they are. The answer lists the step half of each sector that changed; a run that changes nothing is refused. All of it is one undo step.
+Detaches the two diagonal halves of the floor or ceiling of the sectors of an area of a room, so each half can be raised alone. The shape does not change: a split surface keeps its split and its step half gets its own heights at the diagonal, and a surface with no split is split along the diagonal it is drawn with, its step half being the corner asked for (stepCorner) or else the lower triangle of a floor or the higher triangle of a ceiling. Walls, and surfaces with no split that have a portal, are left as they are. The answer lists the step half of each sector that changed; a run that changes nothing is refused. All of it is one undo step. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -3098,6 +3167,7 @@ Detaches the two diagonal halves of the floor or ceiling of the sectors of an ar
 | `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -3118,6 +3188,11 @@ Detaches the two diagonal halves of the floor or ceiling of the sectors of an ar
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.join-halves`
 
@@ -3161,6 +3236,11 @@ Joins the detached diagonal halves of the floor or ceiling of the sectors of an 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.grid-walls`
 
@@ -3205,6 +3285,11 @@ Divides the walls of an area into a grid of three or five divisions, optionally 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.flatten`
 
@@ -3248,6 +3333,11 @@ Flattens the floor or the ceiling of an area, or of the room without its border 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.reset`
 
@@ -3290,6 +3380,11 @@ Resets the floor and the ceiling of an area, or of the room without its border s
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.add-portal`
 
@@ -3328,6 +3423,11 @@ Adds a portal over an area of a room. The destination room is needed when more t
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ## Objects
 

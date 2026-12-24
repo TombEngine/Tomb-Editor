@@ -25,10 +25,10 @@ public class WholeClicksTests
     [
         (SectorCommandIds.Raise, "{" + HallArea + ", \"amount\": 100}", "0 and 256"),
         (SectorCommandIds.Raise, "{" + HallArea + ", \"amount\": -300, \"part\": \"ws\"}", "-512 and -256"),
-        (SectorCommandIds.Randomize, "{" + HallArea + ", \"surface\": \"floor\", \"direction\": \"up\", \"stepHeight\": 64, \"seed\": 1}", "0 and 256"),
+        (SectorCommandIds.Randomize, "{" + HallArea + ", \"surface\": \"floor\", \"direction\": \"up\", \"stepHeight\": 64, \"seed\": 1, \"allowTriangles\": true}", "0 and 256"),
         (SectorCommandIds.Realign, "{" + HallArea + ", \"surface\": \"floor\", \"stepHeight\": 128}", "0 and 256"),
         (SectorCommandIds.ConvertToQuads, "{" + HallArea + ", \"surface\": \"floor\", \"stepHeight\": 128}", "0 and 256"),
-        (SectorCommandIds.Smooth, "{" + HallArea + ", \"surface\": \"ceiling\", \"stepHeight\": 300}", "256 and 512"),
+        (SectorCommandIds.Smooth, "{" + HallArea + ", \"surface\": \"ceiling\", \"stepHeight\": 300, \"allowTriangles\": true}", "256 and 512"),
         (SectorCommandIds.Average, "{" + HallArea + ", \"surface\": \"floor\", \"stepHeight\": 128}", "0 and 256"),
         (RoomCommandIds.Move, "{\"rooms\": [4], \"y\": 200}", "0 and 256"),
         (BlueprintCommandIds.Build, "{\"room\": 0, \"blueprint\": \"floor\\nz\\\\x 6 7\\n4 1.5 2\"}", "256 and 512"),

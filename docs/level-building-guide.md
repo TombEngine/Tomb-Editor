@@ -196,6 +196,15 @@ room alone. Never treat such a sector as one block:
   +-------+            +-------+           +-------+
 ```
 
+- **Whether you may make them**: `rules.get` `triangles` says so. The builder can tick "Only square floors and ceilings
+  (no triangles)" in the level settings, and TR1 and TR2 have no triangles at all: the game takes one slope for the whole
+  sector, so Lara stands above or below what is drawn, and a diagonal wall does not stop her (TR1X and TR2X have them).
+  There `geometry.raise`, `geometry.randomize`, `geometry.realign`, `geometry.smooth`, `geometry.detach-halves`,
+  `sectors.set-kind`, `sectors.set-diagonal` and `rooms.build` refuse a floor or a ceiling that was square and would not
+  be any more. A flat floor that is only split for its textures is still square. Build with flat floors and slopes of the
+  whole sector there. `allowTriangles` lets one call make them: use it only when the user asked for triangles, for
+  example where the player cannot go, and tell the user the sectors that the answer lists. Never untick the box
+  (`rules.set-only-squares`) to get round a refusal.
 - **See them**: `sectors.get` gives `floorTriangles` and `ceilingTriangles` where the two halves are not alike: how they
   differ (`portal`, `step`, `slope`, `wall`), and for each half its face, its corner, whether it is solid, a portal or a
   wall, and its heights. `rooms.map` notes the sectors that a portal opens in only one half: their cell shows the

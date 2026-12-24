@@ -143,79 +143,86 @@ public sealed class SectorServices : ISectorServices
         if (!arguments.Smooth && !SectorArrowEdit.NamesAnyCorner(room, region, arguments.Arrow, arguments.Part, arguments.OppositeDiagonal))
             throw new CommandRefusedException(NothingToMoveMessage(arguments.Part, arguments.OppositeDiagonal), PopupType.Info);
 
-        EditGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
-        return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves };
+        EditGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, triangles, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
+
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves, NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
     public SectorEditResult Randomize(RandomizeArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
         var random = arguments.Seed is { } seed ? new Random(seed) : new Random();
         float strength = ToStrength(arguments.Direction);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
         SectorVerticalPart part = ToPart(arguments.Surface);
 
         if (arguments.Sharp)
-            EditRoomGeometry(room, region, () => SurfaceHeightEdits.SharpRandom(room, region, strength, part, random, stepHeight));
+            EditRoomGeometry(room, region, () => SurfaceHeightEdits.SharpRandom(room, region, strength, part, random, stepHeight), triangles);
         else
-            EditRoomGeometry(room, region, () => SurfaceHeightEdits.SmoothRandom(room, region, strength, part, random, stepHeight));
+            EditRoomGeometry(room, region, () => SurfaceHeightEdits.SmoothRandom(room, region, strength, part, random, stepHeight), triangles);
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
     public SectorEditResult Realign(SurfaceStepArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        EditRoomGeometry(room, region, () => SurfaceHeightEdits.RealignToStepHeight(room, region, part, stepHeight));
+        EditRoomGeometry(room, region, () => SurfaceHeightEdits.RealignToStepHeight(room, region, part, stepHeight), triangles);
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
     public SectorEditResult ConvertToQuads(SurfaceStepArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        EditRoomGeometry(room, region, () => SurfaceHeightEdits.ConvertToQuads(room, region, part, stepHeight));
+        EditRoomGeometry(room, region, () => SurfaceHeightEdits.ConvertToQuads(room, region, part, stepHeight), triangles);
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
     public SectorEditResult Smooth(SurfaceStepArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        if (UndoManager.RecordGeometry(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds), () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight)))
+        if (Record(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds), () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight), triangles))
             EditorActions.SmartBuildGeometry(room, region.Bounds);
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
     public SectorEditResult Average(SurfaceStepArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        EditRoomGeometry(room, region, () => SurfaceHeightEdits.Average(room, region, part, stepHeight));
+        EditRoomGeometry(room, region, () => SurfaceHeightEdits.Average(room, region, part, stepHeight), triangles);
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
@@ -273,16 +280,17 @@ public sealed class SectorServices : ISectorServices
     public SectorEditResult DetachHalves(DetachHalvesArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
         SectorVerticalPart surface = ToPart(arguments.Surface);
 
         if (arguments.StepCorner is { } corner && corner is < SectorEdge.XnZp or > SectorEdge.XnZn)
             throw new CommandInvalidArgumentsException("The step corner must be xnZp, xpZp, xpZn or xnZn.");
 
         IReadOnlyList<SectorHalfArgument> changed = EditHalves(room, region, surface,
-            sector => DiagonalHalves.CanDetach(sector, surface), sector => DiagonalHalves.Detach(sector, surface, arguments.StepCorner),
+            sector => DiagonalHalves.CanDetach(sector, surface), sector => DiagonalHalves.Detach(sector, surface, arguments.StepCorner), triangles,
             $"No sector of the area has a {(surface == SectorVerticalPart.QA ? "floor" : "ceiling")} whose halves can be detached: they are detached already, or the sectors are walls, or a surface with no split has a portal.");
 
-        return Result(arguments.Room, region, arguments.Cells) with { Halves = changed };
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = changed, NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
@@ -292,7 +300,7 @@ public sealed class SectorServices : ISectorServices
         SectorVerticalPart surface = ToPart(arguments.Surface);
 
         IReadOnlyList<SectorHalfArgument> changed = EditHalves(room, region, surface,
-            sector => DiagonalHalves.CanJoin(sector, surface), sector => DiagonalHalves.Join(sector, surface),
+            sector => DiagonalHalves.CanJoin(sector, surface), sector => DiagonalHalves.Join(sector, surface), TriangleGuard.None,
             $"No sector of the area has a {(surface == SectorVerticalPart.QA ? "floor" : "ceiling")} with detached halves to join.");
 
         return Result(arguments.Room, region, arguments.Cells) with { Halves = changed };
@@ -337,11 +345,12 @@ public sealed class SectorServices : ISectorServices
     public SectorEditResult SetKind(SetSectorKindArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
         bool changed = arguments.Kind switch
         {
-            SectorKind.Floor => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false)),
-            SectorKind.Ceiling => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true)),
+            SectorKind.Floor => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false), triangles),
+            SectorKind.Ceiling => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true), triangles),
             SectorKind.Wall => EditRoomGeometry(room, region, () => SectorShapeEdits.SetWall(room, region)),
             _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
         };
@@ -349,7 +358,7 @@ public sealed class SectorServices : ISectorServices
         if (changed)
             Changes.RoomSectorPropertiesChange(room);
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
@@ -382,16 +391,17 @@ public sealed class SectorServices : ISectorServices
     public SectorEditResult SetDiagonal(SetDiagonalArguments arguments)
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
         switch (arguments.Target)
         {
             case DiagonalTarget.FloorStep:
             case DiagonalTarget.CeilingStep:
-                EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalSplit(room, region, arguments.Target == DiagonalTarget.CeilingStep));
+                EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalSplit(room, region, arguments.Target == DiagonalTarget.CeilingStep), triangles);
                 break;
 
             case DiagonalTarget.Wall:
-                if (EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalWall(room, region)))
+                if (EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalWall(room, region), triangles))
                     Changes.RoomSectorPropertiesChange(room);
 
                 break;
@@ -400,7 +410,7 @@ public sealed class SectorServices : ISectorServices
                 throw new CommandInvalidArgumentsException($"The diagonal target {arguments.Target} is not known.");
         }
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
@@ -435,6 +445,10 @@ public sealed class SectorServices : ISectorServices
     /// <param name="raiseConnectedHalves">Whether a raise of the whole face also moves the connected halves of split sectors.</param>
     public void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false,
         bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
+        => EditGeometry(room, region, arrow, vertical, increment, smooth, TriangleGuard.None, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, disableUndo, grabbedFace, raiseConnectedHalves);
+
+    private void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, TriangleGuard triangles, bool oppositeDiagonalCorner = false,
+        bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
     {
         if (disableUndo)
         {
@@ -445,7 +459,7 @@ public sealed class SectorServices : ISectorServices
         // The rebuild marks the level as changed, so it waits until it is known that something changed.
         var changedAreas = new List<(Room Room, RectangleInt2 Area)>();
 
-        if (UndoManager.RecordGeometry(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area)))))
+        if (Record(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area))), triangles))
         {
             foreach ((Room changed, RectangleInt2 area) in changedAreas)
                 EditorActions.SmartBuildGeometry(changed, area);
@@ -467,14 +481,28 @@ public sealed class SectorServices : ISectorServices
         => EditRoomGeometry(room, region, () => SectorShapeEdits.FlipSplit(room, region, ceiling));
 
     // One geometry undo step of the room, the edit of its sectors, and the rebuild of the geometry of the bounds of the region. An edit that changes nothing does none of it and answers false.
-    private bool EditRoomGeometry(Room room, SectorRegion region, Action edit)
+    private bool EditRoomGeometry(Room room, SectorRegion region, Action edit, TriangleGuard? triangles = null)
     {
-        if (!UndoManager.RecordGeometry([room], edit))
+        if (!Record([room], edit, triangles ?? TriangleGuard.None))
             return false;
 
         EditorActions.SmartBuildGeometry(room, region.Bounds);
         return true;
     }
+
+    // One geometry undo step of the rooms that the edit can change, unless it makes triangles that the guard refuses: then the rooms are as before and nothing is recorded.
+    private bool Record(IEnumerable<Room> rooms, Action edit, TriangleGuard triangles)
+    {
+        List<Room> touched = [.. rooms];
+
+        triangles.Watch(touched);
+
+        return UndoManager.RecordGeometry(touched, edit, triangles.Check);
+    }
+
+    // The commands of the menu and the keys make every shape; only an agent is held to the rule of the level.
+    private TriangleGuard Triangles(bool allowed)
+        => _selectResults ? TriangleGuard.None : TriangleGuard.Of(Level, allowed);
 
     // The flag of the sector that a SectorFlag stands for, and whether the game version has it.
     private static (SectorFlags Flag, bool Supported, string Feature) MapFlag(SectorFlag flag, SectorRules rules)
@@ -568,29 +596,30 @@ public sealed class SectorServices : ISectorServices
 
     // Detaches or joins the halves of the sectors of a region as one geometry undo step, and answers the step half of each sector that changed. A run that would change nothing is
     // refused before anything is recorded: the sectors are read as they are, portals included, so the check and the edit agree.
-    private IReadOnlyList<SectorHalfArgument> EditHalves(Room room, SectorRegion region, SectorVerticalPart surface, Func<Sector, bool> canEdit, Func<Sector, bool> edit, string refusal)
+    private IReadOnlyList<SectorHalfArgument> EditHalves(Room room, SectorRegion region, SectorVerticalPart surface, Func<Sector, bool> canEdit, Func<Sector, bool> edit,
+        TriangleGuard triangles, string refusal)
     {
         List<VectorInt2> sectors = [.. region.SectorsWidened().Where(position => canEdit(room.Sectors[position.X, position.Y]))];
 
         if (sectors.Count == 0)
             throw new CommandRefusedException(refusal, PopupType.Info);
 
-        UndoManager.PushGeometryChanged(room);
-
         var changed = new List<SectorHalfArgument>(sectors.Count);
 
-        foreach (VectorInt2 position in sectors)
+        EditRoomGeometry(room, region, () =>
         {
-            Sector sector = room.Sectors[position.X, position.Y];
+            foreach (VectorInt2 position in sectors)
+            {
+                Sector sector = room.Sectors[position.X, position.Y];
 
-            if (!edit(sector))
-                continue;
+                if (!edit(sector))
+                    continue;
 
-            DiagonalSplit split = surface == SectorVerticalPart.QA ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
-            changed.Add(new SectorHalfArgument(position.X, position.Y, split.GetApex()));
-        }
+                DiagonalSplit split = surface == SectorVerticalPart.QA ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
+                changed.Add(new SectorHalfArgument(position.X, position.Y, split.GetApex()));
+            }
+        }, triangles);
 
-        EditorActions.SmartBuildGeometry(room, region.Bounds);
         return changed;
     }
 
