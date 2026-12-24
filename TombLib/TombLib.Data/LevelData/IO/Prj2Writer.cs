@@ -407,6 +407,14 @@ namespace TombLib.LevelData.IO
                         }
                 }
                 Prj2MovementProfileChunk.Write(chunkIO, settings.MovementProfile);
+
+                // Editors that do not know these two open the level without the right to save it, so a level without a choice stays without them.
+                if (settings.LaraCanCrawl is { } crawls)
+                    chunkIO.WriteChunkBool(Prj2Chunks.LaraCanCrawl, crawls);
+
+                if (settings.OnlySquareSurfaces)
+                    chunkIO.WriteChunkBool(Prj2Chunks.OnlySquareSurfaces, true);
+
                 chunkIO.WriteChunkEnd();
             }
 

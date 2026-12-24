@@ -15,7 +15,7 @@ namespace TombEditor.Commands.Cameras;
 public sealed record EditCameraArguments(
     [property: Description("The camera: its room, index and fingerprint from objects.list, or its script id or Lua name.")] ObjectTarget Camera,
     [property: Description("The new mode: default; locked (from TR4: the camera does not follow Lara); sniper (TR5 only). Left out, it stays.")] CameraInstanceMode? Mode = null,
-    [property: Description("The new move timer, from 0 to 31: how fast the game moves the view to the camera. TR3, TR4 and TR5 do not use it. Left out, it stays.")] int? MoveTimer = null,
+    [property: Description("The new move timer, from 0 to 31: how slowly the view goes to the camera; with 0 it jumps. In TR3, TR4, TR5 and TRNG it only counts whether it is 0: the view always jumps to the place of the camera, and from one camera with a target to another one it turns to the new target at once with 0 and within half a second with any other number. Left out, it stays.")] int? MoveTimer = null,
     [property: Description("Whether the camera glides back to Lara when it ends (TRNG only). Left out, it stays.")] bool? GlideOut = null);
 
 /// <summary>The arguments of <c>sinks.edit</c>.</summary>

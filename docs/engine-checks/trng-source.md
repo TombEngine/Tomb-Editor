@@ -104,9 +104,9 @@ K1 lights per room 20: MATCHES (TR4 takes 21; TRNG makes the memory for lights f
 X1b X2 blend modes 3 and up: DIFFERS without FLEP: no patch, such a face is not drawn (t4:specific/output.cpp:148). The editor should say "needs FLEP".
 G2 sound map: MATCHES, 2048 (LP:3470-3481, ZP:30180-30192), used when the demo size is not 0, as the editor writes it.
 K1 number of samples 256: MATCHES (table of TR4, no patch). But see N9 for the size of ONE sample.
-C3 move timer: DIFFERS. The fixed camera always moves with speed 1 (exe 0x444009); the patch there only catches crashes (NG:38060-38090).
+C3 move timer: MATCHES. The fixed camera always moves with speed 1 (exe 0x444009); the patch there only catches crashes (NG:38060-38090).
   Only 0 or not 0 counts: from one fixed camera to the next the LOOK turns slowly when it is not 0 (t4:game/camera.cpp:1291-1303).
-  HasMoveTimer says yes for NG; it should say no, or explain this.
+  Seen in the original TR4 with 0 and 10.
 C4 glide out: DIFFERS. Flag 4 of a camera is never read by TR4 or TRNG. FLEP patch only. Correction: HasGlideOut "with FLEP".
 C5 limit: DIFFERS: sequences 0-127, 512 cameras, 255 in one sequence (N10).
 CAM7a, CAM7b, CAM7c: MATCHES. The flyby code has only moved tables and one patch for leaving it (LP:5656).

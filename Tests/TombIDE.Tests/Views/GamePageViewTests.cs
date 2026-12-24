@@ -3,6 +3,7 @@ using DarkUI.WPF.CustomControls;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.NativeIcons;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -16,6 +17,7 @@ using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.Game;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
+using TombLib.Workbench.Wpf.Controls;
 using static TombIDE.Tests.Views.LevelViewTestSupport;
 using ColorPicker = Nickelony.Toolkit.ColorPicker.Wpf.ColorPicker;
 using EngineIds = TombIDE.Fixtures.EngineIds;
@@ -45,7 +47,7 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
-	public void ThePageHasItsHeadingTheJumpBarAndTheFourSections()
+	public void ThePageHasItsHeadingTheJumpBarAndTheFiveSections()
 	{
 		using var harness = new GamePageHarness();
 
@@ -59,12 +61,64 @@ public class GamePageViewTests
 
 			string[] jump = [.. FindAll<Button>(view).Where(static button => AutomationId(button).StartsWith("Jump.", StringComparison.Ordinal)).Select(static button => AutomationId(button))];
 
-			CollectionAssert.AreEqual(new[] { "Jump.project", "Jump.icon", "Jump.splash", "Jump.images" }, jump);
+			CollectionAssert.AreEqual(new[] { "Jump.project", "Jump.notes", "Jump.icon", "Jump.splash", "Jump.images" }, jump);
 
-			foreach (string id in new[] { "project", "icon", "splash", "images" })
+			foreach (string id in new[] { "project", "notes", "icon", "splash", "images" })
 				Assert.IsNotNull(FindAll<TextBlock>(view).FirstOrDefault(block => AutomationId(block) == "SectionTitle." + id), "The title of the section " + id + ".");
 
 			Assert.IsTrue(FindAll<TextBlock>(view).Single(static block => AutomationId(block) == "SectionTitle.project").Focusable, "A jump moves the keyboard focus to the title.");
+		});
+	}
+
+	[TestMethod]
+	public void TheNotesAreWrittenBelowTheProjectAndAnOutsideChangeAsksInTheBox()
+	{
+		using var harness = new GamePageHarness();
+		var dispatcher = new ManualDispatcher();
+
+		harness.Parts.GameDispatcher.Inner = dispatcher;
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			var view = new GamePageView { DataContext = page };
+			var window = new Window { Content = view, Width = 1100, Height = 800, Left = -3000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+			string file = Path.Combine(harness.Project.Root, "AGENTS.md");
+
+			window.Show();
+			WpfTestHost.Flush();
+
+			try
+			{
+				AgentNotesBox box = FindAll<AgentNotesBox>(view).Single();
+
+				Assert.IsFalse(FindAll<TextBlock>(box).Any(static text => text.IsVisible && text.Text.StartsWith("Your AI agent", StringComparison.Ordinal)), "The heading of the section has the line.");
+
+				box.Editor.Document.Insert(0, "Dark.");
+				dispatcher.RunPending();
+
+				Assert.AreEqual("Dark.", File.ReadAllText(file));
+
+				box.Editor.Document.Insert(5, " And wet.");
+				File.WriteAllText(file, "From the agent.");
+				WpfTestHost.WaitUntil(() => FindAll<InfoBar>(box).Any(static bar => bar.IsVisible), "the question in the box");
+				dispatcher.RunPending();
+
+				Assert.AreEqual("From the agent.", File.ReadAllText(file), "Nothing is replaced while the box asks.");
+
+				Button load = FindAll<Button>(box).Single(static button => button.Name == "LoadFileButton");
+
+				load.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+				WpfTestHost.Flush();
+
+				Assert.AreEqual("From the agent.", box.Editor.Text);
+				Assert.IsFalse(FindAll<InfoBar>(box).Any(static bar => bar.IsVisible));
+			}
+			finally
+			{
+				window.Close();
+				WpfTestHost.Flush();
+			}
 		});
 	}
 
@@ -101,7 +155,7 @@ public class GamePageViewTests
 			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Tr2Main, "Old Engine"));
 			GamePageView view = ShowPage(harness, page, name: "game-page-no-images");
 
-			Assert.AreEqual(3, FindAll<Button>(view).Count(static button => AutomationId(button).StartsWith("Jump.", StringComparison.Ordinal)));
+			Assert.AreEqual(4, FindAll<Button>(view).Count(static button => AutomationId(button).StartsWith("Jump.", StringComparison.Ordinal)));
 			Assert.AreEqual(Visibility.Collapsed, ((FrameworkElement)view.FindName("ImagesSection")).Visibility);
 		});
 	}

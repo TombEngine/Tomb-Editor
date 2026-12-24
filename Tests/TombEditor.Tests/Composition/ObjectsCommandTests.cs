@@ -834,6 +834,42 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
+    [DataRow(1, 1, "Each sector of the area has one already.")]
+    [DataRow(2, 2, "A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.")]
+    [DataRow(1, 2, "Each sector of the area has one already or is a full wall, which has no floor or ceiling for a ghost block.")]
+    public void AnAreaThatTakesNoGhostBlockSaysWhy_ToTheAgentAndInTheEditor(int x0, int x1, string reason)
+    {
+        WithRig(rig =>
+        {
+            Room room = rig.Editor.Level.Rooms[0];
+
+            // A sector with a ghost block and a full wall, side by side.
+            int z = Enumerable.Range(1, room.NumZSectors - 2).First(row => Enumerable.Range(1, 2).All(x => !room.Sectors[x, row].HasGhostBlock && !room.Sectors[x, row].IsAnyWall));
+            room.AddObject(rig.Editor.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(1, z) });
+            room.Sectors[2, z].Type = SectorType.Wall;
+
+            CommandRunResult refused = rig.Run(ObjectsCommandIds.AddGhostBlocks, Json(new { room = 0, area = new { x0, z0 = z, x1, z1 = z } }));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+            Assert.AreEqual("No ghost blocks were added. " + reason, refused.Message);
+
+            var shown = new List<string>();
+
+            rig.Editor.EditorEventRaised += obj =>
+            {
+                if (obj is Editor.MessageEvent message)
+                    shown.Add(message.Message);
+            };
+
+            rig.Editor.SelectRoom(room);
+            rig.Editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(x0, z, x1, z) };
+            ObjectInteractiveCommands.AddGhostBlocksToSelection(new CommandArgs(null, rig.Editor));
+
+            CollectionAssert.AreEqual(new[] { refused.Message }, shown);
+        });
+    }
+
+    [TestMethod]
     public void TheTrngFlagsOfAStaticMeshAreSetByName_AndTheScaleTakesTheBitsOfTheStandardFlags()
     {
         WithRig(rig =>

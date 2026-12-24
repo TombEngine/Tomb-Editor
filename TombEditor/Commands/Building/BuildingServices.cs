@@ -241,7 +241,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
 
     // The movement limits of Lara that every block is checked by, as the level sets them for its game: the one place that reads them.
     private static MovementProfile ProfileOf(Level level)
-        => level.Settings.MovementProfile.ForGame(level.Settings.GameVersion);
+        => MovementProfile.Of(level.Settings);
 
     private int Grain
         => Level.Settings.Engine.Sectors.HeightGrain;

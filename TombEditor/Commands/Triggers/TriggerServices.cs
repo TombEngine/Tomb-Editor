@@ -169,17 +169,18 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         EnsureTargetType(type, targetType, existing);
 
         ITriggerParameter? plugin = pluginValue is { } given ? Plugin(given) : existing?.Plugin ?? new TriggerParameterUshort(0);
+        bool keepsItsKind = existing?.TriggerType == type && existing.TargetType == targetType;
         ITriggerParameter? rawTarget = targetValue is { } target ? Raw(target, "target") : null;
         ITriggerParameter? rawTimer = timerValue is { } timer ? Raw(timer, "timer") : null;
 
         // The range of the target of a TRNG action depends on the timer, and the range of the timer of a flip effect on the target: the values that the trigger will have decide both.
         TriggerSlots first = TriggerSlots.For(Settings, type, targetType, rawTarget ?? existing?.Target, rawTimer ?? existing?.Timer, plugin, existing);
-        ITriggerParameter? settledTarget = Settle(first.Target, targetValue, rawTarget, existing?.Target, "target", type, targetType);
-        ITriggerParameter? settledTimer = Settle(first.Timer, timerValue, rawTimer, existing?.Timer, "timer", type, targetType);
+        ITriggerParameter? settledTarget = Settle(first.Target, targetValue, rawTarget, existing?.Target, keepsItsKind, "target", type, targetType);
+        ITriggerParameter? settledTimer = Settle(first.Timer, timerValue, rawTimer, existing?.Timer, keepsItsKind, "timer", type, targetType);
 
         TriggerSlots slots = TriggerSlots.For(Settings, type, targetType, settledTarget, settledTimer, plugin, existing);
         ITriggerParameter? rawExtra = extraValue is { } extra ? Raw(extra, "extra") : null;
-        ITriggerParameter? settledExtra = Settle(slots.Extra, extraValue, rawExtra, existing?.Extra, "extra", type, targetType);
+        ITriggerParameter? settledExtra = Settle(slots.Extra, extraValue, rawExtra, existing?.Extra, keepsItsKind, "extra", type, targetType);
 
         var draft = new TriggerInstance(RectangleInt2.Zero)
         {
@@ -197,7 +198,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         return new Composed(type, targetType, settledTarget, settledTimer, settledExtra, plugin);
     }
 
-    private ITriggerParameter? Settle(TriggerSlot slot, TriggerValue? value, ITriggerParameter? raw, ITriggerParameter? existing, string name, TriggerType type, TriggerTargetType targetType)
+    private ITriggerParameter? Settle(TriggerSlot slot, TriggerValue? value, ITriggerParameter? raw, ITriggerParameter? existing, bool keepsItsKind, string name, TriggerType type, TriggerTargetType targetType)
     {
         if (value is not null)
         {
@@ -214,7 +215,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
             return settled;
         }
 
-        if (existing is not null && slot.Accepts(existing) && (existing is not TriggerParameterUshort number2 || slot.ResolveNumber(number2.Key, Level) is not null))
+        if (existing is not null && slot.Accepts(existing) && (existing is not TriggerParameterUshort kept || Keeps(slot, kept, keepsItsKind)))
             return existing;
 
         if (slot.IsUnused)
@@ -223,6 +224,10 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         return slot.ResolveNumber(0, Level)
             ?? throw new CommandInvalidArgumentsException($"Give the {name}: a {EnumNames.Of(type)} trigger with the target type {EnumNames.Of(targetType)} takes {Describe(slot)}.");
     }
+
+    // The trigger window also takes a number that the level file has no room for. A trigger with such a number keeps it until its kind changes.
+    private bool Keeps(TriggerSlot slot, TriggerParameterUshort existing, bool keepsItsKind)
+        => slot.TakesAnyNumber && keepsItsKind || slot.ResolveNumber(slot.NumberOf(existing), Level) is not null;
 
     // The value of a parameter as the agent gave it, before the range of the parameter is known: a number has no words yet.
     private ITriggerParameter Raw(TriggerValue value, string name)
@@ -250,10 +255,10 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
 
     private static TriggerParameterUshort Number(int number, string name)
     {
-        if (number < 0 || number > ushort.MaxValue)
-            throw new CommandInvalidArgumentsException($"The {name} {number} is out of range; a parameter of a trigger is a number from 0 to {ushort.MaxValue}.");
+        if (number < short.MinValue || number > ushort.MaxValue)
+            throw new CommandInvalidArgumentsException($"The {name} {number} is out of range; triggers.options says from which number to which number a parameter goes.");
 
-        return new TriggerParameterUshort((ushort)number);
+        return new TriggerParameterUshort(unchecked((ushort)number));
     }
 
     private ITriggerParameter Plugin(TriggerValue value)
@@ -330,6 +335,10 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
     private void NoteMisreadValues(Room room, TriggerInstance trigger, List<string> notes)
     {
         notes.AddRange(SectorTimer.MisreadIn(Settings, room).Where(timer => timer.Setup == trigger).Select(timer => timer.Describe(Settings)));
+
+        // The timer of a camera is one of its own.
+        if (trigger is { TargetType: TriggerTargetType.Camera, Timer: TriggerParameterUshort { Key: > (ushort)short.MaxValue } negative })
+            notes.Add($"The timer of the camera is negative, but {Settings.Engine.Name} reads it as {negative.Key & TriggerSlots.TimerLimit}: the timer of a camera has no sign.");
 
         notes.AddRange(TriggerMisreads.Of(Settings, trigger).Select(static misread => misread.Problem + " " + misread.Advice));
     }
@@ -417,6 +426,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
             slot.IsUnused,
             slot.TakesNumbers,
             slot.TakesAnyNumber,
+            slot.TakesAnyNumber ? slot.NumberMinimum : null,
             slot.TakesAnyNumber ? slot.NumberLimit : null,
             slot.TakesNumbers ? slot.Choices(Level)?.Count : 0,
             slot.ObjectKinds,
@@ -447,7 +457,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         var parts = new List<string>();
 
         if (slot.TakesAnyNumber)
-            parts.Add($"a number from 0 to {slot.NumberLimit}");
+            parts.Add($"a number from {slot.NumberMinimum} to {slot.NumberLimit}");
         else if (slot.TakesNumbers)
             parts.Add($"one of {slot.Choices(Level)?.Count.ToString() ?? "the"} numbers that triggers.options lists with choices");
 

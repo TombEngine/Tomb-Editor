@@ -13,6 +13,7 @@ namespace TombEditor.Commands.Triggers;
 /// <param name="Unused">Whether the parameter is unused.</param>
 /// <param name="Numbers">Whether it takes a number.</param>
 /// <param name="AnyNumber">Whether it takes any number up to a limit.</param>
+/// <param name="MinNumber">The lowest number it keeps.</param>
 /// <param name="MaxNumber">The highest number it keeps.</param>
 /// <param name="Choices">The number of numbers in its lists.</param>
 /// <param name="Objects">The kinds of object it can name.</param>
@@ -22,7 +23,8 @@ public sealed record TriggerParameterInfo(
     [property: Description("The parameter: target, timer, extra or plugin.")] TriggerParameterName Name,
     [property: Description("Whether the parameter is unused for this trigger and target type: leave it out.")] bool Unused,
     [property: Description("Whether the parameter takes a number.")] bool Numbers,
-    [property: Description("Whether it takes any number from 0 to maxNumber, and not only the numbers of its list.")] bool AnyNumber,
+    [property: Description("Whether it takes any number from minNumber to maxNumber, and not only the numbers of its list.")] bool AnyNumber,
+    [property: Description("The lowest number that the parameter keeps when it takes any number: -128 for a timer, as in the trigger window of the editor, and 0 for the others; null otherwise.")] int? MinNumber,
     [property: Description("The highest number that the parameter keeps when it takes any number (the level compiler keeps 10 bits of a target and 8 bits of a timer or an extra); null otherwise.")] int? MaxNumber,
     [property: Description("How many numbers its lists hold (ask with choices to read them page by page); 0 when it has no list, null when a list could not be read (a list of script strings needs the language file of the script folder).")] int? Choices,
     [property: Description("The kinds of object that the parameter can name: moveable, static, camera, sink or flybyCamera; empty when it names no object.")] IReadOnlyList<TriggerObjectKind> Objects,

@@ -24,4 +24,10 @@ public interface IRulesServices
     /// <summary>Puts the movement limits of the level back to the engine defaults.</summary>
     /// <returns>The movement limits after the change and what changed.</returns>
     MovementResult ResetMovement();
+
+    /// <summary>Sets whether agents may make only square floors and ceilings in the level, as one undo step of the level settings.</summary>
+    /// <param name="arguments">Whether only square ones are wanted.</param>
+    /// <returns>The rule after the change; no step is recorded when the level had it already.</returns>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandRefusedException">The engine has no triangles, or a level resource is still being reloaded.</exception>
+    OnlySquaresResult SetOnlySquares(SetOnlySquaresArguments arguments);
 }

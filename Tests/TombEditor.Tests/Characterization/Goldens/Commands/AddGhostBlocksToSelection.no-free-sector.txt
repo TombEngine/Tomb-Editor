@@ -7,7 +7,7 @@ selection: ghost-sector: fixture=TombEngine mode=Geometry rooms=[0] sectors=(4,3
 outcome: completed
 level: unchanged
 messages: 
-  [Warning] No ghost blocks were added. You already have it in specified area.
+  [Warning] No ghost blocks were added. Each sector of the area has one already.
 events: 
   MessageEvent
 configuration changes: none

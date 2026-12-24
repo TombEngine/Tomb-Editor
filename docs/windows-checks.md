@@ -1624,6 +1624,14 @@ In the game (TombEngine, TR4 or TRNG, TR3; TR1 and TR2 for the warnings):
 
 ## Run 11: the fixes before version 3.0
 
+Done. The report is `docs/windows-report-11.md` on the branch `claude/windows-checks`, with pictures. All points work but these:
+
+- 5, TR1 and TR5: no game was there, only the files were looked at. TR1X keeps an antitrigger and an antipad apart.
+- 5, TR3 was played with tomb3 2.0.2.0, which is a changed engine.
+- 5, TR4: sequence 8 plays when it is the first one of the level. [open-work.md](open-work.md) says when it does not.
+- 5, TR4: the move timer counts. The view jumps with 0 and slides with 10.
+- 6, TR3X: the room with a sprite has none in the game, because the editor leaves it out.
+
 Only what changed after run 10. [change-list.md](change-list.md) says what is new, and [engine-corrections.md](engine-corrections.md) what is
 known to be wrong and left. Most corrections of the engines were only read in their sources, so this run is the first time that a game says
 yes or no. A "no" is a result too: write down what the game did.

@@ -791,15 +791,13 @@ camera window: the modes                                                        
     a = Default
     b = Default, Locked
     c = Default, Locked, Sniper
-camera window: the move timer is enabled                                        | yes       | yes       | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes
 camera window: the glide out is enabled                                         | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 cameras.edit mode Locked                                                        | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR3: A camera in {engine} cannot be locked; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {engine}: default.
 cameras.edit mode Sniper                                                        | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | refused   | refused
     TR1 TR2 TR3: A camera in {engine} cannot be sniper; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {engine}: default.
     TR4 TR1X TR2X TR3X TRNG TRNGCE TEN: A camera in {engine} cannot be sniper; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {engine}: default, locked.
-cameras.edit move timer                                                         | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-    TR3 TR4 TR5: {engine} does not use the move timer of a camera.
+cameras.edit move timer                                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 cameras.edit glide out                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Only TRNG and TRNG Community Edition use the glide out of a camera; the level is {engine}.
 flybys.list: the game plays flybys, with the conversion to cinematic frames off | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
@@ -1236,8 +1234,8 @@ rules.get: the limit overlapCount                                               
 rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
 rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 16384     | 16384     | 32768     | 32768     | 32768     | 32767     | 32767     | none
 rules.set-movement of the crawl height                                           | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
-    TR1 TR2: The engine of {engine} has no crawling, so the level has no crawl height. Leave crawlHeight out.
-    TR1X TR2X: Lara can crawl in {engine}, but a level for it is judged without crawling, because a player can switch it off, so the level has no crawl height. Leave crawlHeight out.
+    TR1 TR2: {engine} has no crawling. Leave crawl and crawlHeight out.
+    TR1X TR2X: The box "Lara can crawl" of the level settings is not ticked, so the level has no crawl height. Leave crawlHeight out, or give crawl: true with it when the user asked for crawling.
 build.stairs with steps of an eighth of a click                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: A rise of 32 units does not divide into 4 equal rows of whole clicks. Pass a rise such as 1024, or change the length of the area.
 pathfinding.summary: the kinds of enemy                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
@@ -1262,11 +1260,13 @@ level.playability: how the player finishes a level without a finish             
 == Level settings window: the controls that a user can reach == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 AgressiveFloordataPacking                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 AgressiveTexturePacking                                         | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+CanCrawl                                                        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 CompressTextures                                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 Dither16BitTextures                                             | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 GameEnableExtraBlendingModes                                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
 GameEnableExtraReverbPresets                                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
 GameEnableQuickStartFeature                                     | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+OnlySquareSurfaces                                              | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 RearrangeVerticalRooms                                          | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 RemapAnimatedTextures                                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 Room32BitLighting                                               | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no

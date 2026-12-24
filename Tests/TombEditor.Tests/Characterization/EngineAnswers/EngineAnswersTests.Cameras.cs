@@ -19,7 +19,6 @@ public partial class EngineAnswersTests
             => new(bench.Open(engine).Handles.Camera);
 
         table.Ask("camera window: the modes", engine => CameraWindow(engine).Modes.Select(static item => item.Mode));
-        table.Ask("camera window: the move timer is enabled", engine => CameraWindow(engine).IsMoveTimerEnabled);
         table.Ask("camera window: the glide out is enabled", engine => CameraWindow(engine).IsGlideOutEnabled);
 
         void Edit(string question, Func<object, object> arguments)

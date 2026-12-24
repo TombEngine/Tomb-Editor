@@ -64,6 +64,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
             _settings = editor.Level.Settings.Clone();
 
+            IMessageService messages = ServiceLocator.ResolveService<IMessageService>();
+
             TrxTextureDepths = new[]
             {
                 _localizationService["TrxDepthDefault"],
@@ -86,6 +88,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             Sky = CreateCustomResource("pcsky.raw", "BrowseSkyTitle", () => _settings.SkyTextureFilePath, path => _settings.SkyTextureFilePath = path, _settings.LoadSkyTexture);
             Tr5Sprites = CreateCustomResource("Extra.Tr5.pc", "BrowseTr5SpritesTitle", () => _settings.Tr5ExtraSpritesFilePath, path => _settings.Tr5ExtraSpritesFilePath = path, _settings.LoadTr5ExtraSprites);
             PlayerMovement = new PlayerMovementViewModel(_settings, _localizationService);
+            Notes = new LevelNotesViewModel(editor.Level.Settings.LevelFilePath, messages, _localizationService);
 
             BuildStaticMeshMerges();
 
@@ -100,7 +103,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             foreach (var geometry in _settings.ImportedGeometries)
                 ImportedGeometries.Add(new ImportedGeometryRow(_settings, geometry, _replacement));
 
-            _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, _editor, _dialogService, ServiceLocator.ResolveService<IMessageService>());
+            _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, _editor, _dialogService, messages);
 
             Textures.CollectionChanged += (_, _) => SyncResources();
             WadRows.CollectionChanged += (_, _) =>
@@ -419,6 +422,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             OnPropertyChanged(nameof(SupportsSamplePaths));
             OnPropertyChanged(nameof(CatalogsPrompt));
             OnPropertyChanged(nameof(SamplesPrompt));
+            OnPropertyChanged(nameof(HasTriangles));
+            OnPropertyChanged(nameof(OnlySquareSurfaces));
             PlayerMovement.NotifyGameVersionChanged();
             RaiseAllValidity();
             PopulateSoundInfoList();
@@ -546,6 +551,14 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         // Gameplay tab.
 
         public PlayerMovementViewModel PlayerMovement { get; }
+
+        /// <summary>Gets the notes of the level for AI agents.</summary>
+        public LevelNotesViewModel Notes { get; }
+
+        /// <summary>Gets whether the engine has triangles, so that the builder can decide whether agents may make them. Without them agents never do unless they are told to.</summary>
+        public bool HasTriangles => _settings.Engine.Sectors.HasTriangles;
+
+        public bool OnlySquareSurfaces { get => _settings.OnlySquareSurfaces || !HasTriangles; set => SetSetting(_settings.OnlySquareSurfaces, value, v => _settings.OnlySquareSurfaces = v); }
 
         // Misc tab.
 
@@ -842,7 +855,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private bool TryApply()
         {
             // A command that is run in code does not ask whether it can run.
-            if (!IsNothingLoading || !_editor.EnsureNoResourceChangePending())
+            if (!IsNothingLoading || !_editor.EnsureNoResourceChangePending() || !Notes.TrySave())
                 return false;
 
             CommitCollections();

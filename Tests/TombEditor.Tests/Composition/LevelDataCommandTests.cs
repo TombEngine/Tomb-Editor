@@ -226,6 +226,51 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ATimerCanBeNegative_AsInTheTriggerWindow_AndAnotherEditKeepsIt(TRVersion.Game version)
+    {
+        WithRig(rig =>
+        {
+            rig.Editor.Level.Settings.GameVersion = version;
+
+            object New(int timer, string targetType = "object", ObjectInstance? target = null)
+                => new { room = 0, area = new { x0 = 2, z0 = 5, x1 = 2, z1 = 5 }, type = "trigger", targetType, target = new { @object = Target(rig.Editor, target ?? rig.Handles.Door) }, timer = new { number = timer } };
+
+            TriggerResult added = rig.Run(TriggersCommandIds.Add, Json(New(-5))).ReadValue<TriggerResult>()!;
+            TriggerInstance trigger = rig.Handles.Hall.Sectors[2, 5].Triggers.Single();
+
+            Assert.AreEqual((-5, "-5"), (added.Trigger.Trigger.Timer?.Number, added.Trigger.Trigger.Timer?.Name));
+            Assert.AreEqual(new TriggerParameterUshort(0xFFFB), trigger.Timer);
+            Assert.IsFalse(added.Notes.Any(static note => note.Contains("timer", StringComparison.Ordinal)), string.Join(" ", added.Notes));
+
+            TriggerResult edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), codeBits = 3 })).ReadValue<TriggerResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "codeBits" }, edited.Changed.ToArray());
+            Assert.AreEqual(-5, edited.Trigger.Trigger.Timer?.Number);
+
+            trigger.Timer = new TriggerParameterUshort(300);
+            edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), codeBits = 5 })).ReadValue<TriggerResult>()!;
+            Assert.AreEqual(300, edited.Trigger.Trigger.Timer?.Number, "A number of the trigger window that the commands do not take stays too.");
+
+            foreach (int refused in new[] { -129, 256, 100000 })
+            {
+                CommandRunResult result = rig.Run(TriggersCommandIds.Add, Json(New(refused)));
+
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, result.Outcome);
+
+                if (refused < 1000)
+                    StringAssert.Contains(result.Message, "a number from -128 to 255");
+            }
+
+            TriggerResult camera = rig.Run(TriggersCommandIds.Add, Json(New(-5, "camera", rig.Handles.Camera))).ReadValue<TriggerResult>()!;
+
+            Assert.IsTrue(camera.Notes.Any(static note => note.Contains("reads it as 251", StringComparison.Ordinal)), string.Join(" ", camera.Notes));
+        });
+    }
+
+    [TestMethod]
     public void AFlybySequenceThatTheEngineHasNoRoomForIsRefused_ButACameraKeepsTheOneItHas()
     {
         WithRig(rig =>
@@ -735,6 +780,8 @@ public class LevelDataCommandTests
             () =>
             {
                 using var guard = new WindowCreationGuard();
+
+                NgCatalogLoader.EnsureLoaded();
 
                 (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
 

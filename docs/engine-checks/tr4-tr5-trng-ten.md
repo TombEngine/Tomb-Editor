@@ -323,8 +323,8 @@ C2: sniper camera | TR5 | yes | SniperCamActive = flags & 3 | MATCHES | t5:game/
 C2: sniper camera | TRNG | no | not tested | MATCHES | by TR4 t4:game/control.cpp:771 | basic TR4 code; TRNG is not known to change it
 C2: sniper camera | TRNGCE | no | not tested | MATCHES | by TR4 t4:game/control.cpp:771 | basic TR4 code; TRNG is not known to change it
 C2: sniper camera | TombEngine | no | none | MATCHES | ten:Game/LevelCamera.h:9 | 
-C3: move timer | TR4 | no | goes into camera.speed, which a fixed camera does not use for its move | MATCHES | t4:game/control.cpp:782 | the compiler writes it all the same
-C3: move timer | TR5 | no | same | MATCHES | t5:game/control.cpp:2455 | 
+C3: move timer | TR4 | yes | goes into camera.speed: the camera itself jumps, but its look target slides from one camera with a target to the next unless the timer is 0 | MATCHES | t4:game/control.cpp:782; t4:game/camera.cpp:1289-1303 | seen in the original game: 0 jumps, 10 slides
+C3: move timer | TR5 | yes | same | MATCHES | t5:game/control.cpp:2455; t5:game/camera.cpp:237-256 | read only
 C3: move timer | TRNG | yes | not visible | CANNOT CHECK | - | camera code is a placeholder
 C3: move timer | TRNGCE | yes | not visible | CANNOT CHECK | - | camera code is a placeholder
 C3: move timer | TombEngine | yes | speed of the camera | MATCHES | ten:Game/control/trigger.cpp:677 | 
@@ -338,7 +338,7 @@ C5: flyby cameras | TR5 | yes | used | MATCHES | t5:specific/file.cpp:896 |
 C5: flyby cameras | TRNG | yes | used | MATCHES | by TR4 t4:specific/file.cpp:982 | basic TR4 code; TRNG is not known to change it
 C5: flyby cameras | TRNGCE | yes | used | MATCHES | by TR4 t4:specific/file.cpp:982 | basic TR4 code; TRNG is not known to change it
 C5: flyby cameras | TombEngine | yes | used | MATCHES | ten:Game/spotcam.cpp:196 | 
-C5 limit: flyby sequence number, number of cameras | TR4 | 0-255, no count limit | SpotRemap[8], CameraCnt[8]: numbers 0-7; SpotCam[128]; nothing is checked | DIFFERS | t4:game/spotcam.cpp:240 | arrays at :12, :49
+C5 limit: flyby sequence number, number of cameras | TR4 | 0-255, no count limit | SpotRemap[8], CameraCnt[8]: numbers 0-7; SpotCam[128]; nothing is checked | DIFFERS | t4:game/spotcam.cpp:240 | arrays at :12, :49; what the numbers from 8 on change: section 4, entry 4
 C5 limit: flyby sequence number, number of cameras | TR5 | 0-255, no count limit | numbers 0-15; SpotCam[256] | DIFFERS | t5:game/spotcam.cpp:96 | arrays at :15, :25
 C5 limit: flyby sequence number, number of cameras | TRNG | 0-255 | not visible | CANNOT CHECK | - | the sequence table is not in TRNG-CE
 C5 limit: flyby sequence number, number of cameras | TRNGCE | 0-255 | not visible | CANNOT CHECK | - | the sequence table is not rewritten; SpotCam[320] is TRNG-CE only
@@ -459,7 +459,7 @@ id | right in the engine
 2a-1, D8 bump maps TR5 | The compiler. TR5 loads and draws them (t5:specific/file.cpp:532, drawroom.cpp:1109). The window's "no" is wrong.
 2a-2b extra blend modes | Neither by itself. Native TR4 draws no level face above mode 2 (t4:specific/output.cpp:148), so the modes need a FLEP exe. The compiler should lower a stored mode when the option is off.
 2a-3, D18 quicksand in TR4, TR5 | The window's "no". The bit 0x4 is dead there.
-2a-4, D17 cameras | Locked: used in TR4, TR5, TEN. Sniper: TR5 only. Glide out: read by none of TR4, TR5, TEN (optional FLEP patch for NG). Move timer: no effect in TR4, TR5; used in TEN; TRNG not visible. The window is right, the written bits are dead.
+2a-4, D17 cameras | Locked: used in TR4, TR5, TEN. Sniper: TR5 only. Glide out: read by none of TR4, TR5, TEN (optional FLEP patch for NG). Move timer: used in TEN; in TR4, TR5 and TRNG 0 makes the view jump to the new target and any other number makes it slide.
 2a-5, D1 flip groups | Room for 10 in TR4, 255 in TR5, 32 in TRNG and TRNG-CE, 256 in TEN. The editor's 14 is wrong for TR4 only.
 2a-7 reverb | Neither. Native TR4 and TR5 play no reverb at all (the call is commented out). Extra presets are a FLEP patch.
 2a-11 horizon TR5 | The catalog: 454. WadMoveable.GetHorizon (459) is wrong.
@@ -486,6 +486,12 @@ Each was read a second time with the aim to disprove it.
 3. TR4 native, flip groups 10-14. flipmap[10] (t4:game/control.cpp:60). Input: flip group 12 with a flip trigger. Correction: MaxGroup 9 for native TR4.
 4. TR4 and TR5, flyby sequences. TR4 has 8 (numbers 0-7) and 128 cameras, TR5 16 (0-15) and 256 cameras, nothing is checked (t4:game/spotcam.cpp:240, t5:game/spotcam.cpp:96).
    Input: sequence 9 in TR4. Correction: a limit per engine and a warning.
+   What a number above 7 changes, read as assembler in the original tomb4.exe (0x45F490 fills the table at the start of the level, 0x45F6EF reads it when a sequence starts).
+   The table starts at 0x7F57C8. Behind it lie: 8 and 9 the number of the camera where the last sequence was (0x7F57D0), 10 and 11 the number of the last sequence (0x7F57D2),
+   12 to 15 the field of view of the camera and its old value (0x7F57D4, 0x7F57D6), 16 to 23 nothing that the code names, from 24 on the look targets of the running sequence (0x7F57E0).
+   So sequence 8 plays right when it is the first one after the level was loaded, as in a small level that was played. After any other sequence, or a second time, the game
+   reads the place of that camera as the table entry and plays another sequence or none. 10 and above are wrong from the first time on, 12 to 15 because the game sets the field of view at every
+   moment. 8 and 9 were not played after another sequence. For TR5 only the size of the table is known (t5:game/spotcam.cpp:25).
 5. TR5, finish trigger. The number and the start position are ignored: always the next level (t5:game/control.cpp:2517). Input: finish level 5 in level 2 goes to 3.
    Correction: TriggerCheck and PlayabilityText: unused in TR5.
 6. TR5, secret trigger. No case in TestTriggers. Input: target Secret 1: nothing happens. Correction: do not offer it for TR5 (NgParameterInfo.cs:76), or warn.

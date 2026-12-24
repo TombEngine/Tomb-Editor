@@ -62,7 +62,7 @@ public sealed class PlayabilityAnalysis
         _level = level;
         _game = level.Settings.GameVersion;
         _space = new LevelSpace(level);
-        _rules = new MovementRules(_space, level.Settings.MovementProfile.ForGame(_game));
+        _rules = new MovementRules(_space, MovementProfile.Of(level.Settings));
         _finder = new RouteFinder(_rules);
         _maxPlaces = maxPlaces;
     }

@@ -51,11 +51,12 @@ public sealed class TriggerSlot
     private readonly NgParameterRange _range;
     private readonly NgParameterRange[] _parts;
 
-    internal TriggerSlot(NgParameterRange range, int numberLimit)
+    internal TriggerSlot(NgParameterRange range, int numberLimit, int numberMinimum = 0)
     {
         _range = range;
         _parts = range.Kind == NgParameterKind.Choice ? [.. range.Choices] : [range];
         NumberLimit = numberLimit;
+        NumberMinimum = numberMinimum;
 
         ObjectKinds = [.. _parts.Select(static part => ObjectKindOf(part.Kind)).OfType<TriggerObjectKind>().Distinct()];
         TakesRooms = _parts.Any(static part => part.Kind == NgParameterKind.Rooms255);
@@ -80,11 +81,14 @@ public sealed class TriggerSlot
     /// <summary>Gets a value indicating whether the parameter takes a number.</summary>
     public bool TakesNumbers { get; }
 
-    /// <summary>Gets a value indicating whether the parameter takes any number from 0 to <see cref="NumberLimit"/>, not only the numbers of a list.</summary>
+    /// <summary>Gets a value indicating whether the parameter takes any number from <see cref="NumberMinimum"/> to <see cref="NumberLimit"/>, not only the numbers of a list.</summary>
     public bool TakesAnyNumber { get; }
 
     /// <summary>Gets the highest number that the parameter keeps when it takes any number: the level compilers keep only the low bits of a parameter (see <see cref="TriggerSlots"/>).</summary>
     public int NumberLimit { get; }
+
+    /// <summary>Gets the lowest number that the parameter keeps when it takes any number: below 0 for a timer only.</summary>
+    public int NumberMinimum { get; }
 
     /// <summary>Lists the numbers that the parameter can take from its lists, with their words.</summary>
     /// <param name="level">The level, whose sounds, objects and script strings some lists come from.</param>
@@ -120,14 +124,21 @@ public sealed class TriggerSlot
     /// <returns>The parameter, or <see langword="null"/> when the parameter does not take this number.</returns>
     public TriggerParameterUshort? ResolveNumber(int number, Level level)
     {
-        if (!TakesNumbers || number < 0 || number > ushort.MaxValue)
+        if (!TakesNumbers)
             return null;
 
         if (Choices(level)?.FirstOrDefault(choice => choice.Number == number) is { } choice)
             return new TriggerParameterUshort((ushort)number, choice.Name);
 
-        return TakesAnyNumber && number <= NumberLimit ? new TriggerParameterUshort((ushort)number) : null;
+        // A negative number is stored in all 16 bits, as the trigger window stores it.
+        return TakesAnyNumber && number >= NumberMinimum && number <= NumberLimit ? new TriggerParameterUshort(unchecked((ushort)number)) : null;
     }
+
+    /// <summary>Gets the number that a stored parameter means here, as the trigger window shows it: a parameter that takes any number can be negative.</summary>
+    /// <param name="parameter">The parameter as it is stored.</param>
+    /// <returns>The number, which <see cref="ResolveNumber"/> turns into the parameter again when it is in the range.</returns>
+    public int NumberOf(TriggerParameterUshort parameter)
+        => TakesAnyNumber ? unchecked((short)parameter.Key) : parameter.Key;
 
     /// <summary>Tells whether the parameter takes a value, as the trigger window checks it.</summary>
     /// <param name="parameter">The value, or <see langword="null"/> for none.</param>

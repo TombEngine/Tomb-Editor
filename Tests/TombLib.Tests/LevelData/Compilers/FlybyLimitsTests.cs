@@ -21,6 +21,7 @@ public sealed class FlybyLimitsTests
         string warning = WarningsWith(version, 3, "flyby sequence", (highest, 0), (highest + 1, 0), (highest + 1, 1)).Single();
 
         StringAssert.StartsWith(warning, $"The flyby sequence {highest + 1} is above {highest}, the highest that {version} has room for");
+        StringAssert.Contains(warning, "another sequence may play instead, or none");
     }
 
     [TestMethod]

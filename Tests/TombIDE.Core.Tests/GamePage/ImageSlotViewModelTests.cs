@@ -47,7 +47,7 @@ public class ImageSlotViewModelTests
 		GamePageViewModel old = await _harness.OpenAsync(EngineIds.Tr2Main, "Old Engine");
 
 		Assert.IsFalse(old.Images.IsVisible, "An engine that has no slot has no section.");
-		CollectionAssert.AreEqual(new[] { GameSectionIds.Project, GameSectionIds.Icon, GameSectionIds.Splash }, old.VisibleSections.Select(static section => section.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { GameSectionIds.Project, GameSectionIds.Notes, GameSectionIds.Icon, GameSectionIds.Splash }, old.VisibleSections.Select(static section => section.Id).ToArray());
 	}
 
 	[TestMethod]

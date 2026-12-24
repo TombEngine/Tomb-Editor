@@ -75,7 +75,8 @@ internal static class Tr2X
         {
             Types = [.. Tr2.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
             TargetTypes = [.. Tr2.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
-            MaxFlipMap = null
+            MaxFlipMap = null,
+            HasSignedTimer = true
         },
 
         Sounds = Tr2.Spec.Sounds with

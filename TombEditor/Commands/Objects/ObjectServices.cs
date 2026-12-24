@@ -23,6 +23,8 @@ namespace TombEditor.Commands.Objects;
 /// </summary>
 public sealed class ObjectServices : IObjectServices
 {
+    private const string FullWallText = "A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.";
+
     private readonly EditorAccessor _editor;
     private readonly bool _selectResults;
 
@@ -298,7 +300,7 @@ public sealed class ObjectServices : IObjectServices
         else if (instance is GhostBlockInstance ghost)
         {
             if (room.GetSector(sector).IsFullWall)
-                throw new CommandRefusedException("A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.", PopupType.Info);
+                throw new CommandRefusedException(FullWallText, PopupType.Info);
 
             if (!new GhostBlockPlacing(editor, instance => editor.SelectedObject = instance).TryPlace(room, sector, ghost, _selectResults))
                 throw new CommandRefusedException("You can't place two ghost blocks in one sector.", PopupType.Info);
@@ -313,13 +315,27 @@ public sealed class ObjectServices : IObjectServices
         Editor editor = Current;
         RectangleInt2 area = region.Bounds;
         var added = new List<GhostBlockInstance>();
+        bool hasGhostBlocks = false;
+        bool hasFullWalls = false;
 
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
             {
-                if (!region.Contains(x, z) || room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsFullWall)
+                if (!region.Contains(x, z))
                     continue;
+
+                if (room.Sectors[x, z].HasGhostBlock)
+                {
+                    hasGhostBlocks = true;
+                    continue;
+                }
+
+                if (room.Sectors[x, z].IsFullWall)
+                {
+                    hasFullWalls = true;
+                    continue;
+                }
 
                 var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(x, z) };
 
@@ -330,13 +346,21 @@ public sealed class ObjectServices : IObjectServices
         }
 
         if (added.Count == 0)
-            throw new CommandRefusedException("No ghost blocks were added. You already have it in specified area.", PopupType.Warning);
+            throw new CommandRefusedException("No ghost blocks were added. " + WhyNoneFits(hasGhostBlocks, hasFullWalls), PopupType.Warning);
 
         editor.RoomSectorPropertiesChange(room);
         editor.UndoManager.PushGhostBlockCreated(added);
 
         return added.Count;
     }
+
+    private static string WhyNoneFits(bool hasGhostBlocks, bool hasFullWalls)
+        => (hasGhostBlocks, hasFullWalls) switch
+        {
+            (false, true) => FullWallText,
+            (true, true) => "Each sector of the area has one already or is a full wall, which has no floor or ceiling for a ghost block.",
+            _ => "Each sector of the area has one already."
+        };
 
     /// <inheritdoc />
     public MoveableInstance MoveLara(Room room, VectorInt2 sector)

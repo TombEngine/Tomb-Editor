@@ -209,7 +209,7 @@ public enum TriggerParameterKind
 public sealed record TriggerParameter(
     [property: Description("What the parameter is: number, text, object or room.")] TriggerParameterKind Kind,
     [property: Description("The words that the editor shows for the parameter.")] string Name,
-    [property: Description("The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number.")] int? Number,
+    [property: Description("The number, as triggers.edit takes it; null when the parameter is no number.")] int? Number,
     [property: Description("The text; null when the parameter is no text.")] string? Text,
     [property: Description("The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room.")] ObjectSummary? Object,
     [property: Description("The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object.")] string? Fingerprint,

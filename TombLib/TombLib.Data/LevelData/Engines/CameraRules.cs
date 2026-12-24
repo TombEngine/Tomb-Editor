@@ -45,9 +45,6 @@ public sealed record CameraRules
     /// </summary>
     public required bool WritesGlideOut { get; init; }
 
-    /// <summary>Gets a value indicating whether the move timer of a camera counts.</summary>
-    public required bool HasMoveTimer { get; init; }
-
     /// <summary>Gets a value indicating whether a camera can glide out.</summary>
     public required bool HasGlideOut { get; init; }
 

@@ -1,7 +1,7 @@
 # Where the suite and the engines disagree
 
 Found by comparing the rules of the editor with the sources of the engines: TRX, tomb3-legacy, tomb4-legacy, tomb5, TR2Main, TRNG
-Community Edition and TombEngine. Nothing on this page is corrected yet, and nothing was tried in a game. Every correction changes what
+Community Edition and TombEngine. Nothing on this page is corrected yet, and an entry says so when it was tried in a game. Every correction changes what
 the suite does, so each one is a commit of its own. The reports with file and line are in [engine-checks](engine-checks/).
 
 The corrections get a pull request of their own, after the one that only moves the rules. An entry goes in when all of this is done:
@@ -33,8 +33,7 @@ original game.
 | --- | --- | --- | --- | --- |
 | 11f | TRNG, TRNG CE | Action 70 has no speed to choose, so nothing moves | Offer the extra 1 to 127 | read |
 | 13 | TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group, as for TR1, TR2 and TR3 | read |
-| 15 | TR3, TR4, TR5 | The move timer of a camera is hidden and still written. The games set the speed of the camera from it, but move the camera with a fixed speed, so it may only matter where two cameras with different targets follow each other. Modes and glide out that the engine does not read are corrected | Keep the timer unless a game check shows that it does harm | read, needs the game |
-| 16 | TR3, TR3X | The engine draws room sprites, the editor leaves them out | Write them | read, the tint needs the game |
+| 16 | TR3, TR3X | The engine draws room sprites. The editor leaves them out without a warning, because `ObjectRules.HasRoomSprites` is false for TR3 (`Specs/Tr3.cs`). TR3X was tried in the game: six sprites written by hand into the compiled file are drawn by TRX 1.12 in the right places | The owner decides: write them, or warn that they are missing in the game | TR3X seen in the game, TR3 read; the tint needs the game |
 | 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
 | 20 | TRNG, TRNG CE | Texture infos above 16384 show wrong textures on rooms, unless the script turns on the extra tail infos. The editor says 32767. TR4 and TR5 are corrected | Limit 16384, and name the setting of the script | read in the exe |
 | 21 | TR5, TR3X | Footstep sounds Custom 1 and 2 are offered. The table of the TR5 source has 14 sounds, and what lies behind it in the game is not known; TR3X was not looked at. (In TR3 and TR4 both play the sound of mud, and they are not offered any more) | Do not offer them | TR5 read, TR3X not known |
@@ -52,14 +51,18 @@ original game.
 - TR5: flyby flag 8 shakes the camera, flag 1 is slow motion unless the timer is negative; "no lens flare" makes a gas room; light effects of
   rooms do nothing; nothing reads beetle sectors.
 - TR3, TR4 and TR5 play no reverb.
+- TR3, TR4, TR5 and TRNG: the move timer of a camera only knows 0 and not 0. The camera is at its new place at once. With 0 the view jumps to the new
+  target too, with any other number it slides there. Seen in the original TR4, with 0 and 10; read for the others.
+  The camera window does not say so.
 - TR2: the timer of a sound track trigger delays the track. TR3 to TR5: one shot on such a trigger does not mean once.
 - TR4: extra blend modes need FLEP, else the faces are invisible. All fog bulbs after the 20th are dropped.
 - TRNG: cold hurts only in water.
-- TRNG: reverb, extra blend modes, 32-bit room light, glide out of a camera and the footstep sounds Custom 1 and 2 need FLEP. The move timer of a camera only
-  knows 0 and not 0. Script export of condition 23 and 24 is wrong. Values above 255 are cut in flip effects 175, 176, 178, 179, 204, 360, 361 and 391.
+- TRNG: reverb, extra blend modes, 32-bit room light, glide out of a camera and the footstep sounds Custom 1 and 2 need FLEP.
+  Script export of condition 23 and 24 is wrong. Values above 255 are cut in flip effects 175, 176, 178, 179, 204, 360, 361 and 391.
 
 ## 5. Not known
 
 - TR1 has no source here, so about half of its rules rest on TRX.
 - TRNG: what NGLE writes for a negative timer, and how most of the overruns look in the game.
+- TR1 and TR2: whether the timer of a sector has a sign, as in all others.
 - TR2: trigger types, slopes and enemy zones.
