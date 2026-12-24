@@ -48,12 +48,12 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		string levelsFolder = project.LevelsDirectory;
 
 		if (!Directory.Exists(levelsFolder))
-			return new LevelScanResult(project, [], [], []);
+			return new LevelScanResult(project, [], [], [], []);
 
 		LevelScan scan = await Task.Run(() => Scan(project, levelsFolder, updateGameSettings, progress, cancellationToken), cancellationToken).ConfigureAwait(false);
 
 		if (scan.Added.Count == 0)
-			return new LevelScanResult(project, [], scan.StrayFiles, scan.Failures);
+			return new LevelScanResult(project, [], scan.StrayFiles, scan.Failures, scan.Repairs);
 
 		// What was listed since the scan started is not listed twice.
 		ProjectDocument document = await _documents.UpdateAsync(
@@ -61,7 +61,7 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 			current => current with { Levels = [.. current.Levels, .. scan.Added.Where(added => !LevelRecords.IsListed(current, project.Root, added.Folder))] },
 			cancellationToken).ConfigureAwait(false);
 
-		return new LevelScanResult(currentProject().WithDocument(document), scan.Added, scan.StrayFiles, scan.Failures);
+		return new LevelScanResult(currentProject().WithDocument(document), scan.Added, scan.StrayFiles, scan.Failures, scan.Repairs);
 	}
 
 	private static LevelScan Scan(Project project, string levelsFolder, bool updateGameSettings, IProgress<LevelScanProgress>? progress, CancellationToken cancellationToken)
@@ -70,6 +70,7 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		string[] folders = [.. FolderReader.GetFolders(levelsFolder).Select(Path.TrimEndingDirectorySeparator).Order(StringComparer.OrdinalIgnoreCase)];
 		var added = new List<LevelEntry>();
 		var failures = new List<Prj2UpdateFailure>();
+		var repairs = new List<Prj2Repair>();
 		int processed = 0;
 
 		progress?.Report(new LevelScanProgress(0, folders.Length, null));
@@ -78,18 +79,18 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			if (!listed.Contains(folder) && ListedAsLevel(folder, project, updateGameSettings, failures, cancellationToken) is { } level)
+			if (!listed.Contains(folder) && ListedAsLevel(folder, project, updateGameSettings, failures, repairs, cancellationToken) is { } level)
 				added.Add(level);
 
 			processed++;
 			progress?.Report(new LevelScanProgress(processed, folders.Length, folder));
 		}
 
-		return new LevelScan(added, Prj2Files.ListAll(levelsFolder), failures);
+		return new LevelScan(added, Prj2Files.ListAll(levelsFolder), failures, repairs);
 	}
 
 	// The level of a folder that is not known yet, or null when the folder is not a level: it has no .prj2 file, or only backups of the level editor.
-	private static LevelEntry? ListedAsLevel(string folder, Project project, bool updateGameSettings, List<Prj2UpdateFailure> failures, CancellationToken cancellationToken)
+	private static LevelEntry? ListedAsLevel(string folder, Project project, bool updateGameSettings, List<Prj2UpdateFailure> failures, List<Prj2Repair> repairs, CancellationToken cancellationToken)
 	{
 		if (Prj2Files.ListLevelFiles(folder).Count == 0)
 			return null;
@@ -104,7 +105,8 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 
 				try
 				{
-					_ = Prj2GameSettings.Update(prj2, project, cancellationToken: cancellationToken);
+					if (Prj2GameSettings.Update(prj2, project, cancellationToken: cancellationToken).Repair is { } repair)
+						repairs.Add(repair);
 				}
 				catch (Exception exception) when (exception is not OperationCanceledException)
 				{
@@ -159,5 +161,5 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		}
 	}
 
-	private sealed record LevelScan(List<LevelEntry> Added, IReadOnlyList<string> StrayFiles, List<Prj2UpdateFailure> Failures);
+	private sealed record LevelScan(List<LevelEntry> Added, IReadOnlyList<string> StrayFiles, List<Prj2UpdateFailure> Failures, List<Prj2Repair> Repairs);
 }

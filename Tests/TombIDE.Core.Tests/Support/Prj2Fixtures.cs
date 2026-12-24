@@ -1,6 +1,9 @@
 using TombIDE.Fixtures;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombIDE.Core.Tests.Support;
 
@@ -33,6 +36,31 @@ internal static class Prj2Fixtures
 
 		// A chunk is the length of its name, its name, the length of its data and its data. The list of the chunks ends with a zero.
 		File.WriteAllBytes(path, [.. level[..^1], 5, .. "TeNew"u8, 1, 42, 0]);
+	}
+
+	/// <summary>
+	/// Adds a diagonal wall with a moved ghost block to a level, at the sector (2, 3) of its first room, as a version of the level editor wrote it in which such ghost blocks have no effect.
+	/// </summary>
+	public static void AddGhostBlockOfAnOlderVersion(string path)
+	{
+		Level level = Prj2Loader.LoadFromPrj2(path, null, CancellationToken.None, new Prj2Loader.Settings());
+		Room room = level.ExistingRooms[0];
+		Sector sector = room.Sectors[2, 3];
+
+		sector.Type = SectorType.Wall;
+		sector.Floor.DiagonalSplit = DiagonalSplit.XpZp;
+		sector.Ceiling.DiagonalSplit = DiagonalSplit.XpZp;
+		_ = room.AddObject(level, new GhostBlockInstance { SectorPosition = new VectorInt2(2, 3), Floor = new SectorSurface { XnZn = Level.FullClickHeight } });
+
+		using var stream = new MemoryStream();
+		Prj2Writer.SaveToPrj2(stream, level);
+		byte[] file = stream.ToArray();
+
+		// The current version marks a ghost block that moves the floor in front of a diagonal wall. With the number of an object that is not there the mark says nothing, as in the file of the
+		// older version. The number follows the name and the size, which take one byte each.
+		int mark = file.AsSpan().IndexOf("TeGhostDiag"u8);
+		file[mark + "TeGhostDiag".Length + 1] = 63;
+		File.WriteAllBytes(path, file);
 	}
 
 	/// <summary>

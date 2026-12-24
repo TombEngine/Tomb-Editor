@@ -172,6 +172,25 @@ public class ImportProjectTests
 	}
 
 	[TestMethod]
+	public async Task ALevelThatTheImportRepairsIsToldInTheWordsOfTheLevelEditor()
+	{
+		FixtureProject game = CreateGame();
+		string levelFile = Directory.EnumerateFiles(game.Absolute("Levels"), "*.prj2", SearchOption.AllDirectories).First();
+
+		Prj2Fixtures.AddGhostBlockOfAnOlderVersion(levelFile);
+
+		ImportProjectViewModel page = await OpenPageAsync(LauncherOf(game));
+
+		await page.ImportCommand.ExecuteAsync(null);
+
+		string message = _parts.Prompts.Information.Single();
+
+		StringAssert.StartsWith(message, Path.GetFileName(levelFile) + ":");
+		StringAssert.Contains(message, "ghost blocks on diagonal walls");
+		StringAssert.Contains(message, "[2, 3]");
+	}
+
+	[TestMethod]
 	public async Task WithTheBackupOptionOffNoBackupIsMade()
 	{
 		FixtureProject game = CreateGame();
