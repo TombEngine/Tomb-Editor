@@ -1,0 +1,168 @@
+using Microsoft.Extensions.Logging;
+using NLog.Extensions.Logging;
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using TombLib.AgentNotes;
+using TombLib.Theming.Wpf;
+
+namespace TombLib.Workbench.Wpf.Controls;
+
+/// <summary>
+/// The box in which a user writes the notes for AI agents: a plain text editor with word wrap, the examples in the empty box, and the questions about a file that something else changed.
+/// </summary>
+/// <remarks>
+/// The box shows an <see cref="AgentNotesDocument"/> and follows its file while it is on the screen. It never saves: the owner decides when the notes are written.
+/// </remarks>
+public partial class AgentNotesBox : UserControl
+{
+    /// <summary>Identifies the <see cref="Document"/> dependency property.</summary>
+    public static readonly DependencyProperty DocumentProperty = DependencyProperty.Register(
+        nameof(Document),
+        typeof(AgentNotesDocument),
+        typeof(AgentNotesBox),
+        new PropertyMetadata(null, static (d, e) => ((AgentNotesBox)d).OnDocumentChanged((AgentNotesDocument?)e.OldValue, (AgentNotesDocument?)e.NewValue)));
+
+    private static readonly TimeSpan s_debounce = TimeSpan.FromMilliseconds(150);
+    private static readonly ILogger s_logger = new NLogLoggerFactory().CreateLogger<AgentNotesBox>();
+
+    private DebouncedFolderWatcher? _watcher;
+    private string? _watchedFile;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AgentNotesBox"/> class.
+    /// </summary>
+    public AgentNotesBox()
+    {
+        InitializeComponent();
+
+        Surface.Options.EnableHyperlinks = false;
+        Surface.Options.EnableEmailHyperlinks = false;
+        Surface.TextArea.SetResourceReference(ICSharpCode.AvalonEdit.Editing.TextArea.SelectionBrushProperty, "Brush_Selection");
+        Surface.TextArea.SetResourceReference(ICSharpCode.AvalonEdit.Editing.TextArea.SelectionForegroundProperty, "Brush_Selection_Text");
+        Surface.TextArea.SelectionBorder = null;
+        Surface.TextArea.SelectionCornerRadius = 0;
+
+        Loaded += (_, _) => Follow();
+        Unloaded += (_, _) => StopWatching();
+    }
+
+    /// <summary>Gets or sets the notes that the box shows.</summary>
+    public AgentNotesDocument? Document
+    {
+        get => (AgentNotesDocument?)GetValue(DocumentProperty);
+        set => SetValue(DocumentProperty, value);
+    }
+
+    /// <summary>Gets the editor of the text.</summary>
+    public ICSharpCode.AvalonEdit.TextEditor Editor => Surface;
+
+    private void OnDocumentChanged(AgentNotesDocument? previous, AgentNotesDocument? next)
+    {
+        if (previous is not null)
+            previous.PropertyChanged -= OnDocumentPropertyChanged;
+
+        if (next is not null)
+            next.PropertyChanged += OnDocumentPropertyChanged;
+
+        Parts.DataContext = next;
+
+        ShowDocument();
+
+        if (IsLoaded)
+            Follow();
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        ShowDocument();
+
+        if (IsLoaded && Document?.FilePath != _watchedFile)
+            Watch();
+    }
+
+    // The text is set as a whole, which ends the undo history: undo must not bring back what the file held before something else wrote it.
+    private void ShowDocument()
+    {
+        string text = Document?.Text ?? string.Empty;
+
+        if (Surface.Text != text)
+        {
+            int caret = Surface.CaretOffset;
+
+            Surface.Text = text;
+            Surface.CaretOffset = Math.Min(caret, text.Length);
+        }
+
+        Surface.IsReadOnly = Document?.CanEdit != true;
+    }
+
+    private void OnSurfaceTextChanged(object? sender, EventArgs e)
+    {
+        if (Document is { } document)
+            document.Text = Surface.Text;
+    }
+
+    // The box is one stop of the Tab key, as every other text box of the windows is.
+    private void OnSurfaceKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Tab || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift))
+            return;
+
+        FocusNavigationDirection direction = Keyboard.Modifiers == ModifierKeys.Shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next;
+
+        e.Handled = Surface.TextArea.MoveFocus(new TraversalRequest(direction));
+    }
+
+    private void OnKeepText(object sender, RoutedEventArgs e)
+        => Document?.KeepText();
+
+    private void OnLoadFile(object sender, RoutedEventArgs e)
+        => Document?.LoadFile();
+
+    // The file can have changed while the box was not on the screen.
+    private void Follow()
+    {
+        Document?.Refresh();
+        Watch();
+    }
+
+    private void Watch()
+    {
+        StopWatching();
+
+        _watchedFile = Document?.FilePath;
+
+        if (_watchedFile is null || Path.GetDirectoryName(_watchedFile) is not { } folder)
+            return;
+
+        _watcher = new DebouncedFolderWatcher(
+            folder,
+            _watchedFile,
+            s_debounce,
+            s_logger,
+            () => Dispatcher.BeginInvoke(DispatcherPriority.Normal, OnFileChanged),
+            "The notes for AI agents {File} are not watched, so an outside change shows when the page is opened again.",
+            "The watcher of the notes for AI agents {File} lost events.",
+            static e => string.Equals(e.Name, AgentNotesFile.FileName, StringComparison.OrdinalIgnoreCase));
+
+        _watcher.Start();
+    }
+
+    private void OnFileChanged()
+    {
+        if (_watcher is not null)
+            Document?.Refresh();
+    }
+
+    private void StopWatching()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
+        _watchedFile = null;
+    }
+}
