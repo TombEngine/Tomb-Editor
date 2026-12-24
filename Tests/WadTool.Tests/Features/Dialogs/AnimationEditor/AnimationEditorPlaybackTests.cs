@@ -92,6 +92,20 @@ public sealed class AnimationEditorPlaybackTests
         });
 
     [TestMethod]
+    public void AChainThatStops_AfterEveryAnimationWasDeleted_StaysWhereItIs()
+        => AnimationEditorInWindow.Run(static (editor, _, _) =>
+        {
+            editor.Playback.ChainPlayback = true;
+            editor.Playback.PlayCommand.Execute(null);
+            editor.ListTools.Delete([.. editor.Editor.Animations]);
+            Assert.IsNull(editor.Editor.CurrentAnim);
+
+            editor.Playback.PlayCommand.Execute(null);
+
+            Assert.IsFalse(editor.Playback.IsPlaying);
+        });
+
+    [TestMethod]
     public void AnAnimationThatLeadsToItsEnd_GoesBackToTheCursor()
         => Trace((editor, timeline, trace) =>
         {

@@ -167,15 +167,18 @@ public sealed partial class AnimationEditorPlayback : ObservableObject
     {
         AnimationNode? start = Editor.Animations.FirstOrDefault(item => item.Index == _startAnimation);
 
-        if (start is not null && start != Editor.CurrentAnim)
+        // The user can delete the animation, or all of them, while the chain plays.
+        if (start is null)
+            return;
+
+        if (start != Editor.CurrentAnim)
         {
             ShowAnimation?.Invoke(_startAnimation);
             trackBar.Value = _startCursor;
             trackBar.SelectionStart = _startSelection.X;
             trackBar.SelectionEnd = _startSelection.Y;
         }
-        else if (start == Editor.CurrentAnim &&
-                 Editor.CurrentAnim.WadAnimation.NextFrame >= (Editor.GetRealNumberOfFrames() - 1) &&
+        else if (Editor.CurrentAnim.WadAnimation.NextFrame >= (Editor.GetRealNumberOfFrames() - 1) &&
                  Editor.GetRealFrameNumber() >= Editor.CurrentAnim.WadAnimation.NextFrame)
         {
             trackBar.Value = _startCursor;

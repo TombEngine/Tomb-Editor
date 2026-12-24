@@ -175,6 +175,7 @@ WadTool:
  * Fixed the skeleton editor losing all edits after OK on the "unbalanced mesh tree" warning.
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
+ * Fixed crash when all animations were deleted during chained playback and the playback was stopped.
  * Fixed links to external wad textures getting lost when the files are moved or missing.
  * Fixed new static objects getting a slot that is already used.
  * Changed failed saves to be told in a message box instead of a popup that disappears.
