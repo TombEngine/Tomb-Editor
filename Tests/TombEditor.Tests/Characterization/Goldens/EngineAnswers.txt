@@ -791,7 +791,6 @@ camera window: the modes                                                        
     a = Default
     b = Default, Locked
     c = Default, Locked, Sniper
-camera window: the move timer is enabled                                        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 camera window: the glide out is enabled                                         | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 cameras.edit mode Locked                                                        | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR3: A camera in {engine} cannot be locked; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {engine}: default.

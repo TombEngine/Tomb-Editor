@@ -438,7 +438,6 @@ offered as the mode of a camera: Default                                   | yes
 offered as the mode of a camera: Locked                                    | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the mode of a camera: Sniper                                    | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
 can a camera be locked, asked of the engine                                | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-does a camera have a move timer                                            | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 can a camera glide out                                                     | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 are flyby cameras kept as flybys                                           | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 are flyby cameras kept as flybys, with flybys turned into cinematic frames | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
