@@ -179,7 +179,7 @@ public partial class EngineRulesGoldenTests
             room.Add(new MoveableInstance { WadObjectId = new WadMoveableId(CompileLevels.SecondMoveableId), Position = Center(1, 1) });
 
         string file = Path.Combine(s_pictureFolder, "items.out");
-        using LevelCompiler compiler = game == TRVersion.Game.TombEngine ? new LevelCompilerTombEngine(builder.Level, file, reporter) : new LevelCompilerClassicTR(builder.Level, file, reporter);
+        LevelCompiler compiler = game == TRVersion.Game.TombEngine ? new LevelCompilerTombEngine(builder.Level, file, reporter) : new LevelCompilerClassicTR(builder.Level, file, reporter);
 
         ((IDictionary)CompilerStateText.RequiredField(compiler, "_roomRemapping")).Add(room.Room, 0);
 

@@ -144,18 +144,18 @@ namespace TombLib.LevelData.Compilers.TombEngine
             _progressReporter.ReportInfo("\nWriting level file...\n");
 
             BuildLuaPropertyScript();
-            WriteLevelTombEngine();
 
-            cancelToken.ThrowIfCancellationRequested();
+            // A cancel that comes while the file is written, or node scripts that cannot be copied, keep the old file.
+            SafeFileWriter.Write(_dest, stream =>
+            {
+                WriteLevelTombEngine(stream);
+                cancelToken.ThrowIfCancellationRequested();
 
-            CopyNodeScripts();
+                CopyNodeScripts();
+                cancelToken.ThrowIfCancellationRequested();
+            });
 
-            cancelToken.ThrowIfCancellationRequested();
-
-            // Needed to make decision about backup (delete or restore)
-            _compiledSuccessfully = true;
-
-            _progressReporter.ReportInfo("\nOutput file: " + _finalDest);
+            _progressReporter.ReportInfo("\nOutput file: " + _dest);
 
             // Return statistics
             return new CompilerStatistics

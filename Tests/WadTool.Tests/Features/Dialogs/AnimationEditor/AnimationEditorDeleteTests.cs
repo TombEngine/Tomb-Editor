@@ -12,6 +12,7 @@ using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.StateChangesEditor;
 using WadTool.Services;
 using WadTool.Sessions;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs.AnimationEditor;
 
@@ -27,19 +28,25 @@ public sealed class AnimationEditorDeleteTests
         {
             var editor = window.Editor;
             AnimationNode last = editor.Animations[^1];
+            string before = editor.Describe();
 
             editor.UndoManager.PushAnimationChanged(editor, last);
-            window.DeleteAnimationCore(editor.Animations[0]);
+            last.WadAnimation.Name = "Edited";
+            string edited = editor.Describe();
+
+            window.DeleteAnimations([editor.Animations[0]]);
+            string deleted = editor.Describe();
 
             // As many animations as before the deletion, so only the count cannot tell that the step is of another list.
-            var added = new AnimationNode(new WadAnimation { Name = "Added" }, new Animation(), editor.Animations.Count);
-            editor.Animations.Add(added);
+            window.AddAnimationCommand.Execute(null);
+            Assert.AreEqual(3, editor.Animations.Count);
 
-            editor.UndoManager.Undo();
-
-            Assert.AreSame(added, editor.Animations[^1]);
-            Assert.AreSame(last, editor.Animations[^2]);
-            CollectionAssert.AreEqual(Enumerable.Range(0, editor.Animations.Count).ToArray(), editor.Animations.Select(static node => node.Index).ToArray());
+            foreach (string expected in new[] { deleted, edited, before })
+            {
+                editor.UndoManager.Undo();
+                Assert.AreEqual(expected, editor.Describe());
+                CollectionAssert.AreEqual(Enumerable.Range(0, editor.Animations.Count).ToArray(), editor.Animations.Select(static node => node.Index).ToArray());
+            }
         });
     }
 
@@ -58,7 +65,7 @@ public sealed class AnimationEditorDeleteTests
             // The view, which follows the selection, is not there.
             editor.CurrentAnim = deleted;
 
-            window.DeleteAnimationCore(deleted);
+            window.DeleteAnimations([deleted]);
 
             CollectionAssert.Contains(editor.Animations, window.SelectedAnim?.Node, "An edit of the deleted animation would come back over another one with the undo.");
             Assert.AreEqual(editor.Animations.Count, window.Animations.Count);
@@ -77,7 +84,7 @@ public sealed class AnimationEditorDeleteTests
             var tool = new StateChangesEditorWindowViewModel(editor, shown, localizationService: new LocalizationService());
             EditorToolWindows.Of(session).Show(tool, owner: null);
 
-            window.DeleteAnimationCore(editor.Animations[0]);
+            window.DeleteAnimations([editor.Animations[0]]);
 
             Assert.AreEqual(1, shown.WadAnimation.StateChanges[0].Dispatches[0].NextAnimation);
             Assert.AreEqual(1, tool.Rows[0].NextAnimation);

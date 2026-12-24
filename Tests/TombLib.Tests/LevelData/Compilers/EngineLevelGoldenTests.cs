@@ -107,7 +107,7 @@ public partial class EngineLevelGoldenTests
         for (int i = 0; i < colors; i++)
             palette[i] = new tr_color { Red = (byte)(i / 4), Green = (byte)(i % 64), Blue = (byte)(63 - i / 4) };
 
-        using var compiler = new LevelCompilerClassicTR(new LevelBuilder(engine).Level, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")), new CollectingProgressReporter());
+        var compiler = new LevelCompilerClassicTR(new LevelBuilder(engine).Level, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")), new CollectingProgressReporter());
 
         return (byte[]?)CompilerStateText.Call(compiler, "CalculateLightmap", palette) ?? [];
     }

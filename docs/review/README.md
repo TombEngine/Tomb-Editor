@@ -41,7 +41,6 @@ Most of them are as old as the WinForms programs. In each group the first is the
 
 | What happens | Where | Effort |
 |---|---|---|
-| Files are saved by deleting or emptying the old one first: level, wad, compiled level, sound catalogs, settings, geometry presets. A full disk or a crash at that moment loses the file. One safe way to write exists in the Toolkit | across-shipping 8 and 9, tomblib-data 6 and 7, compilers 10, soundtool 3 | M together |
 | The backup is written while the user goes on editing, so it can fail or hold half of an edit | across-shipping 12 and 13 | M |
 | A volume that is pasted while the event set window is open loses its event set after OK, when the set was changed in the window before. After the next open it has the first set of the level | found in the second review: `EventSetEditorWindowViewModel.SyncFoldersFromTree` drops sets that the tree does not show | S |
 
@@ -51,16 +50,13 @@ Most of them are as old as the WinForms programs. In each group the first is the
 |---|---|---|
 | The windows of camera, sink, sound source, memo, sprite and trigger, and the item properties panel, make no undo step. Ctrl+Z then undoes the step before | tombeditor-commands 3, tombeditor-views 7 | M |
 | Pasting or dropping rooms, "delete all" and Delete in the Search window make no undo step | tombeditor-commands 5 and 6 | M |
-| Some actions leave an undo step although nothing happened, which also empties the redo list | tombeditor-commands 8, 13, 14, tombeditor-views 5, wadtool 15 | S |
+| Some actions leave an undo step although nothing happened, which also empties the redo list | tombeditor-commands 8, 13, 14, tombeditor-views 5 | S |
 
 ### A wrong result
 
 | What happens | Where | Effort |
 |---|---|---|
-| Two one-colored texture areas with the same number of pixels but another shape count as one, so a face shows its neighbours on the page. Both compilers | compilers 3 | S |
-| A wad with a broken state change makes the classic engines read the entries of the next one | compilers 4 | S |
 | Large TombEngine levels stop at 65,535 trigger words, although the format allows more | compilers 6 | S |
-| A custom bump map never loads for TombEngine | compilers 13 | S |
 | A limit of the classic engines ends in "Arithmetic operation resulted in an overflow" instead of a sentence | compilers 7, 8, 9, 19 | M |
 | The converter to TombEngine leaves out the stopwatch and replaces files without a question | tomblib-data 11 | S |
 | Smoothing beside a portal ignores that the other room stands at another height | core-and-rendering 4 | S |

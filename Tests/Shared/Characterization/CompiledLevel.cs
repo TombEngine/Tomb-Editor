@@ -12,7 +12,7 @@ namespace TestSupport;
 
 /// <summary>
 /// Compiles a level with the level compiler of its game version, the way the editor's build does, into a game folder in the temporary folder, and keeps the
-/// file and the warnings. The compiler is handed to a callback before it is disposed, so a test can read its intermediate lists.
+/// file and the warnings. The compiler is handed to a callback after the compile, so a test can read its intermediate lists.
 /// </summary>
 /// <remarks>
 /// What the compilers need from a game folder: nothing has to exist. The classic compiler looks for <c>Tomb_NextGeneration.dll</c> next to the game
@@ -41,12 +41,12 @@ public sealed class CompiledLevel
     /// <summary>Gets the warnings the compiler reported, in their order, with the path of the game folder replaced by <c>&lt;game&gt;</c>.</summary>
     public IReadOnlyList<string> Warnings { get; }
 
-    /// <summary>Gets the text that the callback made of the compiler before it was disposed.</summary>
+    /// <summary>Gets the text that the callback made of the compiler after the compile.</summary>
     public string State { get; }
 
     /// <summary>Compiles a level and keeps the file, the warnings and what <paramref name="describe"/> reads from the compiler.</summary>
     /// <param name="level">The level, with its wads and textures in memory.</param>
-    /// <param name="describe">Reads the compiler after the compile, before it is disposed.</param>
+    /// <param name="describe">Reads the compiler after the compile.</param>
     /// <param name="fillGameFolder">Puts files into the game folder (its path is the argument) before the compile, or <see langword="null"/>.</param>
     public static CompiledLevel Compile(Level level, Func<LevelCompiler, string> describe, Action<string>? fillGameFolder = null)
     {
@@ -69,15 +69,12 @@ public sealed class CompiledLevel
             // A Debug build of the compilers writes diagnostic files (Portals.txt, OutputDebug) to the working folder; keep them in the game folder.
             Directory.SetCurrentDirectory(root);
 
-            string state;
-
-            using (LevelCompiler compiler = level.IsTombEngine
+            LevelCompiler compiler = level.IsTombEngine
                 ? new LevelCompilerTombEngine(level, destination, reporter)
-                : new LevelCompilerClassicTR(level, destination, reporter))
-            {
-                compiler.CompileLevel(CancellationToken.None);
-                state = describe(compiler);
-            }
+                : new LevelCompilerClassicTR(level, destination, reporter);
+
+            compiler.CompileLevel(CancellationToken.None);
+            string state = describe(compiler);
 
             var warnings = reporter.Warnings.Select(warning => warning.Replace(game, "<game>", StringComparison.Ordinal)).ToList();
             return new CompiledLevel(System.IO.File.ReadAllBytes(destination), warnings, state);

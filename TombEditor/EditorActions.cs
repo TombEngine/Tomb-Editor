@@ -2689,19 +2689,17 @@ namespace TombEditor
         /// </summary>
         public static CompilerStatistics CompileLevel(Level level, string fileName, IProgressReporter progressReporter, CancellationToken cancelToken)
         {
-            using (var compiler = level.Settings.GameVersion != TRVersion.Game.TombEngine ?
-                    (LevelCompiler)(new LevelCompilerClassicTR(level, fileName, progressReporter)) :
-                    (LevelCompiler)(new LevelCompilerTombEngine(level, fileName, progressReporter)))
-            {
-                var watch = new Stopwatch();
-                watch.Start();
-                var statistics = compiler.CompileLevel(cancelToken);
-                watch.Stop();
+            LevelCompiler compiler = level.Settings.GameVersion != TRVersion.Game.TombEngine
+                ? new LevelCompilerClassicTR(level, fileName, progressReporter)
+                : new LevelCompilerTombEngine(level, fileName, progressReporter);
 
-                progressReporter.ReportProgress(100, $"\nElapsed time: {FormatElapsedSmart(watch.Elapsed.TotalMilliseconds)}");
+            var watch = Stopwatch.StartNew();
+            var statistics = compiler.CompileLevel(cancelToken);
+            watch.Stop();
 
-                return statistics;
-            }
+            progressReporter.ReportProgress(100, $"\nElapsed time: {FormatElapsedSmart(watch.Elapsed.TotalMilliseconds)}");
+
+            return statistics;
         }
 
         private static string FormatElapsedSmart(double elapsedMs) =>

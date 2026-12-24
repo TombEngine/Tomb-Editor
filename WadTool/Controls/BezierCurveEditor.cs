@@ -22,6 +22,12 @@ public class BezierCurveEditor : FrameworkElement
 
     public event EventHandler? ValueChanged;
 
+    /// <summary>Raised before every change that the user makes to the curve, also before each move of a drag.</summary>
+    public event EventHandler? ValueChanging;
+
+    /// <summary>Raised after a handle was let go.</summary>
+    public event EventHandler? DragEnded;
+
     // The graph keeps this distance to the border, so a handle in a corner of the graph is whole and can be grabbed.
     private const double GraphMargin = HandleRadius + 3.0;
 
@@ -167,9 +173,13 @@ public class BezierCurveEditor : FrameworkElement
         if (e.ClickCount == 2)
         {
             // Any double click resets the curve, even on a handle.
-            Value.Set(BezierCurve2.Linear);
-            ValueChanged?.Invoke(this, EventArgs.Empty);
-            InvalidateVisual();
+            if (Value != BezierCurve2.Linear)
+            {
+                ValueChanging?.Invoke(this, EventArgs.Empty);
+                Value.Set(BezierCurve2.Linear);
+                ValueChanged?.Invoke(this, EventArgs.Empty);
+                InvalidateVisual();
+            }
 
             return;
         }
@@ -205,6 +215,8 @@ public class BezierCurveEditor : FrameworkElement
     /// <param name="position">The position of the mouse.</param>
     internal void DragTo(Point position)
     {
+        ValueChanging?.Invoke(this, EventArgs.Empty);
+
         if (!_isDragging)
         {
             // Keep the other handle where it is displayed (a linear curve shows both handles away from the corners).
@@ -234,6 +246,7 @@ public class BezierCurveEditor : FrameworkElement
         _selectedPoint = -1;
         _isDragging = false;
         InvalidateVisual();
+        DragEnded?.Invoke(this, EventArgs.Empty);
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)

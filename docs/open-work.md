@@ -135,6 +135,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   `Count - 1`, so the last footstep sound is never chosen, and compares the index with a sound id. With exactly two
   `FOOTSTEPS_` sounds in the reference level the index is always 0, which equals the starting value, so the loop never
   ends.
+- **The rotation and position fields of the animation editor share one undo step** until another frame, selection, bone or
+  animation is picked. A change of the transform mode is applied to the whole edit again, so a step per field needs a rule
+  for what the mode covers then (`AnimationEditor.UpdateTransform`).
 - **An embedded texture is saved as an external one.** `MeshEditorTextureList.AddTextureFiles` with `isExternal` false
   keeps `image.FileName`, and `Wad2Writer` writes a relative path from it. `ReplaceTexture` clears the name; adding
   should too.
@@ -306,6 +309,8 @@ references](agents) list; the entries below are wider than one command.
 - The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
 - Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The design is in [room-geometry-rework.md](room-geometry-rework.md). What their rework must leave behind for decals, painting, finer faces and
   brushes is in [face-overlays.md](face-overlays.md) and [freeform-geometry.md](freeform-geometry.md), section 10. The level loaders stay as they are.
+- Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
+  the plan are in [attractors.md](attractors.md).
 - An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
 
 ## WadTool

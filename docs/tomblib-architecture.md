@@ -470,6 +470,9 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
 - `PngWriter` output bytes come from the zlib inside the .NET runtime (level `Fastest`); a runtime with another zlib
   can change the compressed bytes while the filtered scanlines and the decoded pixels stay equal. The G7 golden
   records all three.
+- A level, a wad, a compiled level, an `.anim` file and every XML file that `XmlUtils.WriteXmlFile` writes to a path go
+  through `SafeFileWriter` (over `Nickelony.Toolkit.AtomicFiles`): a new file beside the old one, which takes its place
+  only when it is complete. Code that saves a file of the user uses it too.
 - Found by G4/G5 (TL-14/15), none of them fixed:
   - The TombEngine level header holds the version of the TombLib assembly and `Environment.MachineName.GetHashCode()`,
     which .NET randomizes per process, so two compiles of the same level never give the same file. The goldens checksum
@@ -478,8 +481,6 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
     `File.OpenWrite`, which does not truncate, so a shorter dump keeps the tail of a longer one) and
     `OutputDebug\*.png` (on Linux these are file names with a backslash in the working folder). The goldens run the
     compile with the working folder set to the temporary game folder.
-  - `LevelCompiler` builds its temporary file name with a hard-coded `\`; on Linux the `.tmp` file lands next to the
-    output folder (named `data\level.tmp`) and is moved into place on dispose, so the result is still right.
   - Every compile relights all rooms (`Parallel.ForEach` over the rooms; each room writes only its own data). The
     goldens ran five times on Linux without a difference, whole files included.
   - The classic compilers quantize the TR1 to TR3 pages to 8 bits through a GDI+ `Bitmap` and read the default font, sky

@@ -16,7 +16,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
     {
         private static readonly RecyclableMemoryStreamManager _streamManager = new();
 
-        private void WriteLevelTombEngine()
+        private void WriteLevelTombEngine(Stream stream)
         {
             byte[] dynamicDataBuffer;
             using (var dynamicDataStream = _streamManager.GetStream())
@@ -289,8 +289,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             ReportProgress(95, "Compressing level...");
 
-            using (var fs = new FileStream(_dest, FileMode.Create, FileAccess.Write, FileShare.None))
-            using (var writer = new BinaryWriter(fs))
+            using (var writer = new BinaryWriterEx(stream, leaveOpen: true))
             {
                 long endPos;
 
@@ -323,16 +322,16 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                     // Media data (textures and sounds) - stream compressed directly to file.
                     writer.Write(mediaStream.Length);
-                    long mediaCompSizePos = fs.Position;
+                    long mediaCompSizePos = stream.Position;
                     writer.Write((long)0);
 
                     mediaStream.Position = 0;
-                    long mediaCompSize = LZ4.CompressData(mediaStream, fs, System.IO.Compression.CompressionLevel.Fastest);
+                    long mediaCompSize = LZ4.CompressData(mediaStream, stream, System.IO.Compression.CompressionLevel.Fastest);
 
-                    endPos = fs.Position;
-                    fs.Position = mediaCompSizePos;
+                    endPos = stream.Position;
+                    stream.Position = mediaCompSizePos;
                     writer.Write(mediaCompSize);
-                    fs.Position = endPos;
+                    stream.Position = endPos;
 
                     ReportProgress(96, $"    Media data size: " + TextExtensions.ToDataSize(mediaCompSize));
                 }
@@ -340,29 +339,29 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Geometry data
                 writer.Write((long)geometryDataBuffer.Length);
-                long geoCompSizePos = fs.Position;
+                long geoCompSizePos = stream.Position;
                 writer.Write((long)0);
 
-                long geoCompSize = LZ4.CompressData(geometryDataBuffer, fs, System.IO.Compression.CompressionLevel.Fastest);
+                long geoCompSize = LZ4.CompressData(geometryDataBuffer, stream, System.IO.Compression.CompressionLevel.Fastest);
 
-                endPos = fs.Position;
-                fs.Position = geoCompSizePos;
+                endPos = stream.Position;
+                stream.Position = geoCompSizePos;
                 writer.Write(geoCompSize);
-                fs.Position = endPos;
+                stream.Position = endPos;
 
                 ReportProgress(96, $"    Geometry data size: " + TextExtensions.ToDataSize(geoCompSize));
 
                 // Dynamic data
                 writer.Write((long)dynamicDataBuffer.Length);
-                long dynCompSizePos = fs.Position;
+                long dynCompSizePos = stream.Position;
                 writer.Write((long)0);
 
-                long dynCompSize = LZ4.CompressData(dynamicDataBuffer, fs, System.IO.Compression.CompressionLevel.Fastest);
+                long dynCompSize = LZ4.CompressData(dynamicDataBuffer, stream, System.IO.Compression.CompressionLevel.Fastest);
 
-                endPos = fs.Position;
-                fs.Position = dynCompSizePos;
+                endPos = stream.Position;
+                stream.Position = dynCompSizePos;
                 writer.Write(dynCompSize);
-                fs.Position = endPos;
+                stream.Position = endPos;
 
                 ReportProgress(96, $"    Dynamic data size: " + TextExtensions.ToDataSize(dynCompSize));
             }

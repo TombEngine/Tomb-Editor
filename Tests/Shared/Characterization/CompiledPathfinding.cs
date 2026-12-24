@@ -37,7 +37,7 @@ public static class CompiledPathfinding
 
     private static void DumpClassic(Level level, CollectingProgressReporter reporter, StringBuilder text)
     {
-        using var compiler = new LevelCompilerClassicTR(level, Path.Combine(Path.GetTempPath(), "pathfinding.tr4"), reporter);
+        var compiler = new LevelCompilerClassicTR(level, Path.Combine(Path.GetTempPath(), "pathfinding.tr4"), reporter);
         var sortedRooms = level.GetRearrangedRooms(reporter);
 
         CompilerStateText.SetField(compiler, "_textureInfoManager", new TombLib.LevelData.Compilers.Util.TexInfoManager(level, reporter, 256));
@@ -65,7 +65,7 @@ public static class CompiledPathfinding
 
     private static void DumpTombEngine(Level level, CollectingProgressReporter reporter, StringBuilder text)
     {
-        using var compiler = new LevelCompilerTombEngine(level, Path.Combine(Path.GetTempPath(), "pathfinding.ten"), reporter);
+        var compiler = new LevelCompilerTombEngine(level, Path.Combine(Path.GetTempPath(), "pathfinding.ten"), reporter);
 
         CompilerStateText.SetField(compiler, "_textureInfoManager", new TombEngineTexInfoManager(level, reporter, 256));
         CompilerStateText.Call(compiler, "BuildRooms", CancellationToken.None);

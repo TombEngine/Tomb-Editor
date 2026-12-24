@@ -19,7 +19,7 @@ public partial class CurrentAnimationPanel : UserControl
         InitializeComponent();
 
         TypedNumber.CommitWithoutKeyboard(this);
-        AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnParameterLostFocus), true);
+        PanelHelper.EndEditsWithTheirField(this);
         stateIdBox.AddHandler(KeyUpEvent, new KeyEventHandler(OnStateIdKeyUp), true);
         stateIdBox.AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnStateIdLostFocus), true);
     }
@@ -28,14 +28,6 @@ public partial class CurrentAnimationPanel : UserControl
 
     /// <summary>Moves the keyboard focus to the animation name field.</summary>
     public void FocusName() => animationNameBox.Focus();
-
-    private void OnParameterLostFocus(object sender, KeyboardFocusChangedEventArgs e) => PanelHelper.ResetUndoCoalescing(this);
-
-    private void OnParameterKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-            PanelHelper.ResetUndoCoalescing(this);
-    }
 
     /// <summary>Enter accepts a suggestion and commits the typed state in one go.</summary>
     private void OnStateIdKeyUp(object sender, KeyEventArgs e)

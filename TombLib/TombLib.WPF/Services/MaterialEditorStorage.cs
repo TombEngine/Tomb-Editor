@@ -44,18 +44,8 @@ public sealed class MaterialEditorStorage : IMaterialEditorStorage
             return null;
         }
 
-        var temporaryPath = Path.Combine(directory, $".material-{Guid.NewGuid():N}.xml");
-        try
-        {
-            XmlUtils.WriteXmlFile(temporaryPath, document);
-            File.Move(temporaryPath, filePath, true);
-            return filePath;
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-                File.Delete(temporaryPath);
-        }
+        XmlUtils.WriteXmlFile(filePath, document);
+        return filePath;
     }
 
     private static MaterialData CreateSerializableCopy(MaterialData material, string directory)

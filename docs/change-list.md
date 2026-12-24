@@ -61,6 +61,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| fix | Shape tools (ramp, pyramid, pipes and so on) and the terrain tool: while you dragged with the mouse, some heights did not come back when the mouse did. With Alt, a detached half of a diagonal step stayed down (or up on a ceiling), and so did the floor that a ceiling had pushed down. An extra split that the drag had just made jumped to height 0 | What you see depends only on where the mouse is now. Back at the start, everything is as it was before the drag |
 | fix | Several rows selected in the object list: only one object was selected | All are selected, moved and deleted together, with one undo |
 | fix | Objects, sectors and rooms could not be pasted | They can, also in another window and after the first one was closed. A pasted flyby camera gets the next number |
 | behaves differently | - | Copy and paste between this build and an older one that is open beside it does not work: the clipboard holds another format |
@@ -220,6 +221,9 @@ A level compiles as before, with these exceptions:
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
 | fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |
+| fix (Tomb Engine) | The custom bump map of a texture (window "Bumpmaps") was never used, and every compile warned "Error while loading custom external bump map" | It is the normal map of the texture, unless the material of the texture has a normal map of its own. A file that is missing, damaged or of another size is still warned about, and the bump levels of the squares count then |
+| fix | Two texture areas of one color with the same number of pixels but another shape, for example 64 x 16 and 32 x 32, took one place on the texture page. A face with one of them showed parts of the neighbouring textures. Not in fast mode | Each shape has its own place. Only levels with such areas change |
+| fix (classic engines) | A state change to an animation that does not exist, and an animation command that only Tomb Engine knows, were left out of the level but still counted. The game then ran the state change or the command of the next animation | Only what is in the level is counted. Other levels do not change |
 | new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |
 | new warning | A trigger that the engine does not have was left out and nothing said so | "Trigger '...' was not included in the level because its type, target or values are not supported by ..." |
 | new warning | Selected sounds that no loaded sound catalog has were left out and nothing said so | A warning with their number and the names of the first ones |
@@ -262,13 +266,14 @@ meant them:
 | behaves differently | A box typed the wrong way round was stored that way, and Lara walked through the object | The values are put in order when you press OK |
 | new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |
 | fix | Animation editor: inserting, deleting, pasting or resampling frames left a wrong end frame or moved sounds | The end frame follows the frames. Sounds follow when an animation is resampled or reversed, but not yet when key frames are inserted, deleted, pasted or interpolated. State changes follow only "Resample to the frame rate", so check them after the other edits |
+| fix | Import of an animation from a model: when the name of one bone is the start of another one ("Bone_1" and "Bone_10", "Arm" and "ArmLeft"), a bone could get the movement of the other | Each bone gets the movement with its own name. Names with a prefix or a suffix are still found. When a movement fits several bones, it is left out and the log names them; before, the first of them took it |
 | fix | Buttons at the end of a row were cut off in a narrow main window, mesh editor or animation editor | They go on in a second row |
 | behaves differently | The side columns of the main window could be 150 wide | At least 190 |
 | behaves differently | The static editor and the animation editor could not be made lower than a small screen | 700 x 500 and 906 x 600; what does not fit scrolls |
 | fix | Mesh editor: button widths changed with the mode, and "all textures of the wad" was hidden | Fixed places, all visible |
 | fix | Skeleton editor: OK after the warning about an unbalanced mesh tree dropped every edit | OK saves, Cancel goes back to the editor |
 | behaves differently | The static, sprite and skeleton editors dropped edits on Cancel or X | They ask first, if something was changed |
-| fix | Animation editor: undo after animations were deleted could overwrite another animation | Deleting an animation clears the undo steps. If a filter hides all that are left, it is cleared |
+| fix | Animation editor: undo after animations were deleted could overwrite another animation | Undo puts the deleted animations back first, with the links to them. If a filter hides all that are left, it is cleared |
 | fix | Animation editor: with the state changes or the commands window open, picking another animation wrote old values back | The windows show the new values. Rows that were not saved there are dropped when the list of animations changes |
 | behaves differently | "Convert to Tomb Engine" left out objects without a slot, animated texture sets and notes without a word, and replaced a wad with unsaved changes | It names what will be missing and asks. It also asks about unsaved changes |
 | fix | WadTool did not start when the remembered reference project was damaged or in use | It starts and names the file |
@@ -278,12 +283,19 @@ meant them:
 | behaves differently | Animation editor: undo of a change to an animation that the filter hides did not show it | The filter is cleared and the animation is selected |
 | fix | Slot window: a search took the selection away, and it did not come back | The chosen slot is selected again |
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
+| fix | State changes window: undo in the animation editor while a number was still typed there emptied the redo list | The number is dropped, and redo works |
 | fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
 | fix | Closing the animation editor, also with OK, lost open changes of the commands window. A number typed without Enter was lost there too | OK saves them. X and Cancel ask |
 | fix | Skeleton, static object, sprite, mesh and animation editors: a number typed without Enter was lost when you closed the window with X, without a question | It counts, so the question about unsaved changes comes |
 | fix | The commands window selected nothing after another animation was picked | It selects the first command |
 | fix | Animation editor: Up and Down jumped to the first or last frame while a list had the keyboard | They move through the list |
 | fix | Animation editor: after a save, the next numbers typed for the same bone were lost without a question, and undo took back the saved change with them | They are a change of their own: Save is available again, closing asks, and undo goes back to what was saved |
+| fix | Animation editor: a number that "Insert (n) frames after current one", "Delete every (n)th frame" or "Resample animation" refused left an undo step that did nothing, and the editor asked to save | Nothing changes: no step, no question, and what was undone can still be redone |
+| fix | Animation editor: undo took back the name, state, numbers, collision box and root motion of an animation together, and after another step, such as "Reverse animation", a change of them had no step at all | Each change is a step of its own. What you type in one field before you leave it or press Enter stays one step |
+| fix | Animation editor: a rotation or position that was typed for one frame and then for several selected ones changed only the first of them, with the values of the other frame | It changes all of them, and is a step of its own |
+| fix | Animation editor: a change of the blend curve could not be undone, and a preset such as "Ease In" was not even saved without another change | A drag, a double click and a preset are one undo step each, and the editor asks to save |
+| fix | Animation editor: adding, pasting, splitting, deleting and cutting animations could not be undone, and deleting one dropped all undo steps. After a batch import that added animations, undo was refused | Each of them is one undo step. It brings back the list, the links between the animations and the selection, and the steps before it stay |
+| fix | Animation editor: a batch import that imported nothing left an undo step that did nothing, and the editor asked to save | Nothing changes |
 | fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
 | behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
 | fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |
@@ -359,6 +371,10 @@ meant them:
 | fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
 | fix | Import and export of models: when the file with your own presets was damaged or in use, they were gone from the list without a word, and saving a new preset overwrote the file | A message says so. A damaged file is kept under another name (`.corrupt-` and the time), and a file in use stays as it is until it can be read |
 | fix | A preset that could not be saved was lost without a word | A message says so |
+| fix | A save replaced the old file before the new one was complete, or wrote straight over it. A full disk, a crash or an error at that moment left a broken file or none. This went for levels, wads, compiled levels, sound catalogs, `.anim` files and the lists of the batch build | The old file stays as it is until the new one is written completely. When a save fails, nothing of the new file is left behind. Only a crash can leave a file whose name ends in `.tmp` |
+| behaves differently | Saving a level or a wad through a symbolic link replaced the link with a file | The link stays, and the file that it points to is replaced |
+| behaves differently | The file of a level or a wad got the access rights of its folder with every save | It keeps its own |
+| behaves differently | A sound catalog or an `.anim` file could be saved into a folder where you may change files but not create any. When the file had a second name (a hard link), the other name showed the change too | Saving needs the right to create a file in the folder, as for levels and wads before. The other name keeps the old content |
 | fix | SoundTool forgot its place when its window was on a monitor left of the main one or above it | The window opens where you left it, and comes back onto the screen when that monitor is gone |
 
 ## Undocked panels and several monitors
