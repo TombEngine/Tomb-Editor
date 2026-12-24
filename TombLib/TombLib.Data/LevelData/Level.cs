@@ -35,7 +35,7 @@ namespace TombLib.LevelData
 
 #nullable enable
         /// <summary>
-        /// What the loader changed in this level so that it plays as it did in the version that saved it, as a text for the user, or <see langword="null"/> when it changed nothing.
+        /// What the loader changed in this level because the version that saved it used it differently, as a text for the user, or <see langword="null"/> when it changed nothing.
         /// </summary>
         public string? RepairMessage { get; set; }
 #nullable restore

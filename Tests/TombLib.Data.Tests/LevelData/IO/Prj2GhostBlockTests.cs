@@ -81,6 +81,8 @@ public class Prj2GhostBlockTests
         Assert.AreEqual(drawn, Drawn(loaded), "The drawn sectors are as they were.");
 
         string warning = warnings.Single();
+        StringAssert.StartsWith(warning, "The version of Tomb Editor that saved these rooms ignored ghost blocks on diagonal walls; now they move the floor and ceiling in front of the wall. " +
+            "The offsets of these ghost blocks were therefore set to zero:\n");
         Assert.AreEqual(warning, loaded.RepairMessage);
         StringAssert.Contains(warning, "Ghosts [1, 1] [2, 1]");
         Assert.IsFalse(warning.Contains("[1, 2]", StringComparison.Ordinal) || warning.Contains("[3, 2]", StringComparison.Ordinal), warning);

@@ -30,7 +30,7 @@ internal static class LegacyRepair
 
 #nullable enable
     /// <summary>
-    /// Sets the offsets of ghost blocks on diagonal walls to zero when the file is from a version where they had no effect, so that the level plays as it did. The ghost blocks stay,
+    /// Sets the offsets of ghost blocks on diagonal walls to zero when the file is from a version where they have no effect, so that the level plays as it does there. The ghost blocks stay,
     /// the drawn sectors are not touched.
     /// </summary>
     /// <param name="rooms">The loaded rooms.</param>
@@ -59,8 +59,9 @@ internal static class LegacyRepair
         if (places.Count == 0)
             return null;
 
-        return "Earlier versions ignored ghost blocks on diagonal walls; now they move the floor and ceiling in front of the wall. " +
-            "So that the level plays as before, the offsets of these ghost blocks were set to zero:\n" + string.Join("\n", places);
+        // An older version that saves a level of a newer one leaves the mark of these ghost blocks out, so the text holds for offsets that never had an effect and for offsets that had one.
+        return "The version of Tomb Editor that saved these rooms ignored ghost blocks on diagonal walls; now they move the floor and ceiling in front of the wall. " +
+            "The offsets of these ghost blocks were therefore set to zero:\n" + string.Join("\n", places);
     }
 #nullable restore
 
