@@ -30,6 +30,7 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
             settings.MovementProfile == MovementProfile.Default,
             MovementLimits.Of(MovementProfile.Default.ForGame(game)),
             settings.Engine.Sectors.HeightGrain,
+            EngineDiagonalSteps.Of(settings.Engine.Sectors),
             JumpNumbers.Default,
             EngineMoves.Of(game),
             EngineLimitsInfo.Of(settings.Engine.Limits),

@@ -21,7 +21,7 @@ internal sealed class ClassicSectorShapeRules : SectorShapeRules
 
     internal override ShapeHeights ReadDiagonalStep(ShapeHeights heights, SectorSurface surface, SectorSurface ghost, bool wall)
     {
-        (int riseAtXn, int riseAtXp) = StepHalfShape.RiseOverMainHalf(surface);
+        (int riseAtXn, int riseAtXp) = surface.GetStepRise();
         bool ownHeights = StepHalfShape.HasOwnHeights(surface);
 
         // Offsets on one surface only: the other one is written as without the ghost block.

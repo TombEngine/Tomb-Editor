@@ -45,6 +45,8 @@ internal static class Tr3
             HasMineCart = true,
             HasMechanicalBeetle = false,
             HasTriangles = true,
+            HasUnevenDiagonalSteps = false,
+            HasCrossingDiagonalSteps = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },

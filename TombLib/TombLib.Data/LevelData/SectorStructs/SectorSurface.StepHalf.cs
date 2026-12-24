@@ -88,6 +88,33 @@ public partial struct SectorSurface
         return (GetHeight(atLowXEnd, SurfaceHalf.Step), GetHeight(atHighXEnd, SurfaceHalf.Step));
     }
 
+    /// <summary>Gets how much higher the step half is than the main half at the two corners on the diagonal.</summary>
+    /// <returns>The rises in world units, the corner with the lower X first; negative where the step half is lower.</returns>
+    /// <exception cref="InvalidOperationException">The surface has no diagonal split.</exception>
+    public readonly (int AtLowXEnd, int AtHighXEnd) GetStepRise()
+    {
+        (int stepAtLowXEnd, int stepAtHighXEnd) = GetStepDiagonal();
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = DiagonalSplit.GetDiagonalCorners();
+
+        return (stepAtLowXEnd - GetHeight(lowXEnd), stepAtHighXEnd - GetHeight(highXEnd));
+    }
+
+    /// <summary>
+    /// Gets whether the two halves of the diagonal step cross: the step half is higher than the main half at one end of the diagonal and lower at the other. Halves that only meet at an end do
+    /// not cross, and neither does a surface with no diagonal split.
+    /// </summary>
+    public readonly bool HalvesCross
+    {
+        get
+        {
+            if (DiagonalSplit == DiagonalSplit.None)
+                return false;
+
+            (int atLowXEnd, int atHighXEnd) = GetStepRise();
+            return Math.Sign(atLowXEnd) * Math.Sign(atHighXEnd) < 0;
+        }
+    }
+
     /// <summary>
     /// Detaches the step half and gives it its own heights at the two diagonal corners. The heights are kept by their place on the diagonal, so they can be
     /// set before the diagonal split is, as a file loader does; they count while the surface has a diagonal split.

@@ -663,8 +663,8 @@ public sealed class SectorServices : ISectorServices
     }
 
     // The cells are answered as they were given, so the answer is no longer than the arguments; a shape split into rectangles can need many more of them.
-    private static SectorEditResult Result(int room, SectorRegion region, IReadOnlyList<SectorRect>? cells)
-        => new(room, SectorRect.From(region.Bounds), region.IsWholeRectangle ? null : cells);
+    private SectorEditResult Result(int room, SectorRegion region, IReadOnlyList<SectorRect>? cells)
+        => new(room, SectorRect.From(region.Bounds), region.IsWholeRectangle ? null : cells, Notes: DiagonalStepNotes.Of(RoomLookup.Get(Level, room), region));
 
     private int GetStepHeight(int? requested, bool visualOffset)
     {

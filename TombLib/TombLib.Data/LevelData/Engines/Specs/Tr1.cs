@@ -49,6 +49,8 @@ internal static class Tr1
             HasMineCart = false,
             HasMechanicalBeetle = false,
             HasTriangles = false,
+            HasUnevenDiagonalSteps = false,
+            HasCrossingDiagonalSteps = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },

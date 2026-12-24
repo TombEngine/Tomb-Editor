@@ -48,6 +48,8 @@ internal static class Tr2
             HasMineCart = false,
             HasMechanicalBeetle = false,
             HasTriangles = false,
+            HasUnevenDiagonalSteps = false,
+            HasCrossingDiagonalSteps = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },

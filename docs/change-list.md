@@ -83,6 +83,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Dragging the floor or the ceiling of a whole room up or down left the lower half of diagonal steps, and the corner of their splits, where they were | Everything moves together |
 | fix | The flatten brush on a ceiling removed the extra ceiling splits of every sector it touched | They get the splits of the sector where the stroke started, as on the floor |
 | fix | Average, the random tools and the flatten brush could push a floor through its ceiling, or the two halves of a diagonal split through each other, which left a hole along the diagonal | They stop there, as raising and lowering do |
+| new | A diagonal step that the collision of the engine cannot hold gave a warning only when the level was compiled | The status bar says so while a sector with such a step is selected, and the level check lists the steps of the whole level. The step can still be built |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |
 | new | - | One line with the jump heights below the player movement values in the level settings |

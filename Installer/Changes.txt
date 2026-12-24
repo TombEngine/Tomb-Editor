@@ -68,6 +68,7 @@ Tomb Editor - new features:
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
  * Added ghost blocks on diagonal walls. They move the floor and ceiling in front of the wall.
+ * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.

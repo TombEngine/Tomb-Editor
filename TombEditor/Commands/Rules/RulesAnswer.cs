@@ -13,6 +13,7 @@ namespace TombEditor.Commands.Rules;
 /// <param name="MovementIsDefault">Whether the movement limits are the engine defaults.</param>
 /// <param name="DefaultMovement">The engine defaults of the movement limits.</param>
 /// <param name="HeightGrain">The unit that collision heights are whole multiples of.</param>
+/// <param name="DiagonalSteps">The diagonal steps that the collision holds.</param>
 /// <param name="Jumps">The measured jumps of Lara.</param>
 /// <param name="Moves">The moves that Lara has.</param>
 /// <param name="Limits">The limits of the engine.</param>
@@ -23,6 +24,7 @@ public sealed record RulesAnswer(
     [property: Description("Whether the movement limits are the engine defaults; false when the builder changed them for this level.")] bool MovementIsDefault,
     [property: Description("The engine defaults of the movement limits, for this game version (rules.reset-movement puts them back).")] MovementLimits DefaultMovement,
     [property: Description("The unit, in world units, that every height of a floor, a ceiling and a room must be a multiple of for Lara to collide with it where it is drawn: 256 (whole clicks) in every engine except Tomb Engine, which takes any height (1). The building commands refuse other heights unless visualOffset is given.")] int HeightGrain,
+    [property: Description("Which diagonal steps the collision of the engine holds as they are drawn. The editor draws and compiles every step in every game version; a step that the collision does not hold is built with a warning, and Lara stands at another height than the drawn one there (level.check finds them as diagonalSteps).")] EngineDiagonalSteps DiagonalSteps,
     [property: Description("How high and how far Lara jumps, measured from her animations: how low a ceiling may be, how high a ledge and how long a gap at the most. They are the same whatever the movement limits are.")] JumpNumbers Jumps,
     [property: Description("The moves that Lara has in the level.")] EngineMoves Moves,
     [property: Description("The limits of the engine of the level, as the level compiler checks them.")] EngineLimitsInfo Limits,
@@ -46,6 +48,20 @@ public sealed record EngineMoves(
 
         return new EngineMoves(engine.Lara.StartsWithCrawling, engine.Sectors.HasClimbing, engine.Sectors.HasMonkeySwing);
     }
+}
+
+/// <summary>The diagonal steps that the collision of an engine holds as they are drawn.</summary>
+/// <param name="Uneven">Whether a step may be a different height at the two ends of the diagonal.</param>
+/// <param name="Crossing">Whether the two halves of a step may cross.</param>
+public sealed record EngineDiagonalSteps(
+    [property: Description("Whether a step may be a different height at the two ends of the diagonal, for example a flat half beside a half that slopes along the diagonal.")] bool Uneven,
+    [property: Description("Whether the two halves of a step may cross: one half is the higher one at one end of the diagonal and the other half at the other end.")] bool Crossing)
+{
+    /// <summary>Describes the diagonal steps of an engine.</summary>
+    /// <param name="rules">The rules of its sectors.</param>
+    /// <returns>The description.</returns>
+    internal static EngineDiagonalSteps Of(SectorRules rules)
+        => new(rules.HasUnevenDiagonalSteps, rules.HasCrossingDiagonalSteps);
 }
 
 /// <summary>The limits of the engine of a level, as the level compiler checks them; a limit is <see langword="null"/> when the engine has none.</summary>

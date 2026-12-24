@@ -52,6 +52,8 @@ internal static class TombEngine
             HasMineCart = false,
             HasMechanicalBeetle = true,
             HasTriangles = true,
+            HasUnevenDiagonalSteps = true,
+            HasCrossingDiagonalSteps = false,
             SlideRule = Sector.SlopeCalculationMode.TombEngine,
             HeightGrain = 1
         },

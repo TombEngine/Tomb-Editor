@@ -55,6 +55,7 @@ public class RulesCommandTests
             Assert.IsTrue(rules.Moves.Crawl);
             Assert.IsNotNull(rules.Movement.CrawlHeight);
             Assert.AreEqual(1, rules.HeightGrain, "TombEngine collides at any height.");
+            Assert.AreEqual(new EngineDiagonalSteps(Uneven: true, Crossing: false), rules.DiagonalSteps);
             Assert.AreEqual((954, 1824), (rules.Jumps.Up.Rise, rules.Jumps.Up.ClearCeiling));
             Assert.IsNull(rules.Limits.RoomSize, "TombEngine has no room size limit.");
             Assert.AreEqual(Level.MaxNumberOfRooms, rules.Limits.RoomCount);
@@ -67,6 +68,7 @@ public class RulesCommandTests
 
             Assert.IsFalse(rules.Moves.Crawl);
             Assert.AreEqual(256, rules.HeightGrain, "The classic engines collide at whole clicks.");
+            Assert.AreEqual(new EngineDiagonalSteps(Uneven: false, Crossing: false), rules.DiagonalSteps);
             Assert.IsNull(rules.Movement.CrawlHeight, "TR2 has no crawling.");
             Assert.AreEqual(32, rules.Limits.RoomSize);
             Assert.AreEqual(256, rules.Limits.MoveableCount);

@@ -131,6 +131,7 @@ public partial class MainWindow : Window, IShellCommands
         };
 
         InitializeComponent();
+        statusBarView.ShowStepHints(_localizationService);
         AttachAgents();
 
         // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.

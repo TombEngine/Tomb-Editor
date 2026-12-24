@@ -895,7 +895,12 @@ namespace TombLib.LevelData.Compilers
         // ends of the diagonal; TR1 and TR2 write one slope for the whole surface (TR1X and TR2X also write the triangles, in data of their own).
         private void ReportStepHalfApproximation(RoomSectorShape shape, bool isCeiling, Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
         {
-            if (EngineSpec.OfOrUnknown(game).Sectors.HasTriangles)
+            SectorRules rules = EngineSpec.OfOrUnknown(game).Sectors;
+
+            if (rules.HasUnevenDiagonalSteps)
+                return;
+
+            if (rules.HasTriangles)
             {
                 if (shape.StepHalfApproximation == StepHalfApproximation.SlopeOfMainHalf)
                 {

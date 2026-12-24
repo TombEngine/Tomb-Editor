@@ -114,15 +114,17 @@ warning about too many rooms joined by floor portals                        | a 
     a = Level contains 256 vertically connected rooms, while maximum is 255. Some vertical portals won't be added.
     b = none
 
-== Sectors and heights ==                            | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-can a wall be climbed                                | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-can a ceiling be a monkey swing                      | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-does the engine know the split of a floor or ceiling | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-smallest step of a height, in units                  | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1
-is a floor at half a click reported                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
-does the engine let Lara crawl                       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-can Lara crawl                                       | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
-lowest passage that Lara gets through, in units      | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
+== Sectors and heights ==                                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+can a wall be climbed                                                     | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a ceiling be a monkey swing                                           | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does the engine know the split of a floor or ceiling                      | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does the collision hold a diagonal step of another height at its two ends | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+does the collision hold a diagonal step whose halves cross                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+smallest step of a height, in units                                       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1
+is a floor at half a click reported                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the engine let Lara crawl                                            | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can Lara crawl                                                            | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+lowest passage that Lara gets through, in units                           | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
 
 == Slides: the smallest rise over one sector, in units, that counts as a slide == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 asked of the surface of a sector                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744

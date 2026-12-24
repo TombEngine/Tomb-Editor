@@ -1,0 +1,115 @@
+using TestSupport;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
+using TombLib.LevelData.Analysis.Checks;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+
+namespace TombLib.Tests.LevelData.Analysis.Checks;
+
+/// <summary>The check for diagonal steps that the collision of an engine does not hold as they are drawn.</summary>
+[TestClass]
+public class DiagonalStepsCheckTests
+{
+    private const int Click = 256;
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 1)]
+    [DataRow(TRVersion.Game.TR2X, 1)]
+    [DataRow(TRVersion.Game.TR4, 1)]
+    [DataRow(TRVersion.Game.TRNG, 1)]
+    [DataRow(TRVersion.Game.TombEngine, 0)]
+    public void AStepOfAnotherHeightAtTheTwoEndsIsFound_ExceptInTombEngine(TRVersion.Game game, int expected)
+    {
+        var builder = new LevelBuilder(game);
+        Room room = builder.AddRoom("Room", 6, 6).Room;
+        room.Sectors[2, 2].Floor = Step(1, 2);
+        room.Sectors[3, 3].Ceiling = Offset(Step(2, 1), 12);
+        room.Sectors[4, 4].Floor = Step(2, 2);
+
+        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+
+        Assert.AreEqual(expected, findings.Length);
+
+        if (expected == 0)
+            return;
+
+        Assert.AreSame(room, findings[0].Room);
+        Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
+        StringAssert.Contains(findings[0].Message, "(2, 2) floor, (3, 3) ceiling is a different height");
+        Assert.IsNull(findings[0].Sector, "Two sectors are listed in the text.");
+    }
+
+    [TestMethod]
+    public void HalvesThatCrossAreFoundInEveryEngineWhoseSpecSaysSo()
+    {
+        foreach (EngineSpec engine in EngineSpec.All)
+        {
+            var builder = new LevelBuilder(engine.Version);
+            builder.AddRoom("Room", 6, 6).Room.Sectors[2, 3].Floor = Step(-1, 2);
+
+            LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+
+            Assert.AreEqual(engine.Sectors.HasCrossingDiagonalSteps ? 0 : 1, findings.Length, engine.Name);
+
+            if (findings.Length == 0)
+                continue;
+
+            StringAssert.Contains(findings[0].Message, "cross", engine.Name);
+            Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector, engine.Name);
+        }
+    }
+
+    [TestMethod]
+    public void AWallAndAnOpeningHaveNoStep_AndTheHeightsCountAsTheCollisionHoldsThem()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder upper = builder.AddRoom("Upper", 6, 6);
+        RoomBuilder lower = builder.AddRoom("Lower", 6, 6, new VectorInt3(0, -1024, 0), ceiling: 1024);
+        Sector wall = upper.Room.Sectors[2, 2];
+
+        upper.DiagonalWall(2, 2, DiagonalSplit.XnZp);
+        wall.Floor.SetStepDiagonal(0, 2 * Click);
+
+        // Both rises round to the same number of clicks, which is the step that the classic floor data gets.
+        SectorSurface fine = Step(1, 1);
+        fine.SetStepDiagonal(Click + 32, Click);
+        upper.Room.Sectors[3, 3].Floor = fine;
+
+        // A step of the floor over a portal: the opening has no collision.
+        upper.Portal(new RectangleInt2(4, 4, 4, 4), PortalDirection.Floor, lower.Room);
+        upper.Room.Sectors[4, 4].Floor.DiagonalSplit = DiagonalSplit.XnZp;
+        Level level = builder.Build();
+
+        Assert.AreEqual(0, new DiagonalStepsCheck().Run(level).Count());
+        Assert.AreEqual(DiagonalStepIssue.Uneven, DiagonalStepIssues.Find(fine, EngineSpec.Of(TRVersion.Game.TR4).Sectors with { HeightGrain = 1 }), "The test needs heights that differ.");
+    }
+
+    [TestMethod]
+    public void AHiddenRoomIsLeftOut()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        Room room = builder.AddRoom("Room", 6, 6).Room;
+        room.Sectors[2, 2].Floor = Step(1, 2);
+        room.Properties.Hidden = true;
+
+        Assert.AreEqual(0, new DiagonalStepsCheck().Run(builder.Build()).Count());
+    }
+
+    // A flat main half at the height 0 and a step half at the given heights at the two ends of the diagonal, in clicks.
+    private static SectorSurface Step(int atLowXEnd, int atHighXEnd)
+    {
+        var surface = new SectorSurface { DiagonalSplit = DiagonalSplit.XnZp };
+        surface.SetHeight(SectorEdge.XpZn, SurfaceHalf.Step, Click);
+        surface.SetStepDiagonal(atLowXEnd * Click, atHighXEnd * Click);
+
+        return surface;
+    }
+
+    private static SectorSurface Offset(SectorSurface surface, int clicks)
+    {
+        surface.Offset(clicks * Click);
+        return surface;
+    }
+}

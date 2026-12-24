@@ -24,6 +24,7 @@ public static class LevelChecks
         new MissingObjectCheck(),
         new TriggerCheck(),
         new WholeClicksCheck(),
+        new DiagonalStepsCheck(),
         new PoolEdgeCheck(),
         new UntexturedCheck(),
         new PlayabilityCheck(),

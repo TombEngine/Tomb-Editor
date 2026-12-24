@@ -77,6 +77,27 @@ public class SectorSurfaceTests
     }
 
     [TestMethod]
+    public void TheHalvesCrossWhenTheRisesAtTheTwoEndsPointInOppositeDirections()
+    {
+        (int AtLow, int AtHigh, bool Crosses)[] rises = [(1, 2, false), (-1, -2, false), (0, 1, false), (-1, 0, false), (0, 0, false), (1, -1, true), (-3, 1, true)];
+
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach ((int atLow, int atHigh, bool crosses) in rises)
+            {
+                SectorSurface surface = Distinct(split);
+                (SectorEdge low, SectorEdge high) = s_diagonal[split];
+                surface.SetStepDiagonal(surface.GetHeight(low) + (atLow * Click), surface.GetHeight(high) + (atHigh * Click));
+
+                Assert.AreEqual((atLow * Click, atHigh * Click), surface.GetStepRise(), $"{split}");
+                Assert.AreEqual(crosses, surface.HalvesCross, $"{split}: {atLow} and {atHigh} clicks.");
+            }
+        }
+
+        Assert.IsFalse(Distinct(DiagonalSplit.None).HalvesCross, "A surface with no diagonal split has no halves.");
+    }
+
+    [TestMethod]
     public void TheExtremesOfAStepHalfWithoutHeightsOfItsOwnAreTheOldOnes()
     {
         foreach (DiagonalSplit split in s_splits)

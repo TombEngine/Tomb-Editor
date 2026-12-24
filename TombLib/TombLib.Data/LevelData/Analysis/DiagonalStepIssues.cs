@@ -1,0 +1,58 @@
+#nullable enable
+
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+
+namespace TombLib.LevelData.Analysis;
+
+/// <summary>
+/// Finds the diagonal steps whose collision an engine does not hold as the editor draws them (<see cref="SectorRules.HasUnevenDiagonalSteps"/> and
+/// <see cref="SectorRules.HasCrossingDiagonalSteps"/>). The level check, the hint of the status bar and the notes of the agent commands all ask here.
+/// </summary>
+public static class DiagonalStepIssues
+{
+    /// <summary>Finds what the collision of the engine of the level gets wrong on the diagonal step of a floor or a ceiling.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="position">The sector, in the coordinates of the room.</param>
+    /// <param name="floor">Whether to look at the floor instead of the ceiling.</param>
+    /// <returns>
+    /// The issue, or <see cref="DiagonalStepIssue.None"/> as well for a wall, whose solid half has no surface to step from, and for a surface that a portal opens, which has no collision.
+    /// </returns>
+    public static DiagonalStepIssue Find(Room room, VectorInt2 position, bool floor)
+    {
+        Sector sector = room.Sectors[position.X, position.Y];
+        SectorSurface surface = floor ? sector.Floor : sector.Ceiling;
+
+        if (sector.IsAnyWall || surface.DiagonalSplit == DiagonalSplit.None)
+            return DiagonalStepIssue.None;
+
+        DiagonalStepIssue issue = Find(surface, room.Level.Settings.Engine.Sectors);
+
+        if (issue == DiagonalStepIssue.None)
+            return issue;
+
+        Room.RoomConnectionInfo connection = floor ? room.GetFloorRoomConnectionInfo(position, true) : room.GetCeilingRoomConnectionInfo(position, true);
+
+        return connection.TraversableType == Room.RoomConnectionType.FullPortal ? DiagonalStepIssue.None : issue;
+    }
+
+    /// <summary>Finds what the collision of an engine gets wrong on a floor or a ceiling that is no wall and no opening.</summary>
+    /// <param name="surface">The surface, in world units.</param>
+    /// <param name="rules">What the collision of the engine holds.</param>
+    /// <returns>The issue. The heights count as the collision holds them, so ends that round to the same step are even.</returns>
+    public static DiagonalStepIssue Find(SectorSurface surface, SectorRules rules)
+    {
+        if (surface.DiagonalSplit == DiagonalSplit.None)
+            return DiagonalStepIssue.None;
+
+        SectorSurface held = rules.HasFineHeights ? surface : surface.WorldToClicks();
+
+        if (!rules.HasCrossingDiagonalSteps && held.HalvesCross)
+            return DiagonalStepIssue.Crossing;
+
+        (int atLowXEnd, int atHighXEnd) = held.GetStepRise();
+
+        return !rules.HasUnevenDiagonalSteps && atLowXEnd != atHighXEnd ? DiagonalStepIssue.Uneven : DiagonalStepIssue.None;
+    }
+}
