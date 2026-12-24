@@ -2,6 +2,9 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
+using TombLib.LevelData.Analysis;
+using TombLib.Wad;
 
 namespace WadTool.Commands;
 
@@ -95,8 +98,8 @@ public sealed record BoxValue(
 /// <param name="ShatterSoundId">The sound of the shatter, or <see langword="null"/> to keep it.</param>
 public sealed record SetStaticPropertiesArguments(
     [property: Description("The static of the destination wad.")] WadObjectIdArgument Id,
-    [property: Description("The new visibility box, in world units; without it the box stays.")] BoxValue? VisibilityBox = null,
-    [property: Description("The new collision box, in world units; without it the box stays.")] BoxValue? CollisionBox = null,
+    [property: Description("The new visibility box, in world units; without it the box stays. The level file holds no side beyond 32767 units from the origin.")] BoxValue? VisibilityBox = null,
+    [property: Description("The new collision box, in world units, within the same limit; without it the box stays.")] BoxValue? CollisionBox = null,
     [property: Description("Whether the visibility box becomes the bounds of the mesh; it cannot be combined with visibilityBox.")] bool FitVisibilityBoxToMesh = false,
     [property: Description("Whether the collision box becomes the bounds of the mesh; it cannot be combined with collisionBox.")] bool FitCollisionBoxToMesh = false,
     [property: Description("The ambient light of the static, from 0 (dark) to 255 (bright); it lights a mesh with dynamic lighting (normals). Without it the value stays.")] int? AmbientLight = null,
@@ -206,6 +209,7 @@ public sealed record LuaPropertyInfo(
 /// <param name="Sprites">The sprites of a sprite sequence, or <see langword="null"/>.</param>
 /// <param name="LuaProperties">The Lua properties that are set.</param>
 /// <param name="AvailableLuaProperties">The Lua properties that the catalogs define for the object.</param>
+/// <param name="Warning">What the game gets wrong because the object reaches too far from its origin (<see cref="ObjectReach"/>), or <see langword="null"/>.</param>
 public sealed record ObjectDetails(
     [property: Description("The wad of the object: destination or source.")] string Area,
     [property: Description("The object, by kind and slot.")] WadObjectIdArgument Id,
@@ -214,4 +218,7 @@ public sealed record ObjectDetails(
     [property: Description("The details of a static; null for another kind.")] StaticDetails? Static,
     [property: Description("The sprites of a sprite sequence; null for another kind.")] IReadOnlyList<SpriteSummary>? Sprites,
     [property: Description("The Lua properties that are set on the object (for TombEngine and TRX), as Lua text.")] IReadOnlyList<LuaPropertyValue> LuaProperties,
-    [property: Description("The Lua properties that the property catalogs define for the object; empty when the game version or the object has none.")] IReadOnlyList<LuaPropertyInfo> AvailableLuaProperties);
+    [property: Description("The Lua properties that the property catalogs define for the object; empty when the game version or the object has none.")] IReadOnlyList<LuaPropertyInfo> AvailableLuaProperties,
+    [property: Description("What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Warning = null);

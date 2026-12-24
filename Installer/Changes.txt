@@ -137,7 +137,9 @@ Tomb Editor - level compiler:
  * Fixed rooms with much imported geometry getting a wrong size in classic levels.
  * Fixed rare deformed room geometry in compiled levels.
  * Improved the "too many sound samples" error: it now also tells the sample count and the limit.
+ * Fixed static objects with a visibility box more than 32 sectors away from their origin disappearing in TEN when the camera turns.
  * Added warnings for static objects missing in the wads, triggers that the engine does not support, and selected sounds without samples.
+ * Added a warning, also in the level and wad checks, for objects that reach further from their origin than the level file can hold.
 
 Tomb Editor - TRNG levels:
  * Fixed doors, flip maps and sound tracks never starting in sectors with a condition that has no extra value.

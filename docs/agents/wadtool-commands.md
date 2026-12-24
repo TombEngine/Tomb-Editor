@@ -245,6 +245,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `wad.validate`
 
@@ -278,7 +279,7 @@ Checks the objects of a wad against its game version and lists what the game wou
 | `fingerprint` | string | A fingerprint of the whole problem list, not only this page (16 hexadecimal digits). When the next page answers another one, the wad changed between the two (by the user or by a fix) and the offsets name other problems: check again from offset 0. |
 | `problems` | array of object | The problems of this page, in the order of the objects (moveables, then statics, then sprite sequences, each by slot) and within an object in the order of its animations, meshes and sprites. |
 | `problems[].severity` | one of: error, warning | How much it matters: error, the game gets something else than the wad holds (a level compiler drops, resets or cuts it, or fails on it); warning, a level compiler fixes it up as it is most likely meant, or it does no harm but is probably not what was meant. |
-| `problems[].kind` | one of: unknownSlot, noKeyFrames, endFramePastFrames, nextAnimationMissing, nextFramePastEnd, stateChangeNextAnimationMissing, stateChangeNextFramePastEnd, stateChangeFramesPastAnimation, stateChangeLowFrameAfterHighFrame, keyFrameBoneCount, frameTooLarge, commandNotInGame, meshWithoutNormals, meshWithoutVertexColors, shineOnVertexColors, faceTextureTooLarge, spriteTooLarge | What is wrong, one name per check: unknownSlot, noKeyFrames, endFramePastFrames, nextAnimationMissing, nextFramePastEnd, stateChangeNextAnimationMissing, stateChangeNextFramePastEnd, stateChangeFramesPastAnimation, stateChangeLowFrameAfterHighFrame, keyFrameBoneCount, frameTooLarge, commandNotInGame, meshWithoutNormals, meshWithoutVertexColors, shineOnVertexColors, faceTextureTooLarge or spriteTooLarge. |
+| `problems[].kind` | one of: unknownSlot, noKeyFrames, endFramePastFrames, nextAnimationMissing, nextFramePastEnd, stateChangeNextAnimationMissing, stateChangeNextFramePastEnd, stateChangeFramesPastAnimation, stateChangeLowFrameAfterHighFrame, keyFrameBoneCount, frameTooLarge, commandNotInGame, meshWithoutNormals, meshWithoutVertexColors, shineOnVertexColors, faceTextureTooLarge, spriteTooLarge, reachTooFar | What is wrong, one name per check: unknownSlot, noKeyFrames, endFramePastFrames, nextAnimationMissing, nextFramePastEnd, stateChangeNextAnimationMissing, stateChangeNextFramePastEnd, stateChangeFramesPastAnimation, stateChangeLowFrameAfterHighFrame, keyFrameBoneCount, frameTooLarge, commandNotInGame, meshWithoutNormals, meshWithoutVertexColors, shineOnVertexColors, faceTextureTooLarge or spriteTooLarge. |
 | `problems[].id` | object | The object that has the problem, by kind and slot. |
 | `problems[].id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `problems[].id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
@@ -633,6 +634,7 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `mesh.export`
 
@@ -2293,6 +2295,7 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `object.copy`
 
@@ -2493,6 +2496,7 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `static.import`
 
@@ -2603,6 +2607,7 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `static.setProperties`
 
@@ -2617,14 +2622,14 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `id` | object | yes |  | The static of the destination wad. |
 | `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `visibilityBox` | object or null | no |  | The new visibility box, in world units; without it the box stays. |
+| `visibilityBox` | object or null | no |  | The new visibility box, in world units; without it the box stays. The level file holds no side beyond 32767 units from the origin. |
 | `visibilityBox.minX` | number | yes |  | The smallest X, in world units (1024 per sector). |
 | `visibilityBox.minY` | number | yes |  | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `visibilityBox.minZ` | number | yes |  | The smallest Z, in world units. |
 | `visibilityBox.maxX` | number | yes |  | The largest X, in world units. |
 | `visibilityBox.maxY` | number | yes |  | The largest Y, in world units: the top. |
 | `visibilityBox.maxZ` | number | yes |  | The largest Z, in world units. |
-| `collisionBox` | object or null | no |  | The new collision box, in world units; without it the box stays. |
+| `collisionBox` | object or null | no |  | The new collision box, in world units, within the same limit; without it the box stays. |
 | `collisionBox.minX` | number | yes |  | The smallest X, in world units (1024 per sector). |
 | `collisionBox.minY` | number | yes |  | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `collisionBox.minZ` | number | yes |  | The smallest Z, in world units. |
@@ -2732,6 +2737,7 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `static.setLights`
 
@@ -2849,6 +2855,7 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `skeleton.setBones`
 
@@ -2967,6 +2974,7 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `skeleton.addBone`
 
@@ -3090,6 +3098,7 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `skeleton.removeBone`
 
@@ -3202,6 +3211,7 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `skeleton.moveBone`
 
@@ -3315,6 +3325,7 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 
 ### `sprite.add`
 

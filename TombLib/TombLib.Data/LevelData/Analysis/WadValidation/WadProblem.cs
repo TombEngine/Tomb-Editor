@@ -67,7 +67,10 @@ public enum WadProblemKind
     FaceTextureTooLarge,
 
     /// <summary>The image of a sprite is larger than the level compiler packs.</summary>
-    SpriteTooLarge
+    SpriteTooLarge,
+
+    /// <summary>A mesh or a box reaches further from the origin of its object than the level file holds (<see cref="ObjectReach"/>).</summary>
+    ReachTooFar
 }
 
 /// <summary>

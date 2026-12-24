@@ -22,6 +22,7 @@ public static class LevelChecks
         new PortalCheck(),
         new ReachabilityCheck(),
         new MissingObjectCheck(),
+        new StaticMeshCheck(),
         new TriggerCheck(),
         new WholeClicksCheck(),
         new DiagonalStepsCheck(),

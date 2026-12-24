@@ -29,6 +29,7 @@ namespace TombLib.LevelData.Analysis.WadValidation;
 /// <item>The lighting data of the meshes, and the faces whose texture the classic texture packer leaves out (<see cref="ClassicTexturePageSize"/>), as the mesh conversion of the level
 /// compilers checks them.</item>
 /// <item>The images of the sprites fit the largest sprite that the compiler of the game version packs.</item>
+/// <item>The meshes and boxes of an object lie within the distance from its origin that the level file holds (<see cref="ObjectReach"/>).</item>
 /// </list>
 /// <para>
 /// The problems come in the order of the objects (the moveables, then the statics, then the sprite sequences, each by slot), and within an object in the order of its animations,
@@ -57,6 +58,7 @@ public static class WadValidator
     {
         var wanted = objects is null ? null : new HashSet<IWadObjectId>(objects);
         var version = wad.GameVersion;
+        var engine = EngineSpec.OfOrUnknown(version);
         var problems = new List<WadProblem>();
 
         var moveableSlots = TrCatalog.GetAllMoveables(version);
@@ -68,10 +70,15 @@ public static class WadValidator
 
             for (int bone = 0; bone < moveable.Bones.Count; bone++)
                 WadMeshChecks.Check(moveable.Bones[bone].Mesh, moveable.Id, bone, version, problems);
+
+            CheckReach(moveable.Id, ObjectReach.ProblemOf(moveable, engine), problems);
         }
 
         foreach (var wadStatic in wad.Statics.Values.Where(wadStatic => wanted?.Contains(wadStatic.Id) ?? true))
+        {
             WadMeshChecks.Check(wadStatic.Mesh, wadStatic.Id, null, version, problems);
+            CheckReach(wadStatic.Id, ObjectReach.ProblemOf(wadStatic, engine), problems);
+        }
 
         var sequenceSlots = TrCatalog.GetAllSpriteSequences(version);
 
@@ -105,6 +112,12 @@ public static class WadValidator
             WadProblemKind.UnknownSlot,
             id,
             "The catalog of " + version + " has no " + kind + " slot " + typeId + ", so the game has no object for it. Move it to a slot of the game."));
+    }
+
+    private static void CheckReach(IWadObjectId id, string? problem, List<WadProblem> problems)
+    {
+        if (problem is not null)
+            problems.Add(new WadProblem(WadProblemSeverity.Error, WadProblemKind.ReachTooFar, id, problem));
     }
 
     private static void CheckSprites(WadSpriteSequence sequence, TRVersion.Game version, List<WadProblem> problems)

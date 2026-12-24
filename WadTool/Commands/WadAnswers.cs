@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib;
+using TombLib.LevelData.Analysis;
+using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -148,8 +150,17 @@ internal static class WadAnswers
             wadObject is WadStatic wadStatic ? DescribeStatic(wadStatic) : null,
             wadObject is WadSpriteSequence sequence ? DescribeSprites(sequence) : null,
             lua is null ? [] : [.. lua.GetAll().OrderBy(static pair => pair.Key, StringComparer.OrdinalIgnoreCase).Select(static pair => new LuaPropertyValue(pair.Key, pair.Value))],
-            [.. definitions.Select(DescribeDefinition)]);
+            [.. definitions.Select(DescribeDefinition)],
+            ReachProblem(EngineSpec.OfOrUnknown(wad.GameVersion), wadObject));
     }
+
+    private static string? ReachProblem(EngineSpec engine, IWadObject wadObject)
+        => wadObject switch
+        {
+            WadStatic wadStatic => ObjectReach.ProblemOf(wadStatic, engine),
+            WadMoveable moveable => ObjectReach.ProblemOf(moveable, engine),
+            _ => null
+        };
 
     /// <summary>Lists the sprites of a sprite sequence.</summary>
     /// <param name="sequence">The sequence.</param>

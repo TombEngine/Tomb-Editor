@@ -71,6 +71,17 @@ public sealed class WadStaticBoxCommandTests : WadCommandTestBase
         => AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.StaticSetProperties, new SetStaticPropertiesArguments(s_static, CollisionBox: new BoxValue(0, 10, 0, 1, 0, 1)));
 
     [TestMethod]
+    public void ABoxFurtherAwayThanTheLevelFileHoldsIsSetWithAWarning()
+    {
+        var arguments = new SetStaticPropertiesArguments(s_static, VisibilityBox: new BoxValue(39936, 0, 0, 99328, 512, 1024));
+        string? warning = Get<ObjectDetails>(WadToolCommandIds.StaticSetProperties, arguments).Warning;
+
+        StringAssert.Contains(warning, "99328 units");
+        Assert.AreEqual(warning, Get<ObjectDetails>(WadToolCommandIds.ObjectGet, new ObjectArguments(s_static)).Warning);
+        Assert.IsNull(Get<ObjectDetails>(WadToolCommandIds.StaticSetProperties, new SetStaticPropertiesArguments(s_static, FitVisibilityBoxToMesh: true)).Warning);
+    }
+
+    [TestMethod]
     public void AnImportedStaticAndAnImportedMeshGetTheBoxOfTheStaticEditor()
     {
         string file = Path.Combine(Path.GetTempPath(), "WadStaticBoxCommandTests-" + System.Guid.NewGuid().ToString("N") + ".obj");

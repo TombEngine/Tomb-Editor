@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.IO;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers.WadConversion;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -291,12 +292,12 @@ namespace TombLib.LevelData.Compilers
                         WadKeyFrame wadFrame = animation.KeyFrames[i];
                         unpaddedFrames[i] = unpaddedFrame;
 
-                        unpaddedFrame.Add((short)Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Minimum.X)));
-                        unpaddedFrame.Add((short)Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Maximum.X)));
-                        unpaddedFrame.Add((short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -wadFrame.BoundingBox.Minimum.Y)));
-                        unpaddedFrame.Add((short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -wadFrame.BoundingBox.Maximum.Y)));
-                        unpaddedFrame.Add((short)Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Minimum.Z)));
-                        unpaddedFrame.Add((short)Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Maximum.Z)));
+                        unpaddedFrame.Add(ObjectReach.ToStored(wadFrame.BoundingBox.Minimum.X));
+                        unpaddedFrame.Add(ObjectReach.ToStored(wadFrame.BoundingBox.Maximum.X));
+                        unpaddedFrame.Add(ObjectReach.ToStored(-wadFrame.BoundingBox.Minimum.Y));
+                        unpaddedFrame.Add(ObjectReach.ToStored(-wadFrame.BoundingBox.Maximum.Y));
+                        unpaddedFrame.Add(ObjectReach.ToStored(wadFrame.BoundingBox.Minimum.Z));
+                        unpaddedFrame.Add(ObjectReach.ToStored(wadFrame.BoundingBox.Maximum.Z));
 
                         unpaddedFrame.Add((short)Math.Round(Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.Offset.X))));
                         unpaddedFrame.Add((short)Math.Round(Math.Max(short.MinValue, Math.Min(short.MaxValue, -wadFrame.Offset.Y))));
@@ -331,6 +332,9 @@ namespace TombLib.LevelData.Compilers
 
             foreach (WadMoveable oldMoveable in moveables.Values)
             {
+                if (ObjectReach.ProblemOf(oldMoveable, _level.Settings.Engine) is string problem)
+                    _progressReporter.ReportWarn("Object '" + oldMoveable.Id.ShortName(_level.Settings.GameVersion) + "' reaches too far from its origin. " + problem);
+
                 var newMoveable = new tr_moveable();
                 newMoveable.Animation = checked((ushort)(oldMoveable.Animations.Count != 0 ? lastAnimation : 0xffff));
                 newMoveable.NumMeshes = checked((ushort)oldMoveable.Meshes.Count());
@@ -518,25 +522,11 @@ namespace TombLib.LevelData.Compilers
 
                 newStaticMesh.ObjectID = oldStaticMesh.Id.TypeId;
 
-                newStaticMesh.CollisionBox = new tr_bounding_box
-                {
-                    X1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.CollisionBox.Minimum.X)),
-                    X2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.CollisionBox.Maximum.X)),
-                    Y1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -oldStaticMesh.CollisionBox.Minimum.Y)),
-                    Y2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -oldStaticMesh.CollisionBox.Maximum.Y)),
-                    Z1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.CollisionBox.Minimum.Z)),
-                    Z2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.CollisionBox.Maximum.Z))
-                };
+                newStaticMesh.CollisionBox = ToStoredBox(oldStaticMesh.CollisionBox);
+                newStaticMesh.VisibilityBox = ToStoredBox(oldStaticMesh.VisibilityBox);
 
-                newStaticMesh.VisibilityBox = new tr_bounding_box
-                {
-                    X1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Minimum.X)),
-                    X2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Maximum.X)),
-                    Y1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -oldStaticMesh.VisibilityBox.Minimum.Y)),
-                    Y2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -oldStaticMesh.VisibilityBox.Maximum.Y)),
-                    Z1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Minimum.Z)),
-                    Z2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Maximum.Z))
-                };
+                if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is string problem)
+                    _progressReporter.ReportWarn("Static " + oldStaticMesh.ToString(_level.Settings.GameVersion) + " reaches too far from its origin. " + problem);
 
                 if (_format.CopiesStaticMeshFlags)
                     newStaticMesh.Flags = (ushort)oldStaticMesh.Flags;
@@ -569,6 +559,16 @@ namespace TombLib.LevelData.Compilers
             else
                 _progressReporter.ReportInfo("    No statics to merge into room geometry.");
         }
+
+        private static tr_bounding_box ToStoredBox(BoundingBox box) => new tr_bounding_box
+        {
+            X1 = ObjectReach.ToStored(box.Minimum.X),
+            X2 = ObjectReach.ToStored(box.Maximum.X),
+            Y1 = ObjectReach.ToStored(-box.Minimum.Y),
+            Y2 = ObjectReach.ToStored(-box.Maximum.Y),
+            Z1 = ObjectReach.ToStored(box.Minimum.Z),
+            Z2 = ObjectReach.ToStored(box.Maximum.Z)
+        };
 
         private void PrepareSoundsData()
         {
