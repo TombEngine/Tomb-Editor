@@ -759,6 +759,6 @@ public partial class Editor
     private void RaiseRoomsRelitEvents(IReadOnlyList<Room> rooms)
     {
         foreach (Room room in rooms)
-            RoomLightingChange(room);
+            RaiseEvent(new RoomLightingChangedEvent { Room = room });
     }
 }
