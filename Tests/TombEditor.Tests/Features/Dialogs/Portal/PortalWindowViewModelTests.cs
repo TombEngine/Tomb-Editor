@@ -1,3 +1,4 @@
+using TombEditor.Commands;
 using TombEditor.Features.Dialogs.Portal;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
@@ -52,7 +53,7 @@ public class PortalWindowViewModelTests
         using var editor = UndoTestSupport.CreateEditor();
         var portal = UndoTestSupport.CreateSelectedPortal(editor);
 
-        EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, UndoTestSupport.Owner);
+        PortalInteractiveCommands.SetOpacity(editor, PortalOpacity.TraversableFaces);
 
         var viewModel = new PortalWindowViewModel(portal, editor.UndoManager);
 

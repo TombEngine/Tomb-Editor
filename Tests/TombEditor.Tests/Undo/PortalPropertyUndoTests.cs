@@ -1,3 +1,4 @@
+using TombEditor.Commands;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
@@ -12,7 +13,7 @@ public class PortalPropertyUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var portal = UndoTestSupport.CreateSelectedPortal(editor);
 
-        EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, UndoTestSupport.Owner);
+        PortalInteractiveCommands.SetOpacity(editor, PortalOpacity.TraversableFaces);
 
         Assert.AreEqual(PortalOpacity.TraversableFaces, portal.Opacity);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -36,7 +37,7 @@ public class PortalPropertyUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         UndoTestSupport.CreateSelectedPortal(editor);
 
-        EditorActions.SetPortalOpacity(PortalOpacity.None, UndoTestSupport.Owner);
+        PortalInteractiveCommands.SetOpacity(editor, PortalOpacity.None);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -47,7 +48,7 @@ public class PortalPropertyUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var portal = UndoTestSupport.CreateSelectedPortal(editor);
 
-        EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner);
+        PortalInteractiveCommands.ToggleClassicMirror(editor);
 
         Assert.AreEqual(PortalEffectType.ClassicMirror, portal.Effect);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -73,7 +74,7 @@ public class PortalPropertyUndoTests
 
         editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner);
+        PortalInteractiveCommands.ToggleClassicMirror(editor);
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
 

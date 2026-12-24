@@ -104,7 +104,7 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void AddTrigger(CommandArgs args)
     {
-        if (EditorActions.CheckForRoomAndSectorSelection(args.Window) &&
+        if (InteractiveChecks.AreSectorsSelected(args.Editor) &&
             RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
         {
             if (KeyboardState.ModifierKeys.HasFlag(Keys.Shift) || args.Editor.SelectedObject == null ||
@@ -119,7 +119,7 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void AddTriggerWithBookmark(CommandArgs args)
     {
-        if (EditorActions.CheckForRoomAndSectorSelection(args.Window) &&
+        if (InteractiveChecks.AreSectorsSelected(args.Editor) &&
             RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
         {
             EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
@@ -224,7 +224,7 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void AddBoxVolumeInSelectedArea(CommandArgs args)
     {
-        if (!EditorActions.VersionCheck(args.Editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
+        if (!InteractiveChecks.IsSupported(args.Editor, args.Editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
             return;
         EditorActions.AddBoxVolumeInSelectedArea(args.Window);
     }
@@ -242,7 +242,7 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void MoveLara(CommandArgs args)
     {
-        if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
+        if (!InteractiveChecks.AreSectorsSelected(args.Editor))
             return;
 
         // Lara goes to the start corner of the selection when it is selected (for a shape, the lowest corner of its bounds), else to its first sector.
@@ -288,7 +288,7 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void AddGhostBlocksToSelection(CommandArgs args)
     {
-        if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
+        if (!InteractiveChecks.AreSectorsSelected(args.Editor))
             return;
         EditorActions.AddGhostBlocks(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region);
     }
@@ -297,7 +297,7 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void MakeQuickItemGroup(CommandArgs args)
     {
-        if (!EditorActions.VersionCheck(args.Editor.Level.Settings.Engine.Objects.HasItemGroups, "Item grouping"))
+        if (!InteractiveChecks.IsSupported(args.Editor, args.Editor.Level.Settings.Engine.Objects.HasItemGroups, "Item grouping"))
             return;
         EditorActions.MakeQuickItemGroup(args.Window);
     }

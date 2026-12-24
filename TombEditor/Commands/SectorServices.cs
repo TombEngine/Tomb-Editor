@@ -32,9 +32,8 @@ namespace TombEditor.Commands;
 /// <remarks>
 /// <para>
 /// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs, through the narrow views of it (<see cref="IUndoService"/>, <see cref="IEditorChanges"/>,
-/// <see cref="ILevelContext"/>, <see cref="ISettings"/>). The geometry is rebuilt by <see cref="RoomRebuild"/>. A portal is made by
-/// <see cref="EditorActions.CreatePortal"/>, which still reaches the editor through <see cref="Editor.Instance"/> (its honest limit: it is static), so the editor of the accessor must be that
-/// instance in production, as it is in every test of the editor.
+/// <see cref="ILevelContext"/>, <see cref="ISettings"/>). The geometry is rebuilt by <see cref="RoomRebuild"/>, and a portal is made by
+/// <see cref="RoomPortals"/>.
 /// </para>
 /// <para>
 /// <b>Random source.</b> The random cores take an optional seed. A run with a seed is repeatable (a test or an agent can ask for the same result again); a run without one is as unseeded as the
@@ -329,7 +328,7 @@ public sealed class SectorServices : ISectorServices
         if (candidates.Count != 1)
             throw new CommandRefusedException(PortalNoCandidatesMessage, PopupType.Error);
 
-        EditorActions.CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
+        new RoomPortals(_editor.Current).Create(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }

@@ -20,7 +20,7 @@ namespace TombEditor.Commands.Texturing;
 /// <remarks>
 /// The texturing of faces is <see cref="FaceTexturing"/> and the texture files are <see cref="LevelTextureFiles"/>, which the 3D view, the texture panel and the agent cores use too. The
 /// commands that ask the user (remove, unload, load, convert) ask with the window that the command gives. The three settings of the opacity of the selected portal are of this type too, but the
-/// Sectors group claims them (<see cref="SectorsCommandContributor.PortalOpacityCommandIds"/>); their whole body is one call of <see cref="EditorActions.SetPortalOpacity"/>.
+/// Sectors group claims them (<see cref="SectorsCommandContributor.PortalOpacityCommandIds"/>); their body is <see cref="PortalInteractiveCommands.SetOpacity"/>.
 /// </remarks>
 internal static class TexturingInteractiveCommands
 {
@@ -57,9 +57,9 @@ internal static class TexturingInteractiveCommands
         table.Add("ClearAllTexturesInRoom", "Clear all textures in room", CommandType.Textures, args => ClearSelection(args.Editor));
         table.Add("ClearAllTexturesInLevel", "Clear all textures in level", CommandType.Textures, args => ClearLevel(args.Editor));
         table.Add("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, args => EditAnimationRanges(args.Editor));
-        table.Add("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, args => EditorActions.SetPortalOpacity(PortalOpacity.None, args.Window));
-        table.Add("ToggleOpacity", "Textured and solid ('Toggle Opacity 1')", CommandType.Textures, args => EditorActions.SetPortalOpacity(PortalOpacity.SolidFaces, args.Window));
-        table.Add("ToggleOpacity2", "Textured and traversable ('Toggle Opacity 2')", CommandType.Textures, args => EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, args.Window));
+        table.Add("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, args => PortalInteractiveCommands.SetOpacity(args.Editor, PortalOpacity.None));
+        table.Add("ToggleOpacity", "Textured and solid ('Toggle Opacity 1')", CommandType.Textures, args => PortalInteractiveCommands.SetOpacity(args.Editor, PortalOpacity.SolidFaces));
+        table.Add("ToggleOpacity2", "Textured and traversable ('Toggle Opacity 2')", CommandType.Textures, args => PortalInteractiveCommands.SetOpacity(args.Editor, PortalOpacity.TraversableFaces));
     }
 
     /// <summary>Gives the selected texture the next blend mode of the cycle (<see cref="SelectedTextureEdits.NextBlendMode"/>).</summary>

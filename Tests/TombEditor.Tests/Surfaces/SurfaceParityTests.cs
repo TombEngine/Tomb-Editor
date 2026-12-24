@@ -56,7 +56,7 @@ public class SurfaceParityTests
         ("the portal made solid", static rig => ChangePortal(rig, portal => portal.Opacity = PortalOpacity.SolidFaces)),
         ("the portal made traversable", static rig => ChangePortal(rig, portal => portal.Opacity = PortalOpacity.TraversableFaces)),
         ("the portal made a mirror", static rig => ChangePortal(rig, portal => portal.Effect = PortalEffectType.ClassicMirror)),
-        ("the portal made solid by its action", static _ => EditorActions.SetPortalOpacity(PortalOpacity.SolidFaces, UndoTestSupport.Owner)),
+        ("the portal made solid by its action", static rig => PortalInteractiveCommands.SetOpacity(rig.Editor, PortalOpacity.SolidFaces)),
         ("the portal change undone", static rig => rig.Editor.UndoManager.Undo()),
         ("the object selection cleared", static rig => rig.Editor.SelectedObject = null),
         ("the 2D map", static rig => rig.Editor.Mode = EditorMode.Map2D),

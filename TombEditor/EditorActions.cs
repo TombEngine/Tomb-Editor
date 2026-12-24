@@ -343,10 +343,10 @@ namespace TombEditor
 
         public static void AddBoxVolumeInSelectedArea(IWindowOwner owner)
         {
-            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
+            if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasVolumes, "Volume"))
                 return;
 
-            if (!CheckForRoomAndSectorSelection(owner))
+            if (!InteractiveChecks.AreSectorsSelected(_editor))
                 return;
 
             var box = new BoxVolumeInstance()
@@ -539,7 +539,7 @@ namespace TombEditor
                 return;
             }
 
-            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasLuaNames, "Object name"))
+            if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasLuaNames, "Object name"))
                 return;
 
             if (instance is not PositionAndScriptBasedObjectInstance luaInstance || !luaInstance.SupportsLuaName())
@@ -591,7 +591,7 @@ namespace TombEditor
             }
             else if (instance is SpriteInstance spriteInstance)
             {
-                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasRoomSprites, "Room sprite"))
+                if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasRoomSprites, "Room sprite"))
                     return;
 
                 ObjectWindowEditing.Edit(_editor, instance, new TombEditor.Features.Dialogs.Sprite.SpriteWindowViewModel(spriteInstance), owner);
@@ -630,7 +630,7 @@ namespace TombEditor
             }
             else if (instance is VolumeInstance)
             {
-                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasVolumes, "Trigger volume"))
+                if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasVolumes, "Trigger volume"))
                     return;
 
                 EditEventSets(owner, false, (VolumeInstance)instance);
@@ -641,7 +641,7 @@ namespace TombEditor
             }
             else if (instance is PortalInstance portalInstance)
             {
-                if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasPortalMirror, "Portal properties"))
+                if (!InteractiveChecks.IsSupported(_editor, _editor.Level.Settings.Engine.Objects.HasPortalMirror, "Portal properties"))
                     return;
 
                 var portalViewModel = new PortalWindowViewModel(portalInstance, _editor.UndoManager);
@@ -1452,75 +1452,6 @@ namespace TombEditor
             undo.Push();
         }
 
-        /// <summary>
-        /// Asks the user which of several rooms a portal leads to. The chosen room also becomes the selected room, as it did when the dialog was part of the old AddPortal of this class.
-        /// </summary>
-        /// <returns>The chosen room, or <see langword="null"/> when the user cancelled.</returns>
-        public static Room ChoosePortalDestination(IEnumerable<Room> candidates, IWindowOwner owner)
-        {
-            var chooseRoomViewModel = new ChooseRoomWindowViewModel(
-                "More than one possible room found that can be connected. Please choose one:",
-                candidates,
-                selectedRoom => _editor.SelectedRoom = selectedRoom);
-
-            DialogHost.Show(chooseRoomViewModel, owner);
-
-            return chooseRoomViewModel.DialogResult == true ? chooseRoomViewModel.SelectedRoom : null;
-        }
-
-        /// <summary>
-        /// Creates the portal of an area of a room to a destination room, as one structure step of the undo history, and resets the selection when asked to.
-        /// </summary>
-        public static void CreatePortal(Room room, RectangleInt2 area, PortalDirection destinationDirection, Room destination, bool resetSelection = true)
-        {
-            // The portal is a structure step (it cuts the splits of a wall portal and adds portals to the flip rooms too).
-            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room, destination]);
-
-            // Create portals
-            var mainPortal = new PortalInstance(area, destinationDirection, destination);
-            var portals = room.AddObject(_editor.Level, mainPortal).Cast<PortalInstance>();
-
-            if (destinationDirection >= PortalDirection.WallPositiveZ) // If portal is any wall
-            {
-                // Remove all splits from affected walls to expose geometry of the other room
-                for (int z = area.Y0; z <= area.Y1; ++z)
-                    for (int x = area.X0; x <= area.X1; ++x)
-                    {
-                        Sector sector = room.GetSectorTry(x, z);
-
-                        if (sector == null)
-                            continue;
-
-                        sector.ExtraFloorSplits.Clear();
-                        sector.ExtraCeilingSplits.Clear();
-                    }
-            }
-
-            // Update
-            foreach (Room portalRoom in portals.Select(portal => portal.Room).Distinct())
-            {
-                portalRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-            }
-
-            foreach (PortalInstance portal in portals)
-                _editor.ObjectChange(portal, ObjectChangeType.Add);
-
-            // Reset selection (the user's commands do; the agent leaves the selection and the tool action of the user alone)
-            if (resetSelection)
-            {
-                _editor.Action = null;
-                _editor.SelectedSectors = SectorSelection.None;
-                _editor.SelectedObject = null;
-                _editor.SelectedRooms = new[] { _editor.SelectedRoom };
-            }
-
-            _editor.RoomSectorPropertiesChange(room);
-            _editor.RoomSectorPropertiesChange(destination);
-
-            // Undo
-            undo.Push();
-        }
-
         public static void AlternateRoomEnable(Room room, short AlternateGroup)
         {
             using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
@@ -2272,23 +2203,6 @@ namespace TombEditor
             undo.Push();
 
             return newRoom;
-        }
-
-        public static bool CheckForRoomAndSectorSelection(IWindowOwner owner)
-        {
-            if (_editor.SelectedRoom == null || !_editor.SelectedSectors.Valid)
-            {
-                _editor.SendMessage("Please select a valid group of sectors.", PopupType.Error);
-                return false;
-            }
-            return true;
-        }
-
-        public static bool VersionCheck(bool supported, string objectType)
-        {
-            if (!supported)
-                _editor.SendMessage(objectType + " is not supported in current game version.", PopupType.Info);
-            return supported;
         }
 
         /// <param name="ask">Answers the question to unlock the rooms; <see langword="null"/> shows the message box.</param>
@@ -3182,42 +3096,6 @@ namespace TombEditor
             AddWad(owner, wadFiles.Select(file => _editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
             new LevelTextureFiles(_editor).Add(owner, textureFiles.Select(file => _editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
             return files.Length - (wadFiles.Count() + textureFiles.Count()); // Unsupported file count
-        }
-
-        public static void SetPortalOpacity(PortalOpacity opacity, IWindowOwner owner)
-        {
-            var portal = _editor.SelectedObject as PortalInstance;
-            if (portal == null)
-            {
-                _editor.SendMessage("No portal selected.", PopupType.Error);
-                return;
-            }
-
-            if (portal.Opacity != opacity)
-                _editor.UndoManager.PushPortalPropertiesChanged(portal);
-
-            portal.Opacity = opacity;
-            portal.Room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-            _editor.RoomGeometryChange(portal.Room);
-            _editor.ObjectChange(portal, ObjectChangeType.Change);
-        }
-
-        public static void ToggleClassicPortalMirror(IWindowOwner owner)
-        {
-            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasPortalMirror, "Classic mirror effect"))
-                return;
-
-            var portal = _editor.SelectedObject as PortalInstance;
-            if (portal == null)
-            {
-                _editor.SendMessage("No portal selected.", PopupType.Error);
-                return;
-            }
-
-            _editor.UndoManager.PushPortalPropertiesChanged(portal);
-
-            portal.Effect = (portal.Effect == PortalEffectType.ClassicMirror) ? PortalEffectType.None : PortalEffectType.ClassicMirror;
-            _editor.ObjectChange(portal, ObjectChangeType.Change);
         }
 
         public static bool SaveLevel(IWindowOwner owner, bool askForPath)

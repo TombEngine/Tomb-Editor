@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
@@ -14,6 +15,7 @@ using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Commands;
 
@@ -248,12 +250,24 @@ internal static class GeometryInteractiveCommands
     }
 
     /// <summary>
-    /// Adds a portal over the selected sectors, and asks the user which room it leads to when more than one room can be connected. The question is the room chooser of
-    /// <see cref="EditorActions.ChoosePortalDestination"/>, which keeps the dialog out of the command layer.
+    /// Adds a portal over the selected sectors, and asks the user which room it leads to when more than one room can be connected.
     /// </summary>
     /// <param name="args">The arguments of the command.</param>
     public static void AddPortal(CommandArgs args)
-        => AddPortal(args, SectorServices.For(args.Editor), EditorActions.ChoosePortalDestination);
+        => AddPortal(args, SectorServices.For(args.Editor), (candidates, window) => ChoosePortalDestination(args.Editor, candidates, window));
+
+    // Asks which of several rooms a portal leads to. The room that is picked in the window is also selected, so that the user sees it, and stays selected.
+    private static Room? ChoosePortalDestination(Editor editor, IEnumerable<Room> candidates, IWindowOwner? owner)
+    {
+        var chooser = new ChooseRoomWindowViewModel(
+            "More than one possible room found that can be connected. Please choose one:",
+            candidates,
+            room => editor.SelectedRoom = room);
+
+        DialogHost.Show(chooser, owner);
+
+        return chooser.DialogResult == true ? chooser.SelectedRoom : null;
+    }
 
     /// <summary>
     /// Adds a portal over the selected sectors. The only step that the core cannot take is the choice of the destination when more than one room can be connected: this command asks then,
@@ -264,7 +278,7 @@ internal static class GeometryInteractiveCommands
     /// <param name="choosePortalDestination">Asks which of several rooms the portal leads to and returns the room, or <see langword="null"/> when the user cancels; a test gives an answer.</param>
     internal static void AddPortal(CommandArgs args, ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination)
     {
-        if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
+        if (!InteractiveChecks.AreSectorsSelected(args.Editor))
             return;
 
         Editor editor = args.Editor;

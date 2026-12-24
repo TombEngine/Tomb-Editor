@@ -3,6 +3,8 @@ using System.IO;
 using System.Numerics;
 using System.Text;
 using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
@@ -50,7 +52,7 @@ public sealed class RoomActionsTests
         {
             s.Level.Rooms[FreeSlot] = new Room(s.Level, 8, 8, Vector3.Zero, "Cellar") { Position = new VectorInt3(18, -3072, 0) };
             s.Room1.Sectors[2, 2].SetHeight(SectorVerticalPart.Floor2, SectorEdge.XnZp, -512);
-        }, static s => EditorActions.CreatePortal(s.Room1, new RectangleInt2(2, 2, 3, 3), PortalDirection.Floor, s.Level.Rooms[FreeSlot]));
+        }, static s => new RoomPortals(s.Editor).Create(s.Room1, new RectangleInt2(2, 2, 3, 3), PortalDirection.Floor, s.Level.Rooms[FreeSlot]));
 
         foreach (EditorMode mode in new[] { EditorMode.Geometry, EditorMode.Lighting })
         {
@@ -58,20 +60,20 @@ public sealed class RoomActionsTests
             {
                 s.Editor.SelectedObject = s.Room1.Portals.First();
                 s.Editor.Mode = mode;
-            }, static s => EditorActions.SetPortalOpacity(PortalOpacity.SolidFaces, UndoTestSupport.Owner));
+            }, static s => PortalInteractiveCommands.SetOpacity(s.Editor, PortalOpacity.SolidFaces));
         }
 
-        log.Write("the opacity that the portal has", static s => s.Editor.SelectedObject = s.Room1.Portals.First(), static s => EditorActions.SetPortalOpacity(PortalOpacity.None, UndoTestSupport.Owner));
-        log.Write("opacity of no portal", static s => s.Editor.SelectedObject = s.Camera, static s => EditorActions.SetPortalOpacity(PortalOpacity.SolidFaces, UndoTestSupport.Owner));
+        log.Write("the opacity that the portal has", static s => s.Editor.SelectedObject = s.Room1.Portals.First(), static s => PortalInteractiveCommands.SetOpacity(s.Editor, PortalOpacity.None));
+        log.Write("opacity of no portal", static s => s.Editor.SelectedObject = s.Camera, static s => PortalInteractiveCommands.SetOpacity(s.Editor, PortalOpacity.SolidFaces));
 
-        log.Write("mirror", static s => s.Editor.SelectedObject = s.Room1.Portals.First(), static s => EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner), TRVersion.Game.TombEngine);
+        log.Write("mirror", static s => s.Editor.SelectedObject = s.Room1.Portals.First(), static s => PortalInteractiveCommands.ToggleClassicMirror(s.Editor), TRVersion.Game.TombEngine);
         log.Write("mirror off", static s =>
         {
             s.Room1.Portals.First().Effect = PortalEffectType.ClassicMirror;
             s.Editor.SelectedObject = s.Room1.Portals.First();
-        }, static s => EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner), TRVersion.Game.TombEngine);
-        log.Write("mirror of no portal", static s => s.Editor.SelectedObject = null, static s => EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner), TRVersion.Game.TombEngine);
-        log.Write("mirror in a game without it", static s => s.Editor.SelectedObject = s.Room1.Portals.First(), static s => EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner));
+        }, static s => PortalInteractiveCommands.ToggleClassicMirror(s.Editor), TRVersion.Game.TombEngine);
+        log.Write("mirror of no portal", static s => s.Editor.SelectedObject = null, static s => PortalInteractiveCommands.ToggleClassicMirror(s.Editor), TRVersion.Game.TombEngine);
+        log.Write("mirror in a game without it", static s => s.Editor.SelectedObject = s.Room1.Portals.First(), static s => PortalInteractiveCommands.ToggleClassicMirror(s.Editor));
 
         log.Verify();
     }
@@ -465,7 +467,7 @@ public sealed class RoomActionsTests
 
         editor.SelectedSectors = Select(new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3));
         editor.SelectedObject = scenario.Camera;
-        EditorActions.CreatePortal(scenario.Room2, new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3), PortalDirection.WallPositiveX, scenario.Level.Rooms[FreeSlot], resetSelection);
+        new RoomPortals(editor).Create(scenario.Room2, new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3), PortalDirection.WallPositiveX, scenario.Level.Rooms[FreeSlot], resetSelection);
     }
 
     // A room that shares its front wall with the back wall of room 3.

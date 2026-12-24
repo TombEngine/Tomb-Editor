@@ -24,7 +24,7 @@ namespace TombEditor.Commands.Building;
 /// <summary>
 /// The cores of the building blocks (<see cref="IBuildingServices"/>): each one plans its block with the planners of <c>TombLib.LevelData.Building</c>, which
 /// check everything before a change, and then runs the editor operations that the low-level commands run: <see cref="EditorActions.CreateAdjoiningRoomOrRefuse"/>
-/// (<c>rooms.create-adjoining</c>), <see cref="EditorActions.CreatePortal"/> (<c>geometry.add-portal</c>), the floor heights of an area with a geometry undo
+/// (<c>rooms.create-adjoining</c>), <see cref="RoomPortals.Create"/> (<c>geometry.add-portal</c>), the floor heights of an area with a geometry undo
 /// step (as <c>geometry.flatten</c>), <see cref="IObjectServices.Place"/> (<c>objects.add</c>) and <see cref="EditorActions.AddTriggers"/>. The command run
 /// gathers their undo steps into one, named after the command.
 /// </summary>
@@ -69,7 +69,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         Current.UndoManager.PushGeometryChanged(corridor);
         plan.ShapeCorridor(corridor);
         new RoomRebuild(Current).RebuildArea(corridor, corridor.LocalArea);
-        EditorActions.CreatePortal(corridor, plan.FarStrip, toward, to, resetSelection: false);
+        new RoomPortals(Current).Create(corridor, plan.FarStrip, toward, to, resetSelection: false);
 
         var book = new ObjectAddressBook(Level);
 
@@ -113,7 +113,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
                 PopupType.Warning);
         }
 
-        EditorActions.CreatePortal(from, plan.Area, plan.Direction, to, resetSelection: false);
+        new RoomPortals(Current).Create(from, plan.Area, plan.Direction, to, resetSelection: false);
 
         PortalInstance portal = PortalAt(from, plan.Area.Start, plan.Direction);
         PortalInstance opposite = portal.FindOppositePortal(from) ?? throw new InvalidOperationException("The new portal has no other side.");

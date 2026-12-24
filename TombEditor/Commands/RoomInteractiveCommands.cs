@@ -84,7 +84,7 @@ internal sealed class RoomInteractiveCommands
         table.Add("EditAmbientLight", "Edit ambient light...", CommandType.Rooms, editAmbientLight);
         table.Add("ApplyRoomProperties", "Apply room properties...", CommandType.Rooms, applyRoomProperties);
         table.Add("ToggleFlipMap", "Toggle flip map", CommandType.Rooms, args => For(args.Editor).SwitchFlip());
-        table.Add("ToggleClassicPortalMirror", "Toggle classic portal mirror effect", CommandType.Rooms, args => EditorActions.ToggleClassicPortalMirror(args.Window));
+        table.Add("ToggleClassicPortalMirror", "Toggle classic portal mirror effect", CommandType.Rooms, args => PortalInteractiveCommands.ToggleClassicMirror(args.Editor));
         table.Add("EditRoomName", "Edit room name", CommandType.Rooms, args => For(args.Editor).Rename(args));
         table.Add("SetRoomOutside", "Set to outside", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Outside));
         table.Add("SetRoomSkybox", "Set skybox", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Skybox));
@@ -187,7 +187,7 @@ internal sealed class RoomInteractiveCommands
     /// <param name="window">The window that owns the dialogs.</param>
     public void Split(IWindowOwner? window)
     {
-        if (!EditorActions.CheckForRoomAndSectorSelection(window))
+        if (!InteractiveChecks.AreSectorsSelected(_editor))
             return;
 
         Room room = _editor.SelectedRoom;
