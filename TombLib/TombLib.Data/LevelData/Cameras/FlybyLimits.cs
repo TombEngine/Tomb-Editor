@@ -21,7 +21,7 @@ public static class FlybyLimits
 
         return sequence <= engine.Cameras.MaxFlybySequence
             ? null
-            : $"The flyby sequence {sequence} is above {engine.Cameras.MaxFlybySequence}, the highest that {engine.Name} has room for. The game changes other data of its own instead, so the sequence may not play, or something else may break. "
+            : $"The flyby sequence {sequence} is above {engine.Cameras.MaxFlybySequence}, the highest that {engine.Name} has room for. The game keeps other data of its own in that place, so another sequence may play instead, or none, or something else may break. It may still play right when it is the first one of the level. "
                 + $"Give its cameras a sequence from 0 to {engine.Cameras.MaxFlybySequence}.";
     }
 

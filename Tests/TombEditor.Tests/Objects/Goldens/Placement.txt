@@ -299,7 +299,7 @@
       Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
       Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
 == ghost blocks where all are
-  Message Warning: No ghost blocks were added. You already have it in specified area.
+  Message Warning: No ghost blocks were added. Each sector of the area has one already.
   selected rooms [Room 1] object nothing sectors none action none
 == Lara into a level with one
   UndoStackChanged

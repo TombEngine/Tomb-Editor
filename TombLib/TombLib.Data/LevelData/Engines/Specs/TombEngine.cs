@@ -75,7 +75,6 @@ internal static class TombEngine
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
-            HasMoveTimer = true,
             HasGlideOut = false,
             WritesGlideOut = true,
             HasFlybys = static _ => true,
@@ -187,7 +186,7 @@ internal static class TombEngine
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasSignedTimer = false,
+            HasSignedTimer = true,
             HasFinishTimer = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,

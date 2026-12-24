@@ -122,7 +122,6 @@ public partial class EngineRulesGoldenTests
         table.Section("Cameras");
         table.AskEach("offered as the mode of a camera: {0}", Enum.GetValues<CameraInstanceMode>(), static (game, mode) => EngineSpec.Of(game).Cameras.Modes.Contains(mode));
         table.Ask("can a camera be locked, asked of the engine", static game => EngineSpec.Of(game).Cameras.Modes.Contains(CameraInstanceMode.Locked));
-        table.Ask("does a camera have a move timer", static game => EngineSpec.Of(game).Cameras.HasMoveTimer);
         table.Ask("can a camera glide out", static game => EngineSpec.Of(game).Cameras.HasGlideOut);
         table.Ask("are flyby cameras kept as flybys", static game => EngineSpec.Of(game).Cameras.HasFlybys(SettingsOf(game)));
         table.Ask("are flyby cameras kept as flybys, with flybys turned into cinematic frames",

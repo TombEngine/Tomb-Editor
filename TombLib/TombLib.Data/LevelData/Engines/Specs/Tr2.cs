@@ -71,7 +71,6 @@ internal static class Tr2
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default],
-            HasMoveTimer = true,
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => false,

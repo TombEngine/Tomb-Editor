@@ -1855,7 +1855,7 @@
         "Cameras": {
             "Category": "Cameras",
             "EditCamera": "Edit camera",
-            "EditCameraDescription": "Changes a camera: its mode (default; locked from TR4; sniper in TR5 only), its move timer (0 to 31, which TR3, TR4 and TR5 do not use) and its glide out (TRNG only). What the game version cannot hold is refused. Answers the camera, the modes of the game version and the names of what changed. One undo step, or none when the camera already had the values.",
+            "EditCameraDescription": "Changes a camera: its mode (default; locked from TR4; sniper in TR5 only), its move timer (0 to 31, of which TR3, TR4, TR5 and TRNG only tell 0 from the rest) and its glide out (TRNG only). What the game version cannot hold is refused. Answers the camera, the modes of the game version and the names of what changed. One undo step, or none when the camera already had the values.",
             "ListFlybys": "List flyby sequences",
             "ListFlybysDescription": "Lists the flyby sequences of the level: their cameras in the order of their numbers with their addresses, timer, flags, speed, field of view in degrees, rotation and depth of field (Tomb Engine), the numbers that two cameras share or that no camera has, and the triggers that start each sequence. Says whether the game version plays flyby sequences and what each of the 16 flags does in it. Paged by sequence: 50 by default, at most 200. The answer has a fingerprint of its values. Changes nothing.",
             "AddFlyby": "Add flyby camera",

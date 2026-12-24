@@ -103,6 +103,8 @@ Tomb Editor - fixes:
  * Fixed raising and lowering ghost blocks moving only one of the selected blocks and not being undoable.
  * Fixed undo of turning a sector leaving its ghost block turned.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
+ * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
+ * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.
  * Fixed undo after dragging rooms in the depth bar moving them back by the wrong height.
  * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
@@ -147,8 +149,10 @@ Tomb Editor - TRNG levels:
 
 Tomb Editor - TR1 to TR5 levels:
  * Fixed the horizon of TR5 levels missing in the 3D view.
+ * Fixed the glide timer of cameras being locked in TR3, TR4 and TR5. With 0 the view jumps to the new target, with any other number it slides.
  * Fixed the face count of a room leaving out the second side of double-sided faces (TR1, TR2, TRX and TombEngine).
  * Fixed the warning about rooms of 32 sectors, which work. Larger ones do not, and the warning now says what happens.
+ * Added a warning for trigger timers above 127, which TR3 to TR5, TRX and TombEngine read as negative numbers.
  * Added a warning for quicksand rooms in engines without quicksand, where they are dry.
  * Removed the footstep sounds "Custom 1" and "Custom 2" from TR3 and TR4, which play the sound of mud. TRNG keeps them. Levels that have them get a warning.
  * Changed the flip maps of triggers to those that the game has, 0 to 9 in TR1 to TR4, and those of rooms in TR4 too. Rooms and triggers with a higher number stay, with a warning.

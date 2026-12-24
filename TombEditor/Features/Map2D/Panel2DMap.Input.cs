@@ -25,6 +25,9 @@ namespace TombEditor.Features.Map2D
         private static bool IsAltDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
         private static bool IsControlDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
 
+        /// <summary>Gets or sets what drags a copy of rooms, or <see langword="null"/> for the drag and drop of Windows.</summary>
+        internal Action<RoomClipboardData> DragCopy { get; set; }
+
         protected override void OnMouseDown(MouseButtonEventArgs e)
         {
             base.OnMouseDown(e);
@@ -234,8 +237,15 @@ namespace TombEditor.Features.Map2D
             if (copyMode && ((Vector3)_overallDelta).Length() >= 1 * ViewScale)
             {
                 RecordRoomMove();
-                var dataObject = ClipboardHelper.CreateDataObject(new RoomClipboardData(_editor, FromVisualCoord(position)));
-                DragDrop.DoDragDrop(this, dataObject, DragDropEffects.Copy);
+
+                // The copy is held where the button was pressed on the room. The pointer has gone on since then, and the copy must not stay behind it by that way.
+                var copy = new RoomClipboardData(_editor, _roomMouseClicked.SectorPos + _roomMouseOffset);
+
+                if (DragCopy is { } dragCopy)
+                    dragCopy(copy);
+                else
+                    DragDrop.DoDragDrop(this, ClipboardHelper.CreateDataObject(copy), DragDropEffects.Copy);
+
                 _lastMousePosition = position;
                 return;
             }

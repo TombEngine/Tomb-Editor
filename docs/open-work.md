@@ -26,11 +26,7 @@ Not repeated here:
 Agreed with the owner. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
 request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
 
-- **A look at #1124 in a classic game or TRNG.** The parts of an animated frame were seen playing in step in Tomb Engine, and the compiled TR4 level was
-  checked ([windows-checks.md](windows-checks.md), the entry "#1124"). The sources of TR2 to TR5, TRNG, TRX and Tomb Engine are read: each one moves
-  all sequences by one frame at the same time. The original TR1 was not at hand; TRX plays TR1 levels the same way.
-
-The other wrong engine rules follow, see engine-corrections.md.
+The wrong engine rules follow, see engine-corrections.md.
 
 ### From the seventh Windows run
 
@@ -55,7 +51,6 @@ New, or not compared with the build before:
 Old:
 
 - **An undocked panel on the 125 percent monitor** comes back at a wrong place when the pointer is on the other one (3.2).
-- **The room box is empty** after the selected room is renamed or a level is opened (10.3).
 - **Static editor: a light picked in the list** cannot be edited at once (26.5).
 - **The main preview of WadTool shows no shades** and no lights of a static (27.2).
 - **A message box of TombIDE with only OK** does not close with Enter or Space (34.2).
@@ -171,11 +166,24 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   again in the lookup grid of the parent.
 - **Texture equality falls back to `GetHashCode`** in both texture managers (`ParametersSimilar`), so two textures with
   the same hash code count as one. It takes textures with neither a path nor a content hash.
+- **Parts of an animated picture are black** when a group tool spread a frame over several faces and a frame ends at the lower or right edge of the
+  picture (seen in TRNG; the old build does it too). `AnimatedTexturePart.CutFrames` calculates the corners of the part in the other frames, gets
+  832.00006 instead of 832 and rounds it up to 833. The area is then one pixel larger than the picture, and `ImageC.CopyFrom` copies nothing at all, without
+  a message; only the padding gets its first row. To see it: a picture of 640x832 with 4x4 frames of 160x208, an animation set of the 16 frames, the first
+  frame over a floor of 10 by 13 sectors with a group tool. The fourth and fifth part of the last row are black in the frames 12 to 15. With free space
+  below and right of the frames nothing is black. The rounding could leave out differences far below a pixel, or the area could stay inside the picture.
+- **Two batch builds of Tomb Engine levels at the same time in one game folder** disturb each other: one of them ended with "Could not find file
+  ...\NodeCatalogs\Creatures.lua", because each build replaces the script files of the folder. Seen once.
 - **Two batch builds at the same time** can fail with "A generic error occurred in GDI+": both write the same
   `OutputDebug\*.png` files in the current folder ([agent-bridge-report.md](agent-bridge-report.md), 8; seen once, Debug).
 - **"Compiled TexInfo 905 is broken"** and the same for 906 are logged at every compile of a debug build, probably for textures
   of `TombEngine.wad2` (the same report, 8).
 - **Warnings about the collision of a sector come twice in TR1X and TR2X** (the `Ceilings` golden shows it).
+- **TR3X loses a room sprite without a warning.** The game would draw it (row 16 of [engine-corrections.md](engine-corrections.md)). To see it: place
+  a room sprite in a TR2X level, change the game version to TR3X and compile; the room has no sprite in the file. The owner decides whether it is written.
+- **A flyby in sequence 8 or 9 of TR4** plays right only as the first sequence after the level was loaded (read in the original tomb4.exe,
+  [tr4-tr5-trng-ten.md](engine-checks/tr4-tr5-trng-ten.md), section 4, entry 4). The first start was seen in the game; a sequence 8 after another one was
+  not tried. The highest sequence stays 7, and the build warns.
 
 ### WadTool
 
@@ -392,6 +400,9 @@ references](agents) list; the entries below are wider than one command.
   its own, so a command group cannot take a state service of the program's container yet.
 - Fail now and then under load: `WadToolAgentSwitchTests.TheWindowThatServesStopsAsSoonAsTheFileSaysOff...`, three
   `LayoutTests` of the Scripting Studio (run 4, 5.2 and 5.3).
+- The tests that click, drag or turn the wheel through `WindowMouse` (`NodeEditorViewTests`, `PickedTexturePartTests`, `ImportedGeometryListTests`,
+  `Panel2DGridTests`, `TombLibWpfViewTests`) fail now and then on a desktop that something else uses. WPF asks Windows where the pointer is, and there is
+  one pointer for all programs, so a person or a window over the one of the test takes it away.
 - `renderer-tests.yml` runs only for a pull request with the label `test-renderer` or by hand; it was skipped for every
   push of the renderer merge.
 
@@ -470,7 +481,8 @@ General-purpose features that the suite would use from the Nickelony packages. N
 ## Windows checks still open
 
 [windows-checks.md](windows-checks.md) lists the checks of each piece of work; runs 1 to 6 (`windows-report*.md`)
-covered the builds, every test project, the goldens and the shaders. What no run covered needs a person, a game or a
+covered the builds, every test project, the goldens and the shaders. Run 11 played small levels for most engines in the
+game. What no run covered needs a person, a game or a
 real agent.
 
 ### By hand, all tools
@@ -523,6 +535,10 @@ real agent.
 
 ### In a game
 
+- With the original games: TR1, an antitrigger leaves an open door open and an antipad shuts it; TR5, a finish trigger with the number 3 in the first
+  of three levels goes to the second one, and a secret trigger does nothing.
+- TR4: a flyby in sequence 8 after one in another sequence, and a second start of it. Another sequence plays, or none.
+- TR3 and TR5: two cameras that look at targets of their own, with the move timer 0 (the view jumps) and 10 (it slides), as TR4 does.
 - Compile one real level per engine with the last release and with this one, compare the files and play them. For TEN
   leave out bytes 4 to 11 of the header, which differ in every run.
 - Portals: sloped and stepped floor and ceiling portals seen from both sides (TR3, TR4, TRX without a "portal normal"

@@ -83,7 +83,6 @@ internal static class Tr4
 
             // The game reads the bit of a locked camera, which a sniper camera has too, and does not know the other bit.
             ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode> { [CameraInstanceMode.Sniper] = CameraInstanceMode.Locked },
-            HasMoveTimer = false,
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => true,
@@ -202,7 +201,7 @@ internal static class Tr4
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasSignedTimer = false,
+            HasSignedTimer = true,
             HasFinishTimer = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,

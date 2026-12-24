@@ -29,7 +29,6 @@ internal static class Tr3X
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
             ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),
             WritesGlideOut = true,
-            HasMoveTimer = true,
             HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
             FlybyStopCamera = FlybyStopCamera.Last
         },

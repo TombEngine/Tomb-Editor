@@ -72,7 +72,6 @@ internal static class Tr5
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked, CameraInstanceMode.Sniper],
-            HasMoveTimer = false,
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => true,
@@ -191,7 +190,7 @@ internal static class Tr5
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasSignedTimer = false,
+            HasSignedTimer = true,
             HasFinishTimer = false,
             FinishesToNextLevelOnly = true,
             HasOneShotEffects = false,

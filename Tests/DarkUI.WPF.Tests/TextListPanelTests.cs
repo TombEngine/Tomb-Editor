@@ -65,6 +65,33 @@ public class TextListPanelTests
         });
 
     [TestMethod]
+    public void ADropDownOfTheseTests_StaysOpen_WhenAnotherWindowIsActivated()
+        => DarkUiTestHost.Run(() =>
+        {
+            using var list = new ShownList(true, [.. Enumerable.Range(0, 200).Select(static i => $"Entry {i}")], 0);
+
+            list.Open();
+
+            Size size = list.DropDownSize;
+            var other = new Window { Width = 100, Height = 100, WindowStartupLocation = WindowStartupLocation.Manual, Left = 400, Top = 40, ShowInTaskbar = false };
+
+            other.Show();
+            other.Activate();
+            ElementKit.Settle();
+
+            list.Press(Key.End);
+
+            Assert.AreEqual("Entry 199", list.Marked);
+            Assert.AreEqual(size, list.DropDownSize);
+
+            list.Press(Key.Escape);
+            Assert.IsFalse(list.Box.IsDropDownOpen);
+
+            other.Close();
+            ElementKit.Settle();
+        });
+
+    [TestMethod]
     public void TheKeys_GoWhereTheyGoInAListThatMakesEveryEntry()
         => DarkUiTestHost.Run(() =>
         {
@@ -135,7 +162,7 @@ public class TextListPanelTests
 
         public ShownList(bool isVirtualizing, string[] items, int selected)
         {
-            Box = new SearchableComboBox { ItemsSource = items, SelectedIndex = selected, Width = 60 };
+            Box = new LastingComboBox { ItemsSource = items, SelectedIndex = selected, Width = 60 };
 
             if (isVirtualizing)
                 Box.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(TextListPanel)));
@@ -192,20 +219,12 @@ public class TextListPanelTests
 
         public void Press(Key key)
         {
-            var target = (UIElement)Keyboard.FocusedElement;
-            PresentationSource source = PresentationSource.FromVisual(target)!;
-            KeyEventArgs preview = SyntheticKeyEvents.KeyDown(source, key);
+            // While another window is active the list has no focus. The key goes then to the search box, which takes the focus of the open list.
+            UIElement target = Box.IsKeyboardFocusWithin && Keyboard.FocusedElement is UIElement focused
+                ? focused
+                : Box.SearchTextBox ?? throw new InvalidOperationException("The list has a search box.");
 
-            target.RaiseEvent(preview);
-
-            if (!preview.Handled)
-            {
-                KeyEventArgs down = SyntheticKeyEvents.KeyDown(source, key);
-
-                down.RoutedEvent = Keyboard.KeyDownEvent;
-                target.RaiseEvent(down);
-            }
-
+            SyntheticKeyEvents.Press(target, key);
             ElementKit.Settle();
         }
 
@@ -214,5 +233,23 @@ public class TextListPanelTests
             _window.Close();
             ElementKit.Settle();
         }
+    }
+
+    /// <summary>
+    /// A list that stays open until it is closed by a key or by the test. WPF closes a drop-down when its window loses the activation, the keyboard focus or the mouse capture, and on a real desktop
+    /// every other window that opens or closes can take them at any time.
+    /// </summary>
+    private sealed class LastingComboBox : SearchableComboBox
+    {
+        // The handler of a class runs before the ones of its base classes.
+        static LastingComboBox()
+            => EventManager.RegisterClassHandler(typeof(LastingComboBox), Mouse.LostMouseCaptureEvent, new MouseEventHandler(static (_, e) => e.Handled = true));
+
+        public LastingComboBox()
+            => SetResourceReference(StyleProperty, typeof(SearchableComboBox));
+
+        // The base class closes the list here.
+        protected override void OnIsKeyboardFocusWithinChanged(DependencyPropertyChangedEventArgs e)
+        { }
     }
 }
