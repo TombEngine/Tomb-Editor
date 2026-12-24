@@ -42,7 +42,7 @@ public partial class AnimationEditorWindowViewModel
 
         _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Interpolate(animation, frameIndex1, frameIndex2, numFrames));
 
-        OnKeyframesListChanged();
+        Timeline.ReadKeyFrames();
         _timeline.Highlight(frameIndex1, frameIndex1 + numFrames + 1);
         _timeline.ResetSelection();
         _timeline.Value = frameIndex1 + numFrames + 1;
@@ -62,7 +62,7 @@ public partial class AnimationEditorWindowViewModel
         ReloadAnimCommandsWindow();
 
         _timeline.Highlight(start, end);
-        SelectFrame();
+        Timeline.SelectFrame();
         KeyFrame.Read();
     }
 
@@ -93,7 +93,7 @@ public partial class AnimationEditorWindowViewModel
             _context.ShowPopup("Animation mirroring may fail on certain non-Lara models.\nPlease check animation integrity.", PopupType.Info);
 
         _timeline.Highlight(start, end);
-        SelectFrame();
+        Timeline.SelectFrame();
         KeyFrame.Read();
     }
 

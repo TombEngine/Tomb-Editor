@@ -53,7 +53,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private bool _rebuildingList;
     private bool _undoPossible;
     private bool _redoPossible;
-    private int _frameCount;
 
     // Chained playback / blend / sound state.
     private static readonly int _gridRecoveryWaitInterval = 30 * 2;
@@ -69,7 +68,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private TombLib.VectorInt2 _chainedInitialSelection;
     private readonly AnimBlendPreviewState _blendState = new();
 
-    [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _isPlaying;
     [ObservableProperty] private bool _chainPlayback;
     [ObservableProperty] private bool _hasBlending;
@@ -96,6 +94,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     /// <summary>Gets the bounding box tools.</summary>
     public AnimationEditorBoundingBox BoundingBox { get; }
+
+    /// <summary>Gets the cursor and the selection of the timeline, with the frame that they stand for.</summary>
+    public AnimationEditorTimeline Timeline { get; }
 
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
@@ -125,6 +126,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         KeyFrame = new AnimationEditorKeyFrame(_context, _blendState);
         Skeleton = new AnimationEditorSkeleton(_context, KeyFrame);
         BoundingBox = new AnimationEditorBoundingBox(_context, Skeleton, KeyFrame);
+        Timeline = new AnimationEditorTimeline(_context, Parameters, KeyFrame, Sounds);
         ShowTitle();
     }
 
@@ -282,13 +284,13 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Parameters.Read(node);
         _timeline.Animation = node;
 
-        OnKeyframesListChanged();
+        Timeline.ReadKeyFrames();
 
         if (!sameAnimSameSize)
         {
             if (!IsPlaying)
                 _timeline.Value = 0;
-            SelectFrame();
+            Timeline.SelectFrame();
             _timeline.ResetSelection();
         }
 
@@ -301,51 +303,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
         _panel.Invalidate();
 
-        UpdateStatusLabel();
+        Timeline.UpdateStatus();
 
         if (_editor.CurrentAnim is not null)
             _editor.Messenger.Send(new CurrentAnimationChangedMessage(previousAnim, _editor.CurrentAnim));
-    }
-
-    /// <summary>Called by the window when the timeline cursor changes.</summary>
-    public void OnTimelineValueChanged() => SelectFrame();
-
-    private void SelectFrame(float k = -1)
-    {
-        if (_panel is null || _timeline is null || !_editor.ValidAnimationAndFrames)
-            return;
-
-        int frameIndex = _timeline.Value;
-        var keyFrames = _editor.CurrentAnim.DirectXAnimation.KeyFrames;
-        if (frameIndex >= keyFrames.Count)
-            frameIndex = keyFrames.Count - 1;
-
-        _editor.CurrentFrameIndex = frameIndex;
-
-        if (k > 0)
-        {
-            int nextIndex = frameIndex < keyFrames.Count - 1 ? frameIndex + 1 : frameIndex;
-            k = Math.Min(k, 1);
-            _panel.Model.BuildAnimationPose(keyFrames[frameIndex], keyFrames[nextIndex], k);
-        }
-        else
-        {
-            _panel.Model.BuildAnimationPose(keyFrames[frameIndex]);
-            OnKeyframesListChanged();
-            KeyFrame.Read();
-        }
-
-        _panel.Invalidate();
-        Sounds.Play(_frameCount);
-        UpdateStatusLabel();
-    }
-
-    /// <summary>Called by the window when the timeline selection changes (drives bounding-box range edits).</summary>
-    public void OnTimelineSelectionChanged()
-    {
-        if (_timeline is null) return;
-        _editor.Selection = _timeline.SelectionIsEmpty ? new TombLib.VectorInt2(-1, -1) : _timeline.Selection;
-        UpdateStatusLabel();
     }
 
     [RelayCommand]

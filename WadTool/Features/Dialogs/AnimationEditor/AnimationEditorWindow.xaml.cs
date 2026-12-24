@@ -107,8 +107,8 @@ public partial class AnimationEditorWindow : DialogView
             Key.C when control => _vm.CopyFrameCommand,
             Key.V when control => _vm.PasteFrameCommand,
             Key.Space when none => _vm.PlayCommand,
-            Key.Up when none => _vm.GotoStartCommand,
-            Key.Down when none => _vm.GotoEndCommand,
+            Key.Up when none => _vm.Timeline.GotoStartCommand,
+            Key.Down when none => _vm.Timeline.GotoEndCommand,
             Key.Delete when none => _vm.DeleteFrameCommand,
             _ => null
         };
@@ -137,23 +137,23 @@ public partial class AnimationEditorWindow : DialogView
         switch (e.Key)
         {
             case Key.Left when none:
-                _vm.StepFrameLooping(false);
+                _vm.Timeline.StepFrameLooping(false);
                 break;
 
             case Key.Right when none:
-                _vm.StepFrameLooping(true);
+                _vm.Timeline.StepFrameLooping(true);
                 break;
 
             case Key.I when none:
-                _vm.MarkSelection(true);
+                _vm.Timeline.MarkSelection(true);
                 break;
 
             case Key.O when none:
-                _vm.MarkSelection(false);
+                _vm.Timeline.MarkSelection(false);
                 break;
 
             case Key.A when control:
-                _vm.SelectAllFrames();
+                _vm.Timeline.SelectAllCommand.Execute(null);
                 break;
 
             case Key.Escape when none:

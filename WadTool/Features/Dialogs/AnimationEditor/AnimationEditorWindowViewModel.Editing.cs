@@ -21,21 +21,6 @@ public partial class AnimationEditorWindowViewModel
 {
     // ---- Keyframe & animation operations ----
 
-    private void OnKeyframesListChanged()
-    {
-        if (_timeline is null) return;
-        if (_editor.ValidAnimationAndFrames)
-        {
-            _frameCount = _timeline.Value * _editor.CurrentAnim.WadAnimation.FrameRate;
-            _timeline.Minimum = 0;
-            _timeline.Maximum = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
-            Parameters.ReadEndFrame();
-            UpdateStatusLabel();
-        }
-        else
-            StatusText = string.Empty;
-    }
-
     private bool ValidAndSelected(bool prompt = true)
     {
         if (_timeline is null) return false;
@@ -108,7 +93,7 @@ public partial class AnimationEditorWindowViewModel
         int index = Math.Min(_timeline.Value + 1, _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count);
 
         _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Insert(animation, index, [.. Enumerable.Range(0, count).Select(_ => keyFrame.Clone())]));
-        OnKeyframesListChanged();
+        Timeline.ReadKeyFrames();
     }
 
     [RelayCommand]
@@ -133,7 +118,7 @@ public partial class AnimationEditorWindowViewModel
         _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Delete(animation, selectionStart, selectionEnd));
 
         _timeline.ResetSelection();
-        OnKeyframesListChanged();
+        Timeline.ReadKeyFrames();
 
         if (_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count != 0)
             _timeline.Value = cursorPos != -1
@@ -142,7 +127,7 @@ public partial class AnimationEditorWindowViewModel
         else
         {
             _timeline.Value = 0;
-            StatusText = string.Empty;
+            Timeline.StatusText = string.Empty;
         }
         _panel.Invalidate();
     }
@@ -189,7 +174,7 @@ public partial class AnimationEditorWindowViewModel
         _editor.CurrentAnim.EditKeyFrames(_timeline.SelectionIsEmpty
             ? animation => KeyFrameEdits.Insert(animation, startIndex, pasted)
             : animation => KeyFrameEdits.Replace(animation, startIndex, endIndex, pasted));
-        OnKeyframesListChanged();
+        Timeline.ReadKeyFrames();
 
         int insertEnd = startIndex + _editor.ClipboardKeyFrames.Count - 1;
         if (cursorPos != -1 && cursorPos <= _timeline.Maximum)

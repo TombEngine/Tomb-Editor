@@ -276,18 +276,6 @@ public partial class AnimationEditorWindowViewModel
     // ---- Timeline context menu ----
 
     [RelayCommand]
-    private void MarkIn() => MarkSelection(true);
-
-    [RelayCommand]
-    private void MarkOut() => MarkSelection(false);
-
-    [RelayCommand]
-    private void SelectAll() => SelectAllFrames();
-
-    [RelayCommand]
-    private void ClearSelection() => _timeline?.ResetSelection();
-
-    [RelayCommand]
     private void CreateAnimCommand()
     {
         if (_timeline?.Animation is null)

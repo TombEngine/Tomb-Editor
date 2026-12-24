@@ -115,7 +115,7 @@ internal sealed class AnimationEditorTrace : IDisposable
         for (int i = 1; i <= count; i++)
         {
             Run("game frame " + i, () => AnimationPlaybackSteps.Advance(_editor));
-            Write($"animation {_editor.Editor.CurrentAnim?.Index} shown {_editor.SelectedAnim?.Node.Index} timeline {_timeline.Value} of {_timeline.Maximum} | {_editor.StatusText} | view {DescribeView()}");
+            Write($"animation {_editor.Editor.CurrentAnim?.Index} shown {_editor.SelectedAnim?.Node.Index} timeline {_timeline.Value} of {_timeline.Maximum} | {_editor.Timeline.StatusText} | view {DescribeView()}");
         }
     }
 
@@ -143,7 +143,7 @@ internal sealed class AnimationEditorTrace : IDisposable
         string highlight = (float)Field(_timeline, "_highlightCounter")! > 0.0f ? $" highlight {Field(_timeline, "_highlightStart")}-{Field(_timeline, "_highlightEnd")}" : string.Empty;
 
         return $"{_timeline.Value} of {_timeline.Minimum}-{_timeline.Maximum} animation {_timeline.Animation?.Index} selection {_timeline.Selection.X}-{_timeline.Selection.Y}" +
-            $" editor {_editor.Editor.CurrentFrameIndex} selection {_editor.Editor.Selection.X}-{_editor.Editor.Selection.Y}{highlight} | {_editor.StatusText}";
+            $" editor {_editor.Editor.CurrentFrameIndex} selection {_editor.Editor.Selection.X}-{_editor.Editor.Selection.Y}{highlight} | {_editor.Timeline.StatusText}";
     }
 
     private string DescribeView()

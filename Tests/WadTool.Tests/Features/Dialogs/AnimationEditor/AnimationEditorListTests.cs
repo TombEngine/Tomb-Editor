@@ -77,7 +77,7 @@ public sealed class AnimationEditorListTests
                 editor.ResampleAnimationToFramerateCommand, editor.BoundingBox.CalcBoundingBoxCommand, editor.BoundingBox.ClearBoundingBoxCommand, editor.BoundingBox.GrowBoundingBoxCommand, editor.BoundingBox.CalculateCurrentFrameBoundingBoxCommand,
                 editor.BoundingBox.DeleteCurrentFrameBoundingBoxCommand, editor.ImportAnimationCommand, editor.ExportAnimationCommand, editor.BatchImportCommand, editor.BatchExportAllCommand,
                 editor.BatchExportSelectedCommand, editor.FixAllAnimationsCommand, editor.FixCurrentAnimationCommand, editor.FixSelectedAnimationsCommand, editor.CreateAnimCommandCommand,
-                editor.CreateStateChangeCommand, editor.EditAnimCommandsCommand, editor.EditStateChangesCommand, editor.GotoEndCommand, editor.GotoNextCommand, editor.GotoPrevCommand, editor.GotoStartCommand
+                editor.CreateStateChangeCommand, editor.EditAnimCommandsCommand, editor.EditStateChangesCommand, editor.Timeline.GotoEndCommand, editor.Timeline.GotoNextCommand, editor.Timeline.GotoPrevCommand, editor.Timeline.GotoStartCommand
             })
             {
                 trace.Do("a tool", () => command.Execute(null));

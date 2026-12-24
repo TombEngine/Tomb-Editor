@@ -20,10 +20,10 @@
                 <tombLibControls:AnimationTrackBar x:Name="timeline">
                     <tombLibControls:AnimationTrackBar.ContextMenu>
                         <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                            <MenuItem Command="{Binding MarkInCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.MarkIn}" InputGestureText="I" />
-                            <MenuItem Command="{Binding MarkOutCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.MarkOut}" InputGestureText="O" />
-                            <MenuItem Command="{Binding SelectAllCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SelectAll}" InputGestureText="Ctrl+A" />
-                            <MenuItem Command="{Binding ClearSelectionCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ClearSelection}" />
+                            <MenuItem Command="{Binding Timeline.MarkInCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.MarkIn}" InputGestureText="I" />
+                            <MenuItem Command="{Binding Timeline.MarkOutCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.MarkOut}" InputGestureText="O" />
+                            <MenuItem Command="{Binding Timeline.SelectAllCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SelectAll}" InputGestureText="Ctrl+A" />
+                            <MenuItem Command="{Binding Timeline.ClearSelectionCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ClearSelection}" />
                             <Separator />
                             <MenuItem Command="{Binding CreateAnimCommandCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateAnimCommand}" />
                             <MenuItem Command="{Binding CreateStateChangeCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateStateChange}" />
@@ -32,8 +32,8 @@
                 </tombLibControls:AnimationTrackBar>
             </Border>
             <spaced:SpacedStackPanel Grid.Column="1" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="0">
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoStartCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToStart}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/Start}" /></Button>
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoPrevCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Back1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameBack}" /></Button>
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoStartCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToStart}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/Start}" /></Button>
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoPrevCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Back1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameBack}" /></Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding PlayCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Playback}">
                         <Image>
                             <Image.Style>
@@ -48,8 +48,8 @@
                             </Image.Style>
                         </Image>
                     </Button>
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoNextCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Forward1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameForward}" /></Button>
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoEndCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToEnd}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/End}" /></Button>
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoNextCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Forward1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameForward}" /></Button>
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoEndCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToEnd}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/End}" /></Button>
                     <Separator Style="{StaticResource TbSep}" />
                     <ToggleButton Style="{StaticResource TransportToggle}" IsChecked="{Binding ChainPlayback, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ChainPlayback}">
                         <Image>

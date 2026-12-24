@@ -32,7 +32,7 @@ public partial class AnimationEditorWindowViewModel
             _rebuildingList = false;
         });
 
-        UpdateStatusLabel();
+        Timeline.UpdateStatus();
     }
 
     /// <summary>Rebuilds the animation list after the animations changed and keeps the current animation, or selects another one when it is gone.</summary>
@@ -54,7 +54,7 @@ public partial class AnimationEditorWindowViewModel
             return;
         }
 
-        UpdateStatusLabel();
+        Timeline.UpdateStatus();
     }
 
     private void ShowMatchingAnimations()
@@ -85,7 +85,7 @@ public partial class AnimationEditorWindowViewModel
             SelectedAnim = FindOrUnfilter(message.Current);
 
         ListSelection.Select(message.Selected);
-        UpdateStatusLabel();
+        Timeline.UpdateStatus();
     }
 
     // An undo step shows the animation that it changed, also when the filter hides it.

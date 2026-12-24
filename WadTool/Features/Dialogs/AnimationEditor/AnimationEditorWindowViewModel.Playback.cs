@@ -28,28 +28,6 @@ public partial class AnimationEditorWindowViewModel
             _editor.PlaybackToggled(IsPlaying, value);
     }
 
-    private void UpdateStatusLabel()
-    {
-        if (_timeline is null || _editor.CurrentAnim is null || _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0)
-        {
-            StatusText = string.Empty;
-            return;
-        }
-
-        StatusText = "Frame: " + _frameCount + " / " + Math.Max(_editor.GetRealNumberOfFrames() - 1, 0) +
-                     "   Keyframe: " + _timeline.Value + " / " + Math.Max(_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1, 0);
-
-        if (!_timeline.SelectionIsEmpty)
-        {
-            StatusText += "   Selected keyframe";
-
-            if (_timeline.SelectionSize == 1)
-                StatusText += ": " + _timeline.Selection.X;
-            else
-                StatusText += "s: " + _timeline.Selection.X + " to " + _timeline.Selection.Y;
-        }
-    }
-
     [RelayCommand]
     private void Play()
     {
@@ -66,7 +44,7 @@ public partial class AnimationEditorWindowViewModel
                 _chainedInitialCursorPos = _timeline.Value;
                 _chainedInitialSelection = _timeline.Selection;
                 if (_editor.CurrentAnim.WadAnimation.KeyFrames.Count > 1)
-                    _frameCount = _timeline.Value * _editor.CurrentAnim.WadAnimation.FrameRate;
+                    Timeline.GameFrame = _timeline.Value * _editor.CurrentAnim.WadAnimation.FrameRate;
             }
         }
         else
@@ -168,7 +146,7 @@ public partial class AnimationEditorWindowViewModel
         int realFrameNumber = _editor.GetRealNumberOfFrames();
         int realRangeNumber = _editor.CurrentAnim.WadAnimation.EndFrame > realFrameNumber - 1 ? realFrameNumber : _editor.CurrentAnim.WadAnimation.EndFrame + 1;
 
-        _frameCount++;
+        Timeline.GameFrame++;
 
         var nextIndex = _editor.CurrentAnim.WadAnimation.NextAnimation;
         var nextFrame = _editor.CurrentAnim.WadAnimation.NextFrame;
@@ -197,11 +175,11 @@ public partial class AnimationEditorWindowViewModel
             }
         }
 
-        if (_frameCount >= nextRange.X && _frameCount <= nextRange.Y)
+        if (Timeline.GameFrame >= nextRange.X && Timeline.GameFrame <= nextRange.Y)
         {
             if (chain)
             {
-                bool blendStarted = _blendState.TryBegin(_editor.CurrentAnim, _frameCount, Configuration.AnimationEditor_SmoothAnimation);
+                bool blendStarted = _blendState.TryBegin(_editor.CurrentAnim, Timeline.GameFrame, Configuration.AnimationEditor_SmoothAnimation);
                 _panel.DisablePicking = blendStarted;
                 _chainedIncomingAnimation = -1;
 
@@ -226,25 +204,25 @@ public partial class AnimationEditorWindowViewModel
                     var maxFrameNumber = _editor.GetRealNumberOfFrames(nextIndex);
                     if (nextFrame >= maxFrameNumber)
                     {
-                        _frameCount = 0;
+                        Timeline.GameFrame = 0;
                         _context.ShowPopup(AnimationEditorContext.Localize("MsgNoFrameInAnimation", nextFrame, nextIndex), PopupType.Warning);
                     }
                     else
-                        _frameCount = nextFrame;
+                        Timeline.GameFrame = nextFrame;
 
                     if (switchedAnimation)
-                        SyncTimelineToFrameCount();
+                        Timeline.MoveToGameFrame();
                 }
                 else
                     _context.ShowPopup(AnimationEditorContext.Localize("MsgChainBroken", nextIndex), PopupType.Warning);
             }
             else
-                _frameCount = 0;
+                Timeline.GameFrame = 0;
         }
 
         if (Configuration.AnimationEditor_ScrollGrid)
         {
-            if (!chain && _frameCount >= (realRangeNumber - 1) &&
+            if (!chain && Timeline.GameFrame >= (realRangeNumber - 1) &&
                 _editor.CurrentAnim.WadAnimation.NextAnimation != _editor.CurrentAnim.Index)
                 _panel.GridPosition = System.Numerics.Vector3.Zero;
 
@@ -257,7 +235,7 @@ public partial class AnimationEditorWindowViewModel
                 endVel = GetPreviewVelocity(endVel);
             }
 
-            var shiftX = AnimationVelocity.AtFrame(startVel, endVel, _frameCount, realRangeNumber);
+            var shiftX = AnimationVelocity.AtFrame(startVel, endVel, Timeline.GameFrame, realRangeNumber);
             _panel.GridPosition += shiftX;
 
             if (Configuration.AnimationEditor_RecoverGridAfterPositionChange)
@@ -282,52 +260,30 @@ public partial class AnimationEditorWindowViewModel
         }
 
         byte frameRate = _editor.CurrentAnim.WadAnimation.FrameRate == 0 ? (byte)1 : _editor.CurrentAnim.WadAnimation.FrameRate;
-        bool isKeyFrame = _frameCount % frameRate == 0;
+        bool isKeyFrame = Timeline.GameFrame % frameRate == 0;
 
         if (isKeyFrame)
         {
-            int newFrameNumber = (int)Math.Round((double)(_frameCount / frameRate));
+            int newFrameNumber = (int)Math.Round((double)(Timeline.GameFrame / frameRate));
             _timeline.Value = newFrameNumber > _timeline.Maximum ? 0 : newFrameNumber;
         }
         else if (Configuration.AnimationEditor_SmoothAnimation)
         {
-            float k = (float)_frameCount / frameRate;
-            k = _frameCount == realFrameNumber - 1 ? 1.0f : k - (float)Math.Floor(k);
-            SelectFrame(k);
+            float k = (float)Timeline.GameFrame / frameRate;
+            k = Timeline.GameFrame == realFrameNumber - 1 ? 1.0f : k - (float)Math.Floor(k);
+            Timeline.SelectFrame(k);
         }
 
         if (_blendState.IsActive)
         {
-            _blendState.BuildPose(_panel.Model, _editor.CurrentAnim, _frameCount, Configuration.AnimationEditor_SmoothAnimation);
+            _blendState.BuildPose(_panel.Model, _editor.CurrentAnim, Timeline.GameFrame, Configuration.AnimationEditor_SmoothAnimation);
             _panel.Invalidate();
             if (!_blendState.Advance())
                 _panel.DisablePicking = false;
         }
 
-        UpdateStatusLabel();
+        Timeline.UpdateStatus();
         return switchedAnimation;
-    }
-
-    /// <summary>
-    /// After a switch to another animation the timeline still holds the keyframe index of the previous one, so the pose built
-    /// from it (and the interpolation base of the following ticks) is wrong. Moves the timeline to the keyframe of the new
-    /// position without disturbing the frame counter.
-    /// </summary>
-    private void SyncTimelineToFrameCount()
-    {
-        if (_timeline is null || _editor.CurrentAnim is null)
-            return;
-
-        var frameRate = Math.Max((int)_editor.CurrentAnim.WadAnimation.FrameRate, 1);
-        var keyFrameIndex = Math.Clamp(_frameCount / frameRate, 0, Math.Max(_timeline.Maximum, 0));
-        var frameCount = _frameCount;
-
-        if (_timeline.Value != keyFrameIndex)
-            _timeline.Value = keyFrameIndex;
-        else
-            SelectFrame();
-
-        _frameCount = frameCount;
     }
 
     private Vector3 GetPreviewVelocity(Vector3 velocity) => _editor.CurrentAnim.WadAnimation.StateId switch
@@ -337,34 +293,6 @@ public partial class AnimationEditorWindowViewModel
         22 or 27 or 30 or 48 or 58 or 77 => new Vector3(-velocity.Z, 0.0f, -velocity.X),
         _ => velocity
     };
-
-    [RelayCommand]
-    private void GotoStart() { if (_timeline is not null) _timeline.Value = _timeline.Minimum; }
-    /// <summary>Steps one frame and wraps around at the ends (keyboard navigation).</summary>
-    public void StepFrameLooping(bool forward)
-    {
-        if (_timeline is null)
-            return;
-
-        if (forward)
-            _timeline.ValueLoopInc();
-        else
-            _timeline.ValueLoopDec();
-    }
-
-    /// <summary>Marks the start (in) or end (out) of the frame selection at the current frame.</summary>
-    public void MarkSelection(bool start)
-    {
-        if (_timeline is null)
-            return;
-
-        if (start)
-            _timeline.SelectionStart = _timeline.Value;
-        else
-            _timeline.SelectionEnd = _timeline.Value;
-    }
-
-    public void SelectAllFrames() => _timeline?.SelectAll();
 
     /// <summary>Clears the mesh, bone list and timeline selections (Escape).</summary>
     public void ClearSelections()
@@ -379,11 +307,4 @@ public partial class AnimationEditorWindowViewModel
         Skeleton.SelectedBoneItem = null;
         _timeline?.ResetSelection();
     }
-
-    [RelayCommand]
-    private void GotoPrev() { if (_timeline is not null && _timeline.Value > _timeline.Minimum) _timeline.Value--; }
-    [RelayCommand]
-    private void GotoNext() { if (_timeline is not null && _timeline.Value < _timeline.Maximum) _timeline.Value++; }
-    [RelayCommand]
-    private void GotoEnd() { if (_timeline is not null) _timeline.Value = _timeline.Maximum; }
 }

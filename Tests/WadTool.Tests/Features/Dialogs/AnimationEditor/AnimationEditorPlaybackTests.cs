@@ -194,7 +194,7 @@ public sealed class AnimationEditorPlaybackTests
             Assert.IsTrue(next.TotalMilliseconds is > 0.0 and <= 30.0, "The next frame waits for its time.");
 
             editor.ChainPlayback = true;
-            Assert.AreEqual("Frame: 6 / 6   Keyframe: 3 / 3", editor.StatusText);
+            Assert.AreEqual("Frame: 6 / 6   Keyframe: 3 / 3", editor.Timeline.StatusText);
             Assert.AreEqual(1, Shown(80), "No frame is made up for after another animation.");
             Assert.AreEqual(1, editor.Editor.CurrentAnim.Index);
             Assert.IsTrue(next.TotalMilliseconds is > 0.0 and <= 30.0, "The next frame waits for its time.");
@@ -212,7 +212,7 @@ public sealed class AnimationEditorPlaybackTests
             }
 
             int Frame()
-                => int.Parse(editor.StatusText.Split(' ')[1]);
+                => int.Parse(editor.Timeline.StatusText.Split(' ')[1]);
         });
 
     [TestMethod]
@@ -238,10 +238,10 @@ public sealed class AnimationEditorPlaybackTests
         {
             editor.PlayCommand.Execute(null);
             editor.OnClosed();
-            string status = editor.StatusText;
+            string status = editor.Timeline.StatusText;
             Thread.Sleep(100);
             InputWindow.Flush();
-            Assert.AreEqual(status, editor.StatusText, "The timer stopped.");
+            Assert.AreEqual(status, editor.Timeline.StatusText, "The timer stopped.");
 
             window.Dispose();
             InputWindow.Flush();
@@ -261,15 +261,15 @@ public sealed class AnimationEditorPlaybackTests
         => AnimationEditorInWindow.Run((editor, _, _) =>
         {
             editor.PlayCommand.Execute(null);
-            string status = editor.StatusText;
+            string status = editor.Timeline.StatusText;
 
-            for (int i = 0; i < 100 && editor.StatusText == status; i++)
+            for (int i = 0; i < 100 && editor.Timeline.StatusText == status; i++)
             {
                 Thread.Sleep(20);
                 InputWindow.Flush();
             }
 
-            Assert.AreNotEqual(status, editor.StatusText);
+            Assert.AreNotEqual(status, editor.Timeline.StatusText);
             editor.PlayCommand.Execute(null);
         });
 

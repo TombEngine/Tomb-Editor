@@ -250,17 +250,17 @@ public sealed class AnimationEditorFieldTests
         => AnimationEditorTrace.Run(static (editor, timeline, trace) =>
         {
             editor.Select(1);
-            trace.Do("end", () => editor.GotoEndCommand.Execute(null));
-            trace.Do("behind the end", () => editor.GotoNextCommand.Execute(null));
-            trace.Do("back", () => editor.GotoPrevCommand.Execute(null));
-            trace.Do("mark out", () => editor.MarkOutCommand.Execute(null));
-            trace.Do("back again", () => editor.GotoPrevCommand.Execute(null));
-            trace.Do("mark in", () => editor.MarkInCommand.Execute(null));
-            trace.Do("start", () => editor.GotoStartCommand.Execute(null));
-            trace.Do("before the start", () => editor.GotoPrevCommand.Execute(null));
-            trace.Do("next", () => editor.GotoNextCommand.Execute(null));
-            trace.Do("select all", () => editor.SelectAllCommand.Execute(null));
-            trace.Do("select nothing", () => editor.ClearSelectionCommand.Execute(null));
-            trace.Do("around", () => editor.StepFrameLooping(false));
+            trace.Do("end", () => editor.Timeline.GotoEndCommand.Execute(null));
+            trace.Do("behind the end", () => editor.Timeline.GotoNextCommand.Execute(null));
+            trace.Do("back", () => editor.Timeline.GotoPrevCommand.Execute(null));
+            trace.Do("mark out", () => editor.Timeline.MarkOutCommand.Execute(null));
+            trace.Do("back again", () => editor.Timeline.GotoPrevCommand.Execute(null));
+            trace.Do("mark in", () => editor.Timeline.MarkInCommand.Execute(null));
+            trace.Do("start", () => editor.Timeline.GotoStartCommand.Execute(null));
+            trace.Do("before the start", () => editor.Timeline.GotoPrevCommand.Execute(null));
+            trace.Do("next", () => editor.Timeline.GotoNextCommand.Execute(null));
+            trace.Do("select all", () => editor.Timeline.SelectAllCommand.Execute(null));
+            trace.Do("select nothing", () => editor.Timeline.ClearSelectionCommand.Execute(null));
+            trace.Do("around", () => editor.Timeline.StepFrameLooping(false));
         }, TRVersion.Game.TR4, nameof(AnimationEditorFieldTests) + "." + nameof(TheTimeline_HasTheCommandsOfItsMenuAndItsButtons));
 }

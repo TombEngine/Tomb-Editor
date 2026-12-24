@@ -25,9 +25,9 @@ public partial class TimelinePanel : UserControl
 
     private AnimationEditorWindowViewModel? ViewModel => DataContext as AnimationEditorWindowViewModel;
 
-    private void OnValueChanged(object? sender, EventArgs e) => ViewModel?.OnTimelineValueChanged();
+    private void OnValueChanged(object? sender, EventArgs e) => ViewModel?.Timeline.OnCursorChanged();
 
-    private void OnSelectionChanged(object? sender, EventArgs e) => ViewModel?.OnTimelineSelectionChanged();
+    private void OnSelectionChanged(object? sender, EventArgs e) => ViewModel?.Timeline.OnSelectionChanged();
 
     private void OnAnimCommandDoubleClick(object? sender, WadAnimCommand command) => ViewModel?.EditAnimCommands(command);
 }
