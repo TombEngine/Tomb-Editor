@@ -96,6 +96,12 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   instead of the hash code would do, but the loader also finds trigger targets in the level by that id.
 - **`Room.IsIllegalSlope`** (TombLib.Data) compares a slope with the stored corners of the next sector, so beside a
   detached diagonal half it reads the wrong heights. Only the tint of illegal slopes in the 3D view reads it.
+- **A diagonal step whose halves do not cross can open more of a floor or ceiling portal than it meets.** `Room.MatchPortalSurfaces`
+  takes the nearer half at each corner for itself, so corners of both halves together count as a triangle or as the whole sector. A main
+  half that has only its own corner in the plane of the portal, over a flat step half in it, opens both triangles; with heights of 0 and 1
+  click there are 64 such shapes (8 for each split, on the floor and the ceiling). The drawn faces and the collision of the raised half are
+  gone then. Existing levels are built that way, so a fix changes them. Steps whose halves cross are matched half by half
+  (`CrossingStepPortalTests`).
 - **A node of an event set beyond 256 units is not placed.** The setter of `TriggerNode.ScreenPosition` ignores a value
   outside 0 to 256, while the option for the size of the node grid goes to 1024.
 - **Settings changed by another program while Tomb Editor writes them**: the change is taken over, but the views that

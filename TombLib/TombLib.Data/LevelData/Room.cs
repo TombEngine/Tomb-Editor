@@ -1538,14 +1538,16 @@ namespace TombLib.LevelData
 
             bool isMoved = includeGhostBlock && (sectorBelow.GhostBlock?.ValidCeiling == true || sectorAbove.GhostBlock?.ValidFloor == true);
 
-            if (!isMoved)
+            bool isCrossing = HasCrossingStep(sectorBelow, floor: false) || HasCrossingStep(sectorAbove, floor: true);
+
+            if (!isMoved && !isCrossing)
                 return MatchPortalSurfaces(roomBelow, roomAbove, below, above, sectorBelow.Ceiling, sectorAbove.Floor);
 
             var result = RoomConnectionType.NoPortal;
 
-            foreach (SectorSurface ceilingBelow in GetGhostPortalSurfaces(sectorBelow, floor: false))
+            foreach (SectorSurface ceilingBelow in GetPortalSurfaces(sectorBelow, floor: false, includeGhostBlock, isCrossing))
             {
-                foreach (SectorSurface floorAbove in GetGhostPortalSurfaces(sectorAbove, floor: true))
+                foreach (SectorSurface floorAbove in GetPortalSurfaces(sectorAbove, floor: true, includeGhostBlock, isCrossing))
                 {
                     RoomConnectionType connection = MatchPortalSurfaces(roomBelow, roomAbove, below, above, ceilingBelow, floorAbove);
 
@@ -1572,11 +1574,16 @@ namespace TombLib.LevelData
             }
         }
 
-        // Gets the surfaces of a sector that can meet the sector on the other side of a portal when a ghost block moves the collision there. The halves of a diagonal
-        // split come one by one, because heights of both together can meet the other side while neither half does.
-        private static IEnumerable<SectorSurface> GetGhostPortalSurfaces(Sector sector, bool floor)
+        // Gets whether the halves of a drawn diagonal step cross or meet at one end, so that neither of them is the nearest to the other side of a portal along the whole diagonal.
+        private static bool HasCrossingStep(Sector sector, bool floor)
+            => !sector.IsAnyWall && (floor ? sector.Floor : sector.Ceiling).HasReverseWall(floor);
+
+        // Gets the surfaces of a sector that can meet the sector on the other side of a portal when the halves of a step cross there or a ghost block moves the collision. The halves of a
+        // diagonal split come one by one, because heights of both together can meet the other side while neither half does.
+        private static IEnumerable<SectorSurface> GetPortalSurfaces(Sector sector, bool floor, bool includeGhostBlock, bool isCrossing)
         {
-            SectorSurface collision = sector.GetCollisionSurface(floor);
+            GhostBlockInstance ghostBlock = includeGhostBlock ? sector.GhostBlock : null;
+            SectorSurface collision = ghostBlock is not null ? sector.GetCollisionSurface(floor) : floor ? sector.Floor : sector.Ceiling;
 
             if (collision.DiagonalSplit == DiagonalSplit.None)
             {
@@ -1584,17 +1591,17 @@ namespace TombLib.LevelData
                 yield break;
             }
 
-            // The halves that a ghost block cuts have no corners in common, so each of them meets the other side for itself.
-            if (sector.GhostBlock?.HasActingDiagonal(floor) == true)
+            // Neither of two halves that cross is the nearer one, and the halves that a ghost block cuts have no corners in common, so each of them meets the other side for itself.
+            if (isCrossing || ghostBlock?.HasActingDiagonal(floor) == true)
             {
-                if (!sector.HasCollisionWall)
+                if (!sector.IsAnyWall && ghostBlock?.ActsAsWallHalf != true)
                     yield return GetHalf(SurfaceHalf.Main, collision.DiagonalSplit.GetApex());
 
                 yield return GetHalf(SurfaceHalf.Step, collision.DiagonalSplit.GetMainCorner());
                 yield break;
             }
 
-            bool isMoved = floor ? sector.GhostBlock?.ValidFloor == true : sector.GhostBlock?.ValidCeiling == true;
+            bool isMoved = floor ? ghostBlock?.ValidFloor == true : ghostBlock?.ValidCeiling == true;
 
             // The handles of a ghost block on a diagonal step sit on the four stored corners, so a ghost block that brings all of them to the plane of a portal opens
             // the whole portal, whatever that makes of the step half.
