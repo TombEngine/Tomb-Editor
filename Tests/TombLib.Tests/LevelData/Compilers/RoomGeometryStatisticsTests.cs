@@ -6,6 +6,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData.Compilers;
 
@@ -42,7 +43,7 @@ public class RoomGeometryStatisticsTests
         }
     }
     [TestMethod]
-    public void ADoubleSidedFaceOfAnImportedGeometry_CountsTwiceWhereTheEngineDrawsOneSideOnly()
+    public void ADoubleSidedFaceOfAnImportedGeometry_CountsTwiceWhereTheCompilerWritesBothSides()
     {
         foreach (TRVersion.Game version in Enum.GetValues<TRVersion.Game>())
         {
@@ -53,10 +54,56 @@ public class RoomGeometryStatisticsTests
             builder.Build();
             room.Room.GetGeometryStatistics(out _, out int faces);
 
-            bool drawsOneSideOnly = version is TRVersion.Game.TR1 or TRVersion.Game.TR1X or TRVersion.Game.TR2 or TRVersion.Game.TR2X;
-            Assert.AreEqual(drawsOneSideOnly ? 2 : 1, faces, version.ToString());
+            Assert.AreEqual(WritesBothSides(version) ? 2 : 1, faces, version.ToString());
         }
     }
+
+    [TestMethod]
+    public void ADoubleSidedFaceOfARoom_CountsTwiceWhereTheCompilerWritesBothSides()
+    {
+        foreach (TRVersion.Game version in Enum.GetValues<TRVersion.Game>())
+        {
+            Level level = CompileLevels.Build(static builder => builder.AddRoom("room", 4, 4), version);
+            Room room = level.ExistingRooms.First();
+            room.GetGeometryStatistics(out _, out int before);
+
+            TextureArea twoSided = room.Sectors[1, 1].GetFaceTexture(SectorFace.Floor);
+            twoSided.DoubleSided = true;
+            _ = room.Sectors[1, 1].SetFaceTexture(SectorFace.Floor, twoSided);
+            room.GetGeometryStatistics(out _, out int faces);
+
+            Assert.AreEqual(WritesBothSides(version) ? 1 : 0, faces - before, version.ToString());
+        }
+    }
+
+    [TestMethod]
+    public void TheFacesOfAMergedStaticMesh_CountAsTheCompilerWritesThem()
+    {
+        foreach (TRVersion.Game version in Enum.GetValues<TRVersion.Game>())
+        {
+            Level level = CompileLevels.Build(static builder => builder.AddRoom("room", 4, 4), version);
+            Room room = level.ExistingRooms.First();
+            WadMesh mesh = level.Settings.WadTryGetStatic(new WadStaticId(0)).Mesh;
+            WadPolygon poly = mesh.Polys.First(static polygon => !polygon.IsTriangle);
+            room.GetGeometryStatistics(out _, out int before);
+
+            mesh.Polys.Clear();
+            mesh.Polys.Add(poly);
+            poly.Texture.DoubleSided = true;
+            mesh.Polys.Add(poly);
+            (poly.Index1, poly.Index2, poly.Index3) = (poly.Index0, poly.Index0, poly.Index0);
+            mesh.Polys.Add(poly);
+
+            level.Settings.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(0, true, false, false, false, level.Settings));
+            room.AddObject(level, new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(2048.0f, 0.0f, 2048.0f) });
+            room.GetGeometryStatistics(out _, out int faces);
+
+            Assert.AreEqual(WritesBothSides(version) ? 3 : 2, faces - before, $"{version}: a plain face, one with two sides, and one without an area.");
+        }
+    }
+
+    private static bool WritesBothSides(TRVersion.Game version)
+        => version is TRVersion.Game.TR1 or TRVersion.Game.TR1X or TRVersion.Game.TR2 or TRVersion.Game.TR2X or TRVersion.Game.TombEngine;
 
     // One triangle, whose material says by its name that it has two sides.
     private static ImportedGeometry LoadTriangle(LevelSettings settings)

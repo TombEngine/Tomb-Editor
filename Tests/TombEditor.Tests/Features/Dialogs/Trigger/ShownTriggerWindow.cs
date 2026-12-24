@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Features.Dialogs.Trigger;
 
-/// <summary>The trigger window of a TRNG level, shown, with the values of its six fields.</summary>
+/// <summary>The trigger window of a level, shown, with the values of its six fields.</summary>
 internal sealed class ShownTriggerWindow : IDisposable
 {
     /// <summary>The names of the six fields, in the order that the window fills them.</summary>
@@ -23,10 +23,10 @@ internal sealed class ShownTriggerWindow : IDisposable
     private readonly Window _window;
     private readonly TriggerWindow _view = new();
 
-    private ShownTriggerWindow(Level level)
+    private ShownTriggerWindow(Level level, TriggerInstance trigger)
     {
         Level = level;
-        ViewModel = new TriggerWindowViewModel(new TriggerInstance(new RectangleInt2(1, 1, 1, 1)), level, new Mock<IDialogService>().Object, new Mock<IMessageService>().Object, new LocalizationService());
+        ViewModel = new TriggerWindowViewModel(trigger, level, new Mock<IDialogService>().Object, new Mock<IMessageService>().Object, new LocalizationService());
         _view.DataContext = ViewModel;
         _window = new Window { Content = _view, Width = 800, Height = 400, Left = 20, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };
         _window.Show();
@@ -78,14 +78,18 @@ internal sealed class ShownTriggerWindow : IDisposable
         Changes.Clear();
     }
 
-    /// <summary>Runs a test on the window of a fresh level, on the UI thread.</summary>
+    /// <summary>Runs a test on the window of a new trigger of a fresh TRNG level, on the UI thread.</summary>
     public static void Run(Action<ShownTriggerWindow> test)
+        => Run(TRVersion.Game.TRNG, new TriggerInstance(new RectangleInt2(1, 1, 1, 1)), test);
+
+    /// <summary>Runs a test on the window of a trigger of a fresh level, on the UI thread.</summary>
+    public static void Run(TRVersion.Game version, TriggerInstance trigger, Action<ShownTriggerWindow> test)
         => StaUiThread.Run(() =>
         {
             NgCatalogLoader.EnsureLoaded();
 
             using var rig = SurfaceRig.Create();
-            using var window = new ShownTriggerWindow(FixtureLevel.CreateLevel(TRVersion.Game.TRNG).Level);
+            using var window = new ShownTriggerWindow(FixtureLevel.CreateLevel(version).Level, trigger);
 
             test(window);
         });

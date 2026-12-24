@@ -1,5 +1,5 @@
 == Room 0 Hall size=10x10 position=0,0,0 ==
-statistics: vertices=10 faces=3
+statistics: vertices=10 faces=4
 geometry: vertices=987 triangles=329 double-sided=2 positions=168 faces=172
 0,1 Wall_PositiveX_Middle Quad start=0 count=6
   p=(1024,3072,2048)(1024,0,2048)(1024,3072,1024) n=(1,0,0) uv=(1,0)(1,1)(0,0)

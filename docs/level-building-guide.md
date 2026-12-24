@@ -27,7 +27,7 @@ Triangles before you texture diagonal steps, diagonal walls, uneven ground or th
 1. Orient: `level.summary`, then `rules.get` for the movement limits, the moves of the engine (crawl, climbable
    walls, monkey swing) and the engine limits (room size, rooms, moveables, lights per room). Build within them.
 2. Shape rooms: `rooms.build` from a text blueprint (the grids of `rooms.map`), or `rooms.add`,
-   `rooms.create-adjoining`, `sectors.set-kind` and `geometry.raise`. A classic room stays below 32 sectors on a
+   `rooms.create-adjoining`, `sectors.set-kind` and `geometry.raise`. A classic room has at most 32 sectors on a
    side, border walls included (`rules.get` `roomSize`; TombEngine has no limit).
 3. Join rooms: `build.connect-rooms` where they touch, `build.corridor` across a gap, `geometry.add-portal` by hand.
 4. Shape the way: `build.stairs`, `build.slope`, `build.ledge`, `build.pit`, `sectors.set-flag` for climbable walls

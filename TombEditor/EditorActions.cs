@@ -2040,7 +2040,7 @@ namespace TombEditor
             VectorInt2 size = maxSectorPos - minSectorPos + new VectorInt2(2, 2);
             int maxSize = _editor.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
             if (size.X >= maxSize || size.Y >= maxSize)
-                if (!confirmOversize(size, maxSize))
+                if (!confirmOversize(size + VectorInt2.One, maxSize))
                     return null;
 
             // Create new room and start merging

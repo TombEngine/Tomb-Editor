@@ -1764,8 +1764,8 @@ namespace TombLib.LevelData
                 if (FlyBySequenceReassociation.TryGetValue(sequenceId, out result))
                     return result;
 
-                // Find unused sequence ID
-                if (!UsedFlyBySequences.Contains(sequenceId))
+                // Find unused sequence ID; the lowest one is also the best for an engine that has few of them
+                if (!UsedFlyBySequences.Contains(sequenceId) && sequenceId <= DestinationLevelSettings.Engine.Cameras.MaxFlybySequence)
                     result = sequenceId;
                 else
                 {

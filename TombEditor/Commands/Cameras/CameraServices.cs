@@ -181,7 +181,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         if (!float.IsFinite(arguments.Height))
             throw new CommandInvalidArgumentsException("The height must be a finite number of world units.");
 
-        CheckByte(arguments.Sequence, "sequence");
+        CheckSequence(arguments.Sequence);
 
         int next = FlybySequences.NextNumber(level, arguments.Sequence);
         int number = arguments.Number ?? next;
@@ -264,7 +264,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         if (arguments.DepthOfField is not null && !Level.Settings.Engine.Cameras.HasDepthOfField)
             throw new CommandRefusedException($"Only Tomb Engine has the depth of field of a flyby camera; the level is {Version}.", PopupType.Info);
 
-        int sequence = arguments.Sequence is { } newSequence ? CheckByte(newSequence, "sequence") : camera.Sequence;
+        int sequence = arguments.Sequence is { } newSequence && newSequence != camera.Sequence ? CheckSequence(newSequence) : camera.Sequence;
         int number = arguments.Number is { } newNumber ? CheckByte(newNumber, "number") : camera.Number;
         short timer = arguments.Timer is { } newTimer ? CheckTimer(newTimer) : camera.Timer;
         float speed = arguments.Speed is { } newSpeed ? CheckSpeed(newSpeed) : camera.Speed;
@@ -340,6 +340,15 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         => value is >= 0 and <= CameraRules.MaxFlybyNumber
             ? value
             : throw new CommandInvalidArgumentsException($"The {name} {value} is out of range; give from 0 to {CameraRules.MaxFlybyNumber}.");
+
+    private int CheckSequence(int sequence)
+    {
+        int max = Level.Settings.Engine.Cameras.MaxFlybySequence;
+
+        return sequence >= 0 && sequence <= max
+            ? sequence
+            : throw new CommandInvalidArgumentsException($"The sequence {sequence} is out of range; {Version} levels have the flyby sequences 0 to {max}.");
+    }
 
     private static int CheckBit(int bit)
         => bit is >= 0 and < CameraRules.FlybyFlagCount
@@ -430,6 +439,9 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         if (sharing > 1)
             notes.Add($"{sharing} cameras of sequence {camera.Sequence} have the number {camera.Number}; the game plays only one of them.");
+
+        if (FlybyLimits.DescribeSequence(Level.Settings, camera.Sequence) is { } wrongNumber)
+            notes.Add(wrongNumber);
 
         return notes;
     }

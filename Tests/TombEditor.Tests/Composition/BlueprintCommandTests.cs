@@ -121,6 +121,26 @@ public class BlueprintCommandTests
     }
 
     [TestMethod]
+    public void ANewRoomHasAtMostTheSectorsThatTheEngineTakes()
+    {
+        WithRig(rig =>
+        {
+            CommandRunResult refused = rig.Run(BlueprintCommandIds.Build, Json(new { blueprint = PlanOf(33), x = 60, y = 0, z = 60 }));
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, refused.Message);
+            StringAssert.Contains(refused.Message, "at most 32 by 32 sectors");
+            rig.Run(BlueprintCommandIds.Build, Json(new { blueprint = PlanOf(32), x = 60, y = 0, z = 60 })).AssertCompleted("32 sectors");
+        }, FixtureKind.Tr2);
+
+        // A room of three rows, with one row inside its walls.
+        static string PlanOf(int size)
+            => "plan\nz\\x " + string.Join(' ', Enumerable.Range(0, size)) + "\n2" + Row(size, inside: '#') + "\n1" + Row(size, inside: '.') + "\n0" + Row(size, inside: '#');
+
+        static string Row(int size, char inside)
+            => string.Concat(Enumerable.Range(0, size).Select(x => " " + (x == 0 || x == size - 1 ? '#' : inside)));
+    }
+
+    [TestMethod]
     public void ARoomOverTheEngineSizeLimitCanBeReshaped_ButNotGrown()
     {
         WithRig(rig =>

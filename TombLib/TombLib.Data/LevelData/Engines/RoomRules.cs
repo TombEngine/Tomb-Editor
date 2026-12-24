@@ -45,7 +45,10 @@ public sealed record RoomRules
     /// <summary>Gets a value indicating whether the engine plays the reverb "Pipe" as "Large", because it has no reverb of its own for it.</summary>
     public required bool PlaysPipeAsLarge { get; init; }
 
-    /// <summary>Gets the highest flip group that a command takes and lists for a level. The groups are numbered from 0.</summary>
+    /// <summary>
+    /// Gets the highest flip group that a command takes and lists for a level. The groups are numbered from 0. It is 0 where a trigger flips all rooms with a flip room together, whatever its number
+    /// (<see cref="TriggerRules.MaxFlipMap"/>).
+    /// </summary>
     public required Func<LevelSettings, int> MaxFlipGroup { get; init; }
 
     /// <summary>

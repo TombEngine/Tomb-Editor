@@ -26,6 +26,31 @@ public class CameraRulesTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4, 7, 128)]
+    [DataRow(TRVersion.Game.TR5, 15, 256)]
+    [DataRow(TRVersion.Game.TRNG, 255, null)]
+    [DataRow(TRVersion.Game.TR1X, 255, null)]
+    [DataRow(TRVersion.Game.TombEngine, 255, null)]
+    public void TheFlybySequencesAndCamerasFollowTheGameVersion(TRVersion.Game version, int sequence, int? cameras)
+    {
+        Assert.AreEqual(sequence, EngineSpec.Of(version).Cameras.MaxFlybySequence);
+        Assert.AreEqual(cameras, EngineSpec.Of(version).Cameras.MaxFlybyCameras);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, (ushort)5, (ushort)0)]
+    [DataRow(TRVersion.Game.TR4, (ushort)3, (ushort)3)]
+    [DataRow(TRVersion.Game.TR4, (ushort)12, (ushort)0)]
+    [DataRow(TRVersion.Game.TRNG, (ushort)12, (ushort)12)]
+    public void ACopiedRoomKeepsItsFlybySequence_WhenItIsFreeAndTheEngineHasIt(TRVersion.Game version, ushort sequence, ushort expected)
+    {
+        var settings = new LevelSettings { GameVersion = version };
+        var args = new Room.CopyDependentLevelSettingsArgs([new FlybyCameraInstance { Sequence = 5 }], settings, settings, false);
+
+        Assert.AreEqual(expected, args.ReassociateFlyBySequence(sequence));
+    }
+
+    [TestMethod]
     public void SomeFlybyFlagsMeanOtherThingsInOtherEngines()
     {
         Assert.AreEqual("Track entity position", FlybyFlagNames.Of(1, TRVersion.Game.TR4));

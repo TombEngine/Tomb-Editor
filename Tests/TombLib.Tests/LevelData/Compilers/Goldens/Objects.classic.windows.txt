@@ -5,7 +5,7 @@ file: bytes=221104 fnv=42fbf4814efbfff4
 file: bytes=610790 fnv=e3b1b1d631053852
 
 == TR3 ==
-file: bytes=610542 fnv=ee5b1a8100ed8a09
+file: bytes=610542 fnv=24781705d22dce80
 
 == TR4 ==
 file: bytes=186218 fnv=a3c5ae5018660e8b
