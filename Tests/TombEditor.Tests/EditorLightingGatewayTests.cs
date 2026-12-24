@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Lighting;
+using TombEditor.Lights;
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Settings;
@@ -615,8 +616,8 @@ public class EditorLightingGatewayTests
                 objectChangeCount++;
         };
 
-        EditorActions.UpdateLight<bool>((currentLight, value) => currentLight.IsDynamicallyUsed == value,
-            (currentLight, value) => currentLight.IsDynamicallyUsed = value, _ => false, updateLighting: false);
+        new LightEdits(editor).Set(light, false, static (currentLight, value) => currentLight.IsDynamicallyUsed == value,
+            static (currentLight, value) => currentLight.IsDynamicallyUsed = value, recordUndo: false, relight: false);
 
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(1, objectChangeCount);
@@ -635,8 +636,8 @@ public class EditorLightingGatewayTests
 
         editor.SelectedObject = light;
 
-        EditorActions.UpdateLight<bool>((currentLight, value) => currentLight.IsStaticallyUsed == value,
-            (currentLight, value) => currentLight.IsStaticallyUsed = value, _ => false);
+        new LightEdits(editor).Set(light, false, static (currentLight, value) => currentLight.IsStaticallyUsed == value,
+            static (currentLight, value) => currentLight.IsStaticallyUsed = value, recordUndo: false);
 
         Assert.IsTrue(room.PendingRelight);
     }
@@ -814,7 +815,7 @@ public class EditorLightingGatewayTests
         AssertPartial("moving a light", () => new ObjectTransforms(editor).MoveBy(light, new Vector3(1024.0f, 0.0f, 0.0f)));
         AssertPartial("undoing the move", editor.UndoManager.Undo);
         AssertPartial("redoing the move", editor.UndoManager.Redo);
-        AssertPartial("changing a value", () => EditorActions.UpdateLight<float>(static (l, value) => l.Intensity == value, static (l, value) => l.Intensity = value, static _ => 0.8f, pushUndo: true));
+        AssertPartial("changing a value", () => new LightEdits(editor).Set(light, 0.8f, static (l, value) => l.Intensity == value, static (l, value) => l.Intensity = value));
         AssertPartial("undoing the value", editor.UndoManager.Undo);
         AssertPartial("placing a light", () => new ObjectPlacing(editor).Place(room, new VectorInt2(20, 20), added));
         AssertPartial("deleting a light", () => new ObjectRemoval(editor).Remove(added));

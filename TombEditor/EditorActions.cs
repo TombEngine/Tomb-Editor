@@ -10,7 +10,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Commands;
@@ -40,7 +39,6 @@ using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Threading;
 using TombLib.WPF.ViewModels;
 
@@ -53,8 +51,6 @@ namespace TombEditor
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
         private static Editor _editor => Editor.Instance;
-
-        private static ObjectServices ObjectCommands => ObjectServices.For(_editor);
 
         public static bool ContinueOnFileDrop(IWindowOwner owner, string description)
         {
@@ -230,87 +226,6 @@ namespace TombEditor
             tooManyEntries = _tooManyEntries;
             return result.Distinct().ToList();
         }
-
-        public static void PlaceLight(LightType type)
-        {
-            var color = (type == LightType.FogBulb && !_editor.Level.Settings.Engine.Lights.HasFogBulbColor) ?
-                Vector3.One : (Vector3)_editor.LastUsedPaletteColor * 2.0f;
-
-            _editor.Action = new EditorActionPlace(false, (l, r) => new LightInstance(type) { Color = color });
-        }
-
-        // Callers that manage undo themselves leave pushUndo disabled.
-        public static void UpdateLight<T>(Func<LightInstance, T, bool> compareEquals, Action<LightInstance, T> setLightValue, Func<LightInstance, T?> getGuiValue, bool pushUndo = false, bool updateLighting = true) where T : struct
-        {
-            var light = _editor.SelectedObject as LightInstance;
-            if (light == null)
-                return;
-
-            T? newValue = getGuiValue(light);
-            if (!newValue.HasValue || compareEquals(light, newValue.Value))
-                return;
-
-            if (pushUndo)
-                _editor.UndoManager.PushObjectPropertyChanged(light);
-
-            setLightValue(light, newValue.Value);
-            if (updateLighting)
-                _editor.UpdateRoomLighting(light.Room);
-            _editor.ObjectChange(light, ObjectChangeType.Change);
-        }
-
-        public static void UpdateLightQuality(LightQuality newQuality)
-        {
-            var light = _editor.SelectedObject as LightInstance;
-            if (light == null || light.Quality == newQuality)
-                return;
-            _editor.UndoManager.PushObjectPropertyChanged(light);
-            light.Quality = newQuality;
-            _editor.UpdateRoomLighting(light.Room);
-            _editor.ObjectChange(light, ObjectChangeType.Change);
-        }
-
-        public static void UpdateLightType(LightType type)
-        {
-            var light = _editor?.SelectedObject as LightInstance;
-            if (light == null || light.Type == type)
-                return;
-            _editor.UndoManager.PushObjectPropertyChanged(light);
-            light.Type = type;
-            _editor.UpdateRoomLighting(light.Room);
-            _editor.ObjectChange(light, ObjectChangeType.Change);
-        }
-
-#nullable enable
-        public static void EditLightColor(IWindowOwner owner)
-        {
-            UpdateLight<Vector3>((light, value) => light.Color == value, (light, value) => light.Color = value,
-                light =>
-                {
-                    // Prompt user that real intensity is now used to define fog bulb intensity
-                    if (!_editor.Level.Settings.Engine.Lights.HasFogBulbColor && light.Type == LightType.FogBulb)
-                    {
-                        _editor.SendMessage("To edit fog bulb intensity, use 'Intensity' field.", PopupType.Info);
-                        return light.Color;
-                    }
-
-                    var initialColor = light.Color;
-                    var undoInstance = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, light);
-                    var picker = ServiceLocator.ResolveService<IColorPickerService>();
-                    var selectedColor = picker.PickColor(initialColor * 0.5f, color => {
-                        UpdateLight<Vector3>((item, value) => item.Color == value, (item, value) => item.Color = value,
-                            _ => color * 2.0f);
-                    });
-
-                    if (selectedColor is not { } color || color * 2.0f == initialColor)
-                        return initialColor;
-
-                    _editor.UndoManager.Push(undoInstance);
-                    return color * 2.0f;
-                });
-        }
-
-#nullable restore
 
         public static bool BuildLevel(bool autoCloseWhenDone, IWindowOwner owner)
         {

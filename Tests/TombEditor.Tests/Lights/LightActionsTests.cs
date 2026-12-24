@@ -1,7 +1,9 @@
 using System.Numerics;
+using TombEditor.Commands.Lights;
+using TombEditor.Features.DockableViews.LightingPanel;
+using TombEditor.Lights;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Lights;
@@ -23,7 +25,7 @@ public sealed class LightActionsTests
             {
                 log.Write($"{type} in {game}", static s => s.Editor.LastUsedPaletteColorChange(new TombLib.Utils.ColorC(128, 64, 32)), s =>
                 {
-                    EditorActions.PlaceLight(type);
+                    LightInteractiveCommands.BeginPlacement(s.Editor, type);
 
                     var action = (EditorActionPlace)s.Editor.Action;
                     var light = (LightInstance)action.CreateInstance(s.Level, s.Room1);
@@ -45,12 +47,12 @@ public sealed class LightActionsTests
         {
             log.Write($"type, mode {mode}", s => Select(s, mode), static s =>
             {
-                EditorActions.UpdateLightType(LightType.Spot);
+                new LightingViewModel(s.Editor).SelectedLightType = (int)LightType.Spot;
                 return s.Light.Type;
             });
             log.Write($"quality, mode {mode}", s => Select(s, mode), static s =>
             {
-                EditorActions.UpdateLightQuality(LightQuality.High);
+                new LightingViewModel(s.Editor).SelectedLightQuality = (int)LightQuality.High;
                 return s.Light.Quality;
             });
 
@@ -61,17 +63,21 @@ public sealed class LightActionsTests
             }
         }
 
-        log.Write("the type that the light has", static s => Select(s, EditorMode.Lighting), static s => EditorActions.UpdateLightType(LightType.Point));
-        log.Write("the quality that the light has", static s => Select(s, EditorMode.Lighting), static s => EditorActions.UpdateLightQuality(LightQuality.Default));
+        log.Write("the type that the light has", static s => Select(s, EditorMode.Lighting), static s => { new LightingViewModel(s.Editor).SelectedLightType = (int)LightType.Point; });
+        log.Write("the quality that the light has", static s => Select(s, EditorMode.Lighting), static s => { new LightingViewModel(s.Editor).SelectedLightQuality = (int)LightQuality.Default; });
         log.Write("the value that the light has", static s => Select(s, EditorMode.Lighting), static s => SetIntensity(s, s.Light.Intensity, true, true));
         log.Write("no value", static s => Select(s, EditorMode.Lighting), static s => SetIntensity(s, null, true, true));
 
         log.Write("a camera is selected", static s => s.Editor.SelectedObject = s.Camera, static s =>
         {
-            EditorActions.UpdateLightType(LightType.Spot);
-            EditorActions.UpdateLightQuality(LightQuality.High);
-            EditorActions.EditLightColor(UndoTestSupport.Owner);
-            SetIntensity(s, 5.0f, true, true);
+            var panel = new LightingViewModel(s.Editor)
+            {
+                SelectedLightType = (int)LightType.Spot,
+                SelectedLightQuality = (int)LightQuality.High,
+                Intensity = 5.0m
+            };
+
+            panel.EditLightColorCommand.Execute(null);
         });
 
         log.Verify();
@@ -85,11 +91,11 @@ public sealed class LightActionsTests
 
         foreach (EditorMode mode in new[] { EditorMode.Geometry, EditorMode.Lighting })
         {
-            log.Write($"picked, mode {mode}", s => Select(s, mode), s => PickColor(red, red));
-            log.Write($"cancelled after a try, mode {mode}", s => Select(s, mode), s => PickColor(red, null));
+            log.Write($"picked, mode {mode}", s => Select(s, mode), s => PickColor(s, red, red));
+            log.Write($"cancelled after a try, mode {mode}", s => Select(s, mode), s => PickColor(s, red, null));
         }
 
-        log.Write("the color that the light has, after a try", static s => Select(s, EditorMode.Lighting), s => PickColor(red, s.Light.Color * 0.5f));
+        log.Write("the color that the light has, after a try", static s => Select(s, EditorMode.Lighting), s => PickColor(s, red, s.Light.Color * 0.5f));
 
         foreach (TRVersion.Game game in new[] { TRVersion.Game.TR4, TRVersion.Game.TombEngine })
         {
@@ -97,22 +103,23 @@ public sealed class LightActionsTests
             {
                 Select(s, EditorMode.Geometry);
                 s.Light.Type = LightType.FogBulb;
-            }, s => PickColor(red, red), game);
+            }, s => PickColor(s, red, red), game);
         }
 
         log.Verify();
     }
 
-    private static void PickColor(Vector3 tried, Vector3? picked)
+    private static void PickColor(RoomStructureScenario s, Vector3 tried, Vector3? picked)
     {
         using var services = new DialogServiceScope { TriedColor = tried, PickedColor = picked };
 
-        EditorActions.EditLightColor(UndoTestSupport.Owner);
+        new LightEdits(s.Editor).PickColor(s.Light);
     }
 
     private static object SetIntensity(RoomStructureScenario s, float? intensity, bool pushUndo, bool relight)
     {
-        EditorActions.UpdateLight<float>(static (light, value) => light.Intensity == value, static (light, value) => light.Intensity = value, _ => intensity, pushUndo, relight);
+        if (intensity is { } value)
+            new LightEdits(s.Editor).Set(s.Light, value, static (light, value) => light.Intensity == value, static (light, value) => light.Intensity = value, pushUndo, relight);
 
         return s.Light.Intensity;
     }

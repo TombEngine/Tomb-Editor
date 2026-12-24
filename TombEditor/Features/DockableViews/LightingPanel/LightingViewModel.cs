@@ -7,6 +7,8 @@ using System.Linq;
 using System.Numerics;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombEditor.Commands.Lights;
+using TombEditor.Lights;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting;
 using TombLib.WPF;
@@ -24,14 +26,14 @@ public partial class LightingViewModel : ObservableObject
         set
         {
             _lastSelectedLightType = value;
-            EditorActions.UpdateLightType((LightType)value);
+            Update((LightType)value, static (light, type) => light.Type == type, static (light, type) => light.Type = type);
         }
     }
 
     public int SelectedLightQuality
     {
         get => (int)(_editor.SelectedObject is LightInstance light ? light.Quality : 0);
-        set => EditorActions.UpdateLightQuality((LightQuality)value);
+        set => Update((LightQuality)value, static (light, quality) => light.Quality == quality, static (light, quality) => light.Quality = quality);
     }
 
     public Color LightColor
@@ -48,118 +50,79 @@ public partial class LightingViewModel : ObservableObject
     public decimal Intensity
     {
         get => (decimal)(_editor.SelectedObject is LightInstance light ? light.Intensity : 0);
-        set => UpdateLightFloat(
-            (l, v) => CompareRounded(l.Intensity, v, 2),
-            (l, v) => l.Intensity = v,
-            (float)value);
+        set => Update((float)value, static (l, v) => CompareRounded(l.Intensity, v, 2), static (l, v) => l.Intensity = v);
     }
 
     public decimal InnerRange
     {
         get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasInnerRange(light.Type) ? light.InnerRange : 0);
-        set => UpdateLightFloat(
-            (l, v) => CompareRounded(l.InnerRange, v, 2),
-            (l, v) => l.InnerRange = v,
-            (float)value);
+        set => Update((float)value, static (l, v) => CompareRounded(l.InnerRange, v, 2), static (l, v) => l.InnerRange = v);
     }
 
     public decimal OuterRange
     {
         get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasOuterRange(light.Type) ? light.OuterRange : 0);
-        set => UpdateLightFloat(
-            (l, v) => CompareRounded(l.OuterRange, v, 2),
-            (l, v) => l.OuterRange = v,
-            (float)value);
+        set => Update((float)value, static (l, v) => CompareRounded(l.OuterRange, v, 2), static (l, v) => l.OuterRange = v);
     }
 
     public decimal InnerAngle
     {
         get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasConeAngles(light.Type) ? light.InnerAngle : 0);
-        set => UpdateLightFloat(
-            (l, v) => CompareRounded(l.InnerAngle, v, 2),
-            (l, v) => l.InnerAngle = v,
-            (float)value);
+        set => Update((float)value, static (l, v) => CompareRounded(l.InnerAngle, v, 2), static (l, v) => l.InnerAngle = v);
     }
 
     public decimal OuterAngle
     {
         get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasConeAngles(light.Type) ? light.OuterAngle : 0);
-        set => UpdateLightFloat(
-            (l, v) => CompareRounded(l.OuterAngle, v, 2),
-            (l, v) => l.OuterAngle = v,
-            (float)value);
+        set => Update((float)value, static (l, v) => CompareRounded(l.OuterAngle, v, 2), static (l, v) => l.OuterAngle = v);
     }
 
     public decimal DirectionY
     {
         get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasDirection(light.Type) ? light.RotationY : 0);
-        set => UpdateLightFloat(
-            (l, v) => CompareRounded(l.RotationY, v, 2),
-            (l, v) => l.RotationY = v,
-            (float)value);
+        set => Update((float)value, static (l, v) => CompareRounded(l.RotationY, v, 2), static (l, v) => l.RotationY = v);
     }
 
     public decimal DirectionX
     {
         get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasDirection(light.Type) ? light.RotationX : 0);
-        set => UpdateLightFloat(
-            (l, v) => CompareRounded(l.RotationX, v, 2),
-            (l, v) => l.RotationX = v,
-            (float)value);
+        set => Update((float)value, static (l, v) => CompareRounded(l.RotationX, v, 2), static (l, v) => l.RotationX = v);
     }
 
     public bool LightEnabled
     {
         get => _editor.SelectedObject is LightInstance light && light.Enabled;
-        set => UpdateLightBool(
-            (l, v) => l.Enabled == v,
-            (l, v) => l.Enabled = v,
-            value);
+        set => Update(value, static (l, v) => l.Enabled == v, static (l, v) => l.Enabled = v);
     }
 
     public bool ObstructedByGeometry
     {
         get => _editor.SelectedObject is LightInstance light && light.IsObstructedByRoomGeometry;
-        set => UpdateLightBool(
-            (l, v) => l.IsObstructedByRoomGeometry == v,
-            (l, v) => l.IsObstructedByRoomGeometry = v,
-            value);
+        set => Update(value, static (l, v) => l.IsObstructedByRoomGeometry == v, static (l, v) => l.IsObstructedByRoomGeometry = v);
     }
 
     public bool CastsShadow
     {
         get => _editor.SelectedObject is LightInstance light && light.CastDynamicShadows;
-        set => UpdateLightBool(
-            (l, v) => l.CastDynamicShadows == v,
-            (l, v) => l.CastDynamicShadows = v,
-            value, updateLighting: false);
+        set => Update(value, static (l, v) => l.CastDynamicShadows == v, static (l, v) => l.CastDynamicShadows = v, updateLighting: false);
     }
 
     public bool StaticallyUsed
     {
         get => _editor.SelectedObject is LightInstance light && light.IsStaticallyUsed;
-        set => UpdateLightBool(
-            (l, v) => l.IsStaticallyUsed == v,
-            (l, v) => l.IsStaticallyUsed = v,
-            value);
+        set => Update(value, static (l, v) => l.IsStaticallyUsed == v, static (l, v) => l.IsStaticallyUsed = v);
     }
 
     public bool DynamicallyUsed
     {
         get => _editor.SelectedObject is LightInstance light && light.IsDynamicallyUsed;
-        set => UpdateLightBool(
-            (l, v) => l.IsDynamicallyUsed == v,
-            (l, v) => l.IsDynamicallyUsed = v,
-            value, updateLighting: false);
+        set => Update(value, static (l, v) => l.IsDynamicallyUsed == v, static (l, v) => l.IsDynamicallyUsed = v, updateLighting: false);
     }
 
     public bool UsedForImportedGeometry
     {
         get => _editor.SelectedObject is LightInstance light && light.IsUsedForImportedGeometry;
-        set => UpdateLightBool(
-            (l, v) => l.IsUsedForImportedGeometry == v,
-            (l, v) => l.IsUsedForImportedGeometry = v,
-            value, updateLighting: false);
+        set => Update(value, static (l, v) => l.IsUsedForImportedGeometry == v, static (l, v) => l.IsUsedForImportedGeometry = v, updateLighting: false);
     }
 
     // Enabled state for controls.
@@ -196,7 +159,8 @@ public partial class LightingViewModel : ObservableObject
     [RelayCommand]
     private void EditLightColor()
     {
-        EditorActions.EditLightColor(WPFUtils.GetWindowOwner());
+        if (_editor.SelectedObject is LightInstance light)
+            new LightEdits(_editor).PickColor(light);
     }
 
     private void EditorEventRaised(IEditorEvent obj)
@@ -248,17 +212,13 @@ public partial class LightingViewModel : ObservableObject
 
     private void PlaceSelectedLightType()
     {
-        EditorActions.PlaceLight((LightType)_lastSelectedLightType);
+        LightInteractiveCommands.BeginPlacement(_editor, (LightType)_lastSelectedLightType);
     }
 
-    private void UpdateLightFloat(Func<LightInstance, float, bool> compare, Action<LightInstance, float> setter, float value)
+    private void Update<T>(T value, Func<LightInstance, T, bool> has, Action<LightInstance, T> set, bool updateLighting = true)
     {
-        EditorActions.UpdateLight(compare, setter, light => (float?)value, pushUndo: true);
-    }
-
-    private void UpdateLightBool(Func<LightInstance, bool, bool> compare, Action<LightInstance, bool> setter, bool value, bool updateLighting = true)
-    {
-        EditorActions.UpdateLight(compare, setter, light => (bool?)value, pushUndo: true, updateLighting: updateLighting);
+        if (_editor.SelectedObject is LightInstance light)
+            new LightEdits(_editor).Set(light, value, has, set, relight: updateLighting);
     }
 
     private static bool CompareRounded(float first, float second, int decimalPlaces)

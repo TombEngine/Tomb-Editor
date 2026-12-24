@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Features.Dialogs.Transform;
+using TombEditor.Lights;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
@@ -54,8 +55,8 @@ public class WpfLightingRegressionTests
         var light = AddLight(editor);
         editor.SelectedObject = light;
 
-        EditorActions.UpdateLight<bool>((current, value) => current.IsDynamicallyUsed == value,
-            (current, value) => current.IsDynamicallyUsed = value, _ => false, pushUndo: true, updateLighting: false);
+        new LightEdits(editor).Set(light, false, static (current, value) => current.IsDynamicallyUsed == value,
+            static (current, value) => current.IsDynamicallyUsed = value, relight: false);
 
         Assert.IsFalse(light.IsDynamicallyUsed);
         Assert.IsFalse(light.Room.PendingRelight);

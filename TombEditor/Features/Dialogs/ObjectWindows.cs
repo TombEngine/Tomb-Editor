@@ -14,6 +14,7 @@ using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Sprite;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.Features.Dialogs.Trigger;
+using TombEditor.Lights;
 using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
@@ -104,8 +105,11 @@ internal static class ObjectWindows
                 ObjectWindowEditing.Edit(editor, geometry, geometryViewModel, owner, () => geometryViewModel.NewLevelSettings);
                 break;
 
+            // The color that is edited is the one of the selected light, whichever light was given.
             case LightInstance:
-                EditorActions.EditLightColor(owner);
+                if (editor.SelectedObject is LightInstance selected)
+                    new LightEdits(editor).PickColor(selected);
+
                 break;
 
             case VolumeInstance volume:

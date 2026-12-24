@@ -2,9 +2,9 @@ using System.Numerics;
 using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.Lights;
 using TombEditor.Features.ColorEditing;
 using TombEditor.Features.DockableViews.LightingPanel;
-using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Characterization.EngineAnswers;
@@ -60,7 +60,7 @@ public partial class EngineAnswersTests
             {
                 _ = bench.Open(engine);
                 bench.Editor.LastUsedPaletteColorChange(new TombLib.Utils.ColorC(128, 64, 32));
-                EditorActions.PlaceLight(type);
+                LightInteractiveCommands.BeginPlacement(bench.Editor, type);
 
                 return Color(((LightInstance)((EditorActionPlace)bench.Editor.Action).CreateInstance(bench.Level, bench.Handles.Hall)).Color);
             });

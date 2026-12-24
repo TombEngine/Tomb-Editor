@@ -1,7 +1,7 @@
 # Retiring Command.cs and EditorActions.cs - design
 
 Scope: `TombEditor/Command.cs` (2,190 lines; `CommandHandler`, the interactive command table; retired) and
-`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 1,260 lines, 48 methods), the two files of
+`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 1,175 lines, 43 methods), the two files of
 Tomb Editor that hold the work of every area at once. Paths are relative to the repository root. The numbers about Command.cs are
 from when this was written; the lines and the methods of EditorActions.cs (sections 3 and 8) are kept at the present file.
 Counts of callers are from the start and are occurrences of `EditorActions.<Name>` in the sources (not `Tests/`) outside EditorActions.cs,
@@ -168,7 +168,7 @@ names the files under `TombEditor/Commands` that call the method, so a core alre
 | Room selection and exchange | 0 (0) | 0 | 0 | 0 | B G J |
 | Objects | 0 (0) | 0 | 0 | 0 | A B C D E G H I J K |
 | Triggers and event sets | 0 (0) | 0 | 0 | 0 | B C H I J |
-| Lights | 5 (5) | 73 | 0 | 1 | B C D G I J K |
+| Lights | 0 (0) | 0 | 0 | 0 | B C D G I J K |
 | Texturing | 4 (4) | 150 | 0 | 0 | B C D E G H I J |
 | Clipboard and selection guards | 3 (3) | 59 | 0 | 3 | A B D G H I J |
 | Resources: wads, textures, imported geometry | 15 (14) | 390 | 5 | 9 | B C G H I J |
@@ -176,9 +176,9 @@ names the files under `TombEditor/Commands` that call the method, so a core alre
 | Level files and drops | 7 (7) | 216 | 0 | 6 | G H J |
 | Level build | 7 (6) | 129 | 2 | 2 | G J |
 | Tools | 0 (0) | 0 | 0 | 0 | D |
-| **All** | **48 (46)** | **1,138** | **7** | **22** | |
+| **All** | **43 (41)** | **1,065** | **7** | **21** | |
 
-The other 122 lines are the usings, the logger, `_editor` and the `ObjectCommands` property.
+The other 110 lines are the usings, the logger and `_editor`.
 
 `SelectConnectedRooms`, `ExportCurrentRoom` and `MoveSelectedRooms` had no caller and were deleted with their area (the command of the
 first name goes through `RoomServices`).
@@ -221,6 +221,8 @@ work on sector regions, diagonal halves and texturing.
 | `AddTriggers` (GF-28) | - | `Triggers/TriggerPlacing` |
 | `DeleteEventSet`, `ReplaceEventSetNames` (GF-28) | `Triggers/EventSetNames` | `Triggers/EventSetDeletion` |
 | `EditEventSets` (GF-28) | - | `Features/Dialogs/EventSetEditor/EventSetEditorTool` |
+| `PlaceLight` (GF-29) | - | the body in `Commands/Lights/LightInteractiveCommands` |
+| `UpdateLight`, `UpdateLightType`, `UpdateLightQuality`, `EditLightColor` (GF-29) | - | `Lights/LightEdits` |
 
 ## 4. Target layout
 
@@ -346,7 +348,7 @@ Dependencies on other work:
 | GF-26 | Done. Objects, transform and colors: one class turns, scales and moves objects, with the rules for the grid, the limits and the angles in the core; one class colors them and asks for the color; which rooms a light concerns is a rule beside the lighting of the core. The gizmo holds the transform service in a field, because it calls it while the mouse moves | 18 methods, 250 lines | GF-03 |
 | GF-27 | Done. Objects, placement, deletion and selection: a class each places, removes, deletes (with the undo step) and finds objects; the script ids and names, the missing objects, the objects that are selected together and the counts are rules of the core, and the undo of a removed object uses the same `ObjectRemoval` with what the undo manager has. The windows of the objects are opened by `Features/Dialogs/ObjectWindows`, which the command table and the 3D view get passed in; the deletes with their questions are in `Commands/Objects/ObjectDeletionCommands` | 28 methods, 691 lines | GF-26 |
 | GF-28 | Done. Triggers and event sets: what the triggers for a selected object point at, and the names of event sets in the nodes, are rules of the core; one class puts triggers on sectors and one deletes an event set. The trigger window and the event set editor open in their slices, which the command table gets passed in | 7 methods, 205 lines | GF-03, GF-06 |
-| GF-29 | Lights | 7 methods, 78 lines | GF-04, GF-26 |
+| GF-29 | Done. Lights: one class changes a value of a light and asks for its color; the panel of the lights says which light and which value. What a new light starts with is in the interactive body, which the panel calls too | 7 methods, 78 lines | GF-04, GF-26 |
 | GF-30 | Texturing, apply: `ApplyTextureToFace`, `ApplyTexture`, `GetFaces`, `TexturizeWallSection` and their helpers | 10 methods, 623 lines | CMD-TEX |
 | GF-31 | Texturing, the rest: pick, find, rotate, mirror, `TexturizeGroup`, `TexturizeAll`, the tile size, `ClearAllTexturesInLevel` | 8 methods, 294 lines | GF-30 |
 | GF-32 | Clipboard and selection guards; the clipboard service | 7 methods, 150 lines | GF-06 |
@@ -444,84 +446,78 @@ Moved out (section 3).
 
 ### Lights
 
-| Method | Line | Lines | Callers | Slices | UI | Wrapped by |
-|---|---|---|---|---|---|---|
-| `PlaceLight` | 234 | 7 | 7 / 0 / 0 | CDJ | - | - |
-| `UpdateLight` | 242 | 19 | 2 / 2 / 3 | BIJK | - | - |
-| `UpdateLightQuality` | 262 | 10 | 1 / 0 / 0 | BIJK | - | - |
-| `UpdateLightType` | 273 | 10 | 1 / 0 / 0 | IJK | - | - |
-| `EditLightColor` | 285 | 27 | 1 / 1 / 0 | GIJ | dialog | - |
+Moved out (section 3).
 
 ### Texturing
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `RotateTexture` | 80 | 15 | 1 / 0 / 0 | BIJ | - | - |
-| `MirrorTexture` | 96 | 14 | 1 / 0 / 0 | BIJ | - | - |
-| `PickTexture` | 111 | 34 | 1 / 0 / 0 | CEH | - | - |
-| `FindTextures` | 146 | 87 | 1 / 0 / 0 | BJ | - | - |
+| `RotateTexture` | 76 | 15 | 1 / 0 / 0 | BIJ | - | - |
+| `MirrorTexture` | 92 | 14 | 1 / 0 / 0 | BIJ | - | - |
+| `PickTexture` | 107 | 34 | 1 / 0 / 0 | CEH | - | - |
+| `FindTextures` | 142 | 87 | 1 / 0 / 0 | BJ | - | - |
 
 ### Clipboard and selection guards
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `TryCopyObject` | 868 | 32 | 2 / 0 / 0 | BG | owner, clipboard | - |
-| `TryCopySectors` | 901 | 10 | 1 / 0 / 0 | B | owner, clipboard | - |
-| `TryPasteSectors` | 912 | 17 | 1 / 0 / 0 | ABDHIJ | owner, clipboard | - |
+| `TryCopyObject` | 783 | 32 | 2 / 0 / 0 | BG | owner, clipboard | - |
+| `TryCopySectors` | 816 | 10 | 1 / 0 / 0 | B | owner, clipboard | - |
+| `TryPasteSectors` | 827 | 17 | 1 / 0 / 0 | ABDHIJ | owner, clipboard | - |
 
 ### Resources: wads, textures, imported geometry
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `AddAndPlaceImportedGeometry` x2 | 451 | 36 | 2 / 1 / 3 | BIJ | owner | ImportedGeometryServices |
-| `AddImportedGeometry` | 476 | 13 | 2 / 0 / 0 | I | owner | - |
-| `LoadImportedGeometry` (private) | 490 | 30 | 0 / 2 / 0 | J | dialog | - |
-| `AddImportedGeometryToLevel` | 536 | 21 | 1 / 2 / 1 | IJ | - | ImportedGeometryServices |
-| `AddWad` | 560 | 77 | 5 / 1 / 1 | IJ | dialog | LevelSetupServices |
-| `AddWadsToLevel` | 640 | 35 | 1 / 1 / 4 | GIJ | - | LevelSetupServices |
-| `AutoswitchGameVersion` | 678 | 40 | 2 / 1 / 5 | GH | - | LevelSetupServices |
-| `RemoveWads` | 719 | 8 | 1 / 0 / 0 | J | dialog | - |
-| `RemoveAllWads` | 730 | 13 | 0 / 1 / 6 | IJ | - | - |
-| `ReloadWads` | 746 | 2 | 1 / 0 / 0 | J | owner | - |
-| `ReloadResource` | 749 | 10 | 5 / 0 / 1 | - | dialog | - |
-| `ReloadResourceFromPath` | 760 | 56 | 0 / 1 / 2 | GIJ | dialog | - |
-| `ReplaceResourceFiles` (private) | 817 | 47 | 0 / 1 / 0 | J | - | - |
-| `ReloadSounds` | 865 | 2 | 1 / 0 / 0 | J | owner | - |
+| `AddAndPlaceImportedGeometry` x2 | 366 | 36 | 2 / 1 / 3 | BIJ | owner | ImportedGeometryServices |
+| `AddImportedGeometry` | 391 | 13 | 2 / 0 / 0 | I | owner | - |
+| `LoadImportedGeometry` (private) | 405 | 30 | 0 / 2 / 0 | J | dialog | - |
+| `AddImportedGeometryToLevel` | 451 | 21 | 1 / 2 / 1 | IJ | - | ImportedGeometryServices |
+| `AddWad` | 475 | 77 | 5 / 1 / 1 | IJ | dialog | LevelSetupServices |
+| `AddWadsToLevel` | 555 | 35 | 1 / 1 / 4 | GIJ | - | LevelSetupServices |
+| `AutoswitchGameVersion` | 593 | 40 | 2 / 1 / 5 | GH | - | LevelSetupServices |
+| `RemoveWads` | 634 | 8 | 1 / 0 / 0 | J | dialog | - |
+| `RemoveAllWads` | 645 | 13 | 0 / 1 / 6 | IJ | - | - |
+| `ReloadWads` | 661 | 2 | 1 / 0 / 0 | J | owner | - |
+| `ReloadResource` | 664 | 10 | 5 / 0 / 1 | - | dialog | - |
+| `ReloadResourceFromPath` | 675 | 56 | 0 / 1 / 2 | GIJ | dialog | - |
+| `ReplaceResourceFiles` (private) | 732 | 47 | 0 / 1 / 0 | J | - | - |
+| `ReloadSounds` | 780 | 2 | 1 / 0 / 0 | J | owner | - |
 
 ### Sounds
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `AutoLoadSamplePath` | 1132 | 21 | 0 / 1 / 0 | - | - | - |
-| `AutodetectAndAssignSounds` | 1154 | 11 | 1 / 1 / 0 | - | dialog | - |
-| `AssignHardcodedSounds` | 1166 | 15 | 1 / 1 / 0 | - | - | - |
-| `AssignCatalogSounds` | 1182 | 7 | 1 / 0 / 0 | - | - | - |
-| `AssignSoundSourcesSounds` | 1190 | 15 | 1 / 1 / 0 | J | - | - |
-| `AssignWadSounds` | 1206 | 10 | 1 / 1 / 0 | J | - | - |
-| `AssignTriggerSounds` | 1217 | 42 | 0 / 1 / 0 | J | - | - |
+| `AutoLoadSamplePath` | 1047 | 21 | 0 / 1 / 0 | - | - | - |
+| `AutodetectAndAssignSounds` | 1069 | 11 | 1 / 1 / 0 | - | dialog | - |
+| `AssignHardcodedSounds` | 1081 | 15 | 1 / 1 / 0 | - | - | - |
+| `AssignCatalogSounds` | 1097 | 7 | 1 / 0 / 0 | - | - | - |
+| `AssignSoundSourcesSounds` | 1105 | 15 | 1 / 1 / 0 | J | - | - |
+| `AssignWadSounds` | 1121 | 10 | 1 / 1 / 0 | J | - | - |
+| `AssignTriggerSounds` | 1132 | 42 | 0 / 1 / 0 | J | - | - |
 
 ### Level files and drops
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `ContinueOnFileDrop` | 59 | 20 | 5 / 2 / 0 | J | dialog | - |
-| `DragDropFileSupported` | 930 | 15 | 3 / 0 / 0 | - | - | - |
-| `DragDropCommonFiles` | 946 | 30 | 3 / 0 / 0 | J | owner | - |
-| `SaveLevel` | 977 | 30 | 2 / 1 / 0 | GJ | dialog | - |
-| `ConvertLevelToTombEngine` | 1008 | 25 | 1 / 0 / 0 | - | dialog | - |
-| `OpenLevel` | 1034 | 50 | 6 / 2 / 0 | GJ | dialog | - |
-| `OpenLevelPrj` | 1085 | 46 | 2 / 1 / 0 | HJ | dialog | - |
+| `ContinueOnFileDrop` | 55 | 20 | 5 / 2 / 0 | J | dialog | - |
+| `DragDropFileSupported` | 845 | 15 | 3 / 0 / 0 | - | - | - |
+| `DragDropCommonFiles` | 861 | 30 | 3 / 0 / 0 | J | owner | - |
+| `SaveLevel` | 892 | 30 | 2 / 1 / 0 | GJ | dialog | - |
+| `ConvertLevelToTombEngine` | 923 | 25 | 1 / 0 / 0 | - | dialog | - |
+| `OpenLevel` | 949 | 50 | 6 / 2 / 0 | GJ | dialog | - |
+| `OpenLevelPrj` | 1000 | 46 | 2 / 1 / 0 | HJ | dialog | - |
 
 ### Level build
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `BuildLevel` | 315 | 35 | 2 / 1 / 0 | GJ | dialog | - |
-| `PrepareSettingsForBuild` | 351 | 30 | 3 / 1 / 0 | - | - | LevelBuildServices |
-| `CompileLevel` | 382 | 17 | 3 / 1 / 0 | - | - | LevelBuildServices |
-| `FormatElapsedSmart` x2 (private) | 400 | 29 | 0 / 2 / 0 | - | - | - |
-| `BuildLevelAndPlay` | 431 | 16 | 2 / 0 / 0 | GJ | owner | - |
-| `IsLaraInLevel` | 448 | 2 | 0 / 1 / 0 | J | - | - |
+| `BuildLevel` | 230 | 35 | 2 / 1 / 0 | GJ | dialog | - |
+| `PrepareSettingsForBuild` | 266 | 30 | 3 / 1 / 0 | - | - | LevelBuildServices |
+| `CompileLevel` | 297 | 17 | 3 / 1 / 0 | - | - | LevelBuildServices |
+| `FormatElapsedSmart` x2 (private) | 315 | 29 | 0 / 2 / 0 | - | - | - |
+| `BuildLevelAndPlay` | 346 | 16 | 2 / 0 / 0 | GJ | owner | - |
+| `IsLaraInLevel` | 363 | 2 | 0 / 1 / 0 | J | - | - |
 
 ### Tools
 
