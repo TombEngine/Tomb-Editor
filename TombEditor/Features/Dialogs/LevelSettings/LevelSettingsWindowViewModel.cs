@@ -60,6 +60,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
             _settings = editor.Level.Settings.Clone();
 
+            IMessageService messages = ServiceLocator.ResolveService<IMessageService>();
+
             TrxTextureDepths = new[]
             {
                 _localizationService["TrxDepthDefault"],
@@ -82,7 +84,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             Sky = CreateCustomResource("pcsky.raw", "BrowseSkyTitle", () => _settings.SkyTextureFilePath, path => _settings.SkyTextureFilePath = path, _settings.LoadSkyTexture);
             Tr5Sprites = CreateCustomResource("Extra.Tr5.pc", "BrowseTr5SpritesTitle", () => _settings.Tr5ExtraSpritesFilePath, path => _settings.Tr5ExtraSpritesFilePath = path, _settings.LoadTr5ExtraSprites);
             PlayerMovement = new PlayerMovementViewModel(_settings, _localizationService);
-            Notes = new LevelNotesViewModel(editor.Level.Settings.LevelFilePath, ServiceLocator.ResolveService<IMessageService>(), _localizationService);
+            Notes = new LevelNotesViewModel(editor.Level.Settings.LevelFilePath, messages, _localizationService);
 
             BuildStaticMeshMerges();
 
@@ -97,7 +99,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             foreach (var geometry in _settings.ImportedGeometries)
                 ImportedGeometries.Add(new ImportedGeometryRow(_settings, geometry));
 
-            _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, _editor, _dialogService, ServiceLocator.ResolveService<IMessageService>());
+            _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, _editor, _dialogService, messages);
 
             Textures.CollectionChanged += (_, _) => SyncResources();
             WadRows.CollectionChanged += (_, _) =>
