@@ -99,7 +99,7 @@ R11 room sprites | TR2 | yes | drawn | MATCHES | t2:3dsystem/3d_gen.cpp:587 | -
 R11 room sprites | TR3 | no | drawn after the faces, as in TR2 | DIFFERS | t3:3dsystem/3d_gen.cpp:436; t3:3dsystem/scalespr.cpp:40-68 | the comment in Rooms.cs:739 "unsupported since TR3" is wrong
 R11 room sprites | TR1X | yes | drawn | MATCHES | x:output/sources/rooms.c:213-226 | -
 R11 room sprites | TR2X | yes | drawn | MATCHES | x:output/sources/rooms.c:213-226 | -
-R11 room sprites | TR3X | no | drawn for every version | DIFFERS | x:output/sources/rooms.c:213-226 | -
+R11 room sprites | TR3X | no | drawn for every version | DIFFERS | x:output/sources/rooms.c:213-226 | seen in TRX 1.12 with sprites written by hand into the file
 R12 vertex effects | TR1 | no | - | MATCHES | x:level/sections/rooms.c:140-151 | TR1 and TR2 vertices have no such field in the TRX loader
 R12 vertex effects | TR2 | no | attribute only stops the wibble (bit 0x8000) | MATCHES | t2:3dsystem/3d_gen.cpp:843 | -
 R12 vertex effects | TR3 | yes | 0x2000 moves, 0x4000 glows | MATCHES | t3:specific/transform.cpp:316,349 | -
@@ -342,7 +342,7 @@ C2 sniper camera | TR2X | no | no | MATCHES | t3:game/camera.cpp:981-1012; t2:ga
 C2 sniper camera | TR3X | no | no | MATCHES | t3:game/camera.cpp:981-1012; t2:game/camera.cpp:170-185; x:camera/fixed.c:68-76 | a sniper camera kept from TR5 is locked in TRX (bits 0x3)
 C3 camera move timer | TR1 | yes | glide exists in the original | MATCHES | docs/tr1/CHANGELOG.md:120 (room 101, Temple of the Cat) | by the changelog only
 C3 camera move timer | TR2 | yes | the camera moves by 1/speed | MATCHES | t2:game/camera.cpp:67-70,181 | -
-C3 camera move timer | TR3 | no | the camera jumps (speed 1); any timer but 0 only softens the look target | MATCHES | t3:game/control.cpp:1271; t3:game/camera.cpp:1003,1166-1171 | a stored timer has a small effect
+C3 camera move timer | TR3 | yes | the camera jumps (speed 1); any timer but 0 only softens the look target | MATCHES | t3:game/control.cpp:1271; t3:game/camera.cpp:1003,1166-1171 | read only; seen in TR4, which has the same code
 C3 camera move timer | TR1X | yes | yes, player option on by default | MATCHES | x:rooms/triggers/camera.c:46-49; x:rooms/floor_data.c:26,129 | in TR3X a TRX addition (CHANGELOG 2338)
 C3 camera move timer | TR2X | yes | yes, player option on by default | MATCHES | x:rooms/triggers/camera.c:46-49; x:rooms/floor_data.c:26,129 | in TR3X a TRX addition (CHANGELOG 2338)
 C3 camera move timer | TR3X | yes | yes, player option on by default | MATCHES | x:rooms/triggers/camera.c:46-49; x:rooms/floor_data.c:26,129 | in TR3X a TRX addition (CHANGELOG 2338)
@@ -643,7 +643,7 @@ case | which side is right in the engine
 --- | ---
 2a additive in TR1, TR2 | the compiler (1). TR2 has no additive faces (t2:global/types.h:793). The tool must not offer it. TR1 by the TRX changelog only.
 3, D18 quicksand | the panel. TR2 has no reader for 0x80; the compiler should write it for TR3 only (TRX gets it by injection). In TR1 and TR2 the stray bit does no harm that was seen.
-4, D17 camera bits | the user side. TR2 and TR3 ignore locked, sniper and glide out, so stray bits do nothing there. In TRX a kept sniper camera (0x3) becomes a locked one. A kept move timer in TR3 only softens the look target. HasMoveTimer is right: no for TR3, yes for TR3X (same file, other engine).
+4, D17 camera bits | the user side. TR2 and TR3 ignore locked, sniper and glide out, so stray bits do nothing there. In TRX a kept sniper camera (0x3) becomes a locked one. The move timer of TR3 only softens the look target; that of TR3X moves the camera (same file, other engine).
 5, D1 flip groups | the compiler. TR1, TR2, TR3 have one flip state for all rooms; TRX has 0-9 with the option and one without. 0-14 is right in none of my engines.
 6 rooms past 255 | Trx.cs. The portal is there; the warnings of FloorData.cs:313, 330 and GetRearrangedRooms are false for TRX. But in TR3X the box number written with it is wrong (section 5, 1).
 7 reverb | neither for old numbers: TR3 plays none, TRX clamps every number above 3 to Large.
