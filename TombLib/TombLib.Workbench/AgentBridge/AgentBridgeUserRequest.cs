@@ -4,7 +4,7 @@ using System.Threading;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// Marks the writes of the agent settings that come from the user's choice in this process (the Options window, the AI agents page, the menu), so the controller of the bridge
+/// Marks the writes of the agent settings that come from the user's choice in this process (the Options window, the Agents page, the menu), so the controller of the bridge
 /// can tell a start that the user asked for from a change that came from anywhere else (another process wrote the file, a migration).
 /// </summary>
 /// <remarks>

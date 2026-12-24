@@ -186,7 +186,7 @@
             <fileTypes:FileTypesView Margin="0,3" DataContext="{Binding DataContext.FileTypes, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
         </DataTemplate>
 
-        <!--  The AI agents of Tomb Editor: the switch, the mode and Advanced, which Apply writes to the agent settings of the suite, and the Copy agent setup of the suite.  -->
+        <!--  The agents of Tomb Editor: the switch, the mode and Advanced, which Apply writes to the agent settings of the suite, and the Copy agent setup of the suite.  -->
         <DataTemplate x:Key="AgentsTemplate">
             <spaced:SpacedStackPanel
                 Margin="0,3"

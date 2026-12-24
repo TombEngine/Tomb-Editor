@@ -226,22 +226,22 @@
         "Failed": "{0} was not changed: {1}"
     },
     "Agent": {
-        "StartFailedCaption": "AI agents",
-        "NameInUse": "{0} could not open its connection for AI agents, because another program uses its name. Restart {0} to try again with a new name.",
-        "NotReady": "AI agents cannot connect yet: the window is not ready.",
-        "StartFailed": "AI agents cannot connect: {0}",
+        "StartFailedCaption": "Agents",
+        "NameInUse": "{0} could not open its connection for agents, because another program uses its name. Restart {0} to try again with a new name.",
+        "NotReady": "Agents cannot connect yet: the window is not ready.",
+        "StartFailed": "Agents cannot connect: {0}",
         "Approval": {
-            "Caption": "AI agent request",
+            "Caption": "Agent request",
             "AllowOnce": "Allow once",
             "AllowForSession": "Allow for this session",
             "AllowAll": "Allow all listed commands for this session",
             "Refuse": "Refuse",
-            "Intro": "An AI agent wants to run a command in {0}.",
+            "Intro": "An agent wants to run a command in {0}.",
             "Command": "Command: {0} ({1})",
             "WhatItDoes": "What it does: {0}",
             "Arguments": "Arguments: {0}",
             "Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking.",
-            "BatchIntro": "An AI agent wants to run {1} commands in {0} as one change, which you can undo in one step.",
+            "BatchIntro": "An agent wants to run {1} commands in {0} as one change, which you can undo in one step.",
             "BatchPreview": "It is a preview: the changes are taken back once the commands ran.",
             "BatchTitle": "Change: {0}",
             "BatchAsking": "These commands need your approval:",
@@ -252,8 +252,8 @@
         }
     },
     "AgentToolOptions": {
-        "Switch": "Let AI agents work in {0}",
-        "SwitchHint": "Off by default: while it is off, {0} does not listen. On, a local AI agent (an MCP client) can connect through a pipe of your Windows account only, never through the network. The switch is shared by every window of {0} and by the AI agents page of TombIDE.",
+        "Switch": "Let agents work in {0}",
+        "SwitchHint": "Off by default: while it is off, {0} does not listen. On, a local agent (an MCP client) can connect through a pipe of your Windows account only, never through the network. The switch is shared by every window of {0} and by the Agents page of TombIDE.",
         "Auto": "Auto (recommended)",
         "AutoHint": "Queries and the edits you review or can undo run without asking, and so does an agent undoing its own steps in Tomb Editor. Saving, deleting and anything that touches your own steps still ask.",
         "AskBeforeEveryEdit": "Ask before every edit",
@@ -276,23 +276,23 @@
     },
     "AgentSetup": {
         "CopySetup": "Copy agent setup",
-        "CopySetupTip": "Puts the configuration entries of every tool of the suite on the clipboard, for the configuration file of an AI agent (Claude Code, Codex, Visual Studio Code and others)."
+        "CopySetupTip": "Puts the configuration entries of every tool of the suite on the clipboard, for the configuration file of an agent (Claude Code, Codex, Visual Studio Code and others)."
     },
     "AgentSuite": {
-        "Description": "Every tool of the suite can serve a local AI agent (an MCP client). Turn on the tools an agent may work in and choose how much it may do without asking. One Copy agent setup covers every tool."
+        "Description": "Every tool of the suite can serve a local agent (an MCP client). Turn on the tools an agent may work in and choose how much it may do without asking. One Copy agent setup covers every tool."
     },
     "AgentSwitch": {
-        "Caption": "AI agents",
-        "Switch": "Let AI agents work in {0}",
+        "Caption": "Agents",
+        "Switch": "Let agents work in {0}",
         "CopySetup": "Copy agent setup",
         "SetupCopied": "The setup of the agents for every tool of the suite is on the clipboard. Paste the part for your agent (Claude Code, Codex, Visual Studio Code and others) into its configuration.",
         "SetupNotCopied": "The setup could not be copied: another program holds the clipboard. Try again.",
         "NotSaved": "The switch of {0} was not saved, so the agents stay as they were: {1}"
     },
     "AgentStatus": {
-        "Connected": "AI agent connected",
-        "ConnectedMany": "{0} AI agents connected",
-        "Working": "AI agent working: {0}",
+        "Connected": "Agent connected",
+        "ConnectedMany": "{0} agents connected",
+        "Working": "Agent working: {0}",
         "WithMode": "{0} ({1})",
         "WithSource": "{0}: {1}",
         "Auto": "Auto",

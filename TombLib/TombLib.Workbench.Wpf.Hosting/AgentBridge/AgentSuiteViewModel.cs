@@ -9,7 +9,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// The AI agents page: every tool of the suite with the same control as in its own options (the switch, the mode and Advanced), and the one Copy agent setup that writes
+/// The Agents page: every tool of the suite with the same control as in its own options (the switch, the mode and Advanced), and the one Copy agent setup that writes
 /// the entries of all tools at once.
 /// </summary>
 /// <remarks>

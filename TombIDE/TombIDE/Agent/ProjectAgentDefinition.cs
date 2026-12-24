@@ -35,7 +35,7 @@ public static class ProjectAgentDefinition
 		+ "through the other bridge of TombIDE (the server tombide, TombIDE.exe --mcp-relay), not this one: a project needs both. A command that is not listed does not exist for you, and depending on the mode the user "
 		+ "chose, an edit may first ask the user, who can refuse it.";
 
-	/// <summary>Gets the ids of every command that an agent can reach, in the order of the AI agents page.</summary>
+	/// <summary>Gets the ids of every command that an agent can reach, in the order of the Agents page.</summary>
 	public static IReadOnlyList<string> CommandIds { get; } =
 	[
 		AgentCommandIds.ListProjects,

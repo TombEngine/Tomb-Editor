@@ -743,7 +743,7 @@ public class WadToolAgentSwitchTests
             controller.Start();
 
             Assert.IsNotNull(prompt.Texts, "The controller gave the prompt its texts.");
-            Assert.AreEqual("AI agent request", prompt.Texts.Caption);
+            Assert.AreEqual("Agent request", prompt.Texts.Caption);
             Assert.IsFalse(string.IsNullOrEmpty(prompt.Texts.AllowAll), "The prompt offers to allow every listed command for the session.");
 
             string text = prompt.Texts.FormatMessage(new AgentApprovalRequest("object.remove", "Remove objects", "Removes objects.", "some client", "{\"ids\":[]}"));

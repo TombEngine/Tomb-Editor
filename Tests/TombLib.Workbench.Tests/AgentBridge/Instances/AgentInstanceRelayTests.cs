@@ -76,7 +76,7 @@ public class AgentInstanceRelayTests
         JsonArray instances = list["instances"]!.AsArray();
 
         Assert.AreEqual(3, instances.Count, "Every running tool of the suite is listed.");
-        Assert.AreEqual("Tomb Editor", instances[0]?["toolName"]?.GetValue<string>(), "The tools come in the order of the AI agents page.");
+        Assert.AreEqual("Tomb Editor", instances[0]?["toolName"]?.GetValue<string>(), "The tools come in the order of the Agents page.");
         Assert.IsTrue(instances[0]?["selectable"]?.GetValue<bool>() is false, "The relay of WadTool cannot reach Tomb Editor.");
         Assert.AreEqual(Environment.ProcessId, instances[1]?["processId"]?.GetValue<int>());
 

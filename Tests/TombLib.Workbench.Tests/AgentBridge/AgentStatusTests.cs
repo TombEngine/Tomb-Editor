@@ -58,12 +58,12 @@ public class AgentStatusTests
 
         WpfTestHost.WaitUntil(() => status.IsVisible, "the status shows the agent");
 
-        Assert.AreEqual("AI agent connected (Auto)", status.Text);
+        Assert.AreEqual("Agent connected (Auto)", status.Text);
         StringAssert.StartsWith(status.ToolTipText, status.Text + Environment.NewLine + "Auto:", "The bar trims a long text; the tooltip has all of it and what the mode means.");
 
         status.Source = "Projects";
 
-        Assert.AreEqual("Projects: AI agent connected (Auto)", status.Text);
+        Assert.AreEqual("Projects: Agent connected (Auto)", status.Text);
         StringAssert.StartsWith(status.ToolTipText, status.Text);
 
         WpfTestHost.Await(status.StopCommand.ExecuteAsync(null));

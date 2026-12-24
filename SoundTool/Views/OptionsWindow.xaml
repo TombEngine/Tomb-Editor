@@ -26,7 +26,7 @@
             <ListBoxItem Content="{tomb:Localize Agents}" Visibility="{Binding HasAgents, Converter={StaticResource BoolToVisConverter}}" />
         </ListBox>
 
-        <!--  AI agents page: the switch, the mode and Advanced of SoundTool in the agent settings of the suite, which Apply and OK write, and the Copy agent setup of the suite.  -->
+        <!--  Agents page: the switch, the mode and Advanced of SoundTool in the agent settings of the suite, which Apply and OK write, and the Copy agent setup of the suite.  -->
         <ScrollViewer Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <ScrollViewer.Style>
                 <Style TargetType="ScrollViewer">

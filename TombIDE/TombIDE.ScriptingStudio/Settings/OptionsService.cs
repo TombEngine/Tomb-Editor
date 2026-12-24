@@ -206,7 +206,7 @@ internal sealed class OptionsService(
 		return new SettingsPreview(previews, languages, owner, themes.CodeTheme);
 	}
 
-	// The pages "Startup" and "File types" are the shell's: a studio that stands alone has no shell, so it has neither. The page "AI agents" is there whenever the studio has the agent bridge.
+	// The pages "Startup" and "File types" are the shell's: a studio that stands alone has no shell, so it has neither. The page "Agents" is there whenever the studio has the agent bridge.
 	private IOptionsCustomPage[] CreateCustomPages(ThemeOptionsPage themePage, IReadOnlyList<IShortcutSource> sources)
 	{
 		var keyboardPage = new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger);

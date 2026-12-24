@@ -6,7 +6,7 @@ using WadTool.Commands;
 namespace WadTool.Agent;
 
 /// <summary>
-/// Decides which commands of WadTool an AI agent can reach through the agent bridge: an explicit list of ids, pinned by a test, so a new command never becomes reachable by accident.
+/// Decides which commands of WadTool an agent can reach through the agent bridge: an explicit list of ids, pinned by a test, so a new command never becomes reachable by accident.
 /// </summary>
 /// <remarks>
 /// <para>

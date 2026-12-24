@@ -10,7 +10,7 @@ using TombLib.Workbench.Commands;
 namespace SoundTool.Agent;
 
 /// <summary>
-/// Decides which commands of SoundTool an AI agent can reach through the agent bridge.
+/// Decides which commands of SoundTool an agent can reach through the agent bridge.
 /// </summary>
 /// <remarks>
 /// <para>

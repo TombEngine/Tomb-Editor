@@ -32,7 +32,7 @@ public static class StudioAgentDefinition
 		+ "may first ask the user, who can refuse it.";
 
 	/// <summary>
-	/// Gets the ids of every command that an agent can reach, in the order of the AI agents page. The ids of the editor commands are those of <c>Nickelony.CodeKit.Editor.Commands</c>.
+	/// Gets the ids of every command that an agent can reach, in the order of the Agents page. The ids of the editor commands are those of <c>Nickelony.CodeKit.Editor.Commands</c>.
 	/// </summary>
 	public static IReadOnlyList<string> CommandIds { get; } =
 	[

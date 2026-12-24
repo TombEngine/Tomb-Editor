@@ -79,7 +79,7 @@ public static class AgentServiceCollectionExtensions
 		services.AddAgentToolController();
 		services.AddSingleton<ProjectAgentController>();
 
-		// The AI agents page of every studio lists the commands of this bridge beside those of the studio.
+		// The Agents page of every studio lists the commands of this bridge beside those of the studio.
 		services.AddSingleton(static provider =>
 		{
 			var controller = provider.GetRequiredService<AgentToolController>();

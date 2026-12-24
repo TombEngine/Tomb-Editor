@@ -713,7 +713,7 @@ public sealed class AgentInstanceRelay
 
         if (running == 0)
         {
-            return $"No {_tool.DisplayName} with its agent bridge on is running. Ask the user to start {_tool.DisplayName} and turn on its switch for AI agents, then call "
+            return $"No {_tool.DisplayName} with its agent bridge on is running. Ask the user to start {_tool.DisplayName} and turn on its switch for agents, then call "
                 + $"{AgentInstanceRelayTools.SelectName}.";
         }
 

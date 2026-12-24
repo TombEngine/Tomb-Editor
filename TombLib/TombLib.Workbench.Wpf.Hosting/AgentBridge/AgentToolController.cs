@@ -21,7 +21,7 @@ namespace TombLib.Workbench.Wpf.AgentBridge;
 /// <remarks>
 /// <para>
 /// The bridge is off by default and registering it starts nothing. <see cref="Start"/> applies the settings once and then follows them: the file is shared by every tool
-/// and every window, so the store reports the writes of this process and, through its watcher, those of the others (the AI agents page of TombIDE switches every tool).
+/// and every window, so the store reports the writes of this process and, through its watcher, those of the others (the Agents page of TombIDE switches every tool).
 /// The controller acts on a change of the switch only, so a start that fails is tried once per choice and not at every write. A
 /// change of the mode needs no action: the bridge reads it at every call.
 /// </para>

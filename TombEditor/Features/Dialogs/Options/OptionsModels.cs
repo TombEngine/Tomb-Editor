@@ -31,7 +31,7 @@ namespace TombEditor.Features.Dialogs.Options
         /// <summary>The page of the file types of the suite; it has no setting, its model keeps its own state.</summary>
         FileTypes,
 
-        /// <summary>The AI agents of Tomb Editor, which live in the agent settings of the suite and not in a setting of the editor.</summary>
+        /// <summary>The agents of Tomb Editor, which live in the agent settings of the suite and not in a setting of the editor.</summary>
         Agents
     }
 

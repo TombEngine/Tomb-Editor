@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// One tool of the suite that can serve an AI agent through its agent bridge.
+/// One tool of the suite that can serve an agent through its agent bridge.
 /// </summary>
 /// <param name="Id">
 /// The id of the tool: its key in the suite settings file of the agents, the name of its entry in the configuration of an agent, and the start of the bridge name of each of its
@@ -21,7 +21,7 @@ public sealed record AgentTool(string Id, string DisplayName, string ExecutableN
 }
 
 /// <summary>
-/// The tools of the suite that have an agent bridge, in the order the AI agents page lists them.
+/// The tools of the suite that have an agent bridge, in the order the Agents page lists them.
 /// </summary>
 public static class AgentTools
 {

@@ -571,12 +571,12 @@
 		"View": "V"
 	},
 	"Agent": {
-		"Caption": "AI agents",
+		"Caption": "Agents",
 		"CopySetup": "Copy Agent Setup",
 		"NotSaved": "The switch of TombIDE was not saved, so the agents stay as they were: {0}",
 		"StatusProjects": "Projects",
 		"StatusScripts": "Scripts of {0}",
-		"Toggle": "Let AI Agents Work in TombIDE",
+		"Toggle": "Let Agents Work in TombIDE",
 		"Review": {
 			"Accept": "Apply the selected changes",
 			"Caption": "Review the change of an agent",
@@ -912,7 +912,7 @@
 			"OnlyWithOldCompiler": "Used by the NG_Center compiler only."
 		},
 		"Page": {
-			"Agents": "AI agents",
+			"Agents": "Agents",
 			"Build": "Build",
 			"IrisScript": "IrisScript",
 			"Documents": "Documents",
