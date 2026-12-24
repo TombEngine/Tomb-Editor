@@ -68,13 +68,13 @@ InitTextureAnimateTomb4 were ported to Python (parse.py) and run over the files.
 - Effect: the engine skips every range whose texture is additive (0x2000) or mirrored (0x4000), because it expects a plain range of
   the same set to carry it. No range is left, so the texture most likely stands still. It then also reads past the end of the
   range list when that range is the last one. Used both plain and additive it is right (uv_both). River additive is a special case.
-- Editor: writes only sequences that faces use (TexInfoManager.cs:630-675, 1116). Ng.cs:227-251.
+- Editor: writes only sequences that faces use (TextureAnimations.Show, TexInfoManager.ListAnimations). Ng.cs:227-251.
 - Engine: zPatchesTomb4.cpp:5604-5673 and 6183-6208. RUN. The code that moves the texture each frame is BIN.
 - Fix: for each UV set without a plain sequence, also write one. Test it in the game first.
 
 ### 6. "Animation Range" in triggers is not the set number of the editor   [file shown, effect read]
 - Input: sets [Frames, PFrames]. The file numbers sequences, not sets: range 0 = PFrames, 1-3 = Frames in its variations.
-  Order depends on which face is compiled first; UV sets go first (TexInfoManager.cs:1119).
+  Order depends on which face is compiled first; UV sets go first (TexInfoManager.ListAnimations).
 - Effect: flip effects 56, 57, 60, 94 and condition 32 name a range that the builder cannot predict. How TRNG compares: BIN.
 - Fix: the one entry per set of point 4; then the number is the set number, with UV sets first.
 

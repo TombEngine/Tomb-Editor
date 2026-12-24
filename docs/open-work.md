@@ -119,10 +119,12 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A sprite that is too large still counts in its sequence** (`TexturePacking/SpriteSequences.cs`, both compilers). It
   gets no texture, but the offset of every later sequence includes it, so they point past their own sprites. Left
   because what the engines expect of the count was not proven.
-- **`TombEngineTexInfoManager.ParentTextureArea.Area`** moves the child areas when it grows but does not index them
-  again in the lookup grid of the parent.
-- **Texture equality falls back to `GetHashCode`** in both texture managers (`ParametersSimilar`), so two textures with
-  the same hash code count as one. It takes textures with neither a path nor a content hash.
+- **Faults of the texture packers** that change level files when they are fixed: scrolling triangles in merged statics,
+  imported geometry and objects, the same texture file twice in a level, and three smaller ones
+  ([texture-packing.md](texture-packing.md), "Known faults").
+- **Two textures with the same hash code count as one** (`TexturePacking/TexInfoLookupRules.cs` and its two rules). It takes
+  two paths with an equal hash code, which is very unlikely; the same file twice is the case that happens.
+- **`TombEngine/Rooms.cs` prints numbers to the console** (`Console.WriteLine(animInfo.Item1)`) for faces with an animated texture.
 - **Two batch builds at the same time** can fail with "A generic error occurred in GDI+": both write the same
   `OutputDebug\*.png` files in the current folder ([agent-bridge-report.md](agent-bridge-report.md), 8; seen once, Debug).
 - **"Compiled TexInfo 905 is broken"** and the same for 906 are logged at every compile of a debug build, probably for textures
@@ -306,7 +308,6 @@ references](agents) list; the entries below are wider than one command.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
-- The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
 - Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The design is in [room-geometry-rework.md](room-geometry-rework.md). What their rework must leave behind for decals, painting, finer faces and
   brushes is in [face-overlays.md](face-overlays.md) and [freeform-geometry.md](freeform-geometry.md), section 10. The level loaders stay as they are.
 - Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
