@@ -5,6 +5,7 @@ using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.FlybyCamera;
 using TombEditor.Features.FlybyTimeline;
 using TombLib.LevelData;
+using TombLib.Services;
 
 namespace TombEditor.Tests.Characterization.EngineAnswers;
 
@@ -82,7 +83,7 @@ public partial class EngineAnswersTests
         camera.DofStrength = 1.0f;
         bench.Editor.SelectedObject = camera;
 
-        using var panel = ActivatorUtilities.CreateInstance<Panel3D>(bench.Services);
+        using var panel = ActivatorUtilities.CreateInstance<Panel3D>(bench.Services, static (ObjectInstance _, IWindowOwner _) => { });
 
         return panel.BuildDofOverlay() is not null;
     }
