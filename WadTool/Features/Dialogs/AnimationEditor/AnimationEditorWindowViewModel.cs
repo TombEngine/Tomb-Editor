@@ -43,8 +43,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     internal AnimationEditor Editor => _editor;
 
-    private PanelRenderingAnimationEditor? _panel;
-    private AnimationTrackBar? _timeline;
     private bool _undoPossible;
     private bool _redoPossible;
 
@@ -134,8 +132,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Called by the window once the hosted controls exist.</summary>
     public void AttachControls(PanelRenderingAnimationEditor panel, AnimationTrackBar timeline, BezierCurveEditor bezier)
     {
-        _panel = panel;
-        _timeline = timeline;
         _context.Attach(panel, timeline);
         Parameters.Attach(bezier);
 
@@ -148,7 +144,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationChangedMessage>(this, static (vm, message) => vm.OnAnimationChanged(message));
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationListChangedMessage>(this, static (vm, message) => vm.OnAnimationListChanged(message));
         _editor.Messenger.Register<AnimationEditorWindowViewModel, CurrentAnimationChangedMessage>(this, static (vm, _) => vm.OnCurrentAnimationChanged());
-        _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimCommandsPreviewedMessage>(this, static (vm, _) => vm._timeline?.Invalidate());
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimCommandsPreviewedMessage>(this, static (vm, _) => vm._context.TrackBar?.Invalidate());
         _editor.Messenger.Register<AnimationEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));
         _editor.Messenger.Register<AnimationEditorWindowViewModel, StateChangePlayedMessage>(this, static (vm, message) => vm.Playback.FollowStateChange(message));
         _messenger.Register<AnimationEditorWindowViewModel, ReferenceLevelChangedMessage>(this, static (vm, _) => vm.Sounds.UpdateReferenceLevel());
@@ -218,7 +214,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private void OnCurrentAnimationChanged()
     {
         OnTransformTargetChanged();
-        _timeline?.Invalidate();
+        _context.TrackBar?.Invalidate();
     }
 
     private void OnUndoStackChanged(UndoStackChangedMessage message)
@@ -268,15 +264,15 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Clears the mesh, bone list and timeline selections (Escape).</summary>
     public void ClearSelections()
     {
-        if (_panel is not null)
+        if (_context.Panel is { } panel)
         {
-            _panel.SelectedMesh = null;
+            panel.SelectedMesh = null;
             KeyFrame.Read();
-            _panel.Invalidate();
+            panel.Invalidate();
         }
 
         Skeleton.SelectedBoneItem = null;
-        _timeline?.ResetSelection();
+        _context.TrackBar?.ResetSelection();
     }
 
     /// <summary>Allows the next parameter edit to push a fresh undo step.</summary>

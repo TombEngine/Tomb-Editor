@@ -13,6 +13,7 @@ using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.CustomControls;
+using WadTool.Controls;
 using WadTool.Editors;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
@@ -213,152 +214,186 @@ public sealed partial class AnimationEditorPlayback : ObservableObject
     private bool OnPlayTick()
     {
         if (_context.Panel is not { } panel || _context.TrackBar is not { } trackBar ||
-            Editor.CurrentAnim?.WadAnimation is null || Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count < 1)
+            Editor.CurrentAnim?.WadAnimation is not { } animation || Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count < 1)
             return false;
 
-        var switchedAnimation = false;
-
-        int realFrameNumber = Editor.GetRealNumberOfFrames();
-        int realRangeNumber = Editor.CurrentAnim.WadAnimation.EndFrame > realFrameNumber - 1 ? realFrameNumber : Editor.CurrentAnim.WadAnimation.EndFrame + 1;
+        // The numbers of the animation that the step began with, also after a switch.
+        int frameCount = Editor.GetRealNumberOfFrames();
+        int end = animation.EndFrame > frameCount - 1 ? frameCount : animation.EndFrame + 1;
+        bool isChain = _context.Configuration.AnimationEditor_ChainPlayback;
+        bool hasSwitched = false;
 
         _timeline.GameFrame++;
 
-        var nextIndex = Editor.CurrentAnim.WadAnimation.NextAnimation;
-        var nextFrame = Editor.CurrentAnim.WadAnimation.NextFrame;
-        var nextRange = new VectorInt2(realRangeNumber);
-
-        bool chain = _context.Configuration.AnimationEditor_ChainPlayback;
-
-        if (chain && _incomingAnimation >= 0)
-        {
-            if (_incomingAnimation < Editor.Animations.Count &&
-                _incomingFrame >= 0 &&
-                _incomingFrame < Editor.GetRealNumberOfFrames(_incomingAnimation) &&
-                _incomingFrameRange.X >= 0 &&
-                _incomingFrameRange.Y >= _incomingFrameRange.X &&
-                _incomingFrameRange.Y <= realFrameNumber)
-            {
-                nextIndex = (ushort)_incomingAnimation;
-                nextFrame = (ushort)_incomingFrame;
-                nextRange = _incomingFrameRange;
-            }
-            else
-            {
-                _context.ShowPopup(AnimationEditorContext.Localize("MsgPendingStateChangeBad", _incomingAnimation), PopupType.Error);
-                _incomingAnimation = -1;
-                _blend.ClearPendingBlend();
-            }
-        }
-
-        if (_timeline.GameFrame >= nextRange.X && _timeline.GameFrame <= nextRange.Y)
-        {
-            if (chain)
-            {
-                bool blendStarted = _blend.TryBegin(Editor.CurrentAnim, _timeline.GameFrame, _context.Configuration.AnimationEditor_SmoothAnimation);
-                panel.DisablePicking = blendStarted;
-                _incomingAnimation = -1;
-
-                var nextNode = Editor.Animations.FirstOrDefault(item => item.Index == nextIndex);
-                if (nextNode is not null)
-                {
-                    if (_context.Configuration.AnimationEditor_ScrollGrid && Editor.CurrentAnim.WadAnimation.AnimCommands.Count > 0 &&
-                        Editor.CurrentAnim.WadAnimation.AnimCommands.Any(cmd => cmd.Type == WadAnimCommandType.SetPosition))
-                        _ticksOffTheGround = 0;
-
-                    Editor.CurrentAnim.WadAnimation.AnimCommands
-                        .Where(cmd => cmd.Type == WadAnimCommandType.SetPosition)
-                        .ToList()
-                        .ForEach(cmd => panel.GridPosition += new Vector3(cmd.Parameter1, cmd.Parameter2, cmd.Parameter3));
-
-                    if (nextNode != Editor.CurrentAnim)
-                    {
-                        ShowAnimation?.Invoke(nextIndex);
-                        switchedAnimation = true;
-                    }
-
-                    var maxFrameNumber = Editor.GetRealNumberOfFrames(nextIndex);
-                    if (nextFrame >= maxFrameNumber)
-                    {
-                        _timeline.GameFrame = 0;
-                        _context.ShowPopup(AnimationEditorContext.Localize("MsgNoFrameInAnimation", nextFrame, nextIndex), PopupType.Warning);
-                    }
-                    else
-                        _timeline.GameFrame = nextFrame;
-
-                    if (switchedAnimation)
-                        _timeline.MoveToGameFrame();
-                }
-                else
-                    _context.ShowPopup(AnimationEditorContext.Localize("MsgChainBroken", nextIndex), PopupType.Warning);
-            }
-            else
-                _timeline.GameFrame = 0;
-        }
+        if (isChain)
+            hasSwitched = FollowChain(panel, frameCount, end);
+        else if (_timeline.GameFrame == end)
+            _timeline.GameFrame = 0;
 
         if (_context.Configuration.AnimationEditor_ScrollGrid)
-        {
-            if (!chain && _timeline.GameFrame >= (realRangeNumber - 1) &&
-                Editor.CurrentAnim.WadAnimation.NextAnimation != Editor.CurrentAnim.Index)
-                panel.GridPosition = Vector3.Zero;
+            ScrollGrid(panel, end, isChain);
 
-            var startVel = new Vector3(Editor.CurrentAnim.WadAnimation.StartLateralVelocity, 0.0f, Editor.CurrentAnim.WadAnimation.StartVelocity);
-            var endVel = new Vector3(Editor.CurrentAnim.WadAnimation.EndLateralVelocity, 0.0f, Editor.CurrentAnim.WadAnimation.EndVelocity);
-
-            if (Editor.Moveable.Id.TypeId == 0)
-            {
-                startVel = GetPreviewVelocity(startVel);
-                endVel = GetPreviewVelocity(endVel);
-            }
-
-            var shiftX = AnimationVelocity.AtFrame(startVel, endVel, _timeline.GameFrame, realRangeNumber);
-            panel.GridPosition += shiftX;
-
-            if (_context.Configuration.AnimationEditor_RecoverGridAfterPositionChange)
-            {
-                if (panel.GridPosition.Y != 0 &&
-                    !Editor.CurrentAnim.WadAnimation.AnimCommands.Any(cmd => cmd.Type == WadAnimCommandType.SetPosition) &&
-                    Editor.CurrentAnim.WadAnimation.NextAnimation == Editor.CurrentAnim.Index)
-                    _ticksOffTheGround++;
-                else
-                    _ticksOffTheGround = 0;
-
-                if (_ticksOffTheGround >= GridRecoveryWaitInterval)
-                {
-                    _gridRecovery += GridRecoveryStep;
-                    var shiftY = new Vector3(panel.GridPosition.X, 0.0f, panel.GridPosition.Z);
-                    if (_gridRecovery < 1.0f)
-                        shiftY.Y = (float)MathC.SmoothStep(panel.GridPosition.Y, 0.0f, _gridRecovery);
-                    else { _gridRecovery = 0.0f; _ticksOffTheGround = 0; }
-                    panel.GridPosition = shiftY;
-                }
-            }
-        }
-
-        byte frameRate = Editor.CurrentAnim.WadAnimation.FrameRate == 0 ? (byte)1 : Editor.CurrentAnim.WadAnimation.FrameRate;
-        bool isKeyFrame = _timeline.GameFrame % frameRate == 0;
-
-        if (isKeyFrame)
-        {
-            int newFrameNumber = (int)Math.Round((double)(_timeline.GameFrame / frameRate));
-            trackBar.Value = newFrameNumber > trackBar.Maximum ? 0 : newFrameNumber;
-        }
-        else if (_context.Configuration.AnimationEditor_SmoothAnimation)
-        {
-            float k = (float)_timeline.GameFrame / frameRate;
-            k = _timeline.GameFrame == realFrameNumber - 1 ? 1.0f : k - (float)Math.Floor(k);
-            _timeline.SelectFrame(k);
-        }
+        ShowFrame(trackBar, frameCount);
 
         if (_blend.IsActive)
         {
             _blend.BuildPose(panel.Model, Editor.CurrentAnim, _timeline.GameFrame, _context.Configuration.AnimationEditor_SmoothAnimation);
             panel.Invalidate();
+
             if (!_blend.Advance())
                 panel.DisablePicking = false;
         }
 
         _timeline.UpdateStatus();
-        return switchedAnimation;
+        return hasSwitched;
+    }
+
+    // Goes on with the state change that waits for its frames, or with the next animation at the end of the current one. Returns true for another animation.
+    private bool FollowChain(PanelRenderingAnimationEditor panel, int frameCount, int end)
+    {
+        int nextAnimation = Editor.CurrentAnim.WadAnimation.NextAnimation;
+        int nextFrame = Editor.CurrentAnim.WadAnimation.NextFrame;
+        var range = new VectorInt2(end);
+
+        if (IsIncomingStateChangeValid(frameCount))
+        {
+            nextAnimation = _incomingAnimation;
+            nextFrame = _incomingFrame;
+            range = _incomingFrameRange;
+        }
+        else if (_incomingAnimation >= 0)
+        {
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgPendingStateChangeBad", _incomingAnimation), PopupType.Error);
+            _incomingAnimation = -1;
+            _blend.ClearPendingBlend();
+        }
+
+        if (_timeline.GameFrame < range.X || _timeline.GameFrame > range.Y)
+            return false;
+
+        panel.DisablePicking = _blend.TryBegin(Editor.CurrentAnim, _timeline.GameFrame, _context.Configuration.AnimationEditor_SmoothAnimation);
+        _incomingAnimation = -1;
+
+        return GoTo(panel, nextAnimation, nextFrame);
+    }
+
+    private bool IsIncomingStateChangeValid(int frameCount)
+        => _incomingAnimation >= 0 &&
+           _incomingAnimation < Editor.Animations.Count &&
+           _incomingFrame >= 0 &&
+           _incomingFrame < Editor.GetRealNumberOfFrames(_incomingAnimation) &&
+           _incomingFrameRange.X >= 0 &&
+           _incomingFrameRange.Y >= _incomingFrameRange.X &&
+           _incomingFrameRange.Y <= frameCount;
+
+    // Moves the grid as the current animation does at its end and goes to a frame of the next one, which can be the same animation again.
+    private bool GoTo(PanelRenderingAnimationEditor panel, int index, int frame)
+    {
+        if (Editor.Animations.FirstOrDefault(item => item.Index == index) is not { } next)
+        {
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgChainBroken", index), PopupType.Warning);
+            return false;
+        }
+
+        foreach (WadAnimCommand command in Editor.CurrentAnim.WadAnimation.AnimCommands)
+        {
+            if (command.Type != WadAnimCommandType.SetPosition)
+                continue;
+
+            panel.GridPosition += new Vector3(command.Parameter1, command.Parameter2, command.Parameter3);
+
+            if (_context.Configuration.AnimationEditor_ScrollGrid)
+                _ticksOffTheGround = 0;
+        }
+
+        bool isAnother = next != Editor.CurrentAnim;
+
+        if (isAnother)
+            ShowAnimation?.Invoke(index);
+
+        if (frame >= Editor.GetRealNumberOfFrames(index))
+        {
+            _timeline.GameFrame = 0;
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgNoFrameInAnimation", frame, index), PopupType.Warning);
+        }
+        else
+        {
+            _timeline.GameFrame = frame;
+        }
+
+        if (isAnother)
+            _timeline.MoveToGameFrame();
+
+        return isAnother;
+    }
+
+    private void ScrollGrid(PanelRenderingAnimationEditor panel, int end, bool isChain)
+    {
+        WadAnimation animation = Editor.CurrentAnim.WadAnimation;
+
+        if (!isChain && _timeline.GameFrame >= end - 1 && animation.NextAnimation != Editor.CurrentAnim.Index)
+            panel.GridPosition = Vector3.Zero;
+
+        var startVelocity = new Vector3(animation.StartLateralVelocity, 0.0f, animation.StartVelocity);
+        var endVelocity = new Vector3(animation.EndLateralVelocity, 0.0f, animation.EndVelocity);
+
+        if (Editor.Moveable.Id.TypeId == 0)
+        {
+            startVelocity = GetPreviewVelocity(startVelocity);
+            endVelocity = GetPreviewVelocity(endVelocity);
+        }
+
+        panel.GridPosition += AnimationVelocity.AtFrame(startVelocity, endVelocity, _timeline.GameFrame, end);
+
+        if (_context.Configuration.AnimationEditor_RecoverGridAfterPositionChange)
+            RecoverGrid(panel, animation);
+    }
+
+    // Brings the grid back below an animation that repeats, some time after a command moved it up or down.
+    private void RecoverGrid(PanelRenderingAnimationEditor panel, WadAnimation animation)
+    {
+        bool staysOffTheGround = panel.GridPosition.Y != 0.0f &&
+            !animation.AnimCommands.Exists(static command => command.Type == WadAnimCommandType.SetPosition) &&
+            animation.NextAnimation == Editor.CurrentAnim.Index;
+
+        _ticksOffTheGround = staysOffTheGround ? _ticksOffTheGround + 1 : 0;
+
+        if (_ticksOffTheGround < GridRecoveryWaitInterval)
+            return;
+
+        float height = 0.0f;
+
+        _gridRecovery += GridRecoveryStep;
+
+        if (_gridRecovery < 1.0f)
+        {
+            height = (float)MathC.SmoothStep(panel.GridPosition.Y, 0.0f, _gridRecovery);
+        }
+        else
+        {
+            _gridRecovery = 0.0f;
+            _ticksOffTheGround = 0;
+        }
+
+        panel.GridPosition = new Vector3(panel.GridPosition.X, height, panel.GridPosition.Z);
+    }
+
+    // Moves the cursor to a key frame, or shows the pose between two of them.
+    private void ShowFrame(AnimationTrackBar trackBar, int frameCount)
+    {
+        int gameFrame = _timeline.GameFrame;
+        int frameRate = Math.Max((int)Editor.CurrentAnim.WadAnimation.FrameRate, 1);
+
+        if (gameFrame % frameRate == 0)
+        {
+            int keyFrame = gameFrame / frameRate;
+            trackBar.Value = keyFrame > trackBar.Maximum ? 0 : keyFrame;
+        }
+        else if (_context.Configuration.AnimationEditor_SmoothAnimation)
+        {
+            float position = (float)gameFrame / frameRate;
+            _timeline.SelectFrame(gameFrame == frameCount - 1 ? 1.0f : position - (float)Math.Floor(position));
+        }
     }
 
     private Vector3 GetPreviewVelocity(Vector3 velocity) => Editor.CurrentAnim.WadAnimation.StateId switch
