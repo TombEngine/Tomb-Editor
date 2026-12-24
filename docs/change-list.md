@@ -126,6 +126,15 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | "Delete lights in selected rooms" asked whether to delete all lights in the level | The question names the selected rooms. What the command deletes is the same |
 | fix | Moving a locked room asked "Unlock and continue?", and Yes only unlocked it | Yes unlocks the room and moves it. Undo takes back the move first, and then locks the room again. A room that you drag in the 2D map moves as far as you had dragged it when the question came |
 | fix | A part of an animated texture that a group tool had put on a face stood still when you picked it from the face and painted it on another | The painted part plays the animation too. A new selection on the texture map is a texture of its own again. Existing levels are not changed; paint the still faces again to animate them |
+| fix | "Delete all" of objects, triggers and lights, "Delete missing objects" and Delete in the search window could not be undone, and their questions said so | Each is one undo step, with the triggers that pointed at the objects. The questions no longer warn |
+| fix | Renaming an object and "Assign and copy script ID" could not be undone | Each is one undo step. The same name again is none |
+| fix | Undo of a flyby camera that you put between others left the later cameras with their raised numbers | They get their old numbers back |
+| fix | Pasting or dropping rooms could not be undone, and undo of a pasted object left the imported geometry and event sets that came with it in the level | One undo step takes all of it away, and redo brings it back |
+| fix | "Import rooms" could not be undone | One undo step takes the geometry and its objects away, also when the import failed half-way |
+| fix | Undo of a new room could not be redone | It can |
+| fix | Ctrl+drag of rooms in the 2D map left an undo step for a move that did not happen, and undo then moved the original rooms | Only a real move is a step |
+| fix | A click on the gizmo, and commands of the geometry that changed nothing (realign, smooth, flatten, set floor and others, also Y and H on a sector without a split), left an undo step that did nothing and emptied the redo list | Nothing changes: no step, redo stays, and the level is not marked as changed |
+| fix | A new default texture and a change of the palette could not be undone | Each is one undo step |
 
 ### Dialogs and event sets
 
@@ -174,6 +183,12 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Closing the window of a moveable, a static or an imported geometry by its X kept the color that you had only tried out. Cancel took it back, but the 3D view kept showing it. The test sound of the sound source window went on after the X | The X does what Cancel does: the old color is back at once in the 3D view too, and the sound stops |
 | fix | OK or Apply in the level settings, pressed while an added wad or sound catalog was still loading, dropped it without a word | OK and Apply are available again when the files have loaded |
 | fix | The level settings closed with an error when the list of merged static meshes held one that its wad no longer had | The list names the slot of such a static mesh |
+| fix | The windows of a trigger, camera, sink, sound source, memo and sprite made no undo step, so Ctrl+Z took back the step before | OK with a change is one undo step. OK without a change does nothing |
+| fix | The windows of a moveable, a static and an imported geometry left a step after Cancel when a color was tried out, and two after OK from a double click. The transform window and the color of a light left one after Cancel as well | OK is one step and Cancel none |
+| fix | The item properties panel made no undo step | Each change is one. Changes of one property that follow within a second are one step, and so is a visit to the color picker |
+| fix | Changes in the animated textures window could not be undone | They are one undo step when the window closes, and one more each time you go back to the main window in between |
+| fix | "Remap animated textures too" in the texture remap window could not be undone | Undo brings the rooms and the animated textures back together, and the text of the box no longer warns |
+| fix | "Build level" added missing sound catalogs, sounds and sample paths to the level settings without an undo step and without marking the level as changed | It is one undo step, and closing asks to save |
 
 ### Small sizes
 

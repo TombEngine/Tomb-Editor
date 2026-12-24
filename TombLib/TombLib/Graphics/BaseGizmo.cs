@@ -183,6 +183,8 @@ namespace TombLib.Graphics
                     break;
             }
 
+            GizmoDragged();
+
             return true;
         }
 
@@ -412,6 +414,10 @@ namespace TombLib.Graphics
         protected abstract void GizmoRotateY(float newAngle);
         protected abstract void GizmoRotateX(float newAngle);
         protected abstract void GizmoRotateZ(float newAngle);
+
+        /// <summary>Called after each move of the mouse in a drag, once the part of the gizmo that is dragged was applied.</summary>
+        protected virtual void GizmoDragged()
+        { }
 
         protected abstract Vector3 Position { get; }
         protected abstract float RotationY { get; }

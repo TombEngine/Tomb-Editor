@@ -59,7 +59,7 @@ internal static class SelectedGeometryWpfContextMenu
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Add camera",            "Objects/Camera",          () => EditorActions.PlaceObject(targetRoom, targetSector, new CameraInstance())));
-        menu.Items.Add(Item("Add flyby camera",      "Objects/movie_projector", () => EditorActions.PlaceObject(targetRoom, targetSector, new FlybyCameraInstance(editor.SelectedObject))));
+        menu.Items.Add(FlybyCameraItem(editor, targetRoom, targetSector));
         menu.Items.Add(Item("Add sink",              "Objects/tornado",         () => EditorActions.PlaceObject(targetRoom, targetSector, new SinkInstance())));
         menu.Items.Add(Item("Add sound source",      "Objects/speaker",         () => EditorActions.PlaceObject(targetRoom, targetSector, new SoundSourceInstance())));
         menu.Items.Add(Item("Add imported geometry", "Objects/custom-geometry", () => EditorActions.PlaceObject(targetRoom, targetSector, new ImportedGeometryInstance())));

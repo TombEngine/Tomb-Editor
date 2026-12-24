@@ -136,6 +136,36 @@ public class RoomStructureStepUndoTests
     }
 
     [TestMethod]
+    public void ANewRoom_ComesBackWithRedo()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        scenario.AssertRoundTrip(() => EditorActions.MakeNewRoom(5));
+
+        Room? room = scenario.Level.Rooms[5];
+
+        scenario.Editor.UndoManager.Undo();
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.IsNotNull(room);
+        Assert.AreSame(room, scenario.Level.Rooms[5]);
+        Assert.AreSame(room, scenario.Editor.SelectedRoom);
+    }
+
+    [TestMethod]
+    public void PastedRooms_AreOneStep()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        scenario.Editor.SelectedRooms = [scenario.Room1, scenario.Room2];
+
+        var clipboard = new RoomClipboardData(scenario.Editor);
+
+        scenario.AssertRoundTrip(() => clipboard.MergeInto(scenario.Editor, new VectorInt2(0, 60)));
+        Assert.AreEqual(6, scenario.Level.ExistingRooms.Count);
+    }
+
+    [TestMethod]
     public void NewRoomUpWithAFlattenedParentAreaIsOneStep()
     {
         using var scenario = new RoomStructureScenario();

@@ -33,6 +33,10 @@ namespace TombEditor
 
         public Room? Room { get; internal set; }
         protected EditorUndoRedoInstance(EditorUndoManager parent, Room? room) { Parent = parent; Room = room; }
+
+        /// <summary>Tells whether the state that the instance recorded differs from the present one, for a caller that pushes a step only after a real change.</summary>
+        /// <returns><see langword="true"/> when the undo would change something, or for a kind of instance that cannot tell.</returns>
+        internal virtual bool HasChanged() => true;
     }
 
     public class EditorUndoRedoBatch : EditorUndoRedoInstance
@@ -49,6 +53,8 @@ namespace TombEditor
         }
 
         internal IReadOnlyList<EditorUndoRedoInstance> Instances => _instances;
+
+        internal override bool HasChanged() => _instances.Any(instance => instance.HasChanged());
 
         private void Execute(Action action)
         {
@@ -274,6 +280,12 @@ namespace TombEditor
             };
             RedoInstance = () => new TransformObjectUndoInstance(Parent, UndoObject);
         }
+
+        internal override bool HasChanged()
+            => UndoObject.Room != Room || UndoObject.Position != Position ||
+               (UndoObject as ISizeable)?.Size != Size || (UndoObject as IScaleable)?.Scale != Scale ||
+               (UndoObject as IRotateableY)?.RotationY != RotationY || (UndoObject as IRotateableYX)?.RotationX != RotationX ||
+               (UndoObject as IRotateableYXRoll)?.Roll != Roll;
     }
 
     public class ChangeObjectPropertyUndoInstance : EditorUndoRedoInstance
@@ -324,11 +336,11 @@ namespace TombEditor
 
             if (obj is ImportedGeometryInstance geometry)
             {
-                Action restore = ObjectStateCaptures.ImportedGeometry(geometry)();
+                ObjectState before = ObjectStateCaptures.ImportedGeometry(geometry)();
 
                 UndoAction = () =>
                 {
-                    restore();
+                    before.Restore();
                     parent.Changes.ObjectChange(geometry, ObjectChangeType.Change);
                 };
 
@@ -467,6 +479,8 @@ namespace TombEditor
             };
             RedoInstance = () => new TransformGhostBlockUndoInstance(Parent, UndoObject);
         }
+
+        internal override bool HasChanged() => !UndoObject.Floor.Equals(Floor) || !UndoObject.Ceiling.Equals(Ceiling);
     }
 
     public class RoomPropertyUndoInstance : EditorUndoRedoInstance
@@ -543,6 +557,23 @@ namespace TombEditor
                 }
             };
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
+        }
+
+        internal override bool HasChanged()
+        {
+            if (!Valid())
+                return true;
+
+            for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
+            {
+                for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
+                {
+                    if (!Room.Sectors[x, z].HasSameGeometry(Sectors[i, j]))
+                        return true;
+                }
+            }
+
+            return _ghostBlocks.Any(before => before.GhostBlock.Room == Room && !(before.GhostBlock.Floor.Equals(before.Floor) && before.GhostBlock.Ceiling.Equals(before.Ceiling)));
         }
 
         private void RestoreGhostBlocks()
@@ -705,6 +736,11 @@ namespace TombEditor
         public IDisposable? BeginNamedStep(string? title)
             => Bridge.BeginRun(title ?? string.Empty, AgentRunOrigin.UndoAuthor);
 
+        /// <summary>Opens a step for the placement of an object whose creation can change more of the level, such as the settings that a paste brings along. It has the name of every step of objects.</summary>
+        /// <returns>The scope, as <see cref="BeginNamedStep"/> gives it.</returns>
+        internal IDisposable? BeginObjectStep()
+            => BeginNamedStep(Bridge.Texts.Get("StepObjects"));
+
         internal void RaiseStackChanged() => RaiseUndoStackChanged();
         internal void RaiseWarning(string message) => RaiseMessageSent(message);
 
@@ -782,6 +818,33 @@ namespace TombEditor
         public void PushRoomsMoved(List<Room> rooms, VectorInt3 delta) { if (delta != VectorInt3.Zero) Push(new MoveRoomsUndoInstance(this, rooms, delta)); }
         public void PushSectorObjectCreated(SectorBasedObjectInstance obj) => Push(new AddSectorBasedObjectUndoInstance(this, obj));
         public void PushSectorObjectCreated(List<SectorBasedObjectInstance> objs) => Push(objs.Select(obj => (new AddSectorBasedObjectUndoInstance(this, obj)) as UndoRedoInstance).ToList());
+
+        /// <summary>
+        /// Edits the sectors of rooms as one geometry step that holds the rooms that really changed. An edit that changes nothing leaves no step.
+        /// </summary>
+        /// <param name="rooms">The rooms that the edit can change.</param>
+        /// <param name="edit">The edit. What it changed before an exception is recorded as well.</param>
+        /// <returns><see langword="true"/> when a room changed.</returns>
+        internal bool RecordGeometry(IEnumerable<Room> rooms, Action edit)
+        {
+            List<GeometryUndoInstance> before = [.. rooms.Select(room => new GeometryUndoInstance(this, room))];
+            List<UndoRedoInstance> changed = [];
+
+            try
+            {
+                edit();
+            }
+            finally
+            {
+                changed.AddRange(before.Where(instance => instance.HasChanged()));
+
+                if (changed.Count > 0)
+                    Push(changed);
+            }
+
+            return changed.Count > 0;
+        }
+
         public void PushGeometryChanged(Room room) => Push(new GeometryUndoInstance(this, room));
         public void PushGeometryChanged(IEnumerable<Room> rooms) => Push(rooms.Select(room => (new GeometryUndoInstance(this, room)) as UndoRedoInstance).ToList());
         public void PushGhostBlockCreated(GhostBlockInstance obj) => Push(new AddRemoveGhostBlockUndoInstance(this, obj, true));
@@ -975,12 +1038,16 @@ namespace TombEditor
                 Push(instances);
         }
 
-        public void PushObjectTransformed(PositionBasedObjectInstance obj)
+        public void PushObjectTransformed(PositionBasedObjectInstance obj) => Push(CreateObjectTransformed(obj));
+
+        /// <summary>
+        /// Snapshots the place of an object, or of each object of a group, for a caller that pushes the step once the object really moved. Call it before the object moves.
+        /// </summary>
+        internal EditorUndoRedoInstance CreateObjectTransformed(PositionBasedObjectInstance obj)
         {
-            if (obj is ObjectGroup)
-                Push(new EditorUndoRedoBatch(this, ((ObjectGroup)obj).Select(o => new TransformObjectUndoInstance(this, o))));
-            else
-                Push(new TransformObjectUndoInstance(this, obj));
+            return obj is ObjectGroup group
+                ? new EditorUndoRedoBatch(this, group.Select(o => new TransformObjectUndoInstance(this, o)))
+                : new TransformObjectUndoInstance(this, obj);
         }
     }
 }

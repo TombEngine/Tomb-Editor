@@ -18,17 +18,20 @@ public partial class ItemPropertiesView : UserControl
 {
     private readonly Editor _editor;
     private readonly LuaPropertyGridViewModel _viewModel;
+    private readonly ItemPropertyUndo _undo;
 
-    private ObjectInstance? _currentObject;
+    private ItemInstance? _currentObject;
 
     public ItemPropertiesView()
     {
         InitializeComponent();
 
         _editor = Editor.Instance;
+        _undo = new ItemPropertyUndo(_editor);
 
         _viewModel = new LuaPropertyGridViewModel();
         _viewModel.PropertyValueChanged += OnPropertyValueChanged;
+        _viewModel.EditEnded += OnEditEnded;
         propertyGrid.ViewModel = _viewModel;
 
         _editor.EditorEventRaised += EditorEventRaised;
@@ -40,6 +43,7 @@ public partial class ItemPropertiesView : UserControl
     {
         _editor.EditorEventRaised -= EditorEventRaised;
         _viewModel.PropertyValueChanged -= OnPropertyValueChanged;
+        _viewModel.EditEnded -= OnEditEnded;
     }
 
     private void EditorEventRaised(IEditorEvent obj)
@@ -64,6 +68,15 @@ public partial class ItemPropertiesView : UserControl
     }
 
     private void UpdatePropertyGrid()
+    {
+        LoadPropertyGrid();
+
+        // The colors that are only tried out in the color picker belong to the edit that is still open.
+        if (!_viewModel.IsEditOpen)
+            _undo.Track(_currentObject);
+    }
+
+    private void LoadPropertyGrid()
     {
         var selected = _editor.SelectedObject;
 
@@ -118,7 +131,18 @@ public partial class ItemPropertiesView : UserControl
 
     private void OnPropertyValueChanged(object? sender, EventArgs e)
     {
-        if (_currentObject is not null)
-            _editor.ObjectChange(_currentObject, ObjectChangeType.Change);
+        if (_currentObject is null)
+            return;
+
+        if (!_viewModel.IsEditOpen && sender is LuaPropertyRowViewModel row)
+            _undo.Commit(row.Definition.InternalName);
+
+        _editor.ObjectChange(_currentObject, ObjectChangeType.Change);
+    }
+
+    private void OnEditEnded(object? sender, EventArgs e)
+    {
+        if (sender is LuaPropertyRowViewModel row)
+            _undo.Commit(row.Definition.InternalName);
     }
 }

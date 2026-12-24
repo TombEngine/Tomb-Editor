@@ -10,13 +10,22 @@ public class TombEditorAnimatedTexturesContext : TombLib.WPF.Features.AnimatedTe
 {
 	private readonly Editor _editor;
 	private readonly List<AnimatedTextureSet> _editedSets;
+	private readonly string _title;
 	private List<AnimatedTextureSet> _knownSets;
 
-	public TombEditorAnimatedTexturesContext(Editor editor)
+	/// <param name="editor">The editor.</param>
+	/// <param name="title">The name of the undo steps, the title of the window.</param>
+	public TombEditorAnimatedTexturesContext(Editor editor, string title = "")
 	{
 		_editor = editor;
+		_title = title;
 		_editedSets = AnimatedTextureSets;
-		_knownSets = CloneSets();
+		_knownSets = [.. _editedSets];
+
+		// The window writes into the sets, and older undo steps hold the objects that are in the list now, so it gets copies.
+		for (int i = 0; i < _editedSets.Count; i++)
+			_editedSets[i] = _editedSets[i].Clone();
+
 		_editor.EditorEventRaised += EditorEventRaised;
 	}
 
@@ -24,19 +33,27 @@ public class TombEditorAnimatedTexturesContext : TombLib.WPF.Features.AnimatedTe
 	public void Dispose() => _editor.EditorEventRaised -= EditorEventRaised;
 
 	/// <summary>
-	/// Marks the level unsaved when its sets changed since the last call. The window writes the sets in place and says nothing of what it changed.
-	/// A level that replaced the edited one is not marked.
+	/// Makes one undo step of what changed in the sets since the last call, and marks the level unsaved. The window writes the sets in place and says nothing of what it
+	/// changed. A level that replaced the edited one is left alone, and so are settings that replaced the edited ones.
 	/// </summary>
-	public void MarkChanges()
+	public void RecordChanges()
 	{
 		if (!ReferenceEquals(_editedSets, AnimatedTextureSets) || AnimatedTextureSet.AreSame(_knownSets, _editedSets))
 			return;
 
-		_knownSets = CloneSets();
+		// Captured now, because other settings may have changed while the window was open.
+		LevelSettingsSnapshot before = LevelSettingsSnapshot.Capture(_editor.Level, _editor.Level.Settings);
+		before.Settings.AnimatedTextureSets = _knownSets;
+
+		using (_editor.UndoManager.BeginNamedStep(_title))
+			_editor.UndoManager.PushLevelSettingsChanged(before);
+
+		// The window goes on writing into the sets of the level, which the step must not follow.
+		before.DetachAppliedSets();
+
+		_knownSets = _editedSets.ConvertAll(static set => set.Clone());
 		_editor.HasUnsavedChanges = true;
 	}
-
-	private List<AnimatedTextureSet> CloneSets() => _editedSets.ConvertAll(static set => set.Clone());
 
 	private void EditorEventRaised(IEditorEvent obj)
 	{

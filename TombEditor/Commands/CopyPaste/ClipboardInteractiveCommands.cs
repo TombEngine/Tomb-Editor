@@ -73,7 +73,7 @@ internal static class ClipboardInteractiveCommands
                     args.Editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
                 else
                 {
-                    var obj = data.MergeGetSingleObject(args.Editor);
+                    var obj = data.MergeGetSingleObject(args.Editor, mergeSettings: false);
                     if (obj is TriggerInstance)
                     {
                         if (args.Editor.SelectedSectors == SectorSelection.None)
@@ -82,7 +82,7 @@ internal static class ClipboardInteractiveCommands
                             EditorActions.AddTrigger(args.Editor.SelectedRoom, area, (TriggerInstance)obj);
                     }
                     else if (obj is ISpatial)
-                        args.Editor.Action = new EditorActionPlace(false, (level, room) => data.MergeGetSingleObject(args.Editor));
+                        args.Editor.Action = new EditorActionPlace(false, (_, _) => data.MergeGetSingleObject(args.Editor));
                     else
                     {
                         args.Editor.SendMessage("Clipboard level data is invalid. Nothing was pasted.", PopupType.Warning);

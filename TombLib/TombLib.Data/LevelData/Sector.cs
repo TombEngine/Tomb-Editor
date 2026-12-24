@@ -187,6 +187,22 @@ namespace TombLib.LevelData
             ExtraCeilingSplits.AddRange(replacement.ExtraCeilingSplits);
         }
 
+        /// <summary>
+        /// Tells whether this sector and another one agree in everything that <see cref="ReplaceGeometry"/> takes over: kind, flags, heights, splits and face textures.
+        /// </summary>
+        public bool HasSameGeometry(Sector other)
+        {
+            return Type == other.Type && Flags == other.Flags && ForceFloorSolid == other.ForceFloorSolid &&
+                Floor.Equals(other.Floor) && Ceiling.Equals(other.Ceiling) &&
+                HaveSameHeights(ExtraFloorSplits, other.ExtraFloorSplits) && HaveSameHeights(ExtraCeilingSplits, other.ExtraCeilingSplits) &&
+                _faceTextures.Count == other._faceTextures.Count &&
+                _faceTextures.All(entry => other._faceTextures.TryGetValue(entry.Key, out TextureArea texture) && texture == entry.Value);
+        }
+
+        private static bool HaveSameHeights(List<SectorSplit> splits, List<SectorSplit> others)
+            => splits.Select(split => (split.XnZp, split.XpZp, split.XpZn, split.XnZn))
+                .SequenceEqual(others.Select(split => (split.XnZp, split.XpZp, split.XpZn, split.XnZn)));
+
         public int GetHeight(SectorVerticalPart vertical, SectorEdge edge)
         {
             switch (vertical)

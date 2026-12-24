@@ -48,6 +48,21 @@ public class GhostBlockGeometryUndoTests
     }
 
     [TestMethod]
+    public void AnEditThatChangesOnlyTheGhostBlockOfASector_IsAStep()
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        Room room = editor.Level.Rooms[0];
+        GhostBlockInstance ghostBlock = AddGhostBlock(editor, room);
+        SectorSurface before = ghostBlock.Floor;
+        editor.UndoManager.ClearAll();
+
+        Assert.IsTrue(editor.UndoManager.RecordGeometry([room], () => ghostBlock.Floor = new SectorSurface { XnZp = 1280 }));
+
+        editor.UndoManager.Undo();
+        Assert.AreEqual(before, ghostBlock.Floor);
+    }
+
+    [TestMethod]
     public void AMoveMakesAnUndoStepOnlyWhenAVisibleCornerMoves()
     {
         using Editor editor = UndoTestSupport.CreateEditor();

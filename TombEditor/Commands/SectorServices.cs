@@ -173,10 +173,7 @@ public sealed class SectorServices : ISectorServices
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        UndoManager.PushGeometryChanged(room);
-
-        if (SurfaceHeightEdits.RealignToStepHeight(room, region, part, stepHeight))
-            EditorActions.SmartBuildGeometry(room, region.Bounds);
+        EditRoomGeometry(room, region, () => SurfaceHeightEdits.RealignToStepHeight(room, region, part, stepHeight));
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -189,10 +186,7 @@ public sealed class SectorServices : ISectorServices
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        UndoManager.PushGeometryChanged(room);
-
-        if (SurfaceHeightEdits.ConvertToQuads(room, region, part, stepHeight))
-            EditorActions.SmartBuildGeometry(room, region.Bounds);
+        EditRoomGeometry(room, region, () => SurfaceHeightEdits.ConvertToQuads(room, region, part, stepHeight));
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -205,9 +199,8 @@ public sealed class SectorServices : ISectorServices
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        UndoManager.PushGeometryChanged(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds));
-        SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight);
-        EditorActions.SmartBuildGeometry(room, region.Bounds);
+        if (UndoManager.RecordGeometry(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds), () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight)))
+            EditorActions.SmartBuildGeometry(room, region.Bounds);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -345,25 +338,16 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        switch (arguments.Kind)
+        bool changed = arguments.Kind switch
         {
-            case SectorKind.Floor:
-                EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false));
-                break;
+            SectorKind.Floor => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false)),
+            SectorKind.Ceiling => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true)),
+            SectorKind.Wall => EditRoomGeometry(room, region, () => SectorShapeEdits.SetWall(room, region)),
+            _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
+        };
 
-            case SectorKind.Ceiling:
-                EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true));
-                break;
-
-            case SectorKind.Wall:
-                EditRoomGeometry(room, region, () => SectorShapeEdits.SetWall(room, region));
-                break;
-
-            default:
-                throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.");
-        }
-
-        Changes.RoomSectorPropertiesChange(room);
+        if (changed)
+            Changes.RoomSectorPropertiesChange(room);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -385,8 +369,8 @@ public sealed class SectorServices : ISectorServices
         bool probeThroughPortals = Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
         List<Room> rooms = SectorFlagEdits.RoomsOf(room, region, probeThroughPortals);
 
-        UndoManager.PushGeometryChanged(rooms);
-        SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce));
+        if (!UndoManager.RecordGeometry(rooms, () => SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce))))
+            return Result(arguments.Room, region, arguments.Cells);
 
         foreach (Room changed in rooms)
             Changes.RoomSectorPropertiesChange(changed);
@@ -407,8 +391,9 @@ public sealed class SectorServices : ISectorServices
                 break;
 
             case DiagonalTarget.Wall:
-                EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalWall(room, region));
-                Changes.RoomSectorPropertiesChange(room);
+                if (EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalWall(room, region)))
+                    Changes.RoomSectorPropertiesChange(room);
+
                 break;
 
             default:
@@ -423,9 +408,11 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditRoomGeometry(room, region, () => SectorFlagEdits.ToggleForceFloorSolid(room, region));
-        Changes.RoomGeometryChange(room);
-        Changes.RoomSectorPropertiesChange(room);
+        if (EditRoomGeometry(room, region, () => SectorFlagEdits.ToggleForceFloorSolid(room, region)))
+        {
+            Changes.RoomGeometryChange(room);
+            Changes.RoomSectorPropertiesChange(room);
+        }
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -449,11 +436,24 @@ public sealed class SectorServices : ISectorServices
     public void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false,
         bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
     {
-        if (!disableUndo)
-            UndoManager.PushGeometryChanged(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth));
+        if (disableUndo)
+        {
+            Apply(EditorActions.SmartBuildGeometry);
+            return;
+        }
 
-        SectorRegionRaise.Apply(room, region, arrow, vertical, increment, smooth, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, grabbedFace, raiseConnectedHalves,
-            EditorActions.SmartBuildGeometry);
+        // The rebuild marks the level as changed, so it waits until it is known that something changed.
+        var changedAreas = new List<(Room Room, RectangleInt2 Area)>();
+
+        if (UndoManager.RecordGeometry(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area)))))
+        {
+            foreach ((Room changed, RectangleInt2 area) in changedAreas)
+                EditorActions.SmartBuildGeometry(changed, area);
+        }
+
+        void Apply(Action<Room, RectangleInt2> rebuild)
+            => SectorRegionRaise.Apply(room, region, arrow, vertical, increment, smooth, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, grabbedFace,
+                raiseConnectedHalves, rebuild);
     }
 
     /// <summary>
@@ -466,12 +466,14 @@ public sealed class SectorServices : ISectorServices
     public void FlipSplitDirection(Room room, SectorRegion region, bool ceiling)
         => EditRoomGeometry(room, region, () => SectorShapeEdits.FlipSplit(room, region, ceiling));
 
-    // One geometry undo step of the room, the edit of its sectors, and the rebuild of the geometry of the bounds of the region.
-    private void EditRoomGeometry(Room room, SectorRegion region, Action edit)
+    // One geometry undo step of the room, the edit of its sectors, and the rebuild of the geometry of the bounds of the region. An edit that changes nothing does none of it and answers false.
+    private bool EditRoomGeometry(Room room, SectorRegion region, Action edit)
     {
-        UndoManager.PushGeometryChanged(room);
-        edit();
+        if (!UndoManager.RecordGeometry([room], edit))
+            return false;
+
         EditorActions.SmartBuildGeometry(room, region.Bounds);
+        return true;
     }
 
     // The flag of the sector that a SectorFlag stands for, and whether the game version has it.

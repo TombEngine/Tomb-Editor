@@ -62,6 +62,8 @@ All tools:
 Tomb Editor - new features:
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
+ * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.
+ * Added undo for pasted and imported rooms, animated textures, the palette, the default texture and the "Delete all" commands.
  * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
@@ -101,6 +103,7 @@ Tomb Editor - fixes:
  * Fixed undo of turning a sector leaving its ghost block turned.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
  * Fixed undo after dragging rooms in the depth bar moving them back by the wrong height.
+ * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
  * Fixed autosave cleanup deleting backups of another level with a similar name.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.

@@ -17,7 +17,7 @@ namespace TombEditor.Commands.LevelBuild;
 /// </summary>
 /// <remarks>
 /// <c>level.compile</c> writes the game files, which no undo takes back. What it fills in that the level did not have (the default sound catalog, the sounds) is one undo step of the
-/// run, which <c>edit.undo-own</c> takes back; Build level of the menu fills it in without an undo step.
+/// run, which <c>edit.undo-own</c> takes back, and Build level of the menu makes the same step.
 /// </remarks>
 /// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>

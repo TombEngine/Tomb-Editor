@@ -348,13 +348,12 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void DeleteMissing(CommandArgs args)
     {
-        var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room));
+        var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room)).ToList();
 
         if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
                                "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
         {
-            foreach (var room in args.Editor.Level.ExistingRooms)
-                DeleteWithoutUpdate(EditorActions.FindMissingObjects(args.Editor.Level, room));
+            DeleteInOneStep(args.Editor, missing);
         }
     }
 
@@ -366,8 +365,7 @@ internal static class ObjectInteractiveCommands
         if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
                                "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
         {
-            foreach (var room in args.Editor.SelectedRooms)
-                DeleteWithoutUpdate([.. room.Objects.Where(ob => ob is PositionBasedObjectInstance && !(ob is LightInstance))]);
+            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Objects).Where(instance => instance is not LightInstance));
         }
     }
 
@@ -375,11 +373,10 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void DeleteAllTriggers(CommandArgs args)
     {
-        if (UserDialogs.Show(args.Window, "Do you want to delete all triggers in selected rooms? This action can't be undone.",
+        if (UserDialogs.Show(args.Window, "Do you want to delete all triggers in selected rooms?",
                                "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
         {
-            foreach (var room in args.Editor.SelectedRooms)
-                DeleteWithoutUpdate([.. room.Triggers]);
+            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Triggers));
         }
     }
 
@@ -397,18 +394,20 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void DeleteAllLights(CommandArgs args)
     {
-        if (UserDialogs.Show(args.Window, "Do you want to delete all lights in selected rooms? This action can't be undone.",
+        if (UserDialogs.Show(args.Window, "Do you want to delete all lights in selected rooms?",
                                "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
         {
-            foreach (var room in args.Editor.SelectedRooms)
-                DeleteWithoutUpdate([.. room.Objects.Where(ob => ob is LightInstance)]);
+            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Objects).Where(instance => instance is LightInstance));
         }
     }
 
-    // Deletes a snapshot of objects from the last to the first, without an undo step, so the deletes do not change the list that they run over.
-    private static void DeleteWithoutUpdate(IReadOnlyList<ObjectInstance> objects)
+    // Deletes objects and triggers, with the triggers that point at them, as one undo step; without an object nothing happens.
+    internal static void DeleteInOneStep(Editor editor, IEnumerable<ObjectInstance> objects)
     {
-        for (int i = objects.Count - 1; i >= 0; i--)
-            EditorActions.DeleteObjectWithoutUpdate(objects[i]);
+        if (ObjectsDeletionUndoInstance.Capture(editor.UndoManager, objects) is not { } deletion)
+            return;
+
+        editor.UndoManager.Push(deletion);
+        deletion.Delete();
     }
 }

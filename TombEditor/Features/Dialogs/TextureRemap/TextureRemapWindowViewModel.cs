@@ -160,6 +160,9 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
             return;
         }
 
+        if (RemapAnimTextures && !_editor.EnsureNoResourceChangePending())
+            return;
+
         Level level = _editor.Level;
         var remap = new TextureAreaRemap(
             SourceTexture,
@@ -184,10 +187,20 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
             roomTextureCount += remap.ApplyTo(room);
         }
 
-        if (undoList.Count > 0)
-            _editor.UndoManager.Push(undoList);
+        int animTextureCount = RemapAnimTextures ? level.Settings.AnimatedTextureSets.Sum(set => set.Frames.Count(remap.Matches)) : 0;
 
-        int animTextureCount = RemapAnimTextures ? remap.ApplyTo(level.Settings.AnimatedTextureSets) : 0;
+        // The remapped frames are part of the same undo step as the rooms.
+        if (animTextureCount > 0)
+        {
+            var replacement = level.Settings.Clone();
+
+            remap.ApplyTo(replacement.AnimatedTextureSets);
+            _editor.UpdateLevelSettingsWithUndo(replacement, [.. undoList]);
+        }
+        else if (undoList.Count > 0)
+        {
+            _editor.UndoManager.Push(undoList);
+        }
 
         Parallel.ForEach(relevantRooms, room => room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
