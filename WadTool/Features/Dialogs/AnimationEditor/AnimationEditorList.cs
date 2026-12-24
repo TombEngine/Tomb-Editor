@@ -51,36 +51,36 @@ public sealed partial class AnimationEditorList : ObservableObject
 
     private AnimationEditor Editor => _context.Editor;
 
-    /// <summary>A click on the animation list resets the chained playback start and the grid position.</summary>
+    /// <summary>A click on the list resets the start of a chained playback and the grid position.</summary>
     public void OnClicked()
     {
-        if (Editor.CurrentAnim is null || SelectedAnim is null)
-            return;
-
-        _playback.RestartAtCurrentAnimation();
+        if (Editor.CurrentAnim is not null && SelectedAnim is not null)
+            _playback.RestartAtCurrentAnimation();
     }
 
+    /// <summary>Makes an animation the current one and shows it in every part of the editor.</summary>
+    /// <param name="node">The animation, or <see langword="null"/> when there is none any more.</param>
     internal void Show(AnimationNode? node)
     {
         if (_context.TrackBar is not { } trackBar || _context.Panel is not { } panel)
             return;
 
-        bool sameAnimSameSize = Editor.CurrentAnim is not null && node is not null && Editor.CurrentAnim.Index == node.Index &&
-            Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == node.DirectXAnimation.KeyFrames.Count;
+        AnimationNode? previous = Editor.CurrentAnim;
 
-        var previousAnim = Editor.CurrentAnim;
+        bool hasSameFrames = previous is not null && node is not null && previous.Index == node.Index &&
+            previous.DirectXAnimation.KeyFrames.Count == node.DirectXAnimation.KeyFrames.Count;
+
         Editor.CurrentAnim = node;
-
         Editor.Edit.End();
         _parameters.Read(node);
         trackBar.Animation = node;
-
         _timeline.ReadKeyFrames();
 
-        if (!sameAnimSameSize)
+        if (!hasSameFrames)
         {
             if (!_playback.IsPlaying)
                 trackBar.Value = 0;
+
             _timeline.SelectFrame();
             trackBar.ResetSelection();
         }
@@ -93,43 +93,37 @@ public sealed partial class AnimationEditorList : ObservableObject
             panel.GridPosition = Vector3.Zero;
 
         panel.Invalidate();
-
         _timeline.UpdateStatus();
 
-        if (Editor.CurrentAnim is not null)
-            Editor.Messenger.Send(new CurrentAnimationChangedMessage(previousAnim, Editor.CurrentAnim));
+        if (node is not null)
+            Editor.Messenger.Send(new CurrentAnimationChangedMessage(previous, node));
     }
 
-    internal bool Show(int index)
+    /// <summary>Shows the animation with a number, also when the filter hides it.</summary>
+    /// <param name="index">The number of the animation.</param>
+    internal void Show(int index)
     {
-        var item = Animations.FirstOrDefault(a => a.Node.Index == index);
-
-        if (item is null)
+        if (Animations.FirstOrDefault(item => item.Node.Index == index) is { } row)
         {
-            // Animation is hidden by the list filter, so jump to it directly.
-            var node = Editor.Animations.FirstOrDefault(a => a.Index == index);
-
-            if (node is null)
-                return false;
-
-            SelectedAnim = null;
-            Show(node);
-            return true;
+            SelectedAnim = row;
+            return;
         }
 
-        if (!ReferenceEquals(item, SelectedAnim))
-            SelectedAnim = item;
+        if (Editor.Animations.FirstOrDefault(node => node.Index == index) is not { } hidden)
+            return;
 
-        return true;
+        SelectedAnim = null;
+        Show(hidden);
     }
 
     /// <summary>Adds the row of a new animation, which the filter does not hide yet, and shows the animation.</summary>
     /// <param name="node">The animation.</param>
     internal void AddRow(AnimationNode node)
     {
-        var item = new AnimListItem(node, GetLabel(node));
-        Animations.Add(item);
-        SelectedAnim = item;
+        var row = CreateRow(node);
+
+        Animations.Add(row);
+        SelectedAnim = row;
     }
 
     /// <summary>Rebuilds the animation list after the animations changed and keeps the current animation, or selects another one when it is gone.</summary>
@@ -138,11 +132,17 @@ public sealed partial class AnimationEditorList : ObservableObject
         ShowMatchingAnimations();
 
         if (Editor.Animations.Count == 0)
+        {
             Show(null);
+        }
         else if (Editor.CurrentAnim is { } current && Editor.Animations.Contains(current))
-            SelectedAnim = Animations.FirstOrDefault(item => ReferenceEquals(item.Node, current));
+        {
+            SelectedAnim = Animations.FirstOrDefault(row => ReferenceEquals(row.Node, current));
+        }
         else if (Animations.Count > 0)
-            SelectedAnim = Animations.FirstOrDefault(item => item.Node.Index == Editor.CurrentAnim?.Index) ?? Animations[0];
+        {
+            SelectedAnim = Animations.FirstOrDefault(row => row.Node.Index == Editor.CurrentAnim?.Index) ?? Animations[0];
+        }
         else if (Editor.CurrentAnim is not null)
         {
             // The filter hides every animation that is left, and the current one was deleted: an edit of it would come back over another one with the undo.
@@ -154,48 +154,49 @@ public sealed partial class AnimationEditorList : ObservableObject
         _timeline.UpdateStatus();
     }
 
-    // An undo step put the list back, and shows the animation that was the current one then.
-    internal void Restore(AnimationListChangedMessage message)
+    /// <summary>Follows an undo step that put the animations back, and shows the one that was the current one then.</summary>
+    /// <param name="change">The animations that were current and selected then.</param>
+    internal void Restore(AnimationListChangedMessage change)
     {
         ShowMatchingAnimations();
 
-        if (message.Current is null)
+        if (change.Current is null)
             Show(null);
         else
-            SelectedAnim = FindOrUnfilter(message.Current);
+            SelectedAnim = FindOrUnfilter(change.Current);
 
-        Selection.Select(message.Selected);
+        Selection.Select(change.Selected);
         _timeline.UpdateStatus();
     }
 
     /// <summary>Handles an animation replaced by undo/redo: swaps the list item for the new node and optionally selects it.</summary>
+    /// <param name="animation">The new node.</param>
+    /// <param name="focus">Whether the list shows the animation.</param>
     internal void Replace(AnimationNode animation, bool focus)
     {
-        var item = focus ? FindOrUnfilter(animation) : Animations.FirstOrDefault(entry => entry.Node.Index == animation.Index);
+        AnimListItem? row = focus ? FindOrUnfilter(animation) : Animations.FirstOrDefault(entry => entry.Node.Index == animation.Index);
 
-        if (item is null)
+        if (row is null)
             return;
 
-        var oldNode = item.Node;
-        var cursorPosition = -1;
+        AnimationNode old = row.Node;
 
-        if (_context.TrackBar is { } bar &&
-            animation.DirectXAnimation.KeyFrames.Count == oldNode.DirectXAnimation.KeyFrames.Count &&
-            animation.WadAnimation.FrameRate == oldNode.WadAnimation.FrameRate)
-            cursorPosition = bar.Value;
+        // The cursor stays on its frame when the animation still has the same ones.
+        int? cursor = animation.DirectXAnimation.KeyFrames.Count == old.DirectXAnimation.KeyFrames.Count && animation.WadAnimation.FrameRate == old.WadAnimation.FrameRate
+            ? _context.TrackBar?.Value
+            : null;
 
-        var newItem = new AnimListItem(animation, GetLabel(animation));
-        var wasSelected = ReferenceEquals(item, SelectedAnim);
-        var index = Animations.IndexOf(item);
+        AnimListItem newRow = CreateRow(animation);
+        bool wasSelected = ReferenceEquals(row, SelectedAnim);
 
         _isRebuilding = true;
 
         try
         {
-            Animations[index] = newItem;
+            Animations[Animations.IndexOf(row)] = newRow;
 
             if (wasSelected)
-                SelectedAnim = newItem;
+                SelectedAnim = newRow;
         }
         finally
         {
@@ -204,13 +205,13 @@ public sealed partial class AnimationEditorList : ObservableObject
 
         if (focus)
         {
-            if (ReferenceEquals(SelectedAnim, newItem))
+            if (ReferenceEquals(SelectedAnim, newRow))
                 Show(animation);
             else
-                SelectedAnim = newItem;
+                SelectedAnim = newRow;
 
             if (_context.TrackBar is { } trackBar)
-                trackBar.Value = cursorPosition != -1 ? cursorPosition : trackBar.Minimum;
+                trackBar.Value = cursor ?? trackBar.Minimum;
 
             _keyFrame.Read();
         }
@@ -218,6 +219,7 @@ public sealed partial class AnimationEditorList : ObservableObject
         _context.IsSaved = false;
     }
 
+    /// <summary>Shows the name of the current animation in its row again.</summary>
     internal void UpdateLabel()
     {
         if (SelectedAnim is not null)
@@ -242,7 +244,7 @@ public sealed partial class AnimationEditorList : ObservableObject
             ShowMatchingAnimations();
 
             _isRebuilding = true;
-            SelectedAnim = Animations.FirstOrDefault(item => ReferenceEquals(item.Node, Editor.CurrentAnim));
+            SelectedAnim = Animations.FirstOrDefault(row => ReferenceEquals(row.Node, Editor.CurrentAnim));
             _isRebuilding = false;
         });
 
@@ -257,7 +259,7 @@ public sealed partial class AnimationEditorList : ObservableObject
 
         try
         {
-            Animations.ReplaceAll(Editor.Animations.Where((node, index) => filter.IsMatch(index, node.WadAnimation)).Select(static node => new AnimListItem(node, GetLabel(node))));
+            Animations.ReplaceAll(Editor.Animations.Where((node, index) => filter.IsMatch(index, node.WadAnimation)).Select(CreateRow));
         }
         finally
         {
@@ -268,11 +270,15 @@ public sealed partial class AnimationEditorList : ObservableObject
     // An undo step shows the animation that it changed, also when the filter hides it.
     private AnimListItem? FindOrUnfilter(AnimationNode animation)
     {
-        if (Animations.All(item => item.Node.Index != animation.Index))
+        if (Animations.All(row => row.Node.Index != animation.Index))
             FilterText = string.Empty;
 
-        return Animations.FirstOrDefault(item => item.Node.Index == animation.Index);
+        return Animations.FirstOrDefault(row => row.Node.Index == animation.Index);
     }
 
-    private static string GetLabel(AnimationNode node) => "(" + node.Index + ") " + node.WadAnimation.Name;
+    private static AnimListItem CreateRow(AnimationNode node)
+        => new(node, GetLabel(node));
+
+    private static string GetLabel(AnimationNode node)
+        => "(" + node.Index + ") " + node.WadAnimation.Name;
 }

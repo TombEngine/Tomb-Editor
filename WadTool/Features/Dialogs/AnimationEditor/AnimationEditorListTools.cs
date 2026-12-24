@@ -49,25 +49,21 @@ public sealed partial class AnimationEditorListTools
 
         _dialogs.ReloadStateChanges();
         _list.Rebuild();
-        _context.Panel?.Invalidate();
         _context.IsSaved = false;
-        _context.TrackBar?.Invalidate();
+        _context.Redraw();
     }
 
     [RelayCommand]
     private void AddAnimation()
     {
-        var wadAnimation = new WadAnimation { FrameRate = 1, Name = "New Animation " + Editor.Animations.Count };
-        var keyFrame = new WadKeyFrame();
-        foreach (var bone in Editor.Moveable.Bones)
-            keyFrame.Angles.Add(new WadKeyFrameRotation());
-        wadAnimation.KeyFrames.Add(keyFrame);
+        int index = Editor.Animations.Count;
+        var animation = new WadAnimation { FrameRate = 1, Name = "New Animation " + index };
 
-        var dxAnimation = Animation.FromWad2(Editor.Moveable.Bones, wadAnimation);
-        var node = new AnimationNode(wadAnimation, dxAnimation, Editor.Animations.Count);
+        animation.KeyFrames.Add(KeyFrameEdits.CreateRestPose(Editor.Moveable.Bones.Count));
+
+        var node = new AnimationNode(animation, Animation.FromWad2(Editor.Moveable.Bones, animation), index);
 
         _edits.Add(node);
-
         _list.AddRow(node);
         _context.IsSaved = false;
         NameFocusRequested?.Invoke(this, EventArgs.Empty);
@@ -76,31 +72,27 @@ public sealed partial class AnimationEditorListTools
     [RelayCommand]
     private void DeleteAnimation()
     {
-        if (Editor.CurrentAnim is null) return;
-        if (UserDialogs.Show(_context.Owner, "Do you really want to delete '" + Editor.CurrentAnim.WadAnimation.Name + "'?",
-                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
-            return;
-        Delete([Editor.CurrentAnim]);
+        if (Editor.CurrentAnim is not null && Confirm("Do you really want to delete '" + Editor.CurrentAnim.WadAnimation.Name + "'?"))
+            Delete([Editor.CurrentAnim]);
     }
 
     [RelayCommand]
     private void DeleteSelectedAnimations()
     {
-        IReadOnlyList<AnimationNode> nodes = _list.Selection.Shown;
+        List<AnimationNode> selected = _list.Selection.Shown;
 
-        if (nodes.Count == 0)
-            return;
-
-        if (UserDialogs.Show(_context.Owner, AnimationEditorContext.Localize("MsgConfirmDeleteSelected"), "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
-            return;
-
-        Delete(nodes);
+        if (selected.Count > 0 && Confirm(AnimationEditorContext.Localize("MsgConfirmDeleteSelected")))
+            Delete(selected);
     }
 
     [RelayCommand]
     private void CutAnimation()
     {
-        if (Editor.CurrentAnim is null) { _context.ShowPopup(AnimationEditorContext.Localize("MsgNoAnimationToCut"), PopupType.Warning); return; }
+        if (Editor.CurrentAnim is null)
+        {
+            Warn("MsgNoAnimationToCut");
+            return;
+        }
 
         // An undo can bring the deleted animation back, and an edit of it must not change what is pasted.
         _clipboard = Editor.CurrentAnim.Clone();
@@ -110,56 +102,92 @@ public sealed partial class AnimationEditorListTools
     [RelayCommand]
     private void CopyAnimation()
     {
-        if (Editor.CurrentAnim is null) { _context.ShowPopup(AnimationEditorContext.Localize("MsgNoAnimationToCopy"), PopupType.Warning); return; }
-        _clipboard = Editor.CurrentAnim.Clone();
+        if (Editor.CurrentAnim is null)
+            Warn("MsgNoAnimationToCopy");
+        else
+            _clipboard = Editor.CurrentAnim.Clone();
     }
 
     [RelayCommand]
     private void PasteAnimation()
     {
-        if (_clipboard is null || Editor.CurrentAnim is null) { _context.ShowPopup(AnimationEditorContext.Localize("MsgNoAnimationToPaste"), PopupType.Warning); return; }
-        int animationIndex = Editor.Animations.Count;
-        var pastedAnim = _clipboard.Clone(animationIndex);
-        pastedAnim.WadAnimation.Name += " - Copy";
+        if (_clipboard is null || Editor.CurrentAnim is null)
+        {
+            Warn("MsgNoAnimationToPaste");
+            return;
+        }
 
-        _edits.Add(pastedAnim);
-        _list.Rebuild();
-        _list.Show(animationIndex);
-        _context.IsSaved = false;
+        AnimationNode pasted = CreatePasted(_clipboard, Editor.Animations.Count);
+
+        _edits.Add(pasted);
+        ShowChanged(pasted.Index);
     }
 
     [RelayCommand]
     private void ReplaceAnimation()
     {
-        if (_clipboard is null || Editor.CurrentAnim is null) { _context.ShowPopup(AnimationEditorContext.Localize("MsgNoAnimationToReplace"), PopupType.Warning); return; }
+        if (_clipboard is null || Editor.CurrentAnim is null)
+        {
+            Warn("MsgNoAnimationToReplace");
+            return;
+        }
+
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
-        int animationIndex = Editor.CurrentAnim.Index;
-        var pastedAnim = _clipboard.Clone(animationIndex);
-        Editor.Animations[animationIndex] = pastedAnim;
-        pastedAnim.WadAnimation.Name += " - Copy";
-        _list.Rebuild();
-        _list.Show(animationIndex);
-        _context.IsSaved = false;
+
+        int index = Editor.CurrentAnim.Index;
+
+        Editor.Animations[index] = CreatePasted(_clipboard, index);
+        ShowChanged(index);
     }
 
     [RelayCommand]
     private void SplitAnimation()
     {
-        if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null) { _context.ShowPopup(AnimationEditorContext.Localize("MsgNoAnimationToSplit"), PopupType.Warning); return; }
+        if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null)
+        {
+            Warn("MsgNoAnimationToSplit");
+            return;
+        }
 
-        if (Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count < AnimationSplit.MinKeyFrames)
-        { _context.ShowPopup(AnimationEditorContext.Localize("MsgSplitMinFrames"), PopupType.Error); return; }
+        int count = Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
 
-        int numFrames = Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
-        if (trackBar.Value == 0 || trackBar.Value == numFrames - 1)
-        { _context.ShowPopup(AnimationEditorContext.Localize("MsgSplitBadFrame"), PopupType.Error); return; }
+        if (count < AnimationSplit.MinKeyFrames)
+        {
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgSplitMinFrames"), PopupType.Error);
+            return;
+        }
+
+        if (trackBar.Value == 0 || trackBar.Value == count - 1)
+        {
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgSplitBadFrame"), PopupType.Error);
+            return;
+        }
 
         _edits.Split(Editor.CurrentAnim, trackBar.Value);
-
         _dialogs.ReloadStateChanges();
         _dialogs.ReloadAnimCommands();
+        ShowChanged(Editor.Animations.Count - 1);
+    }
+
+    private static AnimationNode CreatePasted(AnimationNode copied, int index)
+    {
+        AnimationNode pasted = copied.Clone(index);
+
+        pasted.WadAnimation.Name += " - Copy";
+
+        return pasted;
+    }
+
+    private void ShowChanged(int index)
+    {
         _list.Rebuild();
-        _list.Show(Editor.Animations.Count - 1);
+        _list.Show(index);
         _context.IsSaved = false;
     }
+
+    private bool Confirm(string question)
+        => UserDialogs.Show(_context.Owner, question, "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.No;
+
+    private void Warn(string text)
+        => _context.ShowPopup(AnimationEditorContext.Localize(text), PopupType.Warning);
 }
