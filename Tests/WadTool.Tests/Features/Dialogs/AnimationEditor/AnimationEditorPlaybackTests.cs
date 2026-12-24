@@ -247,13 +247,13 @@ public sealed class AnimationEditorPlaybackTests
             InputWindow.Flush();
             editor.SaveCommand.Execute(null);
             string title = editor.Title;
-            string name = editor.AnimName;
+            string name = editor.Parameters.AnimName;
 
             editor.Editor.AnimationChanged(editor.Editor.Animations[2], focus: true);
             editor.Editor.UndoManager.PushAnimationChanged(editor.Editor, editor.Editor.Animations[0]);
 
             Assert.AreEqual(title, editor.Title);
-            Assert.AreEqual(name, editor.AnimName);
+            Assert.AreEqual(name, editor.Parameters.AnimName);
         });
 
     [TestMethod]

@@ -25,29 +25,29 @@ public sealed class AnimationEditorFieldTests
         {
             editor.Select(1);
             timeline.Value = 2;
-            trace.Do("name", () => editor.AnimName = "Renamed");
-            trace.Do("frame rate", () => editor.FrameRate = 3);
-            trace.Do("frame rate on", () => editor.FrameRate = 2);
-            trace.Do("no frame rate", () => editor.FrameRate = 0);
-            trace.Do("end frame", () => editor.EndFrame = 4);
-            trace.Do("next animation", () => editor.NextAnimation = 7);
-            trace.Do("next frame", () => editor.NextFrame = 8);
+            trace.Do("name", () => editor.Parameters.AnimName = "Renamed");
+            trace.Do("frame rate", () => editor.Parameters.FrameRate = 3);
+            trace.Do("frame rate on", () => editor.Parameters.FrameRate = 2);
+            trace.Do("no frame rate", () => editor.Parameters.FrameRate = 0);
+            trace.Do("end frame", () => editor.Parameters.EndFrame = 4);
+            trace.Do("next animation", () => editor.Parameters.NextAnimation = 7);
+            trace.Do("next frame", () => editor.Parameters.NextFrame = 8);
             trace.Do("velocities", () =>
             {
-                editor.StartVertVel = 1.5;
-                editor.EndVertVel = 2.5;
-                editor.StartHorVel = 3.5;
-                editor.EndHorVel = 4.5;
+                editor.Parameters.StartVertVel = 1.5;
+                editor.Parameters.EndVertVel = 2.5;
+                editor.Parameters.StartHorVel = 3.5;
+                editor.Parameters.EndHorVel = 4.5;
             });
-            trace.Do("state by number", () => editor.StateIdText = "3");
-            trace.Do("the same state", () => editor.StateIdText = "3");
-            trace.Do("no state", () => editor.StateIdText = "no such state");
-            trace.Do("state by name", () => editor.SelectedStateName = editor.StateNames.FirstOrDefault() ?? "5");
-            trace.Do("states by the wheel", () => editor.StepState(1));
-            trace.Do("blend", () => editor.BlendFrameCount = 6);
-            trace.Do("curve", () => editor.BlendPresetIndex = 1);
-            trace.Do("root motion", () => editor.RootPosY = true);
-            trace.Do("root motion off", () => editor.RootPosY = false);
+            trace.Do("state by number", () => editor.Parameters.StateIdText = "3");
+            trace.Do("the same state", () => editor.Parameters.StateIdText = "3");
+            trace.Do("no state", () => editor.Parameters.StateIdText = "no such state");
+            trace.Do("state by name", () => editor.Parameters.SelectedStateName = editor.Parameters.StateNames.FirstOrDefault() ?? "5");
+            trace.Do("states by the wheel", () => editor.Parameters.StepState(1));
+            trace.Do("blend", () => editor.Parameters.BlendFrameCount = 6);
+            trace.Do("curve", () => editor.Parameters.BlendPresetIndex = 1);
+            trace.Do("root motion", () => editor.Parameters.RootPosY = true);
+            trace.Do("root motion off", () => editor.Parameters.RootPosY = false);
             trace.Do("another animation", () => editor.Select(0));
 
             for (int i = 0; editor.UndoCommand.CanExecute(null); i++)
@@ -63,7 +63,7 @@ public sealed class AnimationEditorFieldTests
             timeline.Value = 1;
             trace.Do("filter", () => editor.FilterText = "a");
             trace.Do("filter the current one away", () => editor.FilterText = "Walk");
-            trace.Do("edit the hidden one", () => editor.AnimName = "Hidden");
+            trace.Do("edit the hidden one", () => editor.Parameters.AnimName = "Hidden");
             trace.Do("select", () => editor.Select(1));
             trace.Do("undo shows the hidden one", () => editor.UndoCommand.Execute(null));
             trace.Do("clear the selection", () => editor.SelectedAnim = null);

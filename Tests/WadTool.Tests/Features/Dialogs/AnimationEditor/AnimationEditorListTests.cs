@@ -32,8 +32,8 @@ public sealed class AnimationEditorListTests
             trace.Do("replace with nothing", () => editor.ReplaceAnimationCommand.Execute(null));
             trace.Do("add", () => editor.AddAnimationCommand.Execute(null));
             Assert.AreEqual(1, focused, "The name of the new animation is typed next.");
-            trace.Do("name it", () => editor.AnimName = " Fourth ");
-            trace.Do("no name", () => editor.AnimName = "  ");
+            trace.Do("name it", () => editor.Parameters.AnimName = " Fourth ");
+            trace.Do("no name", () => editor.Parameters.AnimName = "  ");
             editor.Select(1);
             trace.Do("copy", () => editor.CopyAnimationCommand.Execute(null));
             trace.Do("paste", () => editor.PasteAnimationCommand.Execute(null));

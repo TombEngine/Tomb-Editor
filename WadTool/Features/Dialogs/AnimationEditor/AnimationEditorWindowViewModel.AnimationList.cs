@@ -103,6 +103,12 @@ public partial class AnimationEditorWindowViewModel
     /// <summary>Refreshes the transform fields from the current keyframe, e.g. while a gizmo is being dragged.</summary>
     public void RefreshTransformUI() => UpdateTransformUI();
 
+    private void UpdateSelectedLabel()
+    {
+        if (SelectedAnim is not null)
+            SelectedAnim.Label = GetAnimationLabel(_editor.CurrentAnim);
+    }
+
     private static string GetAnimationLabel(AnimationNode node) => "(" + node.Index + ") " + node.WadAnimation.Name;
 
     /// <summary>Handles an animation replaced by undo/redo: swaps the list item for the new node and optionally selects it.</summary>

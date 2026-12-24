@@ -168,11 +168,11 @@ public partial class AnimationEditorWindow : DialogView
         return true;
     }
 
-    private void OnBezierValueChanging(object? sender, EventArgs e) => _vm?.OnBlendCurveChanging();
+    private void OnBezierValueChanging(object? sender, EventArgs e) => _vm?.Parameters.OnBlendCurveChanging();
 
     private void OnBezierDragEnded(object? sender, EventArgs e) => _vm?.ResetUndoCoalescing();
 
-    private void OnBezierValueChanged(object? sender, EventArgs e) => _vm?.OnBlendCurveEdited();
+    private void OnBezierValueChanged(object? sender, EventArgs e) => _vm?.Parameters.OnBlendCurveEdited();
 
     private void OnPanelPointerEntered(object? sender, EventArgs e) => _vm?.ResetUndoCoalescing();
 

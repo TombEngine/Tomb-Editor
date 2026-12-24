@@ -141,7 +141,7 @@ public partial class AnimationEditorWindowViewModel
         _editor.CurrentAnim.DirectXAnimation = Animation.FromWad2(_editor.Moveable.Bones, animation);
         ReloadStateChangesWindow();
         ReloadAnimCommandsWindow();
-        if (SelectedAnim is not null) SelectedAnim.Label = "(" + _editor.CurrentAnim.Index + ") " + _editor.CurrentAnim.WadAnimation.Name;
+        UpdateSelectedLabel();
         _timeline.Value = 0;
         SelectAnimation(_editor.CurrentAnim);
         _panel?.Invalidate();

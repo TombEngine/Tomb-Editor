@@ -29,10 +29,7 @@ public partial class AnimationEditorWindowViewModel
             _frameCount = _timeline.Value * _editor.CurrentAnim.WadAnimation.FrameRate;
             _timeline.Minimum = 0;
             _timeline.Maximum = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
-            bool previousAllowUpdate = _allowUpdate;
-            _allowUpdate = false;
-            EndFrame = _editor.CurrentAnim.WadAnimation.EndFrame;
-            _allowUpdate = previousAllowUpdate;
+            Parameters.ReadEndFrame();
             UpdateStatusLabel();
         }
         else

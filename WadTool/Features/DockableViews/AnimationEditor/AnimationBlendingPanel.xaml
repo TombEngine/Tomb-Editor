@@ -14,9 +14,9 @@
     </UserControl.Resources>
                 <Border Padding="2">
                     <StackPanel>
-                        <DockPanel Margin="0,2"><TextBlock DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center" Text="{tombLib:Localize ~WadTool.AnimationEditor.NextAnimBlendFrameCount}" /><controls:NumericUpDown Style="{StaticResource Nud}" Minimum="0" Maximum="255" Value="{Binding BlendFrameCount, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.BlendFrameCountTooltip}" /></DockPanel>
+                        <DockPanel Margin="0,2"><TextBlock DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center" Text="{tombLib:Localize ~WadTool.AnimationEditor.NextAnimBlendFrameCount}" /><controls:NumericUpDown Style="{StaticResource Nud}" Minimum="0" Maximum="255" Value="{Binding Parameters.BlendFrameCount, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.BlendFrameCountTooltip}" /></DockPanel>
                         <wadControls:BezierCurveEditor x:Name="bezierEditor" Height="96" Margin="0,4,0,0" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.BlendCurveTooltip}" />
-                        <DockPanel Margin="0,4,0,0"><TextBlock DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center" Text="{tombLib:Localize ~WadTool.AnimationEditor.Preset}" /><ComboBox SelectedIndex="{Binding BlendPresetIndex, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.BlendPresetTooltip}">
+                        <DockPanel Margin="0,4,0,0"><TextBlock DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center" Text="{tombLib:Localize ~WadTool.AnimationEditor.Preset}" /><ComboBox SelectedIndex="{Binding Parameters.BlendPresetIndex, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.BlendPresetTooltip}">
                             <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.Linear}" />
                             <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.EaseIn}" />
                             <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.EaseOut}" />

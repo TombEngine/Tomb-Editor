@@ -88,9 +88,9 @@ internal sealed class AnimationEditorTrace : IDisposable
             $" | shown {_editor.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} selected {string.Join(" ", _editor.ListSelection.Shown.Select(static node => node.Index))} | filter '{_editor.FilterText}'");
         WriteChange("title", $"'{_editor.Title}' | save {_editor.SaveCommand.CanExecute(null)} undo {_editor.UndoCommand.CanExecute(null)} redo {_editor.RedoCommand.CanExecute(null)}");
         WriteChange("timeline", DescribeTimeline());
-        WriteChange("parameters", $"'{_editor.AnimName}' state '{_editor.StateIdText}' '{_editor.StateIdToolTip}' rate {N(_editor.FrameRate)} end {N(_editor.EndFrame)} next {N(_editor.NextAnimation)}:{N(_editor.NextFrame)}" +
-            $" velocity {N(_editor.StartVertVel)} {N(_editor.EndVertVel)} {N(_editor.StartHorVel)} {N(_editor.EndHorVel)} blend {N(_editor.BlendFrameCount)} preset {_editor.BlendPresetIndex}" +
-            $" root {B(_editor.RootPosX, _editor.RootPosY, _editor.RootPosZ, _editor.RootRotX, _editor.RootRotY, _editor.RootRotZ)}");
+        WriteChange("parameters", $"'{_editor.Parameters.AnimName}' state '{_editor.Parameters.StateIdText}' '{_editor.Parameters.StateIdToolTip}' rate {N(_editor.Parameters.FrameRate)} end {N(_editor.Parameters.EndFrame)} next {N(_editor.Parameters.NextAnimation)}:{N(_editor.Parameters.NextFrame)}" +
+            $" velocity {N(_editor.Parameters.StartVertVel)} {N(_editor.Parameters.EndVertVel)} {N(_editor.Parameters.StartHorVel)} {N(_editor.Parameters.EndHorVel)} blend {N(_editor.Parameters.BlendFrameCount)} preset {_editor.Parameters.BlendPresetIndex}" +
+            $" root {B(_editor.Parameters.RootPosX, _editor.Parameters.RootPosY, _editor.Parameters.RootPosZ, _editor.Parameters.RootRotX, _editor.Parameters.RootRotY, _editor.Parameters.RootRotZ)}");
         WriteChange("key frame", $"'{_editor.TransformHeader}' bone {_editor.SelectedBoneItem?.Name} mesh {(Panel.SelectedMesh is null ? -1 : Panel.Model.Meshes.IndexOf(Panel.SelectedMesh))} mode {_editor.TransformModeIndex}" +
             $" rotation {N(_editor.RotationX)} {N(_editor.RotationY)} {N(_editor.RotationZ)} position {N(_editor.TranslationX)} {N(_editor.TranslationY)} {N(_editor.TranslationZ)}" +
             $" box {N(_editor.BBoxMinX)} {N(_editor.BBoxMinY)} {N(_editor.BBoxMinZ)} {N(_editor.BBoxMaxX)} {N(_editor.BBoxMaxY)} {N(_editor.BBoxMaxZ)}");
@@ -135,7 +135,7 @@ internal sealed class AnimationEditorTrace : IDisposable
     }
 
     private void Heard(string message)
-        => Write($"> {message} | shown {_editor.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} of {_editor.Editor.Animations.Count} name '{_editor.AnimName}' end {N(_editor.EndFrame)}" +
+        => Write($"> {message} | shown {_editor.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} of {_editor.Editor.Animations.Count} name '{_editor.Parameters.AnimName}' end {N(_editor.Parameters.EndFrame)}" +
             $" timeline {_timeline.Value} box {N(_editor.BBoxMinX)} undo {_editor.UndoCommand.CanExecute(null)} save {_editor.SaveCommand.CanExecute(null)} playing {_editor.IsPlaying}");
 
     private string DescribeTimeline()

@@ -46,7 +46,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private PanelRenderingAnimationEditor? _panel;
     private AnimationTrackBar? _timeline;
-    private BezierCurveEditor? _bezier;
     private DispatcherTimer? _playTimer;
     private readonly Stopwatch _playClock = Stopwatch.StartNew();
     private TimeSpan _playNextTick;
@@ -77,21 +76,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _hasSkinnedMeshes;
     [ObservableProperty] private AnimListItem? _selectedAnim;
 
-    // Editable animation properties.
-    [ObservableProperty] private string _animName = string.Empty;
-    [ObservableProperty] private double _frameRate;
-    [ObservableProperty] private double _endFrame;
-    [ObservableProperty] private double _nextAnimation;
-    [ObservableProperty] private double _nextFrame;
-    [ObservableProperty] private double _startVertVel;
-    [ObservableProperty] private double _endVertVel;
-    [ObservableProperty] private double _startHorVel;
-    [ObservableProperty] private double _endHorVel;
-    [ObservableProperty] private double _blendFrameCount;
-    [ObservableProperty] private string _stateIdText = string.Empty;
-    [ObservableProperty] private string _stateIdToolTip = string.Empty;
-    [ObservableProperty] private string? _selectedStateName;
-
     // Per-bone transform + bounding box.
     [ObservableProperty] private string _transformHeader = "Transform";
     [ObservableProperty] private int _transformModeIndex;
@@ -100,9 +84,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private double _bBoxMinX, _bBoxMinY, _bBoxMinZ, _bBoxMaxX, _bBoxMaxY, _bBoxMaxZ;
     [ObservableProperty] private MeshBoneItem? _selectedBoneItem;
 
-    // Root motion (TEN), blend preset, transport toggles.
-    [ObservableProperty] private bool _rootPosX, _rootPosY, _rootPosZ, _rootRotX, _rootRotY, _rootRotZ;
-    [ObservableProperty] private int _blendPresetIndex = -1;
     [ObservableProperty] private bool _chainPlayback;
 
     [ObservableProperty] private double _growX, _growY, _growZ;
@@ -110,17 +91,14 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     public RangeObservableCollection<AnimListItem> Animations { get; } = new();
     public ObservableCollection<MeshBoneItem> Bones { get; } = new();
 
-    /// <summary>Gets the known state names of the edited moveable, used for the State field suggestions and drop-down list.</summary>
-    public List<string> StateNames { get; } = new();
-
-    // A separate list for the State drop-down: the suggestion box filters the shared default view of StateNames.
-    public List<string> StateNameChoices { get; } = new();
-
     /// <summary>Gets what the 3D view draws and how the playback moves it.</summary>
     public AnimationEditorViewOptions ViewOptions { get; }
 
     /// <summary>Gets the sound preview.</summary>
     public AnimationEditorSounds Sounds { get; }
+
+    /// <summary>Gets the parameters of the current animation.</summary>
+    public AnimationEditorParameters Parameters { get; }
 
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
@@ -145,19 +123,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _context.SavedChanged += OnSavedChanged;
         ViewOptions = new AnimationEditorViewOptions(_context);
         Sounds = new AnimationEditorSounds(_context, referenceLevel);
+        Parameters = new AnimationEditorParameters(_context);
+        Parameters.Renamed += UpdateSelectedLabel;
         ShowTitle();
 
-        // Max state value in TR5 was 137 but just in case.
-        for (uint i = 0; i < AnimationListFilter.MaxStateId; i++)
-        {
-            var name = TrCatalog.GetStateName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, i);
-
-            if (!name.Contains("Unknown"))
-            {
-                StateNames.Add(name);
-                StateNameChoices.Add(name);
-            }
-        }
     }
 
     /// <summary>Called by the window once the hosted controls exist.</summary>
@@ -165,8 +134,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     {
         _panel = panel;
         _timeline = timeline;
-        _bezier = bezier;
         _context.Attach(panel, timeline);
+        Parameters.Attach(bezier);
 
         panel.InitializeRendering(_editor, Configuration, WadAnimationPoses.GetSkin(_editor.Wad, _editor.Wad.Moveables[_moveableId]));
 
@@ -326,33 +295,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
         _editor.Edit.End();
         _allowUpdate = false;
-        if (node is not null)
-        {
-            AnimName = node.WadAnimation.Name;
-            FrameRate = node.WadAnimation.FrameRate;
-            EndFrame = node.WadAnimation.EndFrame;
-            NextAnimation = node.WadAnimation.NextAnimation;
-            NextFrame = node.WadAnimation.NextFrame;
-            StartVertVel = node.WadAnimation.StartVelocity;
-            EndVertVel = node.WadAnimation.EndVelocity;
-            StartHorVel = node.WadAnimation.StartLateralVelocity;
-            EndHorVel = node.WadAnimation.EndLateralVelocity;
-            BlendFrameCount = node.WadAnimation.BlendFrameCount;
-            StateIdText = GetStateDisplayText(node.WadAnimation.StateId);
-            StateIdToolTip = "State ID = " + node.WadAnimation.StateId;
-            if (_bezier is not null) _bezier.Value = node.WadAnimation.BlendCurve;
-            BlendPresetIndex = -1;
-
-            RootPosX = node.WadAnimation.RootMotion.TranslationX;
-            RootPosY = node.WadAnimation.RootMotion.TranslationY;
-            RootPosZ = node.WadAnimation.RootMotion.TranslationZ;
-            RootRotX = node.WadAnimation.RootMotion.RotationX;
-            RootRotY = node.WadAnimation.RootMotion.RotationY;
-            RootRotZ = node.WadAnimation.RootMotion.RotationZ;
-        }
-        else if (_bezier is not null)
-            _bezier.Value = BezierCurve2.Linear.Clone(); // The curve of an animation that is gone must not change any more.
-
+        Parameters.Read(node);
         _timeline.Animation = node;
 
         OnKeyframesListChanged();
@@ -379,13 +322,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
         if (_editor.CurrentAnim is not null)
             _editor.Messenger.Send(new CurrentAnimationChangedMessage(previousAnim, _editor.CurrentAnim));
-    }
-
-    /// <summary>Returns the state name shown in the State field, or the raw number if the state has no known name.</summary>
-    private string GetStateDisplayText(int stateId)
-    {
-        var name = TrCatalog.GetStateName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, (uint)stateId);
-        return StateNames.Contains(name) ? name : stateId.ToString();
     }
 
     /// <summary>Called by the window when the timeline cursor changes.</summary>
@@ -458,12 +394,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _editor.Selection = _timeline.SelectionIsEmpty ? new TombLib.VectorInt2(-1, -1) : _timeline.Selection;
         UpdateStatusLabel();
     }
-
-    private bool ValidAnim() => _allowUpdate && _editor.ValidAnimationAndFrames;
-
-    // Called before a parameter of the animation changes. The changes of one field are one undo step until the edit of the field ends.
-    private void PushUndoOnce([CallerMemberName] string field = "")
-        => _editor.Edit.Push(field, () => new AnimationParametersUndoInstance(_editor, _editor.CurrentAnim));
 
     [RelayCommand]
     private void Ok()

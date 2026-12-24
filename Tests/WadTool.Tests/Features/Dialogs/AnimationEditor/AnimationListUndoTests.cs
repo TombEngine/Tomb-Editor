@@ -38,10 +38,10 @@ public sealed class AnimationListUndoTests
     {
         AnimationEditorInWindow.Run((editor, view, _) => UndoSteps.Check(editor, DescribeWhatTheListShows,
             () => Edit(editor, 2, "Before"),
-            () => editor.NextAnimation = 1,
+            () => editor.Parameters.NextAnimation = 1,
             () => Delete(editor, view, 0),
             () => Edit(editor, 1, "After"),
-            () => editor.EndFrame = 1,
+            () => editor.Parameters.EndFrame = 1,
             () => Split(editor, view, 0, 3),
             () => Edit(editor, 0, "First half"),
             () => Delete(editor, view, 2),
@@ -54,7 +54,7 @@ public sealed class AnimationListUndoTests
         AnimationEditorInWindow.Run((editor, view, _) =>
         {
             UndoSteps.Check(editor, DescribeWhatTheListShows,
-                () => editor.EndFrame = 2,
+                () => editor.Parameters.EndFrame = 2,
                 () => Delete(editor, view, 0, 1, 2),
                 () => editor.AddAnimationCommand.Execute(null));
 
@@ -286,7 +286,7 @@ public sealed class AnimationListUndoTests
 
             case 5:
                 editor.Select(index);
-                editor.NextAnimation = (editor.NextAnimation + 1.0 + random.Next(20)) % 40.0;
+                editor.Parameters.NextAnimation = (editor.Parameters.NextAnimation + 1.0 + random.Next(20)) % 40.0;
                 break;
 
             case 6:
@@ -315,7 +315,7 @@ public sealed class AnimationListUndoTests
     private static void Edit(AnimationEditorWindowViewModel editor, int index, string name)
     {
         editor.Select(index);
-        editor.AnimName = name;
+        editor.Parameters.AnimName = name;
         editor.ResetUndoCoalescing();
     }
 
