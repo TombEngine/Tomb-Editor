@@ -82,6 +82,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             Sky = CreateCustomResource("pcsky.raw", "BrowseSkyTitle", () => _settings.SkyTextureFilePath, path => _settings.SkyTextureFilePath = path, _settings.LoadSkyTexture);
             Tr5Sprites = CreateCustomResource("Extra.Tr5.pc", "BrowseTr5SpritesTitle", () => _settings.Tr5ExtraSpritesFilePath, path => _settings.Tr5ExtraSpritesFilePath = path, _settings.LoadTr5ExtraSprites);
             PlayerMovement = new PlayerMovementViewModel(_settings, _localizationService);
+            Notes = new LevelNotesViewModel(editor.Level.Settings.LevelFilePath, ServiceLocator.ResolveService<IMessageService>(), _localizationService);
 
             BuildStaticMeshMerges();
 
@@ -554,6 +555,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         public PlayerMovementViewModel PlayerMovement { get; }
 
+        /// <summary>Gets the notes of the level for AI agents.</summary>
+        public LevelNotesViewModel Notes { get; }
+
         /// <summary>Gets whether the engine has triangles, so that the builder can decide whether agents may make them. Without them agents never do unless they are told to.</summary>
         public bool HasTriangles => _settings.Engine.Sectors.HasTriangles;
 
@@ -842,7 +846,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private bool TryApply()
         {
             // A command that is run in code does not ask whether it can run.
-            if (!IsNothingLoading || !_editor.EnsureNoResourceChangePending())
+            if (!IsNothingLoading || !_editor.EnsureNoResourceChangePending() || !Notes.TrySave())
                 return false;
 
             CommitCollections();

@@ -95,7 +95,8 @@ public sealed class AgentNotesDocument : INotifyPropertyChanged
         FilePath = AgentNotesFile.PathBeside(_ownerFile);
         FindSharing();
 
-        if (!TryReadContent(out byte[]? content))
+        // The text stays while the folder is gone: the folder of a project that is renamed comes back under its new name.
+        if (FilePath is null || !TryReadContent(out byte[]? content))
         {
             RaiseAll();
             return;
@@ -189,7 +190,6 @@ public sealed class AgentNotesDocument : INotifyPropertyChanged
         HasOutsideChange = false;
     }
 
-    // A level that was never saved has no file, so its box is empty.
     private bool TryReadContent(out byte[]? content)
     {
         content = null;

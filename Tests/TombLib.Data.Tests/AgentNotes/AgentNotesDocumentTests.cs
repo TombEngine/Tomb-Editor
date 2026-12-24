@@ -160,6 +160,28 @@ public class AgentNotesDocumentTests
     }
 
     [TestMethod]
+    public void TheTextOfTheUserStaysWhileTheFolderIsRenamed()
+    {
+        File.WriteAllText(_notes, "Old.");
+
+        AgentNotesDocument document = Open();
+        string renamed = _folder + "-renamed";
+
+        document.Text = "Mine.";
+        Directory.Move(_folder, renamed);
+        document.Refresh();
+
+        Assert.AreEqual("Mine.", document.Text);
+        Assert.IsFalse(document.CanEdit);
+
+        document.MoveTo(Path.Combine(renamed, "Level.prj2"));
+        _folder = renamed;
+
+        Assert.IsTrue(document.Save());
+        Assert.AreEqual("Mine.", File.ReadAllText(Path.Combine(renamed, "AGENTS.md")));
+    }
+
+    [TestMethod]
     public void AFileThatCannotBeReadIsNotEdited()
     {
         File.WriteAllText(_notes, new string('a', AgentNotesFile.MaxFileSize + 1));

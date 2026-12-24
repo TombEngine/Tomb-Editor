@@ -13,20 +13,19 @@
     </UserControl.Resources>
 
     <!--  The data context of the parts is the document, which is null until the owner sets one.  -->
-    <DockPanel x:Name="Parts">
+    <spaced:SpacedDockPanel x:Name="Parts" VerticalSpacing="6">
         <TextBlock
             x:Name="Intro"
             DockPanel.Dock="Top"
-            Margin="0,0,0,6"
             Foreground="{DynamicResource Brush_Text_Muted}"
             Text="{tombLib:Localize ~TombLib.AgentNotes.Intro}"
             TextWrapping="Wrap"
-            ToolTip="{Binding FilePath}" />
+            ToolTip="{Binding FilePath}"
+            Visibility="{Binding HasIntro, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleIfTrue}}" />
 
         <controls:InfoBar
             x:Name="OutsideChangeBar"
             DockPanel.Dock="Top"
-            Margin="0,0,0,6"
             Message="{tombLib:Localize ~TombLib.AgentNotes.OutsideChange}"
             Severity="Warning"
             Visibility="{Binding HasOutsideChange, Converter={StaticResource VisibleIfTrue}, FallbackValue=Collapsed}">
@@ -48,7 +47,6 @@
             x:Name="ProblemBar"
             Title="{tombLib:Localize ~TombLib.AgentNotes.NotRead}"
             DockPanel.Dock="Top"
-            Margin="0,0,0,6"
             Message="{Binding Problem}"
             Severity="Warning">
             <controls:InfoBar.Style>
@@ -65,7 +63,6 @@
         <TextBlock
             x:Name="SharedWithProject"
             DockPanel.Dock="Bottom"
-            Margin="0,6,0,0"
             Foreground="{DynamicResource Brush_Text_Muted}"
             Text="{tombLib:Localize ~TombLib.AgentNotes.SharedWithProject}"
             TextWrapping="Wrap"
@@ -73,7 +70,6 @@
         <TextBlock
             x:Name="SharedWithLevels"
             DockPanel.Dock="Bottom"
-            Margin="0,6,0,0"
             Foreground="{DynamicResource Brush_Text_Muted}"
             Text="{tombLib:Localize ~TombLib.AgentNotes.SharedWithLevels}"
             TextWrapping="Wrap"
@@ -81,6 +77,7 @@
 
         <!--  The frame of the text boxes of the theme, which the text editor does not have.  -->
         <controls:ControlChrome
+            MinHeight="120"
             Background="{DynamicResource Brush_Input_Background}"
             BevelStyle="Sunken"
             BorderThickness="{StaticResource Metric_BorderThickness}"
@@ -113,6 +110,7 @@
                     HorizontalScrollBarVisibility="Disabled"
                     IsReadOnly="True"
                     PreviewKeyDown="OnSurfaceKeyDown"
+                    PreviewMouseWheel="OnSurfaceMouseWheel"
                     ShowLineNumbers="False"
                     TextChanged="OnSurfaceTextChanged"
                     VerticalScrollBarVisibility="Auto"
@@ -143,5 +141,5 @@
                 </TextBlock>
             </Grid>
         </controls:ControlChrome>
-    </DockPanel>
+    </spaced:SpacedDockPanel>
 </UserControl>

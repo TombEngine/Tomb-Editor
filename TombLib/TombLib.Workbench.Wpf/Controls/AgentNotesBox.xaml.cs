@@ -27,6 +27,13 @@ public partial class AgentNotesBox : UserControl
         typeof(AgentNotesBox),
         new PropertyMetadata(null, static (d, e) => ((AgentNotesBox)d).OnDocumentChanged((AgentNotesDocument?)e.OldValue, (AgentNotesDocument?)e.NewValue)));
 
+    /// <summary>Identifies the <see cref="HasIntro"/> dependency property.</summary>
+    public static readonly DependencyProperty HasIntroProperty = DependencyProperty.Register(
+        nameof(HasIntro),
+        typeof(bool),
+        typeof(AgentNotesBox),
+        new PropertyMetadata(true));
+
     private static readonly TimeSpan s_debounce = TimeSpan.FromMilliseconds(150);
     private static readonly ILogger s_logger = new NLogLoggerFactory().CreateLogger<AgentNotesBox>();
 
@@ -56,6 +63,13 @@ public partial class AgentNotesBox : UserControl
     {
         get => (AgentNotesDocument?)GetValue(DocumentProperty);
         set => SetValue(DocumentProperty, value);
+    }
+
+    /// <summary>Gets or sets a value indicating whether the line that says what the notes are for is above the box; a page that has the line in its own heading leaves it out.</summary>
+    public bool HasIntro
+    {
+        get => (bool)GetValue(HasIntroProperty);
+        set => SetValue(HasIntroProperty, value);
     }
 
     /// <summary>Gets the editor of the text.</summary>
@@ -116,6 +130,19 @@ public partial class AgentNotesBox : UserControl
         FocusNavigationDirection direction = Keyboard.Modifiers == ModifierKeys.Shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next;
 
         e.Handled = Surface.TextArea.MoveFocus(new TraversalRequest(direction));
+    }
+
+    // The page behind the box scrolls when the text has nothing more to scroll.
+    private void OnSurfaceMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        bool isAtEnd = e.Delta > 0 ? Surface.VerticalOffset <= 0 : Surface.VerticalOffset + Surface.ViewportHeight >= Surface.ExtentHeight - 1;
+
+        if (!isAtEnd)
+            return;
+
+        e.Handled = true;
+
+        RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = this });
     }
 
     private void OnKeepText(object sender, RoutedEventArgs e)

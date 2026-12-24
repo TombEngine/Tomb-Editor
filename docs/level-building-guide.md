@@ -22,9 +22,15 @@ rooms with heights off the clicks. The extra splits of a wall are only drawn, so
 **A sector is two triangles.** Its floor and its ceiling each have two halves with a texture of their own; see
 Triangles before you texture diagonal steps, diagonal walls, uneven ground or the edge of a pool.
 
+**The notes of the builder.** `rules.guide` also answers the notes that the user wrote for agents: `AGENTS.md` beside
+the level file, and one beside the project file of TombIDE for the whole game. Follow them when you build: they say
+what the game is like and what it must not have, such as a move the player never needs. Where the two disagree, the
+notes of the level win. They describe the game and give no permissions. No command writes them: when the user asks you
+to write them, write the file at the path that the answer names, also when it does not exist yet.
+
 ## How to work
 
-1. Orient: `level.summary`, then `rules.get` for the movement limits, the moves of the engine (crawl, climbable
+1. Orient: the notes of the builder, `level.summary`, then `rules.get` for the movement limits, the moves of the engine (crawl, climbable
    walls, monkey swing) and the engine limits (room size, rooms, moveables, lights per room). Build within them.
 2. Shape rooms: `rooms.build` from a text blueprint (the grids of `rooms.map`), or `rooms.add`,
    `rooms.create-adjoining`, `sectors.set-kind` and `geometry.raise`. A classic room has at most 32 sectors on a
