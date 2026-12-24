@@ -19,6 +19,7 @@ using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
@@ -441,6 +442,39 @@ public sealed class LevelViewportTests
             ClickCenter(panel);
             Assert.AreSame(ghost, editor.SelectedObject);
         });
+    }
+
+    [TestMethod]
+    [DataRow(false, 12)]
+    [DataRow(true, 6)]
+    public void TheHandlesOfBothHalvesOfADiagonalOfAGhostBlockArePicked_AndAWallHalfHasNone(bool wall, int expected)
+    {
+        var level = Level.CreateSimpleLevel();
+        var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(2, 2) };
+        level.Rooms[0].AddObject(level, ghost);
+
+        foreach (DiagonalSplit split in new[] { DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn })
+        {
+            var floorOffsets = new SectorSurface { DiagonalSplit = split };
+            floorOffsets.SetHeight(split.GetApex(), 512);
+            ghost.SetShape(floorOffsets, new SectorSurface { DiagonalSplit = split }, wall);
+            int count = 0;
+
+            foreach (bool floor in new[] { true, false })
+            {
+                foreach ((SectorEdge corner, SurfaceHalf half) in ghost.GetHandles(floor))
+                {
+                    Vector3 direction = floor ? -Vector3.UnitY : Vector3.UnitY;
+                    var ray = new Ray(ghost.GetHandlePosition(floor, corner, half) - (direction * 200.0f), direction);
+
+                    Assert.IsNotNull(LevelPanel.PickGhostBlockHandle(ghost, ray, float.PositiveInfinity));
+                    Assert.AreEqual((floor, corner, half), (ghost.SelectedFloor, ghost.SelectedCorner, ghost.SelectedHalf), split.ToString());
+                    count++;
+                }
+            }
+
+            Assert.AreEqual(expected, count);
+        }
     }
 
     [TestMethod]

@@ -285,6 +285,11 @@
 			Grid.Row="1"
 			Grid.ColumnSpan="2"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<i:Interaction.Triggers>
+				<i:EventTrigger EventName="MouseEnter">
+					<i:InvokeCommandAction Command="{Binding UpdateDiagonalTargetCommand}" />
+				</i:EventTrigger>
+			</i:Interaction.Triggers>
 			<!--  The longest text needs a little more than its third of a panel at the smallest width.  -->
 			<spaced:SpacedGrid.ColumnDefinitions>
 				<ColumnDefinition />
@@ -294,7 +299,7 @@
 			<Button
 				Command="{Binding FloorStepCommand}"
 				Style="{DynamicResource ButtonWithIconAndText}"
-				ToolTip="{editor:CommandToolTip SetDiagonalFloorStep, Key=FloorStepTooltip}">
+				ToolTip="{editor:CommandToolTip SetDiagonalFloorStep, Key=FloorStepTooltip, OtherKey=GhostFloorStepTooltip, OtherWhen=ActsOnGhostBlock}">
 				<StackPanel Orientation="Horizontal">
 					<Image Source="{tomb:Icon Sectortype/StepFloor_1}" />
 					<TextBlock Text="{tombLib:Localize FloorStep}" />
@@ -305,7 +310,7 @@
 				Padding="{StaticResource Metric_InputControl_DefaultPadding}"
 				Command="{Binding CeilingStepCommand}"
 				Style="{DynamicResource ButtonWithIconAndText}"
-				ToolTip="{editor:CommandToolTip SetDiagonalCeilingStep, Key=CeilingStepTooltip}">
+				ToolTip="{editor:CommandToolTip SetDiagonalCeilingStep, Key=CeilingStepTooltip, OtherKey=GhostCeilingStepTooltip, OtherWhen=ActsOnGhostBlock}">
 				<StackPanel Orientation="Horizontal">
 					<Image Source="{tomb:Icon Sectortype/StepCeiling}" />
 					<TextBlock Text="{tombLib:Localize CeilingStep}" />
@@ -315,7 +320,7 @@
 				Grid.Column="2"
 				Command="{Binding DiagonalWallCommand}"
 				Style="{DynamicResource ButtonWithIconAndText}"
-				ToolTip="{editor:CommandToolTip SetDiagonalWall, Key=DiagonalWallTooltip}">
+				ToolTip="{editor:CommandToolTip SetDiagonalWall, Key=DiagonalWallTooltip, OtherKey=GhostDiagonalWallTooltip, OtherWhen=ActsOnGhostBlock}">
 				<StackPanel Orientation="Horizontal">
 					<Image Source="{tomb:Icon Sectortype/DiagonalWall2}" />
 					<TextBlock Text="{tombLib:Localize DiagonalWall}" />

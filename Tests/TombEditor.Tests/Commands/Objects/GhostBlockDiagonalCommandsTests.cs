@@ -1,0 +1,182 @@
+using System.Windows.Input;
+using TombEditor.Commands;
+using TombEditor.Commands.Objects;
+using TombEditor.Tests.Undo;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
+
+namespace TombEditor.Tests.Commands.Objects;
+
+/// <summary>
+/// The diagonal buttons and their keys act on the selected ghost blocks when a ghost block was selected last, and on the selected sectors otherwise. An edit is one undo step for all of them.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class GhostBlockDiagonalCommandsTests
+{
+    private const int Click = Level.FullClickHeight;
+
+    [TestMethod]
+    [DataRow("SetDiagonalFloorStep", true, false, false)]
+    [DataRow("SetDiagonalCeilingStep", false, true, false)]
+    [DataRow("SetDiagonalWall", true, true, true)]
+    public void AButtonActsOnWhatWasSelectedLast(string command, bool floor, bool ceiling, bool wall)
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        GhostBlockInstance ghostBlock = Add(editor, 4, 4);
+        Sector drawn = editor.Level.Rooms[0].Sectors[2, 2];
+        ICommand button = HostedCommands.GetCommand(command, editor);
+        editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(new RectangleInt2(2, 2, 2, 2)) };
+        editor.SelectedObject = ghostBlock;
+
+        button.Execute(null);
+
+        Assert.AreEqual(floor, ghostBlock.Floor.DiagonalSplit != DiagonalSplit.None);
+        Assert.AreEqual(ceiling, ghostBlock.Ceiling.DiagonalSplit != DiagonalSplit.None);
+        Assert.AreEqual(wall, ghostBlock.HasWallHalf);
+        Assert.AreEqual(DiagonalSplit.None, drawn.Floor.DiagonalSplit);
+        Assert.AreEqual(DiagonalSplit.None, drawn.Ceiling.DiagonalSplit);
+        (SectorSurface, SectorSurface, bool) shape = (ghostBlock.Floor, ghostBlock.Ceiling, ghostBlock.HasWallHalf);
+
+        editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(new RectangleInt2(2, 2, 3, 2)) };
+        button.Execute(null);
+
+        Assert.AreEqual(shape, (ghostBlock.Floor, ghostBlock.Ceiling, ghostBlock.HasWallHalf), "The sectors were selected last.");
+        Assert.AreEqual(floor, drawn.Floor.DiagonalSplit != DiagonalSplit.None);
+        Assert.AreEqual(ceiling, drawn.Ceiling.DiagonalSplit != DiagonalSplit.None);
+    }
+
+    [TestMethod]
+    public void AnEditOfSeveralGhostBlocksIsOneUndoStep()
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        GhostBlockInstance first = Add(editor, 2, 2);
+        GhostBlockInstance second = Add(editor, 4, 4);
+        editor.UndoManager.Selection.SelectObjects([first, second]);
+        editor.UndoManager.ClearAll();
+
+        GhostBlockDiagonalCommands.Set(editor, DiagonalTarget.Wall);
+        DiagonalSplit split = first.Floor.DiagonalSplit;
+        GhostBlockDiagonalCommands.Turn(editor, GhostBlockDiagonalCommands.GetTargets(editor, second));
+
+        Assert.IsTrue(first.HasWallHalf && second.HasWallHalf);
+        Assert.AreNotEqual(split, first.Floor.DiagonalSplit);
+        Assert.AreEqual(first.Floor, second.Floor);
+
+        GhostBlockDiagonalCommands.Remove(editor, GhostBlockDiagonalCommands.GetTargets(editor, first));
+        Assert.IsFalse(first.HasDiagonal || second.HasDiagonal);
+
+        editor.UndoManager.Undo();
+        Assert.IsTrue(first.HasWallHalf && second.HasWallHalf);
+        Assert.AreNotEqual(split, first.Floor.DiagonalSplit);
+
+        editor.UndoManager.Undo();
+        Assert.AreEqual(split, first.Floor.DiagonalSplit);
+
+        editor.UndoManager.Undo();
+        Assert.IsFalse(first.HasDiagonal || second.HasDiagonal || first.HasWallHalf || second.HasWallHalf);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+        Assert.IsTrue(first.HasWallHalf && second.HasWallHalf);
+        Assert.AreEqual(split, second.Ceiling.DiagonalSplit);
+    }
+
+    [TestMethod]
+    public void InADrawnWallNothingIsSet_AndTheUserIsTold()
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        GhostBlockInstance ghostBlock = Add(editor, 4, 4);
+        ghostBlock.Sector.Type = SectorType.Wall;
+        ghostBlock.Sector.Floor.DiagonalSplit = ghostBlock.Sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+        editor.SelectedObject = ghostBlock;
+        editor.UndoManager.ClearAll();
+        var messages = new List<string>();
+        editor.EditorEventRaised += raised => messages.AddRange(raised is Editor.MessageEvent message ? [message.Message] : []);
+
+        GhostBlockDiagonalCommands.Set(editor, DiagonalTarget.FloorStep);
+
+        Assert.IsFalse(ghostBlock.HasDiagonal);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        StringAssert.Contains(messages.Single(), "drawn wall");
+    }
+
+    [TestMethod]
+    public void AContextMenuOverAGhostBlockThatIsNotSelectedActsOnThatOneAlone()
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        GhostBlockInstance selected = Add(editor, 2, 2);
+        GhostBlockInstance other = Add(editor, 4, 4);
+        editor.SelectedObject = selected;
+
+        CollectionAssert.AreEqual(new[] { other }, GhostBlockDiagonalCommands.GetTargets(editor, other).ToArray());
+        CollectionAssert.AreEqual(new[] { selected }, GhostBlockDiagonalCommands.GetTargets(editor, selected).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TheKeysOfTheTwoHalvesOfAStepMoveThoseOfAGhostBlock(bool floor)
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        GhostBlockInstance ghostBlock = Add(editor, 4, 4);
+        editor.SelectedObject = ghostBlock;
+        ghostBlock.SetDiagonalStep(floor);
+        editor.UndoManager.ClearAll();
+        DiagonalSplit split = Offsets().DiagonalSplit;
+        int main = Offsets().GetHeight(split.GetMainCorner());
+
+        Raise(editor, floor, step: true);
+
+        Assert.AreEqual(Click, Offsets().GetHeight(split.GetApex()));
+        Assert.AreEqual(main, Offsets().GetHeight(split.GetMainCorner()));
+
+        Raise(editor, floor, step: false);
+
+        Assert.AreEqual(Click, Offsets().GetHeight(split.GetApex()));
+        Assert.AreEqual(main + Click, Offsets().GetHeight(split.GetMainCorner()));
+
+        editor.UndoManager.Undo();
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, Offsets().GetHeight(split.GetApex()));
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        SectorSurface Offsets() => floor ? ghostBlock.Floor : ghostBlock.Ceiling;
+    }
+
+    [TestMethod]
+    public void TheKeysOfTheStepHalfDoNothingToAGhostBlockWithoutADiagonalAndToAnotherObject()
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        Room room = editor.Level.Rooms[0];
+        GhostBlockInstance ghostBlock = Add(editor, 4, 4);
+        var camera = new CameraInstance { Position = room.GetLocalCenter() };
+        room.AddObject(editor.Level, camera);
+        System.Numerics.Vector3 place = camera.Position;
+        editor.UndoManager.ClearAll();
+
+        editor.SelectedObject = ghostBlock;
+        Raise(editor, floor: true, step: true);
+        editor.SelectedObject = camera;
+        Raise(editor, floor: true, step: true);
+
+        Assert.AreEqual(default, ghostBlock.Floor);
+        Assert.AreEqual(place, camera.Position);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    private static GhostBlockInstance Add(Editor editor, int x, int z)
+    {
+        var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(x, z) };
+        editor.Level.Rooms[0].AddObject(editor.Level, ghostBlock);
+
+        return ghostBlock;
+    }
+
+    private static void Raise(Editor editor, bool floor, bool step)
+        => GeometryInteractiveCommands.Raise(new CommandArgs { Editor = editor, Window = null }, floor ? SectorVerticalPart.QA : SectorVerticalPart.WS, 1, smooth: false, oppositeDiagonal: step);
+}

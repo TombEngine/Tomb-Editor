@@ -2,6 +2,8 @@
 
 using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Controls;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
@@ -106,6 +108,10 @@ internal static class MaterialObjectWpfContextMenu
                 }));
         }
 
+        // ----- Ghost block diagonal -----------------------------------
+        if (targetObject is GhostBlockInstance ghostBlock)
+            AddDiagonalItems(menu, editor, ghostBlock);
+
         // ----- Position-based actions ---------------------------------
         if (targetObject is PositionBasedObjectInstance pos)
         {
@@ -193,6 +199,26 @@ internal static class MaterialObjectWpfContextMenu
 
         Open(menu, screenPoint);
         return menu;
+    }
+
+    private static void AddDiagonalItems(ContextMenu menu, Editor editor, GhostBlockInstance ghostBlock)
+    {
+        IReadOnlyList<GhostBlockInstance> targets = GhostBlockDiagonalCommands.GetTargets(editor, ghostBlock);
+        bool canSet = targets.Any(static target => !target.Sector.IsAnyWall);
+        bool hasDiagonal = targets.Any(static target => target.HasDiagonal);
+
+        AppendSeparatorIfNeeded(menu);
+
+        menu.Items.Add(Item("Diagonal floor step", "Sectortype/StepFloor_1",
+            () => GhostBlockDiagonalCommands.Set(editor, targets, DiagonalTarget.FloorStep), enabled: canSet));
+        menu.Items.Add(Item("Diagonal ceiling step", "Sectortype/StepCeiling",
+            () => GhostBlockDiagonalCommands.Set(editor, targets, DiagonalTarget.CeilingStep), enabled: canSet));
+        menu.Items.Add(Item("Diagonal wall", "Sectortype/DiagonalWall2",
+            () => GhostBlockDiagonalCommands.Set(editor, targets, DiagonalTarget.Wall), enabled: canSet));
+        menu.Items.Add(Item("Turn diagonal", null,
+            () => GhostBlockDiagonalCommands.Turn(editor, targets), enabled: hasDiagonal));
+        menu.Items.Add(Item("Remove diagonal", null,
+            () => GhostBlockDiagonalCommands.Remove(editor, targets), enabled: hasDiagonal));
     }
 
     private static void AppendSeparatorIfNeeded(ContextMenu menu)
