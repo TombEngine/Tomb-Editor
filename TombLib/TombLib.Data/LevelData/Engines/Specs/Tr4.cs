@@ -45,7 +45,8 @@ internal static class Tr4
             HasCold = false,
             HasDamage = false,
             HasCausticsSwitch = false,
-            HasVerticalPortalsToEveryRoom = false
+            HasVerticalPortalsToEveryRoom = false,
+            MoreRoomVerticesNote = null
         },
 
         Sectors = new()

@@ -21,6 +21,7 @@ internal static class Tr3X
             HasCold = true,
             HasDamage = true,
             HasVerticalPortalsToEveryRoom = true,
+            MoreRoomVerticesNote = null,
             PlaysPipeAsLarge = true
         },
 

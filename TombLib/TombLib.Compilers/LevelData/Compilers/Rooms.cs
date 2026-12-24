@@ -779,8 +779,12 @@ namespace TombLib.LevelData.Compilers
                 // The sprites have vertices too, so this limit is checked behind them
                 int maxVertexCount = _limits[Limit.RoomVertexCount];
                 if (roomVertices.Count > maxVertexCount)
+                {
+                    string moreVertices = _level.Settings.Engine.Rooms.MoreRoomVerticesNote is string note ? " " + note : string.Empty;
+
                     _progressReporter.ReportWarn("Room '" + room.Name + "' has " + roomVertices.Count + " vertices, but " + _level.Settings.Engine.Name + " has room for " + maxVertexCount +
-                        ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it.");
+                        ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it." + moreVertices);
+                }
 
                 newRoom.Vertices = roomVertices;
                 newRoom.Quads = roomQuads;

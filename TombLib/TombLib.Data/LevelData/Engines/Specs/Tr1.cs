@@ -37,7 +37,8 @@ internal static class Tr1
             HasCold = false,
             HasDamage = false,
             HasCausticsSwitch = false,
-            HasVerticalPortalsToEveryRoom = false
+            HasVerticalPortalsToEveryRoom = false,
+            MoreRoomVerticesNote = null
         },
 
         Sectors = new()

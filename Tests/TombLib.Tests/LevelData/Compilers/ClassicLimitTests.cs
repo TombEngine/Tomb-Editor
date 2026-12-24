@@ -42,6 +42,7 @@ public sealed class ClassicLimitTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, 1500)]
     [DataRow(TRVersion.Game.TR2, 1500)]
+    [DataRow(TRVersion.Game.TR3, 1500)]
     [DataRow(TRVersion.Game.TR4, 8192)]
     public void MoreVerticesInARoomThanTheEngineHasPlacesFor_AreAWarning(TRVersion.Game version, int places)
     {
@@ -54,7 +55,15 @@ public sealed class ClassicLimitTests
     }
 
     [TestMethod]
-    [DataRow(TRVersion.Game.TR3)]
+    public void TheWarningAboutVerticesInTr3_NamesTheExeWithMoreRoom()
+    {
+        const string Note = "The TR3 exe that comes with Tomb Editor has room for 12000";
+
+        StringAssert.Contains(WarningsWithVertices(TRVersion.Game.TR3, 1501).Single(), Note);
+        Assert.IsFalse(WarningsWithVertices(TRVersion.Game.TR2, 1501).Single().Contains(Note, StringComparison.Ordinal), "Only TR3 has such an exe.");
+    }
+
+    [TestMethod]
     [DataRow(TRVersion.Game.TR5)]
     [DataRow(TRVersion.Game.TR1X)]
     [DataRow(TRVersion.Game.TR2X)]
