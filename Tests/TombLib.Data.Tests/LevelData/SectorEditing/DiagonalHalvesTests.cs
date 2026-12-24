@@ -176,6 +176,43 @@ public sealed class DiagonalHalvesTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AnEvenStepHalfThatCrossesTheMainHalfHasNothingToJoin(bool floor)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            // The main half slopes along the diagonal from two clicks before its other corners to two clicks past them, and the step half has its apex between them.
+            Room room = BuildStep(split, floor);
+            Sector sector = room.Sectors[1, 1];
+            ref SectorSurface surface = ref floor ? ref sector.Floor : ref sector.Ceiling;
+            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
+            int middle = 5 * Click;
+            surface.SetHeight(split.GetMainCorner(), middle);
+            surface.SetHeight(atLowXEnd, middle - (2 * Click));
+            surface.SetHeight(atHighXEnd, middle + (2 * Click));
+            surface.SetHeight(split.GetApex(), middle);
+            surface.SetStepDiagonal(middle - Click, middle + Click);
+
+            if (floor)
+                sector.Ceiling.SetHeight(12 * Click);
+            else
+                sector.Floor.SetHeight(-4 * Click);
+
+            Assert.IsTrue(DiagonalHalves.CanJoin(sector, Surface(floor)), "The tilted step half can be made even.");
+            Assert.IsTrue(DiagonalHalves.Join(sector, Surface(floor)));
+            Assert.AreEqual((middle, middle), surface.GetStepDiagonal());
+            Assert.IsTrue(surface.HasReverseWall(floor), "The even step half still crosses the main half.");
+
+            string joined = SectorText.Describe(sector);
+
+            Assert.IsFalse(DiagonalHalves.CanJoin(sector, Surface(floor)), "The step half is even at its apex already.");
+            Assert.IsFalse(DiagonalHalves.Join(sector, Surface(floor)));
+            Assert.AreEqual(joined, SectorText.Describe(sector));
+        }
+    }
+
+    [TestMethod]
     public void AWallOrABorderWallIsNotDetached()
     {
         foreach (SectorType type in new[] { SectorType.Wall, SectorType.BorderWall })

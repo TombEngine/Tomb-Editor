@@ -36,13 +36,26 @@ public static class DiagonalHalves
     }
 
     /// <summary>
-    /// Gets whether <see cref="Join"/> would join the halves of a surface: its step half is detached.
+    /// Gets whether <see cref="Join"/> would join the halves of a surface: its step half is detached. A step half that is even at its apex and past the main half at one end of the diagonal keeps
+    /// its own heights for the wall beyond the crossing (<see cref="Sector.FixHeights"/>), so there is nothing left to join.
     /// </summary>
     /// <param name="sector">The sector.</param>
     /// <param name="surface">The surface: <see cref="SectorVerticalPart.QA"/> for the floor, <see cref="SectorVerticalPart.WS"/> for the ceiling.</param>
     /// <returns><see langword="true"/> when the halves can be joined.</returns>
     public static bool CanJoin(Sector sector, SectorVerticalPart surface)
-        => (IsFloor(surface) ? sector.Floor : sector.Ceiling).StepHalfDetached;
+    {
+        bool isFloor = IsFloor(surface);
+        SectorSurface target = isFloor ? sector.Floor : sector.Ceiling;
+
+        if (!target.StepHalfDetached)
+            return false;
+
+        if (sector.Type == SectorType.Wall || !target.IsPastMainHalfAtOneEnd(isFloor))
+            return true;
+
+        int apex = target.GetHeight(target.DiagonalSplit.GetApex());
+        return target.GetStepDiagonal() != (apex, apex);
+    }
 
     /// <summary>
     /// Detaches the halves of a surface without changing its shape. A split surface (a diagonal step, or the open half of a diagonal wall) keeps its split, and its step half takes the
@@ -99,7 +112,7 @@ public static class DiagonalHalves
     }
 
     /// <summary>
-    /// Joins the halves of a split surface: its step half drops its own heights and is flat at its apex again, as a diagonal step always was. The split stays. The flat step may
+    /// Joins the halves of a split surface: its step half is even at its apex again, as a diagonal step always was. The split stays. The even step may
     /// cross a main half that slopes along the diagonal, but an apex past the main half at both diagonal corners moves back until they meet at one, because that would be the step turned
     /// round. The wall of a diagonal wall may be past its open half.
     /// </summary>
