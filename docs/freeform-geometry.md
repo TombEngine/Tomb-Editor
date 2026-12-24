@@ -697,5 +697,9 @@ collision probably stays on the sectors, as in this design.
 4. **Order**: sculpting (step 7) can move before the collision of brushes (step 5), because it needs no engine change.
    The scrolling and frame rules of step 6 still come first, or animated faces stay undivided.
 
+**Credit.** The maintainer has asked the author for the source code. Every commit that uses this code, or an idea from it,
+names the author as a co-author (`Co-Authored-By`). This also counts for sculpting and painting code written from scratch
+after reading theirs.
+
 **To ask the author:** may we look at the code, how is it saved in the `.prj2`, does the engine need a change, and what
 does Lara stand on? Levels from the modified editor may not open correctly in ours.
