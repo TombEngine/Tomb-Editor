@@ -125,7 +125,7 @@ public partial class AnimationEditorWindowViewModel
             return;
 
         _context.IsSaved = false;
-        SelectAnimation(_editor.CurrentAnim);
+        AnimationList.Show(_editor.CurrentAnim);
         _timeline.Highlight();
     }
 
@@ -145,7 +145,7 @@ public partial class AnimationEditorWindowViewModel
         var animations = scope switch
         {
             AnimationFixScope.Current => _editor.CurrentAnim is null ? new List<AnimationNode>() : new List<AnimationNode> { _editor.CurrentAnim },
-            AnimationFixScope.Selected => ListSelection.Shown,
+            AnimationFixScope.Selected => AnimationList.Selection.Shown,
             _ => _editor.Animations.ToList()
         };
 
@@ -163,7 +163,7 @@ public partial class AnimationEditorWindowViewModel
         {
             var message = vm.ChangedAnimations.Length < 50 ? "Animations (" + vm.ChangedAnimations + ")" : "Multiple animations";
             _context.ShowPopup(message + " were fixed.\nPlease save your wad under new name and thoroughly test it.", PopupType.Warning);
-            SelectAnimation(_editor.CurrentAnim);
+            AnimationList.Show(_editor.CurrentAnim);
         }
     }
 
@@ -217,18 +217,18 @@ public partial class AnimationEditorWindowViewModel
         else
             _context.ShowPopup(AnimationEditorContext.Localize("MsgImported", imported.Count), PopupType.Info);
 
-        RebuildAnimationsList();
+        AnimationList.Rebuild();
 
         if (!imported.Contains(_editor.CurrentAnim.Index) || _timeline is null)
             return;
 
-        SelectAnimation(_editor.CurrentAnim);
+        AnimationList.Show(_editor.CurrentAnim);
         _timeline.Value = 0;
         _panel?.Invalidate();
     }
 
     [RelayCommand]
-    private void BatchExportSelected() => BatchExport(ListSelection.Shown);
+    private void BatchExportSelected() => BatchExport(AnimationList.Selection.Shown);
 
     [RelayCommand]
     private void BatchExportAll() => BatchExport(_editor.Animations);

@@ -61,7 +61,7 @@ public sealed class AnimationEditorPlaybackTests
         => Trace((editor, _, trace) =>
         {
             editor.Playback.ChainPlayback = true;
-            editor.FilterText = "Stand";
+            editor.AnimationList.FilterText = "Stand";
             trace.Do("play", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(16);
             trace.Do("stop in a hidden animation", () => editor.Playback.PlayCommand.Execute(null));
@@ -226,7 +226,7 @@ public sealed class AnimationEditorPlaybackTests
             trace.Do("click", () =>
             {
                 editor.Select(2);
-                editor.ResetChainedPlaybackStart();
+                editor.AnimationList.OnClicked();
             });
             trace.Play(8);
             trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));

@@ -52,7 +52,7 @@ public sealed class AnimationEditorKeyTests
         AnimationEditorInWindow.Run((editor, view, window) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 1);
-            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
+            editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => ReferenceEquals(item.Node, animation));
 
             var states = InputWindow.Find<SearchableComboBox>(view).Single(static list => list.Name == "stateCombo");
             states.ItemsSource = new[] { "Run", "Walk", "Jump" };
@@ -86,7 +86,7 @@ public sealed class AnimationEditorKeyTests
         AnimationEditorInWindow.Run((editor, view, window) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 1);
-            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
+            editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => ReferenceEquals(item.Node, animation));
             InputWindow.Flush();
 
             var frames = animation.DirectXAnimation.KeyFrames;
@@ -132,8 +132,8 @@ public sealed class AnimationEditorKeyTests
             int frame = current.DirectXAnimation.KeyFrames.Count - 1;
             AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
 
-            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, current));
-            list.SelectedItems.Add(editor.Animations[0]);
+            editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => ReferenceEquals(item.Node, current));
+            list.SelectedItems.Add(editor.AnimationList.Animations[0]);
             timeline.Value = frame;
             InputWindow.Flush();
 
@@ -183,7 +183,7 @@ public sealed class AnimationEditorKeyTests
         AnimationEditorInWindow.Run((editor, view, _) =>
         {
             AnimationNode animation = editor.Editor.Animations.First(static node => node.DirectXAnimation.KeyFrames.Count > 0);
-            editor.SelectedAnim = editor.Animations.Single(item => ReferenceEquals(item.Node, animation));
+            editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => ReferenceEquals(item.Node, animation));
             InputWindow.Flush();
 
             var frame = animation.DirectXAnimation.KeyFrames[0];

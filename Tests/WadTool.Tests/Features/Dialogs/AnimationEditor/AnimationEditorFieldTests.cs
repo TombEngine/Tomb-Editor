@@ -61,12 +61,12 @@ public sealed class AnimationEditorFieldTests
         => AnimationEditorTrace.Run(static (editor, timeline, trace) =>
         {
             timeline.Value = 1;
-            trace.Do("filter", () => editor.FilterText = "a");
-            trace.Do("filter the current one away", () => editor.FilterText = "Walk");
+            trace.Do("filter", () => editor.AnimationList.FilterText = "a");
+            trace.Do("filter the current one away", () => editor.AnimationList.FilterText = "Walk");
             trace.Do("edit the hidden one", () => editor.Parameters.AnimName = "Hidden");
             trace.Do("select", () => editor.Select(1));
             trace.Do("undo shows the hidden one", () => editor.UndoCommand.Execute(null));
-            trace.Do("clear the selection", () => editor.SelectedAnim = null);
+            trace.Do("clear the selection", () => editor.AnimationList.SelectedAnim = null);
             trace.Do("save", () => editor.SaveCommand.Execute(null));
             trace.Do("undo nothing", () => editor.Editor.UndoManager.Undo());
         }, TRVersion.Game.TR4, nameof(AnimationEditorFieldTests) + "." + nameof(TheListFilter_AndTheClosedLists_ShowWhatIsThere));

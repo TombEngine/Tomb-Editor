@@ -84,8 +84,8 @@ internal sealed class AnimationEditorTrace : IDisposable
     public void Do(string name, Action action)
     {
         Run(name, action);
-        WriteChange("list", string.Join(", ", _editor.Animations.Select(static item => item.Label)) +
-            $" | shown {_editor.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} selected {string.Join(" ", _editor.ListSelection.Shown.Select(static node => node.Index))} | filter '{_editor.FilterText}'");
+        WriteChange("list", string.Join(", ", _editor.AnimationList.Animations.Select(static item => item.Label)) +
+            $" | shown {_editor.AnimationList.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} selected {string.Join(" ", _editor.AnimationList.Selection.Shown.Select(static node => node.Index))} | filter '{_editor.AnimationList.FilterText}'");
         WriteChange("title", $"'{_editor.Title}' | save {_editor.SaveCommand.CanExecute(null)} undo {_editor.UndoCommand.CanExecute(null)} redo {_editor.RedoCommand.CanExecute(null)}");
         WriteChange("timeline", DescribeTimeline());
         WriteChange("parameters", $"'{_editor.Parameters.AnimName}' state '{_editor.Parameters.StateIdText}' '{_editor.Parameters.StateIdToolTip}' rate {N(_editor.Parameters.FrameRate)} end {N(_editor.Parameters.EndFrame)} next {N(_editor.Parameters.NextAnimation)}:{N(_editor.Parameters.NextFrame)}" +
@@ -115,7 +115,7 @@ internal sealed class AnimationEditorTrace : IDisposable
         for (int i = 1; i <= count; i++)
         {
             Run("game frame " + i, () => AnimationPlaybackSteps.Advance(_editor));
-            Write($"animation {_editor.Editor.CurrentAnim?.Index} shown {_editor.SelectedAnim?.Node.Index} timeline {_timeline.Value} of {_timeline.Maximum} | {_editor.Timeline.StatusText} | view {DescribeView()}");
+            Write($"animation {_editor.Editor.CurrentAnim?.Index} shown {_editor.AnimationList.SelectedAnim?.Node.Index} timeline {_timeline.Value} of {_timeline.Maximum} | {_editor.Timeline.StatusText} | view {DescribeView()}");
         }
     }
 
@@ -135,7 +135,7 @@ internal sealed class AnimationEditorTrace : IDisposable
     }
 
     private void Heard(string message)
-        => Write($"> {message} | shown {_editor.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} of {_editor.Editor.Animations.Count} name '{_editor.Parameters.AnimName}' end {N(_editor.Parameters.EndFrame)}" +
+        => Write($"> {message} | shown {_editor.AnimationList.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} of {_editor.Editor.Animations.Count} name '{_editor.Parameters.AnimName}' end {N(_editor.Parameters.EndFrame)}" +
             $" timeline {_timeline.Value} box {N(_editor.KeyFrame.BBoxMinX)} undo {_editor.UndoCommand.CanExecute(null)} save {_editor.SaveCommand.CanExecute(null)} playing {_editor.Playback.IsPlaying}");
 
     private string DescribeTimeline()

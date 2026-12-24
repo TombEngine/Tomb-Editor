@@ -51,7 +51,7 @@ internal static class AnimationEditorInWindow
     /// <param name="editor">The view model.</param>
     /// <param name="index">The index of the animation.</param>
     public static void Select(this AnimationEditorWindowViewModel editor, int index)
-        => editor.SelectedAnim = editor.Animations.Single(item => item.Node.Index == index);
+        => editor.AnimationList.SelectedAnim = editor.AnimationList.Animations.Single(item => item.Node.Index == index);
 
     /// <summary>Describes all animations as a save would write them.</summary>
     /// <param name="editor">The editor.</param>

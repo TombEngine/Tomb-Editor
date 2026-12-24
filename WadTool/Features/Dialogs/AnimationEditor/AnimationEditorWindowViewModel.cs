@@ -46,16 +46,12 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private PanelRenderingAnimationEditor? _panel;
     private AnimationTrackBar? _timeline;
-    private bool _rebuildingList;
     private bool _undoPossible;
     private bool _redoPossible;
 
     [ObservableProperty] private bool _hasBlending;
     [ObservableProperty] private bool _hasRootMotion;
     [ObservableProperty] private bool _hasSkinnedMeshes;
-    [ObservableProperty] private AnimListItem? _selectedAnim;
-
-    public RangeObservableCollection<AnimListItem> Animations { get; } = new();
 
     /// <summary>Gets what the 3D view draws and how the playback moves it.</summary>
     public AnimationEditorViewOptions ViewOptions { get; }
@@ -81,6 +77,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the playback.</summary>
     public AnimationEditorPlayback Playback { get; }
 
+    /// <summary>Gets the animation list.</summary>
+    public AnimationEditorList AnimationList { get; }
+
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
 
@@ -97,15 +96,12 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _messenger = messenger;
         _toolWindows = EditorToolWindows.Of(session);
         Configuration = configuration;
-        ListSelection = new AnimationListSelection(Animations, () => SelectedAnim is not null);
         _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, _moveableId);
-        _listEdits = new AnimationListEdits(_editor, ListSelection);
         _context = new AnimationEditorContext(_editor, Notifications);
         _context.SavedChanged += OnSavedChanged;
         ViewOptions = new AnimationEditorViewOptions(_context);
         Sounds = new AnimationEditorSounds(_context, referenceLevel);
         Parameters = new AnimationEditorParameters(_context);
-        Parameters.Renamed += UpdateSelectedLabel;
 
         // The playback blends two animations into a pose that is no key frame, whose numbers cannot be typed.
         var blend = new AnimBlendPreviewState();
@@ -114,7 +110,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Skeleton = new AnimationEditorSkeleton(_context, KeyFrame);
         BoundingBox = new AnimationEditorBoundingBox(_context, Skeleton, KeyFrame);
         Timeline = new AnimationEditorTimeline(_context, Parameters, KeyFrame, Sounds);
-        Playback = new AnimationEditorPlayback(_context, Timeline, blend) { ShowAnimation = index => SelectAnimByIndex(index) };
+        Playback = new AnimationEditorPlayback(_context, Timeline, blend);
+        AnimationList = new AnimationEditorList(_context, Parameters, KeyFrame, Timeline, Playback);
+        Playback.ShowAnimation = index => AnimationList.Show(index);
+        _listEdits = new AnimationListEdits(_editor, AnimationList.Selection);
         ShowTitle();
     }
 
@@ -154,9 +153,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Skeleton.Read(panel.Model);
         Sounds.UpdateReferenceLevel();
 
-        RebuildAnimationsList();
-        if (Animations.Count > 0)
-            SelectedAnim = Animations[0];
+        AnimationList.Rebuild();
+        if (AnimationList.Animations.Count > 0)
+            AnimationList.SelectedAnim = AnimationList.Animations[0];
 
         // The WinForms grid selects its first row on load, which selects the root mesh and draws its gizmo.
         if (Skeleton.Bones.Count > 0)
@@ -192,7 +191,14 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private void OnAnimationChanged(AnimationChangedMessage message)
     {
         OnCurrentAnimationChanged();
-        ReplaceAnimationItem(message.Animation, message.Focus);
+        AnimationList.Replace(message.Animation, message.Focus);
+    }
+
+    // An undo step put the list back.
+    private void OnAnimationListChanged(AnimationListChangedMessage message)
+    {
+        ReloadStateChangesWindow();
+        AnimationList.Restore(message);
     }
 
     private void OnCurrentAnimationChanged()
@@ -217,65 +223,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private void OnUndoMessageSent(object? sender, UndoManager.UndoManagerMessageEventArgs e)
         => _context.ShowPopup(e.Message, PopupType.Warning);
 
-    /// <summary>A click on the animation list resets the chained playback start and the grid position.</summary>
-    public void ResetChainedPlaybackStart()
-    {
-        if (_editor.CurrentAnim is null || SelectedAnim is null)
-            return;
-
-        Playback.RestartAtCurrentAnimation();
-    }
-
-    partial void OnSelectedAnimChanged(AnimListItem? value)
-    {
-        // An empty selection keeps the current animation.
-        if (_rebuildingList || value is null)
-            return;
-
-        SelectAnimation(value.Node);
-        _editor.CheckAnimationIntegrity(value.Node.WadAnimation);
-    }
-
-    private void SelectAnimation(AnimationNode? node)
-    {
-        if (_timeline is null || _panel is null)
-            return;
-
-        bool sameAnimSameSize = _editor.CurrentAnim is not null && node is not null && _editor.CurrentAnim.Index == node.Index &&
-            _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == node.DirectXAnimation.KeyFrames.Count;
-
-        var previousAnim = _editor.CurrentAnim;
-        _editor.CurrentAnim = node;
-
-        _editor.Edit.End();
-        Parameters.Read(node);
-        _timeline.Animation = node;
-
-        Timeline.ReadKeyFrames();
-
-        if (!sameAnimSameSize)
-        {
-            if (!Playback.IsPlaying)
-                _timeline.Value = 0;
-            Timeline.SelectFrame();
-            _timeline.ResetSelection();
-        }
-
-        if (node?.DirectXAnimation.KeyFrames.Count > 0)
-            _panel.Model.BuildAnimationPose(_editor.CurrentKeyFrame);
-
-        // Continue scrolling the grid if we're in chain playback mode.
-        if (!(Configuration.AnimationEditor_ChainPlayback && Playback.IsPlaying))
-            _panel.GridPosition = Vector3.Zero;
-
-        _panel.Invalidate();
-
-        Timeline.UpdateStatus();
-
-        if (_editor.CurrentAnim is not null)
-            _editor.Messenger.Send(new CurrentAnimationChangedMessage(previousAnim, _editor.CurrentAnim));
-    }
-
     /// <summary>Clears the mesh, bone list and timeline selections (Escape).</summary>
     public void ClearSelections()
     {
@@ -289,6 +236,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Skeleton.SelectedBoneItem = null;
         _timeline?.ResetSelection();
     }
+
+    /// <summary>Allows the next parameter edit to push a fresh undo step.</summary>
+    public void ResetUndoCoalescing() => _editor.Edit.End();
 
     [RelayCommand]
     private void Ok()

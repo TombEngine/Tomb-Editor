@@ -69,9 +69,7 @@ public partial class AnimationEditorWindowViewModel
 
         _listEdits.Add(node);
 
-        var item = new AnimListItem(node, "(" + node.Index + ") " + node.WadAnimation.Name);
-        Animations.Add(item);
-        SelectedAnim = item;
+        AnimationList.AddRow(node);
         _context.IsSaved = false;
         NameFocusRequested?.Invoke(this, EventArgs.Empty);
     }
@@ -245,10 +243,24 @@ public partial class AnimationEditorWindowViewModel
             return;
 
         ReloadStateChangesWindow();
-        RebuildAnimationsList();
+        AnimationList.Rebuild();
         _panel?.Invalidate();
         _context.IsSaved = false;
         _timeline?.Invalidate();
+    }
+
+    [RelayCommand]
+    private void DeleteSelectedAnimations()
+    {
+        IReadOnlyList<AnimationNode> nodes = AnimationList.Selection.Shown;
+
+        if (nodes.Count == 0)
+            return;
+
+        if (UserDialogs.Show(_context.Owner, AnimationEditorContext.Localize("MsgConfirmDeleteSelected"), "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
+            return;
+
+        DeleteAnimations(nodes);
     }
 
     [RelayCommand]
@@ -277,8 +289,8 @@ public partial class AnimationEditorWindowViewModel
         pastedAnim.WadAnimation.Name += " - Copy";
 
         _listEdits.Add(pastedAnim);
-        RebuildAnimationsList();
-        SelectAnimByIndex(animationIndex);
+        AnimationList.Rebuild();
+        AnimationList.Show(animationIndex);
         _context.IsSaved = false;
     }
 
@@ -291,8 +303,8 @@ public partial class AnimationEditorWindowViewModel
         var pastedAnim = _editor.ClipboardNode.Clone(animationIndex);
         _editor.Animations[animationIndex] = pastedAnim;
         pastedAnim.WadAnimation.Name += " - Copy";
-        RebuildAnimationsList();
-        SelectAnimByIndex(animationIndex);
+        AnimationList.Rebuild();
+        AnimationList.Show(animationIndex);
         _context.IsSaved = false;
     }
 
@@ -312,8 +324,8 @@ public partial class AnimationEditorWindowViewModel
 
         ReloadStateChangesWindow();
         ReloadAnimCommandsWindow();
-        RebuildAnimationsList();
-        SelectAnimByIndex(_editor.Animations.Count - 1);
+        AnimationList.Rebuild();
+        AnimationList.Show(_editor.Animations.Count - 1);
         _context.IsSaved = false;
     }
 }

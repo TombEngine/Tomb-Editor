@@ -24,7 +24,7 @@
                     AutomationProperties.Name="{tombLib:Localize ~Common.Search}"
                     ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
                     FilteredList="{Binding ElementName=animationList}"
-                    SearchText="{Binding FilterText}"
+                    SearchText="{Binding AnimationList.FilterText}"
                     ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.NumericalInputFilterByState}"
                     Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
 
@@ -43,8 +43,8 @@
                     x:Name="animationList"
                     PreviewMouseLeftButtonUp="OnAnimationListClick"
                     DisplayMemberPath="Label"
-                    ItemsSource="{Binding Animations}"
-                    SelectedItem="{Binding SelectedAnim, Mode=TwoWay}"
+                    ItemsSource="{Binding AnimationList.Animations}"
+                    SelectedItem="{Binding AnimationList.SelectedAnim, Mode=TwoWay}"
                     SelectionMode="Extended" />
             </DockPanel>
         </Border>

@@ -58,18 +58,18 @@ public sealed class AnimationEditorDeleteTests
             var editor = window.Editor;
             AnimationNode deleted = editor.Animations[0];
             deleted.WadAnimation.Name = "TheOnlyMatch";
-            window.FilterText = "TheOnlyMatch";
+            window.AnimationList.FilterText = "TheOnlyMatch";
 
-            Assert.AreSame(deleted, window.Animations.Single().Node);
+            Assert.AreSame(deleted, window.AnimationList.Animations.Single().Node);
 
             // The view, which follows the selection, is not there.
             editor.CurrentAnim = deleted;
 
             window.DeleteAnimations([deleted]);
 
-            CollectionAssert.Contains(editor.Animations, window.SelectedAnim?.Node, "An edit of the deleted animation would come back over another one with the undo.");
-            Assert.AreEqual(editor.Animations.Count, window.Animations.Count);
-            Assert.AreEqual(string.Empty, window.FilterText);
+            CollectionAssert.Contains(editor.Animations, window.AnimationList.SelectedAnim?.Node, "An edit of the deleted animation would come back over another one with the undo.");
+            Assert.AreEqual(editor.Animations.Count, window.AnimationList.Animations.Count);
+            Assert.AreEqual(string.Empty, window.AnimationList.FilterText);
         });
     }
 

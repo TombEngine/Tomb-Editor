@@ -58,7 +58,7 @@ public sealed class AnimationListUndoTests
                 () => Delete(editor, view, 0, 1, 2),
                 () => editor.AddAnimationCommand.Execute(null));
 
-            Assert.AreEqual(1, editor.Animations.Count);
+            Assert.AreEqual(1, editor.AnimationList.Animations.Count);
         });
     }
 
@@ -74,7 +74,7 @@ public sealed class AnimationListUndoTests
 
             editor.UndoCommand.Execute(null);
             Assert.AreEqual("0 2", Selected(editor));
-            Assert.AreEqual(2, editor.SelectedAnim?.Node.Index);
+            Assert.AreEqual(2, editor.AnimationList.SelectedAnim?.Node.Index);
 
             editor.UndoCommand.Execute(null);
             Assert.AreEqual("1", Selected(editor));
@@ -93,12 +93,12 @@ public sealed class AnimationListUndoTests
         AnimationEditorInWindow.Run((editor, view, _) =>
         {
             Delete(editor, view, 0);
-            editor.FilterText = "Jump";
+            editor.AnimationList.FilterText = "Jump";
             editor.UndoCommand.Execute(null);
 
-            Assert.AreEqual(string.Empty, editor.FilterText);
-            Assert.AreEqual(3, editor.Animations.Count);
-            Assert.AreEqual(0, editor.SelectedAnim?.Node.Index);
+            Assert.AreEqual(string.Empty, editor.AnimationList.FilterText);
+            Assert.AreEqual(3, editor.AnimationList.Animations.Count);
+            Assert.AreEqual(0, editor.AnimationList.SelectedAnim?.Node.Index);
         });
     }
 
@@ -174,7 +174,7 @@ public sealed class AnimationListUndoTests
                 editor.DeleteSelectedAnimationsCommand.Execute(null);
             });
 
-            Assert.AreEqual(1, editor.Animations.Count);
+            Assert.AreEqual(1, editor.AnimationList.Animations.Count);
         });
     }
 
@@ -302,15 +302,15 @@ public sealed class AnimationListUndoTests
 
     private static string DescribeWhatTheListShows(AnimationEditorWindowViewModel editor)
     {
-        CollectionAssert.AreEqual(editor.Editor.Animations, editor.Animations.Select(static item => item.Node).ToList());
-        Assert.AreSame(editor.Editor.CurrentAnim, editor.SelectedAnim?.Node);
-        CollectionAssert.AreEqual(editor.Animations.Select(static item => "(" + item.Node.Index + ") " + item.Node.WadAnimation.Name).ToArray(), editor.Animations.Select(static item => item.Label).ToArray());
+        CollectionAssert.AreEqual(editor.Editor.Animations, editor.AnimationList.Animations.Select(static item => item.Node).ToList());
+        Assert.AreSame(editor.Editor.CurrentAnim, editor.AnimationList.SelectedAnim?.Node);
+        CollectionAssert.AreEqual(editor.AnimationList.Animations.Select(static item => "(" + item.Node.Index + ") " + item.Node.WadAnimation.Name).ToArray(), editor.AnimationList.Animations.Select(static item => item.Label).ToArray());
 
         return editor.Editor.Describe();
     }
 
     private static string Selected(AnimationEditorWindowViewModel editor)
-        => string.Join(" ", editor.ListSelection.Shown.Select(static node => node.Index).Order());
+        => string.Join(" ", editor.AnimationList.Selection.Shown.Select(static node => node.Index).Order());
 
     private static void Edit(AnimationEditorWindowViewModel editor, int index, string name)
     {
@@ -336,16 +336,16 @@ public sealed class AnimationListUndoTests
     private static void Delete(AnimationEditorWindowViewModel editor, AnimationEditorWindow view, params int[] indexes)
     {
         SelectRows(editor, view, indexes);
-        editor.DeleteAnimations(editor.ListSelection.Shown);
+        editor.DeleteAnimations(editor.AnimationList.Selection.Shown);
     }
 
     private static void SelectRows(AnimationEditorWindowViewModel editor, AnimationEditorWindow view, params int[] indexes)
     {
-        ListBox list = InputWindow.Find<ListBox>(view).First(list => ReferenceEquals(list.ItemsSource, editor.Animations));
+        ListBox list = InputWindow.Find<ListBox>(view).First(list => ReferenceEquals(list.ItemsSource, editor.AnimationList.Animations));
 
         editor.Select(indexes[0]);
 
-        foreach (AnimListItem item in editor.Animations.Where(item => indexes.Contains(item.Node.Index) && !list.SelectedItems.Contains(item)).ToList())
+        foreach (AnimListItem item in editor.AnimationList.Animations.Where(item => indexes.Contains(item.Node.Index) && !list.SelectedItems.Contains(item)).ToList())
             list.SelectedItems.Add(item);
     }
 
