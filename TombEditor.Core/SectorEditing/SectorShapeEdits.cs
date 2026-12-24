@@ -64,7 +64,7 @@ public static class SectorShapeEdits
                 SplitAtExtremeCorner(ref surface, highest: !ceiling);
                 surface.JoinStepHalf();
                 surface.SplitDirectionToggled = false;
-                sector.FixHeights();
+                FixHeightsAs(sector, SectorType.Floor);
             }
 
             sector.Type = SectorType.Floor;
@@ -96,7 +96,7 @@ public static class SectorShapeEdits
                         sector.Ceiling.JoinStepHalf();
 
                     sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
-                    sector.FixHeights();
+                    FixHeightsAs(sector, SectorType.Wall);
                 }
             }
             else
@@ -105,7 +105,7 @@ public static class SectorShapeEdits
                 sector.Floor.JoinStepHalf();
                 sector.Ceiling.JoinStepHalf();
                 sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
-                sector.FixHeights();
+                FixHeightsAs(sector, SectorType.Wall);
             }
 
             sector.Type = SectorType.Wall;
@@ -170,6 +170,13 @@ public static class SectorShapeEdits
         }
 
         return diagonalWallsTurned;
+    }
+
+    // The halves of a step may cross and those of a diagonal wall may not, so the heights are fixed as those of the sector that it becomes.
+    private static void FixHeightsAs(Sector sector, SectorType type)
+    {
+        sector.Type = type;
+        sector.FixHeights();
     }
 
     private static IEnumerable<Sector> SectorsOf(Room room, SectorRegion region)

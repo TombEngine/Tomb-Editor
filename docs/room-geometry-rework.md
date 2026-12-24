@@ -138,7 +138,7 @@ The callers move along. No empty forwarding methods stay behind.
 | Closing seams per room | a step after the light, only when compiling; it can come before the rework and then moves here | none |
 | Brushes, with splits and loop cuts | an object in the room with a face list of its own | a second kind of `FaceId` |
 | Diagonal ghost blocks | collision of the sector, not the faces | none |
-| Crossing halves | two more numbers in `SectorFace`, at the end | a small part of the builder |
+| Crossing halves (done) | two more numbers in `SectorFace`, at the end | `CrossingStepWalls`, called by the builder |
 | Visibility groups | a filter when drawing and picking | none |
 
 **Is it good enough?** Decals are the test. They come right after the rework. If they need changes in code that has nothing to do with textures, the list is not finished and gets repaired then, before anything
@@ -183,7 +183,7 @@ worth doing by hand.
 
 ## 8. Not part of it
 
-- No new values in `SectorFace` (crossing halves bring theirs later) and no free corners in a sector.
+- No new values in `SectorFace` (crossing halves have brought theirs since) and no free corners in a sector.
 - No faces, layers, cells or brushes "for later". Only the wrapper of section 4.2.
 - No partial rebuild of a room and no new geometry library.
 - No change of the order in trap 1. Sorted faces might even pack textures better, but that changes every level and is a question for the texture packers.

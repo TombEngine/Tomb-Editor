@@ -256,6 +256,42 @@ public class DiagonalStepCollisionTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void AStepWhoseHalvesCrossKeepsTheHeightsTheEngineCanWriteAndHasAWarningOfItsOwn(TRVersion.Game game)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            // The main halves are flat at 3 and 9 clicks; the step half is two clicks on its own side at the end of the lower X and one past the main half at the other.
+            var floor = new Corners(3, 3, 3, 3).With(Apex(split), 1);
+            var ceiling = new Corners(9, 9, 9, 9).With(Apex(split), 11);
+
+            Room room = BuildRoom(game, builder => builder
+                .FloorCorners(X, Z, floor.XnZp * Click, floor.XpZp * Click, floor.XpZn * Click, floor.XnZn * Click, split)
+                .CeilingCorners(X, Z, ceiling.XnZp * Click, ceiling.XpZp * Click, ceiling.XpZn * Click, ceiling.XnZn * Click, split));
+
+            DetachStepHalf(room, isCeiling: false, riseAtLowXEnd: -2, riseAtHighXEnd: 1);
+            DetachStepHalf(room, isCeiling: true, riseAtLowXEnd: 2, riseAtHighXEnd: -1);
+
+            // One slope for the whole surface has the heights of neither half.
+            if (game != TRVersion.Game.TR2)
+                AssertCollisionMatchesRender(game, room, mainHalfOnly: game == TRVersion.Game.TR4, $"{split}");
+
+            if (game == TRVersion.Game.TombEngine)
+                continue; // Its warnings come from the compilation of a level.
+
+            foreach (bool isCeiling in new[] { false, true })
+            {
+                var warnings = CompiledSurface(game, room, isCeiling).Warnings;
+                Assert.AreEqual(1, warnings.Count, $"{split}: {string.Join(" ", warnings)}");
+                StringAssert.Contains(warnings[0],
+                    $"Diagonal {(isCeiling ? "ceiling" : "floor")} step in room '{room}' at {new VectorInt2(X, Z)} has two halves that cross");
+            }
+        }
+    }
+
+    [TestMethod]
     public void TR2WarnsThatItCannotWriteADetachedStepHalf()
     {
         foreach (DiagonalSplit split in s_splits)

@@ -2066,27 +2066,43 @@ namespace TombLib.LevelData
             {
                 bool stepIsLimited = increment != 0 && increment > 0 == (vertical.IsOnCeiling() ^ diagonalStep);
 
+                if (stepIsLimited && !sector.IsAnyWall && vertical is SectorVerticalPart.QA or SectorVerticalPart.WS)
+                {
+                    RaiseTowardOtherHalf(sector, x, z, vertical, diagonalStep, increment, autoSwitch);
+                    return;
+                }
+
                 if ((split == DiagonalSplit.XpZn && sector.GetHeight(vertical, SectorEdge.XnZp) == sector.GetHeight(vertical, SectorEdge.XpZp) && stepIsLimited) ||
                     (split == DiagonalSplit.XnZn && sector.GetHeight(vertical, SectorEdge.XpZp) == sector.GetHeight(vertical, SectorEdge.XpZn) && stepIsLimited) ||
                     (split == DiagonalSplit.XnZp && sector.GetHeight(vertical, SectorEdge.XpZn) == sector.GetHeight(vertical, SectorEdge.XnZn) && stepIsLimited) ||
                     (split == DiagonalSplit.XpZp && sector.GetHeight(vertical, SectorEdge.XnZn) == sector.GetHeight(vertical, SectorEdge.XnZp) && stepIsLimited))
                 {
-                    if (sector.IsAnyWall && autoSwitch)
-                        RaiseSector(x, z, vertical, increment, !diagonalStep);
-                    else
-                    {
-                        if (autoSwitch)
-                        {
-                            sector.Transform(new RectTransformation { QuadrantRotation = 2 }, vertical.IsOnFloor());
-                            RaiseSector(x, z, vertical, increment, !diagonalStep);
-                        }
-
+                    if (!autoSwitch)
                         return;
-                    }
+
+                    RaiseSector(x, z, vertical, increment, !diagonalStep);
                 }
             }
 
             RaiseSector(x, z, vertical, increment, diagonalStep);
+        }
+
+        // Moves one half of a diagonal step toward the other half, until they have met at both ends of the diagonal: past that the step would be turned round. The drag tool turns it there.
+        private void RaiseTowardOtherHalf(Sector sector, int x, int z, SectorVerticalPart vertical, bool diagonalStep, int increment, bool autoSwitch)
+        {
+            bool isFloor = vertical.IsOnFloor();
+            (int atLowXEnd, int atHighXEnd) = (isFloor ? sector.Floor : sector.Ceiling).GetStepDepth(isFloor);
+            int distance = Math.Max(atLowXEnd, atHighXEnd);
+
+            if (distance > 0)
+            {
+                RaiseSector(x, z, vertical, Math.Sign(increment) * Math.Min(Math.Abs(increment), distance), diagonalStep);
+            }
+            else if (autoSwitch)
+            {
+                sector.Transform(new RectTransformation { QuadrantRotation = 2 }, isFloor);
+                RaiseSector(x, z, vertical, increment, !diagonalStep);
+            }
         }
 
         bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter other) => this == other;

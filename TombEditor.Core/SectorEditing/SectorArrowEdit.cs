@@ -99,8 +99,9 @@ public static class SectorArrowEdit
     /// </para>
     /// <para>
     /// An edge, corner or diagonal arrow moves only the corners of the key's half that the arrow names (<see cref="MovedCorners"/>). The step half detaches first, so its own corners can
-    /// move apart from the apex. At a diagonal corner a half moves at most to the other half, so the halves never cross: a floor's step half stays at or below its main half, a
-    /// ceiling's at or above. The main half of a diagonal wall whose open half is not detached is the wall, which is not limited, as before.
+    /// move apart from the apex. The halves of a step may cross: one end of the diagonal may have the step half past the main half, above it on a floor and below it on a ceiling.
+    /// Not both, which is the step turned round: the second end moves at most to the other half. The halves of a diagonal wall do not cross, so there each end stops. The main half of
+    /// a diagonal wall whose open half is not detached is the wall, which is not limited, as before.
     /// </para>
     /// <para>The extra floor and ceiling splits have no halves: they move by the arrow as before, except the corners that the split of a diagonal wall keeps.</para>
     /// </remarks>
@@ -146,10 +147,11 @@ public static class SectorArrowEdit
         }
 
         // The halves of a diagonal wall whose open half has no heights of its own do not limit each other, as the wall's corners never did.
-        bool limited = surface.StepHalfDetached || sector.Type != SectorType.Wall;
+        bool canCross = sector.Type != SectorType.Wall;
+        bool limited = surface.StepHalfDetached || canCross;
 
         if (arrow == ArrowType.EntireFace)
-            return MoveWholeHalf(ref surface, half, isFloor, increment);
+            return MoveWholeHalf(ref surface, half, isFloor, canCross, increment);
 
         // The edit works on a copy, so a step half that ends up not moving is not left detached.
         SectorSurface edited = surface;
@@ -161,6 +163,10 @@ public static class SectorArrowEdit
             limited = true;
         }
 
+        (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
+        SectorCorners diagonal = atLowXEnd.ToCorners() | atHighXEnd.ToCorners();
+        bool movesBothEnds = (moved & diagonal) == diagonal;
+        SectorSurface before = edited;
         bool changed = false;
 
         for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
@@ -168,8 +174,8 @@ public static class SectorArrowEdit
             if ((moved & corner.ToCorners()) == 0)
                 continue;
 
-            int height = edited.GetHeight(corner, half);
-            int target = limited && split.IsDiagonalCorner(corner) ? Limit(edited, corner, half, isFloor, height, increment) : height + increment;
+            int height = before.GetHeight(corner, half);
+            int target = limited && split.IsDiagonalCorner(corner) ? Limit(before, corner, half, isFloor, canCross, movesBothEnds, height, increment) : height + increment;
 
             if (target == height)
                 continue;
@@ -184,29 +190,18 @@ public static class SectorArrowEdit
         return changed;
     }
 
-    // A detached half moves whole by the increment, or less when it would pass the other half at a diagonal corner; it keeps its shape.
-    private static bool MoveWholeHalf(ref SectorSurface surface, SurfaceHalf half, bool isFloor, int increment)
+    // A detached half moves whole by the increment, or less when it would pass the other half at both ends of the diagonal (at one end of a diagonal wall); it keeps its shape.
+    private static bool MoveWholeHalf(ref SectorSurface surface, SurfaceHalf half, bool isFloor, bool canCross, int increment)
     {
-        DiagonalSplit split = surface.DiagonalSplit;
-        (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
-        int shift = increment;
-
-        foreach (SectorEdge corner in (ReadOnlySpan<SectorEdge>)[atLowXEnd, atHighXEnd])
-        {
-            int height = surface.GetHeight(corner, half);
-            int allowed = Limit(surface, corner, half, isFloor, height, increment) - height;
-
-            if (Math.Abs(allowed) < Math.Abs(shift))
-                shift = allowed;
-        }
+        SectorEdge apex = surface.DiagonalSplit.GetApex();
+        (int first, int second) = surface.GetStepDepth(isFloor);
+        int shift = LimitedShift(half, isFloor, canCross ? Math.Max(first, second) : Math.Min(first, second), increment);
 
         if (shift == 0)
             return false;
 
         if (half == SurfaceHalf.Main)
         {
-            SectorEdge apex = split.GetApex();
-
             for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
             {
                 if (corner != apex)
@@ -216,7 +211,6 @@ public static class SectorArrowEdit
         else
         {
             (int stepAtLowXEnd, int stepAtHighXEnd) = surface.GetStepDiagonal();
-            SectorEdge apex = split.GetApex();
             surface.SetHeight(apex, surface.GetHeight(apex) + shift);
             surface.SetStepDiagonal(stepAtLowXEnd + shift, stepAtHighXEnd + shift);
         }
@@ -224,20 +218,29 @@ public static class SectorArrowEdit
         return true;
     }
 
-    // The height that a corner of a half moves to at a diagonal corner: the increment, but not past the other half when it moves toward it. A floor's step half stays at or below
-    // its main half and a ceiling's at or above, so on a floor the main half moves toward the step half downward and the step half toward the main half upward, and the other way
-    // round on a ceiling. A corner already past the other half does not move further toward it.
-    private static int Limit(in SectorSurface surface, SectorEdge corner, SurfaceHalf half, bool isFloor, int height, int increment)
+    // The height that a corner of a half moves to at a diagonal corner: the increment, but not past the other half when it moves toward it, unless the halves can cross and are not past
+    // each other at the other end of the diagonal. A corner already past the other half does not move further toward it then. Two ends that move together where the halves can cross keep
+    // their shape: both stop where the second one meets the other half.
+    private static int Limit(in SectorSurface surface, SectorEdge corner, SurfaceHalf half, bool isFloor, bool canCross, bool movesBothEnds, int height, int increment)
     {
-        int target = height + increment;
-        bool towardOther = (half == SurfaceHalf.Main) == isFloor ? increment < 0 : increment > 0;
+        (int atLowXEnd, int atHighXEnd) = surface.GetStepDepth(isFloor);
+        bool isLowXEnd = corner == surface.DiagonalSplit.GetDiagonalCorners().AtLowXEnd;
+        (int distance, int otherDistance) = isLowXEnd ? (atLowXEnd, atHighXEnd) : (atHighXEnd, atLowXEnd);
 
-        if (!towardOther)
-            return target;
+        if (canCross && !movesBothEnds && otherDistance >= 0)
+            return height + increment;
 
-        int other = surface.GetHeight(corner, half == SurfaceHalf.Main ? SurfaceHalf.Step : SurfaceHalf.Main);
-        return increment < 0 ? Math.Max(target, Math.Min(height, other)) : Math.Min(target, Math.Max(height, other));
+        return height + LimitedShift(half, isFloor, canCross && movesBothEnds ? Math.Max(distance, otherDistance) : distance, increment);
     }
+
+    // The increment, but no more than a distance when the half moves toward the other one.
+    private static int LimitedShift(SurfaceHalf half, bool isFloor, int distance, int increment)
+        => MovesTowardOther(half, isFloor, increment) ? Math.Sign(increment) * Math.Min(Math.Abs(increment), Math.Max(distance, 0)) : increment;
+
+    // A floor's step half is below its main half and a ceiling's above, so on a floor the main half moves toward the step half downward and the step half toward the main half upward, and
+    // the other way round on a ceiling.
+    private static bool MovesTowardOther(SurfaceHalf half, bool isFloor, int increment)
+        => (half == SurfaceHalf.Main) == isFloor ? increment < 0 : increment > 0;
 
     // An extra split has no halves: the whole face raises all of it, a corner arrow its corner, and an edge or a diagonal its two corners except the one that the split of a diagonal
     // wall keeps (the apex of the split).

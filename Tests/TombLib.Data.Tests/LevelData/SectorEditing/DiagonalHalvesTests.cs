@@ -157,19 +157,21 @@ public sealed class DiagonalHalvesTests
     }
 
     [TestMethod]
-    public void AJoinedStepHalfDoesNotEndUpPastTheMainHalf()
+    [DataRow(6, 6, 2)]
+    [DataRow(10, 8, 1)]
+    public void AJoinedStepHalfMayCrossTheMainHalfButIsNotPastItAtBothEnds(int apex, int expected, int walls)
     {
-        // The step half rises from one click to an apex at six, and the main half has its corners on the diagonal at four and at eight.
+        // The step half rises from one click to its apex, and the main half has its corners on the diagonal at four and at eight.
         Room room = BuildStep(DiagonalSplit.XpZn, floor: true);
         Sector sector = room.Sectors[1, 1];
-        sector.Floor = new SectorSurface { XnZp = 6 * Click, XpZp = 4 * Click, XpZn = 8 * Click, XnZn = 8 * Click, DiagonalSplit = DiagonalSplit.XpZn };
+        sector.Floor = new SectorSurface { XnZp = apex * Click, XpZp = 4 * Click, XpZn = 8 * Click, XnZn = 8 * Click, DiagonalSplit = DiagonalSplit.XpZn };
         sector.Floor.SetStepDiagonal(Click, Click);
 
         Assert.IsTrue(DiagonalHalves.Join(sector, SectorVerticalPart.QA));
         room.BuildGeometry();
 
-        Assert.AreEqual(4 * Click, sector.Floor.XnZp, "The flat step is level with the lower corner of the main half.");
-        Assert.AreEqual(1, RoomWalls.FacesOf(room, new VectorInt2(1, 1), Direction.Diagonal).Count, "The wall between the halves is drawn.");
+        Assert.AreEqual(expected * Click, sector.Floor.XnZp, "The flat step is no higher than the higher corner of the main half.");
+        Assert.AreEqual(walls, RoomWalls.FacesOf(room, new VectorInt2(1, 1), Direction.Diagonal).Count, "The walls between the halves are drawn.");
         Assert.AreEqual(0, RoomWalls.FindFaults(room).Count, "Nothing is open around the step.");
     }
 

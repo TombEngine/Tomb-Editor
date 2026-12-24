@@ -43,6 +43,13 @@ internal readonly struct RoomSectorShape
     /// </summary>
     public readonly bool StepHalfHasOwnHeights;
 
+    /// <summary>
+    /// Gets whether the surface is a diagonal step whose step half has heights of its own and crosses the main half in the middle of the sector (<see cref="SectorSurface.HalvesCross"/>).
+    /// A flat step half that a sloped main half crosses is a shape of older levels, whose warning is that of <see cref="StepHalfApproximation"/>. The halves of a diagonal wall do
+    /// not cross, and a surface that is all portal has no collision to get wrong.
+    /// </summary>
+    public readonly bool HalvesCross;
+
     /// <summary>Reads a floor or ceiling of a sector.</summary>
     /// <param name="sector">The sector.</param>
     /// <param name="floor">Whether to read the floor instead of the ceiling.</param>
@@ -51,7 +58,8 @@ internal readonly struct RoomSectorShape
     /// <param name="rules">The rules of the engine.</param>
     public RoomSectorShape(Sector sector, bool floor, Room.RoomConnectionType portalType, bool wall, SectorShapeRules rules)
     {
-        SectorSurface surface = rules.ToEngineUnits(floor ? sector.Floor : sector.Ceiling);
+        SectorSurface collision = floor ? sector.Floor : sector.Ceiling;
+        SectorSurface surface = rules.ToEngineUnits(collision);
         SectorSurface ghost = sector.HasGhostBlock ? rules.ToEngineUnits(sector.GhostBlock.GetActingOffsets(floor)) : default;
 
         var heights = new ShapeHeights(surface.XnZn + ghost.XnZn, surface.XnZp + ghost.XnZp, surface.XpZn + ghost.XpZn, surface.XpZp + ghost.XpZp,
@@ -124,6 +132,7 @@ internal readonly struct RoomSectorShape
         DiagonalStepAtXp = heights.StepAtXp;
         StepHalfApproximation = heights.StepHalfApproximation;
         StepHalfHasOwnHeights = StepHalfShape.HasOwnHeights(surface);
+        HalvesCross = !wall && !(SplitPortalFirst && SplitPortalSecond) && collision.StepHalfDetached && collision.HalvesCross;
     }
 
     /// <summary>Reads the floor and the ceiling of a sector that is not a complete wall, each with the traversable portal through it.</summary>
@@ -139,6 +148,13 @@ internal readonly struct RoomSectorShape
         return (new RoomSectorShape(sector, true, floorPortalType, sector.IsAnyWall, rules),
             new RoomSectorShape(sector, false, ceilingPortalType, sector.IsAnyWall, rules));
     }
+
+    /// <summary>Names the diagonal of the surface for a warning of a compiler.</summary>
+    /// <param name="isCeiling">Whether the shape is that of the ceiling.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="position">The position of the sector in the room.</param>
+    public string DescribeStep(bool isCeiling, Room room, VectorInt2 position)
+        => $"Diagonal {(isCeiling ? "ceiling" : "floor")} step in room '{room}' at {position}";
 
     /// <summary>Gets whether a traversable portal leads through the surface, through both triangles or one of them.</summary>
     public bool HasPortal => SplitPortalFirst || SplitPortalSecond;

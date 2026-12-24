@@ -604,10 +604,12 @@ public sealed class FaceTexturing
             case Direction.Diagonal:
                 if (section == SectorFaceType.Ceiling || sectionIsWall)
                 {
-                    var diagonalWS = SectorFace.Wall_Diagonal_WS;
-
-                    if (room.IsFaceDefined(pos.X, pos.Y, diagonalWS))
-                        segments.Add(diagonalWS, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, diagonalWS), room.GetFaceLowestPoint(pos.X, pos.Y, diagonalWS) });
+                    // A step whose halves cross also has a face on its other side.
+                    foreach (SectorFace face in (ReadOnlySpan<SectorFace>)[SectorFace.Wall_Diagonal_WS, SectorFace.Wall_Diagonal_WS_Reverse])
+                    {
+                        if (room.IsFaceDefined(pos.X, pos.Y, face))
+                            segments.Add(face, [room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face)]);
+                    }
 
                     for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
                     {
@@ -619,10 +621,11 @@ public sealed class FaceTexturing
                 }
                 if (section == SectorFaceType.Floor || sectionIsWall)
                 {
-                    var diagonalQA = SectorFace.Wall_Diagonal_QA;
-
-                    if (room.IsFaceDefined(pos.X, pos.Y, diagonalQA))
-                        segments.Add(diagonalQA, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, diagonalQA), room.GetFaceLowestPoint(pos.X, pos.Y, diagonalQA) });
+                    foreach (SectorFace face in (ReadOnlySpan<SectorFace>)[SectorFace.Wall_Diagonal_QA, SectorFace.Wall_Diagonal_QA_Reverse])
+                    {
+                        if (room.IsFaceDefined(pos.X, pos.Y, face))
+                            segments.Add(face, [room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face)]);
+                    }
 
                     for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
                     {

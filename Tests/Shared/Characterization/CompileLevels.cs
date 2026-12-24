@@ -49,6 +49,7 @@ public static class CompileLevels
         ["Objects"] = Objects,
         ["ImportedGeometry"] = ImportedModels,
         ["DetachedHalves"] = DetachedHalves,
+        ["CrossingHalves"] = CrossingHalves,
         ["Portals"] = Portals
     };
 
@@ -460,6 +461,35 @@ public static class CompileLevels
         upper.DiagonalWall(2, 2, DiagonalSplit.XpZn);
         lower.DiagonalWall(2, 2, DiagonalSplit.XpZn);
         upper.Portal(new RectangleInt2(2, 2, 2, 2), PortalDirection.Floor, lower.Room);
+    }
+
+    // Diagonal steps whose halves cross in the middle of the sector, a column per split. The rows: a floor and a ceiling step that cross, with the step half
+    // past the main half at the end of the higher X; the same at the other end; flat step halves under a main half that slopes through them; a floor step cut by
+    // an extra split; and a floor step whose halves meet at one end and are past each other at the other.
+    private static void CrossingHalves(LevelBuilder builder)
+    {
+        RoomBuilder room = builder.AddRoom("Crossing", 11, 13);
+        DiagonalSplit[] splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
+
+        for (int i = 0; i < splits.Length; i++)
+        {
+            DiagonalSplit split = splits[i];
+            int x = 2 + 2 * i;
+
+            DetachedStep(room, x, 2, split, floor: true, main: 3, mainAtHighXEnd: 2, apex: 1, riseAtLowXEnd: -2, riseAtHighXEnd: 1);
+            DetachedStep(room, x, 2, split, floor: false, main: 9, mainAtHighXEnd: 10, apex: 11, riseAtLowXEnd: 2, riseAtHighXEnd: -1);
+
+            DetachedStep(room, x, 4, split, floor: true, main: 2, mainAtHighXEnd: 3, apex: 1, riseAtLowXEnd: 2, riseAtHighXEnd: -2);
+            DetachedStep(room, x, 4, split, floor: false, main: 10, mainAtHighXEnd: 9, apex: 11, riseAtLowXEnd: -2, riseAtHighXEnd: 2);
+
+            DetachedStep(room, x, 6, split, floor: true, main: 3, mainAtHighXEnd: 0, apex: 1, riseAtLowXEnd: -2, riseAtHighXEnd: 1);
+            DetachedStep(room, x, 6, split, floor: false, main: 9, mainAtHighXEnd: 12, apex: 11, riseAtLowXEnd: 2, riseAtHighXEnd: -1);
+
+            DetachedStep(room, x, 8, split, floor: true, main: 5, mainAtHighXEnd: 2, apex: 1, riseAtLowXEnd: -4, riseAtHighXEnd: 1);
+            room.FloorSplit(x, 8, new SectorSplit { XnZp = 3 * Click, XpZp = 3 * Click, XpZn = 3 * Click, XnZn = 3 * Click });
+
+            DetachedStep(room, x, 10, split, floor: true, main: 2, mainAtHighXEnd: 2, apex: 1, riseAtLowXEnd: 0, riseAtHighXEnd: 2);
+        }
     }
 
     // Floor and ceiling portals in every shape the compilers write a quad for, and a wall portal on each side of a room. A hall stands over three rooms:

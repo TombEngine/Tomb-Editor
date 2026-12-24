@@ -100,6 +100,19 @@ public partial struct SectorSurface
     }
 
     /// <summary>
+    /// Gets how far the step half is on its own side of the main half at the two corners on the diagonal: below it on a floor, above it on a ceiling. That is also how far the halves can move
+    /// toward each other there before they meet.
+    /// </summary>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    /// <returns>The distances in world units, the corner with the lower X first; negative where the step half is past the main half.</returns>
+    /// <exception cref="InvalidOperationException">The surface has no diagonal split.</exception>
+    public readonly (int AtLowXEnd, int AtHighXEnd) GetStepDepth(bool isFloor)
+    {
+        (int atLowXEnd, int atHighXEnd) = GetStepRise();
+        return isFloor ? (-atLowXEnd, -atHighXEnd) : (atLowXEnd, atHighXEnd);
+    }
+
+    /// <summary>
     /// Gets whether the two halves of the diagonal step cross: the step half is higher than the main half at one end of the diagonal and lower at the other. Halves that only meet at an end do
     /// not cross, and neither does a surface with no diagonal split.
     /// </summary>
@@ -113,6 +126,29 @@ public partial struct SectorSurface
             (int atLowXEnd, int atHighXEnd) = GetStepRise();
             return Math.Sign(atLowXEnd) * Math.Sign(atHighXEnd) < 0;
         }
+    }
+
+    /// <summary>
+    /// Gets whether the diagonal step has a wall that faces the main half: the step half is past the main half at one end of the diagonal and not at the other, so the halves cross or meet at
+    /// that other end. Past it at both ends is the step turned round, which has no such wall. A step half that is flat at its apex has none either: rooms from before the halves could cross hold
+    /// such steps, and they are drawn and compiled as they always were. <see cref="Sector.FixHeights"/> gives the step half its own heights when an edit makes the halves cross.
+    /// </summary>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    /// <returns><see langword="true"/> when there is such a wall; <see langword="false"/> for a surface with no diagonal split.</returns>
+    public readonly bool HasReverseWall(bool isFloor)
+    {
+        return StepHalfDetached && IsPastMainHalfAtOneEnd(isFloor);
+    }
+
+    /// <summary>Gets whether the step half is past the main half at one end of the diagonal and not at the other, whether or not it has heights of its own.</summary>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    internal readonly bool IsPastMainHalfAtOneEnd(bool isFloor)
+    {
+        if (DiagonalSplit == DiagonalSplit.None)
+            return false;
+
+        (int atLowXEnd, int atHighXEnd) = GetStepDepth(isFloor);
+        return atLowXEnd < 0 != atHighXEnd < 0;
     }
 
     /// <summary>
@@ -271,7 +307,7 @@ public partial struct SectorSurface
     /// <summary>
     /// Copies the apex into both diagonal corners of the step half and detaches it, so its shape stays the same.
     /// </summary>
-    private void DetachStepHalf()
+    internal void DetachStepHalf()
     {
         int apex = GetHeight(DiagonalSplit.GetApex());
         SetStepDiagonal(apex, apex);

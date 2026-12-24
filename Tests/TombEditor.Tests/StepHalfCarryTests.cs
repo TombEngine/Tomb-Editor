@@ -5,6 +5,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
 
 namespace TombEditor.Tests;
 
@@ -26,6 +27,8 @@ public class StepHalfCarryTests
         Sector split = room.Sectors[3, 4];
         Sector plain = room.Sectors[4, 4];
         DetachStepHalves(split);
+        split.SetFaceTexture(SectorFace.Wall_Diagonal_QA_Reverse, TextureArea.Invisible);
+        split.SetFaceTexture(SectorFace.Wall_Diagonal_WS_Reverse, TextureArea.Invisible);
 
         Sector[,] pasted = new SectorsClipboardData(room, new RectangleInt2(3, 4, 4, 4)).GetSectors();
 
@@ -34,6 +37,8 @@ public class StepHalfCarryTests
         Assert.AreEqual(split.Ceiling.GetStepDiagonal(), pasted[0, 0].Ceiling.GetStepDiagonal());
         Assert.AreEqual(split.Floor, pasted[0, 0].Floor, "The floor, its split and its corners come back as they were.");
         Assert.AreEqual(split.Ceiling, pasted[0, 0].Ceiling);
+        Assert.IsTrue(pasted[0, 0].GetFaceTexture(SectorFace.Wall_Diagonal_QA_Reverse).TextureIsInvisible, "The faces past a crossing keep their textures.");
+        Assert.IsTrue(pasted[0, 0].GetFaceTexture(SectorFace.Wall_Diagonal_WS_Reverse).TextureIsInvisible);
         Assert.AreEqual(plain.Floor, pasted[1, 0].Floor, "A sector without a split comes back without a step half.");
         Assert.AreEqual(plain.Ceiling, pasted[1, 0].Ceiling);
     }

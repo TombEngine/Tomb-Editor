@@ -527,8 +527,8 @@ namespace TombLib.LevelData
         }
 
         /// <summary>
-        /// Puts the heights of the sector in order: the floor is not above the ceiling, a detached step half is not past its main half, the extra floor splits go down from the floor and the
-        /// extra ceiling splits go up from the ceiling. The floor gives way to the ceiling. One call is enough: a second one changes nothing.
+        /// Puts the heights of the sector in order: the floor is not above the ceiling, a detached step half is not past its main half at both ends of the diagonal, the extra floor splits go down
+        /// from the floor and the extra ceiling splits go up from the ceiling. The floor gives way to the ceiling. One call is enough: a second one changes nothing.
         /// </summary>
         /// <param name="vertical">A part of the floor or of the ceiling to put only that surface and its splits in order, or <see langword="null"/> for both.</param>
         /// <param name="snapHeight">The step that the heights are rounded to, in world units; zero or less does not round.</param>
@@ -539,35 +539,44 @@ namespace TombLib.LevelData
             {
                 for (SectorEdge i = 0; i < SectorEdge.Count; i++)
                     FixFloorHeight(i, snapHeight);
+
+                FixStepHalf(ref Floor, isFloor: true, snapHeight);
             }
 
             if (vertical is null || vertical.Value.IsOnCeiling())
             {
                 for (SectorEdge i = 0; i < SectorEdge.Count; i++)
                     FixCeilingHeight(i, snapHeight);
+
+                FixStepHalf(ref Ceiling, isFloor: false, snapHeight);
             }
         }
 
         public void FixHeight(SectorEdge edge, SectorVerticalPart? vertical = null, int snapHeight = 0)
         {
             if (vertical is null || vertical.Value.IsOnFloor())
+            {
                 FixFloorHeight(edge, snapHeight);
+                FixStepHalf(ref Floor, isFloor: true, snapHeight);
+            }
 
             if (vertical is null || vertical.Value.IsOnCeiling())
+            {
                 FixCeilingHeight(edge, snapHeight);
+                FixStepHalf(ref Ceiling, isFloor: false, snapHeight);
+            }
         }
 
         private void FixFloorHeight(SectorEdge edge, int snapHeight)
         {
             int floorHeight = Floor.DiagonalSplit != DiagonalSplit.None
                 ? Math.Min(Floor.GetHeight(edge), Ceiling.Min)
-                : Math.Min(Floor.GetHeight(edge), Ceiling.GetHeight(edge));
+                : Math.Min(Floor.GetHeight(edge), Ceiling.StepHalfDetached ? Ceiling.GetActualMin(edge) : Ceiling.GetHeight(edge));
 
             if (snapHeight > 0)
                 floorHeight = (int)Math.Round((double)floorHeight / snapHeight) * snapHeight;
 
             Floor.SetHeight(edge, floorHeight);
-            FixStepHeight(ref Floor, edge, isFloor: true, snapHeight);
 
             // The splits go down from the floor, so they come after it.
             for (int i = 0; i < ExtraFloorSplits.Count; i++)
@@ -587,13 +596,12 @@ namespace TombLib.LevelData
         {
             int ceilingHeight = Ceiling.DiagonalSplit != DiagonalSplit.None
                 ? Math.Max(Ceiling.GetHeight(edge), Floor.Max)
-                : Math.Max(Ceiling.GetHeight(edge), Floor.GetHeight(edge));
+                : Math.Max(Ceiling.GetHeight(edge), Floor.StepHalfDetached ? Floor.GetActualMax(edge) : Floor.GetHeight(edge));
 
             if (snapHeight > 0)
                 ceilingHeight = (int)Math.Round((double)ceilingHeight / snapHeight) * snapHeight;
 
             Ceiling.SetHeight(edge, ceilingHeight);
-            FixStepHeight(ref Ceiling, edge, isFloor: false, snapHeight);
 
             // The splits go up from the ceiling, so they come after it.
             for (int i = 0; i < ExtraCeilingSplits.Count; i++)
@@ -610,23 +618,48 @@ namespace TombLib.LevelData
         }
 
         /// <summary>
-        /// Keeps a detached step half on its side of the main half at a diagonal corner, so the two halves never cross along the diagonal: at or below the
-        /// main half on a floor, at or above it on a ceiling. The main half is already between floor and ceiling there, so the step half is too.
+        /// Keeps a detached step half where it can be drawn and stood on. On a diagonal step the halves may cross, so the step half may be past the main half (above it on a floor, below it on a
+        /// ceiling) at one end of the diagonal, but not at both: that is the step turned round. The end that is less far past goes back to the main half then. The step half also stays on its
+        /// side of the other surface. On a diagonal wall it is never past the wall's own corners. A flat step half that is past the main half at one end gets heights of its own, so that the wall
+        /// beyond the crossing is drawn (<see cref="SectorSurface.HasReverseWall"/>).
         /// </summary>
-        private static void FixStepHeight(ref SectorSurface surface, SectorEdge edge, bool isFloor, int snapHeight)
+        private void FixStepHalf(ref SectorSurface surface, bool isFloor, int snapHeight)
         {
-            if (!surface.StepHalfDetached || !surface.DiagonalSplit.IsDiagonalCorner(edge))
-                return;
+            if (!surface.StepHalfDetached)
+            {
+                if (IsAnyWall || !surface.IsPastMainHalfAtOneEnd(isFloor))
+                    return;
 
-            int main = surface.GetHeight(edge, SurfaceHalf.Main);
-            int step = surface.GetHeight(edge, SurfaceHalf.Step);
-            int newHeight = isFloor ? Math.Min(step, main) : Math.Max(step, main);
+                surface.DetachStepHalf();
+            }
 
-            // The main half is already snapped, so rounding cannot move the step half past it.
+            (SectorEdge lowXEnd, SectorEdge highXEnd) = surface.DiagonalSplit.GetDiagonalCorners();
+            (int atLowXEnd, int atHighXEnd) = surface.GetStepDiagonal();
+
+            if (!IsAnyWall)
+            {
+                atLowXEnd = isFloor ? Math.Min(atLowXEnd, Ceiling.Min) : Math.Max(atLowXEnd, Floor.Max);
+                atHighXEnd = isFloor ? Math.Min(atHighXEnd, Ceiling.Min) : Math.Max(atHighXEnd, Floor.Max);
+                surface.SetStepDiagonal(atLowXEnd, atHighXEnd);
+            }
+
+            (int depthAtLowXEnd, int depthAtHighXEnd) = surface.GetStepDepth(isFloor);
+            bool isTurnedRound = depthAtLowXEnd < 0 && depthAtHighXEnd < 0;
+
+            if (depthAtLowXEnd < 0 && (IsAnyWall || (isTurnedRound && depthAtLowXEnd >= depthAtHighXEnd)))
+                atLowXEnd = surface.GetHeight(lowXEnd);
+
+            if (depthAtHighXEnd < 0 && (IsAnyWall || (isTurnedRound && depthAtHighXEnd >= depthAtLowXEnd)))
+                atHighXEnd = surface.GetHeight(highXEnd);
+
+            // The main half is already snapped, so rounding cannot move an end past it that is not.
             if (snapHeight > 0)
-                newHeight = (int)Math.Round((double)newHeight / snapHeight) * snapHeight;
+            {
+                atLowXEnd = (int)Math.Round((double)atLowXEnd / snapHeight) * snapHeight;
+                atHighXEnd = (int)Math.Round((double)atHighXEnd / snapHeight) * snapHeight;
+            }
 
-            surface.SetHeight(edge, SurfaceHalf.Step, newHeight);
+            surface.SetStepDiagonal(atLowXEnd, atHighXEnd);
         }
 
         /// <summary>

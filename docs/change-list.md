@@ -79,10 +79,11 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A split of a wall under the step half of a diagonal split could stand above its floor, or below its ceiling. A split that was left on the border wall behind a portal could cover the splits of the room behind | The walls end at the floor and the ceiling, and each part is drawn once |
 | fix | When a flattened ceiling or a new diagonal step pushed the floor down, the extra splits stayed above it until the next edit, with holes and doubled walls | The splits follow at once |
 | fix | A new diagonal wall under a sloped ceiling could get a floor above its ceiling | The floor stays under it |
-| fix | Join halves could leave the step above the other half, with a hole along the diagonal | The step stops at the other half |
+| fix | Join halves could leave the step above the other half, with a hole along the diagonal | The step stops where it would be past the other half at both ends |
 | fix | Dragging the floor or the ceiling of a whole room up or down left the lower half of diagonal steps, and the corner of their splits, where they were | Everything moves together |
 | fix | The flatten brush on a ceiling removed the extra ceiling splits of every sector it touched | They get the splits of the sector where the stroke started, as on the floor |
-| fix | Average, the random tools and the flatten brush could push a floor through its ceiling, or the two halves of a diagonal split through each other, which left a hole along the diagonal | They stop there, as raising and lowering do |
+| fix | Average, the random tools and the flatten brush could push a floor through its ceiling, or the two halves of a diagonal split through each other, which left a hole along the diagonal | They stop there, as raising and lowering do. The halves of a step can cross, but not pass each other at both ends |
+| new | The two halves of a diagonal step stopped where they met | They can cross in the middle of the sector, on the floor and the ceiling. The wall beyond the crossing is a face with a texture of its own. They still do not pass each other at both ends of the diagonal, which would be the step turned round |
 | new | A diagonal step that the collision of the engine cannot hold gave a warning only when the level was compiled | The status bar says so while a sector with such a step is selected, and the level check lists the steps of the whole level. The step can still be built |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |

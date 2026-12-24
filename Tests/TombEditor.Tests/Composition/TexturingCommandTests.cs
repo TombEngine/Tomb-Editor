@@ -182,6 +182,40 @@ public class TexturingCommandTests
     }
 
     [TestMethod]
+    public void TheFacePastTheCrossingOfAStepIsAppliedReplacedReadAndClearedLikeAnyWall()
+    {
+        WithFixture(static editor =>
+        {
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            Sector sector = hall.Sectors[2, 2];
+            int height = sector.Floor.XnZn;
+
+            sector.Floor.DiagonalSplit = DiagonalSplit.XnZn;
+            sector.Floor.SetStepDiagonal(height - Level.FullClickHeight, height + Level.FullClickHeight);
+            hall.BuildGeometry();
+
+            CommandRunResult apply = HostRuns.Run(editor, TexturingCommandIds.ApplyFaces,
+                "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_Diagonal_QA_Reverse\"}], \"texture\": {\"texture\": 0, \"tile\": 1}}", asAgent: true);
+            Assert.AreEqual(CommandRunOutcome.Completed, apply.Outcome, apply.Message);
+            Assert.AreEqual(new TextureRect(64.0f, 0.0f, 128.0f, 64.0f), Face().Area);
+            Assert.IsTrue(Face().Drawn);
+
+            CommandRunResult replace = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 1}, \"to\": {\"texture\": 0, \"tile\": 2}, \"rooms\": [0]}", asAgent: true);
+            Assert.AreEqual(CommandRunOutcome.Completed, replace.Outcome, replace.Message);
+            Assert.AreEqual(new TextureRect(128.0f, 0.0f, 192.0f, 64.0f), Face().Area);
+
+            CommandRunResult clear = HostRuns.Run(editor, TexturingCommandIds.Clear, "{\"room\": 0, \"faces\": {\"surfaces\": [\"wall\"]}}", asAgent: true);
+            Assert.AreEqual(CommandRunOutcome.Completed, clear.Outcome, clear.Message);
+            Assert.IsNull(sector.GetFaceTexture(SectorFace.Wall_Diagonal_QA_Reverse).Texture);
+
+            return 0;
+
+            FaceTexture Face() => HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"faces\": true}", asAgent: true)
+                .ReadValue<SectorsResult>()!.Sectors.Single().Faces!.Single(static face => face.Face == SectorFace.Wall_Diagonal_QA_Reverse);
+        });
+    }
+
+    [TestMethod]
     public void ReplaceMovesTheFacesOfATileToAnother_InTheRoomsGiven_AndOneUndoTakesItBack()
     {
         WithFixture(static editor =>

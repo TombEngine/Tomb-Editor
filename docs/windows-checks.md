@@ -233,7 +233,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - a click inside a selected half steps through its two edges and its diagonal, Ctrl+click through its three corners;
     a whole sector keeps the four edges and four corners; the arrow tiles match the contact sheet;
   - with an edge, corner or diagonal arrow, Q/A (W/S) move the main half's corners and Y/H (U/J) the step half's; the
-    step half detaches on its first per-corner edit; the halves never cross; cyan boxes (raise keys) and blue boxes
+    step half detaches on its first per-corner edit; the halves can cross but do not pass each other at both ends; cyan boxes (raise keys) and blue boxes
     (keys for the other half) mark the points that move, and a blue outline shows each step half;
   - a corner arrow at the corner of the other half shows the hint "nothing to move" and changes nothing (no undo step);
   - Y/H/U/J with an edge, corner or diagonal arrow on a sector with no split show the same hint; with the whole face

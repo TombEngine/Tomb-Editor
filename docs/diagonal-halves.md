@@ -180,15 +180,16 @@ Options for the feature:
 
 **Data model:**
 - `SectorSurface` gains `StepHalfDetached` (in the existing padding byte) and two private ints: the step half at the diagonal corners. They are meaningful only when `DiagonalSplit != None && StepHalfDetached`; otherwise they read as the apex.
-- No change to `SectorFace` or `SectorFaceIdentity`.
+- `SectorFace` has two values at its end for the wall beyond the point where the halves cross: `Wall_Diagonal_QA_Reverse` (99) and `Wall_Diagonal_WS_Reverse` (100).
 - `SectorSplit` gets nothing. A subdivision along the diagonal wall is one line with one value per diagonal end, so it needs no copies. The diagonal wall's normalisation range simply becomes main-half corner to step-half corner (SectorWallData.Normalize, SectorWallData.cs:282).
 
-**Invariant (no criss-cross):**
-- On floors the step half is at or below the main half at **both** diagonal corners; on ceilings, at or above. This is today's rule (`stepIsLimited`, Room.cs:1968-1975), checked per corner.
-- Edit tools and `FixHeight` (Sector.cs:545-593) clamp to it, and also keep the step half between floor and ceiling.
-- This keeps a single `Wall_Diagonal_*` face valid: it can become a triangle when one end has zero height, but it never faces both ways.
-- It also avoids TEN's criss-cross TODO.
-- Lifting the rule later would need a second, reverse-facing diagonal face. If that is ever wanted, add one face for floor and one for ceiling at the end of the enum (`Wall_Diagonal_QA_Reverse = 99`, ...) rather than renumbering anything.
+**Crossing halves:**
+- The step half of a floor can be above the main half at **one** end of the diagonal, and that of a ceiling below it. Past it at both ends is the step turned round, which the edit tools and `Sector.FixHeights` refuse, as they always did. On a diagonal wall the open half never passes the wall's corners.
+- The wall of the step ends where the halves cross. Beyond that point stands one face that looks the other way, `Wall_Diagonal_QA_Reverse` on the floor and `Wall_Diagonal_WS_Reverse` on the ceiling (`CrossingStepWalls`). The extra splits belong to the wall of the main half and do not cut it.
+- The texture of the reverse face stays in the sector when the halves no longer cross. It is not drawn or saved then.
+- Only a step half with heights of its own (`StepHalfDetached`) has a reverse face. Levels from before can hold a flat step half that a sloped main half passes at one end; it is drawn and compiled as before, with a hole there. The next edit of the sector gives the step half heights of its own, and the hole closes.
+- An older editor reads the two numbers as faces that it never draws, and leaves their textures out when it saves. It opens a level with detached halves read-only anyway.
+- `SectorRules.HasCrossingDiagonalSteps` tells whether the collision of an engine holds such a step. No engine does yet: the classic engines have one step for both ends of the diagonal, and TombEngine gets the right heights but compares the two planes only in the middle of the sector. The status bar, the level check `diagonalSteps`, the notes of the sector commands and both compilers warn.
 
 **Geometry:**
 - `BuildDiagonalSplitFace` builds the step triangle from `GetTriangle(Step)`.
@@ -277,7 +278,7 @@ Cases:
   - a twisted step gives a warning plus the average;
   - TR2 gives a tilt plus a warning;
   - the unsigned clamp fix.
-- **Edit routing:** the arrow + half table above; the no-criss-cross clamp; detach keeps the geometry; join restores the flat step.
+- **Edit routing:** the arrow + half table above; the limit where the halves would be past each other at both ends; detach keeps the geometry; join restores the flat step.
 - **Spatial:** `SurfaceShape.HeightAt` on a detached half.
 
 ## 10. Phases and effort (one developer, rough)

@@ -897,6 +897,16 @@ namespace TombLib.LevelData.Compilers
         {
             SectorRules rules = EngineSpec.OfOrUnknown(game).Sectors;
 
+            // The slope that TRX has beside its triangles is not what the engine uses, so only the triangles are reported.
+            bool isSlopeBesideTriangles = !rules.HasTriangles && _level.Settings.Engine.Sectors.HasTriangles;
+
+            if (shape.HalvesCross && !rules.HasCrossingDiagonalSteps)
+            {
+                if (!isSlopeBesideTriangles)
+                    _progressReporter.ReportWarn(Step() + " has two halves that cross. The engine can't write such a step, so its collision differs from the drawn step.");
+                return;
+            }
+
             if (rules.HasUnevenDiagonalSteps)
                 return;
 
@@ -913,14 +923,14 @@ namespace TombLib.LevelData.Compilers
                         "The engine writes one step for both ends, so its collision uses the average step.");
                 }
             }
-            else if (shape.StepHalfHasOwnHeights && shape.IsSplit && !shape.SplitWallFirst && !shape.SplitWallSecond && !_level.Settings.Engine.Sectors.HasTriangles)
+            else if (shape.StepHalfHasOwnHeights && shape.IsSplit && !shape.SplitWallFirst && !shape.SplitWallSecond && !isSlopeBesideTriangles)
             {
                 _progressReporter.ReportWarn(Step() + " has a step half with heights of its own. The game writes one slope for the whole " +
                     (isCeiling ? "ceiling" : "floor") + ", so the collision of both halves is approximated.");
             }
 
             // Built only when a warning fires, since this runs for every floor and ceiling of every compile.
-            string Step() => "Diagonal " + (isCeiling ? "ceiling" : "floor") + " step in room '" + reportRoom + "' at " + reportPos;
+            string Step() => shape.DescribeStep(isCeiling, reportRoom, reportPos);
         }
 
         private void BuildRoomSectorShape_t00_t01(RoomSectorShape shape, int oppositeExtreme, bool isCeiling, out int out_t00, out int out_t01)

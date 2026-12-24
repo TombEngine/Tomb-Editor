@@ -124,5 +124,9 @@ public enum SectorFace : byte
 	Wall_PositiveX_Ceiling9 = 97,
 	Wall_Diagonal_Ceiling9 = 98,
 
+	// The walls of a diagonal step where its halves cross: where the step half is above the main half of the floor, and below the main half of the ceiling.
+	Wall_Diagonal_QA_Reverse = 99,
+	Wall_Diagonal_WS_Reverse = 100,
+
 	Count
 }

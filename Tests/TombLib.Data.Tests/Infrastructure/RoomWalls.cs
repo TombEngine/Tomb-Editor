@@ -102,7 +102,11 @@ internal static class RoomWalls
         {
             SectorWallData wall = room.GetDiagonalWallData(position.X, position.Y, isCeiling, normalize: false);
 
-            if (WallCoverage.FindFault(wall, kind, drawn) is { } fault)
+            string? fault = kind != WallKind.DiagonalWall && CrossingStepCoverage.Crosses(wall, isFloor: !isCeiling)
+                ? CrossingStepCoverage.FindFault(wall, isFloor: !isCeiling, drawn)
+                : WallCoverage.FindFault(wall, kind, drawn);
+
+            if (fault is not null)
                 faults.Add($"{Name(room, position, Direction.Diagonal)} has {fault}. The sector: {SectorText.Describe(sector)}.");
         }
     }

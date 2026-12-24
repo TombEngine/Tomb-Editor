@@ -582,7 +582,15 @@ public sealed class LevelRenderer : IDisposable
         var direction = face.GetDirection();
 
         if (direction != Direction.None)
-            return ArrowIndex(direction, face.GetFaceType(), sector.Floor.DiagonalSplit);
+        {
+            DiagonalSplit wallSplit = sector.Floor.DiagonalSplit;
+
+            // The reverse face of a step whose halves cross looks the way that the wall of the step turned round does.
+            if (face.IsReverseDiagonal() && wallSplit != DiagonalSplit.None)
+                wallSplit = wallSplit.GetOpposite();
+
+            return ArrowIndex(direction, face.GetFaceType(), wallSplit);
+        }
 
         bool ceiling = face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2;
         var split = ceiling ? sector.Ceiling.DiagonalSplit : sector.Floor.DiagonalSplit;

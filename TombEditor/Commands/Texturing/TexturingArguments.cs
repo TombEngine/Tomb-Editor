@@ -120,7 +120,7 @@ public sealed record TextureFaceRule(
 public sealed record FaceAddress(
     [property: Description("The X of the sector, in sectors from the corner of the room.")] int X,
     [property: Description("The Z of the sector, in sectors from the corner of the room.")] int Z,
-    [property: Description("The face, with the names that sectors.get uses: floor and floor_Triangle2 (the two triangles of the floor), ceiling and ceiling_Triangle2, or wall_<Side>_<Part> such as wall_PositiveX_QA.")] SectorFace Face);
+    [property: Description("The face, with the names that sectors.get uses: floor and floor_Triangle2 (the two triangles of the floor), ceiling and ceiling_Triangle2, or wall_<Side>_<Part> such as wall_PositiveX_QA; wall_Diagonal_QA_Reverse and wall_Diagonal_WS_Reverse are the wall past the point where the halves of a diagonal step cross.")] SectorFace Face);
 
 /// <summary>The arguments of <c>textures.apply</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
