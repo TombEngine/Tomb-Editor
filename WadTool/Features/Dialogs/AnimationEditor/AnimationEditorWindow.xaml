@@ -88,8 +88,8 @@
                 <Separator />
                 <MenuItem Command="{Binding InterpolateCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.InterpolateFrames}" InputGestureText="Ctrl+I"><MenuItem.Icon><Image Source="{tomb:Icon Actions/interpolate}" /></MenuItem.Icon></MenuItem>
                 <Separator />
-                <MenuItem Command="{Binding CalculateCurrentFrameBoundingBoxCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CalculateBoundingBox}"><MenuItem.Icon><Image Source="{tomb:Icon General/box}" /></MenuItem.Icon></MenuItem>
-                <MenuItem Command="{Binding DeleteCurrentFrameBoundingBoxCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.DeleteBoundingBox}" />
+                <MenuItem Command="{Binding BoundingBox.CalculateCurrentFrameBoundingBoxCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CalculateBoundingBox}"><MenuItem.Icon><Image Source="{tomb:Icon General/box}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding BoundingBox.DeleteCurrentFrameBoundingBoxCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.DeleteBoundingBox}" />
             </MenuItem>
             <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Rendering}">
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawGizmo}" IsCheckable="True" IsChecked="{Binding ViewOptions.ShowGizmo, Mode=TwoWay}" />

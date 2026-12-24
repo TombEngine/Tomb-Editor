@@ -144,26 +144,26 @@ public sealed class AnimationEditorFrameTests
         => Trace((editor, timeline, trace) =>
         {
             timeline.Value = 1;
-            trace.Do("calculate the frame", () => editor.CalculateCurrentFrameBoundingBoxCommand.Execute(null));
-            trace.Do("delete it", () => editor.DeleteCurrentFrameBoundingBoxCommand.Execute(null));
-            trace.Do("calculate all", () => editor.CalcBoundingBoxCommand.Execute(null));
+            trace.Do("calculate the frame", () => editor.BoundingBox.CalculateCurrentFrameBoundingBoxCommand.Execute(null));
+            trace.Do("delete it", () => editor.BoundingBox.DeleteCurrentFrameBoundingBoxCommand.Execute(null));
+            trace.Do("calculate all", () => editor.BoundingBox.CalcBoundingBoxCommand.Execute(null));
             editor.Skeleton.Bones[0].Checked = false;
             editor.Skeleton.Bones[2].Checked = false;
             Select(timeline, 2, 3, cursor: 3);
-            trace.Do("calculate some with two bones", () => editor.CalcBoundingBoxCommand.Execute(null));
-            trace.Do("grow by nothing", () => editor.GrowBoundingBoxCommand.Execute(null));
-            editor.GrowX = 1.0;
-            editor.GrowY = 20.0;
-            editor.GrowZ = 300.0;
-            trace.Do("grow some", () => editor.GrowBoundingBoxCommand.Execute(null));
+            trace.Do("calculate some with two bones", () => editor.BoundingBox.CalcBoundingBoxCommand.Execute(null));
+            trace.Do("grow by nothing", () => editor.BoundingBox.GrowBoundingBoxCommand.Execute(null));
+            editor.BoundingBox.GrowX = 1.0;
+            editor.BoundingBox.GrowY = 20.0;
+            editor.BoundingBox.GrowZ = 300.0;
+            trace.Do("grow some", () => editor.BoundingBox.GrowBoundingBoxCommand.Execute(null));
             timeline.ResetSelection();
-            trace.Do("shrink all", () => editor.ShrinkBoundingBoxCommand.Execute(null));
+            trace.Do("shrink all", () => editor.BoundingBox.ShrinkBoundingBoxCommand.Execute(null));
             Select(timeline, 0, 0, cursor: 3);
-            trace.Do("delete some", () => editor.ClearBoundingBoxCommand.Execute(null));
+            trace.Do("delete some", () => editor.BoundingBox.ClearBoundingBoxCommand.Execute(null));
             timeline.ResetSelection();
             editor.Skeleton.Bones[1].Checked = false;
             editor.Skeleton.Bones[3].Checked = false;
-            trace.Do("calculate without bones", () => editor.CalcBoundingBoxCommand.Execute(null));
+            trace.Do("calculate without bones", () => editor.BoundingBox.CalcBoundingBoxCommand.Execute(null));
             Undo(editor, trace, 8);
         });
 

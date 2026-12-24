@@ -77,20 +77,6 @@ public partial class AnimationEditorWindowViewModel
         RefreshAfterResample();
     }
 
-    [RelayCommand]
-    private void CalculateCurrentFrameBoundingBox()
-    {
-        if (_timeline is not null)
-            CalculateKeyframeBoundingBox(_timeline.Value, false, true);
-    }
-
-    [RelayCommand]
-    private void DeleteCurrentFrameBoundingBox()
-    {
-        if (_timeline is not null)
-            CalculateKeyframeBoundingBox(_timeline.Value, true, true);
-    }
-
     // ---- Resampling ----
 
     [RelayCommand]

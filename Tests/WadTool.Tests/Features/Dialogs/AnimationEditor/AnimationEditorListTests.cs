@@ -74,8 +74,8 @@ public sealed class AnimationEditorListTests
                 editor.CutAnimationCommand, editor.CopyAnimationCommand, editor.PasteAnimationCommand, editor.ReplaceAnimationCommand, editor.SplitAnimationCommand, editor.DeleteAnimationCommand,
                 editor.DeleteSelectedAnimationsCommand, editor.AddFrameCommand, editor.InsertFramesAfterCurrentCommand, editor.DeleteFrameCommand, editor.DeleteEveryNthFrameCommand, editor.CutFrameCommand,
                 editor.CopyFrameCommand, editor.PasteFrameCommand, editor.InterpolateCommand, editor.ReverseCommand, editor.MirrorCommand, editor.ResampleAnimationCommand,
-                editor.ResampleAnimationToFramerateCommand, editor.CalcBoundingBoxCommand, editor.ClearBoundingBoxCommand, editor.GrowBoundingBoxCommand, editor.CalculateCurrentFrameBoundingBoxCommand,
-                editor.DeleteCurrentFrameBoundingBoxCommand, editor.ImportAnimationCommand, editor.ExportAnimationCommand, editor.BatchImportCommand, editor.BatchExportAllCommand,
+                editor.ResampleAnimationToFramerateCommand, editor.BoundingBox.CalcBoundingBoxCommand, editor.BoundingBox.ClearBoundingBoxCommand, editor.BoundingBox.GrowBoundingBoxCommand, editor.BoundingBox.CalculateCurrentFrameBoundingBoxCommand,
+                editor.BoundingBox.DeleteCurrentFrameBoundingBoxCommand, editor.ImportAnimationCommand, editor.ExportAnimationCommand, editor.BatchImportCommand, editor.BatchExportAllCommand,
                 editor.BatchExportSelectedCommand, editor.FixAllAnimationsCommand, editor.FixCurrentAnimationCommand, editor.FixSelectedAnimationsCommand, editor.CreateAnimCommandCommand,
                 editor.CreateStateChangeCommand, editor.EditAnimCommandsCommand, editor.EditStateChangesCommand, editor.GotoEndCommand, editor.GotoNextCommand, editor.GotoPrevCommand, editor.GotoStartCommand
             })

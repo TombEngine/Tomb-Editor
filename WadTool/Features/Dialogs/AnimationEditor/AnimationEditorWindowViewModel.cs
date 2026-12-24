@@ -77,8 +77,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _hasSkinnedMeshes;
     [ObservableProperty] private AnimListItem? _selectedAnim;
 
-    [ObservableProperty] private double _growX, _growY, _growZ;
-
     public RangeObservableCollection<AnimListItem> Animations { get; } = new();
 
     /// <summary>Gets what the 3D view draws and how the playback moves it.</summary>
@@ -95,6 +93,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     /// <summary>Gets the bones.</summary>
     public AnimationEditorSkeleton Skeleton { get; }
+
+    /// <summary>Gets the bounding box tools.</summary>
+    public AnimationEditorBoundingBox BoundingBox { get; }
 
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
@@ -123,6 +124,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Parameters.Renamed += UpdateSelectedLabel;
         KeyFrame = new AnimationEditorKeyFrame(_context, _blendState);
         Skeleton = new AnimationEditorSkeleton(_context, KeyFrame);
+        BoundingBox = new AnimationEditorBoundingBox(_context, Skeleton, KeyFrame);
         ShowTitle();
     }
 
