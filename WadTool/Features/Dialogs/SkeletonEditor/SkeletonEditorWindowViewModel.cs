@@ -10,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using TombLib.GeometryIO;
+using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Services;
@@ -21,6 +22,7 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.ViewModels;
 using WadTool.Controls;
+using WadTool.Editors;
 using WadTool.Notifications;
 using WadTool.Services;
 using WadTool.Sessions;
@@ -39,6 +41,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private readonly IEditorLauncher _editors;
     private readonly Wad2 _wad;
     private readonly WadMoveable _moveable;
+    private readonly EditorStateHistory<SkeletonState> _history;
 
     private PanelRenderingSkeleton? _panel;
     private List<WadMeshBoneNode> _bones = new();
@@ -47,7 +50,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private bool _initializing = true;
 
     // What the user can change, as it was when the editor opened.
-    private List<object?> _openedState = [];
+    private SkeletonState? _openedState;
 
     [ObservableProperty] private double _translationX;
     [ObservableProperty] private double _translationY;
@@ -80,8 +83,16 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         _wad = session.Target.Wad;
         _moveable = _wad.Moveables[(WadMoveableId)((WadObjectTarget)session.Target).Id].Clone();
 
+        _history = new EditorStateHistory<SkeletonState>(WadToolUndoManager.Of(session), GetState, RestoreState);
+
         Title = "Skeleton editor";
     }
+
+    /// <summary>The working copy of the moveable, whose key frames follow the bones.</summary>
+    internal WadMoveable WorkingMoveable => _moveable;
+
+    /// <summary>Gets the undo and the redo of the editor.</summary>
+    public EditorHistory History => _history;
 
     /// <summary>Called by the window once the rendering panel is hosted.</summary>
     public void AttachPanel(PanelRenderingSkeleton panel)
@@ -90,6 +101,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         panel.InitializeRendering(_configuration, _wad.GameVersion);
         panel.BonePicked += OnBonePicked;
         panel.BoneOffsetMoved += OnBoneOffsetMoved;
+        panel.MouseDown += OnPanelMouseDown;
 
         // The view shows the meshes of the skin in place of dummy meshes, and every other bone with its own mesh.
         var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_wad.GameVersion, _moveable.Id.TypeId));
@@ -109,13 +121,78 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         _initializing = false;
         UpdateUI();
         _openedState = GetState();
+        _history.Start();
     }
 
     private static bool IsSameMesh(WadMesh first, WadMesh second)
         => first.Name == second.Name && first.Hash == second.Hash;
 
-    private List<object?> GetState()
-        => [_moveable.Skin, .. _bones.Select(static node => (object)(node.Bone, node.Bone.Name, node.Bone.OpCode, node.Bone.Translation, node.Bone.Mesh, node.Bone.Mesh.LightingType, node.Bone.Mesh.Hidden))];
+    private SkeletonState GetState()
+        => new([.. _bones.Select(SkeletonState.Bone.Of)], _moveable.Skin, SelectedBone);
+
+    private void RestoreState(SkeletonState state)
+    {
+        bool isSameTree = state.Bones.Select(static bone => (bone.Node, bone.Link)).SequenceEqual(_bones.Select(static node => (node, node.Bone.OpCode)));
+
+        if (!isSameTree)
+        {
+            RestoreOrder(state.Bones.Select(static bone => bone.Node).ToList());
+
+            foreach (var bone in state.Bones)
+                bone.Restore();
+
+            _lastBone = state.Selected;
+            RebuildTree();
+        }
+
+        // Building the tree rounds the offsets, so they come after it.
+        foreach (var bone in state.Bones)
+        {
+            bone.Restore();
+            _nodesDictionary[bone.Node].Text = GetBoneName(bone.Node);
+        }
+
+        _moveable.Skin = state.Skin;
+
+        if (RootNodes.Count > 0)
+            UpdateSkeletonMatrices(RootNodes[0], Matrix4x4.Identity);
+
+        if (_panel is not null)
+        {
+            _panel.Skeleton = _bones;
+            _panel.SelectedNode = state.Selected;
+            _panel.UpdateModel();
+        }
+
+        SyncTreeSelectionFromPanel();
+        UpdateUI();
+    }
+
+    // Deletes, puts back and swaps bones until they are the given ones. The rotations of the key frames follow each of these edits.
+    private void RestoreOrder(IReadOnlyList<WadMeshBoneNode> bones)
+    {
+        for (int i = _bones.Count - 1; i >= 0; i--)
+        {
+            if (!bones.Contains(_bones[i]))
+                RemoveBone(i);
+        }
+
+        for (int i = 0; i < bones.Count; i++)
+        {
+            int place = _bones.IndexOf(bones[i]);
+
+            if (place < 0)
+                SkeletonEdits.Restore(_bones, i, bones[i], bones[i].DeletedRotations, _moveable.Animations);
+            else if (place != i)
+                SkeletonEdits.Swap(_bones, i, place, _moveable.Animations);
+        }
+    }
+
+    private void RemoveBone(int index)
+    {
+        var node = _bones[index];
+        node.DeletedRotations = SkeletonEdits.Remove(_bones, index, _moveable.Animations);
+    }
 
     public void Detach()
     {
@@ -124,10 +201,18 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         _panel.BonePicked -= OnBonePicked;
         _panel.BoneOffsetMoved -= OnBoneOffsetMoved;
+        _panel.MouseDown -= OnPanelMouseDown;
     }
 
+    // A drag of the gizmo is one step, which the next press of a button ends.
+    private void OnPanelMouseDown(object? sender, PointerEventArgs e)
+        => _history.EndEdit();
+
     private void OnBoneOffsetMoved(object? sender, EventArgs e)
-        => OnBoneOffsetMoved();
+    {
+        OnBoneOffsetMoved();
+        _history.Commit((SelectedBone, nameof(PanelRenderingSkeleton.BoneOffsetMoved)));
+    }
 
     private void OnBoneOffsetMoved()
     {
@@ -140,6 +225,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     {
         UpdateUI();
         SyncTreeSelectionFromPanel();
+        _history.NoteSelection();
     }
 
     // ---- Selection ----
@@ -152,6 +238,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         _panel.SelectedNode = node.BoneNode;
         UpdateUI();
+        _history.NoteSelection();
     }
 
     /// <summary>Selects the tree node matching the panel's current bone (after a 3D pick).</summary>
@@ -287,6 +374,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             _ => new Vector3(t.X, t.Y, (float)value)
         };
         OnBoneOffsetMoved();
+        _history.Commit((SelectedBone, axis));
     }
 
     partial void OnLightTypeIndexChanged(int value)
@@ -296,6 +384,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         SelectedBone.Bone.Mesh.LightingType = value == 0 ? WadMeshLightingType.Normals : WadMeshLightingType.VertexColors;
         _panel?.Invalidate();
+        _history.Commit();
     }
 
     partial void OnDrawGizmoChanged(bool value)
@@ -322,6 +411,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         SelectedBone.Bone.OpCode ^= WadLinkOpcode.Pop;
         ReloadAfterChange(SelectedBone, updateModel: false);
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -332,6 +422,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         SelectedBone.Bone.OpCode ^= WadLinkOpcode.Push;
         ReloadAfterChange(SelectedBone, updateModel: false);
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -346,6 +437,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         SkeletonEdits.Swap(_bones, oldIndex, oldIndex - 1, _moveable.Animations);
         ReloadAfterChange(_bones[oldIndex - 1], updateModel: false);
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -360,6 +452,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         SkeletonEdits.Swap(_bones, oldIndex, oldIndex + 1, _moveable.Animations);
         ReloadAfterChange(_bones[oldIndex + 1], updateModel: false);
+        _history.Commit();
     }
 
     private void InsertNewBone(WadMesh mesh, WadMeshBoneNode parentNode)
@@ -374,9 +467,16 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         SkeletonEdits.Insert(_bones, index + 1, node, _moveable.Animations);
         ReloadAfterChange(node, updateModel: true);
+        _history.Commit();
     }
 
     private void ReplaceExistingBone(WadMesh mesh, WadMeshBoneNode node)
+    {
+        ReplaceMesh(mesh, node);
+        _history.Commit();
+    }
+
+    private void ReplaceMesh(WadMesh mesh, WadMeshBoneNode node)
     {
         if (mesh.Name.StartsWith("TeMov_"))
         {
@@ -416,7 +516,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (index < 0)
             return;
 
-        SkeletonEdits.Remove(_bones, index, _moveable.Animations);
+        RemoveBone(index);
 
         // Select the previous bone so the panel never keeps pointing at the deleted one.
         var neighbor = _bones.Count == 0 ? null : _bones[Math.Max(index - 1, 0)];
@@ -427,6 +527,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             _panel.SelectedNode = neighbor;
 
         UpdateUI();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -443,6 +544,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             if (_nodesDictionary.TryGetValue(theNode, out BoneTreeNode? node))
                 node.Text = GetBoneName(theNode);
             _panel?.Invalidate();
+            _history.Commit();
         }
     }
 
@@ -506,7 +608,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         var theNode = SelectedBone;
         WadMesh? edited = _editors.EditMesh(_session, theNode.Bone.Mesh.Clone(), Owner);
-        if (edited is null)
+        if (edited is null || edited.HasSameContent(theNode.Bone.Mesh))
             return;
 
         ReplaceExistingBone(edited.Clone(), theNode);
@@ -558,7 +660,9 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             meshCount = _bones.Count;
 
         for (int i = 0; i < meshCount; i++)
-            ReplaceExistingBone(meshes[i], _bones[i]);
+            ReplaceMesh(meshes[i], _bones[i]);
+
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -572,9 +676,10 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private void SetToAll()
     {
         var lightType = LightTypeIndex == 0 ? WadMeshLightingType.Normals : WadMeshLightingType.VertexColors;
-        foreach (var mesh in _moveable.Meshes)
-            mesh.LightingType = lightType;
+        foreach (var node in _bones)
+            node.Bone.Mesh.LightingType = lightType;
         UpdateUI();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -584,16 +689,17 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (mesh is null)
             return;
 
-        if (_moveable.Meshes.All(m => !m.Hidden))
+        if (_bones.All(static node => !node.Bone.Mesh.Hidden))
         {
             if (UserDialogs.Show(Owner, "Do you want to hide all unskinned meshes for this model?\n" +
                                     "You can unhide them later in the mesh editor.", "Hide unskinned meshes",
                                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-                _moveable.Meshes.ForEach(m => m.Hidden = true);
+                _bones.ForEach(static node => node.Bone.Mesh.Hidden = true);
         }
 
         _moveable.Skin = mesh;
         UpdateUI();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -601,6 +707,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     {
         _moveable.Skin = null;
         UpdateUI();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -623,7 +730,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
     public override bool CanClose()
     {
-        if (DialogResult == true || GetState().SequenceEqual(_openedState))
+        if (DialogResult == true || GetState().Equals(_openedState))
             return true;
 
         var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"],

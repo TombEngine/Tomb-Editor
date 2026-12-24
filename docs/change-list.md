@@ -285,6 +285,7 @@ meant them:
 | behaves differently | Animation editor: undo of a change to an animation that the filter hides did not show it | The filter is cleared and the animation is selected |
 | fix | Slot window: a search took the selection away, and it did not come back | The chosen slot is selected again |
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
+| fix | State changes window: OK or Apply without a change left an undo step that did nothing, and the editor asked to save | Nothing changes: no step, no question, and what was undone can still be redone |
 | fix | State changes window: undo in the animation editor while a number was still typed there emptied the redo list | The number is dropped, and redo works |
 | fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
 | fix | Closing the animation editor, also with OK, lost open changes of the commands window. A number typed without Enter was lost there too | OK saves them. X and Cancel ask |
@@ -298,6 +299,8 @@ meant them:
 | fix | Animation editor: a change of the blend curve could not be undone, and a preset such as "Ease In" was not even saved without another change | A drag, a double click and a preset are one undo step each, and the editor asks to save |
 | fix | Animation editor: adding, pasting, splitting, deleting and cutting animations could not be undone, and deleting one dropped all undo steps. After a batch import that added animations, undo was refused | Each of them is one undo step. It brings back the list, the links between the animations and the selection, and the steps before it stay |
 | fix | Animation editor: a batch import that imported nothing left an undo step that did nothing, and the editor asked to save | Nothing changes |
+| fix | Animated textures window: what you changed there could not be undone, and an earlier undo step of the animated textures was refused after it | It is one undo step after you close the window, also when you opened it from the mesh editor and cancel that |
+| new | Sprite sequence editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Adding, deleting, moving, replacing and aligning sprites are one step each, and so is each alignment field that you type in. The number of steps is the setting of the animation editor |
 | fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
 | behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
 | fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |
@@ -306,6 +309,14 @@ meant them:
 | fix | Skeleton editor: the tooltips of the buttons were missing | They are back |
 | fix | Mesh editor: after picking a vertex to remap you had to click the number box first | You can type the number at once |
 | fix | The round handles of a blend curve were drawn over the border and the controls beside it, for example with "Ease In". In the classic version they were cut off there and nearly gone in a corner | The curve keeps a small distance to the border, so a handle is whole and can be grabbed anywhere, also in a corner |
+| new | Skeleton editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Every change of a bone, its mesh or the skin is one step, and so is a drag or what you type in one field. Undoing a deletion brings the angles in the key frames back |
+| fix | Skeleton editor: "Set to all" left out the bones that you had added since you opened the window, and so did "Hide unskinned meshes" | They reach every bone |
+| new | Static editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Every change of the boxes, the transform, the lights, the mesh and the shattering is one step, and so is a drag or what you type in one field |
+| fix | Skeleton and static editors: "Edit mesh" that you closed with OK and no change counted as a change, so closing the window asked to save | It counts only when the mesh changed |
+| behaves differently | Static editor: vertex colours that "Recalculate normals" changed did not count, so closing the window dropped them without a question | It asks |
+| fix | Mesh editor: selecting another mesh dropped the undo steps of the one before | The steps stay. Undo and redo select the mesh that they change |
+| fix | Mesh editor: hiding a mesh, and replacing a texture in all meshes, could not be undone | Each is one undo step |
+| fix | Mesh editor: when objects share a mesh, undo changed it only in the object that was selected | It changes the mesh in all of them, as the edit did |
 | fix | Mesh editor: the backslash key did not rotate the texture on a US keyboard | It does, with Shift it mirrors |
 | fix | Shift with an arrow key did not extend the selection in the object lists | It does |
 | fix | Shift and a click over a closed group also selected the objects hidden in it, and Delete removed them | Only the rows that you see are selected |

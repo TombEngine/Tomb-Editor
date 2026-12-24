@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 66 of them fixed, 7 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 67 of them fixed, 8 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -221,7 +221,7 @@ Details: [wadtool.md](wadtool.md)
 | 19 | A damaged image shows the raw exception box in the mesh editor | minor | S | open |
 | 20 | Replace all bones from file has no error handling of its own | minor | S | open |
 | 21 | Export of an animation deletes the old file before it writes the new one | minor | S | **fixed** |
-| 22 | Small wrong results in the editors, one line each | minor | S | open |
+| 22 | Small wrong results in the editors, one line each | minor | S | in part: "Set to all" and "Set skin" of the skeleton editor, and OK without an edit in the state changes window |
 | 23 | Selection conversions leave out the skin mesh | minor | S | open |
 | 24 | A save that failed is shown in a popup that goes away | minor | S | **fixed** |
 | 25 | The animation editor is one large object over several files | cleanup | L | open |

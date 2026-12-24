@@ -155,6 +155,8 @@ Tomb Editor - AI agents:
 
 WadTool:
  * Added undo and redo for actions on wads, for adding, pasting, splitting and deleting animations, and for the blend curve.
+ * Added undo and redo to the skeleton, static and sprite sequence editors, and undo for the animated textures window.
+ * Added undo for hiding a mesh and for replacing a texture in all meshes. Undo steps of the mesh editor stay when you select another mesh.
  * Changed the animation editor, whose panels can now be docked and arranged.
  * Added AI agent commands for wads, objects, meshes, skeletons, animations and textures.
  * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.

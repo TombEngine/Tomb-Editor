@@ -115,7 +115,7 @@ public class WadToolUndoSafetyTests
         [WadToolCommandIds.AnimatedSetsEdit] = ("Recorded", "replaces an animated texture set"),
         [WadToolCommandIds.AnimatedSetsRemove] = ("Recorded", "removes animated texture sets"),
         [WadToolCommandIds.ReferenceOpen] = ("Nothing", "the reference level is not part of the wad"),
-        [WadToolCommandIds.ToolsAnimatedTextures] = ("Nothing", "the window changes the animated texture sets in place and records no step; the unsaved mark stays set, and an earlier step that changed the sets refuses its undo"),
+        [WadToolCommandIds.ToolsAnimatedTextures] = ("Recorded", "changes the animated texture sets"),
         [WadToolCommandIds.ToolsMeshEditor] = ("Barrier", "the mesh editor commits into the meshes of the wad"),
         [WadToolCommandIds.ToolsItemProperties] = ("Barrier", "the properties are written into the objects"),
         [WadToolCommandIds.ToolsConvertToTombEngine] = ("Ends", "saves the converted wad and opens it as the destination"),
@@ -207,7 +207,7 @@ public class WadToolUndoSafetyTests
 
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
 
-            // What the animated textures dialog does when the sets changed.
+            // What a change of the notes or the game version does.
             host.Wads.MarkUnsaved();
 
             WadToolCommandTests.Run(host, "edit.undo");
@@ -702,6 +702,78 @@ public class WadToolUndoSafetyTests
             Assert.IsTrue(AnimatedTextureChanges.Run(destination, () => wad.AnimatedTextureSets[0].Fps += 1.0f));
             Assert.IsTrue(host.Wads.HasUnsavedChanges);
             Assert.IsTrue(host.History.IsDirty);
+        });
+    }
+
+    [TestMethod]
+    public void AChangeInTheAnimatedTextureEditorIsOneStep_AndTheStepsBeforeItStay()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+
+            host.Wads.Destination = wad;
+            host.Wads.MarkSaved();
+
+            var destination = host.Workspace.Destination ?? throw new AssertFailedException("The destination was opened.");
+            string saved = WadTextDump.Dump(wad);
+
+            // An older step that changed the sets as well.
+            WadToolCommandTests.Run(host, WadToolCommandIds.AnimatedSetsEdit, new EditAnimatedSetArguments(0, Name: "Lava", Fps: 4));
+
+            string before = WadTextDump.Dump(wad);
+
+            AnimatedTextureChanges.Run(destination, () =>
+            {
+                wad.AnimatedTextureSets[0].Fps += 1.0f;
+                wad.AnimatedTextureSets.Add(wad.AnimatedTextureSets[0].Clone());
+            });
+
+            string after = WadTextDump.Dump(wad);
+
+            Assert.AreNotEqual(before, after);
+
+            for (int round = 0; round < 2; round++)
+            {
+                WadToolCommandTests.Run(host, "edit.undo");
+                Assert.AreEqual(before, WadTextDump.Dump(wad));
+                Assert.IsTrue(host.Wads.HasUnsavedChanges);
+
+                // The editor closes without a change: the step can still be done again.
+                AnimatedTextureChanges.Run(destination, static () => { });
+                Assert.IsTrue(host.History.CanRedo);
+
+                WadToolCommandTests.Run(host, "edit.undo");
+                Assert.AreEqual(saved, WadTextDump.Dump(wad));
+                Assert.IsFalse(host.Wads.HasUnsavedChanges, "Nothing differs from the saved wad.");
+
+                WadToolCommandTests.Run(host, "edit.redo");
+                WadToolCommandTests.Run(host, "edit.redo");
+                Assert.AreEqual(after, WadTextDump.Dump(wad));
+                Assert.IsTrue(host.Wads.HasUnsavedChanges);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void AnAnimatedTextureEditorThatACancelledMeshEditorOpened_LeavesItsStep()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+
+            host.Wads.Destination = wad;
+
+            var destination = host.Workspace.Destination ?? throw new AssertFailedException("The destination was opened.");
+            string before = WadTextDump.Dump(wad);
+
+            host.Wads.MarkSaved();
+            host.WadHistory.RunUnrecorded("BarrierEditMeshes", () => AnimatedTextureChanges.Run(destination, () => wad.AnimatedTextureSets[0].Fps += 1.0f));
+            WadToolCommandTests.Run(host, "edit.undo");
+
+            Assert.AreEqual(before, WadTextDump.Dump(wad));
         });
     }
 

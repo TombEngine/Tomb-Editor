@@ -194,6 +194,15 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
             BlendCurve = row.BlendCurve
         })));
 
+        // The same rows in the same groups change nothing.
+        var before = WadStateChangeEdits.Group(_animation.WadAnimation.StateChanges.SelectMany(static change => change.Dispatches.Select(dispatch => ((int)change.StateId, dispatch))));
+
+        if (WadStateChangeEdits.Same(before, StateChanges, hasBlending: true))
+        {
+            _initializing = false;
+            return;
+        }
+
         // Undo
         _editor.UndoManager.PushAnimationChanged(_editor, _animation);
         _hasSaved = true;

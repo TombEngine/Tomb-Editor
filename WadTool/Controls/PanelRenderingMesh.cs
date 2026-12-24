@@ -35,23 +35,8 @@ public class PanelRenderingMesh : RenderingPanel
         get { return _mesh; }
         set
         {
-            if (_mesh == value)
-                return;
-
-            ResetMeshInteraction();
-            _viewport?.Objects.InvalidateAll();
-            _displayedGizmoCenter = null;
-            _mesh = value;
-            _previewMesh = _previewTimer.IsEnabled ? _mesh?.Clone() : null;
-            InitializeVertexBuffer();
-
-            if (ResetCameraOnMeshChange)
-                ResetCamera();
-
-            if (EditingMode == MeshEditingMode.VertexWeights)
-                ColorizeVertexWeights();
-
-            CurrentElement = -1;
+            if (_mesh != value)
+                Load(value, resetCamera: true);
         }
     }
     private WadMesh _mesh;
@@ -207,8 +192,6 @@ public class PanelRenderingMesh : RenderingPanel
     }
     private bool _drawInformationForAllElements = false;
 
-    public bool ResetCameraOnMeshChange = true;
-
     /// <summary>
     /// Gets the highest vertex index that a skin joint connects to in the game: the limit of the legacy engines, or
     /// <see cref="int.MaxValue"/> for TombEngine.
@@ -260,7 +243,7 @@ public class PanelRenderingMesh : RenderingPanel
     }
 
     // General state: the undo stack of the editor and the game version of its wad
-    private WadToolUndoManager _undo = null!;
+    private Action? _recordStep;
     private TRVersion.Game? _gameVersion;
     private Configuration _configuration = new();
 
@@ -305,12 +288,40 @@ public class PanelRenderingMesh : RenderingPanel
         _previewTimer.Tick += new EventHandler(PreviewTimer_Tick);
     }
 
-    public void InitializeRendering(WadToolUndoManager undo, Configuration configuration, TRVersion.Game gameVersion)
+    /// <summary>Shows a mesh that an undo step put back, whether or not the panel showed it before. The camera stays.</summary>
+    /// <param name="mesh">The mesh.</param>
+    public void ShowRestored(WadMesh mesh)
+        => Load(mesh, resetCamera: false);
+
+    private void Load(WadMesh mesh, bool resetCamera)
     {
+        ResetMeshInteraction();
+        _viewport?.Objects.InvalidateAll();
+        _displayedGizmoCenter = null;
+        _mesh = mesh;
+        _previewMesh = _previewTimer.IsEnabled ? _mesh?.Clone() : null;
+        InitializeVertexBuffer();
+
+        if (resetCamera)
+            ResetCamera();
+
+        if (EditingMode == MeshEditingMode.VertexWeights)
+            ColorizeVertexWeights();
+
+        CurrentElement = -1;
+    }
+
+    /// <summary>Starts the rendering.</summary>
+    /// <param name="recordStep">Records the mesh as an undo step, before a click or a drag in the panel changes it.</param>
+    /// <param name="configuration">The configuration.</param>
+    /// <param name="gameVersion">The game of the wad.</param>
+    public void InitializeRendering(Action recordStep, Configuration configuration, TRVersion.Game gameVersion)
+    {
+        _recordStep = recordStep;
+
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
-        _undo = undo;
         _gameVersion = gameVersion;
         _configuration = configuration;
 
@@ -671,7 +682,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (_actionStarted)
             return;
 
-        _undo.PushMeshChanged(this);
+        _recordStep?.Invoke();
         _actionStarted = true;
     }
 

@@ -27,6 +27,9 @@ public sealed class SpriteRowViewModel : ObservableObject
         _imageProvider = imageProvider;
     }
 
+    /// <summary>Raised after a field of the editor changed the alignment, with the name of the property.</summary>
+    public event Action<SpriteRowViewModel, string>? AlignmentEdited;
+
     /// <summary>The current state of the wrapped sprite, including all alignment edits.</summary>
     public WadSprite Sprite => _sprite;
 
@@ -89,6 +92,7 @@ public sealed class SpriteRowViewModel : ObservableObject
 
         _sprite.Alignment = alignment;
         OnPropertyChanged(propertyName);
+        AlignmentEdited?.Invoke(this, propertyName);
     }
 
     private void RaiseAlignmentChanged()

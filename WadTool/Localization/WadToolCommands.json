@@ -229,6 +229,7 @@
   "StepAddAnimatedSet": "Add animated texture set",
   "StepEditAnimatedSet": "Change animated texture set",
   "StepRemoveAnimatedSets": "Remove animated texture sets",
+  "StepEditAnimatedTextures": "Edit animated textures",
   "BarrierEditObject": "Edit object",
   "BarrierEditSkeleton": "Edit skeleton",
   "BarrierEditProperties": "Edit properties",

@@ -101,7 +101,14 @@ public sealed partial class MeshEditorTree : ObservableObject
         if (leaf is null)
             return;
 
-        Select(leaf);
+        Show(leaf);
+    }
+
+    /// <summary>Expands the way to a node, selects it and scrolls it into view.</summary>
+    /// <param name="node">The node.</param>
+    public void Show(MeshEditorTreeNode node)
+    {
+        Select(node);
         ShowSelection();
     }
 
@@ -222,8 +229,7 @@ public sealed partial class MeshEditorTree : ObservableObject
         if (_searchIndex == -1)
             return;
 
-        Select(allNodes[_searchIndex]);
-        ShowSelection();
+        Show(allNodes[_searchIndex]);
     }
 
     private static bool IsMeshOf(MeshEditorTreeNode node, IWadObjectId id)

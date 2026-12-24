@@ -75,7 +75,7 @@ public sealed class EditorLauncher : IEditorLauncher
                 break;
 
             case WadSpriteSequence spriteSequence:
-                Edit(target, _ => Show(new SpriteSequenceEditorWindowViewModel(target, spriteSequence), _dialogs.Owner));
+                Edit(target, editor => Show(new SpriteSequenceEditorWindowViewModel(editor, spriteSequence), _dialogs.Owner));
                 break;
         }
     }

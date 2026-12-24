@@ -60,11 +60,36 @@ public sealed class MeshTexturesTests
         var moveable = wad.Moveables.Values.Single();
         moveable.Bones[0].Mesh = WadFixture.Mesh("Bone", 4, staticTexture, 4, WadMeshLightingType.VertexColors);
 
-        MeshTextures.Replace(wad, staticTexture, replacement);
+        MeshTextures.Replace(MeshTextures.FindUses(wad, staticTexture), replacement);
 
         Assert.IsTrue(wad.Statics.Values.Single().Mesh.Polys.All(face => ReferenceEquals(face.Texture.Texture, replacement)));
         Assert.IsTrue(moveable.Bones[0].Mesh.Polys.All(face => ReferenceEquals(face.Texture.Texture, replacement)));
         Assert.IsTrue(moveable.Skin.Polys.All(face => ReferenceEquals(face.Texture.Texture, skinTexture)));
+    }
+
+    [TestMethod]
+    public void TheUsesOfATextureNameEachMeshOnce_AndTakeAReplacementBack()
+    {
+        var (wad, staticTexture, skinTexture, _) = Wad();
+        var mesh = wad.Statics.Values.Single().Mesh;
+        var face = mesh.Polys[1];
+        face.Texture.Texture = skinTexture;
+        mesh.Polys[1] = face;
+        wad.Statics.Add(new WadStaticId(99), new WadStatic(new WadStaticId(99)) { Mesh = mesh });
+        List<WadPolygon> before = [.. mesh.Polys];
+
+        var uses = MeshTextures.FindUses(wad, staticTexture);
+
+        Assert.AreSame(mesh, uses.Single().Mesh);
+        CollectionAssert.DoesNotContain(uses[0].Faces, 1);
+        Assert.AreEqual(mesh.Polys.Count - 1, uses[0].Faces.Length);
+
+        // The replacement can be a texture that other faces have already.
+        MeshTextures.Replace(uses, skinTexture);
+        Assert.AreEqual(0, MeshTextures.FindUses(wad, staticTexture).Count);
+
+        MeshTextures.Replace(uses, staticTexture);
+        CollectionAssert.AreEqual(before.ConvertAll(static poly => poly.Texture.Texture), mesh.Polys.ConvertAll(static poly => poly.Texture.Texture));
     }
 
     // A wad with a static, a moveable with a skin and an animated texture set, each with a texture of its own.

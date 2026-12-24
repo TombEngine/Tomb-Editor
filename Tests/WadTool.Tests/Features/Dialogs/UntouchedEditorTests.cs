@@ -15,7 +15,6 @@ using WadTool.Features.Dialogs.SkeletonEditor;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
 using WadTool.Features.Dialogs.StaticEditor;
 using WadTool.Services;
-using WadTool.Sessions;
 using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs;
@@ -46,9 +45,8 @@ public sealed class UntouchedEditorTests
         => AssertAsksNothing(static host =>
         {
             var sequence = host.Wads.Destination!.SpriteSequences.Values.First();
-            var target = (WadObjectTarget)host.OpenEditor(sequence.Id).Target;
 
-            return (new SpriteSequenceEditorWindowViewModel(target, sequence, new LocalizationService()), new SpriteSequenceEditorWindow());
+            return (new SpriteSequenceEditorWindowViewModel(host.OpenEditor(sequence.Id), sequence, new LocalizationService()), new SpriteSequenceEditorWindow());
         });
 
     private static void AssertAsksNothing(Func<WadToolTestHost, (DialogViewModel ViewModel, FrameworkElement View)> open)
