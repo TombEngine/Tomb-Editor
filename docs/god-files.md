@@ -1,53 +1,13 @@
-# Retiring Command.cs and EditorActions.cs - design
+# How a command of Tomb Editor runs, and where its logic is
 
-Scope: `TombEditor/Command.cs` (2,190 lines; `CommandHandler`, the interactive command table; retired) and
-`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 435 lines, 15 methods), the two files of
-Tomb Editor that hold the work of every area at once. Paths are relative to the repository root. The numbers about Command.cs are
-from when this was written; the lines and the methods of EditorActions.cs (sections 3 and 8) are kept at the present file.
-Counts of callers are from the start and are occurrences of `EditorActions.<Name>` in the sources (not `Tests/`) outside EditorActions.cs,
-so they are rough, and an overloaded name counts once for all its overloads.
+Two files of Tomb Editor held the work of every area at once: `Command.cs` (2,190 lines), the table of the interactive commands with
+their bodies, and `EditorActions.cs` (6,378 lines, 202 static methods), what they and the views called. Both are gone. This document
+describes what took their place, where new logic goes, and where each of the old methods is now. Paths are relative to the repository root.
 
-Status: Command.cs is retired; EditorActions.cs is not. `Tests/TombEditor.Core.Tests/Architecture/GodFileRatchetTests.cs`
-(Linux) stores ceilings for the lines and the methods of `EditorActions`; a measure that grows fails, and a measure that
-drops fails until its ceiling is lowered to it in the same change (the measures of Command.cs went with the file). The Rooms family has
-moved (GF-02): `CommandHandler` passes an `InteractiveCommandTable` (`Commands/InteractiveCommandTable.cs`, an `Add(name,
-friendlyName, type, body)` over its `AddCommand`) to `RoomInteractiveCommands.AddTo`, which declares the 47 entries in the
-order Command.cs did; every entry of the type is claimed by a group. The Objects family has moved (GF-03):
-`ObjectInteractiveCommands.AddTo` declares its 56 entries, each a method of the class or, when the whole body is one call of
-`EditorActions`, that call (the four wad entries, which the LevelSetup group claims, are of that kind); the body of
-`EditObjectTransform` opens a window of a feature slice, so it stays a private method of `CommandHandler` that the table
-passes in. The Lighting family (GF-04, `LightInteractiveCommands`, claimed by Lights), the File family (GF-05,
-`LevelFileInteractiveCommands`, claimed by LevelFiles but the three builds, which LevelBuild claims) and the Edit family
-(GF-06, `EditInteractiveCommands` in `Commands/Objects`, split among a new Clipboard group, Objects, Volumes and Navigation)
-have moved the same way. The View, Windows and Settings families have moved (GF-07, GF-08): `ViewInteractiveCommands`
-(`Commands/View`), `WindowInteractiveCommands` and `SettingsInteractiveCommands` (`Commands/Shell`) declare their entries through
-the same `InteractiveCommandTable`, claimed by the View and Shell groups, which have no cores; `CommandHandler` passes in the bodies
-of `EditLevelSettings` and `EditOptions`, which open windows of feature slices. The General family has moved (GF-09):
-`GeneralInteractiveCommands` (`Commands/Modes`) declares its 42 entries, claimed by a new Modes group (the mode switches,
-the tool keys, the highlighted split, the step height, `CancelAnyAction`), the View group (`ToggleFlyMode`), the Shell
-group (the quit, the palette panel, the in-place searches, the command palette) and the undo contributor (`Undo`,
-`Redo`, which it now claims as a group does). The Sectors group claims the three portal opacity toggles, so every one
-of the 346 entries is claimed by a group and the contributor of the unclaimed entries declares none. The Geometry, Sectors and Textures
-families have moved (GF-10A): `GeometryInteractiveCommands` and `SectorInteractiveCommands` (in `Commands/`, beside the Geometry
-and Sectors groups) and `TexturingInteractiveCommands` (`Commands/Texturing`) declare their entries through the same table;
-`CommandHandler` passes in the bodies of `RemapTexture` and `SearchTextures`, which open windows of feature slices. With
-every family out, Command.cs went from 1,286 lines to 194 and declares no entry: it keeps the static constructor of
-`CommandHandler`, which makes the table and passes it to each family, the passed-in bodies, the types (`CommandType`,
-`CommandObj`, `CommandArgs`) and the lookup. GF-10B moved those to files of their own and deleted Command.cs and
-`LegacyCommandContributor`: `CommandHandler` (the lookup, the static constructor and the passed-in bodies) is
-`TombEditor/CommandHandler.cs`, at the root of the project beside the other code that still names feature slices, and
-`CommandType`, `CommandObj` and `CommandArgs` are in `Commands/` (namespace `TombEditor.Commands`). GF-10B also renamed
-the classes of the table from `Legacy*` to `Interactive*` (the commands are the interactive commands of the editor, kind
-Interactive, as opposed to the agent commands): `InteractiveCommandTable`, `InteractiveCommandDescriptors`,
-`InteractiveCommandStates` and the `<Family>InteractiveCommands` blocks; the command ids, names, hotkeys, menus and
-goldens did not change. One `EditorActions` method has moved under this design: `SwitchToolOrdered`,
-whose rule is `ToolOrder` of the mode slice (`TombEditor.Core/Modes`).
+Related: [editor-state.md](editor-state.md) (the state of `Editor`), [agents.md](agents.md) (the rules every agent command follows),
+[tomblib-architecture.md](tomblib-architecture.md), section 7 (where new pure code goes).
 
-Related: [editor-state.md](editor-state.md) (the slices of `Editor`, letters A to N, used in the tables below),
-[agents.md](agents.md) (the rules every agent command follows), [tomblib-architecture.md](tomblib-architecture.md),
-section 7 (where new pure code goes).
-
-## 1. How a command runs now
+## 1. How a command runs
 
 **The command table.** `CommandHandler` (`TombEditor/CommandHandler.cs`) is a static table of `CommandObj` (name, friendly name, `CommandType`,
 `Action<CommandArgs>`), filled by its static constructor, which makes one `InteractiveCommandTable` and passes it to the
@@ -96,200 +56,40 @@ but those of View, Shell and the undo contributor; it has no cores) and the undo
 `Undo` and `Redo`, beside `edit.undo` and `edit.redo`). No entry is left unclaimed. The other groups
 (Triggers, Cameras, FlipMaps, ...) pass `CommandGroupClaim.None` and declare cores only.
 
-**Services.** The cores call a service of their area: `ISectorServices` (`SectorServices`, Geometry and Sectors),
-`IRoomServices`, `IObjectServices` (`Commands/Objects`), `ILightServices` (`Commands/Lights`), `ITexturingServices`
-(`Commands/Texturing`) and the others in their group folders. A service takes `EditorAccessor` and reads
-`_editor.Current` when a method runs. Where a core changes the level the way an interactive command does, it calls the same
-method, so both paths push the same undo instances and raise the same events. That method is one of a service of the area
-(section 3, "Where the methods went"), or still a static method of `EditorActions`, which reaches the editor through
-`Editor.Instance`, so the editor of the accessor must be that instance; it is in production and in every test of the editor.
+**Services.** The cores call a service of their area: `ISectorServices` (`SectorServices`, Geometry and Sectors), `IRoomServices`,
+`IObjectServices` (`Commands/Objects`), `ILightServices` (`Commands/Lights`), `ITexturingServices` (`Commands/Texturing`) and the others
+in their group folders. A service takes `EditorAccessor` and reads `_editor.Current` when a method runs. Where a core changes the level
+the way an interactive command does, it calls the same class of the area (section 2), so both push the same undo steps and raise the same
+events.
 
-**Interactive bodies.** A claimed interactive command keeps a body that reads the selection, calls the core, and turns a
-`CommandRefusedException` into the toast that the old command showed (`CommandRefusedException.ReportOn`):
-`GeometryInteractiveCommands`, `SectorInteractiveCommands` and `RoomInteractiveCommands` (in `Commands/`), `ObjectInteractiveCommands`
-(`Commands/Objects`) and the blocks of the other groups. The command table has no container, so these build the service
-over the editor they are given (`SectorServices.For(editor)`, `ObjectServices.For(editor)`). Every family declares its
-entries in a block of its own (`<Family>InteractiveCommands.AddTo`), one line each. `ObjectInteractiveCommands` is the pattern to follow: the body lives
-in the folder of its group, and both drivers of the characterization (the command table and the host) run that one body.
-A body that opens a window of a feature slice stays in `CommandHandler` and the table passes it to the block, so that
-the command folders gain no new reference to the feature slices (AGENTS.md; three files of `Commands/` already name one:
-`InteractiveCommandStates`, `KeyboardDialogLauncher` and `TombEditorKeyGate`); that is why `CommandHandler` sits at the root of the project
-and not in `Commands/`.
+**Interactive bodies.** A claimed interactive command keeps a body that reads the selection, asks the user, calls the core or the class of
+the area, and turns a `CommandRefusedException` into a toast (`CommandRefusedException.ReportOn`). Every family declares its entries in a
+block of its own (`<Family>InteractiveCommands.AddTo`), one line each, in the folder of the group that owns most of it;
+`ObjectInteractiveCommands` is the pattern to follow. The command table has no container, so a body builds the service over the editor that
+it is given (`SectorServices.For(editor)`). A body that opens a window of a feature slice is passed to the block by `CommandHandler`, so
+that the command folders gain no new reference to the feature slices (AGENTS.md); that is why `CommandHandler` sits at the root of the
+project and not in `Commands/`.
 
-**EditorActions.** A static class of methods, most of them public, that the interactive bodies, the services,
-Panel3D and its mouse handlers, the context menus, the gizmo, view models and the undo instances call. Its methods read
-and write the editor through `private static Editor _editor => Editor.Instance` (the singleton, slice N of
-editor-state.md section 1, and through it every slice but F and L), push undo steps on `_editor.UndoManager` (slice I,
-`EditorUndoManager`, a service of the level session that lives in the WPF project), raise change notices (slice J), and many of
-them open a dialog, a message box or a file dialog in the middle of their work.
+A new entry of the table is one line in the block of its type, claimed by a group. An agent command is a core of a group, under the rules of
+agents.md. The goldens of `Tests/TombEditor.Tests/Characterization` hold the names, the order, the keys, the effects and the undo steps of
+all entries for both ways to run them.
 
-## 2. Command.cs by family
+## 2. Where the logic goes
 
-This is the table as Command.cs held it before the families moved out; the file is retired (GF-10B), and the last
-columns name where each family lives now. A family is the entries of one `CommandType`. "Entries" counts the `AddCommand` calls and, after the slash, the entries
-at run time; "Lines" is the lines of those calls in Command.cs, a blank line each included (the rest of the file, about
-150 lines, is the types, the lookup and the static constructor). The last two columns name the methods of EditorActions of that
-time; section 3, "Where the methods went", says where each one is now.
+There are three layers.
 
-| Family | Entries | Lines | Claimed by a group | Where the bodies live | EditorActions it calls directly | ... and through the group's service |
-|---|---|---|---|---|---|---|
-| General (moved, GF-09) | 42 | 238, moved | all: Modes the mode switches, `SwitchTool1` to `14`, `HighlightSplit1` to `9`, the step height and `CancelAnyAction`; View `ToggleFlyMode`; Shell `QuitEditor`, the palette panel, the in-place searches and the command palette; the undo contributor `Undo` and `Redo` | `GeneralInteractiveCommands.AddTo` (`Commands/Modes`), one line each: the mode switches, the splits, undo, redo, the quit, the searches, the palette reset and the command palette are their one statement; `CancelAnyAction`, `SwitchTool` (over `ToolOrder` of `TombEditor.Core/Modes`) and `ChangeStepHeight` are methods of the block; the fly mode a method of `ViewInteractiveCommands`; the palette sampling the shared `SettingToggle` | - (`SwitchToolOrdered` moved to `ToolOrder`) | - |
-| File (moved, GF-05) | 9 | 48, moved | LevelFiles, all but 3; `BuildLevel`, `BuildAndPlay`, `BuildAndPlayPreview` by LevelBuild | `LevelFileInteractiveCommands.AddTo` (`Commands/LevelFiles`), one line each: 8 are their one call of EditorActions, `NewLevel` a method of the block that calls `LevelFileServices` | `OpenLevel`, `SaveLevel` (2), `OpenLevelPrj`, `ConvertLevelToTombEngine`, `BuildLevel`, `BuildLevelAndPlay` (2), `ContinueOnFileDrop` | - |
-| Edit (moved, GF-06) | 14 | 213, moved | all: `Cut`, `Copy`, `Paste` by Clipboard; `Delete`, `SelectAll`, the four delete-all commands and `SearchAndReplaceObjects` by Objects; the two event set editors by Volumes; `Search`, `WidenHalfSelection` by Navigation | `EditInteractiveCommands.AddTo` (`Commands/Objects`), one line each; the bodies with the group that claims them: `ClipboardInteractiveCommands` (`Commands/CopyPaste`; Cut runs Copy through `GetCommand("Copy")`), `ObjectInteractiveCommands`, `NavigationInteractiveCommands`; the event set editors and the search and replace are their one call of EditorActions; `Search` opens a window of a feature slice and its body is passed in from Command.cs | `TryCopyObject`, `TryCopySectors`, `TryPasteSectors`, `DeleteObject` (2), `DeleteObjectWithoutUpdate` (4), `DeleteRooms` (2), `FindMissingObjects`, `FlattenRoomArea`, `SetSurfaceWithoutUpdate`, `AddTrigger`, `EditEventSets` (2), `ReplaceObject` | - |
-| Rooms | 47 | 242, moved | Rooms, all but 2: `EditAmbientLight` by Lights, `ToggleClassicPortalMirror` by Sectors | `RoomInteractiveCommands.AddTo`, one line each: 34 calls of the wrappers (`For(editor)`); 11 call EditorActions (the commands that ask the user mid-way; `DeleteRooms` through `RoomInteractiveCommands.DeleteSelected`); `EditAmbientLight` and `ApplyRoomProperties` take their bodies from Command.cs, which opens the windows of their feature slices | `DeleteRooms`, `TransformRooms` (4), `CropRoom`, `MergeRoomsHorizontally`, `SelectRoomsByTags`, `ExportRooms`, `ImportRooms`, `ToggleClassicPortalMirror` | `MakeNewRoom`, `RenameRoom`, `DeleteRooms`, `DuplicateRoom`, `CropRoomToArea`, `CropRemovesPortalsOrTriggers`, `SplitRoom`, `MergeRoomsHorizontally`, `CreateAdjoiningRoomOrRefuse`, `MoveRooms`, `TransformRooms`, `Select*Rooms`, `SelectRoomsByTags`; the wrappers call `CheckForLockedRooms`, `CheckForRoomAndSectorSelection` |
-| Geometry (moved, GF-10A) | 70 | 330, moved | Geometry, all | `GeometryInteractiveCommands.AddTo` (`Commands/`, beside the group), one line each: a method of the block that reads the selection and calls the core (`Raise`, `Randomize`, `Realign`, `ConvertToQuads`, `Smooth`, `Average`, `FlipSplit`, `DetachHalves`, `JoinHalves`, `GridWalls`, `Flatten`, `Reset`, `AddPortal`) | - | `EditSectorGeometry`, `SmoothArea`, `SmoothRandom`, `SharpRandom`, `AverageSectors`, `FlattenRoomArea`, `RealignToStepHeight`, `ConvertAreaToQuads`, `FlipFloorSplit`, `FlipCeilingSplit`, `GridWalls`, `GridWallsSquares`, `CreatePortal`; the wrappers call `CheckForRoomAndSectorSelection`, `ChoosePortalDestination`, `MoveObjectRelative` |
-| Sectors (moved, GF-10A) | 17 | 85, moved | Sectors, all | `SectorInteractiveCommands.AddTo` (`Commands/`, beside the group), one line each: a method of the block that reads the selection and calls the core (`SetKind`, `SetFlag`, `SetDiagonal`, `ToggleForceFloorSolid`) | - | `SetFloor`, `SetCeiling`, `SetWall`, `SetDiagonalFloorSplit`, `SetDiagonalCeilingSplit`, `SetDiagonalWall`, `ToggleSectorFlag`, `ToggleForceFloorSolid` |
-| Objects (moved, GF-03) | 56 | 349, moved | Objects, all but 4; the 4 wad entries by LevelSetup (see 1) | `ObjectInteractiveCommands.AddTo` (`Commands/Objects`), one line each: 43 methods of the class, which holds the bodies of the 30 entries that call a core, of the 11 that call EditorActions in more than one call (dialogs, selection, clipboard) and the inline `SelectBookmarkedObject` and `AddImportedGeometry`; 12 entries whose whole body is one call of EditorActions make that call (8 of the Objects group, the 4 wad entries of LevelSetup); the body of `EditObjectTransform` is a method of `CommandHandler` that the table passes in (it opens a window of `Features/Dialogs/Transform`) | `AddTrigger` (2), `RenameObject`, `EditObject`, `EditColor`, `SelectFloorBelowObject`, `MoveObjectToOtherRoom`, `TryStampObject`, `BookmarkObject`, `FindItem`, `MoveLara`, `AddBoxVolumeInSelectedArea`, `AddGhostBlocks`, `SplitSectorObjectOnSelection`, `SetStaticMeshesColor`, `SetStaticMeshesColorToRoomAmbientLight`, `MakeQuickItemGroup`, `SelectObjectsInArea`, `GetObjectStatistics`, `CheckForRoomAndSectorSelection` (4), `VersionCheck` (2), `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` | `RotateObject`, `MoveObjectRelative`, `PlaceObjectWithoutUpdate`, `PlaceGhostBlockWithoutUpdate`, `PlaceObjectGroupContents`, `DeleteObjects` |
-| Textures (moved, CMD-TEX and GF-10A) | 28 | 231, moved | Texturing, all but 3; the 3 portal opacity toggles by Sectors | `TexturingInteractiveCommands.AddTo` (`Commands/Texturing`), one line each: 23 call a method of the block (the edits of the selected texture, and `FaceTexturing` and `LevelTextureFiles` for the faces and the texture files); the 3 portal opacity toggles are their one call of EditorActions; `RemapTexture` and `SearchTextures` open windows of feature slices and take their bodies from Command.cs | `SetPortalOpacity` (3) | - |
-| Lighting (moved, GF-04) | 6 | 30, moved | Lights, all (and `EditAmbientLight`, of the type Rooms) | `LightInteractiveCommands.AddTo` (`Commands/Lights`), one line each, its one call of EditorActions | `PlaceLight` (6) | - |
-| View (moved, GF-07) | 26 | 177, moved | View, all | `ViewInteractiveCommands.AddTo` (`Commands/View`), one line each: 23 toggle a viewport setting (`ISettings`) and call `ConfigurationChange` through the shared `SettingToggle.Toggle` (`Commands/SettingToggle.cs`); `ResetCamera` (the camera request of the editor), `RelocateCamera` (an editor action), `PreviewCamera` (a method of the block); the block also holds the body of `ToggleFlyMode` (type General, claimed by View) | - | - |
-| Windows (moved, GF-08) | 17 / 26 | 36, moved | Shell, all | `WindowInteractiveCommands.AddTo` (`Commands/Shell`), one line each: `ToggleToolWindow` and `SwitchLayout` (the shell requests of the editor, `IShellCommands`), the pop-outs (`PopOutEditorDocument`, moved with them), the layout loop, the flyby timeline and statistics toggles (`ChangeLayout` over the current layout) | - | - |
-| Settings (moved, GF-08) | 5 | 59, moved | Shell, all | `SettingsInteractiveCommands.AddTo` (`Commands/Shell`), one line each: starting WadTool or SoundTool (one `StartTool` helper), the keyboard layout dialog (still through the service locator: the command table has no container); `EditLevelSettings` and `EditOptions` take their bodies from Command.cs, which opens the windows of their feature slices | - | - |
-| **All** | **337 / 346** | **2,038** | **all 346 entries** | | | |
-
-## 3. EditorActions.cs by area
-
-An area is a set of methods that one service owns in the target layout (section 4). The slices are the letters of
-[editor-state.md](editor-state.md) section 1 that a method reads or writes through `_editor` in its own body (A sector
-selection, B room and object selection, C other picks, D mode and tool, E view and camera, G notifications, H
-configuration, I undo, J level document and change notices, K lighting, M event hub); what it reaches through other
-EditorActions methods is not repeated, and every method that edits geometry also reaches D, H, J and M through
-`SmartBuildGeometry`. "UI" is `dialog` when the body opens a dialog, a message box or a file dialog, `owner` when it
-only takes the owner window to pass on, and `clipboard` when it reads or writes the clipboard. "Callers" is outside /
-inside / tests: occurrences of `EditorActions.<Name>` in the sources outside the file (Command.cs, Panel3D, the
-services, view models, `Tools/`), calls inside the file from other methods, and occurrences in `Tests/`. "Wrapped by"
-names the files under `TombEditor/Commands` that call the method, so a core already shares it.
-
-| Area | Methods (names) | Lines | Names wrapped | Names with UI | Slices |
-|---|---|---|---|---|---|
-| Sector geometry | 0 (0) | 0 | 0 | 0 | B D H I J M |
-| Sector flags and portals | 0 (0) | 0 | 0 | 0 | A B D G H I J |
-| Room structure | 0 (0) | 0 | 0 | 0 | A B D G H I J |
-| Room selection and exchange | 0 (0) | 0 | 0 | 0 | B G J |
-| Objects | 0 (0) | 0 | 0 | 0 | A B C D E G H I J K |
-| Triggers and event sets | 0 (0) | 0 | 0 | 0 | B C H I J |
-| Lights | 0 (0) | 0 | 0 | 0 | B C D G I J K |
-| Texturing | 0 (0) | 0 | 0 | 0 | B C D E G H I J |
-| Clipboard and selection guards | 0 (0) | 0 | 0 | 0 | A B D G H I J |
-| Resources: wads, textures, imported geometry | 0 (0) | 0 | 0 | 0 | B C G H I J |
-| Sounds | 1 (1) | 21 | 0 | 0 | J |
-| Level files and drops | 7 (7) | 216 | 0 | 6 | G H J |
-| Level build | 7 (6) | 129 | 2 | 2 | G J |
-| Tools | 0 (0) | 0 | 0 | 0 | D |
-| **All** | **15 (14)** | **366** | **2** | **8** | |
-
-The other 69 lines are the usings, the logger and `_editor`.
-
-`SelectConnectedRooms`, `ExportCurrentRoom` and `MoveSelectedRooms` had no caller and were deleted with their area (the command of the
-first name goes through `RoomServices`).
-
-### Where the methods went
-
-The pure rules are in TombEditor.Core and have their tests on Linux; the classes of the `TombEditor` project take the `Editor` by
-constructor, record the undo step and tell the views. "Before this table" are methods that moved before the lanes began, with the
-work on sector regions, diagonal halves and texturing.
-
-| From EditorActions | Pure rules (TombEditor.Core) | Service (TombEditor) |
-|---|---|---|
-| `EditSectorGeometry`, `SmoothArea`, the split flips, the diagonals, `SetWall`, `SetFloor`, `SetCeiling`, the random heights, `AverageSectors`, `FlattenRoomArea`, `RealignToStepHeight`, `ConvertAreaToQuads`, the grid walls, `ToggleSectorFlag`, `ToggleForceFloorSolid` (before this table) | `SectorEditing/`: `SectorRegionRaise`, `SectorArrowEdit`, `SurfaceHeightEdits`, `SectorShapeEdits`, `SectorFlagEdits`, `WallGrid` | `Commands/SectorServices` |
-| Texturing, all but the picked texture (before this table) | `Texturing/SelectedTextureEdits` | `Texturing/FaceTexturing`, `Texturing/LevelTextureFiles` |
-| The files of rooms, wads and catalogs, behind their dialogs (before this table) | - | `LevelResources/RoomGeometryFiles`, `LevelResources/WadAndCatalogFiles` |
-| `SmartBuildGeometry` (GF-20) | - | `Rooms/RoomRebuild` |
-| `ShapeGroup`, `ApplyHeightmap`, `SmoothSector` (GF-20), `RotateSectors` (GF-21) | `SectorEditing/GroupShapeEdits`, `SectorShapeEdits.Turn` | `SectorEditing/SectorGestures`, for the mouse of the 3D view, which holds one so a drag makes none |
-| `CheckForRoomAndSectorSelection`, `VersionCheck` (GF-22) | - | `Commands/InteractiveChecks` |
-| `CreatePortal`, `SetPortalOpacity`, `ToggleClassicPortalMirror`, `ChoosePortalDestination` (GF-22) | - | `Rooms/RoomPortals`; the bodies in `Commands/PortalInteractiveCommands`, the question in `Features/Dialogs/ChooseRoom/PortalDestinationDialog` |
-| `MakeNewRoom`, `GridWallsOfNewRoom`, `DuplicateRoom` (GF-23) | `Rooms/RoomCopyName` | `Rooms/NewRooms` |
-| `CreateAdjoiningRoom`, `CreateAdjoiningRoomOrRefuse` (GF-23) | `Rooms/AdjoiningRoomPlan` | `Rooms/AdjoiningRooms`; a caller that shows the refusal uses `CommandRefusedException.ReportOn` |
-| `DeleteRooms`, `AlternateRoomEnable`, `AlternateRoomDisable`, `AlternateRoomDisableWithWarning`, `RenameRoom` (GF-23) | - | `Rooms/RoomDeletion`, `Rooms/FlipRooms`, `Rooms/RoomNames`; the questions in `Commands/RoomInteractiveCommands` |
-| `RequireFreeRoomSlots`, `HasFreeRoomSlots`, `FullLevelMessage` (GF-23) | - | `Rooms/FreeRoomSlots` |
-| `CropRoom`, `CropRoomToArea`, `CropRemovesPortalsOrTriggers` (GF-24) | `RoomResize.RemovesPortalsOrTriggers` (TombLib.Data) | `Rooms/RoomCropping`; the window and the question in `Features/Dialogs/ResizeRoom/RoomCropDialog` |
-| `MergeRoomsHorizontally` (GF-24) | `Rooms/RoomMerge` | `Rooms/RoomMerging`; the questions in `Commands/RoomInteractiveCommands` |
-| `SplitRoom`, `TransformRooms`, `TransformSelectedRooms`, `ConfirmOutsidePortalRemoval` (GF-24) | - | `Rooms/RoomSplitting`, `Rooms/RoomTransforms`; the question in `Commands/RoomInteractiveCommands` |
-| `MoveRooms`, `CheckForLockedRooms`, `UnlockRooms` (GF-24) | `Rooms/RoomPositions` | `Rooms/RoomMoves`, `Rooms/LockedRooms`; the question in `Commands/RoomInteractiveCommands` |
-| `SelectWaterRooms`, `SelectSkyRooms`, `SelectQuicksandRooms`, `SelectOutsideRooms`, `SelectRoomsByTags` (GF-25) | `RoomTags.Match` (TombLib.Data) | `Rooms/MatchingRooms`; the window in `Features/Dialogs/SelectRoomByTags/RoomTagsDialog` |
-| `ExportRooms`, `ImportRooms` (GF-25) | - | `Commands/RoomFileInteractiveCommands` |
-| `ResetObjectRotation`, `ResetObjectScale`, `RotateObject`, `ScaleObject`, `ResizeObject`, `MoveObject`, `MoveObjectRelative`, `GetMovementPrecision` (GF-26) | `Objects/ObjectMovement`, `Objects/ObjectAngles`, `Objects/ObjectSizes` | `Objects/ObjectTransforms`; the precision of a drag in `Gizmo` |
-| `ApplyObjectColor`, `EditColor` (GF-26) | - | `Objects/ObjectColors` |
-| `RebuildLightsForObject`, `GetLightingRoomsForObject` (GF-26) | `Lighting/LitRooms` | - |
-| `MoveObjectToOtherRoom`, `SetStaticMeshesColor`, `SetStaticMeshesColorToRoomAmbientLight` (GF-26) | - | `Commands/Objects/ObjectInteractiveCommands` over `ObjectServices` |
-| `PlaceObject`, `PlaceObjectWithoutUpdate`, `PlaceObjectGroupContents`, `PlaceGhostBlockWithoutUpdate`, `PasteObject` (GF-27) | - | `Objects/ObjectPlacing`, `Objects/GhostBlockPlacing`; the bodies in `Commands/Objects/ObjectPlacement` |
-| `DeleteObjects`, `DeleteObject`, `DeleteObjectWithoutUpdate`, `FindMissingObjects` (GF-27) | `Objects/MissingObjects` | `Objects/ObjectDeletion`, `Objects/ObjectRemoval`; the questions in `Commands/Objects/ObjectDeletionCommands` |
-| `AllocateScriptIds` (GF-27) | `Objects/NewObjectIds` | - |
-| `MultiSelect`, `SelectObjectsInArea`, `FindItem`, `FindImportedGeometry`, `RenameObject`, `TryStampObject`, `BookmarkObject`, `SelectFloorBelowObject`, `MoveLara`, `SplitSectorObjectOnSelection`, `AddGhostBlocks`, `AddBoxVolumeInSelectedArea`, `GetObjectStatistics` (GF-27) | `Objects/ObjectGroups`, `Statistics/SlotCounts` | `Objects/ObjectSearch`; the bodies in `Commands/Objects/ObjectInteractiveCommands` |
-| `EditObject`, `MakeQuickItemGroup`, `ReplaceObject` (GF-27) | - | `Features/Dialogs/ObjectWindows`, `Features/Dialogs/QuickItemGroup/QuickItemGroupDialog`; the replacing opens its window where it is called |
-| `AddTrigger` with a window (GF-28) | `Triggers/NewTriggers` | `Features/Dialogs/Trigger/TriggerDialog`; the choice between the selected and the bookmarked object in `Commands/Objects/ObjectInteractiveCommands` |
-| `AddTriggers` (GF-28) | - | `Triggers/TriggerPlacing` |
-| `DeleteEventSet`, `ReplaceEventSetNames` (GF-28) | `Triggers/EventSetNames` | `Triggers/EventSetDeletion` |
-| `EditEventSets` (GF-28) | - | `Features/Dialogs/EventSetEditor/EventSetEditorTool` |
-| `PlaceLight` (GF-29) | - | the body in `Commands/Lights/LightInteractiveCommands` |
-| `UpdateLight`, `UpdateLightType`, `UpdateLightQuality`, `EditLightColor` (GF-29) | - | `Lights/LightEdits` |
-| `RotateTexture`, `MirrorTexture`, `PickTexture` (GF-31) | - | `Texturing/FaceTextureClicks` |
-| `FindTextures` (GF-31) | `Texturing/TextureSearch` | - |
-| `TryCopyObject`, `TryCopySectors`, `TryPasteSectors` (GF-32) | `SectorEditing/SectorPaste` (before) | the bodies in `Commands/CopyPaste/ClipboardInteractiveCommands` |
-| `AddWad`, `AddWadsToLevel`, `AutoswitchGameVersion`, `RemoveWads`, `RemoveAllWads`; `AddImportedGeometry`, `AddImportedGeometryToLevel`, `AddAndPlaceImportedGeometry`; `ReloadResource`, `ReloadResourceFromPath`; `ReloadWads`, `ReloadSounds` (GF-33) | none | `LevelResources/LevelWadFiles`, `ImportedGeometryFiles`, `ResourceReplacement`; the two reloads are entries of the command table over `WadAndCatalogFiles` |
-| `AutodetectAndAssignSounds`, `AssignHardcodedSounds`, `AssignCatalogSounds`, `AssignSoundSourcesSounds`, `AssignWadSounds`, `AssignTriggerSounds` (GF-34) | `TombLib.Data/LevelData/UsedSounds` | none; the question is in `LevelSettingsWindowViewModel` |
-
-## 4. Target layout
-
-**Command.cs: entries by family, claims by group.** Each family moves out of Command.cs into a static class
-`<Family>InteractiveCommands` in the folder of the group that owns most of it (`Commands/Objects/ObjectInteractiveCommands.cs`,
-`Commands/Texturing/TexturingInteractiveCommands.cs`, ...). The class holds the entries of the family, in the order Command.cs
-declares them, and every body that is more than one call; `CommandHandler` builds its table from the families. A family
-is one block, so the stable sort by type keeps the order that the keyboard layout dialog and the hotkey defaults show,
-whatever order the blocks are added in. The family is the unit of the move, the group is the unit of the claim: `Delete`
-and `SelectAll` stay in the Edit block and stay claimed by Objects. The first family lane writes the shape (a small
-`InteractiveCommandTable` with an `Add(name, friendlyName, type, body)` that `CommandHandler` passes to each family); the
-others copy it. Once the last family had moved, `CommandObj`, `CommandArgs` and `CommandType` moved to files of their
-own under `Commands/` and `CommandHandler` to `TombEditor/CommandHandler.cs` (it passes in the bodies that open windows
-of feature slices, so that `Commands/` gains no new reference to `Features/`, AGENTS.md), Command.cs was deleted, and so were its measures in the
-ratchet (GF-10B).
-
-Every family ends claimed by a group, so that no interactive id is left unclaimed; `LegacyCommandContributor`, which
-declared the unclaimed ones, was deleted with Command.cs:
-
-| Family | Group that claims it |
-|---|---|
-| Geometry, Sectors | Geometry, Sectors (done, GF-10A; the blocks sit beside the two groups in `Commands/`) |
-| Rooms | Rooms (done, GF-02), `ExportRooms`, `ImportRooms` and `ApplyRoomProperties` included; the bodies of the last two are in `Commands/RoomFileInteractiveCommands`. `EditAmbientLight` with Lights, `ToggleClassicPortalMirror` with Sectors (portals), both claimed |
-| Objects | Objects (done, GF-03); `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` with LevelSetup |
-| Edit | (done, GF-06) Cut, Copy, Paste: a new Clipboard group (the clipboard is app-wide, editor-state.md section 4), in `Commands/CopyPaste`, because a namespace `TombEditor.Commands.Clipboard` would hide `System.Windows.Clipboard` below `TombEditor.Commands`; the delete-all commands, `DeleteMissingObjects` and `SearchAndReplaceObjects`: Objects; the event set editors: Volumes; `Search` and `WidenHalfSelection`: Navigation |
-| Textures | Texturing (done, CMD-TEX and GF-10A); the three portal opacity toggles with Sectors (portals), claimed (GF-09) |
-| Lighting | Lights (done, GF-04) |
-| File | LevelFiles; `BuildLevel`, `BuildAndPlay`, `BuildAndPlayPreview`: LevelBuild (done, GF-05) |
-| View | the View group (done, GF-07); its bodies reach the settings service (`ISettings`) and the camera requests through the editor |
-| Windows, Settings | the Shell group (done, GF-08); its bodies reach `IShellCommands` through the editor and open the dialogs through `DialogHost` |
-| General | (done, GF-09) a new Modes group (`Commands/Modes`: mode, tool, highlight split, step height, `CancelAnyAction`); `ToggleFlyMode` with View (the camera of the 3D view, beside the preview); the quit, the palette panel, the in-place searches and the command palette with Shell (requests to the main window and its panels); `Undo`, `Redo` with the undo contributor |
-
-A family lane adds no agent command: a claimed id keeps its Interactive descriptor, and a core is added by an agent
-item, under the rules of agents.md, when an agent needs it.
-
-**EditorActions.cs: one service per area, three layers.**
-
-1. *Pure rules over the level data* (no editor, no undo, no WPF): the planning of a geometry edit, the random and
-   smoothed heights, grid walls and quads, the crop, merge and split of rooms, the faces of a texturing pass, the sound
-   assignment, the statistics. They go in `TombEditor.Core/<Area>/`, as small classes with plain results, tested on Linux in
-   `Tests/TombEditor.Core.Tests` in the folder that mirrors the code's folder. The first plan put them in TombLib.Data; the
-   sector edits that moved first went to `TombEditor.Core/SectorEditing`, because only the editor calls them, and the others
-   follow. A rule that another program or the compilers need too goes to TombLib.Data
-   (`LevelData/<Feature>/`, or `Analysis/` for a read-only question), as tomblib-architecture.md section 7 says.
-2. *The service of the area* (pushes one undo step and raises the change notices; it is told its target, see "Told, not
-   looked up" below): a small class for each family of methods in a folder of the area at the top of the project
-   (`Rooms/`, `Objects/`, ...), which takes the `Editor` by constructor, as `FaceTexturing` does. The first plan was to add the
-   methods to the services of the command groups; those have grown to about 700 lines each with the cores of the agent, and the
-   3D view, the 2D map and the undo steps call the same methods without a command, so a class of its own serves all of them. What
-   only a core needs stays in the service of its group: `SectorServices` (sector geometry, flags and portals), `RoomServices` (room
-   structure and selection), `ObjectServices`, `TriggerServices` and `VolumeServices`, `LightServices`,
-   `TexturingServices`, `LevelSetupServices` and `ImportedGeometryServices` (resources), `LevelFileServices`,
-   `LevelBuildServices`.
-   While the undo history (`EditorUndoManager`) and the events of the change notices are types of the WPF project, a
-   service that pushes undo stays in `TombEditor`; once they are in TombEditor.Core, the services move there and get
-   Linux tests. A service that needs neither (a query over the level and the selection) goes to
-   `TombEditor.Core/<Area>/` at once.
-3. *Prompts* (dialogs and message boxes, 36 methods): they stay in TombEditor behind one interface per area
-   (`IRoomPrompts`, `IResourcePrompts`, ...) registered in `AddTombEditorDialogServices`, with the dialog
-   implementation; the service never shows a dialog, the interactive body asks the prompt and passes the answer as an
-   argument, as `RoomInteractiveCommands` does already ("the dialog decides what the core takes as an argument"). A test
-   gives the answer.
+1. *Pure rules over the level data* (no editor, no undo, no WPF) go in `TombEditor.Core/<Area>/`, as small classes with plain results,
+   tested on Linux in the folder of `Tests/TombEditor.Core.Tests` that mirrors theirs. A rule that another program or the compilers need too
+   goes to TombLib.Data (`LevelData/<Feature>/`, or `Analysis/` for a read-only question).
+2. *The classes of the area* push the undo step and raise the change notices: a small class for each family of methods in a folder at the
+   top of the `TombEditor` project (`Rooms/`, `Objects/`, `LevelResources/`, ...), which takes the `Editor` by constructor. The 3D view, the
+   2D map, the undo steps and the services of the command groups call the same class. What only a core of an agent needs stays in the
+   service of its group. A caller without a container makes the class with the editor that it holds (`new RoomRebuild(editor)`), never
+   with a new `Editor.Instance`; a caller of the mouse movement keeps it in a field.
+3. *Questions and windows* come before the change: the interactive body, or a class for the windows of the area (`LevelFileDialogs`,
+   `ObjectWindows`, `RoomCropDialog`), asks and passes the answer as an argument. The resources and the level files ask in the middle of
+   their work, with the shared boxes (`UserDialogs`). There are no interfaces for the prompts: a test answers the real boxes
+   (`Tests/TombEditor.Tests/Infrastructure/DialogAnswers.cs`).
 
 **Told, not looked up.** A method that changes the level takes as arguments what it changes (the rooms, the area, the
 objects) and every choice of the user that shapes the result (the texture, the tool, the step height). It never reads
@@ -302,206 +102,66 @@ makes each method testable without an editor window and lets a script, an agent 
 more than that: no user ids in the signatures, no locks and no network code before a feature needs them; who made a
 step is known to the run of the command, which the undo history already records.
 
-No forwarding: a lane moves the methods of its area and all their callers in one change and deletes them from
-`EditorActions`; it leaves no `EditorActions.X` that only forwards (AGENTS.md, Code Organization). A caller with a
-container takes the interface by constructor; a caller without one (Panel3D and its mouse handlers, the context menus,
-`Gizmo`) makes the service with the editor it already holds (`new RoomRebuild(editor)`, or the `For(editor)` factory of a command
-group), never a new `Editor.Instance`; a caller of the mouse movement holds it in a field. The shared guards are part of the interactive-body layer
-(`Commands/InteractiveChecks`), because they show toasts.
-When the last area has moved, `_editor`, the logger and the constants go, EditorActions.cs is deleted with its measures,
-and the count of `AmbientAccessRatchetTests` drops by the file's use of `Editor.Instance`.
+## 3. Where the old methods are
 
-## 5. Lanes
+The pure rules have their tests on Linux. Methods without a caller were deleted.
 
-Each lane is one family of Command.cs or one area of EditorActions.cs (the two largest areas in two parts), small
-enough for one agent, on its own `agents/GF-nn` branch. Parallel lanes touch Command.cs or EditorActions.cs in
-disjoint places; they all lower the same ceilings, so every merge after the first conflicts on
-`GodFileRatchetTests.cs`, and the merge sets each ceiling to the measure of the merged tree (the failing test names it).
+| Method | Pure rules (TombEditor.Core) | Service (TombEditor) |
+|---|---|---|
+| `EditSectorGeometry`, `SmoothArea`, the split flips, the diagonals, `SetWall`, `SetFloor`, `SetCeiling`, the random heights, `AverageSectors`, `FlattenRoomArea`, `RealignToStepHeight`, `ConvertAreaToQuads`, the grid walls, `ToggleSectorFlag`, `ToggleForceFloorSolid` | `SectorEditing/`: `SectorRegionRaise`, `SectorArrowEdit`, `SurfaceHeightEdits`, `SectorShapeEdits`, `SectorFlagEdits`, `WallGrid` | `Commands/SectorServices` |
+| Texturing, all but the picked texture | `Texturing/SelectedTextureEdits` | `Texturing/FaceTexturing`, `Texturing/LevelTextureFiles` |
+| The files of rooms, wads and catalogs, behind their dialogs | none | `LevelResources/RoomGeometryFiles`, `LevelResources/WadAndCatalogFiles` |
+| `SmartBuildGeometry` | none | `Rooms/RoomRebuild` |
+| `ShapeGroup`, `ApplyHeightmap`, `SmoothSector`, `RotateSectors` | `SectorEditing/GroupShapeEdits`, `SectorShapeEdits.Turn` | `SectorEditing/SectorGestures`, for the mouse of the 3D view, which holds one so a drag makes none |
+| `CheckForRoomAndSectorSelection`, `VersionCheck` | none | `Commands/InteractiveChecks` |
+| `CreatePortal`, `SetPortalOpacity`, `ToggleClassicPortalMirror`, `ChoosePortalDestination` | none | `Rooms/RoomPortals`; the bodies in `Commands/PortalInteractiveCommands`, the question in `Features/Dialogs/ChooseRoom/PortalDestinationDialog` |
+| `MakeNewRoom`, `GridWallsOfNewRoom`, `DuplicateRoom` | `Rooms/RoomCopyName` | `Rooms/NewRooms` |
+| `CreateAdjoiningRoom`, `CreateAdjoiningRoomOrRefuse` | `Rooms/AdjoiningRoomPlan` | `Rooms/AdjoiningRooms`; a caller that shows the refusal uses `CommandRefusedException.ReportOn` |
+| `DeleteRooms`, `AlternateRoomEnable`, `AlternateRoomDisable`, `AlternateRoomDisableWithWarning`, `RenameRoom` | none | `Rooms/RoomDeletion`, `Rooms/FlipRooms`, `Rooms/RoomNames`; the questions in `Commands/RoomInteractiveCommands` |
+| `RequireFreeRoomSlots`, `HasFreeRoomSlots`, `FullLevelMessage` | none | `Rooms/FreeRoomSlots` |
+| `CropRoom`, `CropRoomToArea`, `CropRemovesPortalsOrTriggers` | `RoomResize.RemovesPortalsOrTriggers` (TombLib.Data) | `Rooms/RoomCropping`; the window and the question in `Features/Dialogs/ResizeRoom/RoomCropDialog` |
+| `MergeRoomsHorizontally` | `Rooms/RoomMerge` | `Rooms/RoomMerging`; the questions in `Commands/RoomInteractiveCommands` |
+| `SplitRoom`, `TransformRooms`, `TransformSelectedRooms`, `ConfirmOutsidePortalRemoval` | none | `Rooms/RoomSplitting`, `Rooms/RoomTransforms`; the question in `Commands/RoomInteractiveCommands` |
+| `MoveRooms`, `CheckForLockedRooms`, `UnlockRooms` | `Rooms/RoomPositions` | `Rooms/RoomMoves`, `Rooms/LockedRooms`; the question in `Commands/RoomInteractiveCommands` |
+| `SelectWaterRooms`, `SelectSkyRooms`, `SelectQuicksandRooms`, `SelectOutsideRooms`, `SelectRoomsByTags` | `RoomTags.Match` (TombLib.Data) | `Rooms/MatchingRooms`; the window in `Features/Dialogs/SelectRoomByTags/RoomTagsDialog` |
+| `ExportRooms`, `ImportRooms` | none | `Commands/RoomFileInteractiveCommands` |
+| `ResetObjectRotation`, `ResetObjectScale`, `RotateObject`, `ScaleObject`, `ResizeObject`, `MoveObject`, `MoveObjectRelative`, `GetMovementPrecision` | `Objects/ObjectMovement`, `Objects/ObjectAngles`, `Objects/ObjectSizes` | `Objects/ObjectTransforms`; the precision of a drag in `Gizmo` |
+| `ApplyObjectColor`, `EditColor` | none | `Objects/ObjectColors` |
+| `RebuildLightsForObject`, `GetLightingRoomsForObject` | `Lighting/LitRooms` | none |
+| `MoveObjectToOtherRoom`, `SetStaticMeshesColor`, `SetStaticMeshesColorToRoomAmbientLight` | none | `Commands/Objects/ObjectInteractiveCommands` over `ObjectServices` |
+| `PlaceObject`, `PlaceObjectWithoutUpdate`, `PlaceObjectGroupContents`, `PlaceGhostBlockWithoutUpdate`, `PasteObject` | none | `Objects/ObjectPlacing`, `Objects/GhostBlockPlacing`; the bodies in `Commands/Objects/ObjectPlacement` |
+| `DeleteObjects`, `DeleteObject`, `DeleteObjectWithoutUpdate`, `FindMissingObjects` | `Objects/MissingObjects` | `Objects/ObjectDeletion`, `Objects/ObjectRemoval`; the questions in `Commands/Objects/ObjectDeletionCommands` |
+| `AllocateScriptIds` | `Objects/NewObjectIds` | none |
+| `MultiSelect`, `SelectObjectsInArea`, `FindItem`, `FindImportedGeometry`, `RenameObject`, `TryStampObject`, `BookmarkObject`, `SelectFloorBelowObject`, `MoveLara`, `SplitSectorObjectOnSelection`, `AddGhostBlocks`, `AddBoxVolumeInSelectedArea`, `GetObjectStatistics` | `Objects/ObjectGroups`, `Statistics/SlotCounts` | `Objects/ObjectSearch`; the bodies in `Commands/Objects/ObjectInteractiveCommands` |
+| `EditObject`, `MakeQuickItemGroup`, `ReplaceObject` | none | `Features/Dialogs/ObjectWindows`, `Features/Dialogs/QuickItemGroup/QuickItemGroupDialog`; the replacing opens its window where it is called |
+| `AddTrigger` with a window | `Triggers/NewTriggers` | `Features/Dialogs/Trigger/TriggerDialog`; the choice between the selected and the bookmarked object in `Commands/Objects/ObjectInteractiveCommands` |
+| `AddTriggers` | none | `Triggers/TriggerPlacing` |
+| `DeleteEventSet`, `ReplaceEventSetNames` | `Triggers/EventSetNames` | `Triggers/EventSetDeletion` |
+| `EditEventSets` | none | `Features/Dialogs/EventSetEditor/EventSetEditorTool` |
+| `PlaceLight` | none | the body in `Commands/Lights/LightInteractiveCommands` |
+| `UpdateLight`, `UpdateLightType`, `UpdateLightQuality`, `EditLightColor` | none | `Lights/LightEdits` |
+| `RotateTexture`, `MirrorTexture`, `PickTexture` | none | `Texturing/FaceTextureClicks` |
+| `FindTextures` | `Texturing/TextureSearch` | none |
+| `TryCopyObject`, `TryCopySectors`, `TryPasteSectors` | `SectorEditing/SectorPaste` (before) | the bodies in `Commands/CopyPaste/ClipboardInteractiveCommands` |
+| `AddWad`, `AddWadsToLevel`, `AutoswitchGameVersion`, `RemoveWads`, `RemoveAllWads`; `AddImportedGeometry`, `AddImportedGeometryToLevel`, `AddAndPlaceImportedGeometry`; `ReloadResource`, `ReloadResourceFromPath`; `ReloadWads`, `ReloadSounds` | none | `LevelResources/LevelWadFiles`, `ImportedGeometryFiles`, `ResourceReplacement`; the two reloads are entries of the command table over `WadAndCatalogFiles` |
+| `AutodetectAndAssignSounds`, `AssignHardcodedSounds`, `AssignCatalogSounds`, `AssignSoundSourcesSounds`, `AssignWadSounds`, `AssignTriggerSounds` | `TombLib.Data/LevelData/UsedSounds` | none; the question is in `LevelSettingsWindowViewModel` |
+| `ContinueOnFileDrop`, `OpenLevel`, `OpenLevelPrj`, `SaveLevel`, `ConvertLevelToTombEngine` | none | `LevelFiles/LevelFileDialogs`, over `Commands/LevelFiles/LevelFileServices` |
+| `DragDropFileSupported`, `DragDropCommonFiles` | none | `LevelFiles/DroppedFiles` |
+| `PrepareSettingsForBuild`, `AutoLoadSamplePath`, `CompileLevel`, `FormatElapsedSmart` | `LevelBuild/BuildPreparation`, `LevelBuild/LevelCompilation` | none |
+| `BuildLevel`, `BuildLevelAndPlay`, `IsLaraInLevel` | `LaraStart` (TombLib.Data) | `LevelBuild/LevelBuildDialogs`, over `Commands/LevelBuild/LevelBuildServices` |
 
-Dependencies on other work:
-- **P3P-5** (sector and geometry editing of the P3+ UX lane) edits `SectorCommandWrappers` (now the blocks
-  `GeometryInteractiveCommands` and `SectorInteractiveCommands`), `SectorServices` and the geometry methods of EditorActions:
-  GF-01, GF-20 and GF-21 start after it merges.
-- **P35-H1** (the configuration slice H) moves `Configuration` behind a service: the View, Windows and Settings families
-  (GF-07, GF-08) write the configuration through it, so they start after it merges.
-- **The mode and tool slice D** (editor-state.md step 5): the General family and `SwitchToolOrdered` (GF-09) start
-  after it.
-- **The undo slice I** (editor-state.md step 7) and **the change notices J** (step 8): before them the services of
-  section 4 stay in TombEditor; after them, one lane per area moves its service to TombEditor.Core (GF-40, later).
-- **CMD-TEX** moves the Textures family (its own item, after GF-01 so it uses the family shape); GF-30 and GF-31
-  start after it.
+## 4. What is left
 
-| Lane | Scope | Size | After |
-|---|---|---|---|
-| GF-01 | Geometry and Sectors families: `InteractiveCommandTable` and the family shape; the entries out of Command.cs. Done another way: the table and the shape came with GF-02, the bodies with CMD-GEO, and GF-10A moved the 87 entries into `GeometryInteractiveCommands` and `SectorInteractiveCommands`, which stay beside the two groups in `Commands/` | 415 lines of Command.cs | P3P-5 |
-| GF-02 | Rooms family; the 11 bodies that call EditorActions into `RoomInteractiveCommands`; the claims of the five excluded entries | 242 | GF-01 |
-| GF-03 | Objects family; the bodies that call EditorActions and the 3 inline ones into `ObjectInteractiveCommands` (a body that is one call stays that call, see 4); the 4 wad entries claimed by LevelSetup | 349 | GF-01 |
-| GF-04 | Lighting family, claimed by Lights | 30 | GF-01 |
-| CMD-TEX | Textures family, claimed by Texturing (own item). Done: the bodies and the claim (CMD-TEX), the 28 entries in `TexturingInteractiveCommands.AddTo` (GF-10A) | 231 | GF-01 |
-| GF-05 | File family, claimed by LevelFiles and LevelBuild | 48 | GF-01 |
-| GF-06 | Edit family; the Clipboard group; claims split as in section 4 | 213 | GF-01, GF-03 |
-| GF-07 | View family, the View group | 177 | GF-01, P35-H1 |
-| GF-08 | Windows and Settings families, the Shell group | 95 | GF-01, P35-H1 |
-| GF-09 | General family, the Modes group; `SwitchToolOrdered` (the Tools area) into the mode and tool service | 238 + 52 | GF-01, slice D |
-| GF-10 | Retire Command.cs (done). GF-10A: the Geometry, Sectors and Textures families out, so Command.cs declared no entry. GF-10B: `CommandType`, `CommandObj` and `CommandArgs` to files of their own under `Commands/`, `CommandHandler` with its lookup, static constructor and passed-in bodies to `TombEditor/CommandHandler.cs` (a move commit), Command.cs deleted with the two measures of `GodFileRatchetTests`, `LegacyCommandContributor` deleted (every entry was claimed), and the classes of the table renamed from `Legacy*` to `Interactive*` | about 190 | GF-01 to GF-09, CMD-TEX |
-| GF-20 | Done. Sector geometry, heights: `SmartBuildGeometry` into `RoomRebuild`, `SmoothSector`, `ShapeGroup` and `ApplyHeightmap` into `SectorGestures` over rules in Core. The other methods of the area had moved into `SectorServices` before | 4 methods, 157 lines | P3P-5, GF-01 |
-| GF-21 | Done with GF-20, because only `RotateSectors` was left of the splits and walls, and it is an edit of the mouse like the shapes | 1 method, 28 lines | GF-20 |
-| GF-22 | Done. Portals: `CreatePortal`, `SetPortalOpacity` and `ToggleClassicPortalMirror` into `RoomPortals`, which is told the portal; the reading of the selected portal in the interactive bodies, the question which room a portal leads to with its window (`Features/Dialogs/ChooseRoom`). The two guards of the interactive bodies came along (they were in GF-32), because the portal commands need them. The sector flags had moved into `SectorServices` before | 6 methods, 189 lines | GF-20 |
-| GF-23 | Done. Rooms, create and delete: one class for new rooms and copies, one for a room at a side, one for the delete, one for the flip rooms; the questions in `RoomInteractiveCommands`. The crop, listed between them in the file, stays with GF-24. The two undo classes and the pushes of a new room that only tests used are gone | 12 methods, 452 lines | GF-02, GF-20 |
-| GF-24 | Done. Rooms, reshape and move: crop, merge, split, turn and mirror, move and locked rooms, a class each. The merge itself is a class of the core (it only needs the level), and so is what a move tears apart; the undo of a move uses `RoomMoves` with what the undo manager has. The question before a crop, with its window, is in `Features/Dialogs/ResizeRoom`; the others are in `RoomInteractiveCommands` | 16 methods, 620 lines | GF-23 |
-| GF-25 | Done. Rooms, selection and exchange: one class selects the rooms that a condition is true for, the conditions are in `RoomServices` and the rule for the tags in TombLib.Data; the files of the export and the import, whose work `LevelResources/RoomGeometryFiles` does, are asked for in their own interactive bodies. The methods without callers are deleted | 11 methods, 240 lines | GF-02 |
-| GF-26 | Done. Objects, transform and colors: one class turns, scales and moves objects, with the rules for the grid, the limits and the angles in the core; one class colors them and asks for the color; which rooms a light concerns is a rule beside the lighting of the core. The gizmo holds the transform service in a field, because it calls it while the mouse moves | 18 methods, 250 lines | GF-03 |
-| GF-27 | Done. Objects, placement, deletion and selection: a class each places, removes, deletes (with the undo step) and finds objects; the script ids and names, the missing objects, the objects that are selected together and the counts are rules of the core, and the undo of a removed object uses the same `ObjectRemoval` with what the undo manager has. The windows of the objects are opened by `Features/Dialogs/ObjectWindows`, which the command table and the 3D view get passed in; the deletes with their questions are in `Commands/Objects/ObjectDeletionCommands` | 28 methods, 691 lines | GF-26 |
-| GF-28 | Done. Triggers and event sets: what the triggers for a selected object point at, and the names of event sets in the nodes, are rules of the core; one class puts triggers on sectors and one deletes an event set. The trigger window and the event set editor open in their slices, which the command table gets passed in | 7 methods, 205 lines | GF-03, GF-06 |
-| GF-29 | Done. Lights: one class changes a value of a light and asks for its color; the panel of the lights says which light and which value. What a new light starts with is in the interactive body, which the panel calls too | 7 methods, 78 lines | GF-04, GF-26 |
-| GF-30 | Done before the lanes, with the work on diagonal halves and texturing: `ApplyTextureToFace`, `ApplyTexture`, `GetFaces`, `TexturizeWallSection` and their helpers are in `Texturing/FaceTexturing` | 10 methods, 623 lines | CMD-TEX |
-| GF-31 | Done. Texturing, the rest: the clicks that turn, mirror and pick the texture of a face are a class beside `FaceTexturing`, and the search for textures is a rule of the core. GF-30 and the other methods of this row had moved into `FaceTexturing` before | 8 methods, 294 lines | GF-30 |
-| GF-32 | Done. Clipboard: the copy and the paste of objects and sectors are methods of the interactive bodies of Cut, Copy and Paste, their only users but for the menu over an object. The guards had moved with GF-22 | 7 methods, 150 lines | GF-06 |
-| GF-33 | Done. Resources: one class adds and removes wads and lets the game version follow them, one adds and places imported geometry, one gives any resource another file. They ask with the shared boxes themselves, as `LevelTextureFiles` does, so no `IResourcePrompts` was made: nobody else would answer them. The textures had moved before | 22 methods, 520 lines | GF-03, GF-05 |
-| GF-34 | Done. Sounds: which sounds a level uses is a rule of TombLib.Data over the settings and the level, tested there; the level settings window and the build call it, and the window asks its question itself. The folder of the stock samples goes with the build (GF-36), its only user | 7 methods, 139 lines | none |
-| GF-35 | Level files and drops | 7 methods, 218 lines | GF-05 |
-| GF-36 | Level build | 7 methods, 131 lines | GF-05 |
-| GF-37 | Retire EditorActions.cs: the constants, the logger and `_editor`; delete the file and its measures | the rest | GF-09, GF-20 to GF-36 |
-| GF-40 | Later, one lane per area: move the service to `TombEditor.Core/<Area>/` with Linux tests | per area | slices I and J |
+- The classes of layer 2 stay in the WPF project while the undo history (`EditorUndoManager`) and the change notices are types of it. When
+  those are in TombEditor.Core, the classes can follow, one area at a time, and get tests on Linux.
+- `LevelFiles/LevelFileDialogs` and `LevelBuild/LevelBuildDialogs` name two windows of the feature slices, the progress window
+  (`Features/Dialogs/Operation`) and the options of the import (`Features/Dialogs/ImportPrj`), as `EditorActions.cs` did. The progress
+  window belongs to no feature and could move to a folder at the top of the project.
 
-Order: GF-01 first (it fixes the shape), with GF-34 beside it (no dependency). Then GF-02 to GF-06 and CMD-TEX in
-parallel (separate families), and GF-20, GF-25, GF-26, GF-35 and GF-36 as their families land. GF-07 and GF-08 follow
-P35-H1, GF-09 follows slice D, and GF-10 and GF-37 close.
-
-## 6. Safety net per lane
-
-- **Characterization goldens unchanged.** `Tests/TombEditor.Tests/Characterization`: `CommandCatalogTests`
-  (`Goldens/CommandCatalog.txt`: names, types, friendly names, hotkeys, menu entries, toolbar buttons),
-  `CommandEffectsTests` and `CommandEffectsThroughTheHostTests` (`Goldens/Commands`, one file per command case, both
-  drivers), `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests` (`Goldens/Undo`), and
-  `DialogSkippedCommandTests` (`Goldens/DialogSkips.txt`). A lane does not regenerate them (`TE_UPDATE_GOLDENS`): a
-  changed golden is a changed behavior, and the lane stops and says so. The one expected change is path-keyed: the
-  last section of CommandCatalog.txt lists the files that call `GetCommand("Name")`, so a body that moves with such a
-  call (Cut runs `GetCommand("Copy")`, GF-06) adds its new file there; the lane regenerates the catalog and the diff
-  shows that line only.
-- **The groups' tests.** `Tests/TombEditor.Tests/Composition` (`CommandGroupSeamTests`, `SectorGroupTests`,
-  `RoomGroupTests`, `ObjectsCommandTests`, `InteractiveCommandHostTests`): each id declared once, by exactly one
-  group, with the shared descriptor of an entry (`InteractiveCommandDescriptors`). A lane that claims a family adds its
-  ids to the group test of that group.
-- **The agent references.** `docs/agents/tombeditor-commands.md` stays as it is: a family lane adds no core, so
-  `dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check` passes on Linux and
-  `TombEditorAgentReferenceTests.TheCommittedReferenceIsCurrent` on Windows. A change of a core's description is a
-  regeneration with a reason in the commit.
-- **The ratchets.** `GodFileRatchetTests` (the lines and the methods of EditorActions.cs, the measures of Command.cs
-  having gone with the file; lower the ceilings to the new measures in the same commit) and
-  `AmbientAccessRatchetTests` (no new `Editor.Instance`, `EditorAccessor` or service locator use), both on Linux. A lane that adds a command group raises the
-  `EditorAccessor` ceiling by one, because each group passes the accessor to the `CommandGroupContributor`
-  constructor; no other new use is allowed.
-- **New Linux tests** for what a lane moves to TombLib or TombEditor.Core: the pure rules against the old behavior on
-  small levels (the characterization fixture builders in `Tests/Shared` help), under the AGENTS.md test rule. A test
-  goes in the project that covers the code it tests: `Tests/TombLib.Data.Tests` for TombLib.Data, `Tests/TombLib.Tests`
-  for TombLib, `Tests/TombEditor.Core.Tests` for TombEditor.Core; run each of them and compare with the Linux
-  baseline.
-- **Windows only**: the characterization tests, the group tests and the agent reference comparison of the program run
-  only on Windows (`Tools/CloudSession/linux-test-baseline.txt` lists them), so a lane built on Linux reports them
-  as its Windows checks ([windows-checks.md](windows-checks.md)), with the UI it touched: the menu items and keys of
-  the moved family, a dialog that moved behind a prompt, the keyboard layout dialog (the order of its list).
-
-## 7. Checklist for one lane
-
-1. Only this family or area. List its entries or methods and their callers from the tables above, and check them
-   against the tree (the numbers drift).
-2. Family lane: write the `<Family>InteractiveCommands` block in the order of Command.cs, move the bodies, claim the family
-   in its group (section 4), register nothing new. Area lane: split the pure rules into TombLib.Data with tests in
-   TombLib.Data.Tests, move the methods into the service with constructor seams, put the dialogs behind the prompt
-   interface, migrate every caller, delete the methods from EditorActions. No moved method reads the selection, the picks, the
-   mode or the camera (section 4, "Told, not looked up").
-3. A move of a file is its own commit (AGENTS.md, Moving Files and Types).
-4. Lower the ceilings of `GodFileRatchetTests` (and of `AmbientAccessRatchetTests` where a count dropped).
-5. Comments state behavior, not plans (RepositoryHygieneTests). Build the solution with 0 errors and no new warnings
-   in the touched files; run TombLib.Data.Tests, TombLib.Tests, TombEditor.Core.Tests and TombEditor.Tests and
-   compare with the Linux baseline.
-6. Report the Windows tests of section 6 to run and the UI to open; what the lane left goes into
-   [open-work.md](open-work.md).
-
-## 8. EditorActions.cs, method by method
-
-Line is where the method starts (its XML documentation included); Lines include the documentation; Callers are
-outside / inside / tests as in section 3. An overloaded name is one row (`x2`), with the line of its first overload and
-the lines of all of them.
-
-### Sector geometry
-
-Moved out (section 3).
-
-### Sector flags and portals
-
-Moved out (section 3).
-
-### Room structure
-
-Moved out (section 3).
-
-### Room selection and exchange
-
-Moved out (section 3).
-
-### Objects
-
-Moved out (section 3).
-
-### Triggers and event sets
-
-Moved out (section 3).
-
-### Lights
-
-Moved out (section 3).
-
-### Texturing
-
-Moved out (section 3).
-
-### Clipboard and selection guards
-
-Moved out (section 3).
-
-### Resources: wads, textures, imported geometry
-
-Moved out (section 3).
-
-### Sounds
-
-| Method | Line | Lines | Callers | Slices | UI | Wrapped by |
-|---|---|---|---|---|---|---|
-| `AutoLoadSamplePath` | 413 | 21 | 0 / 1 / 0 | - | - | - |
-
-### Level files and drops
-
-| Method | Line | Lines | Callers | Slices | UI | Wrapped by |
-|---|---|---|---|---|---|---|
-| `ContinueOnFileDrop` | 54 | 20 | 5 / 2 / 0 | J | dialog | - |
-| `DragDropFileSupported` | 211 | 15 | 3 / 0 / 0 | - | - | - |
-| `DragDropCommonFiles` | 227 | 30 | 3 / 0 / 0 | J | owner | - |
-| `SaveLevel` | 258 | 30 | 2 / 1 / 0 | GJ | dialog | - |
-| `ConvertLevelToTombEngine` | 289 | 25 | 1 / 0 / 0 | - | dialog | - |
-| `OpenLevel` | 315 | 50 | 6 / 2 / 0 | GJ | dialog | - |
-| `OpenLevelPrj` | 366 | 46 | 2 / 1 / 0 | HJ | dialog | - |
-
-### Level build
-
-| Method | Line | Lines | Callers | Slices | UI | Wrapped by |
-|---|---|---|---|---|---|---|
-| `BuildLevel` | 75 | 35 | 2 / 1 / 0 | GJ | dialog | - |
-| `PrepareSettingsForBuild` | 111 | 30 | 3 / 1 / 0 | - | - | LevelBuildServices |
-| `CompileLevel` | 142 | 17 | 3 / 1 / 0 | - | - | LevelBuildServices |
-| `FormatElapsedSmart` x2 (private) | 160 | 29 | 0 / 2 / 0 | - | - | - |
-| `BuildLevelAndPlay` | 191 | 16 | 2 / 0 / 0 | GJ | owner | - |
-| `IsLaraInLevel` | 208 | 2 | 0 / 1 / 0 | J | - | - |
-
-### Tools
-
-Moved out (section 3).
-
-## 9. WadTool
+## 5. WadTool
 
 WadTool had the same shape on a smaller scale: `WadTool/WadToolClass.cs`, the counterpart of `Editor`;
-`WadTool/WadActions.cs`, the counterpart of `EditorActions.cs`; and the largest view models of the suite
+`WadTool/WadActions.cs`, the counterpart of the static class; and the largest view models of the suite
 (`MeshEditorWindowViewModel`, the partials of `AnimationEditorWindowViewModel`). Its design is in
 [wadtool-architecture.md](wadtool-architecture.md): what each held, the options for its lifetimes (an app scope, a
 session per open wad in two role slots, a session per open editor), and the slices WT-GOD-0 to WT-GOD-7, which are

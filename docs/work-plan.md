@@ -34,7 +34,6 @@ Done, in the order the owner set (2026-12-20):
 
 Left:
 
-- `EditorActions.cs`: lanes GF-20 to GF-37 of [god-files.md](god-files.md).
 - The rest of `Editor`: the subscribers of the legacy events, the forwarders and the singleton
   ([editor-state.md](editor-state.md), section 5).
 - P4: the `Sector` rework and free-form geometry of [detail-geometry.md](detail-geometry.md), whose design has open questions.

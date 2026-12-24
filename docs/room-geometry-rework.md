@@ -175,7 +175,8 @@ Each step is a commit, or a few, that can be tried and merged by itself. **Compi
 **Steps 0 to 5 are what decals need. Step 6 is hygiene** and better a pull request of its own: it moves many lines, helps no feature, and would hide the interesting part in a review.
 
 **When:** after the fixes, which still change the same code (ghost blocks on diagonal walls), and before the new features. The rework needs none of them. Crossing halves and diagonal
-ghost blocks are easier to add afterwards. The split of `EditorActions` is separate work. Whichever comes second has to adapt a few calls.
+ghost blocks are easier to add afterwards. The split of `EditorActions` is done, so the calls to adapt are in the classes of
+each area ([god-files.md](god-files.md)).
 
 **In a game:** nothing should look different, so the laptop only compiles a few real levels before and after and compares the files. A look at the 3D view, painting on ceilings and walls, and undo is
 worth doing by hand.

@@ -375,7 +375,7 @@ Run at a display scale of 125 percent, then once at 100 percent.
   TombEngine make a sloped floor portal and a sloped ceiling portal classic mirrors and stand Lara on and under them:
   the reflection lies in the plane of the slope and is drawn once.
 
-## Geometry and Sectors commands out of Command.cs and EditorActions
+## Geometry and Sectors commands in files of their own
 - CMD-GEO: the legacy commands moved to `GeometryInteractiveCommands` and
   `SectorInteractiveCommands`, and the sector edits moved to `TombEditor.Core/SectorEditing`. Ids, titles, table order and
   cores are unchanged.
@@ -542,8 +542,7 @@ Run at a display scale of 125 percent, then once at 100 percent.
   portal selected.
 
 ## Objects commands out of Command.cs
-- GF-03: the bodies of the Objects commands moved to `ObjectInteractiveCommands` (a
-  body that is one call of `EditorActions` is that call in its entry), and the LevelSetup group claims `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`. Ids, titles, table order, keys
+- GF-03: the bodies of the Objects commands moved to `ObjectInteractiveCommands`, and the LevelSetup group claims `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`. Ids, titles, table order, keys
   and cores are unchanged.
 - Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
   `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,

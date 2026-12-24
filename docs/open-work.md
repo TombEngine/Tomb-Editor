@@ -7,7 +7,7 @@ Remove it when it is done, and add one instead of leaving a note elsewhere.
 
 Not repeated here:
 
-- the planned refactors: [god-files.md](god-files.md) (`EditorActions.cs`), [editor-state.md](editor-state.md)
+- the planned refactors: [god-files.md](god-files.md) (its section 4), [editor-state.md](editor-state.md)
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
   [detail-geometry.md](detail-geometry.md), [freeform-geometry.md](freeform-geometry.md);
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
@@ -146,6 +146,15 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A flip effect that plays a sound but names none stops the detection of the sounds with an exception** (`UsedSounds.AddOfTriggers`),
   and so Build level of a level without selected sounds. To see it: a trigger with the flip effect 168 of a TRNG level and an empty timer.
   Not tried in the program.
+- **A recent level whose file is gone stays in the list, and the message "Project file not found!" never comes.** The progress window
+  catches the error and shows it itself, so the code after it that removes the entry is never reached (`LevelFileDialogs.Open`). To see
+  it: delete a level that is in the recent files and open it from the list.
+- **The progress window says "Wad successfully loaded" for a wad that is missing**, and the same for the other files of a level
+  (`Prj2Loader`): the line is written when the reference is read, before the file is. The level opens and nothing in the window tells
+  that a file is missing.
+- **"Build level and play" turns the fast mode of the level settings off**, also when an agent had turned it on (`levelSettings.edit`), and
+  also when the build is refused (`LevelBuildDialogs.BuildAndPlay`). `level.play` puts the old value back. The mode is not saved with the
+  level.
 - **Splitting a room names its flip room with an unbalanced ")"**: "Room 5 Split from Hall)", while the base room is called
   "Room 5 (split from Hall)" (`RoomSplitting.Split`).
 - **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins
@@ -260,7 +269,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - `room.Rebuild(ShouldRelight, ...)` is still written in many places; `TombEditor/Rooms/RoomRebuild` does it.
 - `Commands/` holds the files of the Geometry, Sectors and Rooms groups directly; the other groups have a folder.
   `LevelAutoSave.cs` lies at the root of the project.
-- The guard on new uses of `EditorActions` counts its own lines and methods, not its callers.
 - The status and statistics bars take the `Editor`. `Editor.TakeSession` starts the services of a session; that is work
   of the session host. Nothing checks in Debug that the state services are called on the UI thread.
 - `RoomGeometry.Build(useLegacyCode: true)` throws for a sector without an extra floor split. Only the PRJ import calls

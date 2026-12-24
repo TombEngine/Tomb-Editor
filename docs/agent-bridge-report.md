@@ -46,12 +46,12 @@ Cause, by reading; it was not stepped through in a debugger:
   `ItemsSource` to `Rooms` and `SelectedIndex` to `SelectedRoom`.
 - `RoomOptionsViewModel` replaces `Rooms` on every `RoomListChangedEvent`. A new collection view has its first item as the
   current item, so the box should write index 0 back to `SelectedRoom`.
-- The setter of `SelectedRoom` calls `EditorActions.MakeNewRoom(value)` when the slot is empty. That is meant for a user
+- The setter of `SelectedRoom` makes a room (`NewRooms`) when the slot is empty. That is meant for a user
   who picks an empty slot. After a delete of room 0 the slot is empty, so the room is made.
 
 Consequences to check:
 
-- The delete from the menu, the hotkey and the 2D map run the same `EditorActions.DeleteRooms`, so they should do the same.
+- The delete from the menu, the hotkey and the 2D map run the same `RoomDeletion`, so they should do the same.
   Not tried.
 - With any other delete the box probably selects room 0 for a moment before the view model restores the selection. That
   would be invisible but would raise extra events.
@@ -65,9 +65,8 @@ effect" for each sound that Lara makes.
 
 Why, by reading:
 
-- `EditorActions.PrepareSettingsForBuild` adds the default catalog (`TEN_ALL_SOUNDS.xml`) and selects the sounds.
-- `EditorActions.AutoLoadSamplePath` should then add the stock samples. It has cases for TR1, TR4 and TR5; Tomb Engine falls
-  into `default: return false`. There was no `Assets/Samples` folder in this build at all; whether a release ships samples
+- `BuildPreparation.FillIn` adds the default catalog (`TEN_ALL_SOUNDS.xml`) and selects the sounds.
+- It should then add the stock samples. The specs of TR1, TR4 and TR5 name a folder of samples; the one of Tomb Engine names none. There was no `Assets/Samples` folder in this build at all; whether a release ships samples
   was not checked.
 - `SoundSelection.Of` takes `LevelSettings.SelectedAndAvailableSounds`, so every sound without its samples drops out before
   the compiler sees it. With no samples at all the list is empty.
@@ -75,7 +74,7 @@ Why, by reading:
   (`samples.Count == 0 && settings.GameVersion != TRVersion.Game.TombEngine`). "Some samples are missing" needs a sample that
   got this far. So a Tomb Engine level that loses every sound gets neither warning.
 
-`level.compile` in Tomb Editor and `levels.build` in TombIDE behave the same, since both call `PrepareSettingsForBuild`. A
+`level.compile` in Tomb Editor and `levels.build` in TombIDE behave the same, since both call `BuildPreparation`. A
 batch build of the level reports "Default sound catalog was preloaded automatically." and "Also sounds were auto-assigned
 because none were selected.", then succeeds. No line says that the samples are missing, so both the agent and the owner took
 the level for one with sounds.
