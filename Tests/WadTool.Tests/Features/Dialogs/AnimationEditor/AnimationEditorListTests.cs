@@ -72,9 +72,9 @@ public sealed class AnimationEditorListTests
             foreach (var command in new[]
             {
                 editor.CutAnimationCommand, editor.CopyAnimationCommand, editor.PasteAnimationCommand, editor.ReplaceAnimationCommand, editor.SplitAnimationCommand, editor.DeleteAnimationCommand,
-                editor.DeleteSelectedAnimationsCommand, editor.AddFrameCommand, editor.InsertFramesAfterCurrentCommand, editor.DeleteFrameCommand, editor.DeleteEveryNthFrameCommand, editor.CutFrameCommand,
-                editor.CopyFrameCommand, editor.PasteFrameCommand, editor.InterpolateCommand, editor.ReverseCommand, editor.MirrorCommand, editor.ResampleAnimationCommand,
-                editor.ResampleAnimationToFramerateCommand, editor.BoundingBox.CalcBoundingBoxCommand, editor.BoundingBox.ClearBoundingBoxCommand, editor.BoundingBox.GrowBoundingBoxCommand, editor.BoundingBox.CalculateCurrentFrameBoundingBoxCommand,
+                editor.DeleteSelectedAnimationsCommand, editor.FrameTools.AddFrameCommand, editor.FrameTools.InsertFramesAfterCurrentCommand, editor.FrameTools.DeleteFrameCommand, editor.FrameTools.DeleteEveryNthFrameCommand, editor.FrameTools.CutFrameCommand,
+                editor.FrameTools.CopyFrameCommand, editor.FrameTools.PasteFrameCommand, editor.FrameTools.InterpolateCommand, editor.FrameTools.ReverseCommand, editor.FrameTools.MirrorCommand, editor.FrameTools.ResampleAnimationCommand,
+                editor.FrameTools.ResampleAnimationToFramerateCommand, editor.BoundingBox.CalcBoundingBoxCommand, editor.BoundingBox.ClearBoundingBoxCommand, editor.BoundingBox.GrowBoundingBoxCommand, editor.BoundingBox.CalculateCurrentFrameBoundingBoxCommand,
                 editor.BoundingBox.DeleteCurrentFrameBoundingBoxCommand, editor.ImportAnimationCommand, editor.ExportAnimationCommand, editor.BatchImportCommand, editor.BatchExportAllCommand,
                 editor.BatchExportSelectedCommand, editor.Dialogs.FixAllAnimationsCommand, editor.Dialogs.FixCurrentAnimationCommand, editor.Dialogs.FixSelectedAnimationsCommand, editor.Dialogs.CreateAnimCommandCommand,
                 editor.Dialogs.CreateStateChangeCommand, editor.Dialogs.EditAnimCommandsCommand, editor.Dialogs.EditStateChangesCommand, editor.Timeline.GotoEndCommand, editor.Timeline.GotoNextCommand, editor.Timeline.GotoPrevCommand, editor.Timeline.GotoStartCommand
@@ -223,7 +223,7 @@ public sealed class AnimationEditorListTests
             Assert.AreEqual(commands.Rows[1], commands.SelectedRow);
 
             timeline.ResetSelection();
-            editor.ReverseCommand.Execute(null);
+            editor.FrameTools.ReverseCommand.Execute(null);
             Assert.AreEqual(3, commands.Rows[^1].Command.Parameter1, "The sound moved with its frame.");
             CheckCommands();
             Assert.AreEqual(4, changes.Rows.Count, "The new state change is not in the animation yet.");

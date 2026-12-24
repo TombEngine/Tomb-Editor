@@ -17,10 +17,10 @@ public sealed class AnimationEditorFrameTests
         => Trace((editor, timeline, trace) =>
         {
             timeline.Value = 1;
-            trace.Do("add a frame", () => editor.AddFrameCommand.Execute(null));
-            trace.Do("add three frames", () => Type("3", () => editor.InsertFramesAfterCurrentCommand.Execute(null)));
-            trace.Do("add no frame", () => Type("0", () => editor.InsertFramesAfterCurrentCommand.Execute(null)));
-            trace.Do("cancel", () => Type(null, () => editor.InsertFramesAfterCurrentCommand.Execute(null)));
+            trace.Do("add a frame", () => editor.FrameTools.AddFrameCommand.Execute(null));
+            trace.Do("add three frames", () => Type("3", () => editor.FrameTools.InsertFramesAfterCurrentCommand.Execute(null)));
+            trace.Do("add no frame", () => Type("0", () => editor.FrameTools.InsertFramesAfterCurrentCommand.Execute(null)));
+            trace.Do("cancel", () => Type(null, () => editor.FrameTools.InsertFramesAfterCurrentCommand.Execute(null)));
             Undo(editor, trace, 2);
         });
 
@@ -29,18 +29,18 @@ public sealed class AnimationEditorFrameTests
         => Trace((editor, timeline, trace) =>
         {
             editor.Select(1);
-            trace.Do("delete nothing", () => editor.DeleteFrameCommand.Execute(null));
+            trace.Do("delete nothing", () => editor.FrameTools.DeleteFrameCommand.Execute(null));
             Select(timeline, 1, 2, cursor: 4);
-            trace.Do("say no", () => Answer("No", "Do you really want to delete frames 1-2?", () => editor.DeleteFrameCommand.Execute(null)));
-            trace.Do("delete before the cursor", () => Answer("Yes", "Do you really want to delete frames 1-2?", () => editor.DeleteFrameCommand.Execute(null)));
+            trace.Do("say no", () => Answer("No", "Do you really want to delete frames 1-2?", () => editor.FrameTools.DeleteFrameCommand.Execute(null)));
+            trace.Do("delete before the cursor", () => Answer("Yes", "Do you really want to delete frames 1-2?", () => editor.FrameTools.DeleteFrameCommand.Execute(null)));
             Select(timeline, 3, 3, cursor: 0);
-            trace.Do("delete behind the cursor", () => Answer("Yes", "Do you really want to delete frame 0?", () => editor.DeleteFrameCommand.Execute(null)));
+            trace.Do("delete behind the cursor", () => Answer("Yes", "Do you really want to delete frame 0?", () => editor.FrameTools.DeleteFrameCommand.Execute(null)));
             Select(timeline, 0, 1, cursor: 1);
-            trace.Do("delete at the cursor", () => Answer("Yes", "Do you really want to delete frames 0-1?", () => editor.DeleteFrameCommand.Execute(null)));
+            trace.Do("delete at the cursor", () => Answer("Yes", "Do you really want to delete frames 0-1?", () => editor.FrameTools.DeleteFrameCommand.Execute(null)));
             Select(timeline, 0, 0, cursor: 0);
-            trace.Do("delete the last frame", () => Answer("Yes", "Do you really want to delete frame 0?", () => editor.DeleteFrameCommand.Execute(null)));
-            trace.Do("delete without frames", () => editor.DeleteFrameCommand.Execute(null));
-            trace.Do("add a frame to none", () => editor.AddFrameCommand.Execute(null));
+            trace.Do("delete the last frame", () => Answer("Yes", "Do you really want to delete frame 0?", () => editor.FrameTools.DeleteFrameCommand.Execute(null)));
+            trace.Do("delete without frames", () => editor.FrameTools.DeleteFrameCommand.Execute(null));
+            trace.Do("add a frame to none", () => editor.FrameTools.AddFrameCommand.Execute(null));
             Undo(editor, trace, 5);
         });
 
@@ -48,24 +48,24 @@ public sealed class AnimationEditorFrameTests
     public void CopiedFrames_ArePastedAtTheCursorOrOverTheSelection()
         => Trace((editor, timeline, trace) =>
         {
-            trace.Do("paste nothing", () => editor.PasteFrameCommand.Execute(null));
-            trace.Do("copy nothing", () => editor.CopyFrameCommand.Execute(null));
+            trace.Do("paste nothing", () => editor.FrameTools.PasteFrameCommand.Execute(null));
+            trace.Do("copy nothing", () => editor.FrameTools.CopyFrameCommand.Execute(null));
             Select(timeline, 1, 2, cursor: 2);
-            trace.Do("copy", () => editor.CopyFrameCommand.Execute(null));
+            trace.Do("copy", () => editor.FrameTools.CopyFrameCommand.Execute(null));
             timeline.ResetSelection();
             timeline.Value = 0;
-            trace.Do("paste at the cursor", () => editor.PasteFrameCommand.Execute(null));
+            trace.Do("paste at the cursor", () => editor.FrameTools.PasteFrameCommand.Execute(null));
             Select(timeline, 3, 5, cursor: 4);
-            trace.Do("paste over the cursor", () => editor.PasteFrameCommand.Execute(null));
+            trace.Do("paste over the cursor", () => editor.FrameTools.PasteFrameCommand.Execute(null));
             Select(timeline, 1, 1, cursor: 3);
-            trace.Do("paste before the cursor", () => editor.PasteFrameCommand.Execute(null));
+            trace.Do("paste before the cursor", () => editor.FrameTools.PasteFrameCommand.Execute(null));
             Select(timeline, 4, 4, cursor: 0);
-            trace.Do("paste behind the cursor", () => editor.PasteFrameCommand.Execute(null));
+            trace.Do("paste behind the cursor", () => editor.FrameTools.PasteFrameCommand.Execute(null));
             Select(timeline, 1, 2, cursor: 5);
-            trace.Do("cut", () => editor.CutFrameCommand.Execute(null));
-            trace.Do("cut nothing", () => editor.CutFrameCommand.Execute(null));
+            trace.Do("cut", () => editor.FrameTools.CutFrameCommand.Execute(null));
+            trace.Do("cut nothing", () => editor.FrameTools.CutFrameCommand.Execute(null));
             editor.Select(1);
-            trace.Do("paste into another animation", () => editor.PasteFrameCommand.Execute(null));
+            trace.Do("paste into another animation", () => editor.FrameTools.PasteFrameCommand.Execute(null));
             Undo(editor, trace, 6);
         });
 
@@ -75,10 +75,10 @@ public sealed class AnimationEditorFrameTests
         {
             editor.Select(1);
             timeline.Value = 5;
-            trace.Do("every second", () => Type("2", () => editor.DeleteEveryNthFrameCommand.Execute(null)));
-            trace.Do("every first", () => Type("1", () => editor.DeleteEveryNthFrameCommand.Execute(null)));
-            trace.Do("no number", () => Type("x", () => editor.DeleteEveryNthFrameCommand.Execute(null)));
-            trace.Do("cancel", () => Type(null, () => editor.DeleteEveryNthFrameCommand.Execute(null)));
+            trace.Do("every second", () => Type("2", () => editor.FrameTools.DeleteEveryNthFrameCommand.Execute(null)));
+            trace.Do("every first", () => Type("1", () => editor.FrameTools.DeleteEveryNthFrameCommand.Execute(null)));
+            trace.Do("no number", () => Type("x", () => editor.FrameTools.DeleteEveryNthFrameCommand.Execute(null)));
+            trace.Do("cancel", () => Type(null, () => editor.FrameTools.DeleteEveryNthFrameCommand.Execute(null)));
             Undo(editor, trace, 1);
         });
 
@@ -86,15 +86,15 @@ public sealed class AnimationEditorFrameTests
     public void AnInterpolation_ReplacesTheFramesBetween()
         => Trace((editor, timeline, trace) =>
         {
-            trace.Do("nothing", () => editor.InterpolateCommand.Execute(null));
+            trace.Do("nothing", () => editor.FrameTools.InterpolateCommand.Execute(null));
             Select(timeline, 0, 3, cursor: 0);
-            trace.Do("one frame", () => Type("1", () => editor.InterpolateCommand.Execute(null)));
+            trace.Do("one frame", () => Type("1", () => editor.FrameTools.InterpolateCommand.Execute(null)));
             Select(timeline, 0, 1, cursor: 0);
-            trace.Do("no number is three", () => Type("x", () => editor.InterpolateCommand.Execute(null)));
+            trace.Do("no number is three", () => Type("x", () => editor.FrameTools.InterpolateCommand.Execute(null)));
             Select(timeline, 0, 1, cursor: 0);
-            trace.Do("cancel", () => Type(null, () => editor.InterpolateCommand.Execute(null)));
+            trace.Do("cancel", () => Type(null, () => editor.FrameTools.InterpolateCommand.Execute(null)));
             Select(timeline, 6, 6, cursor: 6);
-            trace.Do("from the end to the start", () => Type("-2", () => editor.InterpolateCommand.Execute(null)));
+            trace.Do("from the end to the start", () => Type("-2", () => editor.FrameTools.InterpolateCommand.Execute(null)));
             Undo(editor, trace, 3);
         });
 
@@ -104,9 +104,9 @@ public sealed class AnimationEditorFrameTests
         {
             editor.Select(1);
             timeline.Value = 1;
-            trace.Do("all frames", () => editor.ReverseCommand.Execute(null));
+            trace.Do("all frames", () => editor.FrameTools.ReverseCommand.Execute(null));
             Select(timeline, 2, 4, cursor: 3);
-            trace.Do("some frames", () => editor.ReverseCommand.Execute(null));
+            trace.Do("some frames", () => editor.FrameTools.ReverseCommand.Execute(null));
             Undo(editor, trace, 2);
         });
 
@@ -116,9 +116,9 @@ public sealed class AnimationEditorFrameTests
         {
             timeline.ResetSelection();
             timeline.Value = 1;
-            trace.Do("all frames", () => editor.MirrorCommand.Execute(null));
+            trace.Do("all frames", () => editor.FrameTools.MirrorCommand.Execute(null));
             Select(timeline, 1, 2, cursor: 3);
-            trace.Do("some frames", () => editor.MirrorCommand.Execute(null));
+            trace.Do("some frames", () => editor.FrameTools.MirrorCommand.Execute(null));
             Undo(editor, trace, 2);
         });
 
@@ -128,14 +128,14 @@ public sealed class AnimationEditorFrameTests
         {
             editor.Select(1);
             timeline.Value = 4;
-            trace.Do("twice as slow", () => Type("2", () => editor.ResampleAnimationCommand.Execute(null)));
-            trace.Do("not at all", () => Type("1", () => editor.ResampleAnimationCommand.Execute(null)));
-            trace.Do("cancel", () => Type(null, () => editor.ResampleAnimationCommand.Execute(null)));
-            trace.Do("one key frame for a game frame already", () => editor.ResampleAnimationToFramerateCommand.Execute(null));
+            trace.Do("twice as slow", () => Type("2", () => editor.FrameTools.ResampleAnimationCommand.Execute(null)));
+            trace.Do("not at all", () => Type("1", () => editor.FrameTools.ResampleAnimationCommand.Execute(null)));
+            trace.Do("cancel", () => Type(null, () => editor.FrameTools.ResampleAnimationCommand.Execute(null)));
+            trace.Do("one key frame for a game frame already", () => editor.FrameTools.ResampleAnimationToFramerateCommand.Execute(null));
             Undo(editor, trace, 1);
             editor.Select(2);
             timeline.Value = 1;
-            trace.Do("to the frame rate", () => editor.ResampleAnimationToFramerateCommand.Execute(null));
+            trace.Do("to the frame rate", () => editor.FrameTools.ResampleAnimationToFramerateCommand.Execute(null));
             Undo(editor, trace, 1);
         });
 

@@ -111,7 +111,7 @@ public sealed class AnimationEditorUndoTests
     {
         AnimationEditorInWindow.Run((editor, _, _) => UndoSteps.Check(editor,
             () => editor.Parameters.EndFrame = 2,
-            () => editor.ResampleAnimationToFramerateCommand.Execute(null),
+            () => editor.FrameTools.ResampleAnimationToFramerateCommand.Execute(null),
             () => editor.Parameters.EndFrame = 1,
             () => editor.Editor.UpdateTransform(0, Vector3.Zero, new Vector3(300.0f, 0.0f, 0.0f)),
             () => editor.Parameters.EndFrame = 3,
@@ -343,9 +343,9 @@ public sealed class AnimationEditorUndoTests
 
     private static IRelayCommand CommandOf(AnimationEditorWindowViewModel editor, string way) => way switch
     {
-        "insert" => editor.InsertFramesAfterCurrentCommand,
-        "delete" => editor.DeleteEveryNthFrameCommand,
-        _ => editor.ResampleAnimationCommand
+        "insert" => editor.FrameTools.InsertFramesAfterCurrentCommand,
+        "delete" => editor.FrameTools.DeleteEveryNthFrameCommand,
+        _ => editor.FrameTools.ResampleAnimationCommand
     };
 
     private static void Ask(IRelayCommand command, string number)

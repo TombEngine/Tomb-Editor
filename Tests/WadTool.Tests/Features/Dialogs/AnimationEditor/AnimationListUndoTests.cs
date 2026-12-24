@@ -291,7 +291,7 @@ public sealed class AnimationListUndoTests
 
             case 6:
                 editor.Select(index);
-                editor.AddFrameCommand.Execute(null);
+                editor.FrameTools.AddFrameCommand.Execute(null);
                 break;
 
             default:

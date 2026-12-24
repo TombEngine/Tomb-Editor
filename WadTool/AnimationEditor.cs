@@ -51,7 +51,6 @@ namespace WadTool
         public WadMoveable Moveable { get; private set; }
 
         // Clipboard
-        public List<KeyFrame> ClipboardKeyFrames = new List<KeyFrame>();
         public AnimationNode ClipboardNode = null;
 
         // General state

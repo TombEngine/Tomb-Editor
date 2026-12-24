@@ -102,14 +102,14 @@ public partial class AnimationEditorWindow : DialogView
             Key.Z when control => _vm.UndoCommand,
             Key.Y when control => _vm.RedoCommand,
             Key.S when control => _vm.SaveCommand,
-            Key.I when control => _vm.InterpolateCommand,
-            Key.X when control => _vm.CutFrameCommand,
-            Key.C when control => _vm.CopyFrameCommand,
-            Key.V when control => _vm.PasteFrameCommand,
+            Key.I when control => _vm.FrameTools.InterpolateCommand,
+            Key.X when control => _vm.FrameTools.CutFrameCommand,
+            Key.C when control => _vm.FrameTools.CopyFrameCommand,
+            Key.V when control => _vm.FrameTools.PasteFrameCommand,
             Key.Space when none => _vm.Playback.PlayCommand,
             Key.Up when none => _vm.Timeline.GotoStartCommand,
             Key.Down when none => _vm.Timeline.GotoEndCommand,
-            Key.Delete when none => _vm.DeleteFrameCommand,
+            Key.Delete when none => _vm.FrameTools.DeleteFrameCommand,
             _ => null
         };
 

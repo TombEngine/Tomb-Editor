@@ -21,20 +21,6 @@ public partial class AnimationEditorWindowViewModel
 {
     // ---- Keyframe & animation operations ----
 
-    private bool ValidAndSelected(bool prompt = true)
-    {
-        if (_timeline is null) return false;
-        if (_timeline.SelectionIsEmpty)
-        { if (prompt) _context.ShowPopup(AnimationEditorContext.Localize("MsgNoFramesSelected"), PopupType.Error); }
-        else if (_editor.CurrentAnim is null)
-        { if (prompt) _context.ShowPopup(AnimationEditorContext.Localize("MsgNoAnimationSelected"), PopupType.Error); }
-        else if (_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0)
-        { if (prompt) _context.ShowPopup(AnimationEditorContext.Localize("MsgNoFrames"), PopupType.Error); }
-        else
-            return true;
-        return false;
-    }
-
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo() => _editor.UndoManager.Undo();
     [RelayCommand(CanExecute = nameof(CanRedo))]
@@ -72,117 +58,6 @@ public partial class AnimationEditorWindowViewModel
         AnimationList.AddRow(node);
         _context.IsSaved = false;
         NameFocusRequested?.Invoke(this, EventArgs.Empty);
-    }
-
-    [RelayCommand]
-    private void AddFrame()
-    {
-        if (_timeline is null) return;
-        AddNewFrames(1);
-    }
-
-    // Inserts copies of the current keyframe after it, or keyframes in the rest pose when there is none.
-    private void AddNewFrames(int count)
-    {
-        if (_editor.CurrentAnim is null || _timeline is null) return;
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
-        var keyFrame = _editor.CurrentKeyFrame?.ToWad() ?? KeyFrameEdits.CreateRestPose(_editor.Moveable.Bones.Count);
-        int index = Math.Min(_timeline.Value + 1, _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count);
-
-        _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Insert(animation, index, [.. Enumerable.Range(0, count).Select(_ => keyFrame.Clone())]));
-        Timeline.ReadKeyFrames();
-    }
-
-    [RelayCommand]
-    private void DeleteFrame() => DeleteFrames(true);
-
-    private void DeleteFrames(bool prompt)
-    {
-        if (_timeline is null || _panel is null || !ValidAndSelected(prompt)) return;
-
-        if (prompt &&
-            UserDialogs.Show(_context.Owner, "Do you really want to delete frame" +
-                (_timeline.SelectionSize == 1 ? " " + _timeline.Value : "s " + _timeline.Selection.X + "-" + _timeline.Selection.Y) + "?",
-                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
-            return;
-
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
-        int selectionStart = _timeline.Selection.X;
-        int selectionEnd = _timeline.Selection.Y;
-        int cursorPos = (_timeline.Value < _timeline.Selection.X || _timeline.Value > _timeline.Selection.Y) ? _timeline.Value : -1;
-
-        _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Delete(animation, selectionStart, selectionEnd));
-
-        _timeline.ResetSelection();
-        Timeline.ReadKeyFrames();
-
-        if (_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count != 0)
-            _timeline.Value = cursorPos != -1
-                ? (cursorPos < selectionStart ? cursorPos : selectionStart + (cursorPos - selectionEnd - 1))
-                : selectionStart;
-        else
-        {
-            _timeline.Value = 0;
-            Timeline.StatusText = string.Empty;
-        }
-        _panel.Invalidate();
-    }
-
-    [RelayCommand]
-    private void CutFrame()
-    {
-        if (!ValidAndSelected()) return;
-        CopyFramesInternal(false);
-        DeleteFrames(false);
-    }
-
-    [RelayCommand]
-    private void CopyFrame() => CopyFramesInternal(true);
-
-    private void CopyFramesInternal(bool updateGUI)
-    {
-        if (_timeline is null || !ValidAndSelected()) return;
-        _editor.ClipboardKeyFrames.Clear();
-        for (int i = _timeline.Selection.X; i <= _timeline.Selection.Y; i++)
-            _editor.ClipboardKeyFrames.Add(_editor.CurrentAnim.DirectXAnimation.KeyFrames[i].Clone());
-        if (updateGUI)
-            _timeline.Highlight(_timeline.Selection.X, _timeline.Selection.Y);
-    }
-
-    [RelayCommand]
-    private void PasteFrame()
-    {
-        if (_timeline is null || _panel is null || _editor.CurrentAnim is null) return;
-        if (_editor.ClipboardKeyFrames is null || _editor.ClipboardKeyFrames.Count <= 0)
-        {
-            _context.ShowPopup(AnimationEditorContext.Localize("MsgNothingToPaste"), PopupType.Warning);
-            return;
-        }
-
-        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-
-        int startIndex = _timeline.SelectionIsEmpty ? _timeline.Value : _timeline.Selection.X;
-        int endIndex = _timeline.SelectionIsEmpty ? _timeline.Value : _timeline.Selection.Y;
-        int cursorPos = (_timeline.SelectionIsEmpty || _timeline.Value < _timeline.Selection.X || _timeline.Value > _timeline.Selection.Y) ? _timeline.Value : -1;
-
-        WadKeyFrame[] pasted = [.. _editor.ClipboardKeyFrames.Select(static keyFrame => keyFrame.ToWad())];
-
-        _editor.CurrentAnim.EditKeyFrames(_timeline.SelectionIsEmpty
-            ? animation => KeyFrameEdits.Insert(animation, startIndex, pasted)
-            : animation => KeyFrameEdits.Replace(animation, startIndex, endIndex, pasted));
-        Timeline.ReadKeyFrames();
-
-        int insertEnd = startIndex + _editor.ClipboardKeyFrames.Count - 1;
-        if (cursorPos != -1 && cursorPos <= _timeline.Maximum)
-            _timeline.Value = cursorPos < startIndex ? cursorPos : insertEnd + (cursorPos - endIndex) + (_timeline.SelectionIsEmpty ? 1 : 0);
-        else
-            _timeline.Value = insertEnd;
-
-        _timeline.ResetSelection();
-        _timeline.Highlight(startIndex, insertEnd);
-        _panel.Invalidate();
     }
 
     // ---- Animation operations ----

@@ -83,6 +83,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the windows that the editor opens on its animations.</summary>
     public AnimationEditorDialogs Dialogs { get; }
 
+    /// <summary>Gets the tools for the key frames of the current animation.</summary>
+    public AnimationEditorFrameTools FrameTools { get; }
+
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
 
@@ -117,6 +120,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         AnimationList = new AnimationEditorList(_context, Parameters, KeyFrame, Timeline, Playback);
         Playback.ShowAnimation = index => AnimationList.Show(index);
         Dialogs = new AnimationEditorDialogs(_context, AnimationList, _toolWindows);
+        FrameTools = new AnimationEditorFrameTools(_context, Timeline, AnimationList, Dialogs);
         _listEdits = new AnimationListEdits(_editor, AnimationList.Selection);
         ShowTitle();
     }
