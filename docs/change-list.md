@@ -211,7 +211,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | TR1X, TR2X and TR3X: warnings at the limits of the old games, such as 256 moveables, 20 lights or 2800 faces in a room, and 1800 texture infos | The limits of TRX count: 10240 moveables, 1024 rooms, 32767 lights, vertices and faces in a room, and 32768 texture infos |
 | fix | TR1X, TR2X and TR3X: "Portal ... can't be added" for a floor or ceiling portal to one of the last rooms of a level with more than 255 rooms, although the portal works in the game | No warning. The order of the rooms in the level is as before |
 | fix | TR3X, a level with more than 255 rooms: a sector with a floor or ceiling portal to one of the last rooms had a wrong pathfinding box. Enemies went wrong ways, and the game could crash. TR1X and TR2X were right | The box is right. Build the level again to get it |
-| fix | TR1X and TR2X: the level settings said that Lara cannot crawl there | The hint of the crawl height says how it is: TRX lets her crawl by default, a player can switch crawling off or on, and `enable_crawling` under `enforced_config` in the game files decides it for your game. The check of where Lara can go still counts without crawling, as before |
+| fix | TR1X and TR2X: the level settings said that Lara cannot crawl there | The tooltip of the box "Lara can crawl" says how it is: TRX lets her crawl by default, a player can switch crawling off or on, and `enable_crawling` under `enforced_config` in the game files decides it for your game. The check of where Lara can go counts without crawling until you tick the box |
 | fix | TR2X: two light effects of a room were called "Move" and "Glow & Move" | They are called "Flicker" and "Sunset", as in TR2. The level is the same |
 | fix | TombEngine: floors between two clicks and 36 degrees counted as slides in some places and not in others | Lara slides from 36 degrees on, which is a rise of 744 units over a sector, and everything in the editor says the same: the slide arrows, the mark for illegal slopes, the check of where Lara can go, and the ramps and slopes of the agent commands. Slopes in whole clicks are judged as before |
 | fix | TombEngine: a water room with the light effect "Reflection" had no caustics | It has them, unless "No caustics" is on. Build the level again to get it |
@@ -449,6 +449,17 @@ Without a connected agent nothing here can be noticed.
 | fix | Some agent changes had no undo step: renaming, script ids, flyby numbers | They have one |
 | fix | A preview or a batch could save or build | Refused |
 | behaves differently | Building and playing asked with the name of the command only | The question names the program and the file, and is asked again when they change. Changing the game paths asks as well |
+
+### What the builder decides for agents
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| new | Whether Lara crawls in your game was fixed for each engine: never in TR1, TR2, TR1X and TR2X | The box "Lara can crawl" on the Gameplay page of the level settings decides it for the checks and for agents. TR1 and TR2 have no crawling, so the box is grayed out there |
+| new | Agents split floors and ceilings into triangles as they liked | The box "Only square floors and ceilings (no triangles)" on the same page keeps them from it. Without the box an agent may do it, and with it an agent does it only when you ask for it. TR1 and TR2 have no triangles, so an agent makes none there unless you ask. What you build yourself is never refused |
+| new | An agent knew nothing of your game that is not in the level | Notes for AI agents: a page "AI agents" in the level settings for one level, and a section on the Game page of TombIDE for the whole project. They are the file `AGENTS.md` beside the level or the project, so an agent with access to your files can write them for you. An agent reads them before it builds |
+
+The notes of a level are written with OK or Apply and dropped with Cancel, and undo does not take them back. TombIDE
+saves them while you write. When something else changes the file while you are writing, you are asked which text stays.
 
 Agents also got: jump distances and rules for building with whole clicks, checks for pool edges, missing objects and
 triggers, a stricter check whether a level can be finished, and more commands for WadTool and TombIDE. The guides are
