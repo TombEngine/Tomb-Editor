@@ -204,6 +204,7 @@ internal static class Tr4
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
             HasFinishTimer = true,
+            FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },

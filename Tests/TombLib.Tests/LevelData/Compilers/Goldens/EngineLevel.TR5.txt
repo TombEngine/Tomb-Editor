@@ -1,5 +1,5 @@
 == a level with a room for every thing ==
-warnings: 17
+warnings: 19
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -16,6 +16,8 @@ warnings: 17
   Trigger 'Trigger [VolumeEvent] for event (Timer: 5) in 'trigger target VolumeEvent'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR5.
   Trigger 'Trigger [GlobalEvent] for event (Timer: 5) in 'trigger target GlobalEvent'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR5.
   Trigger 'Trigger [FlipEffect] #176 (Timer: targets) in 'extended flip effect'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR5.
+  The trigger 'Trigger [FinishLevel] #1 (Timer: 5) in 'trigger target FinishLevel'' finishes the level with the number 1, but TR5 always goes to the next level of the script. It is at sector (1,1) of room trigger target FinishLevel. Put the levels into this order in the script, and give the trigger the number 0.
+  The trigger 'Trigger [Secret] #1 (Timer: 5) in 'trigger target Secret'' has the target type Secret, but TR5 does nothing with it, so no secret is counted. It is at sector (1,1) of room trigger target Secret. Delete the trigger. A secret of TR5 is a gold rose (slot 223) that Lara picks up.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 version: bytes=4 fnv=6f0b3afab44f012f
 numbers of texture pages: bytes=6 fnv=3b43f0d7e8172426

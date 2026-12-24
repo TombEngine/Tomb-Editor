@@ -195,6 +195,8 @@ public class LevelDataCommandTests
     [DataRow(TRVersion.Game.TR2, TriggerType.Trigger, TriggerTargetType.FlipMap, 12, CommandRunOutcome.InvalidArguments, "has room for 0 to 9")]
     [DataRow(TRVersion.Game.TR4, TriggerType.Trigger, TriggerTargetType.FlipOn, 14, CommandRunOutcome.InvalidArguments, "has room for 0 to 9")]
     [DataRow(TRVersion.Game.TR1, TriggerType.Antitrigger, TriggerTargetType.FlipMap, 1, CommandRunOutcome.Unavailable, "does not have it and takes it as Trigger")]
+    [DataRow(TRVersion.Game.TR5, TriggerType.Trigger, TriggerTargetType.Secret, 2, CommandRunOutcome.Unavailable, "does nothing with it")]
+    [DataRow(TRVersion.Game.TR5, TriggerType.Trigger, TriggerTargetType.FinishLevel, 3, CommandRunOutcome.InvalidArguments, "always goes to the next level")]
     public void AnEditOfATriggerWithAValueThatIsNotOfferedKeepsIt_WithANote_AndANewOneIsRefused(
         TRVersion.Game version, TriggerType type, TriggerTargetType targetType, int target, CommandRunOutcome refusal, string note)
     {

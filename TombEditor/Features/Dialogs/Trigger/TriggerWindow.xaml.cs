@@ -131,7 +131,7 @@ public partial class TriggerWindow : DialogView
         try
         {
             paramTriggerType.ParameterRange = NgParameterInfo.GetTriggerTypeRange(_level.Settings, _vm?.Trigger).ToParameterRange();
-            paramTargetType.ParameterRange = NgParameterInfo.GetTargetTypeRange(_level.Settings, CurrentTriggerType).ToParameterRange();
+            paramTargetType.ParameterRange = NgParameterInfo.GetTargetTypeRange(_level.Settings, CurrentTriggerType, _vm?.Trigger).ToParameterRange();
 
             bool isEvent = CurrentTargetType is TriggerTargetType.VolumeEvent or TriggerTargetType.GlobalEvent;
             bool isConditionNg = isEvent || CurrentTriggerType == TriggerType.ConditionNg || CurrentTargetType == TriggerTargetType.ActionNg;

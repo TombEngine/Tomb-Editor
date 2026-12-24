@@ -36,6 +36,21 @@ public static class TriggerMisreads
                 $"Use the type {TriggerType.Antipad}, or delete the trigger.");
         }
 
+        if (engine.Triggers.IgnoredTargetTypes.Contains(trigger.TargetType))
+        {
+            // TR5 is the only engine that ignores a target type.
+            yield return new TriggerMisread(
+                $"The trigger '{trigger}' has the target type {trigger.TargetType}, but {engine.Name} does nothing with it, so no secret is counted.",
+                $"Delete the trigger. A secret of {engine.Name} is a gold rose (slot 223) that Lara picks up.");
+        }
+
+        if (engine.Triggers.FinishesToNextLevelOnly && trigger is { TargetType: TriggerTargetType.FinishLevel, Target: TriggerParameterUshort { Key: > 0 } level })
+        {
+            yield return new TriggerMisread(
+                $"The trigger '{trigger}' finishes the level with the number {level.Key}, but {engine.Name} always goes to the next level of the script.",
+                "Put the levels into this order in the script, and give the trigger the number 0.");
+        }
+
         if (engine.Triggers.MaxFlipMap is { } maxFlipMap && trigger.NamesFlipMap() && trigger.Target is TriggerParameterUshort flipMap && flipMap.Key > maxFlipMap)
         {
             yield return new TriggerMisread(

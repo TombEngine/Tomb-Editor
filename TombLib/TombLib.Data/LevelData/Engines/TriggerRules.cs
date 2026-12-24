@@ -23,7 +23,7 @@ public sealed record TriggerRules
         TriggerType.Antitrigger
     ];
 
-    /// <summary>The target types that every engine has, in the order they are offered. An engine puts its own after them.</summary>
+    /// <summary>The target types of the old engines, in the order they are offered. An engine puts its own after them; TR5 has all but the secret.</summary>
     public static IReadOnlyList<TriggerTargetType> ClassicTargetTypes { get; } =
     [
         TriggerTargetType.Object,
@@ -53,6 +53,18 @@ public sealed record TriggerRules
     /// and a trigger of the type <see cref="TriggerType.ConditionNg"/> has a target type of its own.
     /// </summary>
     public required IReadOnlyList<TriggerTargetType> TargetTypes { get; init; }
+
+    /// <summary>
+    /// Gets the target types that the editor does not offer, because the engine does nothing with them, but that the compiler still writes, with a warning
+    /// (<see cref="TombLib.LevelData.Triggers.TriggerMisreads"/>). A target type that is in neither list is left out of the level.
+    /// </summary>
+    public IReadOnlyList<TriggerTargetType> IgnoredTargetTypes { get; init; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether the engine always goes to the next level of its script, whatever number a trigger that finishes the level has. The editor offers no other number then. TR3
+    /// ignores the number too, but there the editor still offers any.
+    /// </summary>
+    public required bool FinishesToNextLevelOnly { get; init; }
 
     /// <summary>
     /// Gets the highest flip map that a trigger can name, or <see langword="null"/> for any number. The editor offers no higher one; a trigger that has one keeps it, and the compiler writes it with a

@@ -17,6 +17,9 @@ namespace TombLib.NG
         private const ushort AnimationRangeExtraFlipEffect = 94;
         private static readonly ushort[] _animationRangeTimerFlipEffects = [56, 57, 60];
 
+        // The only target of a trigger that finishes the level, where the engine does not read its number
+        private static readonly NgParameterRange _nextLevel = new(new SortedDictionary<ushort, TriggerParameterUshort> { [0] = new TriggerParameterUshort(0, "The next level") });
+
         // One list for all ranges of plain numbers, because two ranges are the same only when they share it
         private static readonly List<NgLinearParameter> _plainNumber = [new NgLinearParameter { Factor = 1 }];
 
@@ -31,7 +34,12 @@ namespace TombLib.NG
             return existing is not null && rules.MisreadTypes.Contains(existing.TriggerType) ? rules.Types.Append(existing.TriggerType) : rules.Types;
         }
 
-        public static IEnumerable<TriggerTargetType> GetTargetTypeRange(LevelSettings levelSettings, TriggerType triggerType)
+        /// <summary>Gets the target types that a trigger of a level can have.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="triggerType">The type of the trigger.</param>
+        /// <param name="existing">The trigger as the level has it, when one is changed. It keeps a target type that is not offered for a new trigger but still written.</param>
+        /// <returns>The target types.</returns>
+        public static IEnumerable<TriggerTargetType> GetTargetTypeRange(LevelSettings levelSettings, TriggerType triggerType, TriggerInstance existing = null)
         {
             if (triggerType == TriggerType.ConditionNg)
                 return [TriggerTargetType.ParameterNg];
@@ -39,7 +47,9 @@ namespace TombLib.NG
             EngineSpec engine = levelSettings.Engine;
             bool hasFlybys = engine.Cameras.HasFlybys(levelSettings);
 
-            return engine.Triggers.TargetTypes.Where(targetType => targetType != TriggerTargetType.FlyByCamera || hasFlybys);
+            IEnumerable<TriggerTargetType> offered = engine.Triggers.TargetTypes.Where(targetType => targetType != TriggerTargetType.FlyByCamera || hasFlybys);
+
+            return existing is not null && engine.Triggers.IgnoredTargetTypes.Contains(existing.TargetType) ? offered.Append(existing.TargetType) : offered;
         }
 
         public static NgParameterRange ToParameterRange(this IEnumerable @this)
@@ -106,7 +116,10 @@ namespace TombLib.NG
                             if (levelSettings.Engine.Triggers.MaxFlipMap is not { } maxFlipMap)
                                 return new NgParameterRange(NgParameterKind.AnyNumber);
 
-                            return NumbersUpTo(maxFlipMap, existing is not null && existing.NamesFlipMap() ? existing.Target : null);
+                            return WithNumberOf(Numbers(0, (ushort)maxFlipMap), maxFlipMap, existing is not null && existing.NamesFlipMap() ? existing.Target : null);
+
+                        case TriggerTargetType.FinishLevel when levelSettings.Engine.Triggers.FinishesToNextLevelOnly:
+                            return WithNumberOf(_nextLevel, 0, existing?.TargetType == TriggerTargetType.FinishLevel ? existing.Target : null);
 
                         case TriggerTargetType.FlipEffect:
                             if (levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended)
@@ -277,15 +290,9 @@ namespace TombLib.NG
             }
         }
 
-        // The numbers from 0 to the highest one that is offered, and behind them the number that a trigger already has
-        private static NgParameterRange NumbersUpTo(int highest, ITriggerParameter existing)
-        {
-            NgParameterRange offered = Numbers(0, (ushort)highest);
-
-            return existing is TriggerParameterUshort number && number.Key > highest
-                ? new NgParameterRange([offered, Numbers(number.Key, number.Key)])
-                : offered;
-        }
+        // The numbers that are offered, and behind them a higher one that a trigger already has
+        private static NgParameterRange WithNumberOf(NgParameterRange offered, int highest, ITriggerParameter existing)
+            => existing is TriggerParameterUshort number && number.Key > highest ? new NgParameterRange([offered, Numbers(number.Key, number.Key)]) : offered;
 
         private static NgParameterRange Numbers(ushort first, ushort last)
             => new(new NgLinearModel { Parameters = _plainNumber, Start = first, EndInclusive = last });
@@ -320,7 +327,7 @@ namespace TombLib.NG
         {
             if (!GetTriggerTypeRange(levelSettings, trigger).Contains(trigger.TriggerType))
                 return false;
-            if (!GetTargetTypeRange(levelSettings, trigger.TriggerType).Contains(trigger.TargetType))
+            if (!GetTargetTypeRange(levelSettings, trigger.TriggerType, trigger).Contains(trigger.TargetType))
                 return false;
             if (!GetTargetRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Timer, trigger.Plugin).ParameterMatches(trigger.Target, false))
                 return false;

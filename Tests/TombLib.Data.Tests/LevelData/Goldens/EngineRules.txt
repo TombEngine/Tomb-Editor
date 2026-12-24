@@ -168,7 +168,7 @@ offered as the target of a trigger: Target                                      
 offered as the target of a trigger: FinishLevel                                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the target of a trigger: PlayAudio                                             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the target of a trigger: FlipEffect                                            | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-offered as the target of a trigger: Secret                                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: Secret                                                | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
 offered as the target of a trigger: ActionNg                                              | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 offered as the target of a trigger: FlyByCamera                                           | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the target of a trigger: ParameterNg                                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
@@ -198,7 +198,9 @@ the target of a trigger with the target type FlipOff                     | a    
     b = AnyNumber
 the target of a trigger with the target type Target                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = MoveablesInLevel
-the target of a trigger with the target type FinishLevel                 | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the target of a trigger with the target type FinishLevel                 | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
+    a = AnyNumber
+    b = a list of 1
 the target of a trigger with the target type PlayAudio                   | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
 the target of a trigger with the target type FlipEffect                  | a         | a         | a         | b         | a         | a         | a         | a         | c         | c         | a
     a = AnyNumber
@@ -286,7 +288,7 @@ smallest flip effect that can have the timer 5                     | 0         |
 == Triggers: which values the game reads, in a sector whose first trigger has other ones == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 the timer of a second trigger with the target Object is reported as ignored                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 the timer of a second trigger with the target FlipMap is reported as ignored                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
-the timer of a second trigger with the target FinishLevel is reported as ignored            | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+the timer of a second trigger with the target FinishLevel is reported as ignored            | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 the timer of a second trigger with the target PlayAudio is reported as ignored              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 the timer of a second trigger with the target FlipEffect is reported as ignored             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
 the timer of a second trigger with the target Secret is reported as ignored                 | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no

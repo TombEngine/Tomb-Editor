@@ -166,7 +166,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         TriggerInstance? existing)
     {
         EnsureType(type, existing);
-        EnsureTargetType(type, targetType);
+        EnsureTargetType(type, targetType, existing);
 
         ITriggerParameter? plugin = pluginValue is { } given ? Plugin(given) : existing?.Plugin ?? new TriggerParameterUshort(0);
         ITriggerParameter? rawTarget = targetValue is { } target ? Raw(target, "target") : null;
@@ -291,9 +291,9 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
             throw new CommandRefusedException($"{Settings.GameVersion} has no {EnumNames.Of(type)} triggers; it has {string.Join(", ", types.Select(EnumNames.Of))}.", PopupType.Info);
     }
 
-    private void EnsureTargetType(TriggerType type, TriggerTargetType targetType)
+    private void EnsureTargetType(TriggerType type, TriggerTargetType targetType, TriggerInstance? existing = null)
     {
-        IReadOnlyList<TriggerTargetType> targetTypes = TriggerSlots.TargetTypesOf(Settings, type);
+        IReadOnlyList<TriggerTargetType> targetTypes = TriggerSlots.TargetTypesOf(Settings, type, existing);
 
         if (!targetTypes.Contains(targetType))
             throw new CommandRefusedException($"A {EnumNames.Of(type)} trigger in {Settings.GameVersion} has no target type {EnumNames.Of(targetType)}; it has {string.Join(", ", targetTypes.Select(EnumNames.Of))}.", PopupType.Info);

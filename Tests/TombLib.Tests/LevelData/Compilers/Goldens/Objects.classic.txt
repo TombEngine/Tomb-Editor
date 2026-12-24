@@ -342,7 +342,7 @@ samples: bytes=11068 fnv=7624d96f2c243ca6
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TR5 ==
-warnings: 8
+warnings: 9
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -350,6 +350,7 @@ warnings: 8
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
   Sound (Empty) for sound source in room 'Start' at '<5632, 256, 2560>' is missing.
+  The trigger 'Trigger [Secret] #1 (Timer: 0) in 'Annex'' has the target type Secret, but TR5 does nothing with it, so no secret is counted. It is at sector (1,5) of room Annex. Delete the trigger. A secret of TR5 is a gold rose (slot 223) that Lara picks up.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 rooms: 2
   0 Start:

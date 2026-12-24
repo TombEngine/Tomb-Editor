@@ -858,20 +858,23 @@ triggers.options: the trigger types                                | a         |
     e = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb
     f = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg
     g = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb
-triggers.options: the target types of Trigger                      | a         | a         | a         | b         | b         | b         | b         | b         | c         | c         | d
+triggers.options: the target types of Trigger                      | a         | a         | a         | b         | c         | b         | b         | b         | d         | d         | e
     a = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret
     b = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera
-    c = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg
-    d = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent
-triggers.options: the target types of Heavy                        | a         | a         | a         | b         | b         | b         | b         | b         | c         | c         | d
+    c = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, flyByCamera
+    d = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg
+    e = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent
+triggers.options: the target types of Heavy                        | a         | a         | a         | b         | c         | b         | b         | b         | d         | d         | e
     a = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret
     b = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera
-    c = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg
-    d = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent
+    c = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, flyByCamera
+    d = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg
+    e = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent
 triggers.options: the target types of ConditionNg                  | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
     a = refused
     b = parameterNg
-    TR1 TR2 TR3: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TR5: TR5 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb.
     TR1X TR2X TR3X: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb.
@@ -928,13 +931,16 @@ triggers.add of the type Monkey                                    | refused   |
     TR1: TR1 has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
     TR2 TR3: {engine} has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TRNG TRNGCE: {engine} has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
-triggers.add with the target type FinishLevel                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+triggers.add with the target type FinishLevel                      | accepted  | accepted  | accepted  | accepted  | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR5: The target of a trigger trigger with the target type finishLevel takes one of 1 numbers that triggers.options lists with choices.
 triggers.add with the target type PlayAudio                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 triggers.add with the target type FlipEffect                       | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-triggers.add with the target type Secret                           | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+triggers.add with the target type Secret                           | accepted  | accepted  | accepted  | accepted  | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR5: A trigger trigger in TR5 has no target type secret; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, flyByCamera.
 triggers.add with a volume event                                   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3: A trigger trigger in {engine} has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret.
-    TR4 TR5 TR1X TR2X TR3X: A trigger trigger in {engine} has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera.
+    TR4 TR1X TR2X TR3X: A trigger trigger in {engine} has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera.
+    TR5: A trigger trigger in TR5 has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, flyByCamera.
     TRNG TRNGCE: A trigger trigger in {engine} has no target type volumeEvent; it has object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, actionNg, fmvNg, timerfieldNg.
 triggers.add with a plugin                                         | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted  | accepted  | arguments
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Only a trigger of TRNG or TRNG Community Edition has a plugin; leave it out.

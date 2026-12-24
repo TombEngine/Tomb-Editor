@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -180,7 +181,8 @@ internal static class Tr5
         Triggers = new()
         {
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Skeleton, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
-            TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
+            TargetTypes = [.. TriggerRules.ClassicTargetTypes.Where(static type => type != TriggerTargetType.Secret), TriggerTargetType.FlyByCamera],
+            IgnoredTargetTypes = [TriggerTargetType.Secret],
             MaxFlipMap = null,
             FlipEffects = FlipEffectSet.AnyNumber,
             HasFloodSound = false,
@@ -190,7 +192,8 @@ internal static class Tr5
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
-            HasFinishTimer = true,
+            HasFinishTimer = false,
+            FinishesToNextLevelOnly = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },
