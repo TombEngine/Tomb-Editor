@@ -34,8 +34,8 @@ public sealed class AnimationEditorPlaybackTests
             trace.Play(7);
             trace.Do("stop", () => editor.PlayCommand.Execute(null));
 
-            editor.SmoothAnimation = false;
-            editor.ScrollGrid = false;
+            editor.ViewOptions.SmoothAnimation = false;
+            editor.ViewOptions.ScrollGrid = false;
             trace.Do("play without the smooth poses and the grid", () => editor.PlayCommand.Execute(null));
             trace.Play(4);
             trace.Do("select an animation while another one plays", () => editor.Select(0));
@@ -153,7 +153,7 @@ public sealed class AnimationEditorPlaybackTests
             using var trace = new AnimationEditorTrace(editor, view);
             WadAnimation animation = editor.Editor.Animations[0].WadAnimation;
             animation.NextAnimation = 0;
-            editor.RestoreGridHeight = true;
+            editor.ViewOptions.RestoreGridHeight = true;
             editor.PlayCommand.Execute(null);
             trace.Panel.GridPosition = new Vector3(0.0f, 100.0f, 0.0f);
             List<float> heights = [];
@@ -170,7 +170,7 @@ public sealed class AnimationEditorPlaybackTests
             Assert.AreEqual(14, heights.Count(static height => height is < 100.0f and > 0.0f), "The way takes half a second.");
             Assert.AreEqual(0.0f, heights[^1]);
 
-            editor.RestoreGridHeight = false;
+            editor.ViewOptions.RestoreGridHeight = false;
             trace.Panel.GridPosition = new Vector3(0.0f, 100.0f, 0.0f);
 
             for (int i = 0; i < 90; i++)

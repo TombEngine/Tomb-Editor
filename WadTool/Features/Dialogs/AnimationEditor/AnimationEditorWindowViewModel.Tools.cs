@@ -14,19 +14,9 @@ using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
-/// <summary>The interpolate, reverse and mirror tools, the import and export of an animation, and the view toggles.</summary>
+/// <summary>The interpolate, reverse and mirror tools and the import and export of an animation.</summary>
 public partial class AnimationEditorWindowViewModel
 {
-    // ---- View / config toggles ----
-
-    partial void OnScrollGridChanged(bool value) => Configuration.AnimationEditor_ScrollGrid = value;
-    partial void OnRestoreGridHeightChanged(bool value) => Configuration.AnimationEditor_RecoverGridAfterPositionChange = value;
-    partial void OnSmoothAnimationChanged(bool value) => Configuration.AnimationEditor_SmoothAnimation = value;
-    partial void OnShowGizmoChanged(bool value) { Configuration.AnimationEditor_ShowGizmo = value; _panel?.Invalidate(); }
-    partial void OnShowGridChanged(bool value) { Configuration.AnimationEditor_ShowGrid = value; _panel?.Invalidate(); }
-    partial void OnShowCollisionBoxChanged(bool value) { Configuration.AnimationEditor_ShowCollisionBox = value; _panel?.Invalidate(); }
-    partial void OnShowSkinChanged(bool value) { Configuration.AnimationEditor_ShowSkin = value; _panel?.Invalidate(); }
-
     // ---- Interpolate / reverse / mirror ----
 
     [RelayCommand]

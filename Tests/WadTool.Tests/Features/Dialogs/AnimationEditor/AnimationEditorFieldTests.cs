@@ -79,13 +79,13 @@ public sealed class AnimationEditorFieldTests
 
             foreach (bool value in new[] { false, true, false })
             {
-                editor.ScrollGrid = value;
-                editor.RestoreGridHeight = !value;
-                editor.SmoothAnimation = value;
-                editor.ShowGizmo = !value;
-                editor.ShowGrid = value;
-                editor.ShowCollisionBox = !value;
-                editor.ShowSkin = value;
+                editor.ViewOptions.ScrollGrid = value;
+                editor.ViewOptions.RestoreGridHeight = !value;
+                editor.ViewOptions.SmoothAnimation = value;
+                editor.ViewOptions.ShowGizmo = !value;
+                editor.ViewOptions.ShowGrid = value;
+                editor.ViewOptions.ShowCollisionBox = !value;
+                editor.ViewOptions.ShowSkin = value;
                 editor.ChainPlayback = !value;
 
                 Assert.AreEqual((value, !value, value, !value), (configuration.AnimationEditor_ScrollGrid, configuration.AnimationEditor_RecoverGridAfterPositionChange,
@@ -104,8 +104,8 @@ public sealed class AnimationEditorFieldTests
             AnimationEditorInWindow.GiveModel(panel, second);
             second.AttachControls(panel, new AnimationTrackBar(), new BezierCurveEditor());
 
-            Assert.AreEqual((false, true, false, true), (second.ScrollGrid, second.RestoreGridHeight, second.SmoothAnimation, second.ShowGizmo));
-            Assert.AreEqual((false, true, false, true), (second.ShowGrid, second.ShowCollisionBox, second.ShowSkin, second.ChainPlayback));
+            Assert.AreEqual((false, true, false, true), (second.ViewOptions.ScrollGrid, second.ViewOptions.RestoreGridHeight, second.ViewOptions.SmoothAnimation, second.ViewOptions.ShowGizmo));
+            Assert.AreEqual((false, true, false, true), (second.ViewOptions.ShowGrid, second.ViewOptions.ShowCollisionBox, second.ViewOptions.ShowSkin, second.ChainPlayback));
             Assert.AreEqual((SoundPreviewType.Land, "Land"), (configuration.AnimationEditor_SoundPreviewType, second.Sounds.SoundConditionLabel));
             second.Detach();
         });

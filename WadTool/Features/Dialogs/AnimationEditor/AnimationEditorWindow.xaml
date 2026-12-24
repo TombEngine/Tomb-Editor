@@ -92,14 +92,14 @@
                 <MenuItem Command="{Binding DeleteCurrentFrameBoundingBoxCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.DeleteBoundingBox}" />
             </MenuItem>
             <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Rendering}">
-                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawGizmo}" IsCheckable="True" IsChecked="{Binding ShowGizmo, Mode=TwoWay}" />
-                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawGrid}" IsCheckable="True" IsChecked="{Binding ShowGrid, Mode=TwoWay}" />
-                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawCollisionBox}" IsCheckable="True" IsChecked="{Binding ShowCollisionBox, Mode=TwoWay}" />
-                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawSkinnedMesh}" IsCheckable="True" IsChecked="{Binding ShowSkin, Mode=TwoWay}" Visibility="{Binding HasSkinnedMeshes, Converter={StaticResource BoolToVis}}" />
+                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawGizmo}" IsCheckable="True" IsChecked="{Binding ViewOptions.ShowGizmo, Mode=TwoWay}" />
+                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawGrid}" IsCheckable="True" IsChecked="{Binding ViewOptions.ShowGrid, Mode=TwoWay}" />
+                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawCollisionBox}" IsCheckable="True" IsChecked="{Binding ViewOptions.ShowCollisionBox, Mode=TwoWay}" />
+                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.DrawSkinnedMesh}" IsCheckable="True" IsChecked="{Binding ViewOptions.ShowSkin, Mode=TwoWay}" Visibility="{Binding HasSkinnedMeshes, Converter={StaticResource BoolToVis}}" />
                 <Separator />
-                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.SmoothAnimation}" IsCheckable="True" IsChecked="{Binding SmoothAnimation, Mode=TwoWay}" />
-                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.ScrollGrid}" IsCheckable="True" IsChecked="{Binding ScrollGrid, Mode=TwoWay}" />
-                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.RestoreGridHeight}" IsCheckable="True" IsChecked="{Binding RestoreGridHeight, Mode=TwoWay}" />
+                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.SmoothAnimation}" IsCheckable="True" IsChecked="{Binding ViewOptions.SmoothAnimation, Mode=TwoWay}" />
+                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.ScrollGrid}" IsCheckable="True" IsChecked="{Binding ViewOptions.ScrollGrid, Mode=TwoWay}" />
+                <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.RestoreGridHeight}" IsCheckable="True" IsChecked="{Binding ViewOptions.RestoreGridHeight, Mode=TwoWay}" />
             </MenuItem>
             <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.View}" SubmenuOpened="OnViewMenuOpened">
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.AnimationList}" IsCheckable="True" Tag="animationList" Click="OnTogglePanel" />
@@ -127,7 +127,7 @@
                         <Button Style="{StaticResource TbBtn}" Command="{Binding SaveCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.SaveAllChanges}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Save}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.UndoCtrlZ}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.RedoCtrlY}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding ResetCameraCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ResetCamera}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/target}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding ViewOptions.ResetCameraCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ResetCamera}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/target}" /></Button>
                         <Separator Style="{StaticResource TbSep}" />
                         <TextBlock Style="{StaticResource TbLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Anims}" />
                         <Button Style="{StaticResource TbBtn}" Command="{Binding AddAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>

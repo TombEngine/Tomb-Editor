@@ -386,7 +386,4 @@ public partial class AnimationEditorWindowViewModel
     private void GotoNext() { if (_timeline is not null && _timeline.Value < _timeline.Maximum) _timeline.Value++; }
     [RelayCommand]
     private void GotoEnd() { if (_timeline is not null) _timeline.Value = _timeline.Maximum; }
-
-    [RelayCommand]
-    private void ResetCamera() => _panel?.ResetCamera();
 }

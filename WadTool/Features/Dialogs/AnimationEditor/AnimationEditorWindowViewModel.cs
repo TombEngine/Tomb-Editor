@@ -105,15 +105,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private int _blendPresetIndex = -1;
     [ObservableProperty] private bool _chainPlayback;
 
-    // View / config toggles.
-    [ObservableProperty] private bool _scrollGrid;
-    [ObservableProperty] private bool _restoreGridHeight;
-    [ObservableProperty] private bool _smoothAnimation;
-    [ObservableProperty] private bool _showGizmo;
-    [ObservableProperty] private bool _showGrid;
-    [ObservableProperty] private bool _showCollisionBox;
-    [ObservableProperty] private bool _showSkin;
-
     [ObservableProperty] private double _growX, _growY, _growZ;
 
     public RangeObservableCollection<AnimListItem> Animations { get; } = new();
@@ -124,6 +115,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     // A separate list for the State drop-down: the suggestion box filters the shared default view of StateNames.
     public List<string> StateNameChoices { get; } = new();
+
+    /// <summary>Gets what the 3D view draws and how the playback moves it.</summary>
+    public AnimationEditorViewOptions ViewOptions { get; }
 
     /// <summary>Gets the sound preview.</summary>
     public AnimationEditorSounds Sounds { get; }
@@ -149,6 +143,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _listEdits = new AnimationListEdits(_editor, ListSelection);
         _context = new AnimationEditorContext(_editor, Notifications);
         _context.SavedChanged += OnSavedChanged;
+        ViewOptions = new AnimationEditorViewOptions(_context);
         Sounds = new AnimationEditorSounds(_context, referenceLevel);
         ShowTitle();
 
@@ -201,14 +196,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
         _allowUpdate = false;
         ChainPlayback = Configuration.AnimationEditor_ChainPlayback;
-        ScrollGrid = Configuration.AnimationEditor_ScrollGrid;
-        RestoreGridHeight = Configuration.AnimationEditor_RecoverGridAfterPositionChange;
-        SmoothAnimation = Configuration.AnimationEditor_SmoothAnimation;
-        ShowGizmo = Configuration.AnimationEditor_ShowGizmo;
-        ShowGrid = Configuration.AnimationEditor_ShowGrid;
-        ShowCollisionBox = Configuration.AnimationEditor_ShowCollisionBox;
-        ShowSkin = Configuration.AnimationEditor_ShowSkin;
         _allowUpdate = true;
+        ViewOptions.Read();
 
         Bones.Clear();
         for (int i = 0; i < panel.Model.Bones.Count; i++)
