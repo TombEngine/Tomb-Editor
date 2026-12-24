@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers.Util;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -48,7 +49,8 @@ public partial class TexturePackingGoldenTests
         [
             .. s_engines.Select(static engine => new Variant(engine)), new(TRVersion.Game.TR4, Reversed: true), new(TRVersion.Game.TR4, Aggressive: true, FastMode: true),
             new(TRVersion.Game.TombEngine, Reversed: true)
-        ], IsLarge: true)
+        ], IsLarge: true),
+        new("LaterFaces", AddLaterFaces, [new(TRVersion.Game.TR4), new(TRVersion.Game.TR4, Reversed: true), new(TRVersion.Game.TombEngine), new(TRVersion.Game.TombEngine, Reversed: true)])
     ];
 
     public static IEnumerable<object[]> PackingScenes
@@ -77,6 +79,36 @@ public partial class TexturePackingGoldenTests
         }
 
         Golden.Verify(s_goldenFolder, sceneName + ".packing", text.ToString());
+    }
+
+    [TestMethod]
+    public void TheTextureInfosPointBehindTheSpritePagesAsTheGoldenSays()
+    {
+        var level = new Level();
+        level.Settings.GameVersion = TRVersion.Game.TR4;
+
+        Scene scene = new(level, []);
+        var texture = new MemoryTexture(level.Settings, "first.png", TexturePictures.ColoredTiles(256, 256, TileSize, seed: 91));
+        texture.ResizeBumpMappingInfos(4, 4);
+        texture.SetBumpMappingLevel(1, 0, BumpMappingLevel.Level2);
+
+        scene.Faces.Add(new("room", Tile(texture, 0, 0)));
+        scene.Faces.Add(new("room with a bump map", Tile(texture, 1, 0)));
+        scene.Faces.Add(new("moveable", Scene.Quad(WadFixture.GradientTexture(64, 64, 3), 0, 0, 64, 64), Target.Moveable));
+
+        var manager = new TexInfoManager(level, new CollectingProgressReporter(), 256);
+        var text = new StringBuilder();
+
+        foreach (Face face in scene.Faces)
+            manager.AddTexture(face.Area, face.Target == Target.Room, face.Triangle, face.Topmost);
+
+        manager.LayOutAllData(level.Settings.GameVersion);
+        manager.UpdateTiles(3);
+
+        text.AppendLine("pages: rooms " + Invariant.I(manager.NumRoomPages) + " objects " + Invariant.I(manager.NumObjectsPages) + " bump " + Invariant.I(manager.NumBumpPages));
+        WriteHex(text, "object textures as written", CompilerStateText.Written(writer => manager.WriteTextureInfos(writer, level)));
+
+        Golden.Verify(s_goldenFolder, "SpritePages.packing", text.ToString());
     }
 
     private static string Describe(PackingScene packingScene, Variant variant, string folder)
@@ -362,6 +394,28 @@ public partial class TexturePackingGoldenTests
             scene.Faces.Add(new("custom bump map " + name, Tile(texture, 0, 0)));
             scene.Faces.Add(new("custom bump map " + name + " again", Tile(texture, 1, 1)));
         }
+    }
+
+    // Faces that find an area which is there already, but need more of it: the whole area of a group texturing tool around it, or its place at the top of a page.
+    private static void AddLaterFaces(Scene scene, string folder)
+    {
+        var first = new MemoryTexture(scene.Level.Settings, "first.png", TexturePictures.ColoredTiles(256, 256, TileSize, seed: 81));
+        var group = new Rectangle2(64.0f, 64.0f, 192.0f, 192.0f);
+
+        scene.Faces.Add(new("alone", Scene.Quad(first, 80, 80, 112, 112)));
+        scene.Faces.Add(new("alone at the side", Scene.Quad(first, 0, 200, 40, 240)));
+        scene.Faces.Add(new("same area in a group", Scene.Grouped(first, new Rectangle2(80.0f, 80.0f, 112.0f, 112.0f), group)));
+        scene.Faces.Add(new("other area in the group", Scene.Quad(first, 140, 140, 180, 180)));
+
+        ImageC picture = TexturePictures.ColoredTiles(64, 64, TileSize / 2, seed: 82);
+        var large = new WadTexture(TexturePictures.ColoredTiles(128, 128, TileSize, seed: 83));
+        var texture = new WadTexture(picture);
+        var sameTexture = new WadTexture(TexturePictures.ColoredTiles(128, 64, TileSize / 2, seed: 84));
+        sameTexture.Image.CopyFrom(64, 0, picture, 0, 0, 64, 64);
+
+        scene.Faces.Add(new("large moveable", Scene.Quad(large, 0, 0, 128, 128), Target.Moveable));
+        scene.Faces.Add(new("moveable", Scene.Quad(texture, 0, 0, 64, 64), Target.Moveable));
+        scene.Faces.Add(new("same picture on top", Scene.Quad(sameTexture, 64, 0, 128, 64), Target.Moveable, Topmost: true));
     }
 
     // Textures with the maps of a material beside them, as files that follow the names or that a material names.
