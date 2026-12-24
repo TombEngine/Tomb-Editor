@@ -14,7 +14,7 @@ namespace TombEditor.Tests.SectorEditing;
 /// <summary>
 /// The step half of a detached diagonal split is never past the main half at both diagonal corners, whatever tool changes the sector: above it on a floor, below it on a ceiling. At one
 /// corner it may be, so the halves cross in the middle of the sector, but at both it would be the step turned round, whose wall is not drawn. The step half of a diagonal wall is past it at
-/// neither corner. No point of the step half passes the other surface. Each test changes random rooms with one tool.
+/// neither corner. No point of the step half passes the other surface. A flat step half that a tool moves the corners of stops there too. Each test changes random rooms with one tool.
 /// </summary>
 [TestClass]
 public sealed class StepHalfLimitTests
@@ -126,7 +126,34 @@ public sealed class StepHalfLimitTests
                     SectorShapeEdits.SetSurface(room, area, ceiling);
                     break;
             }
-        });
+        }, flatStepsToo: false); // The wall of a diagonal wall may be past its open half, and it keeps its height when the wall becomes a step.
+    }
+
+    [TestMethod]
+    public void AFlatStepHalfThatARandomToolPutsPastTheMainHalfMeetsItAtTheNearerEnd()
+    {
+        foreach (SectorVerticalPart surface in s_surfaces)
+        {
+            bool isFloor = surface == SectorVerticalPart.QA;
+            int meeting = 0;
+
+            for (int seed = 0; seed < 200; seed++)
+            {
+                Room room = new(Level.CreateSimpleLevel(), 3, 3, System.Numerics.Vector3.One);
+                Sector sector = room.Sectors[1, 1];
+                ref SectorSurface step = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
+                step.DiagonalSplit = DiagonalSplit.XpZn;
+                step.XnZp += isFloor ? -Step : Step;
+
+                SurfaceHeightEdits.SharpRandom(room, new RectangleInt2(1, 1, 1, 1), 3, surface, new Random(seed), Step);
+
+                (int atLowXEnd, int atHighXEnd) = step.GetStepDepth(isFloor);
+                Assert.IsTrue(atLowXEnd >= 0 || atHighXEnd >= 0, SectorText.Describe(sector));
+                meeting += Math.Max(atLowXEnd, atHighXEnd) == 0 ? 1 : 0;
+            }
+
+            Assert.IsTrue(meeting > 0, "Some steps are moved back.");
+        }
     }
 
     [TestMethod]
@@ -164,7 +191,7 @@ public sealed class StepHalfLimitTests
     }
 
     // Changes each room several times and looks at every sector after each change.
-    private static void AssertStepsAreNotTurnedRound(Action<Room, Random> change)
+    private static void AssertStepsAreNotTurnedRound(Action<Room, Random> change, bool flatStepsToo = true)
     {
         var rooms = new RandomRooms(seed: 23, maxSplits: 2);
         var random = new Random(31);
@@ -182,7 +209,7 @@ public sealed class StepHalfLimitTests
 
                 foreach (Sector sector in room.Sectors)
                 {
-                    bool holds = IsNotTurnedRound(sector, isFloor: true) && IsNotTurnedRound(sector, isFloor: false);
+                    bool holds = IsNotTurnedRound(sector, isFloor: true, flatStepsToo) && IsNotTurnedRound(sector, isFloor: false, flatStepsToo);
                     Assert.IsTrue(holds, $"The step is turned round.\nBefore: {before[index]}\nAfter: {SectorText.Describe(sector)}");
                     index++;
                 }
@@ -190,11 +217,11 @@ public sealed class StepHalfLimitTests
         }
     }
 
-    private static bool IsNotTurnedRound(Sector sector, bool isFloor)
+    private static bool IsNotTurnedRound(Sector sector, bool isFloor, bool flatStepsToo)
     {
         SectorSurface surface = isFloor ? sector.Floor : sector.Ceiling;
 
-        if (surface.DiagonalSplit == DiagonalSplit.None || !surface.StepHalfDetached)
+        if (surface.DiagonalSplit == DiagonalSplit.None || (!surface.StepHalfDetached && (sector.IsAnyWall || !flatStepsToo)))
             return true;
 
         (int atLowXEnd, int atHighXEnd) = surface.GetStepDepth(isFloor);

@@ -124,21 +124,46 @@ public static class DiagonalHalves
         if (!CanJoin(sector, surface))
             return false;
 
-        bool isFloor = IsFloor(surface);
-        ref SectorSurface target = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
-        target.JoinStepHalf();
+        if (IsFloor(surface))
+            sector.Floor.JoinStepHalf();
+        else
+            sector.Ceiling.JoinStepHalf();
 
         if (sector.Type != SectorType.Wall)
         {
-            SectorEdge apex = target.DiagonalSplit.GetApex();
-            (int atLowXEnd, int atHighXEnd) = target.GetStepDepth(isFloor);
-            int past = Math.Max(-Math.Max(atLowXEnd, atHighXEnd), 0);
-
-            target.SetHeight(apex, target.GetHeight(apex) + (isFloor ? -past : past));
             sector.FixHeights(surface);
+            KeepFlatStepMeeting(sector, surface);
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Moves a flat step half that is past its main half at both ends of the diagonal back until they meet at one. An edit that gives the corners of a surface new heights one by one calls it after
+    /// <see cref="Sector.FixHeights"/>, which leaves such a step alone because old levels hold some. The wall of a diagonal wall may be past its open half and stays.
+    /// </summary>
+    /// <param name="sector">The sector, whose heights are in order.</param>
+    /// <param name="vertical">The part of the floor or of the ceiling that was edited; an extra split moves no step.</param>
+    public static void KeepFlatStepMeeting(Sector sector, SectorVerticalPart vertical)
+    {
+        if (vertical is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
+            return;
+
+        bool isFloor = IsFloor(vertical);
+        ref SectorSurface target = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
+
+        if (sector.IsAnyWall || target.DiagonalSplit == DiagonalSplit.None || target.StepHalfDetached)
+            return;
+
+        (int atLowXEnd, int atHighXEnd) = target.GetStepDepth(isFloor);
+        int past = -Math.Max(atLowXEnd, atHighXEnd);
+
+        if (past <= 0)
+            return;
+
+        SectorEdge apex = target.DiagonalSplit.GetApex();
+        target.SetHeight(apex, target.GetHeight(apex) + (isFloor ? -past : past));
+        sector.FixHeights(vertical);
     }
 
     private static SectorEdge DefaultStepCorner(in SectorSurface surface, SectorEdge first, SectorEdge second, bool isFloor)

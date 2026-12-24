@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorServices;
@@ -119,6 +120,7 @@ public static class SurfaceHeightEdits
         // Apply the average height to the current corner
         currentSectorPair.Sector.SetHeight(vertical, edge, averageHeight);
         currentSectorPair.Sector.FixHeight(edge, vertical);
+        DiagonalHalves.KeepFlatStepMeeting(currentSectorPair.Sector, vertical);
 
         // Apply the same height to neighboring corners
         foreach ((int neighborX, int neighborZ, SectorEdge neighborEdge) in neighbors)
@@ -130,6 +132,7 @@ public static class SurfaceHeightEdits
 
             sectorPair.Sector.SetHeight(vertical, neighborEdge, averageHeight);
             sectorPair.Sector.FixHeight(neighborEdge, vertical);
+            DiagonalHalves.KeepFlatStepMeeting(sectorPair.Sector, vertical);
         }
     }
 
@@ -165,7 +168,9 @@ public static class SurfaceHeightEdits
                         (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * step);
                 }
 
-                room.Sectors[area.X0 + x, area.Y0 + z].FixHeights(vertical);
+                Sector sector = room.Sectors[area.X0 + x, area.Y0 + z];
+                sector.FixHeights(vertical);
+                DiagonalHalves.KeepFlatStepMeeting(sector, vertical);
             }
         }
     }
@@ -194,7 +199,9 @@ public static class SurfaceHeightEdits
                         (int)Math.Round((float)rng.NextDouble() * strengthDirection) * step);
                 }
 
-                room.Sectors[area.X0 + x, area.Y0 + z].FixHeights(vertical);
+                Sector sector = room.Sectors[area.X0 + x, area.Y0 + z];
+                sector.FixHeights(vertical);
+                DiagonalHalves.KeepFlatStepMeeting(sector, vertical);
             }
         }
     }
