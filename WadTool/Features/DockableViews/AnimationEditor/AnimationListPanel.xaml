@@ -24,7 +24,7 @@
                     AutomationProperties.Name="{tombLib:Localize ~Common.Search}"
                     ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
                     FilteredList="{Binding ElementName=animationList}"
-                    SearchText="{Binding FilterText}"
+                    SearchText="{Binding AnimationList.FilterText}"
                     ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.NumericalInputFilterByState}"
                     Watermark="{tombLib:Localize ~Common.SearchWatermark}" />
 
@@ -35,16 +35,16 @@
                     Margin="0,4,0,0"
                     Orientation="Horizontal"
                     Spacing="2">
-                    <Button Style="{StaticResource BorderedIconBtn}" Command="{Binding AddAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddNewAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>
-                    <Button Style="{StaticResource BorderedIconBtn}" Command="{Binding DeleteSelectedAnimationsCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.DeleteSelectedAnimations}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
+                    <Button Style="{StaticResource BorderedIconBtn}" Command="{Binding ListTools.AddAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddNewAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>
+                    <Button Style="{StaticResource BorderedIconBtn}" Command="{Binding ListTools.DeleteSelectedAnimationsCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.DeleteSelectedAnimations}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
                 </spaced:SpacedStackPanel>
 
                 <ListBox
                     x:Name="animationList"
                     PreviewMouseLeftButtonUp="OnAnimationListClick"
                     DisplayMemberPath="Label"
-                    ItemsSource="{Binding Animations}"
-                    SelectedItem="{Binding SelectedAnim, Mode=TwoWay}"
+                    ItemsSource="{Binding AnimationList.Animations}"
+                    SelectedItem="{Binding AnimationList.SelectedAnim, Mode=TwoWay}"
                     SelectionMode="Extended" />
             </DockPanel>
         </Border>

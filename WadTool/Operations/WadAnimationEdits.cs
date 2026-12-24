@@ -140,21 +140,28 @@ internal static class WadAnimationEdits
             // The animation changes: the copy gets a new instance with dispatches of its own, and the old one stays in the old moveable.
             var changed = animation.Clone();
 
-            if (changed.NextAnimation > index)
-                changed.NextAnimation--;
-
-            foreach (var dispatch in changed.StateChanges.SelectMany(static change => change.Dispatches))
-            {
-                if (dispatch.NextAnimation > index)
-                    dispatch.NextAnimation--;
-            }
-
+            MoveLinksDown(changed, index);
             copy.Animations[i] = changed;
         }
 
         orphaned = pointing;
 
         return copy;
+    }
+
+    /// <summary>Lets the links of an animation follow the deletion of another one, whose number the next one gets. A link to the deleted animation itself stays.</summary>
+    /// <param name="animation">The animation, which is changed.</param>
+    /// <param name="deleted">The index that the deleted animation had.</param>
+    public static void MoveLinksDown(WadAnimation animation, int deleted)
+    {
+        if (animation.NextAnimation > deleted)
+            animation.NextAnimation--;
+
+        foreach (WadAnimDispatch dispatch in animation.StateChanges.SelectMany(static change => change.Dispatches))
+        {
+            if (dispatch.NextAnimation > deleted)
+                dispatch.NextAnimation--;
+        }
     }
 
     /// <summary>Makes a copy of a moveable with other parameters of one animation.</summary>

@@ -18,20 +18,20 @@
                                                 <spaced:SpacedGrid Margin="0,2,0,0" ColumnSpacing="4" ColumnDefinitions="38,10,*,10,*,10,*">
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Rot}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Y" />
-                            <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LargeIncrement="5" LoopValues="True" Value="{Binding RotationY, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LargeIncrement="5" LoopValues="True" Value="{Binding KeyFrame.RotationY, Mode=TwoWay}" />
                             <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Val}" Text="P" />
-                            <controls:NumericUpDown Grid.Column="4" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LargeIncrement="5" LoopValues="True" Value="{Binding RotationX, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="4" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LargeIncrement="5" LoopValues="True" Value="{Binding KeyFrame.RotationX, Mode=TwoWay}" />
                             <TextBlock Grid.Column="5" VerticalAlignment="Center" Style="{StaticResource Val}" Text="R" />
-                            <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LargeIncrement="5" LoopValues="True" Value="{Binding RotationZ, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" Minimum="0" Maximum="360" LargeIncrement="5" LoopValues="True" Value="{Binding KeyFrame.RotationZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
                         <spaced:SpacedGrid Margin="0,4,0,0" ColumnSpacing="4" ColumnDefinitions="38,10,*,10,*,10,*">
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Pos}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Val}" Text="X" />
-                            <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" LargeIncrement="16" Value="{Binding TranslationX, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="2" Style="{StaticResource Axis}" LargeIncrement="16" Value="{Binding KeyFrame.TranslationX, Mode=TwoWay}" />
                             <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Y" />
-                            <controls:NumericUpDown Grid.Column="4" Style="{StaticResource Axis}" LargeIncrement="16" Value="{Binding TranslationY, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="4" Style="{StaticResource Axis}" LargeIncrement="16" Value="{Binding KeyFrame.TranslationY, Mode=TwoWay}" />
                             <TextBlock Grid.Column="5" VerticalAlignment="Center" Style="{StaticResource Val}" Text="Z" />
-                            <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" LargeIncrement="16" Value="{Binding TranslationZ, Mode=TwoWay}" />
+                            <controls:NumericUpDown Grid.Column="6" Style="{StaticResource Axis}" LargeIncrement="16" Value="{Binding KeyFrame.TranslationZ, Mode=TwoWay}" />
                         </spaced:SpacedGrid>
                     <spaced:SpacedDockPanel Margin="0,6,0,0" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                             <TextBlock Width="38" VerticalAlignment="Center" DockPanel.Dock="Left" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Mode}" />
@@ -46,29 +46,29 @@
                                     <Style TargetType="Image">
                                         <Setter Property="Source" Value="{tomb:Icon Actions/Transform/Simple}" />
                                         <Style.Triggers>
-                                        <DataTrigger Binding="{Binding TransformModeIndex}" Value="1">
+                                        <DataTrigger Binding="{Binding KeyFrame.TransformModeIndex}" Value="1">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transform/Smooth}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding TransformModeIndex}" Value="2">
+                                        <DataTrigger Binding="{Binding KeyFrame.TransformModeIndex}" Value="2">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transform/SmoothReverse}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding TransformModeIndex}" Value="3">
+                                        <DataTrigger Binding="{Binding KeyFrame.TransformModeIndex}" Value="3">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transform/Linear}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding TransformModeIndex}" Value="4">
+                                        <DataTrigger Binding="{Binding KeyFrame.TransformModeIndex}" Value="4">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transform/LinearReverse}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding TransformModeIndex}" Value="5">
+                                        <DataTrigger Binding="{Binding KeyFrame.TransformModeIndex}" Value="5">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transform/Symmetric}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding TransformModeIndex}" Value="6">
+                                        <DataTrigger Binding="{Binding KeyFrame.TransformModeIndex}" Value="6">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transform/SymmetricLinear}" />
                                         </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Image.Style>
                             </Image>
-                            <ComboBox SelectedIndex="{Binding TransformModeIndex, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.TransformModeTooltip}">
+                            <ComboBox SelectedIndex="{Binding KeyFrame.TransformModeIndex, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.TransformModeTooltip}">
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.None}" />
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.Smooth}" />
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.AnimationEditor.SmoothReverse}" />

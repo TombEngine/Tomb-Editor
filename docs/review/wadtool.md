@@ -101,19 +101,19 @@ All paths are under ``. "Old" = the WinForms program did the same.
 
 **13. Batch import exists twice, and the one of the window has no limit**
 - Kind: error, duplicate. Severity: minor.
-- Where: `AnimationEditorWindowViewModel.Menu.cs:204-277`; `WadTool/Operations/WadAnimationService.cs:421-479` (limit `MaxFilledAnimations`)
+- Where: `AnimationListEdits.Import`, which `AnimationEditorFiles.ImportFolder` calls; `WadTool/Operations/WadAnimationService.cs:421-479` (limit `MaxFilledAnimations`)
 - Wrong: the window takes the number at the start of the file name. `20240101_run.anim` and Yes fills twenty million animations. It fills with animations without key frames; the agent uses a rest pose.
 - Suggestion: the window calls the plan of the service and keeps only questions and messages.
 - Risk: low. Effort: M. Proven. When: after.
 
 **14. The animation import fails for `.ANIM` and for a file without key frames**
-- Kind: error. Severity: minor. Where: `AnimationEditorWindowViewModel.Tools.cs:120-137`
+- Kind: error. Severity: minor. Where: `AnimationEditorFiles.ImportAnimation`
 - Wrong: the extension is compared with case, so `WALK.ANIM` goes to the 3D importer and fails. `animation.KeyFrames[0]` is outside the `try`: an exported empty animation gives the raw exception box.
 - Suggestion: use `AnimationFile.GetFormat` and `WadAnimationImport.RequireSkeleton`, which the agent import uses.
 - Risk: low. Effort: S. Proven. When: after.
 
 **15. Rejected input leaves an empty undo step and an unsaved mark**
-- Kind: error. Severity: minor. Old. Where: `AnimationEditorWindowViewModel.Menu.cs:47, 70, 112`
+- Kind: error. Severity: minor. Old. Where: `AnimationEditorFrameTools` (the text: `AskForNumber`)
 - Wrong: three commands push the step before they check the number, each with a comment that this is kept. The message says "greater than one" for Insert frames, where one is valid.
 - Suggestion: swap the lines, delete the comments, correct the text.
 - Risk: none. Effort: S. Proven. When: after.
@@ -161,7 +161,7 @@ All paths are under ``. "Old" = the WinForms program did the same.
   - `AnimationEditor.cs:252-253` (old): with `reverse`, the middle is `CurrentFrameIndex`, an absolute number, while the step counts from the selection. Selection 10 to 20 with the cursor at 12 gives no easing. Subtract `Selection.X`, as the loop case does.
   - `AnimCommandsEditorWindowViewModel.cs:176-202` (old): the comment says a command without a frame is not copied; the code copies it once per frame. Suspected: which of the two is meant.
   - `SpriteSequenceEditorWindowViewModel.cs:172, 215, 269`: Cancel in the file dialog clears the remembered folder; empty `catch { }` at 210 and 317.
-  - `AnimationEditorWindowViewModel.Editing.cs:60-64`: Ctrl+S while the Animation commands window is open writes its live preview, which was not accepted yet. The close path shuts the windows first for this reason. Suspected: whether Ctrl+S is reachable with every focus.
+  - `AnimationEditorWindowViewModel.Save`: Ctrl+S while the Animation commands window is open writes its live preview, which was not accepted yet. The close path shuts the windows first for this reason. Suspected: whether Ctrl+S is reachable with every focus.
   - `StateChangesEditorWindowViewModel.cs:213-217`: OK with no edit still adds an undo step and marks the animation changed.
 
 **23. Selection conversions leave out the skin mesh**
@@ -181,6 +181,7 @@ All paths are under ``. "Old" = the WinForms program did the same.
 - Kind: structure. Severity: none.
 - Where: `WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs` (seven partial files, 2,441 lines), `WadTool/AnimationEditor.cs` (381 lines, public fields that anyone sets)
 - Wrong: partial files hide that all parts share one state; the view model holds the panel, the timeline and the curve control and guards itself with `_allowUpdate`. Findings 2, 3 and 12 come from this: nobody owns "the list changed".
+- Now: a class per area with its own state, which the view model puts together (section 4.5 of [wadtool-architecture.md](../wadtool-architecture.md)); `AnimationEditor` has properties.
 - Suggestion: follow the mesh editor (`MeshEditorContext` with `MeshEditorTree`, `MeshEditorTextureList`, `MeshEditorVertexTools`). First cut: playback; second: the animation list with add, delete, paste and split, over the same `WadAnimationEdits` as the agent; the parameters last. `AnimationEditor` then keeps the key frame tools.
 - Risk: medium. Effort: L. When: after.
 
@@ -188,6 +189,7 @@ All paths are under ``. "Old" = the WinForms program did the same.
 - Kind: structure, duplicate. Severity: none today.
 - Where: `AnimationEditorWindowViewModel.Editing.cs:77-94, 255-280`, `AnimationEditorWindowViewModel.Parameters.cs`; `WadTool/Operations/WadAnimationEdits.cs` (`CreateRestPose`, `WithDeleted`, `WithProperties`)
 - Wrong: add, delete and frame rate are written once for the window and once for the agent. Split, the fixer and the key frame edits already share.
+- Now: the new animation (`CreateRestPose`) and the links past a deleted one (`MoveLinksDown`) are shared. The end frame after a new frame rate is not: `AnimationEditorParameters.OnFrameRateChanged` divides in single precision and `WithProperties` in double, so some halves round apart (end frame 1, rate 2 to 7: 3 against 4). Which one is right has to be decided first.
 - Suggestion: the window uses the operations, as Split does. Do it with 13 and 25. Risk: medium. Effort: M. When: after.
 
 **27. `WadToolShell` holds operations without any dialog**
@@ -213,7 +215,7 @@ All paths are under ``. "Old" = the WinForms program did the same.
 **31. Small copies inside the editors**
 - Kind: duplicate. Severity: none. Effort: S each. When: after.
   - Move up and down of a multi-selection: `SpriteSequenceEditorWindowViewModel.cs:122-157`, `StateChangesEditorWindowViewModel.cs:284-319`.
-  - Presets of the blend curve: `AnimationEditorWindowViewModel.Parameters.cs:271-282`, `BlendCurveEditorWindow.xaml.cs:55-80` (a view that holds the rule).
+  - Presets of the blend curve: `AnimationEditorParameters.OnBlendPresetIndexChanged`, `BlendCurveEditorWindow.xaml.cs:55-80` (a view that holds the rule).
   - Label of an animation by hand in four places (`AnimationList.cs:45`, `Editing.cs:89`, `Parameters.cs:22`, `Tools.cs:151`) beside `GetAnimationLabel` (`AnimationList.cs:69`).
   - Visibility and collision box of the static editor: twelve one-line partials and two copies of the code; one small box part used twice.
   - Enabled flags of the static lights: `StaticEditorWindowViewModel.cs:356-389` and `413-450`; one method that sets all from the lighting type.

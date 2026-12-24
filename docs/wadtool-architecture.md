@@ -410,9 +410,30 @@ unchanged, and leaves the tool object forwarding to what moved; a forwarder goes
 | WT-GOD-3 (done) | Wad state: document state and `WadChangedMessage`, tree selection, the main selection read from the workspace (which holds it and sends `MainSelectionChangedMessage`), `IReferenceLevelService`; `IWadDocument`/`IWadSelection` over them; the hub subscribers move to messages (`WadToolCommandContributor`, `WadToolShell`, `MainWindow`, `WadToolStartup`, `WadHistory.RunUnrecorded`) | 1, 2 |
 | WT-GOD-4 (done) | `WadActions` into cores and prompts: files onto `WadFileService`, slots and copies onto `WadContentService` and `WadObjectCopy` (the interactive copy asks, then runs the plan), reference level onto its service, mesh and animation files onto `WadMeshFiles` and `WadAnimationFiles`; delete `WadActions.cs` | 3 |
 | WT-GOD-5 (done) | Editor sessions, editors still modal: the launcher (replaces `EditObject`, `EditSkeleton`, `ShowMeshEditor`), targets, the editor messenger, the editor signals off the hub, one undo stack per editor (no more `ClearAll` on a shared stack), tool windows owned by the scope, editors read their target's wad; the Linux tests of 4.4 for editor sessions | 3 (4 for the file prompts the editors call) |
-| WT-GOD-6 (done) | Split `MeshEditorWindowViewModel` along its modes and areas (tree, texture list, vertex tools, face attributes, close), and the animation editor's partials where a partial is a separate responsibility | 5 |
+| WT-GOD-6 (done) | Split `MeshEditorWindowViewModel` along its modes and areas (tree, texture list, vertex tools, face attributes, close), and the animation editor along its own (below) | 5 |
 | WT-GOD-7 (done) | Delete the tool object: the last forwarders, the hub, `IWadDocument`, `IWadSelection`, their ratchet measures | 3 to 6 |
 | later | Editor commits as wad steps (question 2); editor undo on Toolkit histories; pure wad logic into `TombLib.Data`; modeless or several editors; more than two wads | owner |
+
+The view model of each of the two editors puts together the parts of its window, and the views bind to a part by its path.
+A part has the state of its area and gets the parts that it needs by constructor; what all of them need (the model of
+the editor, the hosted controls, the popup, the saved mark) is in the context. The parts of the animation editor
+(`WadTool/Features/Dialogs/AnimationEditor`):
+
+| Part | Holds |
+|---|---|
+| `AnimationEditorParameters` | the fields of the current animation: name, state, frames, velocities, blend, root motion |
+| `AnimationEditorKeyFrame` | the rotation, the position and the box of the key frame at the cursor |
+| `AnimationEditorSkeleton`, `AnimationEditorBoundingBox` | the bones, and the box tools that work on the ticked ones |
+| `AnimationEditorTimeline` | the cursor with its game frame, the selection, the status text |
+| `AnimationEditorPlayback` | the clock, the chain of animations, the blend, the grid that moves |
+| `AnimationEditorList` | the rows, the filter, and the way from a row to the current animation |
+| `AnimationEditorListTools`, `AnimationEditorFrameTools` | the changes of animations and of key frames, each with its clipboard |
+| `AnimationEditorFiles`, `AnimationEditorDialogs` | import and export; the windows that open on the animations |
+| `AnimationEditorSounds`, `AnimationEditorViewOptions` | the sound preview; what the 3D view draws |
+
+The messages of the editor reach `AnimationEditorWindowViewModel` alone, which tells the parts in a fixed order: an undo
+step ends the edit that goes on and reads the key frame before the list shows the animation again. A part never registers
+for a message.
 
 This replaces the earlier sketch for WT-GOD-1 (an app scope, a "wad pair" service, a scope per editor window): the
 pair becomes the workspace over two wad sessions, and the editor scopes come in WT-GOD-5, after the state they read

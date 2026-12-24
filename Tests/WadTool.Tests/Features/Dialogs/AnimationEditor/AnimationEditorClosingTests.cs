@@ -108,7 +108,7 @@ public sealed class AnimationEditorClosingTests
             editor.Editor.CurrentAnim = editor.Editor.Animations[1];
 
             using var owner = new InputWindow(new System.Windows.Controls.Border(), 300.0, 200.0);
-            editor.EditAnimCommands(null);
+            editor.Dialogs.EditAnimCommands(null);
             InputWindow.Flush();
 
             body(session, editor, EditorToolWindows.Of(session).Find<AnimCommandsEditorWindowViewModel>()!, wad);

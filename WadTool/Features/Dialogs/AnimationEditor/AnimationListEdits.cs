@@ -142,11 +142,7 @@ internal sealed class AnimationListEdits
             if (node.Index > index)
                 node.Index--;
 
-            if (node.WadAnimation.NextAnimation > index)
-                node.WadAnimation.NextAnimation--;
-
-            foreach (WadAnimDispatch dispatch in node.WadAnimation.StateChanges.SelectMany(static change => change.Dispatches).Where(dispatch => dispatch.NextAnimation > index))
-                dispatch.NextAnimation--;
+            WadAnimationEdits.MoveLinksDown(node.WadAnimation, index);
         }
     }
 }

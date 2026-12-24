@@ -17,9 +17,9 @@
                         CanUserAddRows="False"
                         CanUserReorderColumns="False"
                         HeadersVisibility="Column"
-                        ItemsSource="{Binding Bones}"
+                        ItemsSource="{Binding Skeleton.Bones}"
                         MouseDoubleClick="OnBoneListDoubleClick"
-                        SelectedItem="{Binding SelectedBoneItem, Mode=TwoWay}"
+                        SelectedItem="{Binding Skeleton.SelectedBoneItem, Mode=TwoWay}"
                         SelectionMode="Single">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Width="40" Header="{tombLib:Localize ~WadTool.AnimationEditor.Use}">
