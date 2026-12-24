@@ -28,6 +28,7 @@
     <Compile Include="..\TombIDE.Core.Tests\Support\Documents.cs" Link="Support\Documents.cs" />
     <Compile Include="..\TombIDE.Core.Tests\Game\GameWorkspace.cs" Link="Game\GameWorkspace.cs" />
     <Compile Include="..\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\GamePage\ManualDispatcher.cs" Link="GamePage\ManualDispatcher.cs" />
     <!-- RepositoryResources, which finds the files of the repository, is the project's own (Support\RepositoryResources.cs): the one of Core uses the architecture scanner. -->
     <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
     <!-- The theme service of the test host: an in-memory store, so no test reads the configuration of an installation. -->
