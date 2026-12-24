@@ -21,7 +21,9 @@ internal static class Trng
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand, RoomType.Rain, RoomType.Snow],
             HasCold = true,
-            HasDamage = true
+            HasDamage = true,
+            MaxFlipGroup = static _ => 14,
+            MaxFlipGroupInRoomPanel = 14
         },
 
         Lights = Tr4.Spec.Lights with
@@ -68,6 +70,7 @@ internal static class Trng
         {
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.ConditionNg],
             TargetTypes = [.. Tr4.Spec.Triggers.TargetTypes, TriggerTargetType.ActionNg, TriggerTargetType.FmvNg, TriggerTargetType.TimerfieldNg],
+            MaxFlipMap = null,
             FlipEffects = FlipEffectSet.Extended,
             HasPlugins = true,
             HasExtraValue = true,

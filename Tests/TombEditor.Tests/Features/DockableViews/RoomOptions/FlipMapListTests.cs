@@ -1,0 +1,35 @@
+using TombEditor.Features.DockableViews.RoomOptionsPanel;
+using TombEditor.Tests.Undo;
+using TombLib.LevelData;
+using TombLib.WPF.Services;
+
+namespace TombEditor.Tests.Features.DockableViews.RoomOptions;
+
+/// <summary>The flip maps that the room options panel offers, and a room that has another one from another engine.</summary>
+[TestClass]
+[DoNotParallelize]
+public class FlipMapListTests
+{
+    [TestMethod]
+    public void AFlipMapThatIsNotOffered_StandsBehindTheOthers_UntilTheRoomGetsAnotherOne()
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
+
+        Room room = editor.SelectedRoom;
+        EditorActions.AlternateRoomEnable(room, 12);
+
+        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+
+        CollectionAssert.AreEqual(Enumerable.Range(0, 10).Append(12).Select(static flipMap => flipMap.ToString()).ToArray(), viewModel.FlipMaps.Skip(1).ToArray());
+        Assert.AreEqual("12", viewModel.FlipMaps[viewModel.SelectedFlipMap]);
+
+        viewModel.SelectedFlipMap = viewModel.FlipMaps.Count - 1;
+        Assert.AreEqual(12, room.AlternateGroup, "Choosing what the room has changes nothing.");
+
+        viewModel.SelectedFlipMap = 3;
+        Assert.AreEqual(2, room.AlternateGroup);
+        Assert.AreEqual("9", viewModel.FlipMaps[^1]);
+        Assert.AreEqual("2", viewModel.FlipMaps[viewModel.SelectedFlipMap]);
+    }
+}

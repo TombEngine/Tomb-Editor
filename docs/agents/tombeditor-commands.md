@@ -6982,7 +6982,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 | Field | Type | Description |
 |---|---|---|
 | `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level. |
-| `maxGroup` | integer | The highest flip group that the editor offers for the game version: 254 in Tomb Engine, 9 in TRX when the level uses the flip groups of TRX, 14 otherwise. |
+| `maxGroup` | integer | The highest flip group that the editor offers for the game version: 254 in Tomb Engine, 9 in TR4 and in TRX when the level uses the flip groups of TRX, 14 otherwise. |
 | `freeSlots` | integer | The number of free room slots; each new flip room takes one. |
 | `groups` | array of object | The groups of the page, in the order of their numbers. |
 | `groups[].group` | integer | The number of the group, from 0. |
@@ -7066,7 +7066,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 
 **Add flip room**. Action, recommended: Auto runs it without asking.
 
-Gives a room a flip room in a flip group, as the room options panel does: a copy of the room with the objects that flip rooms keep, in a free slot. Refused for a room that is already in a pair, when no slot is free, or for a group above the highest of the game version (254 in Tomb Engine, 9 in TRX with its flip groups, 14 otherwise). Answers the pair. One undo step; leaves the selection alone.
+Gives a room a flip room in a flip group, as the room options panel does: a copy of the room with the objects that flip rooms keep, in a free slot. Refused for a room that is already in a pair, when no slot is free, or for a group above the highest of the game version (254 in Tomb Engine, 9 in TR4 and in TRX with its flip groups, 14 otherwise). Answers the pair. One undo step; leaves the selection alone.
 
 **Arguments**
 

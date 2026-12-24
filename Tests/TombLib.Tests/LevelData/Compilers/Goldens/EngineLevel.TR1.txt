@@ -1,11 +1,12 @@
 == a level with a room for every thing ==
-warnings: 25
+warnings: 26
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Room 'high flip group' has the flip map 12, but TR1 has room for 0 to 9 only. The trigger that flips it changes other data of the game. Give the room and its triggers a flip map from 0 to 9.
   Room 'a quicksand room' is a quicksand room, but TR1 has no quicksand. Lara moves in it as in a dry room. Choose another room type.
   Trigger 'HeavySwitch [FlipOn] #1 (Timer: 5) in 'trigger type HeavySwitch'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR1.
   Trigger 'HeavyAntitrigger [FlipOn] #1 (Timer: 5) in 'trigger type HeavyAntitrigger'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR1.

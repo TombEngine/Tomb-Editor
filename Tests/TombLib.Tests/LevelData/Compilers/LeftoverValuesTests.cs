@@ -100,9 +100,30 @@ public sealed class LeftoverValuesTests
     [DataRow(TRVersion.Game.TR1)]
     [DataRow(TRVersion.Game.TR2)]
     [DataRow(TRVersion.Game.TR3)]
+    [DataRow(TRVersion.Game.TR4)]
     public void ATriggerWithAFlipMapThatTheEngineHasNoRoomFor_IsWrittenAsItIsWithAWarning(TRVersion.Game version)
         => AssertWritten(version, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FlipMap, Target = new TriggerParameterUshort(12), Timer = new TriggerParameterUshort(0) },
             typeWord: 0x04, action: (3 << 10) | 12, warning: $"names the flip map 12, but {version} has room for 0 to 9 only");
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, (short)9, 0)]
+    [DataRow(TRVersion.Game.TR4, (short)12, 1)]
+    [DataRow(TRVersion.Game.TR5, (short)12, 0)]
+    [DataRow(TRVersion.Game.TRNG, (short)12, 0)]
+    public void ARoomWithAFlipMapThatTheEngineHasNoRoomFor_IsNamedOnce(TRVersion.Game version, short flipMap, int expected)
+    {
+        IReadOnlyList<string> warnings = CompiledLevel.Compile(WithFlipRooms(version, flipMap), static _ => string.Empty).Warnings;
+
+        Assert.AreEqual(expected, warnings.Count(text => text.StartsWith($"Room 'Pit 0' has the flip map {flipMap}, but {version} has room for 0 to 9 only", StringComparison.Ordinal)), string.Join(" ", warnings));
+    }
+
+    // A level with a flip pair for each flip map.
+    private static Level WithFlipRooms(TRVersion.Game version, params short[] flipMaps)
+        => CompileLevels.Build(builder =>
+        {
+            for (int i = 0; i < flipMaps.Length; i++)
+                builder.AddFlipRoom(builder.AddRoom($"Pit {i}", 4, 4, new VectorInt3(i * 8, 0, 0)).Room, flipMaps[i]);
+        }, version);
 
     private static RectangleInt2 OneSector => new(1, 1, 1, 1);
 

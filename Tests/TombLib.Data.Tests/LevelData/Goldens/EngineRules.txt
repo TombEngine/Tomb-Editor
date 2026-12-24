@@ -94,8 +94,8 @@ can a room have a reverb, asked of the room                         | no        
 can a room have a reverb, asked of the engine                       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 how many reverbs are offered                                        | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5
 how many reverbs are offered, with the extra reverbs on             | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
-highest flip group offered                                          | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
-highest flip group offered, with the TRX flip groups on             | 14        | 14        | 14        | 14        | 14        | 9         | 9         | 9         | 14        | 14        | 254
+highest flip group offered                                          | 14        | 14        | 14        | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip group offered, with the TRX flip groups on             | 14        | 14        | 14        | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
 is the ambient light only gray                                      | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
 ambient light that is kept of an orange one                         | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
     a = (0.5882,0.5882,0.5882)
@@ -187,13 +187,13 @@ the target of a trigger with the target type Camera                      | a    
     a = CamerasInLevel
 the target of a trigger with the target type Sink                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = SinksInLevel
-the target of a trigger with the target type FlipMap                     | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipMap                     | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
     a = LinearModel
     b = AnyNumber
-the target of a trigger with the target type FlipOn                      | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipOn                      | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
     a = LinearModel
     b = AnyNumber
-the target of a trigger with the target type FlipOff                     | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipOff                     | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
     a = LinearModel
     b = AnyNumber
 the target of a trigger with the target type Target                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a

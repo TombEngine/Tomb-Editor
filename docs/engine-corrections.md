@@ -26,7 +26,6 @@ original game.
 | 2b | TRNG, TRNG CE | A room with more than 8192 vertices overruns a buffer. It is the one of TR4, which TRNG leaves as it is. TR4 is corrected, the editor still allows 65536 for TRNG | Limit 8192 | read in the exe |
 | 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
 | 5 | TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
-| 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
 | 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |
 
 ## 2. The level does something else than the editor shows

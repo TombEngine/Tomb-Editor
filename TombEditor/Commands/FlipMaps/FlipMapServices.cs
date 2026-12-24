@@ -48,7 +48,10 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
 
         if (arguments.Group is { } only)
         {
-            CheckGroup(only, maxGroup);
+            // A pair or a trigger can still have a group from another engine that is no longer offered.
+            if (!used.Contains(only))
+                CheckGroup(only, maxGroup);
+
             used = used.Where(group => group == only);
         }
 

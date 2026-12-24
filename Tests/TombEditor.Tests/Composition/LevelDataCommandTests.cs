@@ -193,6 +193,7 @@ public class LevelDataCommandTests
 
     [TestMethod]
     [DataRow(TRVersion.Game.TR2, TriggerType.Trigger, TriggerTargetType.FlipMap, 12, CommandRunOutcome.InvalidArguments, "has room for 0 to 9")]
+    [DataRow(TRVersion.Game.TR4, TriggerType.Trigger, TriggerTargetType.FlipOn, 14, CommandRunOutcome.InvalidArguments, "has room for 0 to 9")]
     public void AnEditOfATriggerWithAValueThatIsNotOfferedKeepsIt_WithANote_AndANewOneIsRefused(
         TRVersion.Game version, TriggerType type, TriggerTargetType targetType, int target, CommandRunOutcome refusal, string note)
     {

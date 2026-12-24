@@ -55,6 +55,8 @@ namespace TombLib.LevelData.Compilers
                     _progressReporter.ReportWarn("Level has " + highRooms.Count + " rooms in slots above " + (maxRooms - 1) + ", the first of them is '" + highRooms[0] + "'. A script that names such a room, or a trigger or a script that names a static mesh in it, may find another one.");
             }
 
+            ReportFlipMaps();
+
             _staticsTable = new Dictionary<StaticInstance, int>(ReferenceEqualityComparer.Instance);
 
             foreach (var room in _roomRemapping.Keys)
@@ -936,6 +938,15 @@ namespace TombLib.LevelData.Compilers
             int lightLimit = _limits[Limit.RoomLightCount];
             if (lightCount > lightLimit)
                 _progressReporter.ReportWarn("Room '" + room + "' has more than " + lightLimit + " dynamic lights (count is " + lightCount + "). This may cause crashes.");
+        }
+
+        private void ReportFlipMaps()
+        {
+            if (_level.Settings.Engine.Triggers.MaxFlipMap is not { } maxFlipMap)
+                return;
+
+            foreach (Room room in _roomUnmapping.Where(room => room.AlternateRoom != null && room.AlternateGroup > maxFlipMap))
+                _progressReporter.ReportWarn("Room '" + room + "' has the flip map " + room.AlternateGroup + ", but " + _level.Settings.Engine.Name + " has room for 0 to " + maxFlipMap + " only. The trigger that flips it changes other data of the game. Give the room and its triggers a flip map from 0 to " + maxFlipMap + ".");
         }
 
         private void ConvertSectors(Room room, tr_room newRoom)
