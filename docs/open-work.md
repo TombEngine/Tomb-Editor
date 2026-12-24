@@ -371,7 +371,7 @@ references](agents) list; the entries below are wider than one command.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
 - The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
 - Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The plan for them, and for decals, divided faces, sculpting, painting and brushes, is [geometry-plan.md](geometry-plan.md); the details of the rework are in
-  [room-geometry-rework.md](room-geometry-rework.md). They wait for the speed work and the end of `Editor.cs`. The level loaders stay as they are.
+  [room-geometry-rework.md](room-geometry-rework.md). They wait for the speed work and the end of `Editor.cs`. The first of these features also credits Jujumanjiji in the About window, `README.md` and the patch notes (section 11 of the plan). The level loaders stay as they are.
 - To try in a game before divided faces are built ([geometry-plan.md](geometry-plan.md), section 12): a compiled TombEngine level in which a face with a scrolling texture shows only a part of it. Does the part scroll like the whole?
 - Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
   the plan are in [attractors.md](attractors.md).

@@ -447,6 +447,12 @@ Every commit that uses this code or follows it, also when it was written from sc
 Co-Authored-By: Jujumanjiji <22884756+Jujumanjiji@users.noreply.github.com>
 ```
 
+The first feature that uses or follows this work also adds the name **Jujumanjiji**, in the alphabetical order of the lists, to:
+
+- the "Code" line of the About window that all four tools share (`TombLib/TombLib.WPF/Features/About/AboutWindow.xaml`),
+- "Thanks to" in `README.md`,
+- the patch notes of that feature in `Installer/Changes.txt`.
+
 ## 12. Risks, and what would change the plan
 
 | Risk | How it is kept small | What would change the plan |
