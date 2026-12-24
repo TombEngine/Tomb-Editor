@@ -9,7 +9,7 @@ namespace TombEditor.Commands.Spatial;
 /// </summary>
 /// <remarks>
 /// The movement limits are those of the level (<see cref="TombLib.LevelData.LevelSettings.MovementProfile"/>, the engine defaults unless the builder changed them), without
-/// crawling where a level of the engine is judged without it (<see cref="TombLib.LevelData.MovementProfile.ForGame"/>). A slot that names
+/// crawling where the level is judged without it (<see cref="TombLib.LevelData.MovementProfile.Of"/>). A slot that names
 /// no room, a flip room, or a sector that is a wall or outside its room throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/>.
 /// </remarks>
 public interface ISpatialServices

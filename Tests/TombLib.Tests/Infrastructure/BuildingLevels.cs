@@ -31,7 +31,7 @@ internal static class BuildingLevels
     /// <param name="level">The level.</param>
     /// <returns>The rules.</returns>
     public static MovementRules RulesOf(Level level)
-        => new(new LevelSpace(level), level.Settings.MovementProfile.ForGame(level.Settings.GameVersion));
+        => new(new LevelSpace(level), MovementProfile.Of(level.Settings));
 
     /// <summary>Finds the route of Lara between two sectors over a level as it is now.</summary>
     /// <param name="level">The level.</param>

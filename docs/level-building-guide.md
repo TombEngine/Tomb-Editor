@@ -72,7 +72,7 @@ steps, and `edit.session-summary` lists the steps you made in this session.
   4 clicks (`build.corridor` makes 1024 by default) and give jumps more (see Jumps).
 - **Width.** One sector is enough for Lara (her radius is 100 units, `LARA_RADIUS`); two sectors read as a corridor
   rather than a slot.
-- **Crawlspace** (where `rules.get` `moves.crawl` is true: TR3 and later): room at least the crawl height, {{crawlHeight}}, and
+- **Crawlspace** (only where `rules.get` `moves.crawl` is true): room at least the crawl height, {{crawlHeight}}, and
   below the headroom: {{crawlHeight:clicksUp}} of room makes one. Keep its floor level: in a crawl Lara takes no
   step of a click or more (`M_CRAWL_BAD_POS` 255 in TRX `game/lara/col/crouch.c`, `CRAWL_STEPUP_HEIGHT` in
   TombEngine `Game/Lara/lara.h`). She enters one by crouching on a floor at the same height and can lower herself
@@ -80,9 +80,11 @@ steps, and `edit.session-summary` lists the steps you made in this session.
   `CrawlExtended` setting, `TestLaraVault1StepToCrouch` and the next tests in `Game/Lara/lara_tests.cpp`).
   `build.corridor` with a height below the headroom makes a crawlspace; `build.ledge` reports whether Lara crawls
   on top.
-- **Crawling in TRX**: TR1X, TR2X and TR3X let Lara crawl by default. A player can switch crawling off or on, and
-  `enforced_config` with `enable_crawling` in the game files fixes it for a game. A level for TR1X or TR2X is judged
-  without crawling: `moves.crawl` is false, and a passage needs the headroom.
+- **Whether she crawls** is a box of the level settings, "Lara can crawl": ticked at first from TR3 on, not ticked for
+  TR1X and TR2X, and not there for TR1 and TR2, which have no crawling. Where it is not ticked, a passage needs the
+  headroom. Tick it (`rules.set-movement` with `crawl`) only when the user asked for it, never to get round a refusal.
+- **Crawling in TRX**: a player of TR1X, TR2X and TR3X can turn crawling off, unless `enforced_config` locks
+  `enable_crawling` in the game flow. When you build a crawlspace that the player has to pass, tell the user so.
 - **Doorway.** An opening between rooms is a wall portal: `build.connect-rooms` for rooms whose border walls overlap,
   `build.corridor` for rooms apart. Its height is the smaller room of the two sides at the portal; the answers say
   whether Lara gets through. A door needs an open sector just inside the doorway (see Doors).

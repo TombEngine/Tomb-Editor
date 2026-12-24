@@ -424,6 +424,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             OnPropertyChanged(nameof(SupportsSamplePaths));
             OnPropertyChanged(nameof(CatalogsPrompt));
             OnPropertyChanged(nameof(SamplesPrompt));
+            OnPropertyChanged(nameof(HasTriangles));
+            OnPropertyChanged(nameof(OnlySquareSurfaces));
             PlayerMovement.NotifyGameVersionChanged();
             RaiseAllValidity();
             PopulateSoundInfoList();
@@ -551,6 +553,11 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         // Gameplay tab.
 
         public PlayerMovementViewModel PlayerMovement { get; }
+
+        /// <summary>Gets whether the engine has triangles, so that the builder can decide whether agents may make them. Without them agents never do unless they are told to.</summary>
+        public bool HasTriangles => _settings.Engine.Sectors.HasTriangles;
+
+        public bool OnlySquareSurfaces { get => _settings.OnlySquareSurfaces || !HasTriangles; set => SetSetting(_settings.OnlySquareSurfaces, value, v => _settings.OnlySquareSurfaces = v); }
 
         // Misc tab.
 

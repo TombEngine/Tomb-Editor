@@ -23,7 +23,7 @@ public sealed class LevelGuideServices(EditorAccessor editor) : ILevelGuideServi
     public LevelGuideAnswer Read(LevelGuideArguments arguments)
     {
         LevelSettings settings = Context.Level.Settings;
-        MovementProfile profile = settings.MovementProfile.ForGame(settings.GameVersion);
+        MovementProfile profile = MovementProfile.Of(settings);
         LevelBuildingGuide guide = LevelBuildingGuide.Embedded;
 
         string text;
@@ -38,7 +38,7 @@ public sealed class LevelGuideServices(EditorAccessor editor) : ILevelGuideServi
                 ?? throw new CommandInvalidArgumentsException($"The guide has no section {arguments.Section}. Its sections are {string.Join(", ", guide.Sections.Select(static section => section.Id))}.");
         }
 
-        var answer = new LevelGuideAnswer(settings.GameVersion, settings.MovementProfile == MovementProfile.Default, guide.Sections, arguments.Section, text, string.Empty);
+        var answer = new LevelGuideAnswer(settings.GameVersion, MovementProfile.IsDefaultOf(settings), guide.Sections, arguments.Section, text, string.Empty);
 
         return answer with { Fingerprint = QueryFingerprint.Of(answer) };
     }

@@ -58,7 +58,7 @@ public sealed class LevelBuildingGuide
     public IReadOnlyList<LevelGuideSection> Sections { get; }
 
     /// <summary>Gets the text of the guide with the movement limits of a profile filled in.</summary>
-    /// <param name="profile">The movement limits, as the game version of the level uses them (<see cref="MovementProfile.ForGame"/>).</param>
+    /// <param name="profile">The movement limits, as the level uses them (<see cref="MovementProfile.Of"/>).</param>
     /// <returns>The whole guide, in Markdown.</returns>
     /// <exception cref="FormatException">The text names a limit or a form of it that the guide does not know.</exception>
     public string Render(MovementProfile profile)
@@ -66,7 +66,7 @@ public sealed class LevelBuildingGuide
 
     /// <summary>Gets the text of one section with the movement limits of a profile filled in.</summary>
     /// <param name="id">The id of the section (<see cref="LevelGuideSection.Id"/>).</param>
-    /// <param name="profile">The movement limits, as the game version of the level uses them.</param>
+    /// <param name="profile">The movement limits, as the level uses them.</param>
     /// <returns>The section with its heading, in Markdown, or <see langword="null"/> when the guide has no section of that id.</returns>
     /// <exception cref="FormatException">The text names a limit or a form of it that the guide does not know.</exception>
     public string? RenderSection(string id, MovementProfile profile)

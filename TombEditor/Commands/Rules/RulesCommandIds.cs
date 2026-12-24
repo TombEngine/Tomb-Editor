@@ -16,4 +16,7 @@ public static class RulesCommandIds
 
     /// <summary>Puts the movement limits of the level back to the engine defaults (no arguments, answering <see cref="MovementResult"/>).</summary>
     public const string ResetMovement = "rules.reset-movement";
+
+    /// <summary>Sets whether agents may make only square floors and ceilings (<see cref="SetOnlySquaresArguments"/>, answering <see cref="OnlySquaresResult"/>).</summary>
+    public const string SetOnlySquares = "rules.set-only-squares";
 }

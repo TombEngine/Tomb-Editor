@@ -606,6 +606,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(RulesCommandIds.Get, (Characterization.Selection.InRoom, (_, _) => null));
         runs.TryAdd(RulesCommandIds.SetMovement, (Characterization.Selection.InRoom, (_, _) => "{\"grabGap\": 3.2}"));
         runs.TryAdd(RulesCommandIds.ResetMovement, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(RulesCommandIds.SetOnlySquares, (Characterization.Selection.InRoom, (_, _) => "{\"onlySquares\": true}"));
         runs.TryAdd(LevelGuideCommandIds.Read, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
         runs.TryAdd(TextViewCommandIds.Map, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(TextViewCommandIds.Section, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));

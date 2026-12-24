@@ -14,7 +14,7 @@ namespace TombLib.LevelData;
 /// <para>
 /// The heights come from the engines; the comments of the properties name the file and the function they are read from (TRX for the classic engines,
 /// TombEngine for TEN). The movement rules are the same in every engine that Tomb Editor builds for; only crawling differs, which the third game added.
-/// TRX lets Lara crawl in the first two games too, but a level for them is judged without it (<see cref="LaraRules.StartsWithCrawling"/>).
+/// TRX lets Lara crawl in the first two games too, but a level for them is judged without it until the builder ticks it (<see cref="LevelSettings.LaraCanCrawl"/>).
 /// </para>
 /// <para>
 /// The jump gaps are the rules of thumb of the builders, counted as empty sectors between the edge Lara runs off and the edge she reaches: she lands on
@@ -23,7 +23,7 @@ namespace TombLib.LevelData;
 /// </para>
 /// <para>
 /// A level keeps its own profile in its settings (<see cref="LevelSettings.MovementProfile"/>, saved with the project), so a builder who wants shorter jumps or the
-/// reach measured from the animations sets it once, and every judgement of the level follows it. <see cref="ForGame"/> gives the profile that a game version uses.
+/// reach measured from the animations sets it once, and every judgement of the level follows it. <see cref="Of"/> gives the profile that a level is judged by.
 /// </para>
 /// </remarks>
 /// <param name="StepHeight">The highest step Lara walks up or down without climbing or dropping.</param>
@@ -95,12 +95,27 @@ public sealed record MovementProfile(
         => CrawlHeight > 0;
 
     /// <summary>
-    /// Gets the profile that a level of a game version is judged by: this one, or the same without crawling (<see cref="LaraRules.StartsWithCrawling"/>).
+    /// Gets the profile that a level is judged by: the one of its settings, without crawling where the engine or the builder says so.
+    /// </summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <returns>The profile.</returns>
+    public static MovementProfile Of(LevelSettings settings)
+        => settings.MovementProfile.ForGame(settings.GameVersion, settings.LaraCanCrawl);
+
+    /// <summary>Tells whether the builder left the movement limits of a level at the start values of its engine, the crawling included.</summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <returns><see langword="true"/> when a reset has nothing to do.</returns>
+    public static bool IsDefaultOf(LevelSettings settings)
+        => settings.MovementProfile == Default && settings.LaraCanCrawl is null;
+
+    /// <summary>
+    /// Gets the profile that a level of a game version is judged by: this one, or the same without crawling (<see cref="LaraRules.Crawls"/>).
     /// </summary>
     /// <param name="game">The game version of the level.</param>
+    /// <param name="crawls">Whether the builder chose crawling for the level, or <see langword="null"/> for the start value of the engine.</param>
     /// <returns>The profile.</returns>
-    public MovementProfile ForGame(TRVersion.Game game)
-        => EngineSpec.OfOrUnknown(game).Lara.StartsWithCrawling ? this : this with { CrawlHeight = 0 };
+    public MovementProfile ForGame(TRVersion.Game game, bool? crawls = null)
+        => EngineSpec.OfOrUnknown(game).Lara.Crawls(crawls) ? this : this with { CrawlHeight = 0 };
 
     /// <summary>
     /// Finds what makes the profile unusable: a height outside 0 to <see cref="MaxHeight"/>, a gap outside 0 to <see cref="MaxGap"/>, a step, headroom or swim

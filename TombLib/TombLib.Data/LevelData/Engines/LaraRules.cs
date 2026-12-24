@@ -13,4 +13,16 @@ public sealed record LaraRules
     /// were made without it.
     /// </summary>
     public required bool StartsWithCrawling { get; init; }
+
+    /// <summary>Tells whether a level is judged with crawling.</summary>
+    /// <param name="choice">What the builder chose for the level (<see cref="LevelSettings.LaraCanCrawl"/>), or <see langword="null"/> for the start value of the engine.</param>
+    /// <returns><see langword="true"/> when the engine lets Lara crawl and the level uses it.</returns>
+    public bool Crawls(bool? choice)
+        => CanCrawl && (choice ?? StartsWithCrawling);
+
+    /// <summary>Gets what a level stores when the builder decides whether it is judged with crawling: nothing where that is the start value of the engine.</summary>
+    /// <param name="crawls">Whether the level is judged with crawling.</param>
+    /// <returns>The value of <see cref="LevelSettings.LaraCanCrawl"/>.</returns>
+    public bool? ChoiceOf(bool crawls)
+        => crawls == StartsWithCrawling ? null : crawls;
 }

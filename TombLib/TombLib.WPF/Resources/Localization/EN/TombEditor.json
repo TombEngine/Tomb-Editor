@@ -1246,7 +1246,9 @@
         "StepHeightLabel": "Step height:",
         "ClimbHeightLabel": "Climb height:",
         "CrawlHeightLabel": "Crawl height:",
-        "CrawlHeightTooltip": "The least room Lara crawls through. 0 means she never crawls.\nTR1 and TR2 have no crawling, so they ignore it.\nTR1X and TR2X ignore it too: their levels are checked as if Lara cannot crawl.\n\nTRX lets Lara crawl by default. A player can switch crawling off or on.\nTo decide it for your game, set \"enable_crawling\" under \"enforced_config\" in the game files.",
+        "LaraCanCrawl": "Lara can crawl",
+        "LaraCanCrawlTooltip": "Whether the level checks and AI agents count on crawling. It does not change the game.\nTR1 and TR2 have no crawling.\n\nIn TR1X, TR2X and TR3X a player can turn crawling off.\nTo lock it on or off for your game, set \"enable_crawling\" under \"enforced_config\" in the game flow.",
+        "CrawlHeightTooltip": "The least room Lara crawls through. 0 means she never crawls.\nIt counts only while \"Lara can crawl\" is ticked.",
         "HeadroomLabel": "Headroom:",
         "SwimHeightLabel": "Swim height:",
         "SafeDropHeightLabel": "Safe drop height:",
@@ -1262,7 +1264,10 @@
         "SectorsLabel": "sectors",
         "ResetMovement": "Reset to defaults",
         "ResetMovementTooltip": "Puts the engine defaults and the builders' rules of thumb back (2 sectors land, 3 need a grab).",
-        "MovementProblems": "These values do not fit together, so the checks of the level would judge it oddly: {0}"
+        "MovementProblems": "These values do not fit together, so the checks of the level would judge it oddly: {0}",
+        "AgentBuildingGroup": "What AI agents may build",
+        "OnlySquareSurfaces": "Only square floors and ceilings (no triangles)",
+        "OnlySquareSurfacesTooltip": "AI agents then make no diagonal steps, no diagonal walls and no uneven floors or ceilings, unless you tell them to.\nIt does not limit you, and triangles that are there already stay.\n\nTR1 and TR2 have no triangles in their collision, so it is always on for them."
     },
 
     "OperationDialog": {
@@ -1702,11 +1707,13 @@
         "Rules": {
             "Category": "Rules",
             "Get": "Level rules",
-            "GetDescription": "Reads the rules the level is built against, so nothing has to be guessed: the movement limits of Lara that the level is judged by (step, climb, crawl and standing heights, swim room, safe drop, water exit, and the running jump gaps in sectors and rises in world units, 256 per click), whether they are the engine defaults or a setting of this level, the engine defaults, the jumps of Lara as her animations give them (jumps: how high she rises jumping up, running and standing, how high the ceiling must be for her not to hit it, the highest edge she grabs, and the longest gaps by the height of the target and of a low ceiling), which moves Lara has (crawling, climbable walls, monkey swings), and the limits of the engine as the level compiler checks them (room size in sectors, counts of rooms, moveables, lights per room, faces, pathfinding boxes, texture pages). Call it before building, and build within the limits. The answer has a fingerprint of its values. Changes nothing.",
+            "GetDescription": "Reads the rules the level is built against, so nothing has to be guessed: the movement limits of Lara that the level is judged by (step, climb, crawl and standing heights, swim room, safe drop, water exit, and the running jump gaps in sectors and rises in world units, 256 per click), whether they are the engine defaults or a setting of this level, the engine defaults, the jumps of Lara as her animations give them (jumps: how high she rises jumping up, running and standing, how high the ceiling must be for her not to hit it, the highest edge she grabs, and the longest gaps by the height of the target and of a low ceiling), which moves Lara has (crawling, climbable walls, monkey swings), whether you may make triangles (floors and ceilings that are not square), and the limits of the engine as the level compiler checks them (room size in sectors, counts of rooms, moveables, lights per room, faces, pathfinding boxes, texture pages). Call it before building, and build within the limits. The answer has a fingerprint of its values. Changes nothing.",
             "SetMovement": "Set movement limits",
-            "SetMovementDescription": "Changes some of the movement limits of Lara for this level, saved with the level: give only the limits that change (heights in world units, 256 per click; gaps in sectors, fractions allowed). Every check of the level follows them: space.sector, space.route, space.jump and rules.get. Use it when the builder asks for other rules, such as shorter jumps or the reach measured from Lara's animations, not to make a route pass. Values must fit together (a climb no lower than a step, a crawl no higher than the headroom, a landing gap and rise no larger than the grab gap and rise). One undo step of the level settings, and none when nothing changes. Answers the limits after the change and the names of those that changed.",
+            "SetMovementDescription": "Changes some of the movement limits of Lara for this level, and whether she can crawl in it, saved with the level: give only what changes (heights in world units, 256 per click; gaps in sectors, fractions allowed). Every check of the level follows them: space.sector, space.route, space.jump and rules.get. Use it only when the user asked for other rules, such as shorter jumps, the reach measured from Lara's animations or crawling, never to make a route pass or to get round a refusal. Values must fit together (a climb no lower than a step, a crawl no higher than the headroom, a landing gap and rise no larger than the grab gap and rise). One undo step of the level settings, and none when nothing changes. Answers the limits after the change and the names of those that changed.",
             "ResetMovement": "Reset movement limits",
-            "ResetMovementDescription": "Puts the movement limits of Lara for this level back to the engine defaults (the builders' rules of thumb for the jumps: 2 sectors land, 3 need a grab). One undo step of the level settings, and none when the level has the defaults already. Answers the limits after the change and the names of those that changed."
+            "ResetMovementDescription": "Puts the movement limits of Lara for this level, and whether she can crawl in it, back to the engine defaults (the builders' rules of thumb for the jumps: 2 sectors land, 3 need a grab). Use it only when the user asked for it. One undo step of the level settings, and none when the level has the defaults already. Answers the limits after the change and the names of those that changed.",
+            "SetOnlySquares": "Set whether agents make triangles",
+            "SetOnlySquaresDescription": "Ticks or unticks the box \"Only square floors and ceilings (no triangles)\" of this level, saved with the level. While it is ticked the building commands refuse to make triangles: diagonal steps, diagonal walls and uneven floors and ceilings. It never limits the user, and triangles that the level has stay. Use it only when the user asked for it. Never untick it to get round a refusal: for single triangles that the user asked for, pass allowTriangles to the building command instead. Refused in TR1 and TR2, which have no triangles in their collision. One undo step of the level settings, and none when nothing changes. Answers whether the box changed and what holds now."
         },
         "LevelGuide": {
             "Category": "Rules",
