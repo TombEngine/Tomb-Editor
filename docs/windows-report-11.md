@@ -43,7 +43,7 @@ else.
 | 10, undo with a real mouse | works | mouse and keyboard |
 | 11, ramp and pyramid | works, bowl and terrain too | mouse, pictures compared |
 | 12, locked room | works | mouse and keyboard |
-| 13, SoundTool on the second monitor | works on one monitor; second monitor not tested | mouse and keyboard |
+| 13, SoundTool on the second monitor | works, with 100 and 125 percent | mouse and keyboard |
 | 14, `claude/texture-packing` | works: both files are the same, byte by byte | files only |
 | 15, `claude/animation-editor` | works | mouse and keyboard |
 
@@ -69,7 +69,8 @@ For the owner: section 16.
 
 ## Machine, commits and games
 
-- The laptop of runs 9 and 10. Primary monitor 1920x1080 at 100 percent.
+- The laptop of runs 9 and 10. Primary monitor 1920x1080 at 100 percent, second monitor 1920x1080 at 125 percent, to
+  the left of it.
 - `claude/fixes` at `7069d3b1b`: 0 errors, 421 warnings. `Nickelony/NEW-WPF` at `d730a326d`: 0 errors, 305 warnings.
   `claude/texture-packing` at `cf6457bf3`: 0 errors, 307 warnings. `claude/animation-editor` at `225e177a1`, only
   WadTool: 0 errors, 170 warnings. All are Release, x64, each in a clean folder of its own. Both upper branches
@@ -346,12 +347,28 @@ first Undo takes back the move, the second one locks the room again. So in pract
 
 ## 13. SoundTool and its place on the screen
 
-On one monitor: works. The window was moved and made larger, closed and opened twice: the same place and size to the
-pixel. Closed while maximized, it opens maximized, and the smaller size and place are kept. With a saved place outside
-of the screen (left at -1500 and at 2500) it opens whole on the screen.
+Works. The window was dragged with the mouse, closed with its X and started again. The numbers are pixels: left, top,
+width and height.
 
-**On the second monitor: not tested.** Windows showed only one desktop during this step, although both screens are
-connected, and the display settings were not touched.
+| Where | Before closing | After starting |
+| --- | --- | --- |
+| First monitor, 100 percent, moved and made larger | 627, 288, 962x612 | the same, twice |
+| First monitor, maximized | maximized | maximized; the smaller size and place are kept |
+| Second monitor, 125 percent, to the left | -1500, 80, 1203x765 | the same |
+| Second monitor, made larger there | -1500, 80, 1303x825 | the same |
+| Second monitor, maximized there | maximized | maximized there; the smaller size and place are kept |
+| Back on the first monitor | 460, 106, 1042x660 | the same |
+| On the second monitor once more | -1375, 181, 1303x825 | the same |
+
+A window that was not whole on one screen is moved onto it, with the same size. The code does this on purpose
+(`FitToScreens`):
+
+- The lower edge was behind the task bar of the second monitor: it opens 56 pixels higher, just above the task bar.
+- It lay across both monitors: it opens whole on the monitor that had the larger part.
+- The saved place was outside of the screens (left at -1500 and at 2500 with only one monitor on): it opens whole on
+  the screen.
+
+Other scales than 100 and 125 percent were not tried.
 
 ## 14. `claude/texture-packing`
 
@@ -375,10 +392,7 @@ Works, with `225e177a1` and a copy of a wad, Lara.
 
 What could not be done here:
 
-1. **SoundTool on the second monitor (point 13).** Turn on the second monitor in Windows. Start SoundTool of
-   `claude/fixes`, drag its window to the second monitor, close it and start it again. It should come back in the same
-   place and size. Do the same with another scale on each monitor, for example 100 and 125 percent.
-2. **The original TR1 (point 5a).** Only if you have the game: a level for TR1 with an open door, a sector with an
+1. **The original TR1 (point 5a).** Only if you have the game: a level for TR1 with an open door, a sector with an
    antitrigger and one with an antipad for it. The antitrigger should leave the door open, the antipad should shut it.
-3. **TR5 (point 5e).** Only if you have an engine for it: three levels, a finish trigger with the number 3 and a
+2. **TR5 (point 5e).** Only if you have an engine for it: three levels, a finish trigger with the number 3 and a
    secret trigger in the first one. You should come to the second level, and the secret should not count.
