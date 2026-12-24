@@ -25,6 +25,10 @@ to TRX commit 674c77e and TombEngine commit ca19e7d; the function names are stab
 - **Boxes** are rectangles of sectors with one floor height. A sector points to its box. Boxes with the box flag of a
   sector (pushable blocks) are one sector each and blockable. The floor is the one of the collision: the drawn
   floor with the offsets of a ghost block added (`Sector.GetCollisionSurface`), so enemies and Lara stand on the same floor.
+  The floor portals are those of the collision too: a ghost block that closes one, from above or by the ceiling of the
+  room below, is a floor with a box of its own. The engines know no ghost blocks: the sector is written without a room
+  below, as over any solid floor, so an enemy stands there like Lara (tomb4 `GetFloor` and TRX `Room_GetSector` go down
+  only through a pit room; TombEngine `FloorInfo::GetNextRoomNumber` only through the portal of the triangle).
 - **Overlaps** list, for each box, the boxes an enemy can step to. TR4 and later mark an overlap that takes a jump or
   a monkey swing (TRX `pathing/box.c:13-20`, `M_GetOverlapFlags` at `pathing/box.c:43-47`; TombEngine
   `Game/control/box.h:90-93`); TombEngine also marks the overlaps an amphibious enemy may take.

@@ -36,6 +36,7 @@ public static class PathfindingLevels
         ["FlipRooms"] = FlipRooms,
         ["GhostBlocks"] = GhostBlocks,
         ["GhostBlocksOnRaisedFloors"] = GhostBlocksOnRaisedFloors,
+        ["GhostBridges"] = GhostBridges,
         ["NoPathfinding"] = NoPathfinding
     };
 
@@ -314,6 +315,27 @@ public static class PathfindingLevels
         pool.GhostBlock(4, 1, Surface(-Click, -Click, -Click, -Click), default);
         pool.GhostBlock(6, 1, default, Surface(-Click, -Click, -Click, -Click));
         bank.Portal(new RectangleInt2(1, 1, 8, 2), PortalDirection.Floor, pool.Room);
+    }
+
+    // Two rooms cut in half by a pit under an open floor portal, too deep to step out of and too wide to jump over. Ghost blocks close the portal
+    // along one lane: in the first room they raise the floor over the pit by one click, in the second they lower the ceiling of the pit, so the floor over it stays level.
+    private static void GhostBridges(LevelBuilder builder)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            RoomBuilder bank = builder.AddRoom(i == 0 ? "FloorBridge" : "CeilingBridge", 10, 6, new VectorInt3(0, 0, 10 * i));
+            RoomBuilder pit = builder.AddRoom("Pit" + i, 6, 6, new VectorInt3(2, -8 * Click, 10 * i), ceiling: 8 * Click);
+
+            bank.Portal(new RectangleInt2(3, 1, 6, 4), PortalDirection.Floor, pit.Room);
+
+            for (int x = 0; x < 4; x++)
+            {
+                if (i == 0)
+                    bank.GhostBlock(3 + x, 2, Surface(Click, Click, Click, Click), default);
+                else
+                    pit.GhostBlock(1 + x, 2, default, Surface(-Click, -Click, -Click, -Click));
+            }
+        }
     }
 
     // The flags that keep enemies out: a room left out of pathfinding beside one that is not, and in another room the box flag on one sector and on a
