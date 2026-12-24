@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading;
 using TombLib.Utils;
 
@@ -453,7 +452,8 @@ namespace TombEditor.FileWatching
                 }
                 catch (IOException exc)
                 {
-                    int errorCode = Marshal.GetHRForException(exc) & ((1 << 16) - 1);
+                    // Not Marshal.GetHRForException: it leaves an error object of .NET on this thread, which ends the program when the thread ends.
+                    int errorCode = exc.HResult & ((1 << 16) - 1);
                     return errorCode == 32 || errorCode == 33;
                 }
                 catch (Exception) { }
