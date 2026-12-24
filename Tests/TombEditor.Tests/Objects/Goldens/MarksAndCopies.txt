@@ -52,7 +52,7 @@
   Message Info: Please select a sector object as well as some sectors.
   selected rooms [Room 1] object nothing sectors <3, 3> to <9, 9> action none
 == item group in a game without them
-  Message Info: Itemgroup is a feature of TRNG and TRNG Community Edition only.
+  Message Info: Item grouping is not supported in current game version.
   selected rooms [Room 1] object nothing sectors none action none
 == item group of the selected items
   Message Info: Itemgroup copied into clipboard.

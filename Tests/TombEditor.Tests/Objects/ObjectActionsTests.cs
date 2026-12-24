@@ -1,5 +1,7 @@
 using System.Numerics;
 using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
@@ -250,7 +252,7 @@ public sealed class ObjectActionsTests
         log.Write("split without sectors", static s => { }, static s => EditorActions.SplitSectorObjectOnSelection(s.TriggerInRoom1));
         log.Write("split of nothing", SelectArea, static s => EditorActions.SplitSectorObjectOnSelection(null));
 
-        log.Write("item group in a game without them", static s => { }, static s => EditorActions.MakeQuickItemGroup(null), TRVersion.Game.TR4);
+        log.Write("item group in a game without them", static s => { }, static s => ObjectInteractiveCommands.MakeQuickItemGroup(new CommandArgs { Editor = s.Editor }), TRVersion.Game.TR4);
         log.Write("item group of the selected items", static s =>
         {
             foreach (uint id in new[] { 21u, 22u })
@@ -259,7 +261,7 @@ public sealed class ObjectActionsTests
             s.Editor.SelectedObject = new ObjectGroup([s.Camera, .. s.Room1.Objects.OfType<StaticInstance>()]);
         }, static s =>
         {
-            EditorActions.MakeQuickItemGroup(null);
+            ObjectInteractiveCommands.MakeQuickItemGroup(new CommandArgs { Editor = s.Editor });
             return System.Windows.Clipboard.GetText().ReplaceLineEndings("|");
         });
 

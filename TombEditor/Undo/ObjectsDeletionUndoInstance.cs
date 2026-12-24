@@ -110,7 +110,7 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 
         foreach (var instance in restored)
         {
-            Parent.UpdateRoomsLighting(LitRooms.Of(instance));
+            Parent.Lighting.UpdateRooms(LitRooms.Of(instance));
             Parent.Changes.ObjectChange(instance, ObjectChangeType.Change);
         }
 

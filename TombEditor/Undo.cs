@@ -154,7 +154,7 @@ namespace TombEditor
                     // Back into the room at its old index, with the triggers that were deleted with it.
                     _deletion?.Restore(Parent.Level, Parent.Changes);
                     Parent.Selection.SelectObject(UndoObject);
-                    Parent.UpdateRoomsLighting(LitRooms.Of(UndoObject));
+                    Parent.Lighting.UpdateRooms(LitRooms.Of(UndoObject));
                     Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
                 }
             };
