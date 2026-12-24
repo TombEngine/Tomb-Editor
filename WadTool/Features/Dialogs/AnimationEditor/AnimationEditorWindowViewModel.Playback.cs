@@ -31,7 +31,7 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void ToggleSound()
     {
-        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, Owner)) return;
+        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, _context.Owner)) return;
         Configuration.AnimationEditor_SoundPreview = !Configuration.AnimationEditor_SoundPreview;
         SoundPreview = Configuration.AnimationEditor_SoundPreview;
     }
@@ -39,7 +39,7 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void CycleSoundCondition()
     {
-        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, Owner)) return;
+        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, _context.Owner)) return;
         Configuration.AnimationEditor_SoundPreviewType = AnimationSoundPreview.Next(Configuration.AnimationEditor_SoundPreviewType, AnimationSoundPreview.HasLiquidConditions(_editor.Wad.GameVersion));
         UpdateSoundCondition();
     }
@@ -50,8 +50,6 @@ public partial class AnimationEditorWindowViewModel
         SoundConditionLabel = previewType.ToString();
         SoundConditionToolTip = "Sound preview type: " + previewType.ToString().SplitCamelcase();
     }
-
-    private static IWindowOwner Owner => WPFUtils.GetWindowOwner();
 
     private void UpdateStatusLabel()
     {
@@ -216,7 +214,7 @@ public partial class AnimationEditorWindowViewModel
             }
             else
             {
-                ShowPopup(L("MsgPendingStateChangeBad", _chainedIncomingAnimation), PopupType.Error);
+                _context.ShowPopup(AnimationEditorContext.Localize("MsgPendingStateChangeBad", _chainedIncomingAnimation), PopupType.Error);
                 _chainedIncomingAnimation = -1;
                 _blendState.ClearPendingBlend();
             }
@@ -252,7 +250,7 @@ public partial class AnimationEditorWindowViewModel
                     if (nextFrame >= maxFrameNumber)
                     {
                         _frameCount = 0;
-                        ShowPopup(L("MsgNoFrameInAnimation", nextFrame, nextIndex), PopupType.Warning);
+                        _context.ShowPopup(AnimationEditorContext.Localize("MsgNoFrameInAnimation", nextFrame, nextIndex), PopupType.Warning);
                     }
                     else
                         _frameCount = nextFrame;
@@ -261,7 +259,7 @@ public partial class AnimationEditorWindowViewModel
                         SyncTimelineToFrameCount();
                 }
                 else
-                    ShowPopup(L("MsgChainBroken", nextIndex), PopupType.Warning);
+                    _context.ShowPopup(AnimationEditorContext.Localize("MsgChainBroken", nextIndex), PopupType.Warning);
             }
             else
                 _frameCount = 0;
@@ -363,19 +361,13 @@ public partial class AnimationEditorWindowViewModel
         _ => velocity
     };
 
-    private void ShowPopup(string message, PopupType type)
-    {
-        if (_panel is not null)
-            PopUpInfo.Show(_popup, null, _panel, message, type);
-    }
-
     private void PreviewSounds()
     {
         if (!Configuration.AnimationEditor_SoundPreview || _referenceLevel.Level is null)
             return;
 
         _sounds.Play(_referenceLevel.Level, _editor.CurrentAnim.WadAnimation, _frameCount, Configuration.AnimationEditor_SoundPreviewType, _editor.Wad.GameVersion,
-            (key, args) => ShowPopup(L(key, args), PopupType.Warning));
+            (key, args) => _context.ShowPopup(AnimationEditorContext.Localize(key, args), PopupType.Warning));
     }
 
     private void UpdateReferenceLevel()

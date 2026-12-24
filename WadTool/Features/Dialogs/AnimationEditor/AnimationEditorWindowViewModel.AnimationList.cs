@@ -152,7 +152,7 @@ public partial class AnimationEditorWindowViewModel
             UpdateTransformUI();
         }
 
-        SetSaved(false);
+        _context.IsSaved = false;
     }
 
     [RelayCommand]
@@ -163,7 +163,7 @@ public partial class AnimationEditorWindowViewModel
         if (nodes.Count == 0)
             return;
 
-        if (UserDialogs.Show(Owner, L("MsgConfirmDeleteSelected"), "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
+        if (UserDialogs.Show(_context.Owner, AnimationEditorContext.Localize("MsgConfirmDeleteSelected"), "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
 
         DeleteAnimations(nodes);

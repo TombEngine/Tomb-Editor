@@ -185,7 +185,7 @@ internal sealed class AnimationEditorTrace : IDisposable
         Write(part + " " + text);
     }
 
-    private PopUpInfo? Popup => Field(_editor, "_popup") as PopUpInfo;
+    private PopUpInfo? Popup => Field(Field(_editor, "_context")!, "_popup") as PopUpInfo;
 
     // The popup is a window of its own, with the title over the message.
     private string? PopupText

@@ -53,7 +53,7 @@ public partial class AnimationEditorWindowViewModel
             _panel.Invalidate();
         }
 
-        SetSaved(false);
+        _context.IsSaved = false;
     }
 
     [RelayCommand]

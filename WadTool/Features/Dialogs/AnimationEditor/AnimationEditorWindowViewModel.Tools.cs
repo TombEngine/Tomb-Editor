@@ -36,7 +36,7 @@ public partial class AnimationEditorWindowViewModel
 
         int numFrames;
         var selection = TombLib.MathC.Clamp(_timeline.Selection.Y - _timeline.Selection.X - 1, 0, int.MaxValue).ToString();
-        string? input = InputBox.Show(Owner, "Interpolation", "Enter number of interpolated frames:", selection);
+        string? input = InputBox.Show(_context.Owner, "Interpolation", "Enter number of interpolated frames:", selection);
         if (input is null) return;
         if (!int.TryParse(input, out numFrames)) numFrames = 3;
 
@@ -56,7 +56,7 @@ public partial class AnimationEditorWindowViewModel
         _timeline.Highlight(frameIndex1, frameIndex1 + numFrames + 1);
         _timeline.ResetSelection();
         _timeline.Value = frameIndex1 + numFrames + 1;
-        ShowPopup(L("MsgInterpolated", numFrames, frameIndex1, frameIndex2), PopupType.Info);
+        _context.ShowPopup(AnimationEditorContext.Localize("MsgInterpolated", numFrames, frameIndex1, frameIndex2), PopupType.Info);
     }
 
     [RelayCommand]
@@ -88,8 +88,8 @@ public partial class AnimationEditorWindowViewModel
         bool flipZ = KeyFrameEdits.MirrorFlipsDepth(_editor.CurrentAnim.WadAnimation.KeyFrames);
 
         var bonePairs = _panel.Model.GetBonePairs(flipZ);
-        if (bonePairs is null || bonePairs.Count == 0) { ShowPopup(L("MsgNoBonesMirror"), PopupType.Error); return; }
-        if (flipZ) ShowPopup(L("MsgBrokenIdentityRotation"), PopupType.Warning);
+        if (bonePairs is null || bonePairs.Count == 0) { _context.ShowPopup(AnimationEditorContext.Localize("MsgNoBonesMirror"), PopupType.Error); return; }
+        if (flipZ) _context.ShowPopup(AnimationEditorContext.Localize("MsgBrokenIdentityRotation"), PopupType.Warning);
 
         _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
@@ -100,7 +100,7 @@ public partial class AnimationEditorWindowViewModel
         _editor.UndoManager.Redo();
 
         if (!flipZ && _editor.Moveable.Id.TypeId != 0 && _editor.Moveable.Meshes.Count > 3)
-            ShowPopup("Animation mirroring may fail on certain non-Lara models.\nPlease check animation integrity.", PopupType.Info);
+            _context.ShowPopup("Animation mirroring may fail on certain non-Lara models.\nPlease check animation integrity.", PopupType.Info);
 
         _timeline.Highlight(start, end);
         SelectFrame();
@@ -113,7 +113,7 @@ public partial class AnimationEditorWindowViewModel
     private void ImportAnimation()
     {
         if (_panel is null || _editor.CurrentAnim is null) return;
-        string? path = LevelFileDialog.BrowseFile(Owner, "Select a file with animations", BaseGeometryImporter.AnimationFileExtensions, false);
+        string? path = LevelFileDialog.BrowseFile(_context.Owner, "Select a file with animations", BaseGeometryImporter.AnimationFileExtensions, false);
         if (path is null) return;
 
         WadAnimation? animation;
@@ -122,19 +122,19 @@ public partial class AnimationEditorWindowViewModel
         {
             if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = AnimationFilePrompts.ImportXml(Notifications, path); }
             else if (Path.GetExtension(path) == ".trw") { containsMetadata = true; animation = WadAnimationFiles.ReadTrw(path, _editor.CurrentAnim.Index); }
-            else animation = AnimationFilePrompts.ImportFromModel(Configuration, Notifications, Owner, _editor.Moveable.Bones.Count, path);
+            else animation = AnimationFilePrompts.ImportFromModel(Configuration, Notifications, _context.Owner, _editor.Moveable.Bones.Count, path);
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Unable to load animation from '{Path}'.", path);
-            ShowPopup(L("MsgLoadAnimationFailed", ex.Message), PopupType.Error);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgLoadAnimationFailed", ex.Message), PopupType.Error);
             return;
         }
 
         if (animation is null) return;
         if (animation.Name == new WadAnimation().Name) animation.Name = _editor.CurrentAnim.WadAnimation.Name;
         if (animation.KeyFrames[0].Angles.Count != _editor.Moveable.Bones.Count)
-        { ShowPopup(L("MsgBoneCountMismatch"), PopupType.Error); return; }
+        { _context.ShowPopup(AnimationEditorContext.Localize("MsgBoneCountMismatch"), PopupType.Error); return; }
 
         _editor.CheckAnimationIntegrity(animation);
         _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
@@ -161,12 +161,12 @@ public partial class AnimationEditorWindowViewModel
     private void ExportAnimation()
     {
         if (_editor.CurrentAnim is null) return;
-        string? path = LevelFileDialog.BrowseFile(Owner, "Specify file to save animation",
+        string? path = LevelFileDialog.BrowseFile(_context.Owner, "Specify file to save animation",
             new System.Collections.Generic.List<FileFormat> { new FileFormat("TombEditor XML", "anim") }, true);
         if (path is null) return;
 
         var animationToSave = _editor.GetSavedAnimation(_editor.CurrentAnim);
         if (!WadAnimationFiles.WriteXml(animationToSave, path))
-            ShowPopup(L("MsgExportXmlFailed"), PopupType.Error);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgExportXmlFailed"), PopupType.Error);
     }
 }

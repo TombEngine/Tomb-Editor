@@ -35,12 +35,9 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 /// <summary>Coordinates animation editing, playback and native WPF viewport tools.</summary>
 public partial class AnimationEditorWindowViewModel : DialogViewModel
 {
-    private static string L(string key) => AppLocalization.Instance["WadTool.AnimationEditor." + key];
-
-    private static string L(string key, params object[] args) => string.Format(L(key), args);
-
     private readonly WadMoveableId _moveableId;
     private readonly AnimationEditor _editor;
+    private readonly AnimationEditorContext _context;
     private readonly AnimationListEdits _listEdits;
     private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
@@ -60,8 +57,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private bool _redoPossible;
     private int _frameCount;
 
-    private readonly PopUpInfo _popup = new();
-
     // Chained playback / blend / sound state.
     private static readonly int _gridRecoveryWaitInterval = 30 * 2;
     private static readonly float _gridRecoveryStep = 1 / (30 * 0.5f);
@@ -77,7 +72,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private readonly AnimBlendPreviewState _blendState = new();
     private readonly AnimationSoundPreview _sounds = new();
 
-    private bool _isSaved = true;
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _isPlaying;
     [ObservableProperty] private bool _hasBlending;
@@ -157,7 +151,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         ListSelection = new AnimationListSelection(Animations, () => SelectedAnim is not null);
         _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, _moveableId);
         _listEdits = new AnimationListEdits(_editor, ListSelection);
-        Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
+        _context = new AnimationEditorContext(_editor, Notifications);
+        _context.SavedChanged += OnSavedChanged;
+        ShowTitle();
 
         // Max state value in TR5 was 137 but just in case.
         for (uint i = 0; i < AnimationListFilter.MaxStateId; i++)
@@ -178,6 +174,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _panel = panel;
         _timeline = timeline;
         _bezier = bezier;
+        _context.Attach(panel, timeline);
 
         panel.InitializeRendering(_editor, Configuration, WadAnimationPoses.GetSkin(_editor.Wad, _editor.Wad.Moveables[_moveableId]));
 
@@ -185,7 +182,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _playTimer.Tick += (_, _) => OnPlayTimerTick();
 
         panel.MeshSelected += OnMeshSelected;
-        panel.GizmoPicked += (_, _) => { OnTransformTargetChanged(); SetSaved(false); };
+        panel.GizmoPicked += (_, _) => { OnTransformTargetChanged(); _context.IsSaved = false; };
         // The signals of the parts of this editor come on its own messenger; a change of the reference level comes on the messenger of the program.
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationChangedMessage>(this, static (vm, message) => vm.OnAnimationChanged(message));
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationListChangedMessage>(this, static (vm, message) => vm.OnAnimationListChanged(message));
@@ -234,7 +231,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             SelectedBoneItem = Bones[0];
 
         // Nothing edited yet, whatever the initial selection raised.
-        SetSaved(true);
+        _context.IsSaved = true;
     }
 
     public void Detach()
@@ -244,7 +241,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _messenger.UnregisterAll(this);
         _editor.UndoManager.MessageSent -= OnUndoMessageSent;
         Notifications.Posted -= OnNotificationPosted;
-        _popup.Dispose();
+        _context.ClosePopup();
     }
 
     // Another bone, gizmo or animation: the transform fields are read again, and the next edit pushes an undo step of its own.
@@ -288,7 +285,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _redoPossible = message.RedoPossible;
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
-        SetSaved(false);
+        _context.IsSaved = false;
     }
 
     private void OnStateChangePlayed(StateChangePlayedMessage message)
@@ -303,11 +300,11 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     }
 
     private void OnNotificationPosted(Notification notification)
-        => ShowPopup(notification.Text, notification.Type);
+        => _context.ShowPopup(notification.Text, notification.Type);
 
     // The undo stack tells why it ignored an undo or a redo of this editor.
     private void OnUndoMessageSent(object? sender, UndoManager.UndoManagerMessageEventArgs e)
-        => ShowPopup(e.Message, PopupType.Warning);
+        => _context.ShowPopup(e.Message, PopupType.Warning);
 
     /// <summary>A click on the animation list resets the chained playback start and the grid position.</summary>
     public void ResetChainedPlaybackStart()
@@ -485,12 +482,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private void PushUndoOnce([CallerMemberName] string field = "")
         => _editor.Edit.Push(field, () => new AnimationParametersUndoInstance(_editor, _editor.CurrentAnim));
 
-    private void AfterParameterChange()
-    {
-        _timeline?.Invalidate();
-        _panel?.Invalidate();
-    }
-
     [RelayCommand]
     private void Ok()
     {
@@ -518,10 +509,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         if (!_toolWindows.AskAboutOpenChanges())
             return false;
 
-        if (_isSaved)
+        if (_context.IsSaved)
             return true;
 
-        var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),
+        var result = UserDialogs.Show(_context.Owner, AnimationEditorContext.Localize("MsgUnsavedChanges"),
             "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
 
         switch (result)

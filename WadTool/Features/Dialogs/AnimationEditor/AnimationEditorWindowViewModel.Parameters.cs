@@ -34,7 +34,7 @@ public partial class AnimationEditorWindowViewModel
         _allowUpdate = true;
         _editor.CurrentAnim.WadAnimation.FrameRate = rate;
         _editor.CurrentAnim.WadAnimation.EndFrame = (ushort)EndFrame;
-        AfterParameterChange();
+        _context.Redraw();
     }
 
     partial void OnEndFrameChanged(double value)
@@ -42,7 +42,7 @@ public partial class AnimationEditorWindowViewModel
         if (!ValidAnim() || (ushort)value == _editor.CurrentAnim.WadAnimation.EndFrame) return;
         PushUndoOnce();
         _editor.CurrentAnim.WadAnimation.EndFrame = (ushort)value;
-        AfterParameterChange();
+        _context.Redraw();
     }
 
     partial void OnNextAnimationChanged(double value)
@@ -50,7 +50,7 @@ public partial class AnimationEditorWindowViewModel
         if (!ValidAnim() || (ushort)value == _editor.CurrentAnim.WadAnimation.NextAnimation) return;
         PushUndoOnce();
         _editor.CurrentAnim.WadAnimation.NextAnimation = (ushort)value;
-        AfterParameterChange();
+        _context.Redraw();
     }
 
     partial void OnNextFrameChanged(double value)
@@ -58,7 +58,7 @@ public partial class AnimationEditorWindowViewModel
         if (!ValidAnim() || (ushort)value == _editor.CurrentAnim.WadAnimation.NextFrame) return;
         PushUndoOnce();
         _editor.CurrentAnim.WadAnimation.NextFrame = (ushort)value;
-        AfterParameterChange();
+        _context.Redraw();
     }
 
     partial void OnStartVertVelChanged(double value) => SetVelocity(v => _editor.CurrentAnim.WadAnimation.StartVelocity = v, _editor.CurrentAnim?.WadAnimation.StartVelocity, value);
@@ -71,7 +71,7 @@ public partial class AnimationEditorWindowViewModel
         if (!ValidAnim() || current is null || Math.Abs(current.Value - (float)value) < 1e-6f) return;
         PushUndoOnce(field);
         setter((float)value);
-        AfterParameterChange();
+        _context.Redraw();
     }
 
     partial void OnBlendFrameCountChanged(double value)
@@ -79,7 +79,7 @@ public partial class AnimationEditorWindowViewModel
         if (!ValidAnim() || (ushort)value == _editor.CurrentAnim.WadAnimation.BlendFrameCount) return;
         PushUndoOnce();
         _editor.CurrentAnim.WadAnimation.BlendFrameCount = (ushort)value;
-        AfterParameterChange();
+        _context.Redraw();
     }
 
     partial void OnStateIdTextChanged(string value)
@@ -147,7 +147,7 @@ public partial class AnimationEditorWindowViewModel
             }
             else
             {
-                ShowPopup(L("MsgStateIdNotFound"), PopupType.Error);
+                _context.ShowPopup(AnimationEditorContext.Localize("MsgStateIdNotFound"), PopupType.Error);
                 decodeFailed = true;
                 newValue = oldValue;
             }
@@ -205,7 +205,7 @@ public partial class AnimationEditorWindowViewModel
             bb2.Maximum += deltaMax;
             _editor.CurrentAnim.DirectXAnimation.KeyFrames[i].BoundingBox = bb2;
         }
-        AfterParameterChange();
+        _context.Redraw();
     }
 
     // ---- Per-bone transform ----

@@ -29,7 +29,7 @@ public partial class AnimationEditorWindowViewModel
 
     private bool CanRedo() => _redoPossible;
 
-    private bool CanSave() => !_isSaved;
+    private bool CanSave() => !_context.IsSaved;
 
     // ---- Frames ----
 
@@ -39,14 +39,14 @@ public partial class AnimationEditorWindowViewModel
         if (_timeline is null || _editor.CurrentAnim is null)
             return;
 
-        var input = InputBox.Show(Owner, "Add frames", "How many frames to add?", "1");
+        var input = InputBox.Show(_context.Owner, "Add frames", "How many frames to add?", "1");
 
         if (input is null)
             return;
 
         if (!int.TryParse(input, out int framesCount) || framesCount <= 0)
         {
-            ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
@@ -59,21 +59,21 @@ public partial class AnimationEditorWindowViewModel
         if (_timeline is null || _editor.CurrentAnim is null)
             return;
 
-        var input = InputBox.Show(Owner, "Delete every nth frame", "Enter number", "2");
+        var input = InputBox.Show(_context.Owner, "Delete every nth frame", "Enter number", "2");
 
         if (input is null)
             return;
 
         if (!int.TryParse(input, out int step) || step <= 1)
         {
-            ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
         _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.DeleteEveryNth(animation, step));
 
-        SetSaved(false);
+        _context.IsSaved = false;
         RefreshAfterResample();
     }
 
@@ -99,14 +99,14 @@ public partial class AnimationEditorWindowViewModel
         if (_editor.CurrentAnim is null)
             return;
 
-        var input = InputBox.Show(Owner, "Resample animation", "Enter resample multiplier (speed)", "2");
+        var input = InputBox.Show(_context.Owner, "Resample animation", "Enter resample multiplier (speed)", "2");
 
         if (input is null)
             return;
 
         if (!int.TryParse(input, out int multiplier) || multiplier <= 1)
         {
-            ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
@@ -124,7 +124,7 @@ public partial class AnimationEditorWindowViewModel
 
         if (_editor.CurrentAnim.WadAnimation.FrameRate < 2)
         {
-            ShowPopup(L("MsgAlreadyFramerateOne"), PopupType.Error);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgAlreadyFramerateOne"), PopupType.Error);
             return;
         }
 
@@ -138,7 +138,7 @@ public partial class AnimationEditorWindowViewModel
         if (_timeline is null || _editor.CurrentAnim is null)
             return;
 
-        SetSaved(false);
+        _context.IsSaved = false;
         SelectAnimation(_editor.CurrentAnim);
         _timeline.Highlight();
     }
@@ -167,16 +167,16 @@ public partial class AnimationEditorWindowViewModel
             return;
 
         var vm = new AnimationFixerWindowViewModel(_editor, animations);
-        DialogHost.Show(vm, Owner);
+        DialogHost.Show(vm, _context.Owner);
 
         if (vm.Outcome == AnimationFixerOutcome.NothingFixed)
         {
-            ShowPopup("No properties were selected or there was nothing to fix.\nNo changes were made.", PopupType.Info);
+            _context.ShowPopup("No properties were selected or there was nothing to fix.\nNo changes were made.", PopupType.Info);
         }
         else if (vm.Outcome == AnimationFixerOutcome.Fixed)
         {
             var message = vm.ChangedAnimations.Length < 50 ? "Animations (" + vm.ChangedAnimations + ")" : "Multiple animations";
-            ShowPopup(message + " were fixed.\nPlease save your wad under new name and thoroughly test it.", PopupType.Warning);
+            _context.ShowPopup(message + " were fixed.\nPlease save your wad under new name and thoroughly test it.", PopupType.Warning);
             SelectAnimation(_editor.CurrentAnim);
         }
     }
@@ -185,12 +185,12 @@ public partial class AnimationEditorWindowViewModel
     private void FindReplaceAnimCommands()
     {
         var vm = new ReplaceAnimCommandsWindowViewModel(_editor);
-        DialogHost.Show(vm, Owner);
+        DialogHost.Show(vm, _context.Owner);
 
         if (vm.EditingWasDone)
         {
             ReloadAnimCommandsWindow();
-            SetSaved(false);
+            _context.IsSaved = false;
         }
 
         _timeline?.Invalidate();
@@ -204,7 +204,7 @@ public partial class AnimationEditorWindowViewModel
         if (_editor.CurrentAnim is null)
             return;
 
-        var path = LevelFileDialog.BrowseFolder(Owner, null, null, "Specify folder for batch import", null);
+        var path = LevelFileDialog.BrowseFolder(_context.Owner, null, null, "Specify folder for batch import", null);
 
         if (path is not null)
             ImportAnimations(path);
@@ -217,7 +217,7 @@ public partial class AnimationEditorWindowViewModel
         if (_editor.CurrentAnim is null)
             return;
 
-        var (imported, errorCount) = _listEdits.Import(folder, Notifications, () => UserDialogs.Show(Owner,
+        var (imported, errorCount) = _listEdits.Import(folder, Notifications, () => UserDialogs.Show(_context.Owner,
             "Batch contains animations with IDs spanning beyond existing animation count.\n" +
             "Fill missing slots with empty animations (Yes) or skip missing slots (No)?", "Missing animation slots detected",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes);
@@ -226,10 +226,10 @@ public partial class AnimationEditorWindowViewModel
         ReloadAnimCommandsWindow();
 
         if (errorCount > 0)
-            ShowPopup((imported.Count == 0 ? "No animations were imported.\n" : "Successfully imported " + imported.Count + " animations.\n") +
+            _context.ShowPopup((imported.Count == 0 ? "No animations were imported.\n" : "Successfully imported " + imported.Count + " animations.\n") +
                 errorCount + " animations were ignored. Check log file for details.", PopupType.Warning);
         else
-            ShowPopup(L("MsgImported", imported.Count), PopupType.Info);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgImported", imported.Count), PopupType.Info);
 
         RebuildAnimationsList();
 
@@ -251,11 +251,11 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.Animations.Count == 0)
         {
-            ShowPopup(L("MsgNoAnimationsToExport"), PopupType.Error);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgNoAnimationsToExport"), PopupType.Error);
             return;
         }
 
-        var path = LevelFileDialog.BrowseFolder(Owner, null, null, "Specify folder to save animations", null);
+        var path = LevelFileDialog.BrowseFolder(_context.Owner, null, null, "Specify folder to save animations", null);
 
         if (path is null)
             return;
@@ -282,9 +282,9 @@ public partial class AnimationEditorWindowViewModel
         }
 
         if (errorCount > 0)
-            ShowPopup(L("MsgExportedWithErrors", exportCount, errorCount), PopupType.Warning);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgExportedWithErrors", exportCount, errorCount), PopupType.Warning);
         else
-            ShowPopup(L("MsgExported", exportCount), PopupType.Info);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgExported", exportCount), PopupType.Info);
     }
 
     // ---- Timeline context menu ----
