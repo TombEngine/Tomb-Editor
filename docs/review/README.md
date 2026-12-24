@@ -83,8 +83,7 @@ shaders do not (core-and-rendering 8). The rest is in the reports, each with the
 | 8 | The single start of a program: use what the Toolkit has (compilers 23) | One mechanism | low | S |
 | 9 | Drop the second form (`Func<Project>`) of every operation in TombIDE.Core, and the download source and restart that nobody uses (tombide 3 to 5) | Easier to read | low | M |
 | 10 | Move the logic of the content browser (about 1,100 lines), palette and item properties out of the views (tombeditor-views 16 and 18) | Can be tested | medium | L |
-| 11 | Split the view model of the animation editor, about 2,400 lines in seven files (wadtool 25) | The hardest part of WadTool | medium | L |
-| 12 | Run `TombEditor.Core.Tests` in the normal checks (scout-tests) | About 800 tests that are not run there today | none | S |
+| 11 | Run `TombEditor.Core.Tests` in the normal checks (scout-tests) | About 800 tests that are not run there today | none | S |
 
 Leave alone: `Panel3D` and the 2D map (old, but good enough), folder moves and renames across the suite (many conflicts, no gain), and the
 two texture managers of the compilers until somebody has to change them.
