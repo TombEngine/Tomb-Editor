@@ -52,10 +52,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Level? Level { get; set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public Room? Room { get; set; }
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public Vector3 RoomPosition { get; set; }
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Vector3 GridPosition
     {
         get { return _gridPosition; }

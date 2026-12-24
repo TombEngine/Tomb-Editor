@@ -126,12 +126,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _showSkin;
 
     [ObservableProperty] private bool _roomsEnabled;
-    [ObservableProperty] private object? _selectedRoomItem;
     [ObservableProperty] private double _growX, _growY, _growZ;
 
     public RangeObservableCollection<AnimListItem> Animations { get; } = new();
     public ObservableCollection<MeshBoneItem> Bones { get; } = new();
-    public ObservableCollection<object> Rooms { get; } = new();
 
     /// <summary>Gets the known state names of the edited moveable, used for the State field suggestions and drop-down list.</summary>
     public List<string> StateNames { get; } = new();

@@ -384,36 +384,7 @@ public partial class AnimationEditorWindowViewModel
         _panel.Level = _referenceLevel.Level;
         _panel.Invalidate();
         SoundPreview = Configuration.AnimationEditor_SoundPreview && _referenceLevel.Level is not null;
-
-        _allowUpdate = false;
-        Rooms.Clear();
-        if (_referenceLevel.Level is not null)
-        {
-            RoomsEnabled = true;
-            Rooms.Add("(select room)");
-            foreach (var room in _referenceLevel.Level.Rooms)
-                if (room is not null) Rooms.Add(room);
-            SelectedRoomItem = Rooms.Count > 0 ? Rooms[0] : null;
-        }
-        else
-            RoomsEnabled = false;
-        _allowUpdate = true;
-    }
-
-    partial void OnSelectedRoomItemChanged(object? value)
-    {
-        if (!_allowUpdate || _panel is null) return;
-        if (value is Room room)
-        {
-            _panel.Room = room;
-            _panel.RoomPosition = room.GetLocalCenter();
-        }
-        else
-        {
-            _panel.Room = null;
-            _panel.RoomPosition = System.Numerics.Vector3.Zero;
-        }
-        _panel.Invalidate();
+        RoomsEnabled = _referenceLevel.Level is not null;
     }
 
     [RelayCommand]

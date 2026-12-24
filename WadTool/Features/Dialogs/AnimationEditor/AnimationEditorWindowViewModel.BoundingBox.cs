@@ -14,11 +14,6 @@ public partial class AnimationEditorWindowViewModel
         => Bones.Where(b => b.Checked).Select(b => b.Index).ToList();
 
     [RelayCommand]
-    private void SelectAllMeshes() { foreach (var b in Bones) b.Checked = true; }
-    [RelayCommand]
-    private void SelectNoMeshes() { foreach (var b in Bones) b.Checked = false; }
-
-    [RelayCommand]
     private void CalcBoundingBox() => CalculateAnimationBoundingBox(false);
     [RelayCommand]
     private void ClearBoundingBox() => CalculateAnimationBoundingBox(true);

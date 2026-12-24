@@ -244,9 +244,6 @@ public partial class AnimationEditorWindowViewModel
 
     private void ReloadAnimCommandsWindow() => _toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.Reload();
 
-    [RelayCommand]
-    private void FixAnimation() => FixAnimations(AnimationFixScope.Current);
-
     // ---- Animation operations ----
 
     [RelayCommand]
