@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
 using TombLib;
 using TombLib.Graphics;
 
@@ -36,38 +37,40 @@ public sealed partial class AnimationEditorTimeline : ObservableObject
 
     private AnimationEditor Editor => _context.Editor;
 
-    /// <summary>Called by the window when the timeline cursor changes.</summary>
+    /// <summary>Called by the timeline panel when the cursor moved.</summary>
     public void OnCursorChanged() => SelectFrame();
 
-    /// <summary>Called by the window when the timeline selection changes (drives bounding-box range edits).</summary>
+    /// <summary>Called by the timeline panel when the selection of the key frames changed.</summary>
     public void OnSelectionChanged()
     {
-        if (_context.TrackBar is not { } trackBar) return;
+        if (_context.TrackBar is not { } trackBar)
+            return;
+
         Editor.Selection = trackBar.SelectionIsEmpty ? new VectorInt2(-1, -1) : trackBar.Selection;
         UpdateStatus();
     }
 
-    internal void SelectFrame(float k = -1.0f)
+    /// <summary>Shows the key frame at the cursor.</summary>
+    /// <param name="progress">The way to the next key frame, from 0 to 1, for a pose of the playback between the two. The fields show the key frame only without it.</param>
+    internal void SelectFrame(float progress = -1.0f)
     {
         if (_context.Panel is not { } panel || _context.TrackBar is not { } trackBar || !Editor.ValidAnimationAndFrames)
             return;
 
-        int frameIndex = trackBar.Value;
-        var keyFrames = Editor.CurrentAnim.DirectXAnimation.KeyFrames;
-        if (frameIndex >= keyFrames.Count)
-            frameIndex = keyFrames.Count - 1;
+        List<KeyFrame> keyFrames = Editor.CurrentAnim.DirectXAnimation.KeyFrames;
+        int index = Math.Min(trackBar.Value, keyFrames.Count - 1);
 
-        Editor.CurrentFrameIndex = frameIndex;
+        Editor.CurrentFrameIndex = index;
 
-        if (k > 0)
+        if (progress > 0.0f)
         {
-            int nextIndex = frameIndex < keyFrames.Count - 1 ? frameIndex + 1 : frameIndex;
-            k = Math.Min(k, 1);
-            panel.Model.BuildAnimationPose(keyFrames[frameIndex], keyFrames[nextIndex], k);
+            int next = Math.Min(index + 1, keyFrames.Count - 1);
+
+            panel.Model.BuildAnimationPose(keyFrames[index], keyFrames[next], Math.Min(progress, 1.0f));
         }
         else
         {
-            panel.Model.BuildAnimationPose(keyFrames[frameIndex]);
+            panel.Model.BuildAnimationPose(keyFrames[index]);
             ReadKeyFrames();
             _keyFrame.Read();
         }
@@ -77,19 +80,23 @@ public sealed partial class AnimationEditorTimeline : ObservableObject
         UpdateStatus();
     }
 
+    /// <summary>Follows the number of the key frames of the current animation, and the end frame that comes from it.</summary>
     internal void ReadKeyFrames()
     {
-        if (_context.TrackBar is not { } trackBar) return;
-        if (Editor.ValidAnimationAndFrames)
+        if (_context.TrackBar is not { } trackBar)
+            return;
+
+        if (!Editor.ValidAnimationAndFrames)
         {
-            GameFrame = trackBar.Value * Editor.CurrentAnim.WadAnimation.FrameRate;
-            trackBar.Minimum = 0;
-            trackBar.Maximum = Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
-            _parameters.ReadEndFrame();
-            UpdateStatus();
-        }
-        else
             StatusText = string.Empty;
+            return;
+        }
+
+        GameFrame = trackBar.Value * Editor.CurrentAnim.WadAnimation.FrameRate;
+        trackBar.Minimum = 0;
+        trackBar.Maximum = Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
+        _parameters.ReadEndFrame();
+        UpdateStatus();
     }
 
     /// <summary>
@@ -102,21 +109,22 @@ public sealed partial class AnimationEditorTimeline : ObservableObject
         if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null)
             return;
 
-        var frameRate = Math.Max((int)Editor.CurrentAnim.WadAnimation.FrameRate, 1);
-        var keyFrameIndex = Math.Clamp(GameFrame / frameRate, 0, Math.Max(trackBar.Maximum, 0));
-        var frameCount = GameFrame;
+        int frameRate = Math.Max((int)Editor.CurrentAnim.WadAnimation.FrameRate, 1);
+        int index = Math.Clamp(GameFrame / frameRate, 0, Math.Max(trackBar.Maximum, 0));
+        int gameFrame = GameFrame;
 
-        if (trackBar.Value != keyFrameIndex)
-            trackBar.Value = keyFrameIndex;
+        if (trackBar.Value != index)
+            trackBar.Value = index;
         else
             SelectFrame();
 
-        GameFrame = frameCount;
+        GameFrame = gameFrame;
     }
 
+    /// <summary>Shows the frame, the key frame and the selection in the status text.</summary>
     internal void UpdateStatus()
     {
-        if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null || Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0)
+        if (_context.TrackBar is not { } trackBar || !Editor.ValidAnimationAndFrames)
         {
             StatusText = string.Empty;
             return;
@@ -137,18 +145,17 @@ public sealed partial class AnimationEditorTimeline : ObservableObject
     }
 
     /// <summary>Steps one frame and wraps around at the ends (keyboard navigation).</summary>
+    /// <param name="forward">Whether the cursor goes to the next frame.</param>
     public void StepFrameLooping(bool forward)
     {
-        if (_context.TrackBar is not { } trackBar)
-            return;
-
         if (forward)
-            trackBar.ValueLoopInc();
+            _context.TrackBar?.ValueLoopInc();
         else
-            trackBar.ValueLoopDec();
+            _context.TrackBar?.ValueLoopDec();
     }
 
     /// <summary>Marks the start (in) or end (out) of the frame selection at the current frame.</summary>
+    /// <param name="start">Whether the cursor is the start.</param>
     public void MarkSelection(bool start)
     {
         if (_context.TrackBar is not { } trackBar)
@@ -161,16 +168,32 @@ public sealed partial class AnimationEditorTimeline : ObservableObject
     }
 
     [RelayCommand]
-    private void GotoStart() { if (_context.TrackBar is { } trackBar) trackBar.Value = trackBar.Minimum; }
+    private void GotoStart()
+    {
+        if (_context.TrackBar is { } trackBar)
+            trackBar.Value = trackBar.Minimum;
+    }
 
     [RelayCommand]
-    private void GotoPrev() { if (_context.TrackBar is { } trackBar && trackBar.Value > trackBar.Minimum) trackBar.Value--; }
+    private void GotoPrev()
+    {
+        if (_context.TrackBar is { } trackBar && trackBar.Value > trackBar.Minimum)
+            trackBar.Value--;
+    }
 
     [RelayCommand]
-    private void GotoNext() { if (_context.TrackBar is { } trackBar && trackBar.Value < trackBar.Maximum) trackBar.Value++; }
+    private void GotoNext()
+    {
+        if (_context.TrackBar is { } trackBar && trackBar.Value < trackBar.Maximum)
+            trackBar.Value++;
+    }
 
     [RelayCommand]
-    private void GotoEnd() { if (_context.TrackBar is { } trackBar) trackBar.Value = trackBar.Maximum; }
+    private void GotoEnd()
+    {
+        if (_context.TrackBar is { } trackBar)
+            trackBar.Value = trackBar.Maximum;
+    }
 
     [RelayCommand]
     private void MarkIn() => MarkSelection(true);

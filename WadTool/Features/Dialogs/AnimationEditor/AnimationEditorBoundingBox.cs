@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Collections.Generic;
 using System.Numerics;
 using TombLib;
 
@@ -36,18 +37,10 @@ public sealed partial class AnimationEditorBoundingBox : ObservableObject
     private void ClearBoundingBox() => Calculate(true);
 
     [RelayCommand]
-    private void CalculateCurrentFrameBoundingBox()
-    {
-        if (_context.TrackBar is { } trackBar)
-            CalculateFrame(trackBar.Value, false, true);
-    }
+    private void CalculateCurrentFrameBoundingBox() => CalculateCurrentFrame(false);
 
     [RelayCommand]
-    private void DeleteCurrentFrameBoundingBox()
-    {
-        if (_context.TrackBar is { } trackBar)
-            CalculateFrame(trackBar.Value, true, true);
-    }
+    private void DeleteCurrentFrameBoundingBox() => CalculateCurrentFrame(true);
 
     [RelayCommand]
     private void GrowBoundingBox() => Inflate(new Vector3((float)GrowX, (float)GrowY, (float)GrowZ));
@@ -57,11 +50,12 @@ public sealed partial class AnimationEditorBoundingBox : ObservableObject
 
     private void Calculate(bool clear)
     {
-        if (_context.Panel is not { } panel || _context.TrackBar is not { } trackBar || !Editor.ValidAnimationAndFrames) return;
+        if (_context.Panel is not { } panel || _context.TrackBar is null || !Editor.ValidAnimationAndFrames)
+            return;
+
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
 
-        int start = 0, end = Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
-        if (!trackBar.SelectionIsEmpty) { start = trackBar.Selection.X; end = trackBar.Selection.Y + 1; }
+        (int start, int end) = GetRange();
 
         for (int i = start; i < end; i++)
             CalculateFrame(i, clear);
@@ -70,21 +64,31 @@ public sealed partial class AnimationEditorBoundingBox : ObservableObject
         panel.Invalidate();
     }
 
-    private void CalculateFrame(int index, bool clear, bool undo = false)
+    private void CalculateCurrentFrame(bool clear)
     {
-        if (_context.Panel is not { } panel || _context.TrackBar is not { } trackBar || !Editor.ValidAnimationAndFrames) return;
-        if (undo) Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
+        if (_context.Panel is null || _context.TrackBar is not { } trackBar || !Editor.ValidAnimationAndFrames)
+            return;
 
-        var meshList = _skeleton.GetChecked();
+        Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
+        CalculateFrame(trackBar.Value, clear);
+    }
+
+    private void CalculateFrame(int index, bool clear)
+    {
+        if (_context.Panel is not { } panel)
+            return;
+
+        List<int> bones = _skeleton.GetChecked();
         var keyFrame = Editor.CurrentAnim.DirectXAnimation.KeyFrames[index];
+
         panel.Model.BuildAnimationPose(keyFrame);
 
-        if (clear || meshList.Count == 0)
+        if (clear || bones.Count == 0)
             keyFrame.BoundingBox = new BoundingBox();
         else
-            keyFrame.CalculateBoundingBox(panel.Model, panel.Skin, meshList);
+            keyFrame.CalculateBoundingBox(panel.Model, panel.Skin, bones);
 
-        if (index == trackBar.Value)
+        if (index == _context.TrackBar?.Value)
         {
             _keyFrame.Read();
             panel.Invalidate();
@@ -95,22 +99,27 @@ public sealed partial class AnimationEditorBoundingBox : ObservableObject
 
     private void Inflate(Vector3 value)
     {
-        if (_context.TrackBar is not { } trackBar || !Editor.ValidAnimationAndFrames || value.Length() == 0f) return;
+        if (_context.TrackBar is null || !Editor.ValidAnimationAndFrames || value.Length() == 0.0f)
+            return;
+
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
 
-        int start = 0, end = Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
-        if (!trackBar.SelectionIsEmpty) { start = trackBar.Selection.X; end = trackBar.Selection.Y + 1; }
+        (int start, int end) = GetRange();
 
         for (int i = start; i < end; i++)
         {
-            var kf = Editor.CurrentAnim.DirectXAnimation.KeyFrames[i];
-            kf.BoundingBox = kf.BoundingBox.Inflate(value);
+            var keyFrame = Editor.CurrentAnim.DirectXAnimation.KeyFrames[i];
+
+            keyFrame.BoundingBox = keyFrame.BoundingBox.Inflate(value);
         }
 
-        if (_context.Panel is { } panel)
-        {
-            _keyFrame.Read();
-            panel.Invalidate();
-        }
+        _keyFrame.Read();
+        _context.Panel?.Invalidate();
     }
+
+    // The first key frame to work on and the one behind the last.
+    private (int Start, int End) GetRange()
+        => _context.TrackBar is { SelectionIsEmpty: false } trackBar
+            ? (trackBar.Selection.X, trackBar.Selection.Y + 1)
+            : (0, Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count);
 }
