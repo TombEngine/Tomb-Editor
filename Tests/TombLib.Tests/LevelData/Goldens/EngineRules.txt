@@ -621,9 +621,7 @@ warnings with 21 lights in a room                              | a         | a  
     a = Room '21 lights' has more than 20 dynamic lights (count is 21). This may cause crashes.
     b = nothing
 warnings with a room of 31 sectors                             | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
-warnings with a room of 32 sectors                             | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
-    a = Room '32 sectors' is very big! Rooms bigger than 32 sectors per side may cause trouble with rendering.
-    b = nothing
+warnings with a room of 32 sectors                             | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
 warnings with a floor portal between the last two of 258 rooms | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | b
     a = Passable floor and ceiling portals are only possible in the first 255 rooms. Portal Portal (On Ceiling) in room ... on sectors [1, 1 to 1, 1] to Room ... can't be added., Passable floor and ceiling portals are only possible in the first 255 rooms. Portal Portal (On Floor) in room ... on sectors [1, 1 to 1, 1] to Room ... can't be added.
     b = nothing

@@ -282,7 +282,7 @@ public class RoomGroupTests
             (RoomCommandIds.Merge, "{\"rooms\": [0, 3]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
             (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 0, \"z0\": 2, \"x1\": 0, \"z1\": 4}, \"depth\": 100000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
             (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 254}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 30}", Characterization.Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 29"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 31}", Characterization.Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 30"),
             (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 100}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
             (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"down\", \"depth\": 1000000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
             (RoomCommandIds.Delete, "{\"rooms\": []}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one room"),

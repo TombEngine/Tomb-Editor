@@ -1410,7 +1410,7 @@ None.
 | `moves.climbableWalls` | boolean | Whether the editor offers climbable walls (the climbable sector flags) for this game version; TR1 has none. |
 | `moves.monkeySwing` | boolean | Whether the editor offers monkey swing ceilings (the monkey sector flag) for this game version; the third game added them, and TR1X and TR2X have them too. |
 | `limits` | object | The limits of the engine of the level, as the level compiler checks them. |
-| `limits.roomSize` | integer or null | The size, in sectors with the border walls, that each side of a room must stay below; the compiler warns that a room of this size or larger may not draw right (32 in the classic engines: at most 31 sectors, 29 inside the walls). Null for no limit. |
+| `limits.roomSize` | integer or null | The most sectors of each side of a room, with the border walls (32 in the classic engines: 30 inside the walls). The far walls of a larger room turn up on its wrong side in the game, and the compiler warns. Null for no limit. |
 | `limits.roomCount` | integer or null | The most rooms a level holds, flip rooms included. |
 | `limits.verticalRoomCount` | integer or null | How many of the first rooms (by slot, after the compiler's sorting of vertically connected rooms) floor and ceiling portals can lead to; a passable vertical portal to a room further down is dropped. Null for no limit. |
 | `limits.moveableCount` | integer or null | The most moveables (enemies, pickups, doors, switches and other items; TR4 and later count AI objects apart) before the game may crash. Null for no limit. |

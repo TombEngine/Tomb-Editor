@@ -83,6 +83,24 @@ public sealed class ClassicLimitTests
         StringAssert.Contains(warning, "those of rooms, may show wrong textures");
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR3X)]
+    [DataRow(TRVersion.Game.TRNG)]
+    public void ARoomOf32Sectors_IsNoWarning_AndOneOf33Is(TRVersion.Game version)
+    {
+        Assert.AreEqual(0, WarningsWithARoomOf(version, 32).Count, "Its far wall stands at 31744, which fits.");
+
+        string warning = WarningsWithARoomOf(version, 33).Single();
+
+        StringAssert.Contains(warning, "33 by 4 sectors");
+        StringAssert.Contains(warning, "room for 32 on a side");
+    }
+
+    private static IReadOnlyList<string> WarningsWithARoomOf(TRVersion.Game version, int sectors)
+        => WarningsAbout(CompileLevels.Build(builder => builder.AddRoom("Long", sectors, 4), version), " sectors");
+
     // A level whose static mesh shows a number of different areas of one texture.
     private static IReadOnlyList<string> WarningsWithTextureInfos(TRVersion.Game version, int count)
     {

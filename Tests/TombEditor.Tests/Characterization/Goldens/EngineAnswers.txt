@@ -1133,28 +1133,25 @@ rooms.resize to 256 sectors, with larger rooms allowed                          
     all: The room would be 256 sectors along X; a room has at most 255.
 rooms.create-adjoining of a depth of 28                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.create-adjoining of a depth of 29                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-rooms.create-adjoining of a depth of 30                                         | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 30 must be from 1 to 29 sectors.
+rooms.create-adjoining of a depth of 30                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.create-adjoining of a depth of 253                                        | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 253 must be from 1 to 29 sectors.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 253 must be from 1 to 30 sectors.
 rooms.create-adjoining of a depth of 254                                        | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 254 must be from 1 to 29 sectors.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The depth 254 must be from 1 to 30 sectors.
     TEN: The depth 254 must be from 1 to 253 sectors.
 rooms.merge into a room of 31 sectors                                           | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.build of a room of 31 sectors                                             | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.merge into a room of 32 sectors                                           | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-rooms.build of a room of 32 sectors                                             | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The room would be 32 by 4 sectors, and a room of {engine} is smaller than 32 by 32 sectors, its border walls included.
+rooms.build of a room of 32 sectors                                             | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.merge into a room of 33 sectors                                           | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: After merging all rooms, the new room would have size 32 by 7, which is bigger than the maximum of 32 by 32 for the engine. Pass allowOversize to go on.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: After merging all rooms, the new room would have size 33 by 8, which is bigger than the maximum of 32 by 32 for the engine. Pass allowOversize to go on.
 rooms.build of a room of 33 sectors                                             | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The room would be 33 by 4 sectors, and a room of {engine} is smaller than 32 by 32 sectors, its border walls included.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The room would be 33 by 4 sectors, and a room of {engine} has at most 32 by 32 sectors, its border walls included.
 build.corridor over a gap of 26 sectors                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 build.corridor over a gap of 27 sectors                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-build.corridor over a gap of 28 sectors                                         | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The corridor room would be 32 by 3 sectors with its border walls, more than the 31 that a room may have on a side.
+build.corridor over a gap of 28 sectors                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 build.corridor over a gap of 200 sectors                                        | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The corridor room would be 204 by 3 sectors with its border walls, more than the 31 that a room may have on a side.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The corridor room would be 204 by 3 sectors with its border walls, more than the 32 that a room may have on a side.
 
 == Limits that the statistics bar marks ==                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 the lowest number of objects of the level that is marked                           | 257       | 257       | 257       | 257       | 257       | 10241     | 10241     | 10241     | 257       | 257       | none

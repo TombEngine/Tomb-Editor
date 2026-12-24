@@ -158,8 +158,9 @@ namespace TombLib.LevelData.Compilers
             tr_color roomAmbientColor = PackColorTo24Bit(room.Properties.AmbientLight);
 
             int maxDimensions = _limits[Limit.RoomDimensions];
-            if (room.NumXSectors >= maxDimensions || room.NumZSectors >= maxDimensions)
-                _progressReporter.ReportWarn("Room '" + room + "' is very big! Rooms bigger than " + maxDimensions + " sectors per side may cause trouble with rendering.");
+            if (room.NumXSectors > maxDimensions || room.NumZSectors > maxDimensions)
+                _progressReporter.ReportWarn("Room '" + room + "' has " + room.NumXSectors + " by " + room.NumZSectors + " sectors, but " + _level.Settings.Engine.Name + " has room for " + maxDimensions +
+                    " on a side, the border walls included. In the game its far walls turn up on the wrong side of the room. Make the room smaller or split it.");
 
             var newRoom = new tr_room
             {
