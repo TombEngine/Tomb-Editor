@@ -7139,7 +7139,7 @@ Moves a room pair, named by either room, to another flip group, as the room opti
 
 **Edit camera**. Action, recommended: Auto runs it without asking.
 
-Changes a camera: its mode (default; locked from TR4; sniper in TR5 only), its move timer (0 to 31, which TR3, TR4 and TR5 do not use) and its glide out (TRNG only). What the game version cannot hold is refused. Answers the camera, the modes of the game version and the names of what changed. One undo step, or none when the camera already had the values.
+Changes a camera: its mode (default; locked from TR4; sniper in TR5 only), its move timer (0 to 31, of which TR3, TR4, TR5 and TRNG only tell 0 from the rest) and its glide out (TRNG only). What the game version cannot hold is refused. Answers the camera, the modes of the game version and the names of what changed. One undo step, or none when the camera already had the values.
 
 **Arguments**
 
@@ -7152,7 +7152,7 @@ Changes a camera: its mode (default; locked from TR4; sniper in TR5 only), its m
 | `camera.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
 | `camera.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
 | `mode` | one of: default, locked, sniper, null | no |  | The new mode: default; locked (from TR4: the camera does not follow Lara); sniper (TR5 only). Left out, it stays. |
-| `moveTimer` | integer or null | no |  | The new move timer, from 0 to 31: how fast the game moves the view to the camera. TR3, TR4 and TR5 do not use it. Left out, it stays. |
+| `moveTimer` | integer or null | no |  | The new move timer, from 0 to 31: how slowly the view goes to the camera; with 0 it jumps. In TR3, TR4, TR5 and TRNG it only counts whether it is 0: the view always jumps to the place of the camera, and from one camera with a target to another one it turns to the new target at once with 0 and within half a second with any other number. Left out, it stays. |
 | `glideOut` | boolean or null | no |  | Whether the camera glides back to Lara when it ends (TRNG only). Left out, it stays. |
 
 **Answer**

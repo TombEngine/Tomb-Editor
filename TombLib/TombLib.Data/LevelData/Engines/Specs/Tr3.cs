@@ -75,7 +75,7 @@ internal static class Tr3
                 [CameraInstanceMode.Locked] = CameraInstanceMode.Default,
                 [CameraInstanceMode.Sniper] = CameraInstanceMode.Default
             },
-            HasMoveTimer = false,
+            HasMoveTimer = true,
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => false,

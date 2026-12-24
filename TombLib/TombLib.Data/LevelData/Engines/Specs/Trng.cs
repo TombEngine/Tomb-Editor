@@ -34,7 +34,6 @@ internal static class Trng
         Cameras = Tr4.Spec.Cameras with
         {
             ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),
-            HasMoveTimer = true,
             MaxFlybySequence = CameraRules.MaxFlybyNumber,
             MaxFlybyCameras = null,
             MaxTrackingFlybyCameras = null,

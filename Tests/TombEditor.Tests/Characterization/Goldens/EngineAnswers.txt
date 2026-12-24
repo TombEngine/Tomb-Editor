@@ -791,15 +791,14 @@ camera window: the modes                                                        
     a = Default
     b = Default, Locked
     c = Default, Locked, Sniper
-camera window: the move timer is enabled                                        | yes       | yes       | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes
+camera window: the move timer is enabled                                        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 camera window: the glide out is enabled                                         | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 cameras.edit mode Locked                                                        | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR3: A camera in {engine} cannot be locked; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {engine}: default.
 cameras.edit mode Sniper                                                        | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | refused   | refused
     TR1 TR2 TR3: A camera in {engine} cannot be sniper; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {engine}: default.
     TR4 TR1X TR2X TR3X TRNG TRNGCE TEN: A camera in {engine} cannot be sniper; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {engine}: default, locked.
-cameras.edit move timer                                                         | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-    TR3 TR4 TR5: {engine} does not use the move timer of a camera.
+cameras.edit move timer                                                         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 cameras.edit glide out                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Only TRNG and TRNG Community Edition use the glide out of a camera; the level is {engine}.
 flybys.list: the game plays flybys, with the conversion to cinematic frames off | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
