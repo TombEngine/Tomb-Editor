@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TombLib.Wad.SkeletonEditing;
 
@@ -42,14 +43,39 @@ public static class SkeletonEdits
     /// <param name="bones">The bones, in their order.</param>
     /// <param name="index">The index of the bone.</param>
     /// <param name="animations">The animations of the moveable.</param>
-    public static void Remove<TBone>(IList<TBone> bones, int index, IEnumerable<WadAnimation> animations)
+    /// <returns>The rotation of the bone in each key frame, for <see cref="Restore"/>; <see langword="null"/> for a key frame that had none for the bone.</returns>
+    public static IReadOnlyList<WadKeyFrameRotation?> Remove<TBone>(IList<TBone> bones, int index, IEnumerable<WadAnimation> animations)
     {
+        var rotations = new List<WadKeyFrameRotation?>();
         bones.RemoveAt(index);
 
         foreach (var keyFrame in KeyFrames(animations))
         {
-            if (index < keyFrame.Angles.Count)
+            bool hasRotation = index < keyFrame.Angles.Count;
+            rotations.Add(hasRotation ? keyFrame.Angles[index] : null);
+
+            if (hasRotation)
                 keyFrame.Angles.RemoveAt(index);
+        }
+
+        return rotations;
+    }
+
+    /// <summary>Puts a removed bone back, with its rotations. The bones and the key frames are the ones that <see cref="Remove"/> left.</summary>
+    /// <typeparam name="TBone">What the caller holds for a bone.</typeparam>
+    /// <param name="bones">The bones, in their order.</param>
+    /// <param name="index">The index that the bone had.</param>
+    /// <param name="bone">The bone.</param>
+    /// <param name="rotations">What <see cref="Remove"/> returned.</param>
+    /// <param name="animations">The animations of the moveable.</param>
+    public static void Restore<TBone>(IList<TBone> bones, int index, TBone bone, IReadOnlyList<WadKeyFrameRotation?> rotations, IEnumerable<WadAnimation> animations)
+    {
+        bones.Insert(index, bone);
+
+        foreach (var (keyFrame, rotation) in KeyFrames(animations).Zip(rotations))
+        {
+            if (rotation is { } value)
+                keyFrame.Angles.Insert(index, value);
         }
     }
 

@@ -300,6 +300,8 @@ meant them:
 | fix | Skeleton editor: the tooltips of the buttons were missing | They are back |
 | fix | Mesh editor: after picking a vertex to remap you had to click the number box first | You can type the number at once |
 | fix | The round handles of a blend curve were drawn over the border and the controls beside it, for example with "Ease In". In the classic version they were cut off there and nearly gone in a corner | The curve keeps a small distance to the border, so a handle is whole and can be grabbed anywhere, also in a corner |
+| new | Skeleton editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Every change of a bone, its mesh or the skin is one step, and so is a drag or what you type in one field. Undoing a deletion brings the angles in the key frames back |
+| fix | Skeleton editor: "Set to all" left out the bones that you had added since you opened the window, and so did "Hide unskinned meshes" | They reach every bone |
 | fix | Mesh editor: selecting another mesh dropped the undo steps of the one before | The steps stay. Undo and redo select the mesh that they change |
 | fix | Mesh editor: hiding a mesh, and replacing a texture in all meshes, could not be undone | Each is one undo step |
 | fix | Mesh editor: when objects share a mesh, undo changed it only in the object that was selected | It changes the mesh in all of them, as the edit did |

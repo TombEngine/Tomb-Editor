@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Linq;
@@ -185,6 +186,147 @@ public sealed class SkeletonEditorWindowViewModelTests
             Assert.AreEqual(chosen.Hash, wad.Moveables[WadMoveableId.Lara].Bones[1].Mesh.Hash);
             Assert.AreNotSame(chosen, wad.Moveables[WadMoveableId.Lara].Bones[1].Mesh);
         });
+    }
+
+    [TestMethod]
+    public void EveryChangeOfTheSkeletonIsOneStep_WithTheRotationsOfTheKeyFrames()
+    {
+        Run((host, editor, panel) =>
+        {
+            host.Editors.ChosenMesh = host.Wads.Destination!.Statics.Values[0].Mesh;
+            host.Editors.OnEditMesh = Move;
+            Assert.IsTrue(panel.Skeleton.Count > 2);
+
+            UndoSteps.Check(editor.History.UndoCommand, editor.History.RedoCommand, () => Describe(editor, panel),
+                () => editor.AddChildBoneFromWad2Command.Execute(null),
+                () => Type(editor, 100.5, 200.75),
+                () => editor.TranslationY = -12.0,
+                () => editor.LightTypeIndex = 1 - editor.LightTypeIndex,
+                () => editor.MoveBoneDownCommand.Execute(null),
+                () => editor.TogglePushCommand.Execute(null),
+                () => editor.MoveBoneUpCommand.Execute(null),
+                () => editor.ReplaceBoneFromWad2Command.Execute(null),
+                () => editor.EditMeshCommand.Execute(null),
+                () => editor.SetToAllCommand.Execute(null),
+                () => editor.ClearSkinCommand.Execute(null),
+                () => Delete(editor, panel.Skeleton[1]),
+                () => editor.TogglePopCommand.Execute(null),
+                () => Drag(editor, panel, new Vector3(10.0f, 0.0f, 0.0f), new Vector3(0.5f, 7.0f, 0.0f)),
+                () => Drag(editor, panel, new Vector3(1.0f, 0.0f, 0.0f)));
+        });
+    }
+
+    [TestMethod]
+    public void AnActionThatChangesNothing_LeavesNoStepAndKeepsTheRedo()
+    {
+        Run((host, editor, panel) =>
+        {
+            editor.TranslationX += 5.0;
+            editor.History.UndoCommand.Execute(null);
+
+            editor.SelectTreeNode(editor.RootNodes[0]);
+            editor.MoveBoneUpCommand.Execute(null);
+
+            // An editor of the mesh that is accepted as it opened.
+            host.Editors.OnEditMesh = static mesh => mesh;
+            editor.EditMeshCommand.Execute(null);
+
+            Assert.IsFalse(editor.History.UndoCommand.CanExecute(null));
+            Assert.IsTrue(editor.History.RedoCommand.CanExecute(null));
+
+            using var answer = new MessageBoxAnswer("Cancel");
+            Assert.IsTrue(editor.CanClose());
+            Assert.IsNull(answer.Text, "The skeleton is as it was opened, so there is nothing to save.");
+        });
+    }
+
+    [TestMethod]
+    public void AnUndoSelectsTheBoneThatWasSelected_AndShowsTheSkinInPlaceOfItsDummyMeshAgain()
+    {
+        RunWithSkin((host, editor, panel) =>
+        {
+            string[] shown = [.. panel.Skeleton.Select(static node => node.DisplayMesh.Name)];
+            var bone = panel.Skeleton[1];
+            Select(editor, bone);
+            host.Editors.ChosenMesh = host.Wads.Destination!.Statics.Values[0].Mesh;
+            editor.ReplaceBoneFromWad2Command.Execute(null);
+            Select(editor, panel.Skeleton[2]);
+
+            editor.History.UndoCommand.Execute(null);
+
+            Assert.AreSame(bone, panel.SelectedNode);
+            Assert.AreEqual(bone.Bone.Translation.X, editor.TranslationX);
+            CollectionAssert.AreEqual(shown, panel.Skeleton.ConvertAll(static node => node.DisplayMesh.Name));
+        });
+    }
+
+    [TestMethod]
+    public void TheLightTypeForAllReachesABoneThatWasAddedInTheEditor()
+    {
+        Run((host, editor, panel) =>
+        {
+            host.Editors.ChosenMesh = host.Wads.Destination!.Statics.Values[0].Mesh;
+            editor.AddChildBoneFromWad2Command.Execute(null);
+            Select(editor, panel.Skeleton[0]);
+
+            editor.LightTypeIndex = 1 - editor.LightTypeIndex;
+            editor.SetToAllCommand.Execute(null);
+
+            Assert.AreEqual(1, panel.Skeleton.Select(static node => node.Bone.Mesh.LightingType).Distinct().Count());
+        });
+    }
+
+    // Types numbers into the X field and leaves it.
+    private static void Type(SkeletonEditorWindowViewModel editor, params double[] numbers)
+    {
+        foreach (double number in numbers)
+            editor.TranslationX = number;
+
+        editor.History.EndEdit();
+    }
+
+    private static void Delete(SkeletonEditorWindowViewModel editor, WadMeshBoneNode bone)
+    {
+        Select(editor, bone);
+
+        using var answer = new MessageBoxAnswer("Yes");
+        editor.DeleteBoneCommand.Execute(null);
+    }
+
+    // Moves the selected bone as the gizmo does, between two presses of the button.
+    private static void Drag(SkeletonEditorWindowViewModel editor, PanelRenderingSkeleton panel, params Vector3[] moves)
+    {
+        editor.History.EndEdit();
+
+        foreach (Vector3 move in moves)
+        {
+            panel.SelectedNode!.Bone.Translation += move;
+            panel.OnBoneOffsetMoved();
+        }
+    }
+
+    private static void Select(SkeletonEditorWindowViewModel editor, WadMeshBoneNode bone)
+    {
+        BoneTreeNode Find(IEnumerable<BoneTreeNode> nodes)
+            => nodes.Select(node => node.BoneNode == bone ? node : Find(node.Children)).FirstOrDefault(static node => node is not null)!;
+
+        editor.SelectTreeNode(Find(editor.RootNodes));
+    }
+
+    private static string Describe(SkeletonEditorWindowViewModel editor, PanelRenderingSkeleton panel)
+    {
+        string Tree(BoneTreeNode node)
+            => "(" + node.Text + string.Concat(node.Children.Select(Tree)) + ")";
+
+        string[] lines =
+        [
+            editor.SkinText,
+            .. editor.RootNodes.Select(Tree),
+            .. panel.Skeleton.Select(static node => $"{node.Bone.Name} {node.Bone.OpCode} {node.Bone.Translation} {node.Bone.Mesh.VertexPositions[0]} {node.Bone.Mesh.LightingType} {node.GlobalTransform.Translation}"),
+            .. editor.WorkingMoveable.Animations.SelectMany(static animation => animation.KeyFrames).Select(static frame => string.Join(' ', frame.Angles.Select(static angle => angle.Rotations)))
+        ];
+
+        return string.Join(Environment.NewLine, lines);
     }
 
     private static WadMoveableId SkinId
