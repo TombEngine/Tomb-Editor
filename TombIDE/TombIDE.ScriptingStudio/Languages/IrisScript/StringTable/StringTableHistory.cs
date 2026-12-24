@@ -1,5 +1,6 @@
 using Nickelony.CodeKit.Documents.Views.History;
 using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.Undo;
 using System;
 
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
@@ -53,7 +54,8 @@ internal sealed class StringTableHistory : IDisposable
 		if (!_lease.IsRecording || _histories.UndoTracker.RunningEntry is not null || _document.DocumentUri is not { } documentUri)
 			return;
 
-		_histories.GetOrCreateHistory(documentUri).Record(_histories.CreateTextEntry(documentUri, description, before, after));
+		UndoHistory history = _histories.GetOrCreateHistory(documentUri);
+		history.Record(new StringTableUndoEntry(_histories, history, description, before, after));
 	}
 
 	/// <inheritdoc/>
