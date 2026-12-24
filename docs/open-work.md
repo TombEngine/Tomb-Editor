@@ -120,6 +120,16 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   (`RoomResize.RemovesPortalsOrTriggers`; the command `rooms.crop` then wants `removeOutside`).
 - **The agent command that rotates a group depends on the keyboard of the user.** `ObjectServices.Rotate` reads whether Alt is held, which turns
   the objects around the middle of the group; that is meant for the key commands alone.
+- **The rotate tool records the undo of the selected room**, not of the room whose sectors turn (`SectorGestures.Turn`). The click of the 3D
+  view turns sectors of the selected room only, so nobody sees it until another caller names another room.
+- **Scaling and resizing an object announce the selected object** instead of the one that changed (`ObjectTransforms.ScaleTo` and `ResizeTo`).
+  It is the same object for the gizmo and the keys.
+- **The color window of a light edits the selected light**, whichever light was asked for (`ObjectWindows.Edit`). By the code, Alt and a
+  double click on a light in the 3D view while another one is selected shows it. Not tried in the program.
+- **Splitting a room names its flip room with an unbalanced ")"**: "Room 5 Split from Hall)", while the base room is called
+  "Room 5 (split from Hall)" (`RoomSplitting.Split`).
+- **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins
+  over a floor of the next one (`RoomMerge.AddSectors`).
 - **Undo of a new room while a trigger elsewhere still points at it.** The undo takes the room away and the trigger keeps the room that is
   gone. It takes an edit without an undo step to get there, such as the trigger window (`ObjectWindows.Edit`): make a room, let an
   old trigger point at it in that window, press Ctrl+Z. `RoomStructureSnapshot.CanRestore` could refuse, as the undo of a new room did

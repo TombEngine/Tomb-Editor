@@ -73,6 +73,28 @@ public sealed class RoomMergeTests
         Assert.AreSame(kept, trigger.Timer);
     }
 
+    [TestMethod]
+    public void AFloorPortalBetweenMergedRoomsGoes_AndSoDoesTheOneOfTheFlipRoom()
+    {
+        Room upper = AddRoom(0, 0, 3072);
+        Room lower = AddRoom(1, 0);
+        Room flip = AddRoom(2, 0);
+
+        lower.AlternateRoom = flip;
+        lower.AlternateGroup = 1;
+        flip.AlternateBaseRoom = lower;
+        flip.AlternateGroup = 1;
+        upper.AddObject(_level, new PortalInstance(new RectangleInt2(2, 2, 3, 3), PortalDirection.Floor, lower));
+
+        Assert.AreEqual(1, upper.Portals.Count());
+        Assert.AreEqual(1, flip.Portals.Count(), "The flip room has a portal of its own, to the base room of the pair.");
+
+        new RoomMerge([upper, flip]).Run(_level);
+
+        Assert.AreEqual(0, lower.Portals.Count(), "The kept room would lead to itself.");
+        Assert.AreEqual(0, flip.Portals.Count(), "The flip room would lead to the merged room.");
+    }
+
     private Room AddRoom(int slot, int x, int y = 0)
     {
         var room = new Room(_level, Size, Size, Vector3.One, $"Room {slot}") { Position = new VectorInt3(x, y, 0) };
