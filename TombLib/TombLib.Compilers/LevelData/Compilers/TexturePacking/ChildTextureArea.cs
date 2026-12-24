@@ -12,17 +12,19 @@ namespace TombLib.LevelData.Compilers.TexturePacking;
 /// </summary>
 public sealed class ChildTextureArea
 {
-    private ChildTextureArea(int texInfoIndex, Vector2[] relCoord, Vector2[] absCoord, BlendMode blendMode, bool isForTriangle)
+    private ChildTextureArea(Vector2[] relCoord, Vector2[] absCoord, BlendMode blendMode, bool isForTriangle)
     {
-        TexInfoIndex = texInfoIndex;
         RelCoord = relCoord;
         AbsCoord = absCoord;
         BlendMode = blendMode;
         IsForTriangle = isForTriangle;
     }
 
-    /// <summary>Gets or sets the texture info of the area; for a frame of an animation lookup, the index of the frame.</summary>
+    /// <summary>Gets or sets the number of the texture info in the level file. The frames of an animation that no face shows have none, so it stays zero there.</summary>
     public int TexInfoIndex { get; set; }
+
+    /// <summary>Gets or sets the place of a frame in its animation, from zero on.</summary>
+    public int FrameNumber { get; set; }
 
     /// <summary>Gets the corners relative to the top left corner of the parent area: three for a triangle, four for a quad.</summary>
     public Vector2[] RelCoord { get; }
@@ -38,10 +40,9 @@ public sealed class ChildTextureArea
 
     /// <summary>Makes the child of a texture area in a parent area.</summary>
     /// <param name="texture">The texture area of the face.</param>
-    /// <param name="texInfoIndex">The texture info of the area.</param>
     /// <param name="isForTriangle">Whether the face is a triangle, so only its first three corners count.</param>
     /// <param name="parentStart">The top left corner of the parent area in the texture.</param>
-    public static ChildTextureArea Of(TextureArea texture, int texInfoIndex, bool isForTriangle, Vector2 parentStart)
+    public static ChildTextureArea Of(TextureArea texture, bool isForTriangle, Vector2 parentStart)
     {
         var relative = new Vector2[isForTriangle ? 3 : 4];
         var absolute = new Vector2[isForTriangle ? 3 : 4];
@@ -52,7 +53,7 @@ public sealed class ChildTextureArea
             relative[i] = absolute[i] - parentStart;
         }
 
-        return new ChildTextureArea(texInfoIndex, relative, absolute, texture.BlendMode, isForTriangle);
+        return new ChildTextureArea(relative, absolute, texture.BlendMode, isForTriangle);
     }
 
     /// <summary>Gets the bounds of the corners in the texture.</summary>
@@ -85,7 +86,7 @@ public sealed class ChildTextureArea
         for (int i = 0; i < relative.Length; i++)
             relative[i] = AbsCoord[i] - parentStart;
 
-        return new ChildTextureArea(TexInfoIndex, relative, AbsCoord, BlendMode, IsForTriangle);
+        return new ChildTextureArea(relative, AbsCoord, BlendMode, IsForTriangle) { TexInfoIndex = TexInfoIndex, FrameNumber = FrameNumber };
     }
 
     /// <summary>
@@ -100,10 +101,10 @@ public sealed class ChildTextureArea
         for (int i = 0; i < absolute.Length; i++)
             absolute[i] = RelCoord[i] + parentStart;
 
-        return new ChildTextureArea(TexInfoIndex, RelCoord, absolute, BlendMode, IsForTriangle);
+        return new ChildTextureArea(RelCoord, absolute, BlendMode, IsForTriangle) { TexInfoIndex = TexInfoIndex, FrameNumber = FrameNumber };
     }
 
     /// <summary>Gets a copy of the child with copies of its corners.</summary>
     public ChildTextureArea Clone()
-        => new(TexInfoIndex, (Vector2[])RelCoord.Clone(), (Vector2[])AbsCoord.Clone(), BlendMode, IsForTriangle);
+        => new((Vector2[])RelCoord.Clone(), (Vector2[])AbsCoord.Clone(), BlendMode, IsForTriangle) { TexInfoIndex = TexInfoIndex, FrameNumber = FrameNumber };
 }

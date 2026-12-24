@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.Utils;
@@ -98,7 +99,7 @@ public sealed class EqualPixelsTests
         if (level.Settings.GameVersion == TRVersion.Game.TombEngine)
         {
             var manager = new TombEngineTexInfoManager(level, reporter, 512);
-            int[] faceIndices = [.. faces.Select(face => manager.AddTexture(face, TextureDestination.RoomOrAggressive, false, face.BlendMode).TexInfoIndex)];
+            int[] faceIndices = [.. faces.Select(face => manager.AddTexture(new TextureRequest(face, TextureDestination.RoomOrAggressive, false)).TexInfoIndex)];
             manager.LayOutAllData();
             var textures = manager.GetObjectTextures();
             ImageC atlas = manager.RoomsAtlas.Single().ColorMap;
@@ -107,7 +108,7 @@ public sealed class EqualPixelsTests
         }
 
         var classicManager = new TexInfoManager(level, reporter, 256);
-        int[] indices = [.. faces.Select(face => classicManager.AddTexture(face, true, false).TexInfoIndex)];
+        int[] indices = [.. faces.Select(face => classicManager.AddTexture(new TextureRequest(face, TextureDestination.RoomOrAggressive, false)).TexInfoIndex)];
         classicManager.LayOutAllData(level.Settings.GameVersion);
         var infos = (System.Collections.IDictionary)CompilerStateText.RequiredField(classicManager, "_objectTextures");
 

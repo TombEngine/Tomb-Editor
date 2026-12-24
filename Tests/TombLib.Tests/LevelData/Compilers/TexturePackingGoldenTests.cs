@@ -182,7 +182,7 @@ public partial class TexturePackingGoldenTests
 
         foreach (Face face in scene.Faces)
         {
-            TexInfoManager.Result result = manager.AddTexture(face.Area, face.Target == Target.Room, face.Triangle, face.Topmost);
+            TexInfoManager.Result result = manager.AddTexture(ClassicRequest(face));
             text.AppendLine("  " + face.Name + " -> " + Invariant.I(result.TexInfoIndex) + " turned " + Invariant.I(result.Rotation)
                 + (result.ConvertToQuad ? " as quad" : string.Empty));
         }
@@ -206,6 +206,9 @@ public partial class TexturePackingGoldenTests
         return (text.ToString(), pages.ToString());
     }
 
+    private static TextureRequest ClassicRequest(Face face)
+        => new(face.Area, face.Target == Target.Room ? TextureDestination.RoomOrAggressive : TextureDestination.Object, face.Triangle) { TopmostAndUnpadded = face.Topmost };
+
     private static string DescribeTombEngine(PackingCase packingCase)
         => DescribeTombEngine(Scene.Create(packingCase));
 
@@ -226,9 +229,9 @@ public partial class TexturePackingGoldenTests
                 _ => TextureDestination.RoomOrAggressive
             };
 
-            TombEngineTexInfoManager.Result result = manager.AddTexture(face.Area, destination, face.Triangle, face.Area.BlendMode);
+            TombEngineTexInfoManager.Result result = manager.AddTexture(new TextureRequest(face.Area, destination, face.Triangle) { SortingBlendMode = face.Area.BlendMode });
             text.AppendLine("  " + face.Name + " -> " + Invariant.I(result.TexInfoIndex) + " turned " + Invariant.I(result.Rotation)
-                + (result.Animated ? " animated" : string.Empty) + (result.ConvertToQuad ? " as quad" : string.Empty));
+                + (result.Animated ? " animated" : string.Empty));
         }
 
         manager.LayOutAllData();

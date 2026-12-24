@@ -100,7 +100,7 @@ public partial class TexturePackingGoldenTests
         var text = new StringBuilder();
 
         foreach (Face face in scene.Faces)
-            manager.AddTexture(face.Area, face.Target == Target.Room, face.Triangle, face.Topmost);
+            manager.AddTexture(ClassicRequest(face));
 
         manager.LayOutAllData(level.Settings.GameVersion);
         manager.UpdateTiles(3);
