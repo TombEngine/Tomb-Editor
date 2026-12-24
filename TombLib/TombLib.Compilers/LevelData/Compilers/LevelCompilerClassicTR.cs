@@ -115,7 +115,8 @@ namespace TombLib.LevelData.Compilers
             int texInfoLimit = _limits[Limit.TexInfos];
 
             if (_textureInfoManager.TexInfoCount > texInfoLimit)
-                _progressReporter.ReportWarn("TexInfo number overflow, maximum is " + texInfoLimit + ". Please reduce level complexity.");
+                _progressReporter.ReportWarn("Level has " + _textureInfoManager.TexInfoCount + " texture infos, but " + _level.Settings.Engine.Name + " has room for " + texInfoLimit +
+                    ". Some faces, above all those of rooms, may show wrong textures. Cut the textures into fewer different areas, or use fewer objects and animated textures.");
 
             cancelToken.ThrowIfCancellationRequested();
 

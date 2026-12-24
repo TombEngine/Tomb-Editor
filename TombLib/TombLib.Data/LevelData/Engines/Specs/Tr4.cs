@@ -22,7 +22,10 @@ internal static class Tr4
             [Limit.ItemMaxCount] = 256,
 
             // The clip flags of the vertices of a room have a table of 8192 places. The catalog says 65536.
-            [Limit.RoomVertexCount] = 8192
+            [Limit.RoomVertexCount] = 8192,
+
+            // The game reads 14 bits of the texture info of a room face, and 15 bits of that of an object. The catalog says 32767.
+            [Limit.TexInfos] = 16384
         },
 
         Rooms = new()

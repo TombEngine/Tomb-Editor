@@ -2,6 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData.Compilers;
@@ -70,6 +71,43 @@ public sealed class ClassicLimitTests
     {
         Assert.AreEqual(0, WarningsWithVertices(version, 1498, sprites: 2).Count, "They just fit.");
         StringAssert.Contains(WarningsWithVertices(version, 1498, sprites: 3).Single(), "has 1501 vertices");
+    }
+
+    [TestMethod]
+    public void MoreTextureInfosThanARoomFaceCanName_AreAWarningThatSaysWhatHappens()
+    {
+        // The engine with the fewest, because so many different textures take long to pack.
+        string warning = WarningsWithTextureInfos(TRVersion.Game.TR1, 1900).Single();
+
+        StringAssert.Contains(warning, "TR1 has room for 1800");
+        StringAssert.Contains(warning, "those of rooms, may show wrong textures");
+    }
+
+    // A level whose static mesh shows a number of different areas of one texture.
+    private static IReadOnlyList<string> WarningsWithTextureInfos(TRVersion.Game version, int count)
+    {
+        Level level = CompileLevels.Build(static builder => builder.AddRoom("Room", 4, 4), version);
+        WadMesh mesh = level.Settings.WadTryGetStatic(new WadStaticId(0)).Mesh;
+        WadTexture texture = WadFixture.GradientTexture(256, 256);
+        WadPolygon first = mesh.Polys.First(static poly => poly.IsTriangle);
+
+        for (int i = 0; i < count; i++)
+        {
+            var corner = new Vector2(i % 128, i / 128);
+
+            first.Texture = new TextureArea
+            {
+                Texture = texture,
+                TexCoord0 = corner,
+                TexCoord1 = corner + new Vector2(64.0f, 0.0f),
+                TexCoord2 = corner + new Vector2(0.0f, 64.0f),
+                TexCoord3 = corner + new Vector2(0.0f, 64.0f)
+            };
+
+            mesh.Polys.Add(first);
+        }
+
+        return WarningsAbout(level, " texture infos");
     }
 
     private static IReadOnlyList<string> WarningsWithMoveables(TRVersion.Game version, int count)

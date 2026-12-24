@@ -1169,7 +1169,7 @@ the lowest number of boxes that is marked                                       
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Box count is exceeded. Reduce level complexity.
 the lowest number of overlaps that is marked                                       | 16382     | 16382     | 16382     | 16382     | 16382     | none      | none      | none      | 16382     | 16382     | none
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Overlap count is exceeded. Reduce level complexity.
-the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 32768     | 32768     | 32769     | 32769     | 32769     | 32768     | 32768     | none
+the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 16385     | 16385     | 32769     | 32769     | 32769     | 32768     | 32768     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: TexInfo count is exceeded. Simplify level texturing.
 the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | none      | none      | 513       | 513       | none
     TR2 TR3 TR4 TR5 TRNG TRNGCE: Maximum room count is exceeded.
@@ -1202,7 +1202,7 @@ rules.get: the limit overlapCount                                               
     b = 1073741824
     c = none
 rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
-rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | none
+rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 16384     | 16384     | 32768     | 32768     | 32768     | 32767     | 32767     | none
 rules.set-movement of the crawl height                                           | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
     TR1 TR2: The engine of {engine} has no crawling, so the level has no crawl height. Leave crawlHeight out.
     TR1X TR2X: Lara can crawl in {engine}, but a level for it is judged without crawling, because a player can switch it off, so the level has no crawl height. Leave crawlHeight out.

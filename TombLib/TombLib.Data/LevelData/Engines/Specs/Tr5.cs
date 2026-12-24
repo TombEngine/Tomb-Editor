@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -14,6 +15,9 @@ internal static class Tr5
     {
         Version = TRVersion.Game.TR5,
         Name = "TR5",
+
+        // The game reads 14 bits of the texture info of a room face, and 15 bits of that of an object. The catalog says 32767.
+        OwnLimits = new Dictionary<Limit, int> { [Limit.TexInfos] = 16384 },
 
         Rooms = new()
         {
