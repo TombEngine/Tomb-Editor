@@ -80,6 +80,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the animation list.</summary>
     public AnimationEditorList AnimationList { get; }
 
+    /// <summary>Gets the windows that the editor opens on its animations.</summary>
+    public AnimationEditorDialogs Dialogs { get; }
+
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
 
@@ -113,6 +116,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Playback = new AnimationEditorPlayback(_context, Timeline, blend);
         AnimationList = new AnimationEditorList(_context, Parameters, KeyFrame, Timeline, Playback);
         Playback.ShowAnimation = index => AnimationList.Show(index);
+        Dialogs = new AnimationEditorDialogs(_context, AnimationList, _toolWindows);
         _listEdits = new AnimationListEdits(_editor, AnimationList.Selection);
         ShowTitle();
     }
@@ -197,7 +201,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     // An undo step put the list back.
     private void OnAnimationListChanged(AnimationListChangedMessage message)
     {
-        ReloadStateChangesWindow();
+        Dialogs.ReloadStateChanges();
         AnimationList.Restore(message);
     }
 

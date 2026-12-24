@@ -214,7 +214,7 @@ public sealed class AnimationEditorUndoTests
             string changed = editor.Editor.Describe();
             Animation keyFrames = editor.Editor.CurrentAnim.DirectXAnimation;
 
-            editor.EditAnimCommands(null);
+            editor.Dialogs.EditAnimCommands(null);
             InputWindow.Flush();
             AnimCommandsEditorWindowViewModel commands = EditorToolWindows.Of(editor.Editor.Session).Find<AnimCommandsEditorWindowViewModel>()!;
             commands.AddRowCommand.Execute(null);

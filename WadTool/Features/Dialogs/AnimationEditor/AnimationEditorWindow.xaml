@@ -70,11 +70,11 @@
                 <MenuItem Command="{Binding ReverseCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ReverseAnimation}" />
                 <Separator />
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Fix}">
-                    <MenuItem Command="{Binding FixCurrentAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CurrentAnimation}" />
-                    <MenuItem Command="{Binding FixSelectedAnimationsCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SelectedAnimations}" />
-                    <MenuItem Command="{Binding FixAllAnimationsCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.AllAnimations}" />
+                    <MenuItem Command="{Binding Dialogs.FixCurrentAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CurrentAnimation}" />
+                    <MenuItem Command="{Binding Dialogs.FixSelectedAnimationsCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SelectedAnimations}" />
+                    <MenuItem Command="{Binding Dialogs.FixAllAnimationsCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.AllAnimations}" />
                 </MenuItem>
-                <MenuItem Command="{Binding FindReplaceAnimCommandsCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.FindReplaceAnimcommands}"><MenuItem.Icon><Image Source="{tomb:Icon General/Find-and-replace}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding Dialogs.FindReplaceAnimCommandsCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.FindReplaceAnimcommands}"><MenuItem.Icon><Image Source="{tomb:Icon General/Find-and-replace}" /></MenuItem.Icon></MenuItem>
             </MenuItem>
             <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Frames}">
                 <MenuItem Command="{Binding AddFrameCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.InsertFrameAfterCurrentOne}"><MenuItem.Icon><Image Source="{tomb:Icon General/plus_math}" /></MenuItem.Icon></MenuItem>

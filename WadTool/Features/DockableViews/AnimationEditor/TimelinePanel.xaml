@@ -25,8 +25,8 @@
                             <MenuItem Command="{Binding Timeline.SelectAllCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SelectAll}" InputGestureText="Ctrl+A" />
                             <MenuItem Command="{Binding Timeline.ClearSelectionCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ClearSelection}" />
                             <Separator />
-                            <MenuItem Command="{Binding CreateAnimCommandCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateAnimCommand}" />
-                            <MenuItem Command="{Binding CreateStateChangeCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateStateChange}" />
+                            <MenuItem Command="{Binding Dialogs.CreateAnimCommandCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateAnimCommand}" />
+                            <MenuItem Command="{Binding Dialogs.CreateStateChangeCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateStateChange}" />
                         </ContextMenu>
                     </tombLibControls:AnimationTrackBar.ContextMenu>
                 </tombLibControls:AnimationTrackBar>

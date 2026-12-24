@@ -76,8 +76,8 @@ public sealed class AnimationEditorListTests
                 editor.CopyFrameCommand, editor.PasteFrameCommand, editor.InterpolateCommand, editor.ReverseCommand, editor.MirrorCommand, editor.ResampleAnimationCommand,
                 editor.ResampleAnimationToFramerateCommand, editor.BoundingBox.CalcBoundingBoxCommand, editor.BoundingBox.ClearBoundingBoxCommand, editor.BoundingBox.GrowBoundingBoxCommand, editor.BoundingBox.CalculateCurrentFrameBoundingBoxCommand,
                 editor.BoundingBox.DeleteCurrentFrameBoundingBoxCommand, editor.ImportAnimationCommand, editor.ExportAnimationCommand, editor.BatchImportCommand, editor.BatchExportAllCommand,
-                editor.BatchExportSelectedCommand, editor.FixAllAnimationsCommand, editor.FixCurrentAnimationCommand, editor.FixSelectedAnimationsCommand, editor.CreateAnimCommandCommand,
-                editor.CreateStateChangeCommand, editor.EditAnimCommandsCommand, editor.EditStateChangesCommand, editor.Timeline.GotoEndCommand, editor.Timeline.GotoNextCommand, editor.Timeline.GotoPrevCommand, editor.Timeline.GotoStartCommand
+                editor.BatchExportSelectedCommand, editor.Dialogs.FixAllAnimationsCommand, editor.Dialogs.FixCurrentAnimationCommand, editor.Dialogs.FixSelectedAnimationsCommand, editor.Dialogs.CreateAnimCommandCommand,
+                editor.Dialogs.CreateStateChangeCommand, editor.Dialogs.EditAnimCommandsCommand, editor.Dialogs.EditStateChangesCommand, editor.Timeline.GotoEndCommand, editor.Timeline.GotoNextCommand, editor.Timeline.GotoPrevCommand, editor.Timeline.GotoStartCommand
             })
             {
                 trace.Do("a tool", () => command.Execute(null));
@@ -156,12 +156,12 @@ public sealed class AnimationEditorListTests
                 node.WadAnimation.EndFrame = 50;
 
             editor.Select(1);
-            trace.Do("the current one", () => Fix(() => editor.FixCurrentAnimationCommand.Execute(null), isConfirmed: true));
-            trace.Do("nothing to repair", () => Fix(() => editor.FixCurrentAnimationCommand.Execute(null), isConfirmed: true));
-            trace.Do("cancel", () => Fix(() => editor.FixAllAnimationsCommand.Execute(null), isConfirmed: false));
+            trace.Do("the current one", () => Fix(() => editor.Dialogs.FixCurrentAnimationCommand.Execute(null), isConfirmed: true));
+            trace.Do("nothing to repair", () => Fix(() => editor.Dialogs.FixCurrentAnimationCommand.Execute(null), isConfirmed: true));
+            trace.Do("cancel", () => Fix(() => editor.Dialogs.FixAllAnimationsCommand.Execute(null), isConfirmed: false));
             editor.Select(2);
-            trace.Do("the selected ones", () => Fix(() => editor.FixSelectedAnimationsCommand.Execute(null), isConfirmed: true));
-            trace.Do("all", () => Fix(() => editor.FixAllAnimationsCommand.Execute(null), isConfirmed: true));
+            trace.Do("the selected ones", () => Fix(() => editor.Dialogs.FixSelectedAnimationsCommand.Execute(null), isConfirmed: true));
+            trace.Do("all", () => Fix(() => editor.Dialogs.FixAllAnimationsCommand.Execute(null), isConfirmed: true));
             Undo(editor, trace, 3);
         });
 
@@ -188,7 +188,7 @@ public sealed class AnimationEditorListTests
                     dialog.CloseCommand.Execute(null);
                 });
 
-                editor.FindReplaceAnimCommandsCommand.Execute(null);
+                editor.Dialogs.FindReplaceAnimCommandsCommand.Execute(null);
                 Assert.IsTrue(answer.WasAsked);
             }
         });
@@ -204,20 +204,20 @@ public sealed class AnimationEditorListTests
             timeline.SelectionStart = 1;
             timeline.SelectionEnd = 3;
 
-            editor.CreateAnimCommandCommand.Execute(null);
+            editor.Dialogs.CreateAnimCommandCommand.Execute(null);
             var commands = tools.Find<AnimCommandsEditorWindowViewModel>()!;
             WadAnimCommand created = commands.Rows[^1].Command;
             Assert.AreEqual((WadAnimCommandType.PlaySound, (short)2), (created.Type, created.Parameter1));
             commands.ApplyCommand.Execute(null);
 
-            editor.CreateStateChangeCommand.Execute(null);
+            editor.Dialogs.CreateStateChangeCommand.Execute(null);
             var changes = tools.Find<StateChangesEditorWindowViewModel>()!;
             Assert.AreEqual((1, 3), (changes.Rows[^1].LowFrame, changes.Rows[^1].HighFrame));
 
             // The windows of an animation are open once.
-            editor.EditAnimCommandsCommand.Execute(null);
-            editor.EditStateChangesCommand.Execute(null);
-            editor.EditAnimCommands(editor.Editor.CurrentAnim.WadAnimation.AnimCommands[1]);
+            editor.Dialogs.EditAnimCommandsCommand.Execute(null);
+            editor.Dialogs.EditStateChangesCommand.Execute(null);
+            editor.Dialogs.EditAnimCommands(editor.Editor.CurrentAnim.WadAnimation.AnimCommands[1]);
             Assert.AreSame(commands, tools.Find<AnimCommandsEditorWindowViewModel>());
             Assert.AreSame(changes, tools.Find<StateChangesEditorWindowViewModel>());
             Assert.AreEqual(commands.Rows[1], commands.SelectedRow);

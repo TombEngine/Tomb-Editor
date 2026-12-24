@@ -98,7 +98,7 @@ public partial class AnimationEditorWindowViewModel
 
         _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         _editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Resample(animation, multiplier)));
-        ReloadAnimCommandsWindow();
+        Dialogs.ReloadAnimCommands();
         RefreshAfterResample();
     }
 
@@ -131,57 +131,6 @@ public partial class AnimationEditorWindowViewModel
 
     // ---- Fixing and anim commands ----
 
-    [RelayCommand]
-    private void FixSelectedAnimations() => FixAnimations(AnimationFixScope.Selected);
-
-    [RelayCommand]
-    private void FixAllAnimations() => FixAnimations(AnimationFixScope.All);
-
-    [RelayCommand]
-    private void FixCurrentAnimation() => FixAnimations(AnimationFixScope.Current);
-
-    private void FixAnimations(AnimationFixScope scope)
-    {
-        var animations = scope switch
-        {
-            AnimationFixScope.Current => _editor.CurrentAnim is null ? new List<AnimationNode>() : new List<AnimationNode> { _editor.CurrentAnim },
-            AnimationFixScope.Selected => AnimationList.Selection.Shown,
-            _ => _editor.Animations.ToList()
-        };
-
-        if (animations.Count == 0)
-            return;
-
-        var vm = new AnimationFixerWindowViewModel(_editor, animations);
-        DialogHost.Show(vm, _context.Owner);
-
-        if (vm.Outcome == AnimationFixerOutcome.NothingFixed)
-        {
-            _context.ShowPopup("No properties were selected or there was nothing to fix.\nNo changes were made.", PopupType.Info);
-        }
-        else if (vm.Outcome == AnimationFixerOutcome.Fixed)
-        {
-            var message = vm.ChangedAnimations.Length < 50 ? "Animations (" + vm.ChangedAnimations + ")" : "Multiple animations";
-            _context.ShowPopup(message + " were fixed.\nPlease save your wad under new name and thoroughly test it.", PopupType.Warning);
-            AnimationList.Show(_editor.CurrentAnim);
-        }
-    }
-
-    [RelayCommand]
-    private void FindReplaceAnimCommands()
-    {
-        var vm = new ReplaceAnimCommandsWindowViewModel(_editor);
-        DialogHost.Show(vm, _context.Owner);
-
-        if (vm.EditingWasDone)
-        {
-            ReloadAnimCommandsWindow();
-            _context.IsSaved = false;
-        }
-
-        _timeline?.Invalidate();
-    }
-
     // ---- Batch import and export ----
 
     [RelayCommand]
@@ -208,8 +157,8 @@ public partial class AnimationEditorWindowViewModel
             "Fill missing slots with empty animations (Yes) or skip missing slots (No)?", "Missing animation slots detected",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes);
 
-        ReloadStateChangesWindow();
-        ReloadAnimCommandsWindow();
+        Dialogs.ReloadStateChanges();
+        Dialogs.ReloadAnimCommands();
 
         if (errorCount > 0)
             _context.ShowPopup((imported.Count == 0 ? "No animations were imported.\n" : "Successfully imported " + imported.Count + " animations.\n") +
@@ -274,36 +223,4 @@ public partial class AnimationEditorWindowViewModel
     }
 
     // ---- Timeline context menu ----
-
-    [RelayCommand]
-    private void CreateAnimCommand()
-    {
-        if (_timeline?.Animation is null)
-            return;
-
-        EditAnimCommands(new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter1 = (short)_timeline.FrameIndex });
-    }
-
-    [RelayCommand]
-    private void CreateStateChange()
-    {
-        if (_timeline?.Animation is null)
-            return;
-
-        WadStateChange? stateChange = null;
-
-        if (!_timeline.SelectionIsEmpty)
-        {
-            stateChange = new WadStateChange();
-            stateChange.Dispatches.Add(new WadAnimDispatch
-            {
-                InFrame = (ushort)_timeline.SelectionStartFrameIndex,
-                OutFrame = (ushort)_timeline.SelectionEndFrameIndex,
-                NextAnimation = 0,
-                NextLowFrame = 0
-            });
-        }
-
-        EditStateChanges(stateChange);
-    }
 }

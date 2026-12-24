@@ -29,5 +29,5 @@ public partial class TimelinePanel : UserControl
 
     private void OnSelectionChanged(object? sender, EventArgs e) => ViewModel?.Timeline.OnSelectionChanged();
 
-    private void OnAnimCommandDoubleClick(object? sender, WadAnimCommand command) => ViewModel?.EditAnimCommands(command);
+    private void OnAnimCommandDoubleClick(object? sender, WadAnimCommand command) => ViewModel?.Dialogs.EditAnimCommands(command);
 }

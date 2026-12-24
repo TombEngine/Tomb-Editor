@@ -59,7 +59,7 @@ public partial class AnimationEditorWindowViewModel
         if (!_editor.SelectionIsEmpty) { start = _editor.Selection.X; end = _editor.Selection.Y; }
 
         _editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Reverse(animation, start, end)));
-        ReloadAnimCommandsWindow();
+        Dialogs.ReloadAnimCommands();
 
         _timeline.Highlight(start, end);
         Timeline.SelectFrame();
@@ -139,8 +139,8 @@ public partial class AnimationEditorWindowViewModel
         }
 
         _editor.CurrentAnim.DirectXAnimation = Animation.FromWad2(_editor.Moveable.Bones, animation);
-        ReloadStateChangesWindow();
-        ReloadAnimCommandsWindow();
+        Dialogs.ReloadStateChanges();
+        Dialogs.ReloadAnimCommands();
         AnimationList.UpdateLabel();
         _timeline.Value = 0;
         AnimationList.Show(_editor.CurrentAnim);

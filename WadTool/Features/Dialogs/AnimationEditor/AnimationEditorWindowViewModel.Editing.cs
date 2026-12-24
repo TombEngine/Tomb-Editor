@@ -185,44 +185,6 @@ public partial class AnimationEditorWindowViewModel
         _panel.Invalidate();
     }
 
-    [RelayCommand]
-    private void EditAnimCommands() => EditAnimCommands(null);
-
-    /// <summary>Opens the anim commands editor, optionally selecting the given command.</summary>
-    public void EditAnimCommands(WadAnimCommand? command)
-    {
-        if (_editor.CurrentAnim is null) return;
-
-        // The window is modeless and follows the current animation live, so reuse an open one.
-        if (_toolWindows.Find<AnimCommandsEditorWindowViewModel>() is { } open && _toolWindows.Activate(open))
-        {
-            open.SelectCommandOrAdd(command);
-            return;
-        }
-
-        var vm = new AnimCommandsEditorWindowViewModel(_editor, _editor.CurrentAnim, command);
-        _toolWindows.Show(vm, _context.Owner);
-    }
-
-    [RelayCommand]
-    private void EditStateChanges() => EditStateChanges(null);
-
-    private void EditStateChanges(WadStateChange? newStateChange)
-    {
-        if (_editor.CurrentAnim is null) return;
-
-        if (_toolWindows.Find<StateChangesEditorWindowViewModel>() is { } open && _toolWindows.Activate(open))
-            return;
-
-        var vm = new StateChangesEditorWindowViewModel(_editor, _editor.CurrentAnim, newStateChange);
-        _toolWindows.Show(vm, _context.Owner);
-    }
-
-    // The windows of the state changes and the commands hold copies, which they would write back over what the editor changed itself.
-    private void ReloadStateChangesWindow() => _toolWindows.Find<StateChangesEditorWindowViewModel>()?.Reload();
-
-    private void ReloadAnimCommandsWindow() => _toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.Reload();
-
     // ---- Animation operations ----
 
     [RelayCommand]
@@ -242,7 +204,7 @@ public partial class AnimationEditorWindowViewModel
         if (!_listEdits.Delete(animations))
             return;
 
-        ReloadStateChangesWindow();
+        Dialogs.ReloadStateChanges();
         AnimationList.Rebuild();
         _panel?.Invalidate();
         _context.IsSaved = false;
@@ -322,8 +284,8 @@ public partial class AnimationEditorWindowViewModel
 
         _listEdits.Split(_editor.CurrentAnim, _timeline.Value);
 
-        ReloadStateChangesWindow();
-        ReloadAnimCommandsWindow();
+        Dialogs.ReloadStateChanges();
+        Dialogs.ReloadAnimCommands();
         AnimationList.Rebuild();
         AnimationList.Show(_editor.Animations.Count - 1);
         _context.IsSaved = false;
