@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -272,7 +273,7 @@ public class PortalDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var portal = scenario.Room0.Portals.Single();
 
-        EditorActions.DeleteRooms([scenario.Room3], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room3]);
         scenario.Editor.UndoManager.Undo();
 
         Assert.IsTrue(scenario.Editor.UndoManager.RedoPossible);

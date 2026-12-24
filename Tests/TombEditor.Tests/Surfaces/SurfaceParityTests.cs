@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
@@ -70,11 +71,11 @@ public class SurfaceParityTests
         ("a flip room created", static rig =>
         {
             rig.Editor.SelectedRooms = [rig.Handles.Annex];
-            EditorActions.AlternateRoomEnable(rig.Handles.Annex, 7);
+            new FlipRooms(rig.Editor).Make(rig.Handles.Annex, 7);
         }),
         ("the flip room creation undone", static rig => rig.Editor.UndoManager.Undo()),
         ("the flip room creation redone", static rig => rig.Editor.UndoManager.Redo()),
-        ("the flip room removed", static rig => EditorActions.AlternateRoomDisable(rig.Handles.Annex)),
+        ("the flip room removed", static rig => new FlipRooms(rig.Editor).Delete(rig.Handles.Annex)),
         ("objects on the clipboard", static rig => SetClipboard(rig, objects: true)),
         ("sectors on the clipboard", static rig => SetClipboard(rig, sectors: true)),
         ("rooms on the clipboard", static rig => SetClipboard(rig, rooms: true)),

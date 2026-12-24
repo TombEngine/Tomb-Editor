@@ -13,6 +13,7 @@ using TombEditor.Events;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Modes;
 using TombEditor.Notifications;
+using TombEditor.Rooms;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -632,7 +633,7 @@ namespace TombEditor
 
             // Make border wall grids, as in dxtre3d
             if (settings.Get(GeneralSettings.GridNewRoom))
-                EditorActions.GridWallsOfNewRoom(level.Rooms[0], level.Rooms[0].LocalArea);
+                new NewRooms(this).GridWalls(level.Rooms[0], level.Rooms[0].LocalArea);
         }
 
         public void Dispose()

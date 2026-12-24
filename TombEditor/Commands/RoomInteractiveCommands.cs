@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -20,8 +21,8 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// A wrapper is Interactive, as every interactive id is: it shows a toast, or a prompt. The commands that ask the user in the middle of their work (the delete of rooms, the rotate and the mirror, the merge,
-/// the crop, the search by tags, the export and the import) have no wrapper: their bodies call the <see cref="EditorActions"/> method that holds the dialog, and that method runs the same body as the
-/// core where there is one (the dialog decides what the core takes as an argument). The Rooms group claims the entries but two: the ambient light (the Lights group) and the classic portal mirror,
+/// the crop, the search by tags, the export and the import) have no wrapper: their bodies show the dialog and run the same service as the
+/// core where there is one (the dialog decides what the service takes as an argument). The Rooms group claims the entries but two: the ambient light (the Lights group) and the classic portal mirror,
 /// which works on the selected portal (the Sectors group).
 /// </remarks>
 internal sealed class RoomInteractiveCommands
@@ -101,15 +102,36 @@ internal sealed class RoomInteractiveCommands
     }
 
     /// <summary>
-    /// Deletes the selected rooms in the 2D map, or the selected room in the other modes, after the confirmation of <see cref="EditorActions.DeleteRooms"/>.
+    /// Deletes the selected rooms in the 2D map, or the selected room in the other modes, after a question.
     /// </summary>
     /// <param name="args">The arguments of the command.</param>
     private static void DeleteSelected(CommandArgs args)
     {
         if (args.Editor.Mode == EditorMode.Map2D)
-            EditorActions.DeleteRooms(args.Editor.SelectedRooms, args.Window);
+            Delete(args.Editor, args.Editor.SelectedRooms, args.Window);
         else
-            EditorActions.DeleteRooms(new[] { args.Editor.SelectedRoom }, args.Window);
+            Delete(args.Editor, [args.Editor.SelectedRoom], args.Window);
+    }
+
+    /// <summary>Deletes rooms after a question that says how many triggers go with them.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="rooms">The rooms.</param>
+    /// <param name="owner">The window that asks, or <see langword="null"/> to delete without a question.</param>
+    public static void Delete(Editor editor, IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
+        => new RoomDeletion(editor).Delete(rooms, confirm: owner is null ? null
+            : question => UserDialogs.Show(owner, question, "Delete rooms?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == MessageBoxOutcome.Yes);
+
+    /// <summary>Deletes the flip room of a room after a question that says how many triggers go with it.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="room">The room, or its flip room.</param>
+    /// <param name="owner">The window that asks.</param>
+    public static void DeleteFlipRoom(Editor editor, Room room, IWindowOwner? owner)
+    {
+        if (UserDialogs.Show(owner, DeletionNotice.FlipRoomQuestion(editor.Level, room.AlternateBaseRoom ?? room),
+            "Delete flipped room", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes)
+        {
+            new FlipRooms(editor).Delete(room);
+        }
     }
 
     /// <summary>

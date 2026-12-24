@@ -32,7 +32,7 @@ internal static class ClipboardInteractiveCommands
         if (args.Editor.Mode == EditorMode.Map2D)
         {
             if (args.Editor.SelectedObject == null)
-                EditorActions.DeleteRooms(args.Editor.SelectedRooms);
+                new RoomDeletion(args.Editor).Delete(args.Editor.SelectedRooms);
         }
         else
         {

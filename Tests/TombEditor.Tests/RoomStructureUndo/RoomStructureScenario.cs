@@ -1,5 +1,6 @@
 using System.Numerics;
 using TestSupport;
+using TombEditor.Rooms;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
@@ -118,7 +119,7 @@ internal sealed class RoomStructureScenario : IDisposable
     /// </summary>
     public Room AddFlipRoomWithoutTriggers(Room room, short group = 1)
     {
-        EditorActions.AlternateRoomEnable(room, group);
+        new FlipRooms(Editor).Make(room, group);
 
         var flip = room.AlternateRoom ?? throw new InvalidOperationException("The flip room was not created.");
 

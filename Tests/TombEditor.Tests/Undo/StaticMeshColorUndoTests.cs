@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.Numerics;
+using TombEditor.Rooms;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -94,7 +95,7 @@ public class StaticMeshColorUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;
 
-        EditorActions.RenameRoom(room, "Entrance");
+        new RoomNames(editor).Rename(room, "Entrance");
         editor.UndoManager.Undo();
 
         editor.UndoManager.PushObjectPropertiesChanged([]);

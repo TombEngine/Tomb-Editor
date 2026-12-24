@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -16,7 +17,7 @@ public class RoomStructureUndoTests
         using var scenario = new RoomStructureScenario();
         var room1 = scenario.Room1;
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteRooms([room1], null));
+        scenario.AssertRoundTrip(() => new RoomDeletion(scenario.Editor).Delete([room1]));
 
         // After the last redo the room is gone again; one more undo brings it back with its selection.
         Assert.IsNull(scenario.Level.Rooms[1]);
@@ -37,7 +38,7 @@ public class RoomStructureUndoTests
         scenario.Editor.UndoManager.PushObjectTransformed(camera);
         camera.Position = new Vector3(4096.0f, 0.0f, 4096.0f);
 
-        EditorActions.DeleteRooms([scenario.Room1], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room1]);
 
         scenario.Editor.UndoManager.Undo(); // The deletion.
         scenario.Editor.UndoManager.Undo(); // The camera move, which holds the camera and room instances.
@@ -51,7 +52,7 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        EditorActions.DeleteRooms([scenario.Room0, scenario.Room1, scenario.Room2, scenario.Room3], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room0, scenario.Room1, scenario.Room2, scenario.Room3]);
 
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
         Assert.IsNotNull(scenario.Level.Rooms[0]);
@@ -62,7 +63,7 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        EditorActions.MakeNewRoom(5);
+        new NewRooms(scenario.Editor).Make(5);
         scenario.Editor.UndoManager.Undo();
 
         Assert.IsNull(scenario.Level.Rooms[5]);
@@ -75,7 +76,7 @@ public class RoomStructureUndoTests
         using var scenario = new RoomStructureScenario();
         var room1 = scenario.Room1;
 
-        scenario.AssertRoundTrip(() => EditorActions.AlternateRoomEnable(room1, 2));
+        scenario.AssertRoundTrip(() => new FlipRooms(scenario.Editor).Make(room1, 2));
 
         Assert.IsNotNull(room1.AlternateRoom);
         Assert.AreEqual(2, room1.AlternateGroup);
@@ -93,13 +94,13 @@ public class RoomStructureUndoTests
         using var scenario = new RoomStructureScenario();
         var room1 = scenario.Room1;
 
-        EditorActions.AlternateRoomEnable(room1, 2);
+        new FlipRooms(scenario.Editor).Make(room1, 2);
         scenario.Editor.UndoManager.ClearAll();
 
         var flipRoom = room1.AlternateRoom ?? throw new InvalidOperationException("The flip room was not created.");
         scenario.Editor.SelectedRoom = flipRoom;
 
-        scenario.AssertRoundTrip(() => EditorActions.AlternateRoomDisable(room1));
+        scenario.AssertRoundTrip(() => new FlipRooms(scenario.Editor).Delete(room1));
 
         scenario.Editor.UndoManager.Undo();
 
@@ -113,7 +114,7 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        EditorActions.AlternateRoomDisable(scenario.Room1);
+        new FlipRooms(scenario.Editor).Delete(scenario.Room1);
 
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
@@ -125,11 +126,11 @@ public class RoomStructureUndoTests
         var room1 = scenario.Room1;
         var start = scenario.Fingerprint;
 
-        EditorActions.AlternateRoomEnable(room1, 1);
+        new FlipRooms(scenario.Editor).Make(room1, 1);
         var flipRoom = room1.AlternateRoom ?? throw new InvalidOperationException("The flip room was not created.");
         var flipped = scenario.Fingerprint;
 
-        EditorActions.AlternateRoomDisable(room1);
+        new FlipRooms(scenario.Editor).Delete(room1);
 
         scenario.Editor.UndoManager.Undo();
         Assert.AreEqual(flipped, scenario.Fingerprint);
@@ -233,7 +234,7 @@ public class RoomStructureUndoTests
     public void SplitRoomWithAFlipRoomUndoRemovesBothSplitRooms()
     {
         using var scenario = new RoomStructureScenario();
-        EditorActions.AlternateRoomEnable(scenario.Room1, 1);
+        new FlipRooms(scenario.Editor).Make(scenario.Room1, 1);
         scenario.Editor.UndoManager.ClearAll();
         scenario.Editor.SelectedRoom = scenario.Room1;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
@@ -278,7 +279,7 @@ public class RoomStructureUndoTests
     public void CropRoomWithAFlipRoomUndoRestoresBothRooms()
     {
         using var scenario = new RoomStructureScenario();
-        EditorActions.AlternateRoomEnable(scenario.Room1, 1);
+        new FlipRooms(scenario.Editor).Make(scenario.Room1, 1);
         scenario.Editor.UndoManager.ClearAll();
 
         scenario.AssertRoundTrip(() => EditorActions.CropRoomToArea(scenario.Room1, new RectangleInt2(2, 2, 15, 15), false));
@@ -305,8 +306,8 @@ public class RoomStructureUndoTests
     public void MergeRoomsHorizontallyWithFlipRoomsUndoRestoresAllRooms()
     {
         using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
-        EditorActions.AlternateRoomEnable(scenario.Room1, 1);
-        EditorActions.AlternateRoomEnable(scenario.Room2, 2);
+        new FlipRooms(scenario.Editor).Make(scenario.Room1, 1);
+        new FlipRooms(scenario.Editor).Make(scenario.Room2, 2);
         scenario.Editor.UndoManager.ClearAll();
 
         scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
@@ -345,7 +346,7 @@ public class RoomStructureUndoTests
     public void TransformRoomsMirrorWithFlipRoomsUndoRestoresBothVersions()
     {
         using var scenario = new RoomStructureScenario();
-        EditorActions.AlternateRoomEnable(scenario.Room1, 1);
+        new FlipRooms(scenario.Editor).Make(scenario.Room1, 1);
         scenario.Editor.UndoManager.ClearAll();
         scenario.Editor.SelectedRooms = [scenario.Room0, scenario.Room1, scenario.Room2];
         var mirror = new RectTransformation { MirrorX = true };
@@ -396,7 +397,7 @@ public class RoomStructureUndoTests
         var outsider = new CameraInstance { Position = new Vector3(1024.0f, 0.0f, 1024.0f) };
         outsideRoom.AddObject(scenario.Level, outsider);
 
-        EditorActions.DeleteRooms([scenario.Room1], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room1]);
         Assert.IsNull(scenario.Level.GlobalScriptingIdsTable[7]);
 
         // The trigger window allocates a free ID without an undo entry of its own.
@@ -420,7 +421,7 @@ public class RoomStructureUndoTests
         var outsider = new CameraInstance { Position = new Vector3(1024.0f, 0.0f, 1024.0f) };
         outsideRoom.AddObject(scenario.Level, outsider);
 
-        EditorActions.DeleteRooms([scenario.Room1], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room1]);
         outsider.LuaName = "lookout";
         var before = scenario.Fingerprint;
 
@@ -440,7 +441,7 @@ public class RoomStructureUndoTests
         var outsider = new CameraInstance { Position = new Vector3(1024.0f, 0.0f, 1024.0f) };
         outsideRoom.AddObject(scenario.Level, outsider);
 
-        EditorActions.DeleteRooms([scenario.Room1], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room1]);
         outsider.ScriptId = 12;
         outsider.LuaName = "other";
 
@@ -458,7 +459,7 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        EditorActions.DeleteRooms([scenario.Room1], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room1]);
         var pasted = scenario.AddForeignRoom(1);
         var before = scenario.Fingerprint;
 
@@ -503,7 +504,7 @@ public class RoomStructureUndoTests
         using var scenario = new RoomStructureScenario();
         var neighbor = scenario.Room0;
 
-        EditorActions.DeleteRooms([scenario.Room1], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room1]);
 
         neighbor.Sectors[7, 7].Floor.XnZn = 512;
         neighbor.Sectors[7, 7].SetFaceTexture(SectorFace.Wall_PositiveZ_QA, TombLib.Utils.TextureArea.Invisible);
@@ -528,7 +529,7 @@ public class RoomStructureUndoTests
         scenario.AddFlipRoomWithoutTriggers(scenario.Room0);
         var room1 = scenario.Room1;
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteRooms([room1], null));
+        scenario.AssertRoundTrip(() => new RoomDeletion(scenario.Editor).Delete([room1]));
     }
 
     [TestMethod]
@@ -556,7 +557,7 @@ public class RoomStructureUndoTests
         using var scenario = new RoomStructureScenario();
         var room1 = scenario.Room1;
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteRooms([room1], null));
+        scenario.AssertRoundTrip(() => new RoomDeletion(scenario.Editor).Delete([room1]));
 
         scenario.Editor.UndoManager.Undo();
 
@@ -569,7 +570,7 @@ public class RoomStructureUndoTests
         using var scenario = new RoomStructureScenario();
         var neighbor = scenario.Room0;
 
-        EditorActions.DeleteRooms([scenario.Room1], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room1]);
         var first = scenario.PeekUndoInstance().Snapshot;
         var primaryCount = first.PrimaryRooms.Count;
         var lightCount = first.Rooms.Count - primaryCount;

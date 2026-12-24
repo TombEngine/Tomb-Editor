@@ -8,6 +8,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.TextViews;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
@@ -601,8 +602,8 @@ public class RoomGroupTests
             // The context menu of the sectors and the 3D view reach the same code as the key.
             EditorActions.SplitRoom(null);
             wrappers.CreateAdjoining(RoomSide.Up);
-            EditorActions.CreateAdjoiningRoom(editor.SelectedRoom, editor.SelectedSectors, TombLib.LevelData.PortalDirection.Ceiling, true, Room.DefaultHeight);
-            EditorActions.DuplicateRoom((IWindowOwner?)null);
+            CommandRefusedException.ReportOn(editor, () => new AdjoiningRooms(editor).Make(editor.SelectedRoom, editor.SelectedSectors, TombLib.LevelData.PortalDirection.Ceiling, true, Room.DefaultHeight));
+            wrappers.Duplicate();
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));

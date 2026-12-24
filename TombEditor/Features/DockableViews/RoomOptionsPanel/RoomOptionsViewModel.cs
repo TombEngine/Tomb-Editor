@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
+using TombEditor.Rooms;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.RoomEnvironment;
@@ -160,7 +161,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
             if (selectedRoom is null)
             {
-                EditorActions.MakeNewRoom(value.Slot);
+                new NewRooms(_editor).Make(value.Slot);
                 return;
             }
 
@@ -309,7 +310,7 @@ public partial class RoomOptionsViewModel : ObservableObject
                 if (alternateGroupIndex == -1)
                 {
                     // Delete flipped room.
-                    EditorActions.AlternateRoomDisableWithWarning(room, _commandArgs.Window);
+                    RoomInteractiveCommands.DeleteFlipRoom(_editor, room, _commandArgs.Window);
                 }
                 else if (room.AlternateOpposite is { } alternateOpposite &&
                     room.AlternateGroup != alternateGroupIndex &&
@@ -328,7 +329,7 @@ public partial class RoomOptionsViewModel : ObservableObject
             else if (alternateGroupIndex != -1)
             {
                 // Create a new flipped room.
-                EditorActions.AlternateRoomEnable(room, alternateGroupIndex);
+                new FlipRooms(_editor).Make(room, alternateGroupIndex);
             }
 
             // Update combo box even if nothing changed internally to correct invalid user input.

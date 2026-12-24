@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using TombEditor.Features.Dialogs.Search;
+using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -168,7 +169,7 @@ public class DeletionNoticeTests
 
         // What the search window does after its own question named the count.
         EditorActions.DeleteObjects([mesh], null, false, announceTriggers: false);
-        EditorActions.DeleteRooms([scenario.Room2], null, announceTriggers: false);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room2], announceTriggers: false);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
     }
@@ -260,7 +261,7 @@ public class DeletionNoticeTests
         AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
         scenario.Editor.EditorEventRaised += events.Add;
 
-        EditorActions.DeleteRooms([scenario.Room2], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room2]);
 
         var message = events.OfType<Editor.MessageEvent>().Single();
 
@@ -276,7 +277,7 @@ public class DeletionNoticeTests
 
         scenario.Editor.EditorEventRaised += events.Add;
 
-        EditorActions.DeleteRooms([scenario.Room2], null);
+        new RoomDeletion(scenario.Editor).Delete([scenario.Room2]);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
     }

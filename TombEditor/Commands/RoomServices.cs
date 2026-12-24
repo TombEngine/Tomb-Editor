@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
@@ -114,9 +115,9 @@ public sealed class RoomServices : IRoomServices
         }
 
         if (slot < 0)
-            throw new CommandRefusedException(EditorActions.FullLevelMessage, PopupType.Error);
+            throw new CommandRefusedException(FreeRoomSlots.FullLevelMessage, PopupType.Error);
 
-        EditorActions.MakeNewRoom(slot, _selectResults);
+        new NewRooms(_editor.Current).Make(slot, _selectResults);
 
         return new RoomResult(slot);
     }
@@ -134,7 +135,7 @@ public sealed class RoomServices : IRoomServices
         int[] slots = [.. versions.Select(GetSlot).Order()];
         int triggers = DeletionNotice.CountForRooms(Level, versions);
 
-        EditorActions.DeleteRooms(rooms, null, announceTriggers: false);
+        new RoomDeletion(_editor.Current).Delete(rooms, announceTriggers: false);
 
         return new DeleteRoomsResult(slots, triggers);
     }
@@ -142,7 +143,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Duplicate(RoomArguments arguments)
     {
-        Room copy = EditorActions.DuplicateRoom(RoomLookup.Get(Level, arguments.Room));
+        Room copy = new NewRooms(_editor.Current).Copy(RoomLookup.Get(Level, arguments.Room));
 
         if (_selectResults)
             _editor.Current.SelectedRoom = copy;
@@ -368,7 +369,7 @@ public sealed class RoomServices : IRoomServices
             ? new SectorSelection { Region = rectangle.ToArea(arguments.Room, room) }
             : SectorSelection.None;
 
-        return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth, _selectResults)));
+        return new RoomResult(GetSlot(new AdjoiningRooms(_editor.Current).Make(room, selection, direction, true, depth, _selectResults)));
     }
 
     /// <inheritdoc />
@@ -531,7 +532,7 @@ public sealed class RoomServices : IRoomServices
         if (arguments.Name is null)
             throw new CommandInvalidArgumentsException("The name of the room is missing.");
 
-        EditorActions.RenameRoom(RoomLookup.Get(Level, arguments.Room), arguments.Name);
+        new RoomNames(_editor.Current).Rename(RoomLookup.Get(Level, arguments.Room), arguments.Name);
 
         return new RoomResult(arguments.Room);
     }

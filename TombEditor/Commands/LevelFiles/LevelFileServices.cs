@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -146,7 +147,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
 
         // Make border wall grids, as in dxtre3d
         if (current.Settings.Get(GeneralSettings.GridNewRoom))
-            EditorActions.GridWallsOfNewRoom(current.Level.Rooms[0], current.Level.Rooms[0].LocalArea);
+            new NewRooms(current).GridWalls(current.Level.Rooms[0], current.Level.Rooms[0].LocalArea);
     }
 
     /// <summary>

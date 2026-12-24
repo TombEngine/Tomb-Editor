@@ -1,3 +1,4 @@
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 
@@ -19,7 +20,7 @@ public class RedoOfRemovedObjectsTests
 
         Assert.AreEqual(2, removedPortals.Count);
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteRooms([scenario.Room1], null));
+        scenario.AssertRoundTrip(() => new RoomDeletion(scenario.Editor).Delete([scenario.Room1]));
 
         // The state after the last redo: room 1 is gone with everything in it and every trigger that pointed at its camera.
         Assert.IsNull(scenario.Level.Rooms[1]);

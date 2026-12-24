@@ -3,6 +3,7 @@
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Numerics;
 using System.Windows.Controls;
+using TombEditor.Commands;
 using TombLib;
 using TombLib.Services;
 using TombLib.Utils;
@@ -22,7 +23,7 @@ internal static class SelectedRoomWpfContextMenu
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Delete rooms", "General/trash",
-            () => EditorActions.DeleteRooms(editor.SelectedRooms, owner)));
+            () => RoomInteractiveCommands.Delete(editor, editor.SelectedRooms, owner)));
 
         menu.Items.Add(Item("Copy rooms", "General/copy",
             () => ClipboardHelper.Copy(new RoomClipboardData(editor, position))));

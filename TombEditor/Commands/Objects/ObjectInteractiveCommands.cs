@@ -341,7 +341,7 @@ internal static class ObjectInteractiveCommands
         }
 
         if (args.Editor.Mode == EditorMode.Map2D)
-            EditorActions.DeleteRooms(args.Editor.SelectedRooms, args.Window);
+            RoomInteractiveCommands.Delete(args.Editor, args.Editor.SelectedRooms, args.Window);
     }
 
     /// <summary>Deletes, after a question, the objects of the level whose wad object or model is missing.</summary>

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -82,7 +83,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         if (level.Rooms.All(static slot => slot is not null))
             throw new CommandRefusedException("The level has no free room slot for the flip room; delete a room first.", PopupType.Warning);
 
-        EditorActions.AlternateRoomEnable(room, (short)arguments.Group);
+        new FlipRooms(Current).Make(room, (short)arguments.Group);
 
         return new FlipRoomResult(Pair(level, room), true);
     }
@@ -101,7 +102,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         int group = baseRoom.AlternateGroup;
         int triggers = DeletionNotice.CountForRooms(level, [flipRoom]);
 
-        EditorActions.AlternateRoomDisable(baseRoom);
+        new FlipRooms(Current).Delete(baseRoom);
 
         return new RemoveFlipRoomResult(RoomLookup.GetSlot(level, baseRoom), flipSlot, group, triggers);
     }

@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -205,7 +206,7 @@ public class TriggerReferenceUndoTests
         var unrelated = AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room1, new RectangleInt2(7, 7, 7, 7)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => EditorActions.DeleteRooms([scenario.Room2], null));
+        scenario.AssertRoundTrip(() => new RoomDeletion(scenario.Editor).Delete([scenario.Room2]));
 
         Assert.IsNull(byTimer.Room, "The trigger whose timer is the deleted room stays behind.");
         Assert.IsNull(byExtra.Room, "The trigger whose extra is the deleted room stays behind.");
@@ -227,7 +228,7 @@ public class TriggerReferenceUndoTests
         var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(flip, new RectangleInt2(6, 6, 6, 6)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => EditorActions.AlternateRoomDisable(scenario.Room1));
+        scenario.AssertRoundTrip(() => new FlipRooms(scenario.Editor).Delete(scenario.Room1));
 
         Assert.IsNull(trigger.Room);
 
@@ -358,7 +359,7 @@ public class TriggerReferenceUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        EditorActions.MakeNewRoom(5);
+        new NewRooms(scenario.Editor).Make(5);
 
         AssertTriggerGoesBeforeItsRoom(scenario, scenario.Level.Rooms[5]);
     }
@@ -371,7 +372,7 @@ public class TriggerReferenceUndoTests
 
         scenario.Editor.SelectRoom(scenario.Room2);
 
-        var room = EditorActions.CreateAdjoiningRoom(scenario.Room2, eastWall, PortalDirection.WallPositiveX, false, 12);
+        var room = new AdjoiningRooms(scenario.Editor).Make(scenario.Room2, eastWall, PortalDirection.WallPositiveX, false, 12);
 
         Assert.AreSame(room, scenario.Editor.SelectedRoom);
         AssertTriggerGoesBeforeItsRoom(scenario, room);
@@ -406,7 +407,7 @@ public class TriggerReferenceUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        EditorActions.MakeNewRoom(5);
+        new NewRooms(scenario.Editor).Make(5);
 
         var room = scenario.Level.Rooms[5];
 

@@ -1,3 +1,4 @@
+using TombEditor.Rooms;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
@@ -13,7 +14,7 @@ public class RoomNameUndoTests
         var room = editor.SelectedRoom;
         string before = room.Name;
 
-        EditorActions.RenameRoom(room, "Entrance");
+        new RoomNames(editor).Rename(room, "Entrance");
 
         Assert.AreEqual("Entrance", room.Name);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -37,7 +38,7 @@ public class RoomNameUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;
 
-        EditorActions.RenameRoom(room, room.Name);
+        new RoomNames(editor).Rename(room, room.Name);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -56,7 +57,7 @@ public class RoomNameUndoTests
 
         editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        EditorActions.RenameRoom(second, "Second");
+        new RoomNames(editor).Rename(second, "Second");
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
 

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Rooms;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 
@@ -544,7 +545,7 @@ public class EventSetUndoTests
         third.Folder = "Folder";
 
         // An undone step leaves something to redo.
-        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
         editor.UndoManager.Undo();
 
         Assert.IsTrue(editor.UndoManager.RedoPossible);
@@ -599,7 +600,7 @@ public class EventSetUndoTests
                 messages.Enqueue(message.Message);
         };
 
-        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
 
         var viewModel = new EventSetEditorWindowViewModel(editor, true);
 
@@ -625,7 +626,7 @@ public class EventSetUndoTests
         using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
 
-        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
 
         // Two editors are open: undo works again only when both are closed, and a second close of one changes nothing.
         var first = new EventSetEditorWindowViewModel(editor, true);
@@ -649,7 +650,7 @@ public class EventSetUndoTests
         using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
 
-        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
 
         Assert.ThrowsException<InvalidOperationException>(() =>
             EventSetEditorWindowViewModel.Show(editor, true, null, _ => throw new InvalidOperationException("The window cannot be shown.")));
@@ -669,8 +670,8 @@ public class EventSetUndoTests
         var stackEvents = new EditorEventLog();
 
         // One step to undo and one to redo.
-        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
-        EditorActions.RenameRoom(editor.SelectedRoom, "Hall");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Hall");
         editor.UndoManager.Undo();
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -701,7 +702,7 @@ public class EventSetUndoTests
         // The editor closes itself on a level change, and the view calls OnWindowClosed only later, if at all.
         editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
 
-        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
         editor.UndoManager.Undo();
 
         Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);

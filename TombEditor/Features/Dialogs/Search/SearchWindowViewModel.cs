@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using TombEditor.Rooms;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -340,7 +341,7 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
 
                 // Triggers go first to avoid clashes with the objects they reference.
                 EditorActions.DeleteObjects(objectsToDelete.OrderBy(o => o is not TriggerInstance).ToList(), null, announceTriggers: false);
-                EditorActions.DeleteRooms(roomsToDelete, null, announceTriggers: false);
+                new RoomDeletion(_editor).Delete(roomsToDelete, announceTriggers: false);
             }
         }
 

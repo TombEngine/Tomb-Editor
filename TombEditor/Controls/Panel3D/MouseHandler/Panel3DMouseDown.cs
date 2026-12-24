@@ -7,6 +7,7 @@ using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands;
 using TombEditor.Commands.Objects;
+using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -147,23 +148,15 @@ namespace TombEditor.Controls.Panel3D
                         }
                         else if (_editor.Tool.Tool == EditorToolType.PortalDigger && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos))
                         {
+                            PortalDirection direction = newSectorPicking.IsVerticalPlane
+                                ? PortalInstance.GetOppositeDirection(PortalInstance.GetDirection(newSectorPicking.Face.GetDirection()))
+                                : newSectorPicking.BelongsToFloor ? PortalDirection.Floor : PortalDirection.Ceiling;
+
+                            int depth = newSectorPicking.IsVerticalPlane ? 1 : ModifierKeys.HasFlag(Keys.Shift) ? _editor.IncrementReference : _editor.IncrementReference * 4;
                             Room? newRoom = null;
 
-                            if (newSectorPicking.IsVerticalPlane)
-                            {
-                                newRoom = EditorActions.CreateAdjoiningRoom(_editor.SelectedRoom,
-                                    _editor.SelectedSectors,
-                                    PortalInstance.GetOppositeDirection(PortalInstance.GetDirection(newSectorPicking.Face.GetDirection())), false,
-                                    1, !ModifierKeys.HasFlag(Keys.Control));
-                            }
-                            else
-                            {
-                                newRoom = EditorActions.CreateAdjoiningRoom(_editor.SelectedRoom,
-                                    _editor.SelectedSectors,
-                                    newSectorPicking.BelongsToFloor ? PortalDirection.Floor : PortalDirection.Ceiling, false,
-                                    ModifierKeys.HasFlag(Keys.Shift) ? _editor.IncrementReference : _editor.IncrementReference * 4, !ModifierKeys.HasFlag(Keys.Control),
-                                    ModifierKeys.HasFlag(Keys.Alt));
-                            }
+                            CommandRefusedException.ReportOn(_editor, () => newRoom = new AdjoiningRooms(_editor).Make(_editor.SelectedRoom, _editor.SelectedSectors, direction, false, depth,
+                                !ModifierKeys.HasFlag(Keys.Control), !newSectorPicking.IsVerticalPlane && ModifierKeys.HasFlag(Keys.Alt)));
 
                             if (newRoom != null)
                             {

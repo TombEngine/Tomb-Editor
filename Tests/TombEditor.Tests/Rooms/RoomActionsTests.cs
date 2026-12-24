@@ -83,34 +83,34 @@ public sealed class RoomActionsTests
     {
         var log = new Log();
 
-        log.Write("new room", static s => { }, static s => EditorActions.MakeNewRoom(FreeSlot + 1));
-        log.Write("new room that is not selected, without a grid", static s => SetSetting(s, GeneralSettings.GridNewRoom, false), static s => EditorActions.MakeNewRoom(FreeSlot, false));
+        log.Write("new room", static s => { }, static s => new NewRooms(s.Editor).Make(FreeSlot + 1));
+        log.Write("new room that is not selected, without a grid", static s => SetSetting(s, GeneralSettings.GridNewRoom, false), static s => new NewRooms(s.Editor).Make(FreeSlot, false));
         log.Write("new room of another size, with a grid", static s =>
         {
             SetSetting(s, GeneralSettings.GridNewRoom, true);
             SetSetting(s, GeneralSettings.DefaultNewRoomSize, 7);
             s.Editor.Mode = EditorMode.Lighting;
-        }, static s => EditorActions.MakeNewRoom(FreeSlot));
-        log.Write("grid of the walls", static s => { }, static s => EditorActions.GridWallsOfNewRoom(s.Room3, new RectangleInt2(0, 0, 6, 19)));
+        }, static s => new NewRooms(s.Editor).Make(FreeSlot));
+        log.Write("grid of the walls", static s => { }, static s => new NewRooms(s.Editor).GridWalls(s.Room3, new RectangleInt2(0, 0, 6, 19)));
 
-        log.Write("rename", static s => { }, static s => EditorActions.RenameRoom(s.Room2, "Hall"));
-        log.Write("rename to the same name", static s => { }, static s => EditorActions.RenameRoom(s.Room2, "Room 2"));
+        log.Write("rename", static s => { }, static s => new RoomNames(s.Editor).Rename(s.Room2, "Hall"));
+        log.Write("rename to the same name", static s => { }, static s => new RoomNames(s.Editor).Rename(s.Room2, "Room 2"));
 
         foreach (string name in new[] { "Hall", "Hall (copy)", "Hall (copy 2)", "Hall (copy 9) of", "Hall (copy x)", "Hall (copy", "Hall (copying)" })
-            log.Write($"copy of '{name}'", s => s.Room1.Name = name, static s => EditorActions.DuplicateRoom(s.Room1));
+            log.Write($"copy of '{name}'", s => s.Room1.Name = name, static s => new NewRooms(s.Editor).Copy(s.Room1));
 
-        log.Write("copy in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => EditorActions.DuplicateRoom(s.Room1));
-        log.Write("copy in a full level", FillLevel, static s => EditorActions.DuplicateRoom(s.Room1));
+        log.Write("copy in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new NewRooms(s.Editor).Copy(s.Room1));
+        log.Write("copy in a full level", FillLevel, static s => new NewRooms(s.Editor).Copy(s.Room1));
         log.Write("room for two in a level with one free slot", static s =>
         {
             FillLevel(s);
             s.Level.Rooms[^1] = null;
         }, static s =>
         {
-            Assert.IsTrue(EditorActions.HasFreeRoomSlots(1));
-            Assert.IsFalse(EditorActions.HasFreeRoomSlots(2));
-            EditorActions.RequireFreeRoomSlots(1);
-            EditorActions.RequireFreeRoomSlots(2);
+            Assert.IsTrue(FreeRoomSlots.Has(s.Level, 1));
+            Assert.IsFalse(FreeRoomSlots.Has(s.Level, 2));
+            FreeRoomSlots.Require(s.Level, 1);
+            FreeRoomSlots.Require(s.Level, 2);
         });
 
         log.Verify();
@@ -148,23 +148,23 @@ public sealed class RoomActionsTests
                 s.Room3.Properties.FlagHorizon = true;
                 s.Room3.Properties.AmbientLight = new Vector3(0.25f, 0.5f, 0.75f);
                 s.Editor.SelectedRooms = [s.Room3];
-            }, s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(area), direction, true, 6));
+            }, s => MakeAdjoining(s, s.Room3, Select(area), direction, true, 6));
         }
 
-        log.Write("over the whole ceiling, for no selection", static s => s.Editor.SelectedRooms = [s.Room3], static s => EditorActions.CreateAdjoiningRoom(s.Room3, SectorSelection.None, PortalDirection.Ceiling, true, 2048));
+        log.Write("over the whole ceiling, for no selection", static s => s.Editor.SelectedRooms = [s.Room3], static s => MakeAdjoining(s, s.Room3, SectorSelection.None, PortalDirection.Ceiling, true, 2048));
         log.Write("without a grid and without the words of its place", static s =>
         {
             s.Editor.SelectedRooms = [s.Room3];
             SetSetting(s, InterfaceSettings.GenerateRoomDescriptions, false);
-        }, static s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(new RectangleInt2(3, 4, 6, 8)), PortalDirection.Ceiling, false, 2048));
-        log.Write("that is not selected", static s => s.Editor.SelectedRooms = [s.Room3], static s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(new RectangleInt2(3, 4, 6, 8)), PortalDirection.Floor, false, 2048, switchRoom: false));
-        log.Write("of a room that is not selected", static s => { }, static s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(new RectangleInt2(3, 4, 6, 8)), PortalDirection.Floor, false, 2048));
+        }, static s => MakeAdjoining(s, s.Room3, Select(new RectangleInt2(3, 4, 6, 8)), PortalDirection.Ceiling, false, 2048));
+        log.Write("that is not selected", static s => s.Editor.SelectedRooms = [s.Room3], static s => MakeAdjoining(s, s.Room3, Select(new RectangleInt2(3, 4, 6, 8)), PortalDirection.Floor, false, 2048, select: false));
+        log.Write("of a room that is not selected", static s => { }, static s => MakeAdjoining(s, s.Room3, Select(new RectangleInt2(3, 4, 6, 8)), PortalDirection.Floor, false, 2048));
         log.Write("of a flipped room in the lighting mode", static s =>
         {
             Flip(s, s.Room3);
             s.Editor.SelectedRooms = [s.Room3.AlternateRoom];
             s.Editor.Mode = EditorMode.Lighting;
-        }, static s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(new RectangleInt2(3, 4, 6, 8)), PortalDirection.Floor, false, 2048));
+        }, static s => MakeAdjoining(s, s.Room3, Select(new RectangleInt2(3, 4, 6, 8)), PortalDirection.Floor, false, 2048));
 
         foreach (PortalDirection direction in new[] { PortalDirection.Ceiling, PortalDirection.Floor })
         {
@@ -172,22 +172,22 @@ public sealed class RoomActionsTests
             {
                 ShapeRoom(s.Room3);
                 s.Editor.SelectedRooms = [s.Room3];
-            }, s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(inside), direction, true, 2048, clearAdjoiningArea: true));
+            }, s => MakeAdjoining(s, s.Room3, Select(inside), direction, true, 2048, flattenArea: true));
         }
 
-        log.Write("refused inside the border walls", static s => { }, static s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(new RectangleInt2(0, 0, 0, 0)), PortalDirection.Ceiling, false, 6));
-        log.Write("refused over a portal", static s => { }, static s => EditorActions.CreateAdjoiningRoom(s.Room1, Select(new RectangleInt2(0, 3, 0, 5)), PortalDirection.WallNegativeX, false, 6));
-        log.Write("refused for sectors that are not a rectangle", static s => { }, static s => EditorActions.CreateAdjoiningRoom(
-            s.Room3, new SectorSelection { Region = new SectorRegion(new RectangleInt2(3, 3, 5, 5)).Without(new VectorInt2(4, 4)) }, PortalDirection.Ceiling, false, 6));
+        log.Write("refused inside the border walls", static s => { }, static s => MakeAdjoining(s, s.Room3, Select(new RectangleInt2(0, 0, 0, 0)), PortalDirection.Ceiling, false, 6));
+        log.Write("refused over a portal", static s => { }, static s => MakeAdjoining(s, s.Room1, Select(new RectangleInt2(0, 3, 0, 5)), PortalDirection.WallNegativeX, false, 6));
+        log.Write("refused for sectors that are not a rectangle", static s => { }, static s => MakeAdjoining(
+            s, s.Room3, new SectorSelection { Region = new SectorRegion(new RectangleInt2(3, 3, 5, 5)).Without(new VectorInt2(4, 4)) }, PortalDirection.Ceiling, false, 6));
 
         foreach (PortalDirection direction in new[] { PortalDirection.WallNegativeX, PortalDirection.WallPositiveX, PortalDirection.WallNegativeZ, PortalDirection.WallPositiveZ })
         {
-            log.Write($"{direction} refused away from the border, before a full level", FillLevel, s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(inside), direction, false, 6));
-            log.Write($"{direction} refused in a full level", FillLevel, s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(sides.Last(side => side.Direction == direction).Area), direction, false, 6));
+            log.Write($"{direction} refused away from the border, before a full level", FillLevel, s => MakeAdjoining(s, s.Room3, Select(inside), direction, false, 6));
+            log.Write($"{direction} refused in a full level", FillLevel, s => MakeAdjoining(s, s.Room3, Select(sides.Last(side => side.Direction == direction).Area), direction, false, 6));
         }
 
-        log.Write("Ceiling refused in a full level", FillLevel, s => EditorActions.CreateAdjoiningRoom(s.Room3, Select(border), PortalDirection.Ceiling, false, 6));
-        log.Write("refused as an exception", FillLevel, s => EditorActions.CreateAdjoiningRoomOrRefuse(s.Room3, Select(border), PortalDirection.Ceiling, false, 6));
+        log.Write("Ceiling refused in a full level", FillLevel, s => MakeAdjoining(s, s.Room3, Select(border), PortalDirection.Ceiling, false, 6));
+        log.Write("refused as an exception", FillLevel, s => new AdjoiningRooms(s.Editor).Make(s.Room3, Select(border), PortalDirection.Ceiling, false, 6));
 
         log.Verify();
     }
@@ -201,19 +201,19 @@ public sealed class RoomActionsTests
         {
             s.Editor.SelectRoom(s.Room3);
             s.Editor.SelectRoom(s.Room1);
-        }, static s => EditorActions.DeleteRooms([s.Room1]));
+        }, static s => new RoomDeletion(s.Editor).Delete([s.Room1]));
         log.Write("the selected room and the one before", static s =>
         {
             s.Editor.SelectRoom(s.Room2);
             s.Editor.SelectRoom(s.Room1);
-        }, static s => EditorActions.DeleteRooms([s.Room1, s.Room2]));
-        log.Write("a room that is not selected", static s => { }, static s => EditorActions.DeleteRooms([s.Room2]));
-        log.Write("in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => EditorActions.DeleteRooms([s.Room2]));
-        log.Write("without the notice of the triggers", static s => { }, static s => EditorActions.DeleteRooms([s.Room1], announceTriggers: false));
-        log.Write("next to a flipped room", static s => Flip(s, s.Room2), static s => EditorActions.DeleteRooms([s.Room1]));
-        log.Write("a flipped room, given twice", static s => Flip(s, s.Room1), static s => EditorActions.DeleteRooms([s.Room1, s.Room1.AlternateRoom, s.Room1]));
-        log.Write("all rooms", static s => { }, static s => EditorActions.DeleteRooms(s.Level.ExistingRooms));
-        log.Write("no room", static s => { }, static s => EditorActions.DeleteRooms([]));
+        }, static s => new RoomDeletion(s.Editor).Delete([s.Room1, s.Room2]));
+        log.Write("a room that is not selected", static s => { }, static s => new RoomDeletion(s.Editor).Delete([s.Room2]));
+        log.Write("in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new RoomDeletion(s.Editor).Delete([s.Room2]));
+        log.Write("without the notice of the triggers", static s => { }, static s => new RoomDeletion(s.Editor).Delete([s.Room1], announceTriggers: false));
+        log.Write("next to a flipped room", static s => Flip(s, s.Room2), static s => new RoomDeletion(s.Editor).Delete([s.Room1]));
+        log.Write("a flipped room, given twice", static s => Flip(s, s.Room1), static s => new RoomDeletion(s.Editor).Delete([s.Room1, s.Room1.AlternateRoom, s.Room1]));
+        log.Write("all rooms", static s => { }, static s => new RoomDeletion(s.Editor).Delete(s.Level.ExistingRooms));
+        log.Write("no room", static s => { }, static s => new RoomDeletion(s.Editor).Delete([]));
 
         log.Verify();
     }
@@ -223,17 +223,17 @@ public sealed class RoomActionsTests
     {
         var log = new Log();
 
-        log.Write("made", static s => s.Room1.Properties.Locked = true, static s => EditorActions.AlternateRoomEnable(s.Room1, 3));
-        log.Write("made in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => EditorActions.AlternateRoomEnable(s.Room1, 3));
-        log.Write("deleted", static s => Flip(s, s.Room1), static s => EditorActions.AlternateRoomDisable(s.Room1));
+        log.Write("made", static s => s.Room1.Properties.Locked = true, static s => new FlipRooms(s.Editor).Make(s.Room1, 3));
+        log.Write("made in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new FlipRooms(s.Editor).Make(s.Room1, 3));
+        log.Write("deleted", static s => Flip(s, s.Room1), static s => new FlipRooms(s.Editor).Delete(s.Room1));
         log.Write("deleted while it is selected and triggers point at it", static s =>
         {
             Room flip = Flip(s, s.Room1);
 
             s.Room3.AddObject(s.Level, new TriggerInstance(new RectangleInt2(6, 6, 6, 6)) { TargetType = TriggerTargetType.FlipMap, Target = flip });
             s.Editor.SelectedRoom = flip;
-        }, static s => EditorActions.AlternateRoomDisable(s.Room1.AlternateRoom));
-        log.Write("of a room that has none", static s => { }, static s => EditorActions.AlternateRoomDisable(s.Room1));
+        }, static s => new FlipRooms(s.Editor).Delete(s.Room1.AlternateRoom));
+        log.Write("of a room that has none", static s => { }, static s => new FlipRooms(s.Editor).Delete(s.Room1));
 
         log.Verify();
     }
@@ -430,6 +430,16 @@ public sealed class RoomActionsTests
         log.Verify();
     }
 
+    // As the tools of the 3D view make it: a refusal is a message.
+    private static Room? MakeAdjoining(RoomStructureScenario scenario, Room room, SectorSelection selection, PortalDirection direction, bool grid, int depth, bool select = true, bool flattenArea = false)
+    {
+        Room? made = null;
+
+        CommandRefusedException.ReportOn(scenario.Editor, () => made = new AdjoiningRooms(scenario.Editor).Make(room, selection, direction, grid, depth, select, flattenArea));
+
+        return made;
+    }
+
     private static Room Merge(IEnumerable<Room> rooms)
         => EditorActions.MergeRoomsHorizontally(rooms, static _ => true, static (_, _) => true);
 
@@ -442,7 +452,7 @@ public sealed class RoomActionsTests
     // A flip room; the step of the undo history that made it is forgotten.
     private static Room Flip(RoomStructureScenario scenario, Room room)
     {
-        EditorActions.AlternateRoomEnable(room, 1);
+        new FlipRooms(scenario.Editor).Make(room, 1);
         scenario.Editor.UndoManager.ClearAll();
 
         return room.AlternateRoom;

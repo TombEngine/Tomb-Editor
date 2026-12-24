@@ -23,7 +23,7 @@ namespace TombEditor.Commands.Building;
 
 /// <summary>
 /// The cores of the building blocks (<see cref="IBuildingServices"/>): each one plans its block with the planners of <c>TombLib.LevelData.Building</c>, which
-/// check everything before a change, and then runs the editor operations that the low-level commands run: <see cref="EditorActions.CreateAdjoiningRoomOrRefuse"/>
+/// check everything before a change, and then runs the editor operations that the low-level commands run: <see cref="AdjoiningRooms.Make"/>
 /// (<c>rooms.create-adjoining</c>), <see cref="RoomPortals.Create"/> (<c>geometry.add-portal</c>), the floor heights of an area with a geometry undo
 /// step (as <c>geometry.flatten</c>), <see cref="IObjectServices.Place"/> (<c>objects.add</c>) and <see cref="EditorActions.AddTriggers"/>. The command run
 /// gathers their undo steps into one, named after the command.
@@ -61,7 +61,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         CorridorPlan plan = Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 
-        Room corridor = EditorActions.CreateAdjoiningRoomOrRefuse(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, switchRoom: false);
+        Room corridor = new AdjoiningRooms(Current).Make(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, select: false);
 
         if (corridor.SectorPos != plan.SectorPosition || corridor.NumXSectors != plan.SizeX || corridor.NumZSectors != plan.SizeZ)
             throw new InvalidOperationException("The corridor room was not made where the plan put it.");

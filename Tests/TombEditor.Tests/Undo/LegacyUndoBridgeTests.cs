@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Localization;
 using System.Reflection;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombLib.Services;
 using TombLib.Utils;
@@ -24,8 +25,8 @@ public class LegacyUndoBridgeTests
         using var editor = UndoTestSupport.CreateEditor();
         var bridge = editor.UndoManager.Bridge;
 
-        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
-        EditorActions.RenameRoom(editor.SelectedRoom, "Hall");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Hall");
 
         CollectionAssert.AreEqual(new[] { "Change room properties", "Change room properties" }, bridge.History.UndoDescriptions.ToArray());
         Assert.AreEqual(2, CountUndoSteps(editor));
@@ -451,7 +452,7 @@ public class LegacyUndoBridgeTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
 
