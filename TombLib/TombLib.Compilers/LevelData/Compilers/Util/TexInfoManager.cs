@@ -12,7 +12,6 @@ using TombLib.IO;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
-using TombLib.Wad;
 
 namespace TombLib.LevelData.Compilers.Util
 {
@@ -53,7 +52,7 @@ namespace TombLib.LevelData.Compilers.Util
         // List of parent textures should contain all "ancestor" texture areas in which all variations
         // are placed, including mirrored and rotated ones.
 
-        private List<ParentTextureArea> _parentTextures = new List<ParentTextureArea>();
+        private readonly TextureAreaCollection _parentTextures = new(TexInfoLookupRules.Classic);
 
         // MaxTileSize defines maximum size to which parent can be inflated by incoming child, if
         // inflation is allowed.
@@ -104,237 +103,30 @@ namespace TombLib.LevelData.Compilers.Util
             }
         }
 
-        // ParentTextureArea is a texture area which contains all other texture areas which are
-        // completely inside current one. Bumpmapping parameter define that parent is different,
-        // hence two TextureAreas with same UV coordinates but with different BumpLevel will be 
-        // saved as different parents.
-
-        public class ParentTextureArea
-        {
-            public VectorInt2 PositionInPage { get; set; }
-            public int Page { get; set; }
-            public PagePadding Padding { get; set; }
-            public bool SqueezeAndDuplicate { get; set; } // Needed for UVRotate
-
-            public Texture Texture { get; private set; }
-            public TextureDestination Destination { get; set; }
-
-            // Waterfall textures need to stay on top of texture page without
-            // padding, because of extremely ugly Core Design waterfall UVRotate hack.
-            private bool _topmostAndUnpadded;
-            public bool TopmostAndUnpadded
-            {
-                get { return _topmostAndUnpadded; }
-                set { if (value) _topmostAndUnpadded = value; }
-            }
-
-            private Rectangle2 _area;
-            public Rectangle2 Area
-            {
-                get { return _area; }
-                set { _area = ParentTextureAreaBounds.Grow(_area, value, Children); }
-            }
-
-            public List<ChildTextureArea> Children;
-
-            // Generates new ParentTextureArea from raw texture coordinates.
-            public ParentTextureArea(TextureArea texture, TextureDestination destination)
-            {
-                // Round area to nearest pixel to prevent rounding errors further down the line.
-                // Use ParentArea to create a parent for textures which were applied with group texturing tools.
-                _area = texture.ParentArea.IsZero ? texture.GetRect().Round() : texture.ParentArea.Round();
-                Initialize(texture.Texture, destination);
-            }
-
-            // Generates new ParentTextureArea from given area in texture.
-            public ParentTextureArea(Rectangle2 area, Texture texture, TextureDestination destination)
-            {
-                _area = area;
-                Initialize(texture, destination);
-            }
-
-            private void Initialize(Texture texture, TextureDestination destination)
-            {
-                Children = new List<ChildTextureArea>();
-
-                Texture = texture;
-                Destination = destination;
-                SqueezeAndDuplicate = false;
-            }
-
-            // Compare parent's properties with incoming texture properties.
-            public bool ParametersSimilar(TextureArea incomingTexture, TextureDestination destination)
-            {
-                if (Destination != destination)
-                    return false;
-
-                // See if texture is the same
-                TextureHashed incoming = incomingTexture.Texture as TextureHashed;
-                TextureHashed current = Texture as TextureHashed;
-
-                // First case here should never happen, unless we find a way to texture rooms
-                // with WAD textures or vice versa.
-                if ((incoming == null) != (current == null))
-                    return false;
-                else if (incoming != null)
-                    return incoming.Hash == current.Hash;
-                else
-                    return incomingTexture.Texture.GetHashCode() == Texture.GetHashCode();
-            }
-
-            // Compare raw bitmap data of given area with incoming texture
-            public TextureArea? TextureSimilar(TextureArea texture)
-            {
-                // Only scan if:
-                //  - Parent is room texture
-                //  - Parent's texture isn't the same as incoming texture
-                //  - Incoming texture is either from imported geometry or wad
-
-                if (Texture != texture.Texture && Texture is LevelTexture &&
-                   (texture.Texture is ImportedGeometryTexture || texture.Texture is WadTexture))
-                {
-                    var rr = texture.GetRect();
-                    var pp0 = texture.Texture.Image.GetPixel((int)rr.TopLeft.X, (int)rr.TopLeft.Y);
-                    var pp1 = texture.Texture.Image.GetPixel((int)rr.TopRight.X - 1, (int)rr.TopRight.Y);
-                    var pp2 = texture.Texture.Image.GetPixel((int)rr.BottomRight.X - 1, (int)rr.BottomRight.Y - 1);
-                    var pp3 = texture.Texture.Image.GetPixel((int)rr.BottomLeft.X, (int)rr.BottomLeft.Y - 1);
-                    var pp4 = texture.Texture.Image.GetPixel((int)rr.Width / 2, (int)rr.Height / 2);
-
-                    foreach (var child in Children)
-                    {
-                        // Compare size. If no match, it's not similar texture
-                        var r = child.GetRect();
-                        if (r.Width != rr.Width || r.Height != rr.Height)
-                            continue;
-
-                        // Compare 4 corner pixels and center to quickly filter out wrong results
-                        var p0 = Texture.Image.GetPixel((int)r.TopLeft.X, (int)r.TopLeft.Y);
-                        var p1 = Texture.Image.GetPixel((int)r.TopRight.X - 1, (int)r.TopRight.Y);
-                        var p2 = Texture.Image.GetPixel((int)r.BottomRight.X - 1, (int)r.BottomRight.Y - 1);
-                        var p3 = Texture.Image.GetPixel((int)r.BottomLeft.X, (int)r.BottomLeft.Y - 1);
-                        var p4 = texture.Texture.Image.GetPixel((int)r.Width / 2, (int)r.Height / 2);
-                        if (p0 != pp0 || p1 != pp1 || p2 != pp2 || p3 != pp3 || p4 != pp4)
-                            continue;
-
-                        // All pixels match. Now compare all raw data
-                        var hash1 = Hash.FromByteArray(texture.Texture.Image.ToByteArray(rr));
-                        var hash2 = Hash.FromByteArray(Texture.Image.ToByteArray(r));
-
-                        if (hash1 == hash2)
-                        {
-                            // Replace texture set with found one and substitute texture coordinates
-                            var newtex = texture;
-                            var shift = r.TopLeft - rr.TopLeft;
-                            newtex.Texture = Texture;
-                            newtex.TexCoord0 += shift;
-                            newtex.TexCoord1 += shift;
-                            newtex.TexCoord2 += shift;
-                            if (child.AbsCoord.Length > 3)
-                                newtex.TexCoord3 += shift;
-                            else
-                                newtex.TexCoord3 = newtex.TexCoord2;
-
-                            return newtex;
-                        }
-                    }
-                }
-
-                return null;
-            }
-
-            // Check if bumpmapping could be assigned to parent.
-            // NOTE: This function is only used to check if bumpmap is possible, DO NOT use it to check ACTUAL bumpmap level!
-            public BumpMappingLevel BumpLevel(TRVersion.Game version)
-            {
-                if (Texture is LevelTexture && EngineSpec.OfOrUnknown(version).Textures.GetsBumpMaps)
-                {
-                    var tex = Texture as LevelTexture;
-                    if (!String.IsNullOrEmpty(tex.BumpPath))
-                        return BumpMappingLevel.Level1; // tomb4 doesn't care about specific flag value
-                    else
-                    {
-                        var bumpLevel = tex.GetBumpMappingLevelFromTexCoord(Area.GetMid());
-                        return bumpLevel.HasValue ? bumpLevel.Value : BumpMappingLevel.None;
-                    }
-                }
-                return BumpMappingLevel.None;
-            }
-
-            // Checks if parameters are similar to another texture area, and if so,
-            // also checks if texture area is enclosed in parent's area.
-            public bool IsPotentialParent(TextureArea texture, TextureDestination destination, bool allowOverlaps, uint maxOverlappedSize)
-                => ParametersSimilar(texture, destination) && ParentTextureAreaBounds.CanTake(_area, texture.GetRect(), allowOverlaps, maxOverlappedSize);
-
-            // Checks if incoming texture is similar in parameters and encloses parent area.
-            public bool IsPotentialChild(TextureArea texture, TextureDestination destination)
-                => (ParametersSimilar(texture, destination) && texture.GetRect().Round().Contains(_area));
-
-            // Adds texture as a child to existing parent, with recalculating coordinates to relative.
-            public ChildTextureArea AddChild(TextureArea texture, bool isForTriangle)
-            {
-                var child = ChildTextureArea.Of(texture, isForTriangle, Area.Start);
-                Children.Add(child);
-
-                // Expand parent area, if needed
-                var rect = texture.GetRect();
-                if (!Area.Contains(rect))
-                    Area = Area.Union(rect).Round();
-
-                return child;
-            }
-
-            // Moves child to another parent. This is intended to work only within same texture set.
-            public void MoveChild(ChildTextureArea child, ParentTextureArea newParent)
-                => newParent.Children.Add(child.RelativeTo(newParent.Area.Start));
-
-            // Moves child to another parent by absolute coordinate. This is intended to work between texture sets.
-            public void MoveChildWithoutRepositioning(ChildTextureArea child, ParentTextureArea newParent)
-                => newParent.Children.Add(child.MovedTo(newParent.Area.Start));
-
-            public void MergeParents(List<ParentTextureArea> parentList, List<ParentTextureArea> parents)
-            {
-                foreach (var parent in parents)
-                {
-                    Area = Area.Union(parent.Area);
-                    TopmostAndUnpadded |= parent.TopmostAndUnpadded; // Refresh topmost flag
-
-                    foreach (var child in parent.Children)
-                        parent.MoveChild(child, this);
-
-                    parent.Children.Clear();
-                }
-
-                parents.ForEach(item => parentList.Remove(item));
-            }
-        }
-
         // ParentAnimatedTexture contains all precompiled frames of a specific anim texture set.
         // Since animated textures can overlap (especially with animators), we store list of frames
         // as a list of parents. Children and parents are added in sequential order, so no sorting
         // must be made on CompiledAnimation.
 
-        public class ParentAnimatedTexture : ICloneable
+        private class ParentAnimatedTexture
         {
-            public ParentAnimatedTexture Clone()
+            // Copies the frames with the blend mode and the pages of the face that shows them.
+            public ParentAnimatedTexture CopyFor(in TextureRequest request)
             {
                 var result = new ParentAnimatedTexture(Origin) { ShowsPart = ShowsPart };
-                result.CompiledAnimation = new List<ParentTextureArea>();
 
-                foreach (var parent in CompiledAnimation)
+                foreach (var parent in CompiledAnimation.Parents)
                 {
-                    var newParent = new ParentTextureArea(parent.Area, parent.Texture, parent.Destination);
-
-                    // Squeeze and duplicate bitmap data for UVRotate texture sets
-                    newParent.SqueezeAndDuplicate = Origin.IsUvRotate;
+                    var newParent = new ParentTextureArea(parent.Area, parent.Texture, request.Destination) { IsScrolled = Origin.IsUvRotate };
 
                     foreach (var child in parent.Children)
-                        newParent.Children.Add(child.Clone());
+                        newParent.AddChild(child.CopyWith(request.Area.BlendMode));
 
                     result.CompiledAnimation.Add(newParent);
                 }
+
                 return result;
             }
-            object ICloneable.Clone() => Clone();
 
             public AnimatedTextureSet Origin;
 
@@ -342,7 +134,7 @@ namespace TombLib.LevelData.Compilers.Util
             // takes it; a face that shows the same pixels as an ordinary texture stays still.
             public bool ShowsPart;
 
-            public List<ParentTextureArea> CompiledAnimation = new List<ParentTextureArea>();
+            public readonly TextureAreaCollection CompiledAnimation = new(TexInfoLookupRules.Classic);
 
             public ParentAnimatedTexture(AnimatedTextureSet origin)
             {
@@ -364,7 +156,7 @@ namespace TombLib.LevelData.Compilers.Util
             public ObjectTexture(ParentTextureArea parent, ChildTextureArea child, TRVersion.Game version, float maxTextureSize)
             {
                 BlendMode = child.BlendMode;
-                BumpLevel = parent.BumpLevel(version);
+                BumpLevel = EngineSpec.OfOrUnknown(version).Textures.GetsBumpMaps ? parent.GetBumpLevel() : BumpMappingLevel.None;
                 IsForRoom = parent.Destination == TextureDestination.RoomOrAggressive;
                 ClassicFileFormat format = ClassicFileFormat.Of(version);
 
@@ -376,9 +168,8 @@ namespace TombLib.LevelData.Compilers.Util
                 var coords = new Vector2[4];
                 for (int i = 0; i < child.RelCoord.Length; i++)
                 {
-                    coords[i] = new Vector2(child.RelCoord[i].X + (float)(parent.PositionInPage.X + parent.Padding.Left),
-                                            child.RelCoord[i].Y + (float)(parent.PositionInPage.Y + parent.Padding.Top));
-                    
+                    coords[i] = child.RelCoord[i] + parent.PicturePosition;
+
                     // If padding exists, apply half-pixel blow-up as countermeasure for hardcoded TR4-5 AdjustUV mapping correction.
                     if (format.CompensatesTextureAdjustment)
                         coords[i] -= IsForTriangle ? TextureExtensions.CompensationTris[UVAdjustmentFlag, i] :
@@ -446,26 +237,6 @@ namespace TombLib.LevelData.Compilers.Util
             GenerateAnimLookups(_level.Settings.AnimatedTextureSets);  // Generate anim texture lookup table
         }
 
-        // Adds a texture area to a parent area that holds it, or as a new parent area which takes in the ones that it holds. Frames of an animation may also join a parent that they overlap.
-
-        private ChildTextureArea AddArea(TextureArea texture, List<ParentTextureArea> parentList, TextureDestination destination, bool isForTriangle, bool allowOverlaps)
-        {
-            foreach (var parent in parentList)
-            {
-                if (parent.IsPotentialParent(texture, destination, allowOverlaps, MaxTileSize))
-                    return parent.AddChild(texture, isForTriangle);
-            }
-
-            var heldParents = parentList.Where(item => item.IsPotentialChild(texture, destination)).ToList();
-            var newParent = new ParentTextureArea(texture, destination);
-            var child = newParent.AddChild(texture, isForTriangle);
-
-            newParent.MergeParents(parentList, heldParents);
-            parentList.Add(newParent);
-
-            return child;
-        }
-
         public struct Result
         {
             // TexInfoIndex is saved as int for forward compatibility with engines such as TombEngine.
@@ -503,59 +274,15 @@ namespace TombLib.LevelData.Compilers.Util
             }
         }
 
-        // Gets existing TexInfo child index if there is similar one in parent textures list.
+        // Gets the texture info of the animation frame that a face shows, if the animation has one.
 
-        private Result? GetTexInfo(TextureRequest request, List<ParentTextureArea> parentList, bool checkParameters = true, bool scanOtherSets = false, float lookupMargin = 0.0f)
+        private static Result? FindFrame(TextureRequest request, ParentAnimatedTexture animation, bool anyBlendMode, bool findCopies)
         {
-            var areaToLook = request.Area;
-            var isForTriangle = request.IsForTriangle;
+            if (animation.CompiledAnimation.FindNear(request, _animTextureLookupMargin, anyBlendMode, findCopies) is not { } match)
+                return null;
 
-            var lookupCoordinates = new Vector2[isForTriangle ? 3 : 4];
-            for (int i = 0; i < lookupCoordinates.Length; i++)
-                lookupCoordinates[i] = areaToLook.GetTexCoord(i);
-
-            foreach (var parent in parentList)
-            {
-                // Parents with different attributes are quickly discarded
-                if (!parent.ParametersSimilar(areaToLook, request.Destination))
-                {
-                    // Try to identify if similar texture info from another texture set is present 
-                    // by checking hash of the image area. If match is found, substitute lookup coordinates.
-
-                    if (!scanOtherSets) continue;
-
-                    var sr = parent.TextureSimilar(areaToLook);
-                    if (!sr.HasValue) continue;
-
-                    for (int i = 0; i < lookupCoordinates.Length; i++)
-                        lookupCoordinates[i] = sr.Value.GetTexCoord(i);
-                }
-
-                // Extract each children's absolute coordinates and compare them to incoming texture coordinates.
-                foreach (var child in parent.Children)
-                {
-                    // If parameters are different, children is quickly discarded from comparison.
-                    if ((checkParameters && areaToLook.BlendMode != child.BlendMode) || child.IsForTriangle != isForTriangle)
-                        continue;
-
-                    // Test if coordinates are mutually equal and return resulting rotation if they are
-                    var result = TexInfoLookupRules.Classic.FindRotation(child.AbsCoord, lookupCoordinates, lookupMargin);
-                    if (result != TexInfoLookupRules.NoMatch)
-                    {
-                        // Refresh topmost flag, as same texture may be applied to faces with different topmost priority
-                        parent.TopmostAndUnpadded |= request.TopmostAndUnpadded;
-
-                        // Refresh parent area (only in case it's from the same texture set, otherwise clashes are possible)
-                        if (areaToLook.Texture == parent.Texture && !areaToLook.ParentArea.IsZero)
-                            parent.Area = areaToLook.ParentArea;
-
-                        // Child is rotation-wise equal to incoming area
-                        return new Result() { TexInfoIndex = child.TexInfoIndex, Rotation = (byte)result };
-                    }
-                }
-            }
-
-            return null; // No equal entry, new should be created
+            match.Parent.Use(request);
+            return new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation };
         }
 
         // Gets the texture info for what a face asks for.
@@ -607,7 +334,7 @@ namespace TombLib.LevelData.Compilers.Util
                     // If current animation set is UVRotate set and UVRotate hack is needed, pass the texture as quad
                     var toQuad = actualTex.Origin.IsUvRotate && uvRotateHack;
 
-                    var existing = GetTexInfo(toQuad ? quadRequest : animationRequest, actualTex.CompiledAnimation, true, remapAnimatedTextures, _animTextureLookupMargin);
+                    var existing = FindFrame(toQuad ? quadRequest : animationRequest, actualTex, false, remapAnimatedTextures);
                     if (existing.HasValue)
                         return new Result() { ConvertToQuad = toQuad, Rotation = existing.Value.Rotation, TexInfoIndex = existing.Value.TexInfoIndex };
 
@@ -621,7 +348,7 @@ namespace TombLib.LevelData.Compilers.Util
                     var toQuad = refTex.Origin.IsUvRotate && uvRotateHack;
 
                     // If reference set found, generate actual one and immediately return fresh result
-                    if (GetTexInfo(toQuad ? quadRequest : animationRequest, refTex.CompiledAnimation, false, remapAnimatedTextures, _animTextureLookupMargin).HasValue)
+                    if (FindFrame(toQuad ? quadRequest : animationRequest, refTex, true, remapAnimatedTextures).HasValue)
                     {
                         GenerateAnimTexture(refTex, request);
                         var result = AddTexture(request);
@@ -661,37 +388,31 @@ namespace TombLib.LevelData.Compilers.Util
             return FindIn(_actualAnimTextures[^1]) ?? throw new InvalidOperationException("The part of an animation frame is not in the animation made from it.");
 
             Result? FindIn(ParentAnimatedTexture animation)
-                => GetTexInfo(request, animation.CompiledAnimation, lookupMargin: AnimatedTexturePart.LookupMargin);
+            {
+                return animation.CompiledAnimation.FindNear(request, AnimatedTexturePart.LookupMargin, false, false) is { } match
+                    ? new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation }
+                    : null;
+            }
         }
 
         // Gets the texture info of an area that belongs to no animation, a new one when no face showed the area before.
 
         private Result AddOrdinaryTexture(TextureRequest request)
         {
-            if (GetTexInfo(request, _parentTextures) is { } existing)
-                return existing;
+            if (_parentTextures.Find(request) is not { } match)
+            {
+                match = _parentTextures.Add(request);
+                match.Child.TexInfoIndex = TexInfoCount++;
+            }
 
-            // The first corner of a new area is its top left one, so that faces which show it turned share it.
-            AddArea(request.Area.GetCanonicalTexture(request.IsForTriangle), _parentTextures, request.Destination, request.IsForTriangle, false).TexInfoIndex = TexInfoCount++;
-
-            return GetTexInfo(request, _parentTextures) ?? throw new InvalidOperationException("The texture area is not among the areas to which it was added.");
+            match.Parent.Use(request);
+            return new Result { TexInfoIndex = match.Child.TexInfoIndex, Rotation = match.Rotation };
         }
 
         // Adds a frame to an animation. It is not compared with the others, because an animation can show the same area more than once.
 
-        private void AddFrame(TextureArea frame, int frameNumber, List<ParentTextureArea> animation, bool isForTriangle)
-            => AddArea(frame, animation, TextureDestination.RoomOrAggressive, isForTriangle, true).FrameNumber = frameNumber;
-
-        // Scan and set alpha-test blending mode for opaque textures.
-        // To speed up the process, all children whose parent region contains alpha, is also marked as
-        // alpha.
-
-        private void SortOutAlpha(TRVersion.Game version, List<ParentTextureArea> parentList)
-        {
-            bool hasAlphaBlending = EngineSpec.OfOrUnknown(version).Textures.HasAlphaBlending;
-
-            Parallel.For(0, parentList.Count, i => TextureAlpha.Resolve(parentList[i].Texture, parentList[i].Area, parentList[i].Children, hasAlphaBlending));
-        }
+        private void AddFrame(TextureArea frame, int frameNumber, TextureAreaCollection animation, bool isForTriangle)
+            => animation.Add(frame, TextureDestination.RoomOrAggressive, isForTriangle, MaxTileSize).Child.FrameNumber = frameNumber;
 
         // Generates list of dummy lookup animated textures.
 
@@ -722,45 +443,14 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void GenerateAnimTexture(ParentAnimatedTexture reference, TextureRequest request)
         {
-            var refCopy = reference.Clone();
-            foreach (var parent in refCopy.CompiledAnimation)
-            {
-                parent.Destination = request.Destination;
-
-                foreach (var child in parent.Children)
-                    child.BlendMode = request.Area.BlendMode;
-            }
+            var refCopy = reference.CopyFor(request);
 
             // Sort and assign TexInfo indices for frames by the order they were created in reference animation
-            var orderedFrameList = refCopy.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.FrameNumber);
+            var orderedFrameList = refCopy.CompiledAnimation.Parents.SelectMany(x => x.Children).OrderBy(c => c.FrameNumber);
             foreach (var frame in orderedFrameList)
                 frame.TexInfoIndex = TexInfoCount++;
 
             _actualAnimTextures.Add(refCopy);
-        }
-
-        // Finds visually similar image areas across all parents and unifies them. This step drastically
-        // reduces texture page usage if lots of objects with duplicated textures are used. This process is lossy.
-
-        private void CleanUp(ref List<ParentTextureArea> textures)
-        {
-            var result = new Dictionary<(Hash, int Width, int Height), ParentTextureArea>();
-
-            foreach (var tex in textures) // Do not parallelize this. For some reason it breaks everything.
-            {
-                // The pixels alone do not tell the shape: areas of one color with 64x16 and 32x32 pixels hold the same bytes.
-                var picture = (Hash.FromByteArray(tex.Texture.Image.ToByteArray(tex.Area)), (int)tex.Area.Width, (int)tex.Area.Height);
-
-                if (result.ContainsKey(picture))
-                {
-                    tex.Children.ForEach(child => tex.MoveChildWithoutRepositioning(child, result[picture]));
-                    if (tex.TopmostAndUnpadded) result[picture].TopmostAndUnpadded = true;
-                }
-                else
-                    result.TryAdd(picture, tex);
-            }
-
-            textures = result.Select(entry => entry.Value).ToList();
         }
 
         // Maps parent texture areas on the proposed texture map.
@@ -777,7 +467,7 @@ namespace TombLib.LevelData.Compilers.Util
             foreach (var texture in textures)
             {
                 // Get the size of the quad surrounding texture area, typically should be the texture area itself
-                var size = new VectorInt2((int)texture.Area.Width, (int)texture.Area.Height);
+                VectorInt2 size = texture.Size;
 
                 // Calculate adaptive padding at all sides. Waterfalls keep their top unpadded, which tomb4 UVRotate needs,
                 // and a top without padding stays so when the tile is too small.
@@ -807,10 +497,10 @@ namespace TombLib.LevelData.Compilers.Util
                 var width = (int)p.Area.Width;
                 var height = (int)p.Area.Height;
 
-                var destX = p.PositionInPage.X + p.Padding.Left;
-                var destY = p.Page * 256 + p.PositionInPage.Y + p.Padding.Top;
+                var destX = p.PicturePosition.X;
+                var destY = p.Page * 256 + p.PicturePosition.Y;
 
-                if (p.SqueezeAndDuplicate)
+                if (p.IsScrolled)
                 {
                     // If squeeze-and-duplicate approach is needed (UVRotate), use system drawing routines
                     // to do high-quality bicubic resampling.
@@ -954,42 +644,22 @@ namespace TombLib.LevelData.Compilers.Util
             var objectsTextures = new List<ParentTextureArea>();
             var bumpedTextures = new List<ParentTextureArea>();
 
-            for (int i = 0; i < _parentTextures.Count; i++)
+            foreach (var area in _parentTextures.Parents.Concat(_actualAnimTextures.SelectMany(animation => animation.CompiledAnimation.Parents)))
             {
-                if (_parentTextures[i].Destination == TextureDestination.RoomOrAggressive)
-                {
-                    if (_parentTextures[i].BumpLevel(_level.Settings.GameVersion) != BumpMappingLevel.None)
-                        bumpedTextures.Add(_parentTextures[i]);
-                    else
-                        roomTextures.Add(_parentTextures[i]);
-                }
+                if (area.Destination != TextureDestination.RoomOrAggressive)
+                    objectsTextures.Add(area);
+                else if (_level.Settings.Engine.Textures.GetsBumpMaps && area.GetBumpLevel() != BumpMappingLevel.None)
+                    bumpedTextures.Add(area);
                 else
-                    objectsTextures.Add(_parentTextures[i]);
-            }
-
-            for (int n = 0; n < _actualAnimTextures.Count; n++)
-            {
-                var parentTextures = _actualAnimTextures[n].CompiledAnimation;
-                for (int i = 0; i < parentTextures.Count; i++)
-                {
-                    if (parentTextures[i].Destination == TextureDestination.RoomOrAggressive)
-                    {
-                        if (parentTextures[i].BumpLevel(_level.Settings.GameVersion) != BumpMappingLevel.None)
-                            bumpedTextures.Add(parentTextures[i]);
-                        else
-                            roomTextures.Add(parentTextures[i]);
-                    }
-                    else
-                        objectsTextures.Add(parentTextures[i]);
-                }
+                    roomTextures.Add(area);
             }
 
             // Cleanup duplicated parent areas.
             if (!_level.Settings.FastMode)
             {
-                CleanUp(ref roomTextures);
-                CleanUp(ref objectsTextures);
-                CleanUp(ref bumpedTextures);
+                roomTextures = EqualPictures.Unite(roomTextures);
+                objectsTextures = EqualPictures.Unite(objectsTextures);
+                bumpedTextures = EqualPictures.Unite(bumpedTextures);
             }
 
             // Sort textures by their TopmostAndUnpadded property (waterfalls first!)
@@ -1018,10 +688,12 @@ namespace TombLib.LevelData.Compilers.Util
         {
             float maxSize = (float)MaxTileSize - (1.0f / 255.0f);
 
+            bool hasAlphaBlending = EngineSpec.OfOrUnknown(version).Textures.HasAlphaBlending;
+
             _objectTextures = new SortedDictionary<int, ObjectTexture>();
 
-            SortOutAlpha(version, _parentTextures);
-            foreach (var parent in _parentTextures)
+            TextureAlpha.Resolve(_parentTextures.Parents, hasAlphaBlending);
+            foreach (var parent in _parentTextures.Parents)
                 foreach (var child in parent.Children)
                     if (!_objectTextures.ContainsKey(child.TexInfoIndex))
                     {
@@ -1046,8 +718,8 @@ namespace TombLib.LevelData.Compilers.Util
 
             foreach (var animTexture in _actualAnimTextures)
             {
-                SortOutAlpha(version, animTexture.CompiledAnimation);
-                foreach (var parent in animTexture.CompiledAnimation)
+                TextureAlpha.Resolve(animTexture.CompiledAnimation.Parents, hasAlphaBlending);
+                foreach (var parent in animTexture.CompiledAnimation.Parents)
                     foreach (var child in parent.Children)
                         if (!_objectTextures.ContainsKey(child.TexInfoIndex))
                             _objectTextures.Add(child.TexInfoIndex, new ObjectTexture(parent, child, version, maxSize));
@@ -1073,7 +745,7 @@ namespace TombLib.LevelData.Compilers.Util
         }
 
         private static List<AnimatedSequence> ListSequences(IEnumerable<ParentAnimatedTexture> animations)
-            => [.. animations.Select(animation => new AnimatedSequence(animation.Origin, [.. animation.CompiledAnimation.SelectMany(parent => parent.Children).OrderBy(child => child.TexInfoIndex)]))];
+            => [.. animations.Select(animation => new AnimatedSequence(animation.Origin, [.. animation.CompiledAnimation.Parents.SelectMany(parent => parent.Children).OrderBy(child => child.TexInfoIndex)]))];
 
         // Gives a set that scrolls, but that the level only shows additive or mirrored, a sequence of one plain texture that no face shows
 
@@ -1086,11 +758,14 @@ namespace TombLib.LevelData.Compilers.Util
                 if (TrngScrollingTextures.FindFrameForPlainSequence(set) is not { } frame)
                     continue;
 
-                var parent = _actualAnimTextures.SelectMany(animation => animation.CompiledAnimation).First(area => area.Children.Contains(frame));
-                var plainParent = new ParentTextureArea(parent.Area, parent.Texture, parent.Destination) { SqueezeAndDuplicate = parent.SqueezeAndDuplicate };
+                var parent = _actualAnimTextures.SelectMany(animation => animation.CompiledAnimation.Parents).First(area => area.Children.Contains(frame));
+                var plainParent = new ParentTextureArea(parent.Area, parent.Texture, parent.Destination) { IsScrolled = true };
 
                 plainParent.AddChild(TrngScrollingTextures.PlainAreaOf(frame, parent.Texture), false).TexInfoIndex = TexInfoCount++;
-                added.Add(new ParentAnimatedTexture((AnimatedTextureSet)set.Key) { CompiledAnimation = [plainParent] });
+
+                var plainAnimation = new ParentAnimatedTexture((AnimatedTextureSet)set.Key);
+                plainAnimation.CompiledAnimation.Add(plainParent);
+                added.Add(plainAnimation);
             }
 
             _actualAnimTextures = [.. added, .. _actualAnimTextures];

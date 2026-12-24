@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.TexturePacking;
 
@@ -46,6 +47,11 @@ internal abstract class TexInfoLookupRules
 
         return NoMatch;
     }
+
+    /// <summary>Gets a value that says whether two textures show the same picture, so that their areas can share a parent area.</summary>
+    /// <param name="first">The first texture.</param>
+    /// <param name="second">The second texture.</param>
+    public abstract bool IsSameTexture(Texture first, Texture second);
 
     /// <summary>Gets a value that says whether each corner of a texture info matches the corner of a face that is a shift further on.</summary>
     /// <param name="existing">The corners of the texture info.</param>

@@ -7,7 +7,7 @@ using TombLib.Utils;
 namespace TombLib.LevelData.Compilers.TexturePacking;
 
 /// <summary>
-/// The texture area of a face inside a parent area of a texture manager: its texture info, its corners relative to the parent and in the texture, and
+/// The texture area of a face inside a parent area: its texture info, its corners relative to the parent and in the texture, and
 /// the parameters in which the children of one parent may differ. The texture and the destination are those of the parent.
 /// </summary>
 public sealed class ChildTextureArea
@@ -23,8 +23,8 @@ public sealed class ChildTextureArea
     /// <summary>Gets or sets the number of the texture info in the level file. The frames of an animation that no face shows have none, so it stays zero there.</summary>
     public int TexInfoIndex { get; set; }
 
-    /// <summary>Gets or sets the place of a frame in its animation, from zero on.</summary>
-    public int FrameNumber { get; set; }
+    /// <summary>Gets or sets the place of a frame in its animation, from zero on, or <see langword="null"/> when the area belongs to no animation.</summary>
+    public int? FrameNumber { get; set; }
 
     /// <summary>Gets the corners relative to the top left corner of the parent area: three for a triangle, four for a quad.</summary>
     public Vector2[] RelCoord { get; }
@@ -104,7 +104,8 @@ public sealed class ChildTextureArea
         return new ChildTextureArea(RelCoord, absolute, BlendMode, IsForTriangle) { TexInfoIndex = TexInfoIndex, FrameNumber = FrameNumber };
     }
 
-    /// <summary>Gets a copy of the child with copies of its corners.</summary>
-    public ChildTextureArea Clone()
-        => new((Vector2[])RelCoord.Clone(), (Vector2[])AbsCoord.Clone(), BlendMode, IsForTriangle) { TexInfoIndex = TexInfoIndex, FrameNumber = FrameNumber };
+    /// <summary>Gets a copy of a frame with another blend mode and no texture info.</summary>
+    /// <param name="blendMode">The blend mode.</param>
+    public ChildTextureArea CopyWith(BlendMode blendMode)
+        => new([.. RelCoord], AbsCoord, blendMode, IsForTriangle) { FrameNumber = FrameNumber };
 }

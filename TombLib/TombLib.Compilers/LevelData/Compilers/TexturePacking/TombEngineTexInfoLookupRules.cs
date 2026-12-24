@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.TexturePacking;
 
@@ -12,6 +13,22 @@ namespace TombLib.LevelData.Compilers.TexturePacking;
 /// </summary>
 internal sealed class TombEngineTexInfoLookupRules : TexInfoLookupRules
 {
+    public override bool IsSameTexture(Texture first, Texture second)
+    {
+        if (ReferenceEquals(first, second))
+            return true;
+
+        if (!string.IsNullOrEmpty(first.AbsolutePath) && !string.IsNullOrEmpty(second.AbsolutePath))
+            return string.Equals(first.AbsolutePath, second.AbsolutePath, StringComparison.OrdinalIgnoreCase);
+
+        return (first, second) switch
+        {
+            (TextureHashed firstHashed, TextureHashed secondHashed) => firstHashed.Hash == secondHashed.Hash,
+            (TextureHashed, _) or (_, TextureHashed) => false,
+            _ => first.GetHashCode() == second.GetHashCode()
+        };
+    }
+
     private protected override bool CornersMatch(ReadOnlySpan<Vector2> existing, ReadOnlySpan<Vector2> incoming, int shift, float margin)
     {
         float marginSquared = margin * margin;

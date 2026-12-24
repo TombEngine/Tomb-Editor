@@ -81,7 +81,7 @@ public partial class EngineRulesGoldenTests
             return probe.BesideTheLevel("GenerateTrxTexPages").Count > 0;
         });
         table.Ask("areas that two pieces of one picture of 128 pixels take in it, on imported geometry with mapped coordinates",
-            game => CompilerStateText.Entries(CompilerStateText.Field(textures.For(game).Table<object>("_textureInfoManager"), game == TRVersion.Game.TombEngine ? "_parentRoomTextureAreas" : "_parentTextures"))
+            game => CompilerStateText.Entries(CompilerStateText.Property(CompilerStateText.RequiredField(textures.For(game).Table<object>("_textureInfoManager"), game == TRVersion.Game.TombEngine ? "_parentRoomTextureAreas" : "_parentTextures"), "Parents"))
                 .Where(static area => area is not null && CompilerStateText.Property(area, "Texture") is ImportedGeometryTexture).Select(static area => CompilerStateText.Property(area!, "Area")));
     }
 
