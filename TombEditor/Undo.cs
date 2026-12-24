@@ -552,6 +552,23 @@ namespace TombEditor
             };
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
         }
+
+        internal override bool HasChanged()
+        {
+            if (!Valid())
+                return true;
+
+            for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
+            {
+                for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
+                {
+                    if (!Room.Sectors[x, z].HasSameGeometry(Sectors[i, j]))
+                        return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     /// <summary>
@@ -777,6 +794,33 @@ namespace TombEditor
         public void PushRoomsMoved(List<Room> rooms, VectorInt3 delta) { if (delta != VectorInt3.Zero) Push(new MoveRoomsUndoInstance(this, rooms, delta)); }
         public void PushSectorObjectCreated(SectorBasedObjectInstance obj) => Push(new AddSectorBasedObjectUndoInstance(this, obj));
         public void PushSectorObjectCreated(List<SectorBasedObjectInstance> objs) => Push(objs.Select(obj => (new AddSectorBasedObjectUndoInstance(this, obj)) as UndoRedoInstance).ToList());
+
+        /// <summary>
+        /// Edits the sectors of rooms as one geometry step that holds the rooms that really changed. An edit that changes nothing leaves no step.
+        /// </summary>
+        /// <param name="rooms">The rooms that the edit can change.</param>
+        /// <param name="edit">The edit. What it changed before an exception is recorded as well.</param>
+        /// <returns><see langword="true"/> when a room changed.</returns>
+        internal bool RecordGeometry(IEnumerable<Room> rooms, Action edit)
+        {
+            List<GeometryUndoInstance> before = [.. rooms.Select(room => new GeometryUndoInstance(this, room))];
+            List<UndoRedoInstance> changed = [];
+
+            try
+            {
+                edit();
+            }
+            finally
+            {
+                changed.AddRange(before.Where(instance => instance.HasChanged()));
+
+                if (changed.Count > 0)
+                    Push(changed);
+            }
+
+            return changed.Count > 0;
+        }
+
         public void PushGeometryChanged(Room room) => Push(new GeometryUndoInstance(this, room));
         public void PushGeometryChanged(IEnumerable<Room> rooms) => Push(rooms.Select(room => (new GeometryUndoInstance(this, room)) as UndoRedoInstance).ToList());
         public void PushGhostBlockCreated(GhostBlockInstance obj) => Push(new AddRemoveGhostBlockUndoInstance(this, obj, true));
