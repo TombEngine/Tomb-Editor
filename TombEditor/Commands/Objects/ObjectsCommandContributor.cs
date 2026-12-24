@@ -185,7 +185,7 @@ public sealed class ObjectsCommandContributor(
         ObjectInstance target = objects.Resolve(arguments.Target);
         IReadOnlyList<string> changed = objects.Edit(target, arguments);
 
-        return new ObjectEditResult(objects.Get(target), changed);
+        return new ObjectEditResult(objects.Get(target), changed, target is GhostBlockInstance ghostBlock ? DiagonalStepNotes.Of(ghostBlock) : null);
     }
 
     private SetLuaPropertiesResult SetLuaProperties(SetLuaPropertiesArguments arguments)

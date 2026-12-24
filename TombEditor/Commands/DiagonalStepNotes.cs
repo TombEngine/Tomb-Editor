@@ -56,6 +56,20 @@ internal static class DiagonalStepNotes
         return notes.Count > 0 ? notes : null;
     }
 
+    /// <summary>Describes what the collision does not hold of the diagonal of a ghost block.</summary>
+    /// <param name="ghostBlock">The ghost block.</param>
+    /// <returns>A note for each issue, or <see langword="null"/> when the ghost block has no diagonal or the engine holds it.</returns>
+    public static IReadOnlyList<string>? Of(GhostBlockInstance ghostBlock)
+    {
+        if (!ghostBlock.HasDiagonal || ghostBlock.Room is not { } room)
+            return null;
+
+        if (ghostBlock.Sector.IsAnyWall)
+            return ["The sector of the ghost block is a drawn wall, which stands in place of the diagonal of the ghost block. The diagonal is kept for when the wall is removed."];
+
+        return Of(room, new SectorRegion(ghostBlock.Area));
+    }
+
     private static string Listed(IEnumerable<string> steps)
     {
         string[] all = [.. steps];

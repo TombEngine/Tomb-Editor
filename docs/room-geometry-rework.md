@@ -137,7 +137,7 @@ The callers move along. No empty forwarding methods stay behind.
 | Stitching of neighbors | inside the builder, because it sees both sectors | in that part |
 | Closing seams per room | a step after the light, only when compiling; it can come before the rework and then moves here | none |
 | Brushes, with splits and loop cuts | an object in the room with a face list of its own | a second kind of `FaceId` |
-| Diagonal ghost blocks | collision of the sector, not the faces | none |
+| Diagonal ghost blocks (done) | collision of the sector, not the faces | none |
 | Crossing halves (done) | two more numbers in `SectorFace`, at the end | `CrossingStepWalls`, called by the builder |
 | Visibility groups | a filter when drawing and picking | none |
 
@@ -175,7 +175,7 @@ Each step is a commit, or a few, that can be tried and merged by itself. **Compi
 **Steps 0 to 5 are what decals need. Step 6 is hygiene** and better a pull request of its own: it moves many lines, helps no feature, and would hide the interesting part in a review.
 
 **When:** after the fixes, which still change the same code (ghost blocks on diagonal walls), and before the new features. The rework needs none of them. Crossing halves and diagonal
-ghost blocks are easier to add afterwards. The split of `EditorActions` is done, so the calls to adapt are in the classes of
+ghost blocks are built already. The split of `EditorActions` is done, so the calls to adapt are in the classes of
 each area ([god-files.md](god-files.md)).
 
 **In a game:** nothing should look different, so the laptop only compiles a few real levels before and after and compares the files. A look at the 3D view, painting on ceilings and walls, and undo is

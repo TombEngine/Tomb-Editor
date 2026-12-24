@@ -11,7 +11,9 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -715,6 +717,87 @@ public class ObjectsCommandTests
             Assert.AreEqual(new PortalReflections(true, true, true, true, true), rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal) })).ReadValue<ObjectDetailsResult>()!.Portal!.Reflections,
                 "One undo step takes back the mirror and the reflections together.");
             Assert.AreEqual(steps - 1, rig.UndoSteps);
+        });
+    }
+
+    [TestMethod]
+    public void AGhostBlockIsMadeWithADiagonalStepAndTurnedIntoAWallHalf_AndIsReadBack()
+    {
+        WithRig(rig =>
+        {
+            Room room = rig.Editor.Level.Rooms[0];
+            int x = Enumerable.Range(1, room.NumXSectors - 2).First(column => room.Sectors[column, 6] is { HasGhostBlock: false, IsAnyWall: false } sector && sector.Floor.DiagonalSplit == DiagonalSplit.None);
+            rig.Run(ObjectsCommandIds.Add, Json(new { room = 0, x, z = 6, kind = "ghostBlock" })).AssertCompleted();
+            GhostBlockInstance ghostBlock = room.Sectors[x, 6].GhostBlock;
+            int steps = rig.UndoSteps;
+
+            ObjectEditResult step = Edit(new { target = Target(rig.Editor, ghostBlock), floorSplit = "xnZp", floorCorners = new { xnZn = 512, xnZp = 512, xpZp = 512 }, floorStepHalf = new { atLowXEnd = 256, atHighXEnd = 0 } });
+
+            CollectionAssert.AreEquivalent(new[] { "floorSplit", "floorCorners", "floorStepHalf" }, step.Changed.ToArray());
+            Assert.AreEqual(new GhostBlockDetails(new CornerOffsets(512, 0, 512, 512), new CornerOffsets(0, 0, 0, 0), null, DiagonalSplit.XnZp, null, new StepHalfHeights(256, 0)), step.Object.GhostBlock);
+            Assert.AreEqual(steps + 1, rig.UndoSteps, "One undo step.");
+            Assert.AreEqual((512, 256), (ghostBlock.Floor.GetHeight(SectorEdge.XnZn), ghostBlock.Floor.GetHeight(SectorEdge.XnZn, SurfaceHalf.Step)));
+
+            ObjectEditResult wall = Edit(new { target = Target(rig.Editor, ghostBlock), wallHalf = true });
+
+            CollectionAssert.AreEquivalent(new[] { "ceilingSplit", "wallHalf" }, wall.Changed.ToArray());
+            Assert.IsTrue(ghostBlock.HasWallHalf);
+            Assert.IsTrue(wall.Object.GhostBlock!.WallHalf);
+            Assert.AreEqual(DiagonalSplit.XnZp, wall.Object.GhostBlock.CeilingSplit);
+            Assert.AreEqual(wall.Object, rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, ghostBlock) })).ReadValue<ObjectDetailsResult>()!);
+
+            ObjectEditResult turned = Edit(new { target = Target(rig.Editor, ghostBlock), ceilingSplit = "xpZn" });
+
+            CollectionAssert.AreEquivalent(new[] { "floorSplit", "floorStepHalf", "ceilingSplit" }, turned.Changed.ToArray(), "The wall stands at one corner.");
+            Assert.AreEqual(0, Edit(new { target = Target(rig.Editor, ghostBlock), wallHalf = true, floorSplit = "xpZn" }).Changed.Count);
+
+            ObjectEditResult plain = Edit(new { target = Target(rig.Editor, ghostBlock), floorSplit = "none", ceilingSplit = "none", wallHalf = false });
+
+            Assert.IsNull(plain.Object.GhostBlock!.FloorSplit);
+            Assert.IsFalse(plain.Object.GhostBlock.WallHalf);
+            Assert.IsFalse(ghostBlock.HasDiagonal);
+
+            rig.RunUi("edit.undo").AssertCompleted();
+            Assert.IsTrue(ghostBlock.HasWallHalf);
+
+            ObjectEditResult Edit(object arguments) => rig.Run(ObjectsCommandIds.Edit, Json(arguments)).ReadValue<ObjectEditResult>()!;
+        });
+    }
+
+    [TestMethod]
+    public void ADiagonalOfAGhostBlockThatDoesNotFitIsRefusedOrNoted()
+    {
+        WithRig(rig =>
+        {
+            GhostBlockInstance ghostBlock = rig.Handles.Ghost;
+            ghostBlock.SetShape(default, default, wallHalf: false);
+            string before = rig.Dump();
+
+            foreach ((object arguments, string expected) in new (object, string)[]
+            {
+                (new { target = Target(rig.Editor, ghostBlock), wallHalf = true }, "needs a diagonal"),
+                (new { target = Target(rig.Editor, ghostBlock), wallHalf = true, floorSplit = "xnZp", ceilingSplit = "xpZn" }, "the same corner"),
+                (new { target = Target(rig.Editor, ghostBlock), floorStepHalf = new { atLowXEnd = 256, atHighXEnd = 0 } }, "no step half"),
+                (new { target = Target(rig.Editor, rig.Handles.WallPortal), wallHalf = true }, "has no wallHalf")
+            })
+            {
+                CommandRunResult refused = rig.Run(ObjectsCommandIds.Edit, Json(arguments));
+
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, expected);
+                StringAssert.Contains(refused.Message, expected);
+            }
+
+            Assert.AreEqual(before, rig.Dump(), "The refused edits changed nothing.");
+
+            // A drawn step along the other line, and then a drawn wall.
+            ghostBlock.Sector.Floor = new SectorSurface { XnZp = 256, XpZp = 256, XnZn = 256, DiagonalSplit = DiagonalSplit.XnZp };
+            StringAssert.Contains(Notes(new { target = Target(rig.Editor, ghostBlock), floorSplit = "xpZp" })!.Single(), "along the other line than the drawn fold or step");
+            Assert.IsNull(Notes(new { target = Target(rig.Editor, ghostBlock), floorSplit = "xpZn" }));
+
+            ghostBlock.Sector.Type = SectorType.Wall;
+            StringAssert.Contains(Notes(new { target = Target(rig.Editor, ghostBlock), floorSplit = "xnZp" })!.Single(), "drawn wall");
+
+            IReadOnlyList<string>? Notes(object arguments) => rig.Run(ObjectsCommandIds.Edit, Json(arguments)).ReadValue<ObjectEditResult>()!.Notes;
         });
     }
 

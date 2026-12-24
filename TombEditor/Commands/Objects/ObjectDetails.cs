@@ -4,7 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Text.Json.Serialization;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Commands.Objects;
 
@@ -308,10 +311,30 @@ public sealed record CornerOffsets(
 /// <param name="Floor">The offsets of the floor.</param>
 /// <param name="Ceiling">The offsets of the ceiling.</param>
 /// <param name="CornersWithoutEffect">The corners that are hidden in a wall.</param>
+/// <param name="FloorSplit">The diagonal of the floor, or <see langword="null"/> (then left out of the answer) when it has none.</param>
+/// <param name="CeilingSplit">The diagonal of the ceiling, or <see langword="null"/> (then left out of the answer) when it has none.</param>
+/// <param name="FloorStepHalf">The offsets of a step half of the floor that is not flat, or <see langword="null"/> (then left out of the answer).</param>
+/// <param name="CeilingStepHalf">The offsets of a step half of the ceiling that is not flat, or <see langword="null"/> (then left out of the answer).</param>
+/// <param name="WallHalf">Whether the main half of the diagonal is a wall; left out of the answer when it is not.</param>
 public sealed record GhostBlockDetails(
     [property: Description("The offsets of the floor corners from the floor of the sector.")] CornerOffsets Floor,
     [property: Description("The offsets of the ceiling corners from the ceiling of the sector.")] CornerOffsets Ceiling,
-    [property: Description("The corners whose offsets have no effect because they are hidden in a wall, separated by commas: the one in the solid half of a diagonal wall, all four of a full wall. The offsets are kept for when the wall is removed. Null when all four act.")] string? CornersWithoutEffect);
+    [property: Description("The corners whose offsets have no effect because they are hidden in a wall, separated by commas: the one in the solid half of a diagonal wall, all four of a full wall. The offsets are kept for when the wall is removed. Null when all four act.")] string? CornersWithoutEffect,
+    [property: Description("The diagonal step that the ghost block gives the floor of the collision, by the corner of its main half (the solid half of a wall). The offset of the corner opposite is that of the step half; the other three are those of the main half. Left out when the ghost block has no diagonal in the floor.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    DiagonalSplit? FloorSplit = null,
+    [property: Description("The same for the ceiling.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    DiagonalSplit? CeilingSplit = null,
+    [property: Description("The offsets of the step half of the floor at the two ends of the diagonal, when it is not flat at its corner; left out otherwise.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    StepHalfHeights? FloorStepHalf = null,
+    [property: Description("The same for the ceiling.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    StepHalfHeights? CeilingStepHalf = null,
+    [property: Description("True when the main half of the diagonal is a wall that only the collision has; left out otherwise. A drawn wall in the sector stands in place of the diagonal and of this wall.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool WallHalf = false);
 
 /// <summary>What <c>objects.get</c> answers: one object in full. Only the parts that the kind of the object has are set; the others are null.</summary>
 /// <param name="Object">The summary of the object, with its address.</param>

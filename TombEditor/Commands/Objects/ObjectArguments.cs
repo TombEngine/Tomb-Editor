@@ -3,6 +3,8 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Commands.Objects;
 
@@ -203,6 +205,11 @@ public sealed record ColorStaticMeshesArguments(
 /// <param name="NgFlags">The flags of a static mesh in TRNG, by name.</param>
 /// <param name="FloorCorners">The offsets of the floor corners of a ghost block.</param>
 /// <param name="CeilingCorners">The offsets of the ceiling corners of a ghost block.</param>
+/// <param name="FloorSplit">The diagonal of the floor of a ghost block, or none.</param>
+/// <param name="CeilingSplit">The diagonal of the ceiling of a ghost block, or none.</param>
+/// <param name="FloorStepHalf">The offsets of the step half of the floor of a ghost block at the two ends of the diagonal.</param>
+/// <param name="CeilingStepHalf">The offsets of the step half of the ceiling of a ghost block at the two ends of the diagonal.</param>
+/// <param name="WallHalf">Whether the main half of the diagonal of a ghost block is a wall.</param>
 /// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
 public sealed record EditObjectArguments(
     [property: Description("The object: its room, index and fingerprint from objects.list, or its script id, or its Lua name.")] ObjectTarget Target,
@@ -229,6 +236,11 @@ public sealed record EditObjectArguments(
     [property: Description("Static mesh in TRNG (and TRNG Community Edition): its flags by name, which the OCB holds, as the check boxes of the static mesh window set them; a flag that is left out stays. Give ngFlags or ocb, not both.")] NgStaticFlagsEdit? NgFlags = null,
     [property: Description("Ghost block: the offsets of its floor corners from the floor of its sector, in world units (256 units are a click, positive is up); a corner that is left out stays.")] GhostCornersEdit? FloorCorners = null,
     [property: Description("Ghost block: the offsets of its ceiling corners from the ceiling of its sector, in world units (positive is up); a corner that is left out stays.")] GhostCornersEdit? CeilingCorners = null,
+    [property: Description("Ghost block: gives the collision of the floor a diagonal step that is not drawn, named by the corner of its main half (xnZp, xpZp, xpZn or xnZn), or none to remove it. Three of the floorCorners then move the main half, and the corner opposite moves the step half, which is flat at it unless floorStepHalf is given. A surface has one diagonal in the collision, so it replaces a drawn fold or step along the other line.")] DiagonalSplit? FloorSplit = null,
+    [property: Description("Ghost block: the same for the ceiling.")] DiagonalSplit? CeilingSplit = null,
+    [property: Description("Ghost block with a floorSplit: the offsets of the step half of the floor at its diagonal corner of the lower x and of the higher x, in world units, to tilt it.")] StepHalfHeights? FloorStepHalf = null,
+    [property: Description("Ghost block with a ceilingSplit: the same for the ceiling.")] StepHalfHeights? CeilingStepHalf = null,
+    [property: Description("Ghost block: whether the main half of its diagonal is a wall that only the collision has. The floor and the ceiling have the same split then, so one of floorSplit and ceilingSplit is enough; the offsets move the other half. Not solid in TR1 and TR2.")] bool? WallHalf = null,
     [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
 
 /// <summary>The offsets of the corners of a surface of a ghost block that <c>objects.edit</c> sets; a corner that is left out stays.</summary>

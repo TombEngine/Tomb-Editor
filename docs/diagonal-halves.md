@@ -206,7 +206,7 @@ Options for the feature:
 - Expand the step half to a 4-slot corner array (two slots used). Apply the same `TransformValueDiagonalQuad` used for the corners, then pack it back.
 - The "REMOVE this when we have better diagonal steps" swaps of `Floor`/`Floor_Triangle2` (Sector.cs 443-453, 508-518) stay as they are; the halves follow `DiagonalSplit`.
 
-**Ghost blocks:** apply the ghost corner offset to both copies of a diagonal corner (TombEngine/FloorData.cs:401-407; FloorData.cs equivalent; Spatial). All of them read `Sector.GetCollisionSurface`.
+**Ghost blocks:** apply the ghost corner offset to both copies of a diagonal corner (TombEngine/FloorData.cs:401-407; FloorData.cs equivalent; Spatial). All of them read `Sector.GetCollisionSurface`. A ghost block can also have a diagonal of its own; it takes the place of the drawn one ([feature-proposals.md](feature-proposals.md), 4 and 5).
 
 **Undo, copy and paste:**
 - Undo stores `Sector.Clone()` (TombEditor/Undo.cs:478), which copies the structs, so nothing changes there.

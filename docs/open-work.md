@@ -253,7 +253,11 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 - `geometry.raise` follows the user's option for connected halves: no argument overrides it, and the answer does not
   name the halves that the plan moved. Sectors connected through portals are not planned.
-- No command sets the four corners or the step half of a sector to given heights; an agent reaches them by raising.
+- No command sets the four corners or the step half of a sector to given heights; an agent reaches them by raising. (`objects.edit` does
+  it for a ghost block.)
+- A release of TombEngine that compares the two planes of a step along the whole diagonal, not only in the middle of the sector, sets
+  `HasCrossingDiagonalSteps` to true (`Engines/Specs/TombEngine.cs`), and the warnings about crossing halves stop.
+- On a ceiling the 3D view draws the arrows on the wall faces of a diagonal with the split of the floor (`LevelRenderer.ArrowIndex`).
 - `rooms.build` flattens a detached half of a wall that it writes again.
 - Dragging a single corner is not built ([diagonal-halves.md](diagonal-halves.md), section 8, item 6). Diagonal arrows
   have no pictures of their own.
@@ -535,6 +539,8 @@ real agent.
 - Diagonal steps and walls that are tilted (#805) in TR2, TR4 and TEN; detached halves in each engine; triggers of
   cameras in flip rooms; a door that `build.door` made closes the right side; a TEN level with Compress textures off and
   one with Lua properties.
+- Steps whose halves cross, and ghost blocks with a diagonal of their own
+  ([windows-checks.md](windows-checks.md#crossing-halves-and-diagonal-ghost-blocks)).
 
 ### With an agent
 

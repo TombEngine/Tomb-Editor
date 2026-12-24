@@ -1577,6 +1577,51 @@ In the game (Tomb Engine, and TR4 or TRNG):
 9. A diagonal step two clicks high over a triangle floor portal, with a ghost block that lowers only the corner of the raised half by two
    clicks: Lara stands on the raised half and falls through the other one.
 
+## Crossing halves and diagonal ghost blocks
+
+Tests: `DetachedHalvesRenderingTests`, `DiagonalGhostBlockRenderingTests` and `LevelViewportTests` (with `TOMBEDITOR_VK_VALIDATION=1`),
+`GhostBlockDiagonalCommandsTests`, `GhostBlockContextMenuTests`, `SectorOptionsViewTests`, `ObjectsCommandTests`. Four goldens need their
+values from Windows: `CrossingHalves` and `DiagonalGhostBlocks`, each as `.classic.windows.txt` and `.tombengine.windows.txt`.
+
+**The level.** `DiagonalShapesLevelTests` (Tests/TombLib.Data.Tests) writes it for TombEngine, TRNG, TR4, TR2X and TR2, with its texture,
+when the variable `TOMBEDITOR_LEVEL_DIR` names a folder. Add a wad with Lara and an enemy, and build. Lara starts in the south of the first
+room and looks along the rows. Each row has the same shape four times, from west to east with the main half at XnZp, XpZp, XpZn and XnZn.
+The usual wall of a step is red, the wall beyond the crossing green, the other half blue.
+
+| Room | Row (z) | Shape |
+| --- | --- | --- |
+| Crossing halves | 2 | floor; the other half is a click lower at the west end and a click higher at the east end |
+| | 4 | ceiling |
+| | 6 | floor and ceiling |
+| | 8 | floor, with the higher end in the west |
+| Ghost blocks | 2 | step of two clicks over a plain floor |
+| | 4 | step of a click over a slope |
+| | 6 | step of a click over a fold; in some columns the fold runs along the other line |
+| | 8 | wall half over a plain floor |
+| | 10 | wall half over a slope |
+| | 11 | step of a click over a pit with a floor portal: only the main half closes the pit |
+
+By hand, in Tomb Editor:
+
+1. Open the level: the crossing steps are closed on both sides, without a hole and without flicker. Paint the green wall alone, and undo.
+2. Select a crossing step: the status bar names what the collision does not hold. The level check lists the same steps.
+3. Raise one half with Q or Y until it is past the other at both ends: it stops there.
+4. Place a ghost block on a plain floor and select it. The tooltips of the diagonal buttons name the ghost block. Press the button for the
+   floor step three times and the one for the wall once: the step appears, turns twice, then half of the sector is a wall. The drawn sector
+   does not change. Each press is one undo.
+5. Move the handles of both halves with the arrow and with the keys. Turn and remove the diagonal in the context menu.
+6. Copy the ghost block to another sector, and turn and mirror the room: the diagonal goes with it.
+7. Open the level in version 2.0: it opens, and the ghost blocks show their four corners.
+
+In the game (TombEngine, TR4 or TRNG, TR3; TR1 and TR2 for the warnings):
+
+8. Ghost blocks: Lara stands on the raised half, climbs up to it, and is stopped by the wall half on the diagonal, from both sides. An enemy
+   takes the same way. Over the pit she stands on one half and falls through the other.
+9. Ghost blocks over a fold along the other line: the collision is that of the ghost block, and the drawn fold is gone from it.
+10. Crossing steps: walk over each end, along the diagonal and across it. Write down for each engine where Lara stands too high or too low,
+    goes through the wall or is stopped by nothing. TombEngine: the heights should be right, and the step is not seen as one where the two
+    halves meet in the middle.
+
 ## Run 11: the fixes before version 3.0
 
 Only what changed after run 10. [change-list.md](change-list.md) says what is new, and [engine-corrections.md](engine-corrections.md) what is

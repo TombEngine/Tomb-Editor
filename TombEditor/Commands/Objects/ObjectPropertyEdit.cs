@@ -7,7 +7,6 @@ using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -15,7 +14,7 @@ namespace TombEditor.Commands.Objects;
 
 /// <summary>
 /// Changes the properties of one object for <c>objects.edit</c>: the values of the property windows of a moveable, a static mesh (with the flags of TRNG by name), a sound source, a room sprite
-/// and a memo, the faces, the mirror and the reflections of a portal, and the corners of a ghost block. Each value is checked against the kind of the object and the game version before anything
+/// and a memo, the faces, the mirror and the reflections of a portal, and the corners and the diagonal of a ghost block. Each value is checked against the kind of the object and the game version before anything
 /// changes, and the change is one undo step of the object.
 /// </summary>
 /// <param name="editor">The editor whose level holds the object.</param>
@@ -28,7 +27,6 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     private static readonly string[] s_spriteValues = ["spriteSequence", "spriteFrame"];
     private static readonly string[] s_memoValues = ["text", "alwaysDisplay"];
     private static readonly string[] s_portalValues = ["opacity", "mirror", "reflectLara", "reflectMoveables", "reflectStatics", "reflectSprites", "reflectLights"];
-    private static readonly string[] s_ghostBlockValues = ["floorCorners", "ceilingCorners"];
 
     private TRVersion.Game Version
         => editor.Level.Settings.GameVersion;
@@ -57,7 +55,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance => ("a room sprite", s_spriteValues, null),
             MemoInstance => ("a memo", s_memoValues, null),
             PortalInstance => ("a portal", s_portalValues, null),
-            GhostBlockInstance => ("a ghost block", s_ghostBlockValues, null),
+            GhostBlockInstance => ("a ghost block", [.. GhostBlockShapeEdit.ArgumentNames], null),
             LightInstance => ("a light", Array.Empty<string>(), "lights.edit"),
             FlybyCameraInstance => ("a flyby camera", Array.Empty<string>(), "flybys.edit"),
             CameraInstance => ("a camera", Array.Empty<string>(), "cameras.edit"),
@@ -88,7 +86,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance sprite => EditSprite(sprite, arguments),
             MemoInstance memo => EditMemo(memo, arguments),
             PortalInstance portal => EditPortal(portal, arguments),
-            GhostBlockInstance ghostBlock => EditGhostBlock(ghostBlock, arguments),
+            GhostBlockInstance ghostBlock => new GhostBlockShapeEdit(editor).Apply(ghostBlock, arguments),
             _ => throw new InvalidOperationException("Every kind with values is edited above.")
         };
     }
@@ -119,7 +117,12 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             ("reflectLights", arguments.ReflectLights is not null),
             ("ngFlags", arguments.NgFlags is not null),
             ("floorCorners", arguments.FloorCorners is not null),
-            ("ceilingCorners", arguments.CeilingCorners is not null)
+            ("ceilingCorners", arguments.CeilingCorners is not null),
+            ("floorSplit", arguments.FloorSplit is not null),
+            ("ceilingSplit", arguments.CeilingSplit is not null),
+            ("floorStepHalf", arguments.FloorStepHalf is not null),
+            ("ceilingStepHalf", arguments.CeilingStepHalf is not null),
+            ("wallHalf", arguments.WallHalf is not null)
         ];
 
         return [.. values.Where(static value => value.Given).Select(static value => value.Name)];
@@ -339,57 +342,6 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
         return changed;
     }
-
-    private List<string> EditGhostBlock(GhostBlockInstance ghostBlock, EditObjectArguments arguments)
-    {
-        RequireWholeClicks(arguments.FloorCorners, "The floor corner offset", arguments.VisualOffset);
-        RequireWholeClicks(arguments.CeilingCorners, "The ceiling corner offset", arguments.VisualOffset);
-
-        SectorSurface floor = WithCorners(ghostBlock.Floor, arguments.FloorCorners);
-        SectorSurface ceiling = WithCorners(ghostBlock.Ceiling, arguments.CeilingCorners);
-        var changed = new List<string>();
-
-        changed.AddIf("floorCorners", !SameCorners(floor, ghostBlock.Floor));
-        changed.AddIf("ceilingCorners", !SameCorners(ceiling, ghostBlock.Ceiling));
-
-        if (changed.Count == 0)
-            return changed;
-
-        // The step of the corner handles of the 3D view.
-        editor.UndoManager.PushGhostBlockTransformed(ghostBlock);
-
-        ghostBlock.Floor = floor;
-        ghostBlock.Ceiling = ceiling;
-
-        editor.ObjectChange(ghostBlock, ObjectChangeType.Change);
-
-        if (ghostBlock.Room is { } room)
-            editor.RoomSectorPropertiesChange(room);
-
-        return changed;
-    }
-
-    private void RequireWholeClicks(GhostCornersEdit? corners, string what, bool visualOffset)
-    {
-        foreach (int offset in new[] { corners?.XnZn, corners?.XpZn, corners?.XpZp, corners?.XnZp }.OfType<int>())
-            WholeClicks.Require(editor.Level, offset, what, visualOffset);
-    }
-
-    private static SectorSurface WithCorners(SectorSurface surface, GhostCornersEdit? corners)
-    {
-        if (corners is null)
-            return surface;
-
-        surface.XnZn = corners.XnZn ?? surface.XnZn;
-        surface.XpZn = corners.XpZn ?? surface.XpZn;
-        surface.XpZp = corners.XpZp ?? surface.XpZp;
-        surface.XnZp = corners.XnZp ?? surface.XnZp;
-
-        return surface;
-    }
-
-    private static bool SameCorners(SectorSurface first, SectorSurface second)
-        => first.XnZn == second.XnZn && first.XpZn == second.XpZn && first.XpZp == second.XpZp && first.XnZp == second.XnZp;
 
     // Pushes one step of the object and changes it, when anything changes.
     private void Change(PositionBasedObjectInstance instance, List<string> changed, Func<ObjectState> capture, Action apply)

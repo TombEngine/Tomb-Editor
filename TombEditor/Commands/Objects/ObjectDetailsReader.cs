@@ -49,7 +49,7 @@ internal static class ObjectDetailsReader
             instance is SpriteInstance sprite ? new SpriteDetails(sprite.Sequence, sprite.Frame) : null,
             instance is MemoInstance memo ? new MemoDetails(memo.Text ?? string.Empty, memo.AlwaysDisplay) : null,
             instance is ImportedGeometryInstance geometry ? ImportedGeometry(geometry) : null,
-            instance is GhostBlockInstance ghost ? new GhostBlockDetails(Offsets(ghost.Floor), Offsets(ghost.Ceiling), CornersWithoutEffect(ghost)) : null,
+            instance is GhostBlockInstance ghost ? GhostBlock(ghost) : null,
             TriggeredBy(level, book, instance));
 
         return details with { StateFingerprint = QueryFingerprint.Of(details) };
@@ -237,6 +237,22 @@ internal static class ObjectDetailsReader
 
     private static IReadOnlyList<TriggerEntry> TriggeredBy(Level level, ObjectAddressBook book, ObjectInstance instance)
         => [.. level.GetAllTriggersPointingToObject(instance).Select(book.Find).OfType<ObjectAddressBook.Entry>().Select(entry => TriggerEntryOf(entry, level, book))];
+
+    private static GhostBlockDetails GhostBlock(GhostBlockInstance ghost)
+    {
+        return new GhostBlockDetails(
+            Offsets(ghost.Floor),
+            Offsets(ghost.Ceiling),
+            CornersWithoutEffect(ghost),
+            SplitOf(ghost.Floor),
+            SplitOf(ghost.Ceiling),
+            GhostBlockShapeEdit.GetStepHalf(ghost.Floor),
+            GhostBlockShapeEdit.GetStepHalf(ghost.Ceiling),
+            ghost.HasWallHalf);
+
+        static DiagonalSplit? SplitOf(SectorSurface offsets)
+            => offsets.DiagonalSplit == DiagonalSplit.None ? null : offsets.DiagonalSplit;
+    }
 
     private static string? CornersWithoutEffect(GhostBlockInstance ghost)
     {
