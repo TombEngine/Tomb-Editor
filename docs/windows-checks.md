@@ -1551,6 +1551,57 @@ Tests:
     `dotnet-sampled-thread-time`) and put the 40 most expensive functions into the report, with and without the ones that they call.
     Note the memory and processor use of the test after 1, 3 and 6 minutes, and whether the virus scanner is busy.
 
+## Corrected catalogs
+
+For the branch `claude/catalogs`. It changes which object and sound of TR1 to TR5 becomes which one in Tomb Engine, and a few names. The
+entries were checked in the sources of the engines, never in a game. This check asks the games: **was the old entry wrong, and is the new
+one right?** Try to prove the new entry wrong, too. An entry whose old value turns out right is the most important result of all.
+
+Two builds, each in a folder of its own: "old" is `Nickelony/NEW-WPF`, "new" is `claude/catalogs`. All changed entries with their numbers are
+in the tables of pull request 1341. Write the expected result down before each try. Work with copies of all wads and levels.
+
+**1. The names, asked of the engine itself.** Start a Tomb Engine level with a script that prints `tostring(TEN.Objects.ObjID.<name>)` for each
+old and each new name of the tables, and for the five Tomb Engine objects that got another name. Expected: every new name gives a number, the
+one in the table. An old name gives nothing, or the number of another object. Put the whole list into the report.
+
+**2. Every object, converted by both builds.** For each game make a new wad with a simple object in every slot of the tables, convert it to Tomb
+Engine with both builds, and list the slots that came out and the objects that were left out. Slots that two objects share (listed in the pull
+request) need a wad each. Expected: the old build leaves the object out or puts it where the column "Before" says, the new build where "After"
+says. One line per entry, none left out.
+
+**3. The same object in the old game and in Tomb Engine.** This is the proof. Three pictures or notes for each: what the number does in the old
+game; what Tomb Engine does with the wad of the old build; what it does with the wad of the new build. The first and the third must agree.
+A light or an emitter does its work in code, so a simple object is enough for it. Use the settings (OCB, trigger) that the object needs, and
+say which.
+
+| Game to play | Objects |
+| --- | --- |
+| TR1X | 179 flame emitter |
+| TR2X | 251 embers, 253 flame, 264 earthquake |
+| TR3X or tomb3 | 318, 319, 321 lights; 330, 331 flames; 334, 335, 336 smoke; 347 bats |
+| TR3X or tomb3, picked up and looked at in the inventory | 160, 165, 168, 173, 175, 178, 179 |
+| TR2X, picked up and looked at in the inventory | 164, 170 |
+| TR4 | 115 darts, 382 steam, 394 and 395 lights |
+| no engine for TR5 here, only Tomb Engine with both wads | 95 spiders, 149 explosion, 365 steam |
+
+**4. Objects that need their own animations.** They need a level of the original game, because a simple object proves nothing. Look for levels on
+this computer (`.phd`, `.tr2`, `.tr4`, `.trc`), open them only as the source, and download nothing. Without them, write "not tested, no original
+level" for each of these. With them, do point 3: TR1 65 and 66 (trapdoors: with the old build Lara can pull them open by hand, with the new one
+only a trigger opens them), TR2 91, 95 and 245, TR3 19, 94, 106 and 113, TR4 93 (hammerhead) and 486, TR5 276, 324, 326 and 344.
+
+**5. Sounds.** Compare the sample files that TombIDE brings for TR1, TR2 and TR3 with those for Tomb Engine: for each changed sound, is the file of the
+old game closer to the Tomb Engine sound "Before" or "After"? Compare length and waveform, not the name of the file. Say for each: the same
+recording, similar, different, or no file. TR5 has no files here. Leave three of each kind in the report folder so that a person can listen.
+
+**6. "Remove unused objects".** One level each for TR1, TR2 and TR3 with an object that makes another one (the pull request names them). With the
+option on, the new build keeps the second object and the old build drops it.
+
+**7. An old event.** Save a Tomb Engine level with the old build that has a node with `CLASSIC_ROLLINGBALL`. Open the event with the new build: the node
+still shows that object. Play it: the node works with the new build and fails with the old one.
+
+**The report** has one table with every changed entry and one of these results: confirmed in the game, confirmed by the engine's own list,
+confirmed by the conversion only, not tested (and why), or **the correction is wrong**. Count each kind at the top.
+
 ## Ghost blocks on diagonal walls
 
 Tests: `LevelRendererTests` and `LevelViewportTests` (with `TOMBEDITOR_VK_VALIDATION=1`), `GhostBlockGeometryUndoTests`, `ObjectsCommandTests`,
