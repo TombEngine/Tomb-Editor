@@ -16,14 +16,24 @@ internal static class RaisedEvents
     {
         var lines = new List<string>();
 
+        Write(editor, action, lines.Add);
+        return lines;
+    }
+
+    /// <summary>Runs an action and gives a line for each event at the moment when it is raised, for a test that writes other things between them.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="action">The action.</param>
+    /// <param name="write">Takes the line, on the thread that raised the event.</param>
+    public static void Write(Editor editor, Action action, Action<string> write)
+    {
         // The statistics are counted in the background, so their event can come at any time.
-        void Write(IEditorEvent raised)
+        void OnRaised(IEditorEvent raised)
         {
             if (raised is not Editor.StatisticsChangedEvent)
-                lines.Add(Describe(raised));
+                write(Describe(raised));
         }
 
-        editor.EditorEventRaised += Write;
+        editor.EditorEventRaised += OnRaised;
 
         try
         {
@@ -31,10 +41,8 @@ internal static class RaisedEvents
         }
         finally
         {
-            editor.EditorEventRaised -= Write;
+            editor.EditorEventRaised -= OnRaised;
         }
-
-        return lines;
     }
 
     private static string Describe(IEditorEvent raised)
