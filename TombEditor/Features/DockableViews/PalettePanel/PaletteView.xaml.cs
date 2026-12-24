@@ -85,7 +85,7 @@ public partial class PaletteView : UserControl
 			UpdatePalette();
 		}
 
-		if (obj is Editor.ConfigurationChangedEvent)
+		if (obj is Editor.ConfigurationChangedEvent or Editor.PaletteChangedEvent)
 			UpdatePalette();
 	}
 

@@ -56,7 +56,7 @@ public sealed class RoomGeometryFilesTests
     }
 
     [TestMethod]
-    public void AnImportOfRooms_LeavesUnsavedChanges()
+    public void AnImportOfRooms_LeavesUnsavedChangesAndIsOneUndoStep()
     {
         using var scenario = new RoomStructureScenario();
         DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
@@ -78,6 +78,8 @@ public sealed class RoomGeometryFilesTests
 
         Assert.IsTrue(scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Any());
         Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
+
+        AssertOneStep(scenario, instances: 1);
     }
 
     [TestMethod]
@@ -90,6 +92,22 @@ public sealed class RoomGeometryFilesTests
 
         Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
         Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
+
+        AssertOneStep(scenario, instances: 0);
+    }
+
+    private static void AssertOneStep(RoomStructureScenario scenario, int instances)
+    {
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        Assert.AreEqual(0, scenario.Level.Settings.ImportedGeometries.Count);
+        Assert.AreEqual(0, scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Count());
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
+        Assert.AreEqual(instances, scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Count(instance => instance.Model == scenario.Level.Settings.ImportedGeometries[0]));
     }
 
     private static void Export(RoomStructureScenario scenario, string path)

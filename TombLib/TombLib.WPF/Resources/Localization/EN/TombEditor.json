@@ -838,7 +838,7 @@
         "DestinationHeader": "Destination",
         "Scaling": "Scale factor:",
         "UntextureCompletely": "Untexture completely",
-        "RemapAnimTextures": "Remap animated textures too (no undo possible)",
+        "RemapAnimTextures": "Remap animated textures too",
         "RestrictToSelectedRooms": "Restrict to selected rooms",
         "Apply": "Remap",
         "MissingTextureMessage": "Source or destination texture may not be unset.",

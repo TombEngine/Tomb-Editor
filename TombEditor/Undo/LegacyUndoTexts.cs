@@ -93,7 +93,7 @@ public sealed class LegacyUndoTexts
             AddRoomUndoInstance or AddAdjoiningRoomUndoInstance or MoveRoomsUndoInstance or RoomStructureUndoInstance => "StepRooms",
             AddSectorBasedObjectUndoInstance or AddRemoveObjectUndoInstance or TransformObjectUndoInstance or ChangeObjectPropertyUndoInstance
                 or AddRemoveGhostBlockUndoInstance or TransformGhostBlockUndoInstance or ObjectsDeletionUndoInstance or ObjectStateUndoInstance or EditorUndoRedoBatch => "StepObjects",
-            LevelSettingsUndoInstance or EventSetsUndoInstance or LuaNamesUndoInstance => "StepSettings",
+            LevelSettingsUndoInstance or PaletteUndoInstance or EventSetsUndoInstance or LuaNamesUndoInstance => "StepSettings",
             _ => "StepEdit"
         });
     }

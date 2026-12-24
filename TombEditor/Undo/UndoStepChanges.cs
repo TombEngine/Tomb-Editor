@@ -164,7 +164,7 @@ public sealed class UndoStepChanges
                     AddObjects(UndoChangeKind.ObjectsChanged, 1, ((EditorUndoRedoInstance)instance).Room);
                     break;
 
-                case LevelSettingsUndoInstance:
+                case LevelSettingsUndoInstance or PaletteUndoInstance:
                     _counts[UndoChangeKind.LevelSettings] = 1;
                     break;
 

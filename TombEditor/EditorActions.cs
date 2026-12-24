@@ -2573,10 +2573,13 @@ namespace TombEditor
                 return false;
             }
 
-            var whatLoaded = PrepareSettingsForBuild(level.Settings);
+            string[] whatLoaded = [];
 
-            if (!string.IsNullOrEmpty(whatLoaded))
-                _editor.SendMessage(whatLoaded, PopupType.Info);
+            if (CommandRefusedException.ReportOn(_editor, () => whatLoaded = LevelBuildServices.Prepare(_editor)))
+                return false;
+
+            if (whatLoaded.Length > 0)
+                _editor.SendMessage(string.Join("\n", whatLoaded), PopupType.Info);
 
             {
                 var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("Build level", autoCloseWhenDone, false,
