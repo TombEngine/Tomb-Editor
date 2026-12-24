@@ -28,6 +28,75 @@ public class StaticMeshCheckTests
         StringAssert.Contains(finding.Message, "99328 units");
     }
 
+    [TestMethod]
+    public void ALargeBodyWithoutACollisionBoxIsFound_TheLargestFirst()
+    {
+        WadStatic car = Body(1, "car", new Vector3(-875, 0, -350), new Vector3(875, 540, 350));
+        WadStatic wardrobe = Body(2, "wardrobe", new Vector3(-250, 0, -200), new Vector3(250, 850, 200));
+        WadStatic counter = Body(3, "counter", new Vector3(-500, 0, -150), new Vector3(500, 400, 150));
+
+        counter.CollisionBox = counter.VisibilityBox;
+
+        LevelBuilder builder = Level(out RoomBuilder room, wardrobe, car, counter);
+
+        Place(room, 2, 5, 5);
+        Place(room, 1, 2, 3);
+        Place(room, 1, 4, 3);
+        Place(room, 3, 2, 5);
+
+        LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
+
+        CollectionAssert.AreEqual(new[] { new VectorInt2(2, 3), new VectorInt2(5, 5) }, findings.Select(static finding => finding.Sector).ToArray());
+        StringAssert.Contains(findings[0].Message, "(car), 1750 x 540 x 700 units");
+    }
+
+    [TestMethod]
+    public void GrassSmallThingsAndWhatSheCannotReachStayQuiet()
+    {
+        WadStatic crate = Body(1, "crate", new Vector3(-150, 0, -150), new Vector3(150, 300, 150));
+        WadStatic lamp = Body(2, "lamp", new Vector3(-400, 800, -400), new Vector3(400, 1200, 400));
+        WadStatic slab = Body(3, "slab", new Vector3(-1000, 0, -1000), new Vector3(1000, 100, 1000));
+        WadStatic hill = Body(4, "hill", new Vector3(20000, 0, 0), new Vector3(30000, 5000, 9000));
+        var grass = new WadStatic(new WadStaticId(5)) { Mesh = new WadMesh { Name = "grass" } };
+
+        // Two upright squares that cross, larger than a sector.
+        AddQuad(grass.Mesh, new Vector3(-600, 0, 0), new Vector3(-600, 700, 0), new Vector3(600, 700, 0), new Vector3(600, 0, 0));
+        AddQuad(grass.Mesh, new Vector3(0, 0, -600), new Vector3(0, 700, -600), new Vector3(0, 700, 600), new Vector3(0, 0, 600));
+
+        LevelBuilder builder = Level(out RoomBuilder room, crate, lamp, slab, hill, grass);
+
+        for (uint id = 1; id <= 5; id++)
+            Place(room, id, 3, (int)id);
+
+        Assert.AreEqual(string.Empty, string.Join(' ', new StaticMeshCheck().Run(builder.Build()).Select(static finding => finding.Message)));
+    }
+
+    // A box with its six faces and without a collision box.
+    private static WadStatic Body(uint id, string name, Vector3 low, Vector3 high)
+    {
+        var mesh = new WadMesh { Name = name };
+
+        Vector3 At(int x, int y, int z)
+            => new(x == 0 ? low.X : high.X, y == 0 ? low.Y : high.Y, z == 0 ? low.Z : high.Z);
+
+        AddQuad(mesh, At(0, 0, 0), At(0, 1, 0), At(1, 1, 0), At(1, 0, 0));
+        AddQuad(mesh, At(1, 0, 1), At(1, 1, 1), At(0, 1, 1), At(0, 0, 1));
+        AddQuad(mesh, At(0, 0, 1), At(0, 1, 1), At(0, 1, 0), At(0, 0, 0));
+        AddQuad(mesh, At(1, 0, 0), At(1, 1, 0), At(1, 1, 1), At(1, 0, 1));
+        AddQuad(mesh, At(0, 1, 0), At(0, 1, 1), At(1, 1, 1), At(1, 1, 0));
+        AddQuad(mesh, At(0, 0, 1), At(0, 0, 0), At(1, 0, 0), At(1, 0, 1));
+
+        return new WadStatic(new WadStaticId(id)) { Mesh = mesh, VisibilityBox = new BoundingBox(low, high) };
+    }
+
+    private static void AddQuad(WadMesh mesh, params Vector3[] corners)
+    {
+        int first = mesh.VertexPositions.Count;
+
+        mesh.VertexPositions.AddRange(corners);
+        mesh.Polys.Add(new WadPolygon { Shape = WadPolygonShape.Quad, Index0 = first, Index1 = first + 1, Index2 = first + 2, Index3 = first + 3 });
+    }
+
     private static WadStatic Static(uint id, BoundingBox box)
         => new(new WadStaticId(id)) { VisibilityBox = box, CollisionBox = box };
 
