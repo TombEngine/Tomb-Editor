@@ -57,8 +57,11 @@ internal static class ObjectDetailsReader
         return details with { StateFingerprint = QueryFingerprint.Of(details) };
     }
 
-    // The size as the object stands in the room, before its rotation.
-    private static MeasuredSize? SizeOf(ObjectInstance instance, LevelSettings settings)
+    /// <summary>Measures an object as it stands in its room, with its scale and before its rotation.</summary>
+    /// <param name="instance">The object.</param>
+    /// <param name="settings">The settings of the level, whose wads hold the meshes.</param>
+    /// <returns>The size, or <see langword="null"/> for an object without one.</returns>
+    public static MeasuredSize? SizeOf(ObjectInstance instance, LevelSettings settings)
         => instance switch
         {
             ISizeable sizeable => MeasuredSize.Of(sizeable.Size),

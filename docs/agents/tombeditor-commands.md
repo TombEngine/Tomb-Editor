@@ -4967,7 +4967,7 @@ None.
 
 **Look at the level**. Query: it reads and never asks.
 
-Draws a picture of the level and attaches it to the answer as a PNG image, so you can see what you built: the shape of the rooms, the textures, the lighting, the objects. The camera is your own: frame a room, an area of its sectors or an object as view.focus does (room, area, object), turn around a point (target with heading, pitch and distance), or stand at a point and look at another (position and target). The picture is drawn offscreen: the view, the camera and the selection of the user do not move, and nothing in the level changes. Pick the size (at most 1024 by 1024 pixels, 768 by 512 by default), the shading (textured, lit or geometry) and what is drawn (rooms through portals or all rooms, objects, markers of lights and cameras, room labels). Use pitch 90 for a floor plan from above. Answers where the camera stood and looked, in world units and degrees, the rooms drawn and a fingerprint of the picture.
+Draws a picture of the level and attaches it to the answer as a PNG image, so you can see what you built: the shape of the rooms, the textures, the lighting, the objects. The camera is your own: frame a room, an area of its sectors or an object as view.focus does (room, area, object), turn around a point (target with heading, pitch and distance), or stand at a point and look at another (position and target). The picture is drawn offscreen: the view, the camera and the selection of the user do not move, and nothing in the level changes. Pick the size (at most 1024 by 1024 pixels, 768 by 512 by default), the shading (textured, lit or geometry) and what is drawn (rooms through portals or all rooms, objects, markers of lights and cameras, room labels). For a clean picture without the icons, lines and tints of the editor give markers false, markTarget false and shading lit. With lara she stands in the picture to show the scale. Use pitch 90 for a floor plan from above. Answers where the camera stood and looked, in world units and degrees, the rooms drawn and a fingerprint of the picture.
 
 **Arguments**
 
@@ -4999,17 +4999,20 @@ Draws a picture of the level and attaches it to the answer as a PNG image, so yo
 | `fieldOfView` | number | no | `50` | The vertical field of view, in degrees from 10 to 120; 50 by default, as the 3D view of the editor. |
 | `width` | integer | no | `768` | The width of the picture in pixels, from 64 to 1024; 768 by default. |
 | `height` | integer | no | `512` | The height of the picture in pixels, from 64 to 1024; 512 by default. |
-| `shading` | one of: geometry, textured, lit | no | `"textured"` | How the faces of the rooms are shaded: textured (the textures at full brightness, as the Face edit mode; the default), lit (the textures with the lighting of the rooms, as the Lighting mode), or geometry (the colors of the sector kinds with a grid, as the Geometry mode: floors, walls, triggers, portals and the other kinds in the colors of the editor). |
+| `shading` | one of: geometry, textured, lit | no | `"textured"` | How the faces of the rooms are shaded: textured (the textures at full brightness, as the Face edit mode; the default), lit (the textures and objects in the lighting of their rooms, as the Lighting mode), or geometry (the colors of the sector kinds with a grid, as the Geometry mode: floors, walls, triggers, portals and the other kinds in the colors of the editor). |
 | `rooms` | one of: room, portals, all | no | `"portals"` | Which rooms are drawn: room (only the room the look starts from), portals (that room and the rooms its portals lead to, as the 3D view draws them; the default) or all (every room of the level). The look starts from the framed room, or from the room whose open space holds the camera (else the target), as space.at finds it, flip rooms left out; when the open space of no room holds either (both in walls, under floors, over ceilings or outside the rooms), every room is drawn. Only the rooms inside the view are drawn. |
 | `moveables` | boolean | no | `true` | Whether moveables are drawn: Lara, enemies, pickups, doors, switches and the other animated objects. On by default. |
 | `statics` | boolean | no | `true` | Whether static meshes are drawn. On by default. |
 | `importedGeometry` | boolean | no | `true` | Whether imported geometry is drawn. On by default. |
-| `markers` | boolean | no | `true` | Whether the markers of the objects that have no mesh in the game are drawn: lights, cameras, flyby cameras, sinks, sound sources, memos and the like, and the room sprites. On by default. |
+| `markers` | boolean | no | `true` | Whether the markers of the objects that have no mesh in the game are drawn: lights, cameras, flyby cameras, sinks, sound sources, memos and the like, the room sprites, and the outlines of invisible faces. On by default. |
 | `ghostBlocks` | boolean | no | `false` | Whether ghost blocks are drawn. Off by default. |
 | `volumes` | boolean | no | `false` | Whether volumes are drawn: their markers, and their shapes in Tomb Engine levels. Off by default. |
 | `horizon` | boolean | no | `true` | Whether the horizon (the sky of the level) is drawn behind the rooms, when the wads of the level have one: the background is black behind it. On by default; off, or without a horizon, the background is the gray of the 3D view (darker behind flip rooms). |
 | `roomLabels` | boolean | no | `false` | Whether every drawn room is labeled with its slot and name at its middle. Off by default. |
 | `markTarget` | boolean | no | `true` | Whether the framed area is outlined and the framed object tinted, as the editor shows a selection, so you can find it in the picture. On by default; it marks nothing for a camera given by target. |
+| `lara` | object or null | no |  | Stands Lara in the picture, and only there, to show how large things are: {} beside what the look frames, or x and z for a sector of the room. |
+| `lara.x` | integer or null | no |  | The sector on X, in the coordinates of the room that the look starts from. Give it with z, or neither to stand her beside what is framed. |
+| `lara.z` | integer or null | no |  | The sector on Z. |
 
 **Answer**
 

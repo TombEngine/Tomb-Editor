@@ -1,4 +1,5 @@
 using System.Numerics;
+using TestSupport;
 using TombEditor.Navigation;
 using TombEditor.Rendering;
 using TombLib;
@@ -125,8 +126,8 @@ public sealed class LevelLookRendererTests
         using var device = CreateDevice();
         var renderer = new LevelLookRenderer(device);
 
-        LookPicture Look(LookShading shading)
-            => renderer.Render(new LookRequest(level, camera, 128, 128, new LookOptions(Shading: shading, Rooms: LookRoomScope.Room, Horizon: false)) { Room = room, Coloring = coloring, MarkedArea = new RectangleInt2(2, 4, 2, 4) });
+        LookPicture Look(LookShading shading, bool markers = true)
+            => renderer.Render(new LookRequest(level, camera, 128, 128, new LookOptions(Shading: shading, Rooms: LookRoomScope.Room, Markers: markers, Horizon: false)) { Room = room, Coloring = coloring, MarkedArea = new RectangleInt2(2, 4, 2, 4) });
 
         LookPicture geometry = Look(LookShading.Geometry);
         uint untextured = PixelAt(geometry, camera, SectorPoint(2.5f, 3.5f));
@@ -142,9 +143,84 @@ public sealed class LevelLookRendererTests
             Assert.AreEqual(0xFF000000u | Green, PixelAt(look, camera, SectorPoint(2.5f, 4.5f)), $"{shading}: a selected untextured face shows the selection color.");
             Assert.AreEqual(0xFF0000FFu, PixelAt(look, camera, SectorPoint(3.5f, 3.5f)), $"{shading}: an invisible face shows what is behind it.");
             Assert.AreEqual(0xFF000000u, PixelAt(look, camera, SectorPoint(4.0f, 3.5f)), $"{shading}: the grid outline of an invisible face.");
+            Assert.AreEqual(0xFF0000FFu, PixelAt(Look(shading, markers: false), camera, SectorPoint(4.0f, 3.5f)), $"{shading}: without the markers an invisible face has no outline.");
         }
 
         AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    public void LaraStandsInThePictureOfALook_AndNotInTheLevel()
+    {
+        (Level level, Room west, _) = CreateTwoRooms();
+        var lara = new WadMoveable(WadMoveableId.Lara);
+
+        lara.Bones.Add(new WadBone { Mesh = CreatePlate(256.0f, CreateColor(0, 0, 255)) });
+
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+
+        wad.Moveables.Add(lara.Id, lara);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+
+        Vector3 middle = (west.WorldPos + west.GetLocalCenter()) with { Y = 0.0f };
+        LookCamera camera = LookCamera.Create(middle, 0.0f, 90.0f, 6000.0f, 50.0f);
+        using var device = CreateDevice();
+        var request = new LookRequest(level, camera, 96, 64, new LookOptions(Rooms: LookRoomScope.Room, Horizon: false)) { Room = west };
+
+        LookPicture without = new LevelLookRenderer(device).Render(request);
+        LookPicture with = new LevelLookRenderer(device).Render(request with { Lara = new LookLara(middle, 180.0f) });
+
+        Assert.AreEqual(0xFF000000u | Red, PixelAt(without, camera, middle));
+        Assert.AreEqual(0xFF0000FFu, PixelAt(with, camera, middle));
+        Assert.AreEqual(0, west.Objects.Count);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    public void ALitLookShowsAnObjectInTheLightOfItsRoom()
+    {
+        (Level level, Room west, _) = CreateTwoRooms();
+        var plate = new WadStatic(new WadStaticId(1)) { Mesh = CreatePlate(256.0f, CreateColor(0, 0, 255)) };
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+
+        wad.Statics.Add(plate.Id, plate);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        west.Properties.AmbientLight = new Vector3(0.5f);
+
+        Vector3 middle = west.GetLocalCenter() with { Y = 0.0f };
+
+        west.AddObject(level, new StaticInstance { WadObjectId = plate.Id, Position = middle });
+
+        LookCamera camera = LookCamera.Create(west.WorldPos + middle, 0.0f, 90.0f, 6000.0f, 50.0f);
+        using var device = CreateDevice();
+
+        uint Blue(LookShading shading)
+            => PixelAt(new LevelLookRenderer(device).Render(new LookRequest(level, camera, 96, 64, new LookOptions(shading, LookRoomScope.Room, Horizon: false)) { Room = west }), camera, west.WorldPos + middle) & 0xFFu;
+
+        Assert.AreEqual(255u, Blue(LookShading.Textured));
+        Assert.AreEqual(128.0, Blue(LookShading.Lit), 8.0);
+        AssertNoValidationErrors(device);
+    }
+
+    // A level square of one color that faces up, above the floor.
+    private static WadMesh CreatePlate(float half, ImageC color)
+    {
+        var mesh = new WadMesh();
+        var texture = new TextureArea { Texture = new WadTexture(color), TexCoord1 = Vector2.UnitX, TexCoord2 = Vector2.One, TexCoord3 = Vector2.UnitY, DoubleSided = true };
+
+        mesh.VertexPositions.AddRange([new Vector3(-half, 100.0f, -half), new Vector3(-half, 100.0f, half), new Vector3(half, 100.0f, half), new Vector3(half, 100.0f, -half)]);
+        mesh.Polys.Add(new WadPolygon { Shape = WadPolygonShape.Quad, Index0 = 0, Index1 = 1, Index2 = 2, Index3 = 3, Texture = texture });
+        mesh.BoundingBox = mesh.CalculateBoundingBox();
+
+        return mesh;
     }
 
     private static uint PixelAt(LookPicture picture, LookCamera camera, Vector3 world)

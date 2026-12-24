@@ -49,7 +49,8 @@ to write them, write the file at the path that the answer names, also when it do
    and monkey swings. Each building block checks its numbers against the movement limits before it changes anything
    and refuses with the reason.
 5. Check as Lara: `space.sector` (what she meets at a sector), `space.route` (a way between two sectors),
-   `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture).
+   `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture; `lara`
+   stands her in it for the scale).
 6. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
    `triggers.add` for other triggers (`triggers.options` lists the types of the engine). For enemies,
    `pathfinding.summary`, `pathfinding.map` and `pathfinding.reach` show where each kind can walk and whether it
