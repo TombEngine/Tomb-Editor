@@ -1,5 +1,4 @@
 using TestSupport;
-using TombEditor.Commands.Objects;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -12,21 +11,6 @@ namespace TombEditor.Tests;
 [TestClass]
 public sealed class EditorActionsTests
 {
-    [TestMethod]
-    public void FindingAnImportedGeometry_PassesTheInstancesWithoutAModel()
-    {
-        using var scenario = new RoomStructureScenario();
-        var geometry = new ImportedGeometry();
-        var instance = new ImportedGeometryInstance { Model = geometry };
-
-        scenario.Room0.AddObject(scenario.Level, new ImportedGeometryInstance());
-        scenario.Room1.AddObject(scenario.Level, instance);
-
-        ObjectInteractiveCommands.LocateImportedGeometry(scenario.Editor, geometry);
-
-        Assert.AreSame(instance, scenario.Editor.SelectedObject);
-    }
-
     [TestMethod]
     public void TheSoundsOfTheWads_AreThoseOfTheSettingsThatAreEdited()
     {

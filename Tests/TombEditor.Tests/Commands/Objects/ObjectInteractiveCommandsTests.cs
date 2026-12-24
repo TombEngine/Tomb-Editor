@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Objects;
+using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.WPF;
@@ -16,6 +17,21 @@ namespace TombEditor.Tests.Commands.Objects;
 [DoNotParallelize]
 public sealed class ObjectInteractiveCommandsTests
 {
+    [TestMethod]
+    public void FindingAnImportedGeometry_PassesTheInstancesWithoutAModel()
+    {
+        using var scenario = new RoomStructureScenario();
+        var geometry = new ImportedGeometry();
+        var instance = new ImportedGeometryInstance { Model = geometry };
+
+        scenario.Room0.AddObject(scenario.Level, new ImportedGeometryInstance());
+        scenario.Room1.AddObject(scenario.Level, instance);
+
+        ObjectInteractiveCommands.LocateImportedGeometry(scenario.Editor, geometry);
+
+        Assert.AreSame(instance, scenario.Editor.SelectedObject);
+    }
+
     [TestMethod]
     [DataRow(true)]
     [DataRow(false)]

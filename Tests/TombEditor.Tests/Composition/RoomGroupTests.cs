@@ -24,7 +24,7 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class RoomGroupTests
 {
-    // The commands whose bodies in the command table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core, or open a window.
+    // The commands whose bodies in the command table are one call of the wrappers; the others call a method that holds a dialog and runs the same body as the core, or open a window.
     private static readonly string[] s_wrapped =
     [
         "SelectPreviousRoom", "MoveRoomLeft", "MoveRoomRight", "MoveRoomForward", "MoveRoomBack", "MoveRoomUp", "MoveRoomDown", "MoveRoomUp4Clicks", "MoveRoomDown4Clicks", "AddNewRoom", "DuplicateRoom",

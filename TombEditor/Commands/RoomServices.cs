@@ -18,12 +18,11 @@ using TombLib.Wad.Catalog;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The cores of the Rooms commands (<see cref="IRoomServices"/>). Each core finds its rooms by their slots, checks the arguments, and calls the <see cref="EditorActions"/> method that the interactive
-/// command called (or the body that moved here), so both paths push the same undo instances and raise the same events.
+/// The cores of the Rooms commands (<see cref="IRoomServices"/>). Each core finds its rooms by their slots, checks the arguments, and calls the service that the interactive
+/// command calls (<c>TombEditor/Rooms</c>), so both paths push the same undo instances and raise the same events.
 /// </summary>
 /// <remarks>
-/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs. The <see cref="EditorActions"/> methods still reach the editor through <see cref="Editor.Instance"/>
-/// (their honest limit: they are static), so the editor of the accessor must be that instance in production, as it is in every test of the editor.
+/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs.
 /// </remarks>
 public sealed class RoomServices : IRoomServices
 {
