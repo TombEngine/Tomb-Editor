@@ -127,38 +127,76 @@ public sealed partial class AnimationEditorParameters : ObservableObject
         _isReading = wasReading;
     }
 
+    /// <summary>Moves the animation state to the previous or next known state name (wheel over the State list).</summary>
+    /// <param name="direction">1 for the next one and -1 for the previous one, or more of them.</param>
+    public void StepState(int direction)
+    {
+        if (StateNames.Count == 0)
+            return;
+
+        int index = StateNames.IndexOf(StateIdText.Trim());
+        int next = index < 0 ? (direction > 0 ? 0 : StateNames.Count - 1) : Math.Clamp(index + direction, 0, StateNames.Count - 1);
+
+        if (next != index)
+            ChangeState(StateNames[next]);
+    }
+
+    /// <summary>Called by the window before the blend-curve editor changes the curve, which it shares with the animation.</summary>
+    public void OnBlendCurveChanging()
+    {
+        if (Editor.CurrentAnim is not null)
+            PushUndoOnce();
+    }
+
+    /// <summary>Called by the window when the blend-curve editor value changes; the preset combo is reset.</summary>
+    public void OnBlendCurveEdited()
+        => BlendPresetIndex = -1;
+
     private bool CanEdit() => !_isReading && Editor.ValidAnimationAndFrames;
 
-    // Called before a parameter of the animation changes. The changes of one field are one undo step until the edit of the field ends.
     private void PushUndoOnce([CallerMemberName] string field = "")
         => Editor.Edit.Push(field, () => new AnimationParametersUndoInstance(Editor, Editor.CurrentAnim));
 
     partial void OnAnimNameChanged(string value)
     {
-        if (_isReading || Editor.CurrentAnim is null) return;
-        var newName = value.Trim();
-        if (string.IsNullOrEmpty(newName) || newName == Editor.CurrentAnim.WadAnimation.Name) return;
+        if (_isReading || Editor.CurrentAnim is null)
+            return;
+
+        string name = value.Trim();
+
+        if (string.IsNullOrEmpty(name) || name == Editor.CurrentAnim.WadAnimation.Name)
+            return;
+
         PushUndoOnce();
-        Editor.CurrentAnim.WadAnimation.Name = newName;
+        Editor.CurrentAnim.WadAnimation.Name = name;
         Renamed?.Invoke();
     }
 
     partial void OnFrameRateChanged(double value)
     {
-        if (!CanEdit() || (byte)value == Editor.CurrentAnim.WadAnimation.FrameRate) return;
+        if (!CanEdit() || (byte)value == Editor.CurrentAnim.WadAnimation.FrameRate)
+            return;
+
         PushUndoOnce();
+
+        var animation = Editor.CurrentAnim.WadAnimation;
         byte rate = (byte)MathC.Clamp((float)value, 1, 255);
+
+        // The end frame scales with the rate, so the animation keeps its length in key frames.
         _isReading = true;
-        EndFrame = Math.Clamp(Math.Round(Editor.CurrentAnim.WadAnimation.EndFrame / (Editor.CurrentAnim.WadAnimation.FrameRate / (float)rate)), 0.0, 32767.0);
+        EndFrame = Math.Clamp(Math.Round(animation.EndFrame / (animation.FrameRate / (float)rate)), 0.0, 32767.0);
         _isReading = false;
-        Editor.CurrentAnim.WadAnimation.FrameRate = rate;
-        Editor.CurrentAnim.WadAnimation.EndFrame = (ushort)EndFrame;
+
+        animation.FrameRate = rate;
+        animation.EndFrame = (ushort)EndFrame;
         _context.Redraw();
     }
 
     partial void OnEndFrameChanged(double value)
     {
-        if (!CanEdit() || (ushort)value == Editor.CurrentAnim.WadAnimation.EndFrame) return;
+        if (!CanEdit() || (ushort)value == Editor.CurrentAnim.WadAnimation.EndFrame)
+            return;
+
         PushUndoOnce();
         Editor.CurrentAnim.WadAnimation.EndFrame = (ushort)value;
         _context.Redraw();
@@ -166,7 +204,9 @@ public sealed partial class AnimationEditorParameters : ObservableObject
 
     partial void OnNextAnimationChanged(double value)
     {
-        if (!CanEdit() || (ushort)value == Editor.CurrentAnim.WadAnimation.NextAnimation) return;
+        if (!CanEdit() || (ushort)value == Editor.CurrentAnim.WadAnimation.NextAnimation)
+            return;
+
         PushUndoOnce();
         Editor.CurrentAnim.WadAnimation.NextAnimation = (ushort)value;
         _context.Redraw();
@@ -174,20 +214,24 @@ public sealed partial class AnimationEditorParameters : ObservableObject
 
     partial void OnNextFrameChanged(double value)
     {
-        if (!CanEdit() || (ushort)value == Editor.CurrentAnim.WadAnimation.NextFrame) return;
+        if (!CanEdit() || (ushort)value == Editor.CurrentAnim.WadAnimation.NextFrame)
+            return;
+
         PushUndoOnce();
         Editor.CurrentAnim.WadAnimation.NextFrame = (ushort)value;
         _context.Redraw();
     }
 
-    partial void OnStartVertVelChanged(double value) => SetVelocity(v => Editor.CurrentAnim.WadAnimation.StartVelocity = v, Editor.CurrentAnim?.WadAnimation.StartVelocity, value);
-    partial void OnEndVertVelChanged(double value) => SetVelocity(v => Editor.CurrentAnim.WadAnimation.EndVelocity = v, Editor.CurrentAnim?.WadAnimation.EndVelocity, value);
-    partial void OnStartHorVelChanged(double value) => SetVelocity(v => Editor.CurrentAnim.WadAnimation.StartLateralVelocity = v, Editor.CurrentAnim?.WadAnimation.StartLateralVelocity, value);
-    partial void OnEndHorVelChanged(double value) => SetVelocity(v => Editor.CurrentAnim.WadAnimation.EndLateralVelocity = v, Editor.CurrentAnim?.WadAnimation.EndLateralVelocity, value);
+    partial void OnStartVertVelChanged(double value) => SetVelocity(velocity => Editor.CurrentAnim.WadAnimation.StartVelocity = velocity, Editor.CurrentAnim?.WadAnimation.StartVelocity, value);
+    partial void OnEndVertVelChanged(double value) => SetVelocity(velocity => Editor.CurrentAnim.WadAnimation.EndVelocity = velocity, Editor.CurrentAnim?.WadAnimation.EndVelocity, value);
+    partial void OnStartHorVelChanged(double value) => SetVelocity(velocity => Editor.CurrentAnim.WadAnimation.StartLateralVelocity = velocity, Editor.CurrentAnim?.WadAnimation.StartLateralVelocity, value);
+    partial void OnEndHorVelChanged(double value) => SetVelocity(velocity => Editor.CurrentAnim.WadAnimation.EndLateralVelocity = velocity, Editor.CurrentAnim?.WadAnimation.EndLateralVelocity, value);
 
     private void SetVelocity(Action<float> setter, float? current, double value, [CallerMemberName] string field = "")
     {
-        if (!CanEdit() || current is null || Math.Abs(current.Value - (float)value) < 1e-6f) return;
+        if (!CanEdit() || current is null || Math.Abs(current.Value - (float)value) < 1e-6f)
+            return;
+
         PushUndoOnce(field);
         setter((float)value);
         _context.Redraw();
@@ -195,10 +239,34 @@ public sealed partial class AnimationEditorParameters : ObservableObject
 
     partial void OnBlendFrameCountChanged(double value)
     {
-        if (!CanEdit() || (ushort)value == Editor.CurrentAnim.WadAnimation.BlendFrameCount) return;
+        if (!CanEdit() || (ushort)value == Editor.CurrentAnim.WadAnimation.BlendFrameCount)
+            return;
+
         PushUndoOnce();
         Editor.CurrentAnim.WadAnimation.BlendFrameCount = (ushort)value;
         _context.Redraw();
+    }
+
+    partial void OnBlendPresetIndexChanged(int value)
+    {
+        if (_curveEditor is null || value < 0 || Editor.CurrentAnim is null)
+            return;
+
+        BezierCurve2 preset = value switch
+        {
+            0 => BezierCurve2.Linear,
+            1 => BezierCurve2.EaseIn,
+            2 => BezierCurve2.EaseOut,
+            _ => BezierCurve2.EaseInOut
+        };
+
+        if (_curveEditor.Value == preset)
+            return;
+
+        Editor.Edit.End();
+        PushUndoOnce();
+        _curveEditor.Value.Set(preset);
+        _curveEditor.UpdateUI();
     }
 
     partial void OnStateIdTextChanged(string value)
@@ -221,75 +289,67 @@ public sealed partial class AnimationEditorParameters : ObservableObject
         SelectedStateName = null;
     }
 
-    /// <summary>Moves the animation state to the previous or next known state name (wheel over the State list).</summary>
-    public void StepState(int direction)
-    {
-        if (StateNames.Count == 0)
-            return;
-
-        var index = StateNames.IndexOf(StateIdText.Trim());
-        var next = index < 0 ? (direction > 0 ? 0 : StateNames.Count - 1) : Math.Clamp(index + direction, 0, StateNames.Count - 1);
-
-        if (next != index)
-            ChangeState(StateNames[next]);
-    }
-
-    /// <summary>Decodes a state ID or state name typed into the State field, applies it and puts the state name back into the field.</summary>
+    // Decodes a state ID or state name typed into the State field, applies it and puts the state name back into the field.
     private void ChangeState(string input, [CallerMemberName] string field = "")
     {
         if (Editor.CurrentAnim is null)
             return;
 
-        var decodeFailed = false;
-        var oldValue = Editor.CurrentAnim.WadAnimation.StateId;
+        ushort previous = Editor.CurrentAnim.WadAnimation.StateId;
 
-        // Try to identify if there was a string input.
-        if (!ushort.TryParse(input, out var newValue))
+        if (ReadState(input) is { } state)
         {
-            var searchString = input.Trim();
-            var possibleId = -1;
-
-            for (int i = 0; i < 2; i++)
-            {
-                possibleId = TrCatalog.TryToGetStateID(Editor.Wad.GameVersion, Editor.Moveable.Id.TypeId, searchString);
-
-                if (possibleId >= 0)
-                    break;
-
-                // Try to do one more pass with spaces replaced by underlines.
-                searchString = searchString.Replace(' ', '_');
-            }
-
-            if (possibleId >= 0)
-            {
-                newValue = (ushort)possibleId;
-            }
-            else
-            {
-                _context.ShowPopup(AnimationEditorContext.Localize("MsgStateIdNotFound"), PopupType.Error);
-                decodeFailed = true;
-                newValue = oldValue;
-            }
+            // Add the numerical ID as a tooltip.
+            StateIdToolTip = "State ID = " + state;
+        }
+        else
+        {
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgStateIdNotFound"), PopupType.Error);
+            state = previous;
         }
 
         // Restore state name to the field, if possible.
-        if (newValue != ushort.MaxValue)
+        if (state != ushort.MaxValue)
         {
             _isReading = true;
-            StateIdText = GetStateText(newValue);
+            StateIdText = GetStateText(state);
             _isReading = false;
         }
 
-        // Add the numerical ID as a tooltip.
-        if (!decodeFailed)
-            StateIdToolTip = "State ID = " + newValue;
-
-        // Don't update if not changed or parse failed.
-        if (oldValue == newValue || newValue == ushort.MaxValue)
+        if (state == previous || state == ushort.MaxValue)
             return;
 
         PushUndoOnce(field);
-        Editor.CurrentAnim.WadAnimation.StateId = newValue;
+        Editor.CurrentAnim.WadAnimation.StateId = state;
+    }
+
+    private ushort? ReadState(string input)
+    {
+        if (ushort.TryParse(input, out ushort state))
+            return state;
+
+        string name = input.Trim();
+        int id = FindState(name);
+
+        // Try to do one more pass with spaces replaced by underlines.
+        if (id < 0)
+            id = FindState(name.Replace(' ', '_'));
+
+        return id < 0 ? null : (ushort)id;
+    }
+
+    private int FindState(string name)
+        => TrCatalog.TryToGetStateID(Editor.Wad.GameVersion, Editor.Moveable.Id.TypeId, name);
+
+    private string GetStateName(uint state)
+        => TrCatalog.GetStateName(Editor.Wad.GameVersion, Editor.Moveable.Id.TypeId, state);
+
+    // The state name shown in the State field, or the raw number if the state has no known name.
+    private string GetStateText(int state)
+    {
+        string name = GetStateName((uint)state);
+
+        return StateNames.Contains(name) ? name : state.ToString();
     }
 
     partial void OnRootPosXChanged(bool value) => ApplyRootMotion();
@@ -301,12 +361,15 @@ public sealed partial class AnimationEditorParameters : ObservableObject
 
     private void ApplyRootMotion()
     {
-        if (_isReading || Editor.CurrentAnim is null) return;
+        if (_isReading || Editor.CurrentAnim is null)
+            return;
 
         // Every click is a change of its own.
         Editor.Edit.End();
         PushUndoOnce();
+
         var rootMotion = Editor.CurrentAnim.WadAnimation.RootMotion;
+
         rootMotion.TranslationX = RootPosX;
         rootMotion.TranslationY = RootPosY;
         rootMotion.TranslationZ = RootPosZ;
@@ -314,54 +377,5 @@ public sealed partial class AnimationEditorParameters : ObservableObject
         rootMotion.RotationY = RootRotY;
         rootMotion.RotationZ = RootRotZ;
         Editor.CurrentAnim.WadAnimation.RootMotion = rootMotion;
-    }
-
-    partial void OnBlendPresetIndexChanged(int value)
-    {
-        if (_curveEditor is null || value < 0 || Editor.CurrentAnim is null) return;
-
-        BezierCurve2 preset = value switch
-        {
-            0 => BezierCurve2.Linear,
-            1 => BezierCurve2.EaseIn,
-            2 => BezierCurve2.EaseOut,
-            _ => BezierCurve2.EaseInOut
-        };
-
-        if (_curveEditor.Value == preset) return;
-
-        Editor.Edit.End();
-        PushUndoOnce();
-        _curveEditor.Value.Set(preset);
-        _curveEditor.UpdateUI();
-    }
-
-    /// <summary>Called by the window before the blend-curve editor changes the curve, which it shares with the animation.</summary>
-    public void OnBlendCurveChanging()
-    {
-        if (Editor.CurrentAnim is not null)
-            PushUndoOnce();
-    }
-
-    /// <summary>Called by the window when the blend-curve editor value changes; the preset combo is reset.</summary>
-    public void OnBlendCurveEdited()
-    {
-        if (_isReading)
-            return;
-
-        _isReading = true;
-        BlendPresetIndex = -1;
-        _isReading = false;
-    }
-
-    private string GetStateName(uint state)
-        => TrCatalog.GetStateName(Editor.Wad.GameVersion, Editor.Moveable.Id.TypeId, state);
-
-    // The state name shown in the State field, or the raw number if the state has no known name.
-    private string GetStateText(int state)
-    {
-        string name = GetStateName((uint)state);
-
-        return StateNames.Contains(name) ? name : state.ToString();
     }
 }

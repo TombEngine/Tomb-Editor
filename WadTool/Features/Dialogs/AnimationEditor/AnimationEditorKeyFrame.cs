@@ -35,33 +35,39 @@ public sealed partial class AnimationEditorKeyFrame : ObservableObject
 
     private AnimationEditor Editor => _context.Editor;
 
-    /// <summary>Reads the current keyframe's per-bone rotation/translation + bounding box into the UI.</summary>
+    // The bone of the selected mesh, or the root without one.
+    private int BoneIndex => _context.Panel is { SelectedMesh: { } mesh } panel ? panel.Model.Meshes.IndexOf(mesh) : 0;
+
+    /// <summary>Reads the fields from the key frame at the cursor and the selected bone. They stay as they are when there is no key frame.</summary>
     public void Read()
     {
-        if (_context.Panel is not { } panel || Editor.CurrentKeyFrame is null)
+        if (_context.Panel is not { } panel || Editor.CurrentKeyFrame is not { } keyFrame)
             return;
 
         _isReading = true;
-        int meshIndex = panel.SelectedMesh is null ? 0 : panel.Model.Meshes.IndexOf(panel.SelectedMesh);
 
-        RotationX = MathC.RadToDeg(Editor.CurrentKeyFrame.Rotations[meshIndex].X);
-        RotationY = MathC.RadToDeg(Editor.CurrentKeyFrame.Rotations[meshIndex].Y);
-        RotationZ = MathC.RadToDeg(Editor.CurrentKeyFrame.Rotations[meshIndex].Z);
-        TranslationX = Editor.CurrentKeyFrame.Translations[0].X;
-        TranslationY = Editor.CurrentKeyFrame.Translations[0].Y;
-        TranslationZ = Editor.CurrentKeyFrame.Translations[0].Z;
-        if (TransformModeIndex < 0) TransformModeIndex = 0;
+        int bone = BoneIndex;
 
-        BBoxMinX = Editor.CurrentKeyFrame.BoundingBox.Minimum.X;
-        BBoxMinY = Editor.CurrentKeyFrame.BoundingBox.Minimum.Y;
-        BBoxMinZ = Editor.CurrentKeyFrame.BoundingBox.Minimum.Z;
-        BBoxMaxX = Editor.CurrentKeyFrame.BoundingBox.Maximum.X;
-        BBoxMaxY = Editor.CurrentKeyFrame.BoundingBox.Maximum.Y;
-        BBoxMaxZ = Editor.CurrentKeyFrame.BoundingBox.Maximum.Z;
+        RotationX = MathC.RadToDeg(keyFrame.Rotations[bone].X);
+        RotationY = MathC.RadToDeg(keyFrame.Rotations[bone].Y);
+        RotationZ = MathC.RadToDeg(keyFrame.Rotations[bone].Z);
+        TranslationX = keyFrame.Translations[0].X;
+        TranslationY = keyFrame.Translations[0].Y;
+        TranslationZ = keyFrame.Translations[0].Z;
 
-        var boneName = panel.Model.Bones[meshIndex].Name;
-        if (string.IsNullOrEmpty(boneName)) boneName = "Bone " + meshIndex;
-        TransformHeader = "Transform (" + boneName + ")";
+        if (TransformModeIndex < 0)
+            TransformModeIndex = 0;
+
+        BBoxMinX = keyFrame.BoundingBox.Minimum.X;
+        BBoxMinY = keyFrame.BoundingBox.Minimum.Y;
+        BBoxMinZ = keyFrame.BoundingBox.Minimum.Z;
+        BBoxMaxX = keyFrame.BoundingBox.Maximum.X;
+        BBoxMaxY = keyFrame.BoundingBox.Maximum.Y;
+        BBoxMaxZ = keyFrame.BoundingBox.Maximum.Z;
+
+        string boneName = panel.Model.Bones[bone].Name;
+
+        TransformHeader = "Transform (" + (string.IsNullOrEmpty(boneName) ? "Bone " + bone : boneName) + ")";
         _isReading = false;
     }
 
@@ -72,36 +78,46 @@ public sealed partial class AnimationEditorKeyFrame : ObservableObject
     partial void OnBBoxMaxYChanged(double value) => SetBoundingBox();
     partial void OnBBoxMaxZChanged(double value) => SetBoundingBox();
 
+    // The selected key frames change by the same amount as the one at the cursor.
     private void SetBoundingBox([CallerMemberName] string field = "")
     {
-        if (_context.TrackBar is not { } trackBar || _isReading || !Editor.ValidAnimationAndFrames) return;
-        var bb = Editor.CurrentAnim.DirectXAnimation.KeyFrames[trackBar.Value].BoundingBox;
-        var newMin = new Vector3((float)BBoxMinX, (float)BBoxMinY, (float)BBoxMinZ);
-        var newMax = new Vector3((float)BBoxMaxX, (float)BBoxMaxY, (float)BBoxMaxZ);
-        if (newMin == bb.Minimum && newMax == bb.Maximum) return;
+        if (_context.TrackBar is not { } trackBar || _isReading || !Editor.ValidAnimationAndFrames)
+            return;
 
-        var deltaMin = newMin - bb.Minimum;
-        var deltaMax = newMax - bb.Maximum;
+        var keyFrames = Editor.CurrentAnim.DirectXAnimation.KeyFrames;
+        int cursor = trackBar.Value;
+        BoundingBox before = keyFrames[cursor].BoundingBox;
+        var minimum = new Vector3((float)BBoxMinX, (float)BBoxMinY, (float)BBoxMinZ);
+        var maximum = new Vector3((float)BBoxMaxX, (float)BBoxMaxY, (float)BBoxMaxZ);
 
-        int start = trackBar.Value, end = trackBar.Value;
-        if (!Editor.SelectionIsEmpty) { start = Editor.Selection.X; end = Editor.Selection.Y; }
+        if (minimum == before.Minimum && maximum == before.Maximum)
+            return;
 
-        Editor.Edit.Push((field, trackBar.Value, start, end), () => new BoundingBoxesUndoInstance(Editor, Editor.CurrentAnim, start, end));
+        Vector3 minimumChange = minimum - before.Minimum;
+        Vector3 maximumChange = maximum - before.Maximum;
+        int start = Editor.SelectionIsEmpty ? cursor : Editor.Selection.X;
+        int end = Editor.SelectionIsEmpty ? cursor : Editor.Selection.Y;
+
+        Editor.Edit.Push((field, cursor, start, end), () => new BoundingBoxesUndoInstance(Editor, Editor.CurrentAnim, start, end));
 
         for (int i = start; i <= end; i++)
         {
-            var bb2 = Editor.CurrentAnim.DirectXAnimation.KeyFrames[i].BoundingBox;
-            bb2.Minimum += deltaMin;
-            bb2.Maximum += deltaMax;
-            Editor.CurrentAnim.DirectXAnimation.KeyFrames[i].BoundingBox = bb2;
+            BoundingBox box = keyFrames[i].BoundingBox;
+
+            box.Minimum += minimumChange;
+            box.Maximum += maximumChange;
+            keyFrames[i].BoundingBox = box;
         }
+
         _context.Redraw();
     }
 
     partial void OnTransformModeIndexChanged(int value)
     {
         Editor.TransformMode = (AnimTransformMode)value;
-        if (!_isReading && Editor.IsTransforming) UpdateTransform();
+
+        if (Editor.IsTransforming)
+            UpdateTransform();
     }
 
     partial void OnRotationXChanged(double value) => UpdateTransform();
@@ -121,10 +137,10 @@ public sealed partial class AnimationEditorKeyFrame : ObservableObject
             return;
 
         // The editor pushes the undo entry itself on the first change.
-        int meshIndex = panel.SelectedMesh is null ? 0 : panel.Model.Meshes.IndexOf(panel.SelectedMesh);
-        Editor.UpdateTransform(meshIndex,
+        Editor.UpdateTransform(BoneIndex,
             new Vector3(MathC.DegToRad((float)RotationX), MathC.DegToRad((float)RotationY), MathC.DegToRad((float)RotationZ)),
             new Vector3((float)TranslationX, (float)TranslationY, (float)TranslationZ));
+
         panel.Model.BuildAnimationPose(Editor.CurrentKeyFrame);
         panel.Invalidate();
     }
