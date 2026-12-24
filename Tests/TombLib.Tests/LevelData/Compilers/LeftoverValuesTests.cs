@@ -72,6 +72,30 @@ public sealed class LeftoverValuesTests
         Assert.AreEqual($"{locked} {sniper} {glidesOut} 0", flags);
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR3, true)]
+    [DataRow(TRVersion.Game.TR4, true)]
+    [DataRow(TRVersion.Game.TR3X, false)]
+    [DataRow(TRVersion.Game.TRNG, false)]
+    public void AFootstepSoundThatTheEngineDoesNotHave_IsWrittenAsItIsWithAWarning(TRVersion.Game version, bool warns)
+    {
+        Level level = CompileLevels.Build(static builder => builder.AddRoom("Room", 4, 4), version);
+        LevelTexture texture = level.Settings.Textures.Single();
+
+        texture.ResizeFootStepSounds(4, 4);
+
+        for (int x = 0; x < 4; x++)
+        {
+            for (int y = 0; y < 4; y++)
+                texture.SetFootStepSound(x, y, TextureFootStep.Type.Custom2);
+        }
+
+        CompiledLevel compiled = CompiledLevel.Compile(level, static compiler => (TheRoom(compiler).Sectors[4 + 1].BoxIndex & 0xF).ToString());
+
+        Assert.AreEqual("15", compiled.State);
+        Assert.AreEqual(warns, compiled.Warnings.Any(text => text.StartsWith($"4 sectors have a footstep sound that {version} does not have", StringComparison.Ordinal)), string.Join(" ", compiled.Warnings));
+    }
+
     private static Vector3 Center(int x)
         => new((x + 0.5f) * Level.SectorSizeUnit, 512.0f, 1.5f * Level.SectorSizeUnit);
 

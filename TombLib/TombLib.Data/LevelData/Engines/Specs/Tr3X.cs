@@ -33,6 +33,11 @@ internal static class Tr3X
             FlybyStopCamera = FlybyStopCamera.Last
         },
 
+        Textures = Tr3.Spec.Textures with
+        {
+            LastFootStepSound = TextureFootStep.Type.Custom2
+        },
+
         Options = Tr3.Spec.Options with
         {
             Used =

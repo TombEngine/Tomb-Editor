@@ -149,6 +149,7 @@ Tomb Editor - TR1 to TR5 levels:
  * Fixed the face count of a room leaving out the second side of double-sided faces (TR1, TR2, TRX and TombEngine).
  * Fixed the warning about rooms of 32 sectors, which work. Larger ones do not, and the warning now says what happens.
  * Added a warning for quicksand rooms in engines without quicksand, where they are dry.
+ * Removed the footstep sounds "Custom 1" and "Custom 2" from TR3 and TR4, which play the sound of mud. TRNG keeps them. Levels that have them get a warning.
  * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1 and TR2, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
 
 Tomb Editor - TombEngine and TRX:

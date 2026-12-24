@@ -26,6 +26,8 @@ namespace TombLib.LevelData.Compilers
         private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<tr_room_portal, PortalInstance> _portalRemapping = new Dictionary<tr_room_portal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
+        private int _unknownFootstepSectors;
+        private Room _firstUnknownFootstepRoom;
 
         private void BuildRooms()
         {
@@ -57,6 +59,9 @@ namespace TombLib.LevelData.Compilers
 
             foreach (var room in _roomRemapping.Keys)
                 _tempRooms.Add(room, BuildRoom(room));
+
+            if (_unknownFootstepSectors > 0)
+                _progressReporter.ReportWarn(_unknownFootstepSectors + " sectors have a footstep sound that " + _level.Settings.Engine.Name + " does not have, the first of them in room '" + _firstUnknownFootstepRoom + "'. The game plays another sound there. Give their textures a sound that the Texture sounds window offers.");
 
             // Remove WaterScheme values for water rooms
             Parallel.ForEach(_tempRooms.Values, (tr_room trRoom) => { if ((trRoom.Flags & 0x0001) != 0) trRoom.WaterScheme = 0; });
@@ -945,7 +950,16 @@ namespace TombLib.LevelData.Compilers
                     var compiledSector = new tr_room_sector();
 
                     if (_format.SharesBoxWithFootStepSound)
-                        compiledSector.BoxIndex = (ushort)(0x7ff0 | (0xf & (short)SectorFootstep.Of(room, x, z)));
+                    {
+                        TextureFootStep.Type sound = SectorFootstep.Of(room, x, z);
+                        compiledSector.BoxIndex = (ushort)(0x7ff0 | (0xf & (short)sound));
+
+                        if (sound > _level.Settings.Engine.Textures.LastFootStepSound && !sector.IsAnyWall)
+                        {
+                            _unknownFootstepSectors++;
+                            _firstUnknownFootstepRoom ??= room;
+                        }
+                    }
                     else
                         compiledSector.BoxIndex = 0xffff;
                     compiledSector.FloorDataIndex = 0;

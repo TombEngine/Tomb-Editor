@@ -100,7 +100,7 @@ internal static class Tr4
         Textures = new()
         {
             HasFootStepSounds = true,
-            LastFootStepSound = TextureFootStep.Type.Custom2,
+            LastFootStepSound = TextureFootStep.Type.OldMetal,
             HasFontTexture = true,
             HasSkyTexture = true,
             HasExtraSprites = false,

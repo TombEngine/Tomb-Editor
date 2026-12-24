@@ -135,8 +135,8 @@ asked of the direction of a slide, by the rule FreeAngles                       
 
 == Tiles: footsteps and bump maps ==          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 can a tile have a footstep sound              | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
-last footstep sound offered                   | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom8
-how many names of footstep sounds are offered | 16        | 16        | 16        | 16        | 16        | 16        | 16        | 16        | 16        | 16        | 22
+last footstep sound offered                   | Custom2   | Custom2   | OldMetal  | OldMetal  | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom8
+how many names of footstep sounds are offered | 16        | 16        | 14        | 14        | 16        | 16        | 16        | 16        | 16        | 16        | 22
 can a tile have a bump map                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 
 == Triggers: what is offered ==                                                           | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN

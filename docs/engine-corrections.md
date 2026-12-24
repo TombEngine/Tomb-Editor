@@ -40,7 +40,7 @@ original game.
 | 18 | TR5 | A finish trigger ignores its level number, a secret trigger does nothing | Say so or do not offer it | read |
 | 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
 | 20 | TRNG, TRNG CE | Texture infos above 16384 show wrong textures on rooms, unless the script turns on the extra tail infos. The editor says 32767. TR4 and TR5 are corrected | Limit 16384, and name the setting of the script | read in the exe |
-| 21 | TR4, TR5 | Footstep sounds Custom 1 and 2 play a random sound | Do not offer them without TRNG | read |
+| 21 | TR5, TR3X | Footstep sounds Custom 1 and 2 are offered. The table of the TR5 source has 14 sounds, and what lies behind it in the game is not known; TR3X was not looked at. (In TR3 and TR4 both play the sound of mud, and they are not offered any more) | Do not offer them | TR5 read, TR3X not known |
 | 23 | TR3, TR3X | Enemy zones are joined across monkey swings, which no enemy uses before TR4 | From TR4 on. It changes existing levels | read |
 
 ## 3. The editor shows or offers something wrong

@@ -39,6 +39,8 @@ internal static class Trng
 
         Textures = Tr4.Spec.Textures with
         {
+            // FLEP gives the last two their sounds.
+            LastFootStepSound = TextureFootStep.Type.Custom2,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate, AnimatedTextureAnimationType.PFrames],
             HasScriptedUvRotate = true,
             MaxAnimatedFrames = 16

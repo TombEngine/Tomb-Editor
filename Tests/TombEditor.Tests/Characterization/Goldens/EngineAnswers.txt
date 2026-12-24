@@ -691,21 +691,25 @@ textures.apply blend mode AlphaBlend, with the extra modes on            | refus
 texture panel: the button of the footstep sounds is enabled              | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 texture panel: the button of the bump maps is enabled                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 texture panel: the materials are shown                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-window of the footstep sounds: the sounds                                | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+window of the footstep sounds: the sounds                                | a         | a         | b         | b         | a         | a         | a         | a         | a         | a         | c
     a = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal, Custom 1, Custom 2
-    b = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal, Custom 1, Custom 2, Custom 3, Custom 4, Custom 5, Custom 6, Custom 7, Custom 8
+    b = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal
+    c = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal, Custom 1, Custom 2, Custom 3, Custom 4, Custom 5, Custom 6, Custom 7, Custom 8
 window of the bump maps: the levels                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = None, Level1, Level2, Level3
 textures.set-footstep Stone                                              | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR1X TR2X: {engine} levels have no footstep sounds of textures; they start with TR3.
-textures.set-footstep Custom2                                            | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
+textures.set-footstep Custom2                                            | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR1X TR2X: {engine} levels have no footstep sounds of textures; they start with TR3.
+    TR3 TR4: {engine} levels do not have the footstep sound custom2; they have the sounds up to oldMetal.
 textures.set-footstep Custom3                                            | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR1X TR2X: {engine} levels have no footstep sounds of textures; they start with TR3.
-    TR3 TR4 TR5 TR3X TRNG TRNGCE: The footstep sound custom3 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
+    TR3 TR4: The footstep sound custom3 is for Tomb Engine levels only; {engine} levels have the sounds up to oldMetal.
+    TR5 TR3X TRNG TRNGCE: The footstep sound custom3 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
 textures.set-footstep Custom8                                            | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR1X TR2X: {engine} levels have no footstep sounds of textures; they start with TR3.
-    TR3 TR4 TR5 TR3X TRNG TRNGCE: The footstep sound custom8 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
+    TR3 TR4: The footstep sound custom8 is for Tomb Engine levels only; {engine} levels have the sounds up to oldMetal.
+    TR5 TR3X TRNG TRNGCE: The footstep sound custom8 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
 textures.set-bump                                                        | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
     TR1 TR2 TR3 TR5 TR1X TR2X TR3X: {engine} levels have no bump maps; only TR4, TRNG and Tomb Engine levels have them.
 textures.get-tile-maps: tells the footstep sounds, the bump levels       | no, no    | no, no    | yes, no   | yes, yes  | yes, no   | no, no    | no, no    | yes, no   | yes, yes  | yes, yes  | yes, yes
