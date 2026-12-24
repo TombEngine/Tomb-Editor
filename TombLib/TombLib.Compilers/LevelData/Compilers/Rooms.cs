@@ -211,7 +211,11 @@ namespace TombLib.LevelData.Compilers
                     newRoom.Flags |= 0x0001;
                     break;
                 case RoomType.Quicksand:
-                    newRoom.Flags |= _format.QuicksandRoomFlag;
+                    // TRX has quicksand in games whose file format is the one of an engine without it
+                    if (_level.Settings.Engine.Rooms.Types.Contains(RoomType.Quicksand))
+                        newRoom.Flags |= _format.QuicksandRoomFlag;
+                    else
+                        _progressReporter.ReportWarn("Room '" + room + "' is a quicksand room, but " + _level.Settings.Engine.Name + " has no quicksand. Lara moves in it as in a dry room. Choose another room type.");
                     break;
                 case RoomType.Rain:
                     if (roomRules.Types.Contains(RoomType.Rain)) newRoom.Flags |= 0x0800;

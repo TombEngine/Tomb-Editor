@@ -1,11 +1,12 @@
 == a level with a room for every thing ==
-warnings: 16
+warnings: 17
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Room 'a quicksand room' is a quicksand room, but TR5 has no quicksand. Lara moves in it as in a dry room. Choose another room type.
   Trigger 'ConditionNg [ParameterNg] #1 (Timer: 5) in 'trigger type ConditionNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR5.
   Trigger 'Trigger [Target] #1 (Timer: 5) in 'trigger target Target'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR5.
   Trigger 'Trigger [ActionNg] for Guard 3 (targets) (Timer: 5) in 'trigger target ActionNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR5.
@@ -26,7 +27,7 @@ filler: bytes=4 fnv=4d25767f9dce13f5
 number of rooms: bytes=4 fnv=6c8af37161e47062
 room 0 (a plain room): bytes=644 fnv=f99af811d31fa45d
 room 1 (a water room): bytes=644 fnv=1aab65a8accdfb2a
-room 2 (a quicksand room): bytes=644 fnv=4b721b42c811901b
+room 2 (a quicksand room): bytes=644 fnv=dee8123c354ea44f
 room 3 (a rain room): bytes=644 fnv=dcfb2d00ac9508af
 room 4 (a snow room): bytes=644 fnv=10a77eaea4261a4f
 room 5 (a room with horizon): bytes=644 fnv=e1b8e76911331ef7
@@ -160,7 +161,7 @@ end of the geometry: bytes=6 fnv=c96599c985ef677b
 number of samples: bytes=4 fnv=4d25767f9dce13f5
 
 == a level with connected rooms, faces of all kinds and other options ==
-warnings: 12
+warnings: 16
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -169,6 +170,10 @@ warnings: 12
   Stray shiny effect found on Moveable Doberman, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Room '2 below' is a quicksand room, but TR5 has no quicksand. Lara moves in it as in a dry room. Choose another room type.
+  Room '5 below' is a quicksand room, but TR5 has no quicksand. Lara moves in it as in a dry room. Choose another room type.
+  Room '8 below' is a quicksand room, but TR5 has no quicksand. Lara moves in it as in a dry room. Choose another room type.
+  Room '11 below' is a quicksand room, but TR5 has no quicksand. Lara moves in it as in a dry room. Choose another room type.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
   1 selected sounds are left out of the level, because no loaded sound catalog has them: #700. Check the sound catalogs in the level settings.
   1 of the 6 selected sounds are left out of the level, because none of their samples were found: #11 COMPILE_TONE. Check the sound sample folders in the level settings.
@@ -186,25 +191,25 @@ room 1 (0 below): bytes=1752 fnv=5a43300525015d8d
 room 2 (1 Reflection 2): bytes=1832 fnv=42cef2da3455aeb4
 room 3 (1 below): bytes=1752 fnv=5d6251b682b86a06
 room 4 (2 Glow 2): bytes=1832 fnv=e76a0d56d90b2fe3
-room 5 (2 below): bytes=1752 fnv=d21ca4f177883bb3
+room 5 (2 below): bytes=1752 fnv=865dc8378665be0f
 room 6 (3 Glow 2): bytes=1832 fnv=134d702c01829acf
 room 7 (3 below): bytes=1752 fnv=83f2d7d1eb847df4
 room 8 (4 Glow 3): bytes=1832 fnv=5d2c6c962c20a176
 room 9 (4 below): bytes=1752 fnv=d6f0c000b03e3ce0
 room 10 (5 Movement 1): bytes=1832 fnv=115fb29accc6aa86
-room 11 (5 below): bytes=1752 fnv=ce62b85872b4a0ed
+room 11 (5 below): bytes=1752 fnv=791f3251e2c57b89
 room 12 (6 Movement 1): bytes=1832 fnv=eb8213426b6c61c0
 room 13 (6 below): bytes=1752 fnv=1c7b3e884b0d84a0
 room 14 (7 Movement 3): bytes=1832 fnv=4e5c0acf36ef7510
 room 15 (7 below): bytes=1752 fnv=07538c10cec24a99
 room 16 (8 GlowAndMovement 2): bytes=1832 fnv=bc5b1e1e9f8d42b8
-room 17 (8 below): bytes=1752 fnv=81a9d9b7272e6b44
+room 17 (8 below): bytes=1752 fnv=e4b79159bc0da398
 room 18 (9 GlowAndMovement 2): bytes=1832 fnv=27f5fa952d1eeed3
 room 19 (9 below): bytes=1752 fnv=7549feaf6ea106a9
 room 20 (10 Mist 2): bytes=1832 fnv=a51732f397a94ab2
 room 21 (10 below): bytes=1752 fnv=c09cd4494b340dbd
 room 22 (11 Default 1): bytes=1836 fnv=46cc863d6e3205f2
-room 23 (11 below): bytes=1752 fnv=c7fa5d924c14424d
+room 23 (11 below): bytes=1752 fnv=d3b9edb8cdaeaad9
 room 24 (faces Normal): bytes=1148 fnv=cb9b55fe5adc7ced
 room 25 (faces AlphaTest): bytes=1148 fnv=03f2c4c37d78aaf2
 room 26 (faces Additive): bytes=1148 fnv=197e6c906368e131
