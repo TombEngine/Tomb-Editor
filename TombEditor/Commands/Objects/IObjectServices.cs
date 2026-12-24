@@ -146,8 +146,9 @@ public interface IObjectServices
     /// <summary>Changes the property values of one object, as its property window does: the values that the arguments give, checked against the kind of the object and the game version first.</summary>
     /// <param name="target">The object.</param>
     /// <param name="arguments">The values; a value that is left out stays as it is.</param>
+    /// <param name="triangles">Watches the shape of a ghost block.</param>
     /// <returns>The names of the values that changed.</returns>
-    IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments);
+    IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments, TriangleGuard triangles);
 
     /// <summary>Reads the Lua properties of a moveable or a static mesh, as the item properties panel lists them.</summary>
     /// <param name="target">The object.</param>

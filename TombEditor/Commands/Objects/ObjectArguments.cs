@@ -211,6 +211,7 @@ public sealed record ColorStaticMeshesArguments(
 /// <param name="CeilingStepHalf">The offsets of the step half of the ceiling of a ghost block at the two ends of the diagonal.</param>
 /// <param name="WallHalf">Whether the main half of the diagonal of a ghost block is a wall.</param>
 /// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
+/// <param name="AllowTriangles">Whether a ghost block may make a floor or a ceiling of the collision that is not square in a level that is without them.</param>
 public sealed record EditObjectArguments(
     [property: Description("The object: its room, index and fingerprint from objects.list, or its script id, or its Lua name.")] ObjectTarget Target,
     [property: Description("Moveable (TR4 and later) or static mesh (TRNG only, where it holds the flags of the static mesh): the OCB, from -32768 to 32767. Its meaning depends on the object.")] int? Ocb = null,
@@ -241,7 +242,8 @@ public sealed record EditObjectArguments(
     [property: Description("Ghost block with a floorSplit: the offsets of the step half of the floor at its diagonal corner of the lower x and of the higher x, in world units, to tilt it.")] StepHalfHeights? FloorStepHalf = null,
     [property: Description("Ghost block with a ceilingSplit: the same for the ceiling.")] StepHalfHeights? CeilingStepHalf = null,
     [property: Description("Ghost block: whether the main half of its diagonal is a wall that only the collision has. The floor and the ceiling have the same split then, so one of floorSplit and ceilingSplit is enough; the offsets move the other half. Not solid in TR1 and TR2.")] bool? WallHalf = null,
-    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
+    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false,
+    [property: Description(TriangleGuard.AllowDescription)] bool AllowTriangles = false);
 
 /// <summary>The offsets of the corners of a surface of a ghost block that <c>objects.edit</c> sets; a corner that is left out stays.</summary>
 /// <param name="XnZn">The corner of the lower X and the lower Z.</param>

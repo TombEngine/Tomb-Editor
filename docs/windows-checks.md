@@ -1687,3 +1687,50 @@ the levels after the points, and put into each start room only what the point ne
 
 14. `claude/texture-packing`: build a copy of a large TRNG level with it and with this branch, and compare the two files. They are the same.
 15. `claude/animation-editor`: play a chain of animations with a blend, drag the gizmo in a key frame, and open every menu once.
+
+## Run 12: the new features and the commands in parts
+
+For the branch `claude/new-features`, which also holds the commands of Tomb Editor in parts (`claude/refactor`). Only what no run has seen
+yet. An agent does everything but D, and plays the levels itself. Write the expected result down before each try; a "no" is a result too.
+
+**A. Tests**
+
+1. All test projects once, in Release. Look at `AgentNotes*`, `LevelNotes*`, `TrianglesByAgentsTests`, `ScriptIdTests`, `RoomSpriteTests`,
+   `ClassicLimitTests`, `LevelRendererTests` (the tint of room sprites) and the drawing tests of the diagonal shapes, with
+   `TOMBEDITOR_VK_VALIDATION=1`.
+2. The four goldens `CrossingHalves` and `DiagonalGhostBlocks` have no values from Windows yet, so their tests fail. Copy the measured files
+   into the report folder.
+
+**B. The programs, without a game**
+
+3. The commands in parts, which should do exactly what they did: double click on an object in the 3D view, Ctrl+click and Ctrl+drag
+   selections, dropping objects from the browser and files from Explorer, the trigger window for a group with a switch, the questions before
+   something is deleted, the file dialogs of Open, Save as, Import and Export, a `.prj` import, a conversion to TombEngine, and starting the
+   game after a build.
+4. Notes for agents: write notes in the level settings of Tomb Editor and on the Game page of TombIDE. The file `AGENTS.md` lies beside the
+   level and in the project folder. Change it in another program while the window is open. Rename the project folder while TombIDE shows it.
+   Go through both boxes with the keyboard alone and with Narrator.
+5. Tick "Only square floors and ceilings". An agent is refused a raised corner, a diagonal wall and a ghost block with one raised corner,
+   and makes them when it was told that the user asked for them. By hand all of them can still be made.
+6. Points 1 to 7 of [Crossing halves and diagonal ghost blocks](#crossing-halves-and-diagonal-ghost-blocks).
+7. Change a TR4 level with a new moveable, a camera and a static mesh to TRNG. Each has a number behind its name then. One undo brings TR4
+   back. The file of the TR4 level is the same as the one that `Nickelony/NEW-WPF` builds.
+8. The glide timer of a camera can be set in TR3, TR4 and TR5, and trigger timers above 127 give a warning there.
+
+**C. Levels in the game**
+
+Each level in a folder of its own, one room or two and Lara. Say which program played it.
+
+9. Points 8 to 10 of [Crossing halves and diagonal ghost blocks](#crossing-halves-and-diagonal-ghost-blocks), with pictures. The ghost blocks
+   are the important half: they should behave as drawn steps and walls do.
+10. TR3 and TR3X: a room with a merged static mesh and two room sprites, one with a red tint. Both are there, at the height of the 3D view.
+    TR3 shows the red one red, TR3X shows both as they are.
+11. TR3: a room with an imported mesh of 1600 vertices. It plays with the program of the template, and the build warns.
+12. TRNG: a room with an imported mesh of 8500 vertices. The build warns; the game crashes or draws it wrong when the room is seen, or the
+    limit is not there.
+13. TRNG: the level of point 7, with the moveable in a TRNG trigger. The trigger finds it.
+
+**D. With a person, about 10 minutes**
+
+14. Look at the notes boxes and at the 3D view of a selected ghost block with a diagonal: are the handles easy to hit, and is it clear which
+    half moves?

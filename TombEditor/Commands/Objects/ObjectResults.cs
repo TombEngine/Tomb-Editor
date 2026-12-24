@@ -83,12 +83,16 @@ public sealed record ColorStaticMeshesResult(int Changed);
 /// <param name="Object">The object after the edit, as <c>objects.get</c> reads it.</param>
 /// <param name="Changed">The names of the arguments whose value changed.</param>
 /// <param name="Notes">What the collision of the engine does not hold of the diagonal of a ghost block, or <see langword="null"/> (then left out of the answer) when it holds it.</param>
+/// <param name="NewTriangles">The floors and ceilings of the collision that the run was allowed to make into triangles, or <see langword="null"/>.</param>
 public sealed record ObjectEditResult(
     [property: Description("The object after the edit, as objects.get reads it.")] ObjectDetailsResult Object,
     [property: Description("The names of the values that changed; empty when the object already had every value given, and then no undo step was made.")] IReadOnlyList<string> Changed,
     [property: Description("What to know about the diagonal of a ghost block: what the collision of the engine does not hold of it, as in the notes of the sector commands (rules.get diagonalSteps), or that a drawn wall stands in its place. Left out when there is nothing to know.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<string>? Notes = null);
+    IReadOnlyList<string>? Notes = null,
+    [property: Description(TriangleGuard.ListDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<TriangleSector>? NewTriangles = null);
 
 /// <summary>The answer of <c>objects.duplicate</c>.</summary>
 /// <param name="Copies">The copies, in the order of the placements.</param>

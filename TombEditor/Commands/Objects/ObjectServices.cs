@@ -551,8 +551,8 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments)
-        => new ObjectPropertyEdit(Current).Apply(target, arguments);
+    public IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments, TriangleGuard triangles)
+        => new ObjectPropertyEdit(Current).Apply(target, arguments, triangles);
 
     /// <inheritdoc />
     public LuaPropertiesResult GetLuaProperties(ObjectInstance target)

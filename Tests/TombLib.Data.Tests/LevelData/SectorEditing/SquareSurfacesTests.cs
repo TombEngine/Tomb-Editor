@@ -52,6 +52,28 @@ public class SquareSurfacesTests
     }
 
     [TestMethod]
+    public void AGhostBlockCountsWithTheSurfaceOfTheCollision()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+        Room room = level.Rooms[0]!;
+        var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(3, 3) };
+        Sector sector = room.Sectors[3, 3];
+
+        room.AddObject(level, ghostBlock);
+        ghostBlock.Floor.XnZp = ghostBlock.Floor.XpZp = 256;
+        Assert.IsTrue(SquareSurfaces.IsSquare(sector, isCeiling: false), "A slope.");
+
+        ghostBlock.Floor.XpZp = 0;
+        Assert.IsFalse(SquareSurfaces.IsSquare(sector, isCeiling: false), "One corner.");
+        Assert.IsTrue(SquareSurfaces.IsSquare(sector, isCeiling: true), "The ceiling is as it was.");
+
+        ghostBlock.Floor.XnZp = 0;
+        ghostBlock.SetDiagonalWall();
+        Assert.IsFalse(SquareSurfaces.IsSquare(sector, isCeiling: false), "A wall in one half.");
+        Assert.IsFalse(SquareSurfaces.IsSquare(sector, isCeiling: true));
+    }
+
+    [TestMethod]
     public void OnlyWhatWasSquareBeforeIsNew()
     {
         Room room = Level.CreateSimpleLevel(TRVersion.Game.TR4).Rooms[0]!;

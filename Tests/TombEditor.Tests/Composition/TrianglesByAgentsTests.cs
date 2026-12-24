@@ -3,7 +3,9 @@ using Nickelony.Toolkit.Commands;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
+using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 
@@ -109,6 +111,31 @@ public class TrianglesByAgentsTests
         foreach ((string name, string id, string arguments, Action<Room>? prepare) in s_triangles)
             WithEditor(FixtureKind.TombEngine, prepare, editor => Completes(editor, name, id, arguments));
     }
+
+    [TestMethod]
+    public void AGhostBlockThatMakesATriangleOfTheCollisionIsRefusedAsWell()
+        => WithEditor(FixtureKind.TombEngine, null, static editor =>
+        {
+            Room room = editor.Level.Rooms[0]!;
+            var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(6, 2) };
+
+            room.AddObject(editor.Level, ghostBlock);
+            editor.Level.Settings.OnlySquareSurfaces = true;
+
+            ObjectResult described = ObjectServices.For(editor).Describe(ghostBlock);
+            string target = $"{{\"target\": {{\"room\": 0, \"index\": {described.Object.Index}, \"fingerprint\": \"{described.Fingerprint}\"}}, ";
+
+            Refused(editor, "one corner", ObjectsCommandIds.Edit, target + "\"floorCorners\": {\"xnZp\": 256}}", "The builder ticked the box");
+            Refused(editor, "a diagonal step", ObjectsCommandIds.Edit, target + "\"ceilingSplit\": \"xnZp\", \"ceilingStepHalf\": {\"atLowXEnd\": 256, \"atHighXEnd\": 256}}", "The builder ticked the box");
+            Refused(editor, "a wall half", ObjectsCommandIds.Edit, target + "\"floorSplit\": \"xnZp\", \"wallHalf\": true}", "The builder ticked the box");
+
+            JsonElement slope = Completes(editor, "a slope", ObjectsCommandIds.Edit, target + "\"floorCorners\": {\"xnZp\": 256, \"xpZp\": 256}}");
+            JsonElement wall = Completes(editor, "a wall half that the user asked for", ObjectsCommandIds.Edit, target + "\"floorSplit\": \"xnZp\", \"wallHalf\": true, \"allowTriangles\": true}");
+
+            Assert.IsFalse(slope.TryGetProperty("newTriangles", out _));
+            Assert.AreEqual(2, wall.GetProperty("newTriangles").GetArrayLength(), "The floor and the ceiling.");
+            Assert.IsTrue(ghostBlock.HasWallHalf);
+        });
 
     [TestMethod]
     public void TheUserIsNeverLimited()

@@ -179,8 +179,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **"Compiled TexInfo 905 is broken"** and the same for 906 are logged at every compile of a debug build, probably for textures
   of `TombEngine.wad2` (the same report, 8).
 - **Warnings about the collision of a sector come twice in TR1X and TR2X** (the `Ceilings` golden shows it).
-- **TR3X loses a room sprite without a warning.** The game would draw it (row 16 of [engine-corrections.md](engine-corrections.md)). To see it: place
-  a room sprite in a TR2X level, change the game version to TR3X and compile; the room has no sprite in the file. The owner decides whether it is written.
 - **A flyby in sequence 8 or 9 of TR4** plays right only as the first sequence after the level was loaded (read in the original tomb4.exe,
   [tr4-tr5-trng-ten.md](engine-checks/tr4-tr5-trng-ten.md), section 4, entry 4). The first start was seen in the game; a sequence 8 after another one was
   not tried. The highest sequence stays 7, and the build warns.

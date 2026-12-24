@@ -48,7 +48,7 @@ public sealed record LookArguments(
     [property: Description("Whether moveables are drawn: Lara, enemies, pickups, doors, switches and the other animated objects. On by default.")] bool Moveables = true,
     [property: Description("Whether static meshes are drawn. On by default.")] bool Statics = true,
     [property: Description("Whether imported geometry is drawn. On by default.")] bool ImportedGeometry = true,
-    [property: Description("Whether the markers of the objects that have no mesh in the game are drawn: lights, cameras, flyby cameras, sinks, sound sources, memos and the like, and the sprites of TR1 and TR2. On by default.")] bool Markers = true,
+    [property: Description("Whether the markers of the objects that have no mesh in the game are drawn: lights, cameras, flyby cameras, sinks, sound sources, memos and the like, and the room sprites. On by default.")] bool Markers = true,
     [property: Description("Whether ghost blocks are drawn. Off by default.")] bool GhostBlocks = false,
     [property: Description("Whether volumes are drawn: their markers, and their shapes in Tomb Engine levels. Off by default.")] bool Volumes = false,
     [property: Description("Whether the horizon (the sky of the level) is drawn behind the rooms, when the wads of the level have one: the background is black behind it. On by default; off, or without a horizon, the background is the gray of the 3D view (darker behind flip rooms).")] bool Horizon = true,

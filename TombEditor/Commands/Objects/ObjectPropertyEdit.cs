@@ -37,10 +37,11 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     /// <summary>Changes the values of an object that the arguments give.</summary>
     /// <param name="target">The object.</param>
     /// <param name="arguments">The arguments; a value that is left out stays as it is.</param>
+    /// <param name="triangles">Watches the shape of a ghost block.</param>
     /// <returns>The names of the values that changed; empty when the object already had them, and then no undo step was made.</returns>
     /// <exception cref="CommandInvalidArgumentsException">No value is given, the kind of the object has no such value, or a value is out of range.</exception>
     /// <exception cref="CommandRefusedException">The game version of the level does not use the value, or the object cannot take it.</exception>
-    public IReadOnlyList<string> Apply(ObjectInstance target, EditObjectArguments arguments)
+    public IReadOnlyList<string> Apply(ObjectInstance target, EditObjectArguments arguments, TriangleGuard triangles)
     {
         string[] given = Given(arguments);
 
@@ -86,7 +87,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance sprite => EditSprite(sprite, arguments),
             MemoInstance memo => EditMemo(memo, arguments),
             PortalInstance portal => EditPortal(portal, arguments),
-            GhostBlockInstance ghostBlock => new GhostBlockShapeEdit(editor).Apply(ghostBlock, arguments),
+            GhostBlockInstance ghostBlock => new GhostBlockShapeEdit(editor).Apply(ghostBlock, arguments, triangles),
             _ => throw new InvalidOperationException("Every kind with values is edited above.")
         };
     }

@@ -212,7 +212,7 @@ room alone. Never treat such a sector as one block:
   sector, so Lara stands above or below what is drawn, and a diagonal wall does not stop her (TR1X and TR2X have them).
   There `geometry.raise`, `geometry.randomize`, `geometry.realign`, `geometry.smooth`, `geometry.detach-halves`,
   `sectors.set-kind`, `sectors.set-diagonal` and `rooms.build` refuse a floor or a ceiling that was square and would not
-  be any more. A flat floor that is only split for its textures is still square. Build with flat floors and slopes of the
+  be any more, and `objects.edit` refuses it for the collision that a ghost block moves. A flat floor that is only split for its textures is still square. Build with flat floors and slopes of the
   whole sector there. `allowTriangles` lets one call make them: use it only when the user asked for triangles, for
   example where the player cannot go, and tell the user the sectors that the answer lists. Never untick the box
   (`rules.set-only-squares`) to get round a refusal.

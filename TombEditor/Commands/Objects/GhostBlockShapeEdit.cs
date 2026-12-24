@@ -26,7 +26,7 @@ internal sealed class GhostBlockShapeEdit(Editor editor)
     /// <exception cref="CommandInvalidArgumentsException">
     /// A height is not whole clicks in an engine that needs them, a step half is given for a surface without a diagonal, or a wall half has no diagonal or two that differ.
     /// </exception>
-    public List<string> Apply(GhostBlockInstance ghostBlock, EditObjectArguments arguments)
+    public List<string> Apply(GhostBlockInstance ghostBlock, EditObjectArguments arguments, TriangleGuard triangles)
     {
         RequireWholeClicks(Values(arguments.FloorCorners), "The floor corner offset", arguments.VisualOffset);
         RequireWholeClicks(Values(arguments.CeilingCorners), "The ceiling corner offset", arguments.VisualOffset);
@@ -49,6 +49,8 @@ internal sealed class GhostBlockShapeEdit(Editor editor)
         if (changed.Count == 0)
             return changed;
 
+        CheckTriangles(ghostBlock, floor, ceiling, wallHalf, triangles);
+
         // The step of the corner handles of the 3D view.
         editor.UndoManager.PushGhostBlockTransformed(ghostBlock);
         ghostBlock.SetShape(floor, ceiling, wallHalf);
@@ -58,6 +60,24 @@ internal sealed class GhostBlockShapeEdit(Editor editor)
             editor.RoomSectorPropertiesChange(room);
 
         return changed;
+    }
+
+    // Tries the shape and takes it back, so that a refusal leaves neither a change nor an undo step.
+    private static void CheckTriangles(GhostBlockInstance ghostBlock, SectorSurface floor, SectorSurface ceiling, bool wallHalf, TriangleGuard triangles)
+    {
+        (SectorSurface floorBefore, SectorSurface ceilingBefore, bool wallHalfBefore) = (ghostBlock.Floor, ghostBlock.Ceiling, ghostBlock.HasWallHalf);
+
+        triangles.Watch([ghostBlock.Room]);
+        ghostBlock.SetShape(floor, ceiling, wallHalf);
+
+        try
+        {
+            triangles.Check();
+        }
+        finally
+        {
+            ghostBlock.SetShape(floorBefore, ceilingBefore, wallHalfBefore);
+        }
     }
 
     // A wall stands in the same half at the floor and at the ceiling, so one of the two splits is enough.

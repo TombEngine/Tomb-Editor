@@ -14,7 +14,7 @@ namespace TombEditor.Commands;
 /// Keeps one run of an agent command from making triangles, floors and ceilings that are not square, where the level is without them: the builder wants only square ones
 /// (<see cref="LevelSettings.OnlySquareSurfaces"/>), or the engine has no triangles. One argument allows them for the run. The commands of the menu and the keys use <see cref="None"/>.
 /// </summary>
-internal sealed class TriangleGuard
+public sealed class TriangleGuard
 {
     /// <summary>The description of the argument that allows triangles, one text for every command that has it.</summary>
     public const string AllowDescription =

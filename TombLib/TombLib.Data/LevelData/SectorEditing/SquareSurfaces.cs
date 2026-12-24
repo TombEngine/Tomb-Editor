@@ -21,7 +21,7 @@ public readonly record struct SurfacePlace(Room Room, int X, int Z, bool IsCeili
 /// </summary>
 /// <remarks>
 /// A surface is square when all of it lies in one plane, also when a split divides it for its textures. A sector that is a wall as a whole shows neither floor nor ceiling, so both count as
-/// square; a diagonal wall is a triangle. A sector that was not there before, in a new room or in the part that a room grew by, counts as square before.
+/// square; a diagonal wall is a triangle. The surface that the game collides with counts too: a ghost block that tilts one corner or has a diagonal makes a triangle that nobody sees. A sector that was not there before, in a new room or in the part that a room grew by, counts as square before.
 /// </remarks>
 public sealed class SquareSurfaces
 {
@@ -35,9 +35,9 @@ public sealed class SquareSurfaces
     /// <summary>Tells whether the floor or the ceiling of a sector is square.</summary>
     /// <param name="sector">The sector.</param>
     /// <param name="isCeiling">Whether to look at the ceiling.</param>
-    /// <returns><see langword="true"/> for a square surface, and for a wall that fills the sector.</returns>
+    /// <returns><see langword="true"/> for a surface that is square as it is drawn and in the collision, and for a wall that fills the sector.</returns>
     public static bool IsSquare(Sector sector, bool isCeiling)
-        => sector.IsFullWall || (!sector.IsDiagonalWall && IsPlane(isCeiling ? sector.Ceiling : sector.Floor));
+        => sector.IsFullWall || (!sector.HasCollisionWall && IsPlane(isCeiling ? sector.Ceiling : sector.Floor) && (!sector.HasGhostBlock || IsPlane(sector.GetCollisionSurface(!isCeiling))));
 
     /// <summary>Finds the surfaces of a room that were square and are not any more.</summary>
     /// <param name="room">The room: one that was remembered, or a new one.</param>
