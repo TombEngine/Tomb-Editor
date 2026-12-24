@@ -189,7 +189,7 @@ internal static class Tr3
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasSignedTimer = false,
+            HasSignedTimer = true,
             HasFinishTimer = false,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,

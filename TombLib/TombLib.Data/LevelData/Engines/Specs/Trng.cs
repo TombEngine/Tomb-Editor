@@ -79,7 +79,6 @@ internal static class Trng
             HasScriptText = true,
             NamesObjectsByScriptId = true,
             KeepsTimerOfEffects = true,
-            HasSignedTimer = true,
             HasOneShotEffects = true
         },
 

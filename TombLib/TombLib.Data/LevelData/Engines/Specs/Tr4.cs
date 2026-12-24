@@ -201,7 +201,7 @@ internal static class Tr4
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasSignedTimer = false,
+            HasSignedTimer = true,
             HasFinishTimer = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,

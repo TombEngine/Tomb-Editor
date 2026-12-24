@@ -133,11 +133,18 @@ public class TriggerCheckTests
     }
 
     [TestMethod]
-    [DataRow((ushort)200, "is 200, but TRNG reads it as -56")]
-    [DataRow((ushort)0xFF00, "is -256, but TRNG reads it as 0")]
-    public void ATimerThatTrngReadsAsAnotherNumberIsAWarning(ushort timer, string message)
+    [DataRow(TRVersion.Game.TRNG, (ushort)200, "is 200, but TRNG reads it as -56")]
+    [DataRow(TRVersion.Game.TRNG, (ushort)0xFF00, "is -256, but TRNG reads it as 0")]
+    [DataRow(TRVersion.Game.TR1X, (ushort)200, "is 200, but TR1X reads it as -56")]
+    [DataRow(TRVersion.Game.TR2X, (ushort)200, "is 200, but TR2X reads it as -56")]
+    [DataRow(TRVersion.Game.TR3, (ushort)200, "reads it as -56")]
+    [DataRow(TRVersion.Game.TR3X, (ushort)200, "is 200, but TR3X reads it as -56")]
+    [DataRow(TRVersion.Game.TR4, (ushort)200, "reads it as -56")]
+    [DataRow(TRVersion.Game.TR5, (ushort)200, "reads it as -56")]
+    [DataRow(TRVersion.Game.TombEngine, (ushort)200, "reads it as -56")]
+    public void ATimerThatTheGameReadsAsAnotherNumberIsAWarning(TRVersion.Game version, ushort timer, string message)
     {
-        Rig rig = Rig.Create(TRVersion.Game.TRNG);
+        Rig rig = Rig.Create(version);
         TriggerInstance trigger = rig.Add(TriggerTargetType.Object, timer: timer, area: new RectangleInt2(2, 2, 4, 4));
 
         LevelFinding finding = rig.Run().Single();

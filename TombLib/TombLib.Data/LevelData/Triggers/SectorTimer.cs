@@ -18,7 +18,7 @@ public sealed record SectorTimer(TriggerInstance Setup, VectorInt2 Sector, int T
     /// <summary>Finds the timers of a room that the game reads as another number and uses, each of them once.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <param name="room">The room.</param>
-    /// <returns>The timers; none for an engine that reads the timer without a sign.</returns>
+    /// <returns>The timers; none for an engine that is not known to read the timer with a sign.</returns>
     public static IEnumerable<SectorTimer> MisreadIn(LevelSettings settings, Room room)
     {
         if (!settings.Engine.Triggers.HasSignedTimer)
