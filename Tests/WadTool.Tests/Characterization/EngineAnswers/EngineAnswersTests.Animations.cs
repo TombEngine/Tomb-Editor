@@ -92,7 +92,7 @@ public sealed partial class EngineAnswersTests
             {
                 editor.Editor.CurrentAnim.WadAnimation.StateId = state;
 
-                var velocity = (Vector3)Private(editor, "GetPreviewVelocity", new Vector3(1.0f, 2.0f, 3.0f))!;
+                var velocity = (Vector3)Private(editor.Playback, "GetPreviewVelocity", new Vector3(1.0f, 2.0f, 3.0f))!;
 
                 return $"{velocity.X} {velocity.Y} {velocity.Z}";
             }));

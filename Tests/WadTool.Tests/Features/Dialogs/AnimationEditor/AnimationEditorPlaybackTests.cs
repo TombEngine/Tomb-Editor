@@ -25,22 +25,22 @@ public sealed class AnimationEditorPlaybackTests
     public void OneAnimation_StartsAgainAtItsEnd()
         => Trace((editor, _, trace) =>
         {
-            trace.Do("play", () => editor.PlayCommand.Execute(null));
+            trace.Do("play", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(9);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
 
             trace.Do("select an animation with velocities", () => editor.Select(1));
-            trace.Do("play over the grid", () => editor.PlayCommand.Execute(null));
+            trace.Do("play over the grid", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(7);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
 
             editor.ViewOptions.SmoothAnimation = false;
             editor.ViewOptions.ScrollGrid = false;
-            trace.Do("play without the smooth poses and the grid", () => editor.PlayCommand.Execute(null));
+            trace.Do("play without the smooth poses and the grid", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(4);
             trace.Do("select an animation while another one plays", () => editor.Select(0));
             trace.Play(3);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
         });
 
     [TestMethod]
@@ -50,26 +50,26 @@ public sealed class AnimationEditorPlaybackTests
             timeline.SelectionStart = 1;
             timeline.SelectionEnd = 2;
             timeline.Value = 2;
-            trace.Do("chain", () => editor.ChainPlayback = true);
-            trace.Do("play", () => editor.PlayCommand.Execute(null));
+            trace.Do("chain", () => editor.Playback.ChainPlayback = true);
+            trace.Do("play", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(22);
-            trace.Do("stop in another animation", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop in another animation", () => editor.Playback.PlayCommand.Execute(null));
         }, TRVersion.Game.TombEngine);
 
     [TestMethod]
     public void AChain_GoesThroughAnimationsThatTheFilterHides()
         => Trace((editor, _, trace) =>
         {
-            editor.ChainPlayback = true;
+            editor.Playback.ChainPlayback = true;
             editor.FilterText = "Stand";
-            trace.Do("play", () => editor.PlayCommand.Execute(null));
+            trace.Do("play", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(16);
-            trace.Do("stop in a hidden animation", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop in a hidden animation", () => editor.Playback.PlayCommand.Execute(null));
 
             editor.Configuration.AnimationEditor_RewindAfterChainPlayback = false;
-            trace.Do("play again", () => editor.PlayCommand.Execute(null));
+            trace.Do("play again", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(8);
-            trace.Do("stop without going back", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop without going back", () => editor.Playback.PlayCommand.Execute(null));
         });
 
     [TestMethod]
@@ -77,18 +77,18 @@ public sealed class AnimationEditorPlaybackTests
         => Trace((editor, timeline, trace) =>
         {
             WadAnimation animation = editor.Editor.Animations[0].WadAnimation;
-            editor.ChainPlayback = true;
+            editor.Playback.ChainPlayback = true;
             animation.NextFrame = 50;
             timeline.Value = 2;
-            trace.Do("play into a frame that is not there", () => editor.PlayCommand.Execute(null));
+            trace.Do("play into a frame that is not there", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(4);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
 
             animation.NextAnimation = 9;
             timeline.Value = 3;
-            trace.Do("play into an animation that is not there", () => editor.PlayCommand.Execute(null));
+            trace.Do("play into an animation that is not there", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(3);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
         });
 
     [TestMethod]
@@ -96,23 +96,23 @@ public sealed class AnimationEditorPlaybackTests
         => Trace((editor, timeline, trace) =>
         {
             WadAnimation animation = editor.Editor.Animations[0].WadAnimation;
-            editor.ChainPlayback = true;
+            editor.Playback.ChainPlayback = true;
             animation.NextAnimation = 0;
             animation.NextFrame = 6;
             timeline.Value = 1;
-            trace.Do("play", () => editor.PlayCommand.Execute(null));
+            trace.Do("play", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(8);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
         });
 
     [TestMethod]
     public void AStateChange_WaitsForItsFrames_AndBlends()
         => Trace((editor, _, trace) =>
         {
-            editor.ChainPlayback = true;
+            editor.Playback.ChainPlayback = true;
             editor.Select(1);
             Send(editor, nextAnimation: 0, nextFrame: 2);
-            trace.Do("play after a state change that came too early", () => editor.PlayCommand.Execute(null));
+            trace.Do("play after a state change that came too early", () => editor.Playback.PlayCommand.Execute(null));
             Send(editor, nextAnimation: 0, nextFrame: 2);
             trace.Play(9);
 
@@ -122,28 +122,28 @@ public sealed class AnimationEditorPlaybackTests
                 trace.Play(1);
             }
 
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
             Send(editor, nextAnimation: 2, nextFrame: 0);
-            trace.Do("play after a state change that came too late", () => editor.PlayCommand.Execute(null));
+            trace.Do("play after a state change that came too late", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(3);
-            trace.Do("stop during nothing", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop during nothing", () => editor.Playback.PlayCommand.Execute(null));
         }, TRVersion.Game.TombEngine);
 
     [TestMethod]
     public void StoppingABlend_EndsIt()
         => Trace((editor, _, trace) =>
         {
-            editor.ChainPlayback = true;
+            editor.Playback.ChainPlayback = true;
             editor.Select(1);
-            editor.PlayCommand.Execute(null);
+            editor.Playback.PlayCommand.Execute(null);
             Send(editor, nextAnimation: 0, nextFrame: 2);
             trace.Play(3);
             trace.Do("a number that is typed while the pose is a blend", () => editor.KeyFrame.TranslationX = 99.0);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
             trace.Do("the number again", () => editor.KeyFrame.TranslationX = 98.0);
-            trace.Do("play again", () => editor.PlayCommand.Execute(null));
+            trace.Do("play again", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(2);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
         }, TRVersion.Game.TombEngine);
 
     [TestMethod]
@@ -154,7 +154,7 @@ public sealed class AnimationEditorPlaybackTests
             WadAnimation animation = editor.Editor.Animations[0].WadAnimation;
             animation.NextAnimation = 0;
             editor.ViewOptions.RestoreGridHeight = true;
-            editor.PlayCommand.Execute(null);
+            editor.Playback.PlayCommand.Execute(null);
             trace.Panel.GridPosition = new Vector3(0.0f, 100.0f, 0.0f);
             List<float> heights = [];
 
@@ -183,7 +183,7 @@ public sealed class AnimationEditorPlaybackTests
     public void ALateTick_ShowsTheFramesThatAreMissing()
         => AnimationEditorInWindow.Run((editor, _, _) =>
         {
-            editor.PlayCommand.Execute(null);
+            editor.Playback.PlayCommand.Execute(null);
 
             Assert.AreEqual(0, Shown(-20));
             Assert.AreEqual(1, Shown(0));
@@ -193,13 +193,13 @@ public sealed class AnimationEditorPlaybackTests
             Assert.AreEqual(3, Shown(10000), "The rest of a long pause is left out.");
             Assert.IsTrue(next.TotalMilliseconds is > 0.0 and <= 30.0, "The next frame waits for its time.");
 
-            editor.ChainPlayback = true;
+            editor.Playback.ChainPlayback = true;
             Assert.AreEqual("Frame: 6 / 6   Keyframe: 3 / 3", editor.Timeline.StatusText);
             Assert.AreEqual(1, Shown(80), "No frame is made up for after another animation.");
             Assert.AreEqual(1, editor.Editor.CurrentAnim.Index);
             Assert.IsTrue(next.TotalMilliseconds is > 0.0 and <= 30.0, "The next frame waits for its time.");
 
-            editor.PlayCommand.Execute(null);
+            editor.Playback.PlayCommand.Execute(null);
             Assert.AreEqual(0, Shown(80), "Nothing plays.");
 
             int Shown(double late)
@@ -219,9 +219,9 @@ public sealed class AnimationEditorPlaybackTests
     public void AClickOnTheList_IsWhereTheChainGoesBackTo()
         => Trace((editor, timeline, trace) =>
         {
-            editor.ChainPlayback = true;
+            editor.Playback.ChainPlayback = true;
             timeline.Value = 3;
-            editor.PlayCommand.Execute(null);
+            editor.Playback.PlayCommand.Execute(null);
             trace.Play(3);
             trace.Do("click", () =>
             {
@@ -229,14 +229,14 @@ public sealed class AnimationEditorPlaybackTests
                 editor.ResetChainedPlaybackStart();
             });
             trace.Play(8);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
         });
 
     [TestMethod]
     public void TheClosedEditor_PlaysAndHearsNothing()
         => AnimationEditorInWindow.Run((editor, view, window) =>
         {
-            editor.PlayCommand.Execute(null);
+            editor.Playback.PlayCommand.Execute(null);
             editor.OnClosed();
             string status = editor.Timeline.StatusText;
             Thread.Sleep(100);
@@ -260,7 +260,7 @@ public sealed class AnimationEditorPlaybackTests
     public void ThePlayingEditor_AdvancesByItsClock()
         => AnimationEditorInWindow.Run((editor, _, _) =>
         {
-            editor.PlayCommand.Execute(null);
+            editor.Playback.PlayCommand.Execute(null);
             string status = editor.Timeline.StatusText;
 
             for (int i = 0; i < 100 && editor.Timeline.StatusText == status; i++)
@@ -270,7 +270,7 @@ public sealed class AnimationEditorPlaybackTests
             }
 
             Assert.AreNotEqual(status, editor.Timeline.StatusText);
-            editor.PlayCommand.Execute(null);
+            editor.Playback.PlayCommand.Execute(null);
         });
 
     private static void Trace(Action<AnimationEditorWindowViewModel, AnimationTrackBar, AnimationEditorTrace> body, TRVersion.Game gameVersion = TRVersion.Game.TR4, [CallerMemberName] string test = "")

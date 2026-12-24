@@ -86,7 +86,7 @@ public sealed class AnimationEditorFieldTests
                 editor.ViewOptions.ShowGrid = value;
                 editor.ViewOptions.ShowCollisionBox = !value;
                 editor.ViewOptions.ShowSkin = value;
-                editor.ChainPlayback = !value;
+                editor.Playback.ChainPlayback = !value;
 
                 Assert.AreEqual((value, !value, value, !value), (configuration.AnimationEditor_ScrollGrid, configuration.AnimationEditor_RecoverGridAfterPositionChange,
                     configuration.AnimationEditor_SmoothAnimation, configuration.AnimationEditor_ShowGizmo));
@@ -105,7 +105,7 @@ public sealed class AnimationEditorFieldTests
             second.AttachControls(panel, new AnimationTrackBar(), new BezierCurveEditor());
 
             Assert.AreEqual((false, true, false, true), (second.ViewOptions.ScrollGrid, second.ViewOptions.RestoreGridHeight, second.ViewOptions.SmoothAnimation, second.ViewOptions.ShowGizmo));
-            Assert.AreEqual((false, true, false, true), (second.ViewOptions.ShowGrid, second.ViewOptions.ShowCollisionBox, second.ViewOptions.ShowSkin, second.ChainPlayback));
+            Assert.AreEqual((false, true, false, true), (second.ViewOptions.ShowGrid, second.ViewOptions.ShowCollisionBox, second.ViewOptions.ShowSkin, second.Playback.ChainPlayback));
             Assert.AreEqual((SoundPreviewType.Land, "Land"), (configuration.AnimationEditor_SoundPreviewType, second.Sounds.SoundConditionLabel));
             second.Detach();
         });
@@ -126,12 +126,12 @@ public sealed class AnimationEditorFieldTests
 
             // The third frame of this animation plays a sound that the level does not have.
             editor.Select(1);
-            trace.Do("play", () => editor.PlayCommand.Execute(null));
+            trace.Do("play", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(4);
             trace.Do("no sounds", () => editor.Sounds.ToggleSoundCommand.Execute(null));
             Assert.IsFalse(editor.Configuration.AnimationEditor_SoundPreview);
             trace.Play(6);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
             trace.Do("sounds", () => editor.Sounds.ToggleSoundCommand.Execute(null));
             trace.Do("no level any more", () => levels.Replace(null));
         }, TRVersion.Game.TR4, nameof(AnimationEditorFieldTests) + "." + nameof(TheSoundPreview_NeedsAReferenceLevel));
@@ -232,9 +232,9 @@ public sealed class AnimationEditorFieldTests
             Assert.IsNull(editor.Skeleton.SelectedBoneItem);
             Assert.IsTrue(timeline.SelectionIsEmpty);
             Press(Key.Space);
-            Assert.IsTrue(editor.IsPlaying);
+            Assert.IsTrue(editor.Playback.IsPlaying);
             Press(Key.Space);
-            Assert.IsFalse(editor.IsPlaying);
+            Assert.IsFalse(editor.Playback.IsPlaying);
 
             void Press(Key key, ModifierKeys modifiers = ModifierKeys.None)
             {

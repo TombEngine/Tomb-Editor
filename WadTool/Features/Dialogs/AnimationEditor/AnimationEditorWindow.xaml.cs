@@ -106,7 +106,7 @@ public partial class AnimationEditorWindow : DialogView
             Key.X when control => _vm.CutFrameCommand,
             Key.C when control => _vm.CopyFrameCommand,
             Key.V when control => _vm.PasteFrameCommand,
-            Key.Space when none => _vm.PlayCommand,
+            Key.Space when none => _vm.Playback.PlayCommand,
             Key.Up when none => _vm.Timeline.GotoStartCommand,
             Key.Down when none => _vm.Timeline.GotoEndCommand,
             Key.Delete when none => _vm.DeleteFrameCommand,

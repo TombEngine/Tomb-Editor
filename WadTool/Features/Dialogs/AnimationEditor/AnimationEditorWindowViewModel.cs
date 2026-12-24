@@ -46,30 +46,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private PanelRenderingAnimationEditor? _panel;
     private AnimationTrackBar? _timeline;
-    private DispatcherTimer? _playTimer;
-    private readonly Stopwatch _playClock = Stopwatch.StartNew();
-    private TimeSpan _playNextTick;
-    private bool _allowUpdate = true;
     private bool _rebuildingList;
     private bool _undoPossible;
     private bool _redoPossible;
 
-    // Chained playback / blend / sound state.
-    private static readonly int _gridRecoveryWaitInterval = 30 * 2;
-    private static readonly float _gridRecoveryStep = 1 / (30 * 0.5f);
-
-    private int _chainedIncomingAnimation = -1;
-    private int _chainedIncomingFrame = -1;
-    private TombLib.VectorInt2 _chainedIncomingFrameRange = -TombLib.VectorInt2.One;
-    private int _chainedSetPosRecoveryCount;
-    private float _gridRecoveryCount;
-    private int _chainedInitialAnim;
-    private int _chainedInitialCursorPos;
-    private TombLib.VectorInt2 _chainedInitialSelection;
-    private readonly AnimBlendPreviewState _blendState = new();
-
-    [ObservableProperty] private bool _isPlaying;
-    [ObservableProperty] private bool _chainPlayback;
     [ObservableProperty] private bool _hasBlending;
     [ObservableProperty] private bool _hasRootMotion;
     [ObservableProperty] private bool _hasSkinnedMeshes;
@@ -98,6 +78,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the cursor and the selection of the timeline, with the frame that they stand for.</summary>
     public AnimationEditorTimeline Timeline { get; }
 
+    /// <summary>Gets the playback.</summary>
+    public AnimationEditorPlayback Playback { get; }
+
     /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
     public event EventHandler? NameFocusRequested;
 
@@ -123,10 +106,15 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Sounds = new AnimationEditorSounds(_context, referenceLevel);
         Parameters = new AnimationEditorParameters(_context);
         Parameters.Renamed += UpdateSelectedLabel;
-        KeyFrame = new AnimationEditorKeyFrame(_context, _blendState);
+
+        // The playback blends two animations into a pose that is no key frame, whose numbers cannot be typed.
+        var blend = new AnimBlendPreviewState();
+
+        KeyFrame = new AnimationEditorKeyFrame(_context, blend);
         Skeleton = new AnimationEditorSkeleton(_context, KeyFrame);
         BoundingBox = new AnimationEditorBoundingBox(_context, Skeleton, KeyFrame);
         Timeline = new AnimationEditorTimeline(_context, Parameters, KeyFrame, Sounds);
+        Playback = new AnimationEditorPlayback(_context, Timeline, blend) { ShowAnimation = index => SelectAnimByIndex(index) };
         ShowTitle();
     }
 
@@ -140,9 +128,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
         panel.InitializeRendering(_editor, Configuration, WadAnimationPoses.GetSkin(_editor.Wad, _editor.Wad.Moveables[_moveableId]));
 
-        _playTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = PlayStep };
-        _playTimer.Tick += (_, _) => OnPlayTimerTick();
-
+        Playback.Attach();
         panel.MeshSelected += OnMeshSelected;
         panel.GizmoPicked += (_, _) => { OnTransformTargetChanged(); _context.IsSaved = false; };
         // The signals of the parts of this editor come on its own messenger; a change of the reference level comes on the messenger of the program.
@@ -151,7 +137,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _editor.Messenger.Register<AnimationEditorWindowViewModel, CurrentAnimationChangedMessage>(this, static (vm, _) => vm.OnCurrentAnimationChanged());
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimCommandsPreviewedMessage>(this, static (vm, _) => vm._timeline?.Invalidate());
         _editor.Messenger.Register<AnimationEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));
-        _editor.Messenger.Register<AnimationEditorWindowViewModel, StateChangePlayedMessage>(this, static (vm, message) => vm.OnStateChangePlayed(message));
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, StateChangePlayedMessage>(this, static (vm, message) => vm.Playback.FollowStateChange(message));
         _messenger.Register<AnimationEditorWindowViewModel, ReferenceLevelChangedMessage>(this, static (vm, _) => vm.Sounds.UpdateReferenceLevel());
         _editor.UndoManager.MessageSent += OnUndoMessageSent;
         Notifications.Posted += OnNotificationPosted;
@@ -163,10 +149,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         HasSkinnedMeshes = rules.HasSkinnedMeshes;
 
         Sounds.ReadCondition();
-
-        _allowUpdate = false;
-        ChainPlayback = Configuration.AnimationEditor_ChainPlayback;
-        _allowUpdate = true;
+        Playback.ReadConfiguration();
         ViewOptions.Read();
         Skeleton.Read(panel.Model);
         Sounds.UpdateReferenceLevel();
@@ -185,7 +168,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     public void Detach()
     {
-        if (_playTimer is not null) _playTimer.Stop();
+        Playback.StopTimer();
         _editor.Messenger.UnregisterAll(this);
         _messenger.UnregisterAll(this);
         _editor.UndoManager.MessageSent -= OnUndoMessageSent;
@@ -227,17 +210,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _context.IsSaved = false;
     }
 
-    private void OnStateChangePlayed(StateChangePlayedMessage message)
-    {
-        if (_playTimer is null || !_playTimer.IsEnabled || !Configuration.AnimationEditor_ChainPlayback)
-            return;
-
-        _chainedIncomingAnimation = message.NextAnimation;
-        _chainedIncomingFrame = message.NextFrame;
-        _chainedIncomingFrameRange = message.FrameRange;
-        _blendState.SetPendingBlend(message.BlendFrames, message.BlendCurve);
-    }
-
     private void OnNotificationPosted(Notification notification)
         => _context.ShowPopup(notification.Text, notification.Type);
 
@@ -251,12 +223,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         if (_editor.CurrentAnim is null || SelectedAnim is null)
             return;
 
-        _chainedInitialAnim = _editor.CurrentAnim.Index;
-        _chainedInitialCursorPos = 0;
-        _chainedInitialSelection = new TombLib.VectorInt2();
-
-        if (_panel is not null)
-            _panel.GridPosition = System.Numerics.Vector3.Zero;
+        Playback.RestartAtCurrentAnimation();
     }
 
     partial void OnSelectedAnimChanged(AnimListItem? value)
@@ -288,7 +255,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
         if (!sameAnimSameSize)
         {
-            if (!IsPlaying)
+            if (!Playback.IsPlaying)
                 _timeline.Value = 0;
             Timeline.SelectFrame();
             _timeline.ResetSelection();
@@ -298,7 +265,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             _panel.Model.BuildAnimationPose(_editor.CurrentKeyFrame);
 
         // Continue scrolling the grid if we're in chain playback mode.
-        if (!(Configuration.AnimationEditor_ChainPlayback && IsPlaying))
+        if (!(Configuration.AnimationEditor_ChainPlayback && Playback.IsPlaying))
             _panel.GridPosition = Vector3.Zero;
 
         _panel.Invalidate();
@@ -307,6 +274,20 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
         if (_editor.CurrentAnim is not null)
             _editor.Messenger.Send(new CurrentAnimationChangedMessage(previousAnim, _editor.CurrentAnim));
+    }
+
+    /// <summary>Clears the mesh, bone list and timeline selections (Escape).</summary>
+    public void ClearSelections()
+    {
+        if (_panel is not null)
+        {
+            _panel.SelectedMesh = null;
+            KeyFrame.Read();
+            _panel.Invalidate();
+        }
+
+        Skeleton.SelectedBoneItem = null;
+        _timeline?.ResetSelection();
     }
 
     [RelayCommand]
@@ -360,8 +341,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Stops the playback, closes the tool windows of the editor and saves the changes of an accepted editor, whichever way the window closed.</summary>
     public override void OnClosed()
     {
-        if (_playTimer is not null)
-            _playTimer.Stop();
+        Playback.StopTimer();
 
         // A tool window that closes without its OK puts back what it changed, which the save must not keep, so the tool windows close first.
         _toolWindows.CloseAll();

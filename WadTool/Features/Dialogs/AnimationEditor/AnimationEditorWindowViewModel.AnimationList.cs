@@ -97,6 +97,29 @@ public partial class AnimationEditorWindowViewModel
         return Animations.FirstOrDefault(item => item.Node.Index == animation.Index);
     }
 
+    private bool SelectAnimByIndex(int index)
+    {
+        var item = Animations.FirstOrDefault(a => a.Node.Index == index);
+
+        if (item is null)
+        {
+            // Animation is hidden by the list filter, so jump to it directly.
+            var node = _editor.Animations.FirstOrDefault(a => a.Index == index);
+
+            if (node is null)
+                return false;
+
+            SelectedAnim = null;
+            SelectAnimation(node);
+            return true;
+        }
+
+        if (!ReferenceEquals(item, SelectedAnim))
+            SelectedAnim = item;
+
+        return true;
+    }
+
     /// <summary>Allows the next parameter edit to push a fresh undo step.</summary>
     public void ResetUndoCoalescing() => _editor.Edit.End();
 

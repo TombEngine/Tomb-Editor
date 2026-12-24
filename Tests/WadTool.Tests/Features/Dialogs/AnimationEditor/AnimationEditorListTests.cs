@@ -83,9 +83,9 @@ public sealed class AnimationEditorListTests
                 trace.Do("a tool", () => command.Execute(null));
             }
 
-            trace.Do("play", () => editor.PlayCommand.Execute(null));
+            trace.Do("play", () => editor.Playback.PlayCommand.Execute(null));
             trace.Play(1);
-            trace.Do("stop", () => editor.PlayCommand.Execute(null));
+            trace.Do("stop", () => editor.Playback.PlayCommand.Execute(null));
             Undo(editor, trace, 1);
         });
 

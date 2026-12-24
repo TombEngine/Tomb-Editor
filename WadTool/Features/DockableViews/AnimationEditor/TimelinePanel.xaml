@@ -34,13 +34,13 @@
             <spaced:SpacedStackPanel Grid.Column="1" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="0">
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoStartCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToStart}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/Start}" /></Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoPrevCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Back1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameBack}" /></Button>
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding PlayCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Playback}">
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Playback.PlayCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Playback}">
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
                                     <Setter Property="Source" Value="{tomb:Icon Actions/play}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                        <DataTrigger Binding="{Binding Playback.IsPlaying}" Value="True">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Stop}" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -51,13 +51,13 @@
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoNextCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Forward1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameForward}" /></Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoEndCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToEnd}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/End}" /></Button>
                     <Separator Style="{StaticResource TbSep}" />
-                    <ToggleButton Style="{StaticResource TransportToggle}" IsChecked="{Binding ChainPlayback, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ChainPlayback}">
+                    <ToggleButton Style="{StaticResource TransportToggle}" IsChecked="{Binding Playback.ChainPlayback, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ChainPlayback}">
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
                                     <Setter Property="Source" Value="{tomb:Icon Actions/Transport/ChainDisabled}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ChainPlayback}" Value="True">
+                                        <DataTrigger Binding="{Binding Playback.ChainPlayback}" Value="True">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/ChainEnabled}" />
                                         </DataTrigger>
                                     </Style.Triggers>

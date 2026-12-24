@@ -71,7 +71,7 @@ internal sealed class AnimationEditorTrace : IDisposable
             body(editor, trace._timeline, trace);
 
             // A playback that goes on would tick while the next lines are written.
-            Assert.IsFalse(editor.IsPlaying);
+            Assert.IsFalse(editor.Playback.IsPlaying);
             Golden.Verify(Path.Combine(Golden.RepositoryRoot, "Tests", "WadTool.Tests", "Features", "Dialogs", "AnimationEditor", "Goldens"), caseName, trace._text.ToString());
         }, gameVersion);
 
@@ -136,7 +136,7 @@ internal sealed class AnimationEditorTrace : IDisposable
 
     private void Heard(string message)
         => Write($"> {message} | shown {_editor.SelectedAnim?.Node.Index} current {_editor.Editor.CurrentAnim?.Index} of {_editor.Editor.Animations.Count} name '{_editor.Parameters.AnimName}' end {N(_editor.Parameters.EndFrame)}" +
-            $" timeline {_timeline.Value} box {N(_editor.KeyFrame.BBoxMinX)} undo {_editor.UndoCommand.CanExecute(null)} save {_editor.SaveCommand.CanExecute(null)} playing {_editor.IsPlaying}");
+            $" timeline {_timeline.Value} box {N(_editor.KeyFrame.BBoxMinX)} undo {_editor.UndoCommand.CanExecute(null)} save {_editor.SaveCommand.CanExecute(null)} playing {_editor.Playback.IsPlaying}");
 
     private string DescribeTimeline()
     {
