@@ -26,12 +26,15 @@ public class CameraRulesTests
     }
 
     [TestMethod]
-    public void FourFlybyFlagsMeanOtherThingsInTr5AndTombEngine()
+    public void SomeFlybyFlagsMeanOtherThingsInOtherEngines()
     {
         Assert.AreEqual("Track entity position", FlybyFlagNames.Of(1, TRVersion.Game.TR4));
-        Assert.AreEqual("Vignette", FlybyFlagNames.Of(1, TRVersion.Game.TombEngine));
+        Assert.AreEqual("Vignette", FlybyFlagNames.Of(1, TRVersion.Game.TR5));
+        StringAssert.StartsWith(FlybyFlagNames.Of(1, TRVersion.Game.TombEngine), "Hide Lara", "Tomb Engine draws no vignette.");
         Assert.AreEqual("Unused", FlybyFlagNames.Of(13, TRVersion.Game.TR4));
         Assert.AreEqual("Make fade-out", FlybyFlagNames.Of(13, TRVersion.Game.TR5));
+        StringAssert.Contains(FlybyFlagNames.Of(15, TRVersion.Game.TombEngine), "first camera");
+        StringAssert.Contains(FlybyFlagNames.Of(15, TRVersion.Game.TR1X), "last camera");
     }
 
     private static bool HasFlybys(LevelSettings settings)

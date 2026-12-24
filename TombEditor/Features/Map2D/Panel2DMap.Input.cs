@@ -200,6 +200,8 @@ namespace TombEditor.Features.Map2D
                     if (_roomsToMove == null)
                         _roomsToMove = _editor.Level.GetConnectedRooms(_editor.SelectedRooms.Concat(new[] { _roomMouseClicked }));
 
+                    bool wasLocked = _roomsToMove?.Any(static room => room.Properties.Locked) == true;
+
                     if (_roomsToMove != null && UpdateRoomPosition(FromVisualCoord(position) - _roomMouseOffset, _roomMouseClicked, !copyMode))
                     {
                         // Move rooms around
@@ -207,6 +209,10 @@ namespace TombEditor.Features.Map2D
                             _editor.RoomPositionChange(room);
                         _editor.ResetCamera();
                         InvalidateVisual();
+
+                        // The button was let go to answer the question to unlock the rooms, so the drag ends with this move.
+                        if (wasLocked)
+                            EndRoomMove();
                     }
                 }
                 else if (_selectionArea != null)
@@ -234,6 +240,19 @@ namespace TombEditor.Features.Map2D
             _lastMousePosition = position;
         }
 
+        /// <summary>Ends the drag of rooms and makes it one undo step.</summary>
+        private void EndRoomMove()
+        {
+            if (_roomsToMove != null)
+            {
+                _editor.UndoManager.PushRoomsMoved(_roomsToMove.ToList(), _overallDelta);
+                _roomsToMove = null;
+            }
+
+            _roomMouseClicked = null;
+            InvalidateVisual();
+        }
+
         private void UpdateSelectionArea(Point position)
         {
             if (_selectionArea == null)
@@ -256,14 +275,7 @@ namespace TombEditor.Features.Map2D
                 case MouseButton.Left:
                     if (_roomMouseClicked != null)
                     {
-                        if (_roomsToMove != null)
-                        {
-                            _editor.UndoManager.PushRoomsMoved(_roomsToMove.ToList(), _overallDelta);
-                            _roomsToMove = null;
-                        }
-
-                        _roomMouseClicked = null;
-                        InvalidateVisual();
+                        EndRoomMove();
                     }
                     break;
                 case MouseButton.Right:

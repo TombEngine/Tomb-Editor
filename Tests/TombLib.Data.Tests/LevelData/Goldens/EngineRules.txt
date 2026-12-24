@@ -109,8 +109,8 @@ is a room sprite of no wad reported as missing                      | yes       
 == Order of the rooms in the level file ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 fewest rooms, the last two joined by a floor portal, that get another order | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
 the same with the room order option off                                     | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
-fewest rooms, all joined by floor portals, that are warned about            | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
-warning about too many rooms joined by floor portals                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+fewest rooms, all joined by floor portals, that are warned about            | 256       | 256       | 256       | 256       | 256       | none      | none      | none      | 256       | 256       | none
+warning about too many rooms joined by floor portals                        | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | b
     a = Level contains 256 vertically connected rooms, while maximum is 255. Some vertical portals won't be added.
     b = none
 
@@ -120,12 +120,15 @@ can a ceiling be a monkey swing                      | no        | no        | y
 does the engine know the split of a floor or ceiling | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 smallest step of a height, in units                  | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1
 is a floor at half a click reported                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the engine let Lara crawl                       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 can Lara crawl                                       | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 lowest passage that Lara gets through, in units      | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
 
 == Slides: the smallest rise over one sector, in units, that counts as a slide == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-asked of the surface of a sector                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513
-asked by the mark for illegal slopes, against a wall                              | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592
+asked of the surface of a sector                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked of the shape that Lara collides with                                        | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked of a triangle of the floor                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked by the mark for illegal slopes, against a wall                              | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 744
 asked of the direction of a slide, by the rule Legacy                             | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592
 asked of the direction of a slide, by the rule TombEngine                         | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744
 asked of the direction of a slide, by the rule FreeAngles                         | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
@@ -396,16 +399,10 @@ can a light have its own color: FogBulb                            | no        |
 can a group with one fog bulb have its own color                   | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | yes
 
 == Objects: Lua properties ==                                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-which catalogs hold the properties                                 | a         | a         | a         | a         | a         | b         | c         | d         | a         | a         | e
-    a = TR1X, TR2X and TR3X mixed
-    b = TR1X
-    c = TR2X
-    d = TR3X
-    e = TEN
-properties of the moveable in slot 99, asked of a placed one       | a         | b         | b         | b         | b         | c         | b         | b         | b         | b         | b
-    a = pickup_mode, show_pickup_aid, snap_to_sector, keep_simulated, rotation, glow_color, damage, requires_heavy_trigger
+which catalogs hold the properties                                 | TR1X      | TR2X      | TR3X      | none      | none      | TR1X      | TR2X      | TR3X      | none      | none      | TEN
+properties of the moveable in slot 99, asked of a placed one       | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
+    a = pickup_mode, show_pickup_aid, snap_to_sector, keep_simulated, rotation, glow_color
     b = none
-    c = pickup_mode, show_pickup_aid, snap_to_sector, keep_simulated, rotation, glow_color
 properties of the moveable in slot 99, asked of the one in the wad | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 is there a static mesh with properties                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 
@@ -440,9 +437,10 @@ are flyby cameras kept as flybys, with flybys turned into cinematic frames | no 
 does a flyby camera have depth of field                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 name of the flag 0 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = Make a cut to flyby from Lara camera position
-name of the flag 1 of a flyby camera                                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+name of the flag 1 of a flyby camera                                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
     a = Track entity position
     b = Vignette
+    c = Hide Lara (the vignette is not drawn yet)
 name of the flag 2 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = Infinite loop
 name of the flag 3 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
@@ -472,7 +470,11 @@ name of the flag 13 of a flyby camera                                      | a  
     b = Make fade-out
 name of the flag 14 of a flyby camera                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = Activate heavy trigger
-name of the flag 15 of a flyby camera                                      | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused    | Unused
+name of the flag 15 of a flyby camera                                      | a         | a         | a         | b         | c         | d         | d         | d         | b         | b         | c
+    a = Unused
+    b = Can keep a sequence from starting
+    c = Sequence never starts (on its first camera)
+    d = Sequence never starts (on its last camera)
 
 == Lights ==                                             | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 does it do anything: Point                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
@@ -704,9 +706,9 @@ name of the state 2 of Lara                  | STOP      | STOP      | STOP     
 slot of LARA                                                  | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
 slot of KEY_ITEM1                                             | 133       | 197       | 224       | 203       | 196       | 133       | 197       | 224       | 203       | 203       | 548
 slot of KEY_HOLE1                                             | 137       | 201       | 232       | 284       | 258       | 137       | 201       | 232       | 284       | 284       | 700
-slot of PUZZLE_ITEM1                                          | none      | 178       | 205       | 175       | 172       | none      | 178       | 205       | 175       | 175       | 500
-slot of PUZZLE_HOLE1                                          | none      | 182       | 213       | 260       | 242       | none      | 182       | 213       | 260       | 260       | 668
-slot of PUZZLE_DONE1                                          | none      | none      | 217       | 272       | 250       | none      | none      | 217       | 272       | 272       | 684
+slot of PUZZLE_ITEM1                                          | 114       | 178       | 205       | 175       | 172       | 114       | 178       | 205       | 175       | 175       | 500
+slot of PUZZLE_HOLE1                                          | 118       | 182       | 213       | 260       | 242       | 118       | 182       | 213       | 260       | 260       | 668
+slot of PUZZLE_DONE1                                          | 122       | 186       | 217       | 272       | 250       | 122       | 186       | 217       | 272       | 272       | 684
 slot of SWITCH_TYPE1                                          | none      | 92        | 117       | 306       | 266       | none      | 92        | 117       | 306       | 306       | 800
 slot of DOOR_TYPE1                                            | 57        | 106       | 131       | 322       | 284       | 57        | 106       | 131       | 322       | 322       | 850
 slot of SMALLMEDI_ITEM                                        | 108       | 171       | 176       | 369       | 350       | 108       | 171       | 176       | 369       | 369       | 979
@@ -716,15 +718,12 @@ slot of BRIDGE_FLAT                                           | 68        | 117 
 group of LARA                                                 | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara
 group of KEY_ITEM1                                            | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem
 group of KEY_HOLE1                                            | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole
-group of PUZZLE_ITEM1                                         | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PuzzleItem
-group of PUZZLE_HOLE1                                         | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PuzzleHole
-group of PUZZLE_DONE1                                         | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
-    a = none
-    b = PuzzleHole
+group of PUZZLE_ITEM1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleItem
+group of PUZZLE_HOLE1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
+group of PUZZLE_DONE1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
 group of SWITCH_TYPE1                                         | none      | Switch    | Switch    | Switch    | Switch    | none      | Switch    | Switch    | Switch    | Switch    | Switch
 group of DOOR_TYPE1                                           | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door
 group of SMALLMEDI_ITEM                                       | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup
@@ -734,15 +733,15 @@ group of BRIDGE_FLAT                                          | Other     | Othe
 Tomb Engine slot of LARA                                      | LARA      | LARA_SKIN | LARA      | LARA      | LARA      | LARA      | LARA_SKIN | LARA      | LARA      | LARA      | none
 Tomb Engine slot of KEY_ITEM1                                 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | none
 Tomb Engine slot of KEY_HOLE1                                 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | none
-Tomb Engine slot of PUZZLE_ITEM1                              | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | a
-    a = none
-    b = PUZZLE_ITEM1
-Tomb Engine slot of PUZZLE_HOLE1                              | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | a
-    a = none
-    b = PUZZLE_HOLE1
-Tomb Engine slot of PUZZLE_DONE1                              | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | a
-    a = none
-    b = PUZZLE_DONE1
+Tomb Engine slot of PUZZLE_ITEM1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_ITEM1
+    b = none
+Tomb Engine slot of PUZZLE_HOLE1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_HOLE1
+    b = none
+Tomb Engine slot of PUZZLE_DONE1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_DONE1
+    b = none
 Tomb Engine slot of SWITCH_TYPE1                              | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | a
     a = none
     b = SWITCH_TYPE1
@@ -762,13 +761,11 @@ Tomb Engine slot of BRIDGE_FLAT                               | a         | a   
 part that it plays in the way through a level: LARA           | None      | None      | None      | None      | None      | None      | None      | None      | None      | None      | None
 part that it plays in the way through a level: KEY_ITEM1      | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem
 part that it plays in the way through a level: KEY_HOLE1      | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole
-part that it plays in the way through a level: PUZZLE_ITEM1   | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PuzzleItem
-part that it plays in the way through a level: PUZZLE_HOLE1   | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PuzzleHole
-part that it plays in the way through a level: PUZZLE_DONE1   | none      | none      | None      | None      | None      | none      | none      | None      | None      | None      | None
+part that it plays in the way through a level: PUZZLE_ITEM1   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleItem
+part that it plays in the way through a level: PUZZLE_HOLE1   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
+part that it plays in the way through a level: PUZZLE_DONE1   | None      | None      | None      | None      | None      | None      | None      | None      | None      | None      | None
 part that it plays in the way through a level: SWITCH_TYPE1   | none      | None      | None      | None      | None      | none      | None      | None      | None      | None      | None
 part that it plays in the way through a level: DOOR_TYPE1     | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door
 part that it plays in the way through a level: SMALLMEDI_ITEM | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup
@@ -778,15 +775,12 @@ part that it plays in the way through a level: BRIDGE_FLAT    | None      | None
 quest item: LARA                                              | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 quest item: KEY_ITEM1                                         | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1
 quest item: KEY_HOLE1                                         | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1
-quest item: PUZZLE_ITEM1                                      | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PUZZLE_ITEM1
-quest item: PUZZLE_HOLE1                                      | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
-    a = none
-    b = PUZZLE_HOLE1
-quest item: PUZZLE_DONE1                                      | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
-    a = none
-    b = PUZZLE_DONE1
+quest item: PUZZLE_ITEM1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_ITEM1
+quest item: PUZZLE_HOLE1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_HOLE1
+quest item: PUZZLE_DONE1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_DONE1
 quest item: SWITCH_TYPE1                                      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 quest item: DOOR_TYPE1                                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 quest item: SMALLMEDI_ITEM                                    | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
@@ -797,7 +791,7 @@ type of a new trigger for LARA                                | none      | none
 type of a new trigger for KEY_ITEM1                           | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 type of a new trigger for KEY_HOLE1                           | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key
 type of a new trigger for PUZZLE_ITEM1                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
-type of a new trigger for PUZZLE_HOLE1                        | none      | Key       | Key       | Key       | Key       | none      | Key       | Key       | Key       | Key       | Key
+type of a new trigger for PUZZLE_HOLE1                        | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key
 type of a new trigger for PUZZLE_DONE1                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 type of a new trigger for SWITCH_TYPE1                        | none      | none      | Switch    | Switch    | Switch    | none      | none      | Switch    | Switch    | Switch    | Switch
 type of a new trigger for DOOR_TYPE1                          | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
@@ -809,7 +803,7 @@ Tomb Engine slot of the sprite sequence in slot 463           | a         | a   
     a = none
     b = DEFAULT_SPRITES
 group of the static mesh in slot 5                            | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other
-group of the static mesh in slot 50                           | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | b
+group of the static mesh in slot 50                           | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
     a = Other
     b = Shatterable
 group of the static mesh in slot 5 that shatters in the wad   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
@@ -910,18 +904,18 @@ NG_SoundMapSize                                                   | 0         | 
 
 == Limits, as a level is measured against them == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 size of a room, in sectors                        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
-rooms                                             | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1023      | 1023      | 1023      | 1023      | 1024
-rooms joined by floor portals                     | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | none
-moveables                                         | 256       | 256       | 256       | 1024      | 256       | 256       | 256       | 256       | 1024      | 1024      | none
-moveables without trouble                         | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
-lights in a room                                  | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | none
-vertices in a room                                | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | none
-faces in a room                                   | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | none
+rooms                                             | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 512       | 512       | 1024
+rooms joined by floor portals                     | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
+moveables                                         | 256       | 256       | 256       | 1024      | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
+moveables without trouble                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
+lights in a room                                  | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
+vertices in a room                                | 65536     | 65536     | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
+faces in a room                                   | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
 height of a floor                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
 boxes                                             | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
 overlaps of boxes                                 | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | c
     a = 16384
     b = 1073741824
     c = none
-texture pages                                     | 16        | 32        | 32        | 32767     | 32767     | 16        | 32        | 32        | 32767     | 32767     | 32768
-texture infos                                     | 1800      | 2000      | 4000      | 32767     | 32767     | 1800      | 2000      | 4000      | 32767     | 32767     | none
+texture pages                                     | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
+texture infos                                     | 1800      | 2000      | 4000      | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | none

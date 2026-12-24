@@ -9,7 +9,7 @@ Not repeated here:
 
 - the planned refactors: [god-files.md](god-files.md) (`EditorActions.cs`), [editor-state.md](editor-state.md)
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
-  [detail-geometry.md](detail-geometry.md);
+  [detail-geometry.md](detail-geometry.md), [freeform-geometry.md](freeform-geometry.md);
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
 - the open findings of the review of the agent interface: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
@@ -23,23 +23,18 @@ Not repeated here:
 
 ## First after the engine rules are moved
 
-Agreed with the owner, in this order. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
+Agreed with the owner. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
 request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
 
-1. **TR3X, more than 255 rooms: wrong pathfinding boxes**, and an enemy there can crash the game.
-   [engine-corrections.md](engine-corrections.md), 1.
-2. **TRNG, more than 2048 texture infos of animated textures** overrun a table while the level loads. New with the port of
-   [#1124](https://github.com/TombEngine/Tomb-Editor/pull/1124): 128 different parts of a frame in a set of 16 frames are enough, and
-   nothing warns. Warn, and leave further parts still. engine-corrections.md, 8.
-3. **TRNG, more than 40 animated sequences** can play at a wrong speed, and flip effect 59 (second p-range) can find nothing. Write
-   one entry in the header for each set. engine-corrections.md, 8b.
-4. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
-   is painted with Brush or Fill stands still. The pull request keeps it. `TexturingServices.Texture` does the same for the agent
-   command.
-5. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
-   and a look at it in a game ([windows-checks.md](windows-checks.md), the entry "#1124").
+- **A look at #1124 in a classic game or TRNG.** The parts of an animated frame were seen playing in step in Tomb Engine, and the compiled TR4 level was
+  checked ([windows-checks.md](windows-checks.md), the entry "#1124"). The sources of TR2 to TR5, TRNG, TRX and Tomb Engine are read: each one moves
+  all sequences by one frame at the same time. The original TR1 was not at hand; TRX plays TR1 levels the same way.
 
 The other wrong engine rules follow, see engine-corrections.md.
+
+Still open from the rules that are corrected: a setting of the level for crawling in TR1X and TR2X. The engines let Lara crawl by default, but
+every check of such a level counts without it (`LaraRules.StartsWithCrawling`). The setting would turn that answer for one level, so old levels
+stay as they are.
 
 ### From the seventh Windows run
 
@@ -140,6 +135,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   `Count - 1`, so the last footstep sound is never chosen, and compares the index with a sound id. With exactly two
   `FOOTSTEPS_` sounds in the reference level the index is always 0, which equals the starting value, so the loop never
   ends.
+- **The rotation and position fields of the animation editor share one undo step** until another frame, selection, bone or
+  animation is picked. A change of the transform mode is applied to the whole edit again, so a step per field needs a rule
+  for what the mode covers then (`AnimationEditor.UpdateTransform`).
 - **An embedded texture is saved as an external one.** `MeshEditorTextureList.AddTextureFiles` with `isExternal` false
   keeps `image.FileName`, and `Wad2Writer` writes a relative path from it. `ReplaceTexture` clears the name; adding
   should too.
@@ -188,8 +186,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
   and EMF are offered but need GDI+, so they are read on Windows only. (GIF is settled: it can be opened and is no
   longer written, 2026-12-22.)
-- **The half of a pull request that was not ported.** #1197 also gives imported geometry a vertex for each normal, which adds vertices and hardens smooth
-  models; "Force sharp edges" does that already.
 
 ### Structure
 
@@ -309,7 +305,11 @@ references](agents) list; the entries below are wider than one command.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
-- Room.cs and the level loaders are the next large files; no design is written.
+- The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
+- Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The design is in [room-geometry-rework.md](room-geometry-rework.md). What their rework must leave behind for decals, painting, finer faces and
+  brushes is in [face-overlays.md](face-overlays.md) and [freeform-geometry.md](freeform-geometry.md), section 10. The level loaders stay as they are.
+- Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
+  the plan are in [attractors.md](attractors.md).
 - An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
 
 ## WadTool

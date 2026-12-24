@@ -14,13 +14,16 @@ no lens flare: enabled in the room panel                                  | no  
 no caustics: enabled in the room panel                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 light effect: enabled in the room panel                                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
 strength of the light effect: enabled in the room panel                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
-names of the light effects in the room panel                              | a         | b         | a         | a         | a         | a         | a         | a         | a         | a         | a
+names of the light effects in the room panel                              | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | a
     a = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectMove, EffectGlowAndMove, EffectMist
     b = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectFlicker, EffectSunset, EffectMist
 portal shades that the room panel offers                                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = PortalShadeDefault, PortalShadeSmooth, PortalShadeSharp
 reverb: enabled in the room panel                                         | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 reverbs in the room panel                                                 | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5
+names of the reverbs in the room panel                                    | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | a
+    a = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipe
+    b = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipeAsLarge
 reverbs in the room panel, with the extra reverb presets on               | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
 highest flip map group in the room panel                                  | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
 highest flip map group in the room panel, with alternate groups of TRX on | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 14        | 254
@@ -320,8 +323,8 @@ content browser: static mesh 3 is shatterable, with the flag of the wad off     
 placeables.list: static mesh 3 is shatterable, with the flag of the wad off                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 content browser: static mesh 3 is shatterable, with the flag of the wad on                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 placeables.list: static mesh 3 is shatterable, with the flag of the wad on                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-content browser: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
-placeables.list: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+content browser: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+placeables.list: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
 content browser: static mesh 50 is shatterable, with the flag of the wad on                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 placeables.list: static mesh 50 is shatterable, with the flag of the wad on                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 can be colored: moveable                                                                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
@@ -793,12 +796,16 @@ flyby window: the flags are shown, with the conversion to cinematic frames on   
 menu: Add flyby camera                                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = places a FlybyCameraInstance
 flyby window: the depth of field is shown                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-flyby window: the texts of the flags                                            | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+flyby window: the texts of the flags                                            | a         | a         | a         | b         | c         | d         | d         | d         | b         | b         | e
     a = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15
-    b = Bit0, Bit1TR5, Bit2, Bit3, Bit4TR5, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12TR5, Bit13TR5, Bit14, Bit15
-flybys.list: the meaning of flag 1                                              | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+    b = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15TR4
+    c = Bit0, Bit1TR5, Bit2, Bit3, Bit4TR5, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12TR5, Bit13TR5, Bit14, Bit15First
+    d = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15Last
+    e = Bit0, Bit1TEN, Bit2, Bit3, Bit4TR5, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12TR5, Bit13TR5, Bit14, Bit15First
+flybys.list: the meaning of flag 1                                              | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
     a = Track entity position
     b = Vignette
+    c = Hide Lara (the vignette is not drawn yet)
 flybys.list: the meaning of flag 4                                              | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
     a = Focus on Lara's last head position
     b = Hide Lara
@@ -931,7 +938,8 @@ level settings window: the packing of textures, the remap and the order of the r
 level settings window: quick start, extra blending modes and extra reverbs                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
 level settings window: the outfit of Lara and the weather of TR5                                     | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
 level settings window: dithering of textures                                                         | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
-level settings window: textures of the font and the sky                                              | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+level settings window: texture of the font                                                           | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | no
+level settings window: texture of the sky                                                            | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 level settings window: the page of TRX                                                               | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
 level settings window: the samples come from MAIN.SFX                                                | no        | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
 level settings window: the folders of the samples                                                    | yes       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
@@ -977,10 +985,10 @@ levelSettings.edit remapAnimatedTextures                                        
     TEN: TombEngine does not use remapAnimatedTextures; nothing was changed. Leave them out, or switch the game version in the same call with engine.
 levelSettings.edit rearrangeVerticalRooms                                                            | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | refused
     TEN: TombEngine does not use rearrangeVerticalRooms; nothing was changed. Leave them out, or switch the game version in the same call with engine.
-levelSettings.edit fontTextureFilePath                                                               | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR1X TR2X TR3X: {engine} does not use fontTextureFilePath and skyTextureFilePath; nothing was changed. Leave them out, or switch the game version in the same call with engine.
+levelSettings.edit fontTextureFilePath                                                               | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR1X TR2X TR3X TEN: {engine} does not use fontTextureFilePath; nothing was changed. Leave them out, or switch the game version in the same call with engine.
 levelSettings.edit skyTextureFilePath                                                                | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR1X TR2X TR3X: {engine} does not use fontTextureFilePath and skyTextureFilePath; nothing was changed. Leave them out, or switch the game version in the same call with engine.
+    TR1 TR2 TR3 TR1X TR2X TR3X: {engine} does not use skyTextureFilePath; nothing was changed. Leave them out, or switch the game version in the same call with engine.
 levelSettings.edit tr5LaraType                                                                       | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | refused   | refused
     TR1 TR2 TR3 TR4 TR1X TR2X TR3X TRNG TRNGCE TEN: {engine} does not use tr5LaraType and tr5ExtraSpritesFilePath; nothing was changed. Leave them out, or switch the game version in the same call with engine.
 levelSettings.edit tr5ExtraSpritesFilePath                                                           | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | refused   | refused
@@ -1022,8 +1030,8 @@ level.new without an engine, with the default of the editor set to the engine   
     i = TRNG
     j = TRNGCE
     k = TombEngine
-level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad off | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | yes, no
-level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad on  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | yes, no
+level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad off | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | yes, yes
+level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad on  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | no, no
 
 == Wads of a level ==                                                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 wads.add of a wad of TR1, with TR4 for new levels: the engine afterwards              | TR1       | TR1       | TR1       | TR1       | TR1       | TR1X      | TR1       | TR1       | TR1       | TR1       | TR1
@@ -1087,7 +1095,7 @@ level settings window: the detected sounds of a level with a flood flip effect  
     b = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 17, 18, 20, 23, 30, 31, 33, 36, 37, 38, 43, 44, 45, 48, 49, 50, 60, 63, 65, 66, 67, 70, 78, 79, 97, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 120, 121, 122, 131, 133, 149, 150, 153, 155, 182, 183, 184, 194, 197, 198, 213, 235, 238, 251, 255, 262, 280, 281, 285, 288, 290, 291, 292, 293, 294, 301, 306, 307, 308, 309, 310, 325, 340, 343, 344, 347, 348, 349, 351, 355, 358, 362, 363, 366, 367, 368
     c = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 17, 18, 20, 30, 31, 33, 36, 37, 43, 44, 45, 49, 60, 63, 65, 66, 67, 68, 69, 70, 79, 87, 88, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 121, 128, 129, 134, 148, 149, 150, 156, 157, 163, 167, 168, 170, 172, 182, 186, 193, 197, 209, 218, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 235, 238, 239, 244, 246, 247, 248, 250, 251, 255, 256, 257, 258, 259, 260, 271, 272, 276, 277, 278, 279, 280, 281, 288, 289, 290, 291, 292, 293, 294, 313, 323, 325, 335, 340, 344, 348, 349, 351, 352, 361, 368, 385, 387, 392, 393, 394, 395, 397, 398, 399, 400, 401, 402, 403, 410
 level settings window: the detected sounds of a TR4 level with a flood flip effect, after a change to the engine in the window | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | a
-    a = 12, 238
+    a = 12
     b = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 17, 18, 20, 23, 30, 31, 33, 36, 37, 38, 43, 44, 45, 48, 49, 50, 60, 63, 65, 66, 67, 70, 78, 79, 97, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 120, 121, 122, 131, 133, 149, 150, 153, 155, 182, 183, 184, 194, 197, 198, 213, 235, 238, 251, 255, 262, 280, 281, 285, 288, 290, 291, 292, 293, 294, 301, 306, 307, 308, 309, 310, 325, 340, 343, 344, 347, 348, 349, 351, 355, 358, 362, 363, 366, 367, 368
     c = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 17, 18, 20, 30, 31, 33, 36, 37, 43, 44, 45, 49, 60, 63, 65, 66, 67, 68, 69, 70, 79, 87, 88, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 121, 128, 129, 134, 148, 149, 150, 156, 157, 163, 167, 168, 170, 172, 182, 186, 193, 197, 209, 218, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 235, 238, 239, 244, 246, 247, 248, 250, 251, 255, 256, 257, 258, 259, 260, 271, 272, 276, 277, 278, 279, 280, 281, 288, 289, 290, 291, 292, 293, 294, 313, 323, 325, 335, 340, 344, 348, 349, 351, 352, 361, 368, 385, 387, 392, 393, 394, 395, 397, 398, 399, 400, 401, 402, 403, 410
 the folder of the stock samples that a level without samples gets                                                              | TR1       | none      | none      | TR4       | TR5       | TR1       | none      | none      | TR4       | TR4       | none
@@ -1149,24 +1157,24 @@ build.corridor over a gap of 200 sectors                                        
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The corridor room would be 204 by 3 sectors with its border walls, more than the 31 that a room may have on a side.
 
 == Limits that the statistics bar marks ==                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-the lowest number of objects of the level that is marked                           | 257       | 257       | 257       | 257       | 257       | 257       | 257       | 257       | 257       | 257       | none
+the lowest number of objects of the level that is marked                           | 257       | 257       | 257       | 257       | 257       | 10241     | 10241     | 10241     | 257       | 257       | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Safe object count is exceeded.
-the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | none
+the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 32768     | 32768     | 32768     | 21        | 21        | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Maximum light count in current room is exceeded.
-the lowest number of vertices of a room that is marked                             | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | 65537     | none
+the lowest number of vertices of a room that is marked                             | 65537     | 65537     | 65537     | 65537     | 65537     | 32768     | 32768     | 32768     | 65537     | 65537     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room vertex count is exceeded.
-the lowest number of faces of a room that is marked                                | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | 2801      | none
+the lowest number of faces of a room that is marked                                | 2801      | 2801      | 2801      | 2801      | 2801      | 32768     | 32768     | 32768     | 2801      | 2801      | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room face count is exceeded.
 the lowest number of boxes that is marked                                          | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Box count is exceeded. Reduce level complexity.
 the lowest number of overlaps that is marked                                       | 16382     | 16382     | 16382     | 16382     | 16382     | none      | none      | none      | 16382     | 16382     | none
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Overlap count is exceeded. Reduce level complexity.
-the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 32768     | 32768     | 1801      | 2001      | 4001      | 32768     | 32768     | none
+the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 32768     | 32768     | 32769     | 32769     | 32769     | 32768     | 32768     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: TexInfo count is exceeded. Simplify level texturing.
-the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | 1024      | 1024      | 1024      | 1024      | none
-    TR2 TR3 TR4 TR5 TR2X TR3X TRNG TRNGCE: Maximum room count is exceeded.
-the lowest number of rooms with portals in the floor or the ceiling that is marked | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Vertically connected room count is exceeded.
+the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | none      | none      | 513       | 513       | none
+    TR2 TR3 TR4 TR5 TRNG TRNGCE: Maximum room count is exceeded.
+the lowest number of rooms with portals in the floor or the ceiling that is marked | 256       | 256       | 256       | 256       | 256       | none      | none      | none      | 256       | 256       | none
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Vertically connected room count is exceeded.
 
 == Heights, movement and enemies ==                                              | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 statistics bar: the step height is shown, with step heights for every engine off | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
@@ -1180,23 +1188,24 @@ rules.get: the engine has the move crawl                                        
 rules.get: the engine has the move climbableWalls                                | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 rules.get: the engine has the move monkeySwing                                   | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 rules.get: the limit roomSize                                                    | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
-rules.get: the limit roomCount                                                   | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1023      | 1023      | 1023      | 1023      | 1024
-rules.get: the limit verticalRoomCount                                           | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | none
-rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 1024      | 256       | 256       | 256       | 256       | 1024      | 1024      | none
-rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
-rules.get: the limit roomLightCount                                              | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | 20        | none
-rules.get: the limit roomVertexCount                                             | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | 65536     | none
-rules.get: the limit roomFaceCount                                               | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | 2800      | none
+rules.get: the limit roomCount                                                   | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 512       | 512       | 1024
+rules.get: the limit verticalRoomCount                                           | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
+rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 1024      | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
+rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
+rules.get: the limit roomLightCount                                              | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
+rules.get: the limit roomVertexCount                                             | 65536     | 65536     | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
+rules.get: the limit roomFaceCount                                               | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
 rules.get: the limit floorHeight                                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
 rules.get: the limit boxCount                                                    | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
 rules.get: the limit overlapCount                                                | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | c
     a = 16384
     b = 1073741824
     c = none
-rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 16        | 32        | 32        | 32767     | 32767     | 32768
-rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 32767     | 32767     | 1800      | 2000      | 4000      | 32767     | 32767     | none
+rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
+rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | none
 rules.set-movement of the crawl height                                           | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
-    TR1 TR2 TR1X TR2X: The engine of {engine} has no crawling, so the level has no crawl height. Leave crawlHeight out.
+    TR1 TR2: The engine of {engine} has no crawling, so the level has no crawl height. Leave crawlHeight out.
+    TR1X TR2X: Lara can crawl in {engine}, but a level for it is judged without crawling, because a player can switch it off, so the level has no crawl height. Leave crawlHeight out.
 build.stairs with steps of an eighth of a click                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: A rise of 32 units does not divide into 4 equal rows of whole clicks. Pass a rise such as 1024, or change the length of the area.
 pathfinding.summary: the kinds of enemy                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b

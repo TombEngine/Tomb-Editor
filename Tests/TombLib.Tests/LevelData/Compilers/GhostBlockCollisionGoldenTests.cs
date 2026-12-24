@@ -200,7 +200,7 @@ public class GhostBlockCollisionGoldenTests
     private static (string Floor, string Ceiling, List<string> Warnings) Words(Room room, VectorInt2 position, TRVersion.Game game)
     {
         var reporter = new CollectingProgressReporter();
-        using var compiler = new LevelCompilerClassicTR(room.Level, "level.out", reporter);
+        var compiler = new LevelCompilerClassicTR(room.Level, "level.out", reporter);
         var (floor, ceiling) = RoomSectorShape.Read(room, position, SectorShapeRules.Classic);
 
         return (Words(floor, ceiling.Max, isCeiling: false), Words(ceiling, floor.Min, isCeiling: true), reporter.Warnings);

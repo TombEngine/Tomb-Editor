@@ -20,7 +20,7 @@ namespace TombLib.LevelData
 
     public enum RoomLightEffect : byte
     {
-        // Movement and GlowAndMovement are respectively remapped to Flicker and Sunset exclusively for TR2.
+        // Movement and GlowAndMovement are respectively remapped to Flicker and Sunset exclusively for TR2 and TR2X.
         None, Default, Reflection, Glow, Movement, GlowAndMovement, Mist, Flicker = Movement, Sunset = GlowAndMovement
     }
 
@@ -181,15 +181,18 @@ namespace TombLib.LevelData
 
                     if (!useFloor.HasValue)
                     {
-                        RaiseSector(oldSectorVec.X, oldSectorVec.Y, SectorVerticalPart.QA, floor);
+                        // The whole floor and the whole ceiling move, with both halves of a diagonal split and every corner of the extra splits.
+                        oldSector.Floor.Offset(floor);
+                        oldSector.Ceiling.Offset(ceiling);
 
-                        for (int i = 0; i < oldSector.ExtraFloorSplits.Count; i++)
-                            RaiseSector(oldSectorVec.X, oldSectorVec.Y, SectorVerticalPartExtensions.GetExtraFloorSplit(i), floor);
+                        for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
+                        {
+                            foreach (SectorSplit split in oldSector.ExtraFloorSplits)
+                                split.SetEdge(edge, split.GetEdge(edge) + floor);
 
-                        RaiseSector(oldSectorVec.X, oldSectorVec.Y, SectorVerticalPart.WS, ceiling);
-
-                        for (int i = 0; i < oldSector.ExtraCeilingSplits.Count; i++)
-                            RaiseSector(oldSectorVec.X, oldSectorVec.Y, SectorVerticalPartExtensions.GetExtraCeilingSplit(i), ceiling);
+                            foreach (SectorSplit split in oldSector.ExtraCeilingSplits)
+                                split.SetEdge(edge, split.GetEdge(edge) + ceiling);
+                        }
                     }
 
                     if (x == 0 || z == 0 || x == numXSectors - 1 || z == numZSectors - 1)
@@ -671,15 +674,16 @@ namespace TombLib.LevelData
         public bool IsIllegalSlope(int x, int z)
         {
             Sector sector = GetSectorTry(x, z);
+            Sector.SlopeCalculationMode slideRule = Level.Settings.Engine.Sectors.SlideRule;
 
-            if (Properties.Type == RoomType.Water || sector == null || sector.IsAnyWall || !sector.Floor.HasSlope())
+            if (Properties.Type == RoomType.Water || sector == null || sector.IsAnyWall || !sector.Floor.HasSlope(slideRule))
                 return false;
 
             const int lowestPassableHeight = 4 * Level.FullClickHeight;
             const int lowestPassableStep = 2 * Level.FullClickHeight;  // Lara still can bug out of 2-click step heights
 
             var normals = sector.GetFloorTriangleNormals();
-            var slopeDirections = sector.GetFloorTriangleSlopeDirections(Sector.SlopeCalculationMode.Legacy);
+            var slopeDirections = sector.GetFloorTriangleSlopeDirections(slideRule);
 
             if (slopeDirections[0] != Direction.None && slopeDirections[1] != Direction.None &&
                 slopeDirections[0] != slopeDirections[1])
@@ -835,7 +839,7 @@ namespace TombLib.LevelData
                         slopeIsIllegal = true;
                     else
                     {
-                        var lookupSectorSlopeDirections = lookupSector.Sector.GetFloorTriangleSlopeDirections(Sector.SlopeCalculationMode.Legacy);
+                        var lookupSectorSlopeDirections = lookupSector.Sector.GetFloorTriangleSlopeDirections(slideRule);
 
                         for (int j = 0; j < 2; j++)
                         {

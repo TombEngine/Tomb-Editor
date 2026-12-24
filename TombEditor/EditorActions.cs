@@ -2510,6 +2510,7 @@ namespace TombEditor
         }
 
         /// <param name="ask">Answers the question to unlock the rooms; <see langword="null"/> shows the message box.</param>
+        /// <returns><see langword="true"/> when locked rooms stop the move; <see langword="false"/> also after the user chose to unlock them, which is an undo step of its own.</returns>
         public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms, Func<string, MessageBoxOutcome> ask = null)
         {
             if (rooms.All(room => !room.Properties.Locked))
@@ -2528,11 +2529,10 @@ namespace TombEditor
                 ? UserDialogs.Show(owner, question, "Locked rooms", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
                 : ask(question);
 
-            if (choice == MessageBoxOutcome.No)
-                return true;
+            if (choice == MessageBoxOutcome.Yes)
+                UnlockRooms(rooms);
 
-            UnlockRooms(rooms);
-            return true;
+            return choice != MessageBoxOutcome.Yes;
         }
 
         public static void UnlockRooms(IEnumerable<Room> rooms)
@@ -2689,19 +2689,17 @@ namespace TombEditor
         /// </summary>
         public static CompilerStatistics CompileLevel(Level level, string fileName, IProgressReporter progressReporter, CancellationToken cancelToken)
         {
-            using (var compiler = level.Settings.GameVersion != TRVersion.Game.TombEngine ?
-                    (LevelCompiler)(new LevelCompilerClassicTR(level, fileName, progressReporter)) :
-                    (LevelCompiler)(new LevelCompilerTombEngine(level, fileName, progressReporter)))
-            {
-                var watch = new Stopwatch();
-                watch.Start();
-                var statistics = compiler.CompileLevel(cancelToken);
-                watch.Stop();
+            LevelCompiler compiler = level.Settings.GameVersion != TRVersion.Game.TombEngine
+                ? new LevelCompilerClassicTR(level, fileName, progressReporter)
+                : new LevelCompilerTombEngine(level, fileName, progressReporter);
 
-                progressReporter.ReportProgress(100, $"\nElapsed time: {FormatElapsedSmart(watch.Elapsed.TotalMilliseconds)}");
+            var watch = Stopwatch.StartNew();
+            var statistics = compiler.CompileLevel(cancelToken);
+            watch.Stop();
 
-                return statistics;
-            }
+            progressReporter.ReportProgress(100, $"\nElapsed time: {FormatElapsedSmart(watch.Elapsed.TotalMilliseconds)}");
+
+            return statistics;
         }
 
         private static string FormatElapsedSmart(double elapsedMs) =>
@@ -3980,7 +3978,7 @@ namespace TombEditor
 
         public static void AssignWadSounds(LevelSettings settings)
         {
-            foreach (var wad in _editor.Level.Settings.Wads.Where(w => w.Wad != null))
+            foreach (var wad in settings.Wads.Where(w => w.Wad != null))
                 foreach (var item in wad.Wad.Moveables)
                     foreach (var anim in item.Value.Animations)
                         foreach (var cmd in anim.AnimCommands)
@@ -3991,7 +3989,7 @@ namespace TombEditor
 
         public static void AssignTriggerSounds(LevelSettings settings)
         {
-            bool hasFloodSound = _editor.Level.Settings.Engine.Triggers.HasFloodSound;
+            bool hasFloodSound = settings.Engine.Triggers.HasFloodSound;
 
             foreach (var room in _editor.Level.Rooms)
                 if (room != null)

@@ -40,6 +40,10 @@ namespace WadTool
         // The editor session of the window: the moveable of its target, its undo stack and its messenger
         public EditorSession Session { get; }
         public WadToolUndoManager UndoManager { get; }
+
+        /// <summary>Gets the edit that goes on, whose next changes belong to the undo step of its first one.</summary>
+        public ContinuedEdit Edit { get; }
+
         public IMessenger Messenger { get; }
         public IReferenceLevelService ReferenceLevel { get; }
         public Configuration Configuration { get; }
@@ -52,7 +56,6 @@ namespace WadTool
 
         // General state
         public bool Saved;
-        public bool MadeChanges = false;
 
         // Editing state
         public AnimTransformMode TransformMode;
@@ -68,7 +71,11 @@ namespace WadTool
         private Vector3 _initialRot;
         private Quaternion _initialQuat;
 
+        // The values from before a transform belong to the key frames that were selected then
+        private object TransformSubject => (nameof(UpdateTransform), CurrentFrameIndex, Selection);
+
         // Helpers
+        public bool IsTransforming => Edit.Is(TransformSubject);
         public bool SelectionIsEmpty => Selection.X == -1 || Selection.Y == -1;
         public bool ValidAnimationAndFrames => CurrentAnim is not null && CurrentAnim.DirectXAnimation.KeyFrames.Count > 0;
 
@@ -127,6 +134,7 @@ namespace WadTool
         {
             Session = session;
             UndoManager = WadToolUndoManager.Of(session);
+            Edit = new ContinuedEdit(UndoManager);
             Messenger = session.Messenger;
             ReferenceLevel = referenceLevel;
             Configuration = configuration;
@@ -199,7 +207,7 @@ namespace WadTool
             Session.Target.Document.MarkUnsaved();
 
             // The next edit is a change since this save, so it must not join the undo step from before it.
-            MadeChanges = false;
+            Edit.End();
             return true;
         }
 
@@ -211,7 +219,7 @@ namespace WadTool
                 return;
 
             // Backup everything and push undo on first occurrence of editing
-            if (!MadeChanges || _backupPos.Count == 0 || _backupQuat.Count == 0)
+            if (!IsTransforming)
             {
                 _initialPos = CurrentKeyFrame.Translations[0];
                 _initialRot = CurrentKeyFrame.Rotations[meshIndex];
@@ -228,8 +236,7 @@ namespace WadTool
                     _backupPos.Add(f.Translations[0]);
                 });
 
-                UndoManager.PushAnimationChanged(this, CurrentAnim);
-                MadeChanges = true;
+                Edit.Push(TransformSubject, () => new AnimationUndoInstance(this, CurrentAnim));
             }
 
             // Calculate deltas for other frames processing

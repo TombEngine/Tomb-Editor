@@ -29,6 +29,12 @@ namespace TombLib.Wad
         public List<AnimatedTextureSet> AnimatedTextureSets { get; set; } = new List<AnimatedTextureSet>();
 
         public string FileName { get; set; }
+
+        /// <summary>
+        /// The wad2 file as it was when this wad was read from it or saved to it last, or null when neither happened.
+        /// </summary>
+        public DiskFileStamp KnownFile { get; set; }
+
         public DateTime Timestamp { get; set; } = DateTime.Now;
         public string UserNotes { get; set; } = string.Empty;
         public bool HasUnknownData { get; set; } = false;

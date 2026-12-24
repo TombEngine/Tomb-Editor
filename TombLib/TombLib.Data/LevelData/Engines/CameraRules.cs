@@ -46,6 +46,9 @@ public sealed record CameraRules
     /// <summary>Gets a value indicating whether the flag 1 of a flyby camera is the vignette. In the other engines the camera follows the position of an object with it.</summary>
     public required bool HasFlybyVignette { get; init; }
 
+    /// <summary>Gets a value indicating whether the engine draws the vignette (<see cref="HasFlybyVignette"/>). If not, the flag only hides Lara.</summary>
+    public required bool DrawsFlybyVignette { get; init; }
+
     /// <summary>Gets a value indicating whether the flag 4 of a flyby camera hides Lara. In the other engines the camera looks at the last position of the head of Lara with it.</summary>
     public required bool CanHideLaraInFlybys { get; init; }
 
@@ -54,6 +57,9 @@ public sealed record CameraRules
 
     /// <summary>Gets a value indicating whether the flag 13 of a flyby camera is the fade-out. It is unused in the other engines.</summary>
     public required bool HasFlybyFadeOut { get; init; }
+
+    /// <summary>Gets the camera whose flag 15 keeps its flyby sequence from starting. The engine sets the flag itself when a one shot trigger has started the sequence.</summary>
+    public required FlybyStopCamera FlybyStopCamera { get; init; }
 
     /// <summary>Gets a value indicating whether a flyby that stops at a camera slows down before it and speeds up behind it. In the other engines it stops and goes on at once.</summary>
     public required bool HasSmoothPause { get; init; }

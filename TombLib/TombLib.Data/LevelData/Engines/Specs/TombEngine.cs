@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.IO;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
@@ -16,6 +17,12 @@ internal static class TombEngine
         Version = TRVersion.Game.TombEngine,
         Name = "Tomb Engine",
 
+        // SOUND_MAX_SAMPLES in Sound/sound.h of the engine, which loads no sample above it.
+        OwnLimits = new Dictionary<Limit, int>
+        {
+            [Limit.SoundSampleCount] = 8192
+        },
+
         Rooms = new()
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
@@ -25,13 +32,15 @@ internal static class TombEngine
             HasVertexEffects = true,
             HasReverb = true,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
+            PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 254,
             MaxFlipGroupInRoomPanel = 254,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = true,
             HasCold = true,
             HasDamage = true,
-            HasCausticsSwitch = true
+            HasCausticsSwitch = true,
+            HasVerticalPortalsToEveryRoom = true
         },
 
         Sectors = new()
@@ -49,7 +58,8 @@ internal static class TombEngine
 
         Lara = new()
         {
-            CanCrawl = true
+            CanCrawl = true,
+            StartsWithCrawling = true
         },
 
         Lights = new()
@@ -69,9 +79,11 @@ internal static class TombEngine
             HasGlideOut = false,
             HasFlybys = static _ => true,
             HasFlybyVignette = true,
+            DrawsFlybyVignette = false,
             CanHideLaraInFlybys = true,
             HasFlybyFadeIn = true,
             HasFlybyFadeOut = true,
+            FlybyStopCamera = FlybyStopCamera.First,
             HasSmoothPause = true,
             HasDepthOfField = true
         },
@@ -80,7 +92,7 @@ internal static class TombEngine
         {
             HasFootStepSounds = true,
             LastFootStepSound = TextureFootStep.Type.Custom8,
-            HasFontTexture = true,
+            HasFontTexture = false,
             HasSkyTexture = true,
             HasExtraSprites = false,
             PageLimit = Limit.TexPageSize,
@@ -169,6 +181,7 @@ internal static class TombEngine
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
+            HasSignedTimer = false,
             HasFinishTimer = true,
             HasOneShotEffects = false,
             HasOneShotAudio = false

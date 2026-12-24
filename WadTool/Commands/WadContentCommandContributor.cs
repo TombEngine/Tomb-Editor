@@ -247,7 +247,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
 
     private WadFileResult SaveWad(SaveWadArguments arguments)
     {
-        _ = _files.Save(arguments.Path, arguments.Overwrite);
+        _ = _files.Save(arguments.Path, arguments.Overwrite, arguments.ReplaceChangedFile);
 
         return new WadFileResult(Summarize(WadArea.Destination), []);
     }

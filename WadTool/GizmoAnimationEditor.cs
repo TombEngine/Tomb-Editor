@@ -39,7 +39,7 @@ namespace WadTool
                 var meshIndex = model.Meshes.IndexOf(_control.SelectedMesh);
 
                 // Capture pick-time state on the first call after each new gizmo pick.
-                if (!_editor.MadeChanges)
+                if (!_editor.IsTransforming)
                 {
                     _pickQuaternion = _editor.CurrentKeyFrame.Quaternions[meshIndex];
                     _pickEuler = _editor.CurrentKeyFrame.Rotations[meshIndex];

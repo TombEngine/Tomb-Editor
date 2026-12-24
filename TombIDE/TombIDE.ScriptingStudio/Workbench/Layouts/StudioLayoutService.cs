@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 
 /// <summary>
-/// Applies the named layouts to the dock of one project: switch, reset, save under a name, delete. The window attaches its dock
+/// Applies the named layouts to the dock of one project and knows which of them is in force there: switch, reset, save under a name, delete. The window attaches its dock
 /// once it is built; before that, nothing applies.
 /// </summary>
 /// <remarks>
@@ -36,6 +36,7 @@ internal sealed class StudioLayoutService(
 {
 	private StudioDock? _dock;
 	private CatalogSlotUndo? _slotUndo;
+	private string _activeName = StudioLayoutPresets.DefaultName;
 
 	/// <summary>
 	/// Occurs when the layout in force changed or a layout was saved or deleted.
@@ -43,7 +44,7 @@ internal sealed class StudioLayoutService(
 	public event EventHandler? Changed;
 
 	/// <summary>
-	/// Gets the names of the layouts that the View menu lists.
+	/// Gets the layouts that the View menu lists, which every open studio shares.
 	/// </summary>
 	public NamedLayoutStore Layouts => layouts;
 
@@ -58,9 +59,9 @@ internal sealed class StudioLayoutService(
 	public StudioDock? Dock => _dock;
 
 	/// <summary>
-	/// Gets the name of the layout in force.
+	/// Gets the name of the layout in force in this studio: the default one when the layout was deleted, which another studio can do.
 	/// </summary>
-	public string ActiveName => layouts.ActiveName;
+	public string ActiveName => layouts.Find(_activeName)?.Name ?? StudioLayoutPresets.DefaultName;
 
 	/// <summary>
 	/// Gives the service the dock of the window.
@@ -68,6 +69,22 @@ internal sealed class StudioLayoutService(
 	/// <param name="dock">The dock.</param>
 	public void Attach(StudioDock dock)
 		=> _dock = dock;
+
+	/// <summary>
+	/// Makes a layout the one in force in this studio without a change of the dock, for the start of a project that puts its own arrangement there.
+	/// </summary>
+	/// <param name="name">The name of the layout.</param>
+	/// <returns>The layout, or <see langword="null"/> when there is none of that name (the layout in force stays).</returns>
+	public DockingNamedLayout? PutInForce(string name)
+	{
+		if (layouts.Find(name) is not { } layout)
+			return null;
+
+		_activeName = layout.Name;
+		Changed?.Invoke(this, EventArgs.Empty);
+
+		return layout;
+	}
 
 	/// <summary>
 	/// Switches to another layout.
@@ -80,17 +97,15 @@ internal sealed class StudioLayoutService(
 			return false;
 
 		// Choosing the layout in force again restores it, so what stands now is not saved over it.
-		if (!string.Equals(name, layouts.ActiveName, StringComparison.OrdinalIgnoreCase))
+		if (!string.Equals(name, ActiveName, StringComparison.OrdinalIgnoreCase))
 			KeepActive();
 
-		if (layouts.Switch(name) is not { } layout)
+		if (PutInForce(name) is not { } layout)
 			return false;
 
-		bool applied = Apply(layout);
+		layouts.RememberChoice(layout.Name);
 
-		Changed?.Invoke(this, EventArgs.Empty);
-
-		return applied;
+		return Apply(layout);
 	}
 
 	/// <summary>
@@ -99,7 +114,7 @@ internal sealed class StudioLayoutService(
 	/// <returns><see langword="true"/> when the layout was applied.</returns>
 	public bool Reset()
 	{
-		if (_dock is null || layouts.Find(layouts.ActiveName) is not { } layout)
+		if (_dock is null || layouts.Find(ActiveName) is not { } layout)
 			return false;
 
 		bool applied = Apply(layout);
@@ -123,7 +138,7 @@ internal sealed class StudioLayoutService(
 			.PromptAsync(
 				localization["~TombIDE.Layouts.SaveAsPrompt"],
 				localization["~TombIDE.Layouts.SaveAsCaption"],
-				new MessageBoxPromptOptions { InitialValue = layouts.ActiveName },
+				new MessageBoxPromptOptions { InitialValue = ActiveName },
 				MessageBoxIcon.Question,
 				cancellationToken)
 			.ConfigureAwait(true);
@@ -148,7 +163,8 @@ internal sealed class StudioLayoutService(
 		if (!layouts.Save(name, editors, panels))
 			return false;
 
-		Changed?.Invoke(this, EventArgs.Empty);
+		_ = PutInForce(name);
+		layouts.RememberChoice(name);
 
 		return true;
 	}
@@ -160,7 +176,7 @@ internal sealed class StudioLayoutService(
 	/// <returns><see langword="true"/> when the layout was deleted.</returns>
 	public async Task<bool> DeleteActiveAsync(CancellationToken cancellationToken = default)
 	{
-		string name = layouts.ActiveName;
+		string name = ActiveName;
 
 		if (_dock is null || StudioLayoutPresets.IsBuiltIn(name))
 			return false;
@@ -172,10 +188,8 @@ internal sealed class StudioLayoutService(
 		if (!confirmed || !layouts.Delete(name))
 			return false;
 
-		if (layouts.Find(layouts.ActiveName) is { } fallback)
+		if (PutInForce(StudioLayoutPresets.DefaultName) is { } fallback)
 			_ = Apply(fallback);
-
-		Changed?.Invoke(this, EventArgs.Empty);
 
 		return true;
 	}
@@ -239,17 +253,17 @@ internal sealed class StudioLayoutService(
 
 	// What puts the catalog back into a text that has none: the catalog of the layout in force, in its place.
 	private CatalogSlotUndo? FindCanonicalUndo()
-		=> layouts.Find(layouts.ActiveName) is { } active ? CatalogSlotLayout.CreateUndo(active.Panels, localization["~TombIDE.Panes.outline.Title"]) : null;
+		=> layouts.Find(ActiveName) is { } active ? CatalogSlotLayout.CreateUndo(active.Panels, localization["~TombIDE.Panes.outline.Title"]) : null;
 
 	// A layout of the user in force takes what the user arranged since it was applied; a built-in layout takes nothing.
 	private void KeepActive()
 	{
-		if (_dock is null || StudioLayoutPresets.IsBuiltIn(layouts.ActiveName))
+		if (_dock is null || StudioLayoutPresets.IsBuiltIn(ActiveName))
 			return;
 
 		(EditorLayoutState editors, string panels) = Capture(_dock);
 
-		layouts.KeepActive(editors, panels);
+		layouts.Keep(ActiveName, editors, panels);
 	}
 
 	// A layout of the user is kept for every project, so what is saved has the shape it has for a language with a catalog: the change made for this project is undone first.

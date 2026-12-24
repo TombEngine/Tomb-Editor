@@ -68,23 +68,31 @@ namespace TombLib.LuaProperties
         }
 
         /// <summary>
-        /// Gets the directory path that stores the catalogs for the given engine.
+        /// The folders of the catalogs, by game. A wad is always of a classic game, and TRX takes the properties from it, so each of the first three games
+        /// has the properties of its TRX engine. The other games have none.
         /// </summary>
-        private static string GetCatalogPath(TRVersion.Game version)
+        private static readonly Dictionary<TRVersion.Game, string> _folders = new()
         {
-            var name = version == TRVersion.Game.TombEngine ? "TEN" : "TRX";
-            var path = Path.Combine(DefaultPaths.CatalogsDirectory, $"{name} Property Catalogs");
-            if (version.IsTRX())
-                path = Path.Combine(path, version.ToString());
-            return path;
-        }
+            [TRVersion.Game.TR1] = TrxFolder("TR1X"),
+            [TRVersion.Game.TR1X] = TrxFolder("TR1X"),
+            [TRVersion.Game.TR2] = TrxFolder("TR2X"),
+            [TRVersion.Game.TR2X] = TrxFolder("TR2X"),
+            [TRVersion.Game.TR3] = TrxFolder("TR3X"),
+            [TRVersion.Game.TR3X] = TrxFolder("TR3X"),
+            [TRVersion.Game.TombEngine] = "TEN Property Catalogs"
+        };
+
+        private static string TrxFolder(string game)
+            => Path.Combine("TRX Property Catalogs", game);
 
         /// <summary>
-        /// Forces a reload of the catalog from disk.
+        /// Forces a reload of the catalog from disk. A game without properties gets an empty one.
         /// </summary>
         public static void ReloadCatalog(TRVersion.Game version)
         {
-            _catalogs[version] = LoadCatalog(GetCatalogPath(version), version);
+            _catalogs[version] = _folders.TryGetValue(version, out string folder)
+                ? LoadCatalog(Path.Combine(DefaultPaths.CatalogsDirectory, folder), version)
+                : new Dictionary<LuaPropertyObjectKey, List<LuaPropertyDefinition>>();
         }
 
         /// <summary>

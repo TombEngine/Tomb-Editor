@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Wad.Catalog;
 
@@ -12,6 +13,9 @@ internal static class Trng
     {
         Version = TRVersion.Game.TRNG,
         Name = "TRNG",
+
+        // Rooms and script IDs of rooms have 512 places in the engine, fewer than the catalog of its game says
+        OwnLimits = new Dictionary<Limit, int> { [Limit.RoomMaxCount] = 512 },
 
         Rooms = Tr4.Spec.Rooms with
         {
@@ -66,6 +70,7 @@ internal static class Trng
             HasScriptText = true,
             NamesObjectsByScriptId = true,
             KeepsTimerOfEffects = true,
+            HasSignedTimer = true,
             HasOneShotEffects = true
         },
 

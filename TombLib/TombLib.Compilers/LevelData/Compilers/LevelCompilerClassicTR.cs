@@ -136,15 +136,14 @@ namespace TombLib.LevelData.Compilers
 
             _progressReporter.ReportInfo("\nWriting level file...\n");
 
-            //Write the level
-            WriteLevel(ngVersion);
+            // A cancel that comes while the file is written keeps the old file.
+            SafeFileWriter.Write(_dest, stream =>
+            {
+                WriteLevel(stream, ngVersion);
+                cancelToken.ThrowIfCancellationRequested();
+            });
 
-            cancelToken.ThrowIfCancellationRequested();
-
-            // Needed to make decision about backup (delete or restore)
-            _compiledSuccessfully = true;
-
-            _progressReporter.ReportInfo("\nOutput file: " + _finalDest);
+            _progressReporter.ReportInfo("\nOutput file: " + _dest);
 
             // Return statistics
             return new CompilerStatistics
@@ -223,11 +222,10 @@ namespace TombLib.LevelData.Compilers
                 tr_room tempRoom = _tempRooms[instance.Room];
                 EnginePosition position = EnginePosition.Of(instance);
 
-                ushort boxIndex;
+                ushort boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
+
                 if (_format.SharesBoxWithFootStepSound)
-                    boxIndex = (ushort)((tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex & 0x7FF0) >> 4);
-                else
-                    boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
+                    boxIndex = SectorBoxWord.BoxOf(boxIndex);
 
                 _cameras.Add(new tr_camera
                 {

@@ -56,9 +56,9 @@ object.copy, to a wad of TR4: the number of moveables that get another slot     
 object.copy, to a wad of TR4: the reference wad is used                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 object.copy of the moveable 35, to a wad of TR4                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 copy window, to a wad of TombEngine: the number of moveables that it asks a slot for          | 0         | 3         | 4         | 0         | 0         | 0         | 3         | 4         | 0         | 0         | 0
-copy window, to a wad of TombEngine: the number of moveables that get another slot            | 109       | 181       | 199       | 435       | 367       | 109       | 181       | 199       | 435       | 435       | 0
+copy window, to a wad of TombEngine: the number of moveables that get another slot            | 121       | 181       | 199       | 435       | 367       | 121       | 181       | 199       | 435       | 435       | 0
 object.copy, to a wad of TombEngine: the number of moveables that need a slot from the caller | 0         | 3         | 4         | 0         | 0         | 0         | 3         | 4         | 0         | 0         | 0
-object.copy, to a wad of TombEngine: the number of moveables that get another slot            | 109       | 181       | 199       | 435       | 367       | 109       | 181       | 199       | 435       | 435       | 0
+object.copy, to a wad of TombEngine: the number of moveables that get another slot            | 121       | 181       | 199       | 435       | 367       | 121       | 181       | 199       | 435       | 435       | 0
 object.copy, to a wad of TombEngine: the reference wad is used                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 object.copy of the moveable 35, to a wad of TombEngine                                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 
@@ -201,14 +201,12 @@ static editor: the shatter option can be changed                            | no
 static editor: the sound of the shatter can be chosen                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 static editor: the static 50 shatters after a reset                         | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 static.setProperties: shatter                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-Lua properties window: the number of moveables that have properties         | 250       | 250       | 250       | 250       | 250       | 107       | 138       | 169       | 250       | 250       | 149
-Lua properties window: the first moveable that has properties, and how many | 0 with 1  | 0 with 1  | 0 with 1  | 0 with 1  | 0 with 1  | 0 with 1  | 0 with 1  | 0 with 1  | 0 with 1  | 0 with 1  | 51 with 3
+Lua properties window: the number of moveables that have properties         | 107       | 138       | 169       | 0         | 0         | 107       | 138       | 169       | 0         | 0         | 149
+Lua properties window: the first moveable that has properties, and how many | 0 with 1  | 0 with 1  | 0 with 1  | none      | none      | 0 with 1  | 0 with 1  | 0 with 1  | none      | none      | 51 with 3
 Lua properties window: says that a moveable without properties has none     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 object.setLuaProperties: a property that the catalog of TombEngine has      | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1: The catalogs define no Lua property "VehicleWakeEnable" for (51) Movable cubical block (pushable). Its properties are max_hit_points, damage, final_shot_damage.
-    TR2: The catalogs define no Lua property "VehicleWakeEnable" for (51) Black snowmobile (with guns). Its properties are max_hit_points, damage, final_shot_damage.
+    TR1 TR1X: The catalogs define no Lua property "VehicleWakeEnable" for (51) Movable cubical block (pushable). It has none.
+    TR2 TR2X: The catalogs define no Lua property "VehicleWakeEnable" for (51) Black snowmobile (with guns). Its properties are max_hit_points.
     TR3 TR3X: The catalogs define no Lua property "VehicleWakeEnable" for (51) London goon. Its properties are max_hit_points, damage, final_shot_damage.
-    TR4 TRNG TRNGCE: The catalogs define no Lua property "VehicleWakeEnable" for (51) CROCODILE. Its properties are max_hit_points, damage, final_shot_damage.
-    TR5: The catalogs define no Lua property "VehicleWakeEnable" for (51) Armed baddy 2. Its properties are max_hit_points, damage, final_shot_damage.
-    TR1X: The catalogs define no Lua property "VehicleWakeEnable" for (51) Movable cubical block (pushable). It has none.
-    TR2X: The catalogs define no Lua property "VehicleWakeEnable" for (51) Black snowmobile (with guns). Its properties are max_hit_points.
+    TR4 TRNG TRNGCE: The catalogs define no Lua property "VehicleWakeEnable" for (51) CROCODILE. It has none.
+    TR5: The catalogs define no Lua property "VehicleWakeEnable" for (51) Armed baddy 2. It has none.

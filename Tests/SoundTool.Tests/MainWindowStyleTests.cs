@@ -236,6 +236,45 @@ public class MainWindowStyleTests
     }
 
     [TestMethod]
+    [DataRow(-20000, -300)]
+    [DataRow(30000, 200)]
+    public void APlaceOnAMonitorThatIsGone_ComesBackOnTheScreen(int left, int top)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost(new SoundToolSettings { Window = new SoundToolWindowPlacement(left, top, 900, 650) });
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            window.Show();
+
+            var desktop = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+
+            Assert.IsTrue(desktop.Contains(new Point(window.Left + 100, window.Top + 10)), $"The title bar is at {window.Left}, {window.Top}.");
+            window.Close();
+        });
+    }
+
+    [TestMethod]
+    public void TheWindowKeepsItsPlaceWhenItCloses()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost(new SoundToolSettings { Window = new SoundToolWindowPlacement(40, 30, 900, 650) });
+            var settings = host.Provider.GetRequiredService<ISoundToolSettingsStore>();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            window.Show();
+            Assert.AreEqual(new Point(40, 30), new Point(window.Left, window.Top));
+
+            window.Left = 60;
+            window.Width = 880;
+            window.Close();
+
+            Assert.AreEqual(new SoundToolWindowPlacement(60, 30, 880, 650), settings.Current.Window);
+        });
+    }
+
+    [TestMethod]
     public void AMoveOfTheKeyboardFocusEndsTheRunOfTypingEdits()
     {
         StaUiThread.Run(() =>

@@ -49,18 +49,20 @@ public partial struct SectorSurface
 	/// </summary>
 	public int XnZn;
 
+	// The rise across a sector of a plane at 36 degrees, from which on Lara slides in TombEngine (DEFAULT_STEEP_FLOOR_SLOPE_ANGLE).
+	private static readonly double s_steepRise = Level.SectorSizeUnit * Math.Tan(Math.PI / 5.0);
+
 	private int _stepAtLowXEnd;
 	private int _stepAtHighXEnd;
 
 	/// <summary>
-	/// Whether the surface is steep enough for Lara to slide on, by the rule of <see cref="IsSlide"/>.
+	/// Whether the surface is steep enough for Lara to slide on, by the rule of <see cref="IsSlide(int, int, int, int, DiagonalSplit, bool, Sector.SlopeCalculationMode)"/>.
 	/// </summary>
+	/// <param name="rule">The rule of the engine (<see cref="Engines.SectorRules.SlideRule"/>).</param>
 	/// <remarks>A detached step half is a plane of its own, so it counts as well.</remarks>
-	public readonly bool HasSlope(bool isUsingClicks = false)
+	public readonly bool HasSlope(Sector.SlopeCalculationMode rule)
 	{
-		int maxTilt = isUsingClicks ? 2 : Clicks.ToWorld(2);
-
-		if (IsSlide(XnZp, XpZp, XpZn, XnZn, DiagonalSplit, SplitDirectionIsXEqualsZWithDiagonalSplit, maxTilt))
+		if (IsSlide(XnZp, XpZp, XpZn, XnZn, DiagonalSplit, SplitDirectionIsXEqualsZWithDiagonalSplit, rule))
 			return true;
 
 		if (!StepHalfDetached)
@@ -70,13 +72,12 @@ public partial struct SectorSurface
 		DiagonalSplit opposite = DiagonalSplit.GetOpposite();
 
 		return IsSlide(GetHeight(SectorEdge.XnZp, SurfaceHalf.Step), GetHeight(SectorEdge.XpZp, SurfaceHalf.Step),
-			GetHeight(SectorEdge.XpZn, SurfaceHalf.Step), GetHeight(SectorEdge.XnZn, SurfaceHalf.Step), opposite, splitXEqualsZ: false, maxTilt);
+			GetHeight(SectorEdge.XpZn, SurfaceHalf.Step), GetHeight(SectorEdge.XnZn, SurfaceHalf.Step), opposite, splitXEqualsZ: false, rule);
 	}
 
 	/// <summary>
-	/// Gets whether a surface is steep enough for Lara to slide on: one of its triangles tilts by more than the limit along X or along Z. This is the tilt
-	/// test of the engines (<c>MAX_SLOPE</c> 2 in <c>Lara_Col_TestSlide</c> of TRX; in TombEngine a plane steeper than 36 degrees, which whole clicks give
-	/// at the same tilts), so a floor that rises two clicks along X and two along Z is walkable. The flat triangle of a diagonal step or wall does not tilt.
+	/// Gets whether a surface is steep enough for Lara to slide on: one of its triangles is a slide by <see cref="IsSlide(double, double, Sector.SlopeCalculationMode)"/>.
+	/// The flat triangle of a diagonal step or wall does not tilt.
 	/// </summary>
 	/// <param name="xnZp">The height of the corner of the lower X and the higher Z.</param>
 	/// <param name="xpZp">The height of the corner of the higher X and the higher Z.</param>
@@ -84,23 +85,38 @@ public partial struct SectorSurface
 	/// <param name="xnZn">The height of the corner of the lower X and the lower Z.</param>
 	/// <param name="diagonalSplit">The corner of a diagonal step or wall, or <see cref="DiagonalSplit.None"/>.</param>
 	/// <param name="splitXEqualsZ">Whether the diagonal runs from the corner of the lower X and Z to the corner of the higher X and Z.</param>
-	/// <param name="maxTilt">The largest tilt across a sector that Lara stands on, in the units of the heights.</param>
+	/// <param name="rule">The rule of the engine (<see cref="Engines.SectorRules.SlideRule"/>).</param>
 	/// <returns><see langword="true"/> when Lara slides on the surface.</returns>
-	public static bool IsSlide(int xnZp, int xpZp, int xpZn, int xnZn, DiagonalSplit diagonalSplit, bool splitXEqualsZ, int maxTilt)
+	public static bool IsSlide(int xnZp, int xpZp, int xpZn, int xnZn, DiagonalSplit diagonalSplit, bool splitXEqualsZ, Sector.SlopeCalculationMode rule)
 	{
 		// Each triangle is a plane: its tilt along X is the rise between its two corners on one side of Z, along Z between its two corners on one side of X.
 		return diagonalSplit switch
 		{
-			DiagonalSplit.XnZp => IsTilted(xpZp - xnZp, xnZp - xnZn, maxTilt),
-			DiagonalSplit.XpZp => IsTilted(xpZp - xnZp, xpZp - xpZn, maxTilt),
-			DiagonalSplit.XpZn => IsTilted(xpZn - xnZn, xpZp - xpZn, maxTilt),
-			DiagonalSplit.XnZn => IsTilted(xpZn - xnZn, xnZp - xnZn, maxTilt),
-			_ when splitXEqualsZ => IsTilted(xpZp - xnZp, xnZp - xnZn, maxTilt) || IsTilted(xpZn - xnZn, xpZp - xpZn, maxTilt),
-			_ => IsTilted(xpZp - xnZp, xpZp - xpZn, maxTilt) || IsTilted(xpZn - xnZn, xnZp - xnZn, maxTilt)
+			DiagonalSplit.XnZp => IsSlide(xpZp - xnZp, xnZp - xnZn, rule),
+			DiagonalSplit.XpZp => IsSlide(xpZp - xnZp, xpZp - xpZn, rule),
+			DiagonalSplit.XpZn => IsSlide(xpZn - xnZn, xpZp - xpZn, rule),
+			DiagonalSplit.XnZn => IsSlide(xpZn - xnZn, xnZp - xnZn, rule),
+			_ when splitXEqualsZ => IsSlide(xpZp - xnZp, xnZp - xnZn, rule) || IsSlide(xpZn - xnZn, xpZp - xpZn, rule),
+			_ => IsSlide(xpZp - xnZp, xpZp - xpZn, rule) || IsSlide(xpZn - xnZn, xnZp - xnZn, rule)
 		};
+	}
 
-		static bool IsTilted(int tiltX, int tiltZ, int maxTilt)
-			=> Math.Abs(tiltX) > maxTilt || Math.Abs(tiltZ) > maxTilt;
+	/// <summary>
+	/// Gets whether Lara slides on a plane. The classic engines and TRX test the tilt along X and along Z, each for itself: more than two clicks across a sector slides
+	/// (<c>MAX_SLOPE</c> 2 in <c>Lara_Col_TestSlide</c> of TRX), so a floor that rises two clicks along X and two along Z is walkable. TombEngine tests the angle of the
+	/// plane: 36 degrees or more slides, which is a rise of 744 units along one axis. In whole clicks both rules give the same answer.
+	/// </summary>
+	/// <param name="riseX">The rise of the plane across a sector along X, in world units.</param>
+	/// <param name="riseZ">The rise of the plane across a sector along Z, in world units.</param>
+	/// <param name="rule">The rule of the engine (<see cref="Engines.SectorRules.SlideRule"/>).</param>
+	/// <returns><see langword="true"/> when Lara slides on the plane.</returns>
+	public static bool IsSlide(double riseX, double riseZ, Sector.SlopeCalculationMode rule)
+	{
+		if (rule == Sector.SlopeCalculationMode.TombEngine)
+			return Math.Sqrt(riseX * riseX + riseZ * riseZ) >= s_steepRise;
+
+		double maxTilt = Clicks.ToWorld(2);
+		return Math.Abs(riseX) > maxTilt || Math.Abs(riseZ) > maxTilt;
 	}
 
 	/// <summary>

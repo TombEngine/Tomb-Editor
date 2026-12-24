@@ -62,5 +62,6 @@ internal static class WadFiles
     {
         wad.Timestamp = DateTime.Now;
         Wad2Writer.SaveToFile(wad, path);
+        wad.KnownFile = DiskFileStamp.Read(path);
     }
 }

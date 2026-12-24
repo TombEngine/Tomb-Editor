@@ -9,7 +9,7 @@ namespace TombLib.LevelData.Compilers
 {
     public partial class LevelCompilerClassicTR
     {
-        private void WriteLevelTr5()
+        private void WriteLevelTr5(Stream stream)
         {
             AddNecessaryTr5Items();
 
@@ -165,7 +165,7 @@ namespace TombLib.LevelData.Compilers
                 geometryDataBuffer = geometryDataStream.ToArray();
             }
 
-            using (var writer = new BinaryWriterEx(new FileStream(_dest, FileMode.Create, FileAccess.Write, FileShare.None)))
+            using (var writer = new BinaryWriterEx(stream, leaveOpen: true))
             {
                 ReportProgress(90, "Writing final level");
                 writer.WriteBlockArray(new byte[] { 0x54, 0x52, 0x34, 0x00 });

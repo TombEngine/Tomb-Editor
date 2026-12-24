@@ -50,12 +50,12 @@ every type, with the target type GlobalEvent                             | e68fb
 flip effects 0 to 9                                                      | de9c3ea1  | de9c3ea1  | de9c3ea1  | 678ee116  | 7850f301  | a41f3f9d  | a41f3f9d  | a41f3f9d  | 056bea6c  | 056bea6c  | bd7d0f6c
 flip effects 10 to 19                                                    | 9ab1ffdf  | 9ab1ffdf  | 9ab1ffdf  | a220eda2  | 0b871f73  | ca54f04b  | ca54f04b  | ca54f04b  | 963166fd  | 963166fd  | 0c3d17b7
 flip effects 20 to 29                                                    | aaabb9cb  | aaabb9cb  | aaabb9cb  | 27d3da0b  | 10dd0863  | 8953089f  | 8953089f  | 8953089f  | cdfd8979  | cdfd8979  | 4d038ab3
-flip effects 30 to 39                                                    | 79af09a7  | 79af09a7  | 79af09a7  | dc8c7706  | 61756d97  | 5cd98f93  | 5cd98f93  | 5cd98f93  | 6bbc3b87  | 6bbc3b87  | b305c4e7
+flip effects 30 to 39                                                    | 79af09a7  | 79af09a7  | 79af09a7  | dc8c7706  | 61756d97  | 5cd98f93  | 5cd98f93  | 5cd98f93  | 6f14a2c4  | 6f14a2c4  | b305c4e7
 flip effects 40 to 49                                                    | 331d724b  | 331d724b  | 331d724b  | d287bc34  | a777c307  | 85b19537  | 85b19537  | 85b19537  | ba4b643b  | ba4b643b  | 0baa3b53
 flip effects 50 to 59                                                    | 9f8cfa57  | 9f8cfa57  | 9f8cfa57  | daa1ae32  | a35c09c3  | 0ec6d47b  | 0ec6d47b  | 0ec6d47b  | 3343475d  | 3343475d  | f09f289f
 flip effects 60 to 69                                                    | 597ea983  | 597ea983  | 597ea983  | 4b85f75e  | 97272feb  | 6a5271af  | 6a5271af  | 6a5271af  | 7f44ee1a  | 7f44ee1a  | eeff981b
-flip effects 70 to 79                                                    | 4af64adf  | 4af64adf  | 4af64adf  | fa4ed396  | a0418acf  | 830af1a3  | 830af1a3  | 830af1a3  | 9dbc9ff0  | 9dbc9ff0  | e4d2d8ef
-flip effects 80 to 89                                                    | 267d7523  | 267d7523  | 267d7523  | 1e190cfa  | a361d547  | 21e0ab87  | 21e0ab87  | 21e0ab87  | 0e462100  | 0e462100  | 776a32bb
+flip effects 70 to 79                                                    | 4af64adf  | 4af64adf  | 4af64adf  | fa4ed396  | a0418acf  | 830af1a3  | 830af1a3  | 830af1a3  | 2e39c1cb  | 2e39c1cb  | e4d2d8ef
+flip effects 80 to 89                                                    | 267d7523  | 267d7523  | 267d7523  | 1e190cfa  | a361d547  | 21e0ab87  | 21e0ab87  | 21e0ab87  | 906cc85c  | 906cc85c  | 776a32bb
 flip effects 90 to 99                                                    | 789dba8f  | 789dba8f  | 789dba8f  | 23d67702  | 76ffcd63  | ba4c800b  | ba4c800b  | ba4c800b  | 0bc93962  | 0bc93962  | 774e4d37
 flip effects 100 to 109                                                  | ff544111  | ff544111  | ff544111  | 30bbec6a  | fd547f49  | 2e9426d5  | 2e9426d5  | 2e9426d5  | 284b5d55  | 284b5d55  | 6649e259
 flip effects 110 to 119                                                  | e76712cd  | e76712cd  | e76712cd  | 3ffe0128  | 25b268c5  | d58a54f9  | d58a54f9  | d58a54f9  | 183e012a  | 183e012a  | 8d3adc35

@@ -1058,19 +1058,20 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void CleanUp(ref List<ParentTextureArea> textures)
         {
-            var result = new Dictionary<Hash, ParentTextureArea>();
+            var result = new Dictionary<(Hash, int Width, int Height), ParentTextureArea>();
 
             foreach (var tex in textures) // Do not parallelize this. For some reason it breaks everything.
             {
-                var bmpHash = tex.Texture.Image.GetHashOfAreaFast(tex.Area);
+                // The pixels alone do not tell the shape: areas of one color with 64x16 and 32x32 pixels hold the same bytes.
+                var picture = (tex.Texture.Image.GetHashOfAreaFast(tex.Area), (int)tex.Area.Width, (int)tex.Area.Height);
 
-                if (result.ContainsKey(bmpHash))
+                if (result.ContainsKey(picture))
                 {
-                    tex.Children.ForEach(child => tex.MoveChildWithoutRepositioning(child, result[bmpHash]));
-                    result[bmpHash].BlendMode = tex.BlendMode;
+                    tex.Children.ForEach(child => tex.MoveChildWithoutRepositioning(child, result[picture]));
+                    result[picture].BlendMode = tex.BlendMode;
                 }
                 else
-                    result.TryAdd(bmpHash, tex);
+                    result.TryAdd(picture, tex);
             }
 
             textures = result.Select(entry => entry.Value).ToList();
@@ -1264,25 +1265,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         // if no normal was provided with sidecar loading, and fill the cache.
                         if (cacheEntry.NormalMap is null && p.Texture is LevelTexture tex)
                         {
-                            if (!string.IsNullOrEmpty(tex.BumpPath))
-                            {
-                                // Load external custom bump map
-                                try
-                                {
-                                    var potentialImage = ImageC.FromFile(materialData.NormalMap);
-                                    if (potentialImage.Size == p.Texture.Image.Size)
-                                    {
-                                        cacheEntry.NormalMap = potentialImage;
-                                        cacheEntry.NormalMapPath = materialData.NormalMap;
-                                    }
-                                    else
-                                        _progressReporter.ReportWarn($"Texture file '{p.Texture}' has a normal map with a different size and was ignored.");
-                                }
-                                catch (Exception)
-                                {
-                                    _progressReporter.ReportWarn($"Error while loading custom external bump map: {tex.BumpPath}");
-                                }
-                            }
+                            string bumpPath = _level.Settings.MakeAbsolute(tex.BumpPath);
+
+                            TryLoadMap("Custom bump map", File.Exists(bumpPath), _ => bumpPath,
+                                img => cacheEntry.NormalMap = img, path => cacheEntry.NormalMapPath = path);
 
                             // If also no custom bump path was found, we'll automatically generate the normal map later
                         }

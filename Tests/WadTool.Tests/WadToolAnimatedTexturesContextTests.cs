@@ -7,12 +7,12 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.WPF.Features.AnimatedTextures;
-using TombLib.WPF.Services;
 using WadTool.Controls;
 using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Tests.Characterization;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests;
 
@@ -105,26 +105,16 @@ public sealed class WadToolAnimatedTexturesContextTests
 
         StaUiThread.Run(() =>
         {
-            IServiceProvider? previous = ServiceLocator.Current;
             using var host = new WadToolTestHost();
+            using var services = new LocatedServices(host.Provider);
+            host.Wads.Destination = wad;
 
-            try
-            {
-                ServiceLocator.Configure(host.Provider);
-                host.Wads.Destination = wad;
+            WadSession destination = host.Workspace.Destination ?? throw new AssertFailedException("The destination was opened.");
+            using var context = new WadToolAnimatedTexturesContext(destination, host.Provider.GetRequiredService<IMessenger>(), []);
+            var window = new AnimatedTexturesWindowViewModel(context, new WpfAnimatedTextureMapView(wad, new Configuration()));
 
-                WadSession destination = host.Workspace.Destination ?? throw new AssertFailedException("The destination was opened.");
-                using var context = new WadToolAnimatedTexturesContext(destination, host.Provider.GetRequiredService<IMessenger>(), []);
-                var window = new AnimatedTexturesWindowViewModel(context, new WpfAnimatedTextureMapView(wad, new Configuration()));
-
-                CollectionAssert.AreEqual(new[] { AnimatedTextureAnimationType.Frames }, window.AnimationTypes.ToArray());
-                window.OnWindowClosed();
-            }
-            finally
-            {
-                // Configure takes no null, and a later test must not find the disposed container.
-                typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current))?.SetValue(null, previous);
-            }
+            CollectionAssert.AreEqual(new[] { AnimatedTextureAnimationType.Frames }, window.AnimationTypes.ToArray());
+            window.OnWindowClosed();
         });
     }
 

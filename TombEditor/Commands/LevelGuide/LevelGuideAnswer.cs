@@ -14,7 +14,7 @@ namespace TombEditor.Commands.LevelGuide;
 /// <param name="Text">The text.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record LevelGuideAnswer(
-    [property: Description("The game version of the level: the text has the movement limits this version uses (no crawling in TR1 and TR2), and its notes on the engines say which moves and limits apply to it.")] TRVersion.Game Engine,
+    [property: Description("The game version of the level: the text has the movement limits this version uses (no crawl height for TR1, TR2, TR1X and TR2X), and its notes on the engines say which moves and limits apply to it.")] TRVersion.Game Engine,
     [property: Description("Whether the movement limits filled into the text are the engine defaults; false when the builder changed them for this level (rules.get reads them).")] bool MovementIsDefault,
     [property: Description("The sections of the guide, in their order.")] IReadOnlyList<LevelGuideSection> Sections,
     [property: Description("The id of the section answered, or null for the whole guide.")] string? Section,

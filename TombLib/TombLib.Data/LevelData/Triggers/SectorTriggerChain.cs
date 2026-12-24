@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.NG;
 
 namespace TombLib.LevelData.Triggers;
 
@@ -46,4 +47,14 @@ public sealed class SectorTriggerChain
 
         return new SectorTriggerChain(triggers);
     }
+
+    /// <summary>
+    /// Tells whether a sector has the code bits of its setup trigger. All sectors have them but those of a TRNG condition with an extra value: it lies in the place of the bits, and the engine
+    /// sets all five of them when it has read it. A condition without an extra value leaves the place alone, so without the bits nothing in its sector that waits for all five would start.
+    /// </summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="setup">The setup trigger of the sector.</param>
+    /// <returns><see langword="false"/> for a condition that has an extra value.</returns>
+    public static bool HasCodeBits(LevelSettings settings, TriggerInstance setup)
+        => setup.TriggerType != TriggerType.ConditionNg || NgParameterInfo.GetExtraRange(settings, setup.TriggerType, setup.TargetType, setup.Target, setup.Timer, setup.Plugin, out _).IsEmpty;
 }

@@ -35,7 +35,16 @@ namespace TombLib.LevelData
 
     public class AutoStaticMeshMergeEntry : ICloneable, IEquatable<AutoStaticMeshMergeEntry>
     {
-        public string StaticMesh => parent.WadTryGetStatic(new WadStaticId(meshId)).ToString(parent.GameVersion);
+        /// <summary>Gets the name of the static mesh, or of its slot when no wad of the level has the static mesh.</summary>
+        public string StaticMesh
+        {
+            get
+            {
+                var id = new WadStaticId(meshId);
+
+                return parent.WadTryGetStatic(id)?.ToString(parent.GameVersion) ?? id.ToString(parent.GameVersion);
+            }
+        }
 
         private LevelSettings parent;
         public uint meshId;

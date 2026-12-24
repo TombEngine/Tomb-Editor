@@ -7,14 +7,14 @@ using TombLib.LevelData.Engines;
 
 namespace TombEditor.Commands.Rules;
 
-/// <summary>What <c>rules.get</c> answers: the movement limits the level is judged by, the measured jumps of Lara, the moves of its engine and the limits of its engine.</summary>
+/// <summary>What <c>rules.get</c> answers: the movement limits the level is judged by, the measured jumps of Lara, the moves of Lara and the limits of its engine.</summary>
 /// <param name="Engine">The game version of the level.</param>
 /// <param name="Movement">The movement limits of the level.</param>
 /// <param name="MovementIsDefault">Whether the movement limits are the engine defaults.</param>
 /// <param name="DefaultMovement">The engine defaults of the movement limits.</param>
 /// <param name="HeightGrain">The unit that collision heights are whole multiples of.</param>
 /// <param name="Jumps">The measured jumps of Lara.</param>
-/// <param name="Moves">The moves that the engine has.</param>
+/// <param name="Moves">The moves that Lara has.</param>
 /// <param name="Limits">The limits of the engine.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record RulesAnswer(
@@ -24,18 +24,18 @@ public sealed record RulesAnswer(
     [property: Description("The engine defaults of the movement limits, for this game version (rules.reset-movement puts them back).")] MovementLimits DefaultMovement,
     [property: Description("The unit, in world units, that every height of a floor, a ceiling and a room must be a multiple of for Lara to collide with it where it is drawn: 256 (whole clicks) in every engine except Tomb Engine, which takes any height (1). The building commands refuse other heights unless visualOffset is given.")] int HeightGrain,
     [property: Description("How high and how far Lara jumps, measured from her animations: how low a ceiling may be, how high a ledge and how long a gap at the most. They are the same whatever the movement limits are.")] JumpNumbers Jumps,
-    [property: Description("The moves that the engine of the level has.")] EngineMoves Moves,
+    [property: Description("The moves that Lara has in the level.")] EngineMoves Moves,
     [property: Description("The limits of the engine of the level, as the level compiler checks them.")] EngineLimitsInfo Limits,
     [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);
 
-/// <summary>The moves that the engine of a level has.</summary>
-/// <param name="Crawl">Whether Lara crawls.</param>
+/// <summary>The moves that Lara has in a level.</summary>
+/// <param name="Crawl">Whether the level is judged with crawling.</param>
 /// <param name="ClimbableWalls">Whether walls can be made climbable.</param>
 /// <param name="MonkeySwing">Whether ceilings can be made monkey swings.</param>
 public sealed record EngineMoves(
-    [property: Description("Whether Lara crawls (the third game and later); without it a passage needs the full headroom.")] bool Crawl,
+    [property: Description("Whether the level is judged with Lara crawling, as movement.crawlHeight is: from the third game on. Without it a passage needs the full headroom. TR1X and TR2X let her crawl by default too, but a player can switch that off, so their levels are judged without it.")] bool Crawl,
     [property: Description("Whether the editor offers climbable walls (the climbable sector flags) for this game version; TR1 has none.")] bool ClimbableWalls,
-    [property: Description("Whether the editor offers monkey swing ceilings (the monkey sector flag) for this game version; the third game added them.")] bool MonkeySwing)
+    [property: Description("Whether the editor offers monkey swing ceilings (the monkey sector flag) for this game version; the third game added them, and TR1X and TR2X have them too.")] bool MonkeySwing)
 {
     /// <summary>Describes the moves of a game version.</summary>
     /// <param name="game">The game version.</param>
@@ -44,7 +44,7 @@ public sealed record EngineMoves(
     {
         EngineSpec engine = EngineSpec.OfOrUnknown(game);
 
-        return new EngineMoves(engine.Lara.CanCrawl, engine.Sectors.HasClimbing, engine.Sectors.HasMonkeySwing);
+        return new EngineMoves(engine.Lara.StartsWithCrawling, engine.Sectors.HasClimbing, engine.Sectors.HasMonkeySwing);
     }
 }
 

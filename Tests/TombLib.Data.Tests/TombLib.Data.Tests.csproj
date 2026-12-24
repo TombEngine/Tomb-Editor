@@ -27,7 +27,9 @@
     <Compile Include="..\Shared\Characterization\LevelBuilder.cs" Link="Shared\Characterization\LevelBuilder.cs" />
     <Compile Include="..\Shared\Characterization\LevelTextDump.cs" Link="Shared\Characterization\LevelTextDump.cs" />
     <Compile Include="..\Shared\Characterization\LineDiff.cs" Link="Shared\Characterization\LineDiff.cs" />
+    <Compile Include="..\Shared\Characterization\RandomRooms.cs" Link="Shared\Characterization\RandomRooms.cs" />
     <Compile Include="..\Shared\Characterization\RoomBuilder.cs" Link="Shared\Characterization\RoomBuilder.cs" />
+    <Compile Include="..\Shared\Characterization\SectorText.cs" Link="Shared\Characterization\SectorText.cs" />
     <Compile Include="..\Shared\Characterization\TextChecksum.cs" Link="Shared\Characterization\TextChecksum.cs" />
     <Compile Include="..\Shared\Characterization\WadFixture.cs" Link="Shared\Characterization\WadFixture.cs" />
     <Compile Include="..\Shared\Characterization\WadTextDump.cs" Link="Shared\Characterization\WadTextDump.cs" />

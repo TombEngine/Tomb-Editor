@@ -1,4 +1,5 @@
 using System.Numerics;
+using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
@@ -63,6 +64,43 @@ public class SectorTests
         sector.FixHeights(snapHeight: Click);
 
         Assert.AreEqual((-Click, 0), sector.Floor.GetStepDiagonal());
+    }
+
+    [TestMethod]
+    public void AFloorSplitFollowsTheFloorThatTheCeilingPushesDown()
+    {
+        var sector = new Sector(6 * Click, 4 * Click);
+        sector.ExtraFloorSplits.Add(new SectorSplit(6 * Click));
+
+        sector.FixHeights();
+
+        Assert.AreEqual(4 * Click, sector.Floor.Max, "The floor gives way to the ceiling.");
+        Assert.AreEqual(4 * Click, sector.ExtraFloorSplits[0].Max, "The split is not above the floor.");
+    }
+
+    [TestMethod]
+    [DataRow(null, 0)]
+    [DataRow(SectorVerticalPart.QA, 0)]
+    [DataRow(SectorVerticalPart.WS, 0)]
+    [DataRow(null, Click)]
+    public void FixingTheHeightsOnceIsEnough(SectorVerticalPart? surface, int snapHeight)
+    {
+        var random = new Random(3);
+
+        for (int count = 0; count < 20_000; count++)
+        {
+            Sector sector = CreateDisordered(random, snapHeight);
+            string before = SectorText.Describe(sector);
+
+            sector.FixHeights(surface, snapHeight);
+            string once = SectorText.Describe(sector);
+            sector.FixHeights(surface, snapHeight);
+
+            Assert.AreEqual(once, SectorText.Describe(sector), $"Before: {before}");
+
+            if (surface is null)
+                AssertInOrder(sector, before);
+        }
     }
 
     [TestMethod]
@@ -173,4 +211,50 @@ public class SectorTests
         Direction.NegativeX => Direction.NegativeZ,
         _ => Direction.PositiveX
     };
+
+    // A sector whose heights, splits and halves are in no order at all; the heights are whole clicks only when they are not rounded.
+    private static Sector CreateDisordered(Random random, int snapHeight)
+    {
+        var sector = new Sector(0, 0) { Floor = Surface(), Ceiling = Surface() };
+
+        for (int count = random.Next(3); count > 0; count--)
+            sector.ExtraFloorSplits.Add(Split());
+
+        for (int count = random.Next(3); count > 0; count--)
+            sector.ExtraCeilingSplits.Add(Split());
+
+        return sector;
+
+        int Height()
+            => snapHeight > 0 ? random.Next(8 * Click) : random.Next(8) * Click;
+
+        SectorSplit Split()
+            => new() { XnZp = Height(), XpZp = Height(), XpZn = Height(), XnZn = Height() };
+
+        SectorSurface Surface()
+        {
+            var surface = new SectorSurface { XnZp = Height(), XpZp = Height(), XpZn = Height(), XnZn = Height(), DiagonalSplit = (DiagonalSplit)random.Next(5) };
+
+            if (surface.DiagonalSplit != DiagonalSplit.None && random.Next(2) == 0)
+                surface.SetStepDiagonal(Height(), Height());
+
+            return surface;
+        }
+    }
+
+    private static void AssertInOrder(Sector sector, string before)
+    {
+        for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+        {
+            int[] heights =
+            [
+                .. sector.ExtraFloorSplits.Select(split => split.GetEdge(corner)).Reverse(),
+                sector.Floor.GetHeight(corner),
+                sector.Ceiling.GetHeight(corner),
+                .. sector.ExtraCeilingSplits.Select(split => split.GetEdge(corner))
+            ];
+
+            CollectionAssert.AreEqual(heights.Order().ToArray(), heights, $"The corner {corner}.\nBefore: {before}\nAfter: {SectorText.Describe(sector)}");
+        }
+    }
 }

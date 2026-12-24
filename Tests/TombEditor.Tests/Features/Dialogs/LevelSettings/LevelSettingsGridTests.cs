@@ -117,6 +117,54 @@ public class LevelSettingsGridTests
         });
 
     // Of several new rows the last one is selected, whatever was selected before.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void OkAndApply_WaitForTheFilesThatStillLoad(bool isCatalog)
+        => Run((_, viewModel) =>
+        {
+            List<(bool Ok, bool Apply)> states = [];
+
+            // A small file can be there at once, so the test looks at each change of the button and not at the time after the call.
+            viewModel.OkCommand.CanExecuteChanged += (_, _) =>
+            {
+                states.Add((viewModel.OkCommand.CanExecute(null), viewModel.ApplyCommand.CanExecute(null)));
+
+                if (states.Count != 1)
+                    return;
+
+                // Code that does not ask first gets nothing either.
+                viewModel.ApplyCommand.Execute(null);
+                viewModel.OkCommand.Execute(null);
+
+                Assert.IsNull(viewModel.DialogResult);
+                Assert.IsFalse(Editor.Instance.HasUnsavedChanges);
+            };
+
+            WaitFor(isCatalog ? viewModel.AddSoundCatalogFilesAsync(["new.xml"]) : viewModel.AddWadFilesAsync(["new.wad2"]));
+
+            CollectionAssert.AreEqual(new[] { (false, false), (true, true) }, states);
+            viewModel.OkCommand.Execute(null);
+
+            var settings = Editor.Instance.Level.Settings;
+
+            Assert.AreEqual(true, viewModel.DialogResult);
+            Assert.AreEqual(isCatalog ? "new.xml" : "new.wad2", isCatalog ? settings.SoundCatalogs[^1].Path : settings.Wads[^1].Path);
+        });
+
+    private static void WaitFor(Task task)
+    {
+        Assert.IsTrue(SpinWait.SpinUntil(() =>
+        {
+            ShownView.Pump();
+
+            return task.IsCompleted;
+        }, TimeSpan.FromSeconds(30)));
+
+        task.GetAwaiter().GetResult();
+        ShownView.Pump();
+    }
+
     private static void AddSelectsTheNewRow(Func<LevelSettingsWindowViewModel, IList> getRows, Func<LevelSettingsWindowViewModel, Task> add)
         => Run((view, viewModel) =>
         {
@@ -127,15 +175,7 @@ public class LevelSettingsGridTests
 
             Task added = add(viewModel);
 
-            Assert.IsTrue(SpinWait.SpinUntil(() =>
-            {
-                ShownView.Pump();
-
-                return added.IsCompleted;
-            }, TimeSpan.FromSeconds(30)));
-
-            added.GetAwaiter().GetResult();
-            ShownView.Pump();
+            WaitFor(added);
 
             Assert.IsTrue(rows.Count > 4);
             Assert.AreSame(rows[^1], grid.SelectedItems.Cast<object>().Single());

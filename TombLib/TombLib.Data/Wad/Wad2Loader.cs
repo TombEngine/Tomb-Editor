@@ -22,7 +22,12 @@ namespace TombLib.Wad
         {
             Wad2 result;
             using (var fileStream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                // Nothing can write the file while it is open here.
+                var file = DiskFileStamp.Read(fileName);
                 result = LoadFromStream(fileStream, fileName);
+                result.KnownFile = file;
+            }
             result.FileName = fileName;
 
             // Load additional XML file if it exists

@@ -26,7 +26,7 @@ namespace TombLib.LevelData
         /// <summary>
         /// The level file as it was when this level was read from it or saved to it last, or null when neither happened. Backups do not count.
         /// </summary>
-        public LevelFileStamp KnownFile { get; set; }
+        public DiskFileStamp KnownFile { get; set; }
 
         /// <summary>
         /// Whether parts of the file that this level was read from could not be read. They are missing from the level, so a save over the file loses them for good.
@@ -505,7 +505,7 @@ namespace TombLib.LevelData
             }
 
             // Warn user if portal count is beyond absolute limit
-            if (VerticallyConnectedRooms.Count >= limit)
+            if (VerticallyConnectedRooms.Count >= limit && !Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom)
                 progressReporter?.ReportWarn("Level contains " + VerticallyConnectedRooms.Count + " vertically connected rooms, while maximum is " + limit + ". Some vertical portals won't be added.");
 
             // Put all vertically connected rooms to the beginning of the list

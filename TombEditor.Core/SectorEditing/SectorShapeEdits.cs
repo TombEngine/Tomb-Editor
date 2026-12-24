@@ -96,6 +96,7 @@ public static class SectorShapeEdits
                         sector.Ceiling.JoinStepHalf();
 
                     sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
+                    sector.FixHeights();
                 }
             }
             else
@@ -104,6 +105,7 @@ public static class SectorShapeEdits
                 sector.Floor.JoinStepHalf();
                 sector.Ceiling.JoinStepHalf();
                 sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
+                sector.FixHeights();
             }
 
             sector.Type = SectorType.Wall;

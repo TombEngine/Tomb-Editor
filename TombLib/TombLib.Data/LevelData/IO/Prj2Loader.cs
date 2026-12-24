@@ -35,7 +35,7 @@ namespace TombLib.LevelData.IO
             using (var fileStream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 // Nothing can write the file while it is open here.
-                LevelFileStamp file = LevelFileStamp.Read(filename);
+                DiskFileStamp file = DiskFileStamp.Read(filename);
                 Level level = LoadFromPrj2(filename, fileStream, progressReporter,cancelToken, loadSettings);
 
                 level.KnownFile = file;
@@ -1121,7 +1121,7 @@ namespace TombLib.LevelData.IO
                         // Comment: this was VERY bad design choice to keep MistLevel/ReflectionLevel separately.
                         // Let's hope people won't be confused on opening their old prj2s.
 
-                        if (val > 0 && room.Properties.LightEffect != RoomLightEffect.Glow)
+                        if (val > 0 && room.Properties.LightEffect != RoomLightEffect.Mist)
                         {
                             room.Properties.LightEffect = RoomLightEffect.Reflection;
                             room.Properties.LightEffectStrength = val;

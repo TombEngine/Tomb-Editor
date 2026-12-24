@@ -371,6 +371,17 @@ public class WadToolActionTests
                 Assert.IsFalse(host.Wads.HasUnsavedChanges);
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.WadSave, new SaveWadArguments(Path.Combine(folder.FullName, "other.wad"))).Outcome, "WadTool saves .wad2 files.");
 
+                // A file that something else wrote since is replaced only when the agent says so.
+                File.SetLastWriteTimeUtc(file, File.GetLastWriteTimeUtc(file).AddHours(1.0));
+
+                var refused = Run(host, WadToolCommandIds.WadSave, new SaveWadArguments());
+
+                Assert.AreEqual(CommandRunOutcome.Failed, refused.Outcome);
+                StringAssert.Contains(refused.Message, "replaceChangedFile");
+                Assert.AreEqual(CommandRunOutcome.Failed, Run(host, WadToolCommandIds.WadSave, new SaveWadArguments(file, Overwrite: true)).Outcome);
+                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.WadSave, new SaveWadArguments(ReplaceChangedFile: true)).Outcome);
+                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.WadSave, new SaveWadArguments()).Outcome, "The file is the one that was just saved.");
+
                 // A wad with changes is not replaced by an open unless the changes may be dropped.
                 Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.AnimationSetProperties, new SetAnimationPropertiesArguments(lara, 1, Name: "Jump")).Outcome);
                 Assert.IsTrue(host.Wads.HasUnsavedChanges);

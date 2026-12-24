@@ -10,10 +10,12 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -22,6 +24,7 @@ using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
+using WadTool.Features.Dialogs.AnimEditor.UndoSteps;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
@@ -38,6 +41,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private readonly WadMoveableId _moveableId;
     private readonly AnimationEditor _editor;
+    private readonly AnimationListEdits _listEdits;
     private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
     private readonly EditorToolWindows _toolWindows;
@@ -154,6 +158,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Configuration = configuration;
         ListSelection = new AnimationListSelection(Animations, () => SelectedAnim is not null);
         _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, _moveableId);
+        _listEdits = new AnimationListEdits(_editor, ListSelection);
         Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
 
         // Max state value in TR5 was 137 but just in case.
@@ -185,6 +190,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         panel.GizmoPicked += (_, _) => { OnTransformTargetChanged(); SetSaved(false); };
         // The signals of the parts of this editor come on its own messenger; a change of the reference level comes on the messenger of the program.
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationChangedMessage>(this, static (vm, message) => vm.OnAnimationChanged(message));
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationListChangedMessage>(this, static (vm, message) => vm.OnAnimationListChanged(message));
         _editor.Messenger.Register<AnimationEditorWindowViewModel, CurrentAnimationChangedMessage>(this, static (vm, _) => vm.OnCurrentAnimationChanged());
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimCommandsPreviewedMessage>(this, static (vm, _) => vm._timeline?.Invalidate());
         _editor.Messenger.Register<AnimationEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));
@@ -246,7 +252,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     // Another bone, gizmo or animation: the transform fields are read again, and the next edit pushes an undo step of its own.
     private void OnTransformTargetChanged()
     {
-        _editor.MadeChanges = false;
+        _editor.Edit.End();
         UpdateTransformUI();
     }
 
@@ -340,7 +346,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         var previousAnim = _editor.CurrentAnim;
         _editor.CurrentAnim = node;
 
-        _editor.MadeChanges = false;
+        _editor.Edit.End();
         _allowUpdate = false;
         if (node is not null)
         {
@@ -366,6 +372,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             RootRotY = node.WadAnimation.RootMotion.RotationY;
             RootRotZ = node.WadAnimation.RootMotion.RotationZ;
         }
+        else if (_bezier is not null)
+            _bezier.Value = BezierCurve2.Linear.Clone(); // The curve of an animation that is gone must not change any more.
 
         _timeline.Animation = node;
 
@@ -475,17 +483,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private bool ValidAnim() => _allowUpdate && _editor.ValidAnimationAndFrames;
 
-    private void PushUndoOnce()
-    {
-        // WinForms marks the animation dirty on every parameter edit, also when the undo entry is coalesced.
-        SetSaved(false);
-
-        if (!_editor.MadeChanges)
-        {
-            _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
-            _editor.MadeChanges = true;
-        }
-    }
+    // Called before a parameter of the animation changes. The changes of one field are one undo step until the edit of the field ends.
+    private void PushUndoOnce([CallerMemberName] string field = "")
+        => _editor.Edit.Push(field, () => new AnimationParametersUndoInstance(_editor, _editor.CurrentAnim));
 
     private void AfterParameterChange()
     {

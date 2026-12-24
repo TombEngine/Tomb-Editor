@@ -24,13 +24,15 @@ internal static class Tr5
             HasVertexEffects = true,
             HasReverb = true,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
+            PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 14,
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = true,
             HasCold = false,
             HasDamage = false,
-            HasCausticsSwitch = false
+            HasCausticsSwitch = false,
+            HasVerticalPortalsToEveryRoom = false
         },
 
         Sectors = new()
@@ -48,7 +50,8 @@ internal static class Tr5
 
         Lara = new()
         {
-            CanCrawl = true
+            CanCrawl = true,
+            StartsWithCrawling = true
         },
 
         Lights = new()
@@ -68,9 +71,11 @@ internal static class Tr5
             HasGlideOut = false,
             HasFlybys = static _ => true,
             HasFlybyVignette = true,
+            DrawsFlybyVignette = true,
             CanHideLaraInFlybys = true,
             HasFlybyFadeIn = true,
             HasFlybyFadeOut = true,
+            FlybyStopCamera = FlybyStopCamera.First,
             HasSmoothPause = false,
             HasDepthOfField = false
         },
@@ -174,6 +179,7 @@ internal static class Tr5
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
+            HasSignedTimer = false,
             HasFinishTimer = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true

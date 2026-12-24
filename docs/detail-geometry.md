@@ -4,6 +4,8 @@ Status: roadmap sketch, not an implementation plan; it comes after the agent wor
 TombEngine (TEN) first. Written from the code of Tomb Editor and TombEngine, with the classic logic checked against
 TRX (LostArtefacts). The published fork was not read, so nothing here comes from it or depends on it.
 Anything marked **(guess)** has not been checked in code.
+Brushes, splits, animated textures on cut faces and painting are continued in
+[freeform-geometry.md](freeform-geometry.md); its section 8 lists what is outdated here.
 
 ## 1. Short answer
 
@@ -341,6 +343,7 @@ it behaves the same way if the overlays are drawn after the base.
 
 ## 9. Texturing and painting
 
+- **Changed since:** single cells can have their own texture, see [face-overlays.md](face-overlays.md), "Finer faces".
 - **Base texture:** one `TextureArea` per base triangle, interpolated over the patch, as today. No per-cell UV editing:
   that is where "awkward UVs" come from, and the sector stays the unit of texturing. Strong offsets stretch the
   texture. This is acceptable for moderate offsets, and the deviation tint (§10) makes it visible.

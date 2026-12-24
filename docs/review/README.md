@@ -31,7 +31,7 @@ different before, [all-findings.md](all-findings.md) has the state of every find
 - Files: long names, damaged parts, catalogs in use, paths, paste, the size of a room (tomblib-data 1 to 5, 8, 16); a late cancel (compilers 1, 2).
 - Tomb Editor: autosaves, export and import of rooms, Cut (across-shipping 1 and 11, tombeditor-commands 1, 2, 4); drawing failures
   (core-and-rendering 1 to 3, 6); static objects, the depth bar and the event set editor (tombeditor-views 1 to 4 and 8).
-- WadTool: wadtool 1 to 7 and 10. TombIDE and the Studio: tombide 1, studio 1.
+- WadTool: wadtool 1 to 10. Presets of the model import and export (soundtool 4, across-shipping 10). TombIDE and the Studio: tombide 1, studio 1 and 2.
 
 ## 2. Errors for after the merge
 
@@ -41,11 +41,6 @@ Most of them are as old as the WinForms programs. In each group the first is the
 
 | What happens | Where | Effort |
 |---|---|---|
-| A wad that another program or a second WadTool changed on disk is overwritten without a question. Tomb Editor already asks | wadtool 9 | M |
-| The skeleton editor keeps two meshes for each bone; for Lara with a skin a change to one of them is lost | wadtool 8 | M |
-| Files are saved by deleting or emptying the old one first: level, wad, compiled level, sound catalogs, settings, geometry presets. A full disk or a crash at that moment loses the file. One safe way to write exists in the Toolkit | across-shipping 8 and 9, tomblib-data 6 and 7, compilers 10, soundtool 3 and 4 | M together |
-| A default texture, a palette or a favorite is stored in the level, but closing does not ask to save it | tombeditor-views 6 | S |
-| Two open projects in TombIDE share the active layout, so choosing a layout in one can overwrite a named layout of the other | studio 2 | S |
 | The backup is written while the user goes on editing, so it can fail or hold half of an edit | across-shipping 12 and 13 | M |
 | A volume that is pasted while the event set window is open loses its event set after OK, when the set was changed in the window before. After the next open it has the first set of the level | found in the second review: `EventSetEditorWindowViewModel.SyncFoldersFromTree` drops sets that the tree does not show | S |
 
@@ -55,22 +50,18 @@ Most of them are as old as the WinForms programs. In each group the first is the
 |---|---|---|
 | The windows of camera, sink, sound source, memo, sprite and trigger, and the item properties panel, make no undo step. Ctrl+Z then undoes the step before | tombeditor-commands 3, tombeditor-views 7 | M |
 | Pasting or dropping rooms, "delete all" and Delete in the Search window make no undo step | tombeditor-commands 5 and 6 | M |
-| Some actions leave an undo step although nothing happened, which also empties the redo list | tombeditor-commands 8, 13, 14, tombeditor-views 5, wadtool 15 | S |
+| Some actions leave an undo step although nothing happened, which also empties the redo list | tombeditor-commands 8, 13, 14, tombeditor-views 5 | S |
 
 ### A wrong result
 
 | What happens | Where | Effort |
 |---|---|---|
-| Two one-colored texture areas with the same number of pixels but another shape count as one, so a face shows its neighbours on the page. Both compilers | compilers 3 | S |
-| A wad with a broken state change makes the classic engines read the entries of the next one | compilers 4 | S |
 | Large TombEngine levels stop at 65,535 trigger words, although the format allows more | compilers 6 | S |
-| A custom bump map never loads for TombEngine | compilers 13 | S |
 | A limit of the classic engines ends in "Arithmetic operation resulted in an overflow" instead of a sentence | compilers 7, 8, 9, 19 | M |
 | The converter to TombEngine leaves out the stopwatch and replaces files without a question | tomblib-data 11 | S |
 | Smoothing beside a portal ignores that the other room stands at another height | core-and-rendering 4 | S |
 | A property text that ends in a backslash can break the property script of the level | tomblib-data 13 | S |
 | Room export mixes up two textures with the same file name, and full light turns black in Metasequoia files | tomblib-data 9 and 10 | S |
-| "Delete all lights in level?" deletes only those of the selected rooms | tombeditor-commands 7 | S |
 
 ### Smaller
 

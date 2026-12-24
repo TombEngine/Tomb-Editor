@@ -51,7 +51,7 @@ public sealed record EditLevelSettingsArguments(
     [property: Description("The game executable that the editor starts, which may start with $(GameDirectory).")] string? GameExecutableFilePath = null,
     [property: Description("The folder of the script of the game.")] string? ScriptDirectory = null,
     [property: Description("The Lua script of a Tomb Engine level.")] string? TenLuaScriptFile = null,
-    [property: Description("The font texture (from TR4); an empty text means the default.")] string? FontTextureFilePath = null,
+    [property: Description("The font texture (TR4, TR5 and TRNG; TombEngine has a font of its own); an empty text means the default.")] string? FontTextureFilePath = null,
     [property: Description("The sky texture (from TR4); an empty text means the default.")] string? SkyTextureFilePath = null,
     [property: Description("The extra sprites texture of TR5; an empty text means the default.")] string? Tr5ExtraSpritesFilePath = null,
     [property: Description("The ambient light that new rooms get, each component from 0 to 2.")] ColorValue? DefaultAmbientLight = null,

@@ -47,6 +47,10 @@ namespace TombLib.LevelData
     {
         public string Name { get; } = name;
         public bool HasVertexColors { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether the normals are those of the file, which says with them which edges are hard.</summary>
+        public bool HasFileNormals { get; set; }
+
         public List<ImportedGeometryVertex> Vertices { get; } = [];
         public List<int> Indices { get; } = [];
         public Dictionary<Material, Submesh> Submeshes { get; } = [];
@@ -311,6 +315,7 @@ namespace TombLib.LevelData
                 var modelMesh = new ImportedGeometryMesh(mesh.Name);
 
                 modelMesh.HasVertexColors = (mesh.Colors.Count != 0);
+                modelMesh.HasFileNormals = mesh.HasFileNormals;
 
                 foreach (var tmpSubmesh in mesh.Submeshes)
                 {

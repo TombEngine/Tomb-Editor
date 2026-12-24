@@ -63,10 +63,7 @@ namespace TombLib.Utils
 			=> WriteXmlFile(stream, type, content, ReadableOutputSettings);
 
 		public static void WriteXmlFile(string filePath, Type type, object content, XmlWriterSettings settings)
-		{
-			using (var stream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
-				WriteXmlFile(stream, type, content, settings);
-		}
+			=> SafeFileWriter.Write(filePath, stream => WriteXmlFile(stream, type, content, settings));
 
 		public static void WriteXmlFile(Stream stream, Type type, object content, XmlWriterSettings settings)
 		{

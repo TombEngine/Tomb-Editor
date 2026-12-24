@@ -28,7 +28,7 @@ public sealed record SectorRules
     /// <summary>Gets a value indicating whether the floor data can hold a floor or a ceiling as two triangles. An engine without them gets one slope for the whole surface.</summary>
     public required bool HasTriangles { get; init; }
 
-    /// <summary>Gets the rule by which the 3D view shows the direction that Lara slides in on a slope.</summary>
+    /// <summary>Gets the rule by which Lara slides on a slope, and in which direction (<see cref="SectorStructs.SectorSurface.IsSlide(double, double, Sector.SlopeCalculationMode)"/>).</summary>
     public required Sector.SlopeCalculationMode SlideRule { get; init; }
 
     /// <summary>

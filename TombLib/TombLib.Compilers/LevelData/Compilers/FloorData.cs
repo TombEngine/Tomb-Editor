@@ -8,6 +8,7 @@ using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.Triggers;
 using TombLib.NG;
 using TombLib.Wad.Catalog;
 
@@ -94,10 +95,14 @@ namespace TombLib.LevelData.Compilers
         {
             ReportProgress(53, "Building floordata");
             SectorTriggers.ReportUnsupported(_level.Settings, _sortedRooms.Where(room => room != null), _progressReporter);
+            SectorTriggers.ReportMisreadValues(_level.Settings, _sortedRooms.Where(room => room != null), _progressReporter);
 
             // Get limits from catalog
             int heightLimit = _limits[Limit.FloorHeight];
             int roomLimit   = _limits[Limit.RoomSafeCount];
+
+            // The byte of a sector ends at the limit in every engine. TRX gets the rooms above it beside the level (GetSectorOverwrite).
+            bool reachesEveryRoom = _level.Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom;
 
             // Floordata sequence dictionary is used OPTIONALLY, if agressive floordata packing is on!
             var floorDataDictionary = new Dictionary<FloordataSequence, ushort>();
@@ -310,10 +315,10 @@ namespace TombLib.LevelData.Compilers
                             if (floorShape.HasPortal && sector.FloorPortal is PortalInstance floorPortal)
                             {
                                 int roomIndex = _roomRemapping[floorPortal.AdjoiningRoom];
-                                if (roomIndex >= roomLimit)
-                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + floorPortal + " can't be added.");
-                                else
+                                if (roomIndex < roomLimit)
                                     compiledSector.RoomBelow = (byte)roomIndex;
+                                else if (!reachesEveryRoom)
+                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + floorPortal + " can't be added.");
                             }
 
                             // Ceiling
@@ -327,10 +332,10 @@ namespace TombLib.LevelData.Compilers
                             if (ceilingShape.HasPortal && sector.CeilingPortal is PortalInstance ceilingPortal)
                             {
                                 int roomIndex = _roomRemapping[ceilingPortal.AdjoiningRoom];
-                                if (roomIndex >= roomLimit)
-                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + ceilingPortal + " can't be added.");
-                                else
+                                if (roomIndex < roomLimit)
                                     compiledSector.RoomAbove = (byte)roomIndex;
+                                else if (!reachesEveryRoom)
+                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + ceilingPortal + " can't be added.");
                             }
 
                             // Calculate the floordata now
@@ -522,30 +527,23 @@ namespace TombLib.LevelData.Compilers
                         throw new Exception("Unknown trigger type found '" + setupTrigger + "'");
                 }
 
+                bool isNGFlipEffectRange = setupTrigger.Target is TriggerParameterUshort { Key: > 46 }; // 46 is the last original tomb4 flip effect
+                bool isPluginTrigger = setupTrigger.Plugin is TriggerParameterUshort { Key: > 0 }; // 0 is Tomb_NextGeneration
                 ushort triggerSetup;
 
-                if (_format.IsTrng)
-                {
-                    bool isNGFlipEffectRange = setupTrigger.Target is TriggerParameterUshort { Key: > 46 }; // 46 is the last original tomb4 flip effect
-                    bool isPluginTrigger = setupTrigger.Plugin is TriggerParameterUshort { Key: > 0 }; // 0 is Tomb_NextGeneration
-
-                    // NG flipeffects store timer and extra in additional ushort
-                    if (setupTrigger.TargetType == TriggerTargetType.FlipEffect && (isNGFlipEffectRange || isPluginTrigger))
-                        triggerSetup = 0;
-                    // NG condition trigger uses timer in low byte and extra stored as bits in the high byte
-                    else if (setupTrigger.TriggerType == TriggerType.ConditionNg)
-                        triggerSetup = GetTriggerRealTimer(setupTrigger, 0xffff);
-                    // all other triggers work as usual
-                    else
-                        triggerSetup = GetTriggerRealTimer(setupTrigger, 0xff);
-                }
+                // NG flipeffects store timer and extra in additional ushort
+                if (_format.IsTrng && setupTrigger.TargetType == TriggerTargetType.FlipEffect && (isNGFlipEffectRange || isPluginTrigger))
+                    triggerSetup = 0;
+                // NG condition trigger uses timer in low byte and extra stored as bits in the high byte
+                else if (_format.IsTrng && setupTrigger.TriggerType == TriggerType.ConditionNg)
+                    triggerSetup = GetTriggerRealTimer(setupTrigger);
+                // all other triggers have the timer in the low byte only: the high byte holds one shot and the code bits
                 else
                     triggerSetup = TriggerParameters.Encode(setupTrigger.Timer, setupTrigger, 0xff);
 
                 triggerSetup |= (ushort)(setupTrigger.OneShot ? 0x100 : 0);
 
-                // Omit writing bitmask for ConditionNg, because it uses these bits for keeping EXTRA param.
-                if (setupTrigger.TriggerType != TriggerType.ConditionNg)
+                if (SectorTriggerChain.HasCodeBits(_level.Settings, setupTrigger))
                     triggerSetup |= (ushort)((setupTrigger.CodeBits & 0x1f) << 9);
 
                 outFloorData.Add(trigger1);
@@ -647,7 +645,7 @@ namespace TombLib.LevelData.Compilers
                             // TRNG stores flipeffect timer as an extra ushort
                             if (_format.IsTrng)
                             {
-                                trigger3 = GetTriggerRealTimer(trigger, 0xffff);
+                                trigger3 = GetTriggerRealTimer(trigger);
                                 outFloorData.Add(trigger3);
 
                                 addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
@@ -666,10 +664,15 @@ namespace TombLib.LevelData.Compilers
                             // Trigger for action
                             if (_format.IsTrng)
                             {
-                                trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (11 << 10));
+                                // The engine wants the sequence of a flyby camera here, as a flyby trigger has it, and not the number of the camera.
+                                ushort actionTarget = trigger.Target is FlybyCameraInstance actionFlyby
+                                    ? (ushort)(actionFlyby.Sequence & 0x3ff)
+                                    : TriggerParameters.Encode(trigger.Target, trigger, 0x3ff);
+
+                                trigger2 = (ushort)(actionTarget | (11 << 10));
                                 outFloorData.Add(trigger2);
 
-                                trigger2 = GetTriggerRealTimer(trigger, 0xffff);
+                                trigger2 = GetTriggerRealTimer(trigger);
                                 outFloorData.Add(trigger2);
 
                                 addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
@@ -694,7 +697,8 @@ namespace TombLib.LevelData.Compilers
                             break;
 
                         case TriggerTargetType.ParameterNg:
-                            ushort targetTypeBits = trigger.Target is ObjectInstance ? (ushort)(0 << 10) : (ushort)(13 << 10);
+                            // Only a moveable is an item for the engine. It would take the script ID of a static mesh for the number of an item, too.
+                            ushort targetTypeBits = trigger.Target is MoveableInstance ? (ushort)(0 << 10) : (ushort)(13 << 10);
                             trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | targetTypeBits);
                             outFloorData.Add(trigger2);
                             addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
@@ -725,7 +729,7 @@ namespace TombLib.LevelData.Compilers
                 outFloorData[lastFloorDataFunction] |= 0x8000;
         }
 
-        private ushort GetTriggerRealTimer(TriggerInstance trigger, ushort upperBound)
+        private ushort GetTriggerRealTimer(TriggerInstance trigger)
         {
             return NgParameterInfo.EncodeNGRealTimer(_level.Settings,
                 trigger.TargetType, trigger.TriggerType, trigger.Plugin,

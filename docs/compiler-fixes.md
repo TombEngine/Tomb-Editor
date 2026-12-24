@@ -195,8 +195,8 @@ engines it affects and what changes in an existing level when it is compiled aga
   TombEngine videos have no parts, and an ordinary texture that shows the same pixels stays still.
 - What changes in existing levels: only levels with a frame of an animation spread by a group tool. Each different part
   is one more animated sequence with its own texture infos, and in TombEngine one more small animated atlas, which holds
-  the parts and not the whole frames. The TRNG header has settings for 40 sequences; the parts come after all other
-  sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
+  the parts and not the whole frames. TRNG finds the settings of a part by its set and has room for 1024 sequences; the
+  parts come after all other sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
   changes.
 
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
@@ -214,4 +214,21 @@ engines it affects and what changes in an existing level when it is compiled aga
   "Force sharp edges" option is for.
 - What changes in existing levels: only imported geometry with the lighting "Vertex colors" and more than one color at
   a place, or one that touches a vertex of the room with another light. Such a room has more vertices. Every other level
+  compiles to the same bytes; no golden changes.
+
+## An imported geometry keeps its hard and smooth edges in Tomb Engine
+
+- Issue: [TombEngine/Tomb-Editor#1080](https://github.com/TombEngine/Tomb-Editor/issues/1080), "Normals on Imported Geometry
+  break when the Lighting Mode is set to Vertex Color"; pull request
+  [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197).
+- Engines: TombEngine. The classic formats store no normals for rooms.
+- Cause: the compiler makes the normal of a vertex from the faces that share it. It joined the corners of an imported
+  geometry by their place and color, so an edge that is hard in the file became smooth where the color is the same, and
+  a smooth surface became hard where two colors meet. "Force sharp edges" only makes every edge hard.
+- Fix: corners are joined only when their normals in the file are the same too, and corners that differ only in their
+  color take their normal from the faces of all of them (`TombEngineImportedGeometryVertices`).
+  A file without normals says nothing about its edges, so its corners are joined by place and color as before. Assimp
+  makes up flat normals for such a file; `AssimpFileNormals` tells them from normals that are in the file.
+- What changes in existing levels: only imported geometry without "Force sharp edges" whose file has normals, with hard
+  edges or with smooth surfaces of more than one vertex color. Its shading follows the file, and hard edges add vertices. Every other level
   compiles to the same bytes; no golden changes.

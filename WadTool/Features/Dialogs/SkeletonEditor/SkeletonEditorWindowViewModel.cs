@@ -91,22 +91,11 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         panel.BonePicked += OnBonePicked;
         panel.BoneOffsetMoved += OnBoneOffsetMoved;
 
-        // Resolve the skin meshes (TEN dummy-mesh replacement), then clone the skeleton.
-        WadMoveable skin;
+        // The view shows the meshes of the skin in place of dummy meshes, and every other bone with its own mesh.
         var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_wad.GameVersion, _moveable.Id.TypeId));
-        if (_wad.Moveables.ContainsKey(skinId))
-            skin = _moveable.ReplaceDummyMeshes(_wad.Moveables[skinId]);
-        else
-            skin = _wad.Moveables[_moveable.Id];
+        var shown = _wad.Moveables.TryGetValue(skinId, out WadMoveable? skin) ? _moveable.ReplaceDummyMeshes(skin) : _moveable;
 
-        _bones = new List<WadMeshBoneNode>();
-        for (int i = 0; i < _moveable.Bones.Count; i++)
-        {
-            var boneNode = new WadMeshBoneNode(skin.Meshes[i], _moveable.Bones[i]);
-            boneNode.Bone.Translation = _moveable.Bones[i].Translation;
-            boneNode.GlobalTransform = Matrix4x4.Identity;
-            _bones.Add(boneNode);
-        }
+        _bones = [.. _moveable.Bones.Zip(shown.Bones, static (bone, shownBone) => new WadMeshBoneNode(bone, IsSameMesh(bone.Mesh, shownBone.Mesh) ? null : shownBone.Mesh))];
 
         RebuildTree();
         panel.Skeleton = _bones;
@@ -121,6 +110,9 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         UpdateUI();
         _openedState = GetState();
     }
+
+    private static bool IsSameMesh(WadMesh first, WadMesh second)
+        => first.Name == second.Name && first.Hash == second.Hash;
 
     private List<object?> GetState()
         => [_moveable.Skin, .. _bones.Select(static node => (object)(node.Bone, node.Bone.Name, node.Bone.OpCode, node.Bone.Translation, node.Bone.Mesh, node.Bone.Mesh.LightingType, node.Bone.Mesh.Hidden))];
@@ -190,7 +182,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             _ => ""
         };
 
-        string boneName = (bone.Bone?.Name ?? "<no bone>") + " (" + (bone.Mesh?.Name ?? "<no mesh>") + ")";
+        string boneName = (bone.Bone?.Name ?? "<no bone>") + " (" + (bone.DisplayMesh?.Name ?? "<no mesh>") + ")";
         return _bones.FindIndex(b => b == bone) + ": " + op + boneName;
     }
 
@@ -373,7 +365,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private void InsertNewBone(WadMesh mesh, WadMeshBoneNode parentNode)
     {
         var bone = new WadBone { Mesh = mesh, Name = "Bone_" + mesh.Name, OpCode = WadLinkOpcode.NotUseStack };
-        var node = new WadMeshBoneNode(mesh, bone);
+        var node = new WadMeshBoneNode(bone);
 
         int index = _bones.IndexOf(parentNode);
 
@@ -394,9 +386,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
                 mesh.VertexPositions[i] -= offset;
         }
 
-        node.Bone.Mesh = mesh;
-        node.Mesh = mesh;
-
+        node.ReplaceMesh(mesh);
         ReloadAfterChange(node, updateModel: true);
         UpdateUI();
     }
@@ -515,7 +505,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             return;
 
         var theNode = SelectedBone;
-        WadMesh? edited = _editors.EditMesh(_session, theNode.Mesh.Clone(), Owner);
+        WadMesh? edited = _editors.EditMesh(_session, theNode.Bone.Mesh.Clone(), Owner);
         if (edited is null)
             return;
 

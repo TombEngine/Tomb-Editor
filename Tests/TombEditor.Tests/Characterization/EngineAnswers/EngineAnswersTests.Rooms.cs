@@ -39,6 +39,7 @@ public partial class EngineAnswersTests
         Ask("portal shades that the room panel offers", static panel => panel.PortalShades);
         Ask("reverb: enabled in the room panel", static panel => panel.SupportsReverb);
         Ask("reverbs in the room panel", static panel => panel.ReverbValues.Count);
+        Ask("names of the reverbs in the room panel", static panel => panel.ReverbValues);
         Ask("reverbs in the room panel, with the extra reverb presets on", static panel => panel.ReverbValues.Count, static settings => settings.GameEnableExtraReverbPresets = true);
         Ask("highest flip map group in the room panel", static panel => panel.FlipMaps[^1]);
         Ask("highest flip map group in the room panel, with alternate groups of TRX on", static panel => panel.FlipMaps[^1], static settings => settings.TrxUseAlternateGroups = true);

@@ -100,6 +100,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         current.UndoManager.PushSectorObjectCreated(trigger);
 
         NoteWalls(room, area, notes);
+        NoteMisreadValues(room, trigger, notes);
 
         return Describe(trigger, ["area", "type", "targetType", "target", "timer", "extra", "plugin", "oneShot", "codeBits"], notes);
     }
@@ -146,6 +147,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         current.RoomSectorPropertiesChange(room);
 
         NoteWalls(room, trigger.Area, notes);
+        NoteMisreadValues(room, trigger, notes);
 
         return Describe(trigger, changed, notes);
     }
@@ -323,6 +325,14 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
                 notes.Add($"The object {parameter} got the script id {scripted.ScriptId}, which TRNG triggers name it by; the undo of the trigger keeps the id.");
             }
         }
+    }
+
+    private void NoteMisreadValues(Room room, TriggerInstance trigger, List<string> notes)
+    {
+        notes.AddRange(SectorTimer.MisreadIn(Settings, room).Where(timer => timer.Setup == trigger).Select(timer => timer.Describe(Settings)));
+
+        if (TriggerExtra.DescribeMisread(Settings, trigger) is { } misread)
+            notes.Add(misread);
     }
 
     private static void NoteWalls(Room room, RectangleInt2 area, List<string> notes)

@@ -9,7 +9,7 @@ namespace TombLib.LevelData.Compilers
 {
     public partial class LevelCompilerClassicTR
     {
-        private void WriteLevelTr4(string ngVersion = null)
+        private void WriteLevelTr4(Stream stream, string ngVersion = null)
         {
             // Now begin to compile the geometry block in a MemoryStream
             byte[] geometryDataBuffer;
@@ -159,7 +159,7 @@ namespace TombLib.LevelData.Compilers
                 geometryDataBuffer = geometryDataStream.ToArray();
             }
 
-            using (var writer = new BinaryWriterEx(new FileStream(_dest, FileMode.Create, FileAccess.Write, FileShare.None)))
+            using (var writer = new BinaryWriterEx(stream, leaveOpen: true))
             {
                 ReportProgress(90, "Writing final level");
                 writer.WriteBlockArray(new byte[] { 0x54, 0x52, 0x34, 0x00 });
