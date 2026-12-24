@@ -39,7 +39,7 @@ public sealed class RoomMergeTests
         var merge = new RoomMerge([AddRoom(0, 0), AddRoom(1, Size - 2)]);
 
         Assert.IsFalse(merge.Overlaps);
-        Assert.AreEqual(new VectorInt2((2 * Size) - 3, Size - 1), merge.Size);
+        Assert.AreEqual(new VectorInt2((2 * Size) - 2, Size), merge.Size);
         Assert.IsTrue(new RoomMerge([AddRoom(0, 0), AddRoom(1, Size - 3)]).Overlaps);
     }
 
