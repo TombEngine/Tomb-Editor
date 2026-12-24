@@ -173,7 +173,7 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public void Rename(ObjectInstance target, string name, bool withUndoStep = false)
+    public void Rename(ObjectInstance target, string name)
     {
         RequireVersion(Level.Settings.Engine.Objects.HasLuaNames, "Object name");
 
@@ -185,15 +185,14 @@ public sealed class ObjectServices : IObjectServices
 
         string? previous = named.LuaName;
 
+        if ((previous ?? string.Empty) == name)
+            return;
+
         named.LuaName = name;
 
-        if (withUndoStep && previous != name)
-        {
-            EditorUndoManager undo = Current.UndoManager;
+        EditorUndoManager undo = Current.UndoManager;
 
-            undo.Push(new LuaNamesUndoInstance(undo, [named], [name], [previous]));
-        }
-
+        undo.Push(new LuaNamesUndoInstance(undo, [named], [name], [previous]));
         Current.ObjectChange(named, ObjectChangeType.Change);
     }
 
@@ -372,7 +371,7 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public uint AssignScriptId(ObjectInstance? target, bool withUndoStep = false)
+    public uint AssignScriptId(ObjectInstance? target)
     {
         RequireVersion(Level.Settings.Engine.Objects.GivesScriptIdsOnRequest, "This feature");
 
@@ -384,13 +383,10 @@ public sealed class ObjectServices : IObjectServices
 
         if (scripted.ScriptId is null)
         {
-            if (withUndoStep)
-                Current.UndoManager.Push(new ObjectStateUndoInstance(Current.UndoManager, target, ObjectStateCaptures.ScriptId(scripted)));
-
+            Current.UndoManager.Push(new ObjectStateUndoInstance(Current.UndoManager, target, ObjectStateCaptures.ScriptId(scripted)));
             scripted.AllocateNewScriptId();
+            Current.ObjectChange(target, ObjectChangeType.Change);
         }
-
-        Current.ObjectChange(target, ObjectChangeType.Change);
 
         return scripted.ScriptId ?? throw new CommandRefusedException("The object could not get a script ID.", PopupType.Warning);
     }

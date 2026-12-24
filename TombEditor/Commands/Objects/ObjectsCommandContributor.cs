@@ -123,7 +123,7 @@ public sealed class ObjectsCommandContributor(
     {
         ObjectInstance target = objects.Resolve(arguments.Target);
 
-        objects.Rename(target, arguments.Name, withUndoStep: true);
+        objects.Rename(target, arguments.Name);
 
         return objects.Describe(target);
     }
@@ -158,7 +158,7 @@ public sealed class ObjectsCommandContributor(
     {
         ObjectInstance target = objects.Resolve(arguments.Target);
 
-        objects.AssignScriptId(target, withUndoStep: true);
+        objects.AssignScriptId(target);
 
         return objects.Describe(target);
     }

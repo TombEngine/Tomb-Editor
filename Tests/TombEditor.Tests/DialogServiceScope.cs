@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Dialogs;
+using System.Numerics;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -33,6 +34,17 @@ internal sealed class DialogServiceScope : IDisposable
         _dialogs = new(behavior);
         _pickers = new(behavior);
 
+        if (!strict)
+        {
+            _pickers.Setup(static service => service.PickColor(It.IsAny<Vector3>(), It.IsAny<Action<Vector3>?>())).Returns<Vector3, Action<Vector3>?>((_, tryOut) =>
+            {
+                if ((PickedColor ?? TriedColor) is { } color)
+                    tryOut?.Invoke(color);
+
+                return PickedColor;
+            });
+        }
+
         ServiceLocator.Configure(new ServiceCollection()
             .AddSingleton<ILocalizationService>(_ => new LocalizationService())
             .AddSingleton(_messages.Object)
@@ -43,6 +55,12 @@ internal sealed class DialogServiceScope : IDisposable
 
     /// <summary>Gets the message service of the scope, which a container can register too.</summary>
     public IMessageService Messages => _messages.Object;
+
+    /// <summary>Gets or sets the color that the color picker answers after it tried it out, or <see langword="null"/> when the user cancels it; a strict scope has no picker.</summary>
+    public Vector3? PickedColor { get; set; }
+
+    /// <summary>Gets or sets the color that the user tries out before a cancel.</summary>
+    public Vector3? TriedColor { get; set; }
 
     /// <summary>Gets the number of calls that the three fakes received.</summary>
     public int Calls

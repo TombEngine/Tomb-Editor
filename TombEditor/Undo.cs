@@ -33,6 +33,10 @@ namespace TombEditor
 
         public Room? Room { get; internal set; }
         protected EditorUndoRedoInstance(EditorUndoManager parent, Room? room) { Parent = parent; Room = room; }
+
+        /// <summary>Tells whether the state that the instance recorded differs from the present one, for a caller that pushes a step only after a real change.</summary>
+        /// <returns><see langword="true"/> when the undo would change something, or for a kind of instance that cannot tell.</returns>
+        internal virtual bool HasChanged() => true;
     }
 
     public class EditorUndoRedoBatch : EditorUndoRedoInstance
@@ -324,11 +328,11 @@ namespace TombEditor
 
             if (obj is ImportedGeometryInstance geometry)
             {
-                Action restore = ObjectStateCaptures.ImportedGeometry(geometry)();
+                ObjectState before = ObjectStateCaptures.ImportedGeometry(geometry)();
 
                 UndoAction = () =>
                 {
-                    restore();
+                    before.Restore();
                     parent.Changes.ObjectChange(geometry, ObjectChangeType.Change);
                 };
 

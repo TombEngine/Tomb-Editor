@@ -544,9 +544,8 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheRenameAndTheScriptIdOfAnAgentAreUndoSteps_AndThoseOfTheUserMakeNone()
+    public void TheRenameAndTheScriptIdAreUndoSteps_ForTheUserAndForAnAgent()
     {
-        // The user never had an undo step for either, so Ctrl+Z of the user keeps taking back the step before them; a batch of an agent has to take both back.
         WithRig(rig =>
         {
             ObjectServices objects = ObjectServices.For(rig.Editor);
@@ -555,20 +554,33 @@ public class ObjectsCommandTests
             objects.Rename(door, "door_side");
 
             Assert.AreEqual("door_side", door.LuaName);
-            Assert.AreEqual(0, rig.UndoSteps, "The rename of the user is no step.");
+            Assert.AreEqual(1, rig.UndoSteps, "The rename of the user is a step.");
 
             objects.AssignScriptId(rig.Handles.Sink);
 
             Assert.IsNotNull(rig.Handles.Sink.ScriptId);
-            Assert.AreEqual(0, rig.UndoSteps, "The script id of the user is no step.");
+            Assert.AreEqual(2, rig.UndoSteps, "The script id of the user is a step.");
+
+            objects.AssignScriptId(rig.Handles.Sink);
+
+            Assert.AreEqual(2, rig.UndoSteps, "An object that has a script id keeps it, so nothing changes.");
 
             rig.Run(ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_side" }, name = "door_side" })).AssertCompleted();
 
-            Assert.AreEqual(0, rig.UndoSteps, "A rename to the name that the object has changes nothing.");
+            Assert.AreEqual(2, rig.UndoSteps, "A rename to the name that the object has changes nothing.");
 
             rig.Run(ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_side" }, name = "door_main" })).AssertCompleted();
 
-            Assert.AreEqual(1, rig.UndoSteps, "The rename of an agent is a step.");
+            Assert.AreEqual(3, rig.UndoSteps, "The rename of an agent is a step.");
+
+            rig.Editor.UndoManager.Undo();
+            rig.Editor.UndoManager.Undo();
+
+            Assert.IsNull(rig.Handles.Sink.ScriptId);
+
+            rig.Editor.UndoManager.Undo();
+
+            Assert.AreEqual("door_main", door.LuaName);
         });
     }
 
