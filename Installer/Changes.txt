@@ -37,6 +37,8 @@ Tomb Editor:
  * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
  * Fixed shape tools leaving halves of diagonal steps, floors and new splits at a wrong height when the mouse is moved back during a drag.
  * Fixed faces with a one-colored texture area showing parts of other textures when an area of another shape has the same color.
+ * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, item properties, pasted rooms, imported rooms, animated textures, palette, default texture, renaming of objects and the "Delete all" commands.
+ * Fixed undo steps being made by actions that change nothing, which also cleared the redo list.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.

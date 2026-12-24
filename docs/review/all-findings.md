@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 66 of them fixed, 7 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 75 of them fixed, 6 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -81,9 +81,9 @@ Details: [tombeditor-views.md](tombeditor-views.md)
 | 2 | A click on a folder in the event set editor takes the event set away from the volume | serious | S | **fixed** |
 | 3 | The event set editor hides the activators and the volume options when they are needed | serious | S | **fixed** |
 | 4 | Undo of a room move in the depth bar moves the room by the wrong height | serious | S | **fixed** |
-| 5 | Ctrl+drag in the 2D map leaves an undo step for a move that did not happen | minor | S | open |
+| 5 | Ctrl+drag in the 2D map leaves an undo step for a move that did not happen | minor | S | **fixed** |
 | 6 | Changes that are stored in the level but do not mark it as changed | minor | S | **fixed** |
-| 7 | Five object dialogs and the item properties panel make no undo step | minor | M | open |
+| 7 | Five object dialogs and the item properties panel make no undo step | minor | M | **fixed** |
 | 8 | Cancel in the event set editor restores the wrong volume | minor | S | **fixed** |
 | 9 | Closing a dialog by its X keeps the color that was tried out | minor | S | **fixed** |
 | 10 | Null reference on imported geometry without a model | minor | S | open |
@@ -121,18 +121,18 @@ Details: [tombeditor-commands.md](tombeditor-commands.md)
 |---|---|---|---|---|
 | 1 | A room export that cannot write its file ends the whole editor | serious | S | **fixed** |
 | 2 | Cut deletes what Copy refused | serious | S | **fixed** |
-| 3 | The edit dialogs of camera, sink, sound source, memo, sprite and trigger make no undo step | serious | S to M | open |
-| 4 | "Import rooms" changes the level without marking it unsaved and without undo | serious | M | in part: no undo step yet |
-| 5 | Pasting or dropping rooms makes no undo step | minor | M | open |
-| 6 | The "delete all" and "delete missing" commands, and Delete in the Search window, cannot be undone | minor | M | open |
+| 3 | The edit dialogs of camera, sink, sound source, memo, sprite and trigger make no undo step | serious | S to M | **fixed** |
+| 4 | "Import rooms" changes the level without marking it unsaved and without undo | serious | M | **fixed** |
+| 5 | Pasting or dropping rooms makes no undo step | minor | M | **fixed** |
+| 6 | The "delete all" and "delete missing" commands, and Delete in the Search window, cannot be undone | minor | M | **fixed** |
 | 7 | "Do you want to delete all lights in level?" deletes only the lights of the selected rooms | minor | S | **fixed** |
-| 8 | Cancelling the colour picker of a light leaves an empty undo step and drops the redo list | minor | S | open |
+| 8 | Cancelling the colour picker of a light leaves an empty undo step and drops the redo list | minor | S | **fixed** |
 | 9 | A failed background load is swallowed, and its undo step is recorded as if it had worked | minor | S | open |
 | 10 | "Convert all textures to PNG" stops halfway without telling the views | minor | S | open |
 | 11 | A second start with a `.prj` file does nothing | minor | S | open |
 | 12 | "Unlock and continue?" unlocks but does not continue | minor | S | **fixed** |
-| 13 | Undo of a new room has no redo and drops the redo list | minor | S to M | open |
-| 14 | Realign and convert to quads push an empty undo step when nothing changes | minor | S | open |
+| 13 | Undo of a new room has no redo and drops the redo list | minor | S to M | **fixed** |
+| 14 | Realign and convert to quads push an empty undo step when nothing changes | minor | S | **fixed** |
 | 15 | Two block-and-reset pairs are not safe against an exception | minor | S | open |
 | 16 | A failed undo step warns and then also throws into the old command | minor | S | open |
 | 17 | SetPortalOpacity marks the level as changed when nothing changed | minor | S | open |
