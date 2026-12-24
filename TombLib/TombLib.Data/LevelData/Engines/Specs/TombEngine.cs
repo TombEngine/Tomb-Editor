@@ -114,7 +114,8 @@ internal static class TombEngine
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate],
             HasScriptedUvRotate = false,
             HasUvRotateDirection = true,
-            MaxAnimatedFrames = null
+            MaxAnimatedFrames = null,
+            MoreTextureInfosNote = null
         },
 
         Options = new()

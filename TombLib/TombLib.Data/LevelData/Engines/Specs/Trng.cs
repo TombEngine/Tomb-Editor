@@ -21,7 +21,10 @@ internal static class Trng
             [Limit.RoomMaxCount] = 512,
 
             // The table of the clip flags is the one of TR4, which TRNG leaves as it is.
-            [Limit.RoomVertexCount] = 8192
+            [Limit.RoomVertexCount] = 8192,
+
+            // As in TR4, the game reads 14 bits of the texture info of a room face, unless a setting of the script makes it read 15.
+            [Limit.TexInfos] = 16384
         },
 
         Rooms = Tr4.Spec.Rooms with
@@ -55,7 +58,8 @@ internal static class Trng
             LastFootStepSound = TextureFootStep.Type.Custom2,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate, AnimatedTextureAnimationType.PFrames],
             HasScriptedUvRotate = true,
-            MaxAnimatedFrames = 16
+            MaxAnimatedFrames = 16,
+            MoreTextureInfosNote = "With the line \"Settings= SET_ACCEPT_EXTRA_TAILINFOS\" in the [Options] section of its script, TRNG has room for 32767. If your script has it, you can go on."
         },
 
         Options = Tr4.Spec.Options with

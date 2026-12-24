@@ -100,6 +100,12 @@ public sealed record TextureRules
     /// <summary>Gets the most frames of an animated set that the animated texture window takes without a warning, or <see langword="null"/> when it never warns.</summary>
     public required int? MaxAnimatedFrames { get; init; }
 
+    /// <summary>
+    /// Gets a sentence about what gives the game more places for texture infos than <see cref="TombLib.Wad.Catalog.Limit.TexInfos"/> says, for the warning of the compiler. It is
+    /// <see langword="null"/> where nothing does.
+    /// </summary>
+    public required string? MoreTextureInfosNote { get; init; }
+
     /// <summary>Tells whether the engine plays a kind of animated texture sets.</summary>
     /// <param name="kind">The kind.</param>
     /// <returns><see langword="true"/> for the kinds of <see cref="AnimatedTextureKinds"/>.</returns>

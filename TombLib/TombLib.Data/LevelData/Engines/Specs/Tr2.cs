@@ -110,7 +110,8 @@ internal static class Tr2
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames],
             HasScriptedUvRotate = false,
             HasUvRotateDirection = false,
-            MaxAnimatedFrames = null
+            MaxAnimatedFrames = null,
+            MoreTextureInfosNote = null
         },
 
         Options = new()
