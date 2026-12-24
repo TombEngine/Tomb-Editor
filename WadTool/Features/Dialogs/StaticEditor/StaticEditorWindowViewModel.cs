@@ -10,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using TombLib;
+using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Services;
@@ -19,6 +20,7 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
+using WadTool.Editors;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
@@ -42,13 +44,17 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
     private readonly Wad2 _wad;
     private readonly WadStatic _static;
+    private readonly EditorStateHistory<StaticState> _history;
 
     private PanelRenderingStaticEditor? _panel;
     private bool _initializing = true;
     private bool _suppressLightSelectionSync;
 
     // What the user can change, as it was when the editor opened.
-    private List<object?>? _openedState;
+    private StaticState? _openedState;
+
+    // The state that was taken last, whose copies of the vertex data the next one shares when nothing changed there.
+    private StaticState? _lastState;
 
     // Transform
     [ObservableProperty] private double _positionX;
@@ -117,12 +123,17 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         // the object as it was, and Save puts the edited ones in.
         _static.Lights = [.. staticMesh.Lights.Select(static light => new WadLight(light.Position, light.Radius, light.Intensity))];
 
+        _history = new EditorStateHistory<StaticState>(WadToolUndoManager.Of(session), GetState, RestoreState);
+
         Title = "Static editor";
 
         SoundIds.Add("Default");
         foreach (var entry in WadSounds.GetFormattedList(_referenceLevel.Level, _wad.GameVersion))
             SoundIds.Add(entry);
     }
+
+    /// <summary>Gets the undo and the redo of the editor.</summary>
+    public EditorHistory History => _history;
 
     /// <summary>Called by the window once the rendering panel is hosted.</summary>
     public void AttachPanel(PanelRenderingStaticEditor panel)
@@ -139,11 +150,78 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         panel.SelectedLightChanged += OnSelectedLightChanged;
         panel.LightsChanged += OnLightsChanged;
+        panel.LightListChanged += OnLightListChanged;
+        panel.GizmoMoved += OnGizmoMoved;
+        panel.MouseDown += OnPanelMouseDown;
     }
 
     // The part of attaching the panel that needs no viewport: the fields show the working copy, and from now on they change it.
     internal void LoadFields()
     {
+        ShowState();
+        _initializing = false;
+        _openedState = GetState();
+        _history.Start();
+    }
+
+    private StaticState GetState()
+        => _lastState = new StaticState
+        {
+            VisibilityBox = (_static.VisibilityBox, _visibilityBoxEdited),
+            CollisionBox = (_static.CollisionBox, _collisionBoxEdited),
+            AmbientLight = _static.AmbientLight,
+            Shatter = _static.Shatter,
+            ShatterSoundId = _static.ShatterSoundID,
+            Mesh = _static.Mesh,
+            LightingType = _static.Mesh.LightingType,
+            Transform = _panel is null ? (Vector3.Zero, Vector3.Zero, 1.0f) : (_panel.StaticPosition, _panel.StaticRotation, _panel.StaticScale),
+            Lights = [.. _static.Lights.Select(static light => (light, light.Position, light.Radius, light.Intensity))],
+            Normals = StaticState.Copy(_static.Mesh.VertexNormals, _lastState?.Normals),
+            Colors = StaticState.Copy(_static.Mesh.VertexColors, _lastState?.Colors),
+            SelectedLight = _panel?.SelectedLight
+        };
+
+    private void RestoreState(StaticState state)
+    {
+        (_static.VisibilityBox, _visibilityBoxEdited) = state.VisibilityBox;
+        (_static.CollisionBox, _collisionBoxEdited) = state.CollisionBox;
+        _static.AmbientLight = state.AmbientLight;
+        _static.Shatter = state.Shatter;
+        _static.ShatterSoundID = state.ShatterSoundId;
+
+        _static.Mesh = state.Mesh;
+        _static.Mesh.LightingType = state.LightingType;
+        _static.Mesh.VertexNormals = [.. state.Normals];
+        _static.Mesh.VertexColors = [.. state.Colors];
+        _static.Version = DataVersion.GetNext();
+
+        _static.Lights.Clear();
+
+        foreach (var (light, position, radius, intensity) in state.Lights)
+        {
+            light.Position = position;
+            light.Radius = radius;
+            light.Intensity = intensity;
+            _static.Lights.Add(light);
+        }
+
+        if (_panel is not null)
+        {
+            (_panel.StaticPosition, _panel.StaticRotation, _panel.StaticScale) = state.Transform;
+            _panel.SelectedLight = state.SelectedLight;
+
+            if (state.LightingType == WadMeshLightingType.Normals)
+                _panel.Action = PanelRenderingStaticEditor.StaticEditorAction.Normal;
+
+            _panel.UpdateMesh();
+        }
+
+        ShowState();
+    }
+
+    private void ShowState()
+    {
+        bool previous = _initializing;
         _initializing = true;
         SyncVisibilityBoxFromModel();
         SyncCollisionBoxFromModel();
@@ -152,24 +230,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         UpdateLightUI();
         UpdateShatterUI();
         Ambient = _static.AmbientLight;
-        _initializing = false;
-        _openedState = GetState();
+        _initializing = previous;
     }
-
-    private List<object?> GetState()
-        =>
-        [
-            _static.VisibilityBox,
-            _static.CollisionBox,
-            _static.AmbientLight,
-            _static.Shatter,
-            _static.ShatterSoundID,
-            _static.Mesh,
-            _static.Mesh?.LightingType,
-            _panel?.GizmoTransform,
-            .. _static.Lights.Select(static light => (object)(light.Position, light.Radius, light.Intensity)),
-            .. _static.Mesh?.VertexNormals.Cast<object>() ?? []
-        ];
 
     public void Detach()
     {
@@ -178,13 +240,29 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         _panel.SelectedLightChanged -= OnSelectedLightChanged;
         _panel.LightsChanged -= OnLightsChanged;
+        _panel.LightListChanged -= OnLightListChanged;
+        _panel.GizmoMoved -= OnGizmoMoved;
+        _panel.MouseDown -= OnPanelMouseDown;
     }
 
     /// <summary>Called when the 3D view moved the static (gizmo drag); refreshes the position fields.</summary>
     public void RefreshPositionFromPanel() => SyncPositionFromPanel();
 
     private void OnSelectedLightChanged(object? sender, EventArgs e)
-        => UpdateLightUI();
+    {
+        UpdateLightUI();
+        _history.NoteSelection();
+    }
+
+    private void OnLightListChanged()
+        => _history.Commit();
+
+    // A drag of a gizmo is one step, which the next press of a button ends.
+    private void OnGizmoMoved()
+        => _history.Commit(nameof(PanelRenderingStaticEditor.GizmoMoved));
+
+    private void OnPanelMouseDown(object? sender, PointerEventArgs e)
+        => _history.EndEdit();
 
     private void OnLightsChanged(object? sender, EventArgs e)
     {
@@ -196,17 +274,18 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
     // ---- Transform ----
 
-    partial void OnPositionXChanged(double value) => SetPanelPosition();
-    partial void OnPositionYChanged(double value) => SetPanelPosition();
-    partial void OnPositionZChanged(double value) => SetPanelPosition();
+    partial void OnPositionXChanged(double value) => SetPanelPosition(nameof(PositionX));
+    partial void OnPositionYChanged(double value) => SetPanelPosition(nameof(PositionY));
+    partial void OnPositionZChanged(double value) => SetPanelPosition(nameof(PositionZ));
 
-    private void SetPanelPosition()
+    private void SetPanelPosition(string field)
     {
         if (_initializing || _panel is null)
             return;
 
         _panel.StaticPosition = new Vector3((float)PositionX, (float)PositionY, (float)PositionZ);
         _panel.Invalidate();
+        _history.Commit(field);
     }
 
     private void SyncPositionFromPanel()
@@ -240,6 +319,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _visibilityBoxEdited = true;
         IsVisibilityBoxUpsideDown = false;
         _panel?.Invalidate();
+        _history.Commit((nameof(WadStatic.VisibilityBox), isMax, axis));
     }
 
     private void SetVisibilityBox(BoundingBox box)
@@ -254,8 +334,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     {
         bool previous = _initializing;
         _initializing = true;
-        IsVisibilityBoxUpsideDown = StaticBox.IsUpsideDown(_static.VisibilityBox);
-        var box = StaticBox.SwapHeights(StaticBox.InGameOrder(_static.VisibilityBox));
+        IsVisibilityBoxUpsideDown = !_visibilityBoxEdited && StaticBox.IsUpsideDown(_static.VisibilityBox);
+        var box = StaticBox.SwapHeights(_visibilityBoxEdited ? _static.VisibilityBox : StaticBox.InGameOrder(_static.VisibilityBox));
         VisBoxMinX = box.Minimum.X;
         VisBoxMinY = box.Minimum.Y;
         VisBoxMinZ = box.Minimum.Z;
@@ -283,6 +363,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _collisionBoxEdited = true;
         IsCollisionBoxUpsideDown = false;
         _panel?.Invalidate();
+        _history.Commit((nameof(WadStatic.CollisionBox), isMax, axis));
     }
 
     private void SetCollisionBox(BoundingBox box)
@@ -326,8 +407,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     {
         bool previous = _initializing;
         _initializing = true;
-        IsCollisionBoxUpsideDown = StaticBox.IsUpsideDown(_static.CollisionBox);
-        var box = StaticBox.SwapHeights(StaticBox.InGameOrder(_static.CollisionBox));
+        IsCollisionBoxUpsideDown = !_collisionBoxEdited && StaticBox.IsUpsideDown(_static.CollisionBox);
+        var box = StaticBox.SwapHeights(_collisionBoxEdited ? _static.CollisionBox : StaticBox.InGameOrder(_static.CollisionBox));
         ColBoxMinX = box.Minimum.X;
         ColBoxMinY = box.Minimum.Y;
         ColBoxMinZ = box.Minimum.Z;
@@ -346,6 +427,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         _static.AmbientLight = (short)value;
         _panel.UpdateLights();
+        _history.Commit(nameof(Ambient));
     }
 
     partial void OnIntensityChanged(double value)
@@ -355,6 +437,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         _panel.SelectedLight.Intensity = (float)value;
         _panel.UpdateLights();
+        _history.Commit((nameof(Intensity), _panel.SelectedLight));
     }
 
     partial void OnRadiusChanged(double value)
@@ -364,6 +447,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         _panel.SelectedLight.Radius = (float)value;
         _panel.UpdateLights();
+        _history.Commit((nameof(Radius), _panel.SelectedLight));
     }
 
     partial void OnSelectedLightChanged(StaticLightItem? value)
@@ -373,6 +457,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         _panel.SelectedLight = value?.Light;
         _panel.Invalidate();
+        _history.NoteSelection();
     }
 
     partial void OnLightingTypeIndexChanged(int value)
@@ -386,28 +471,16 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             _panel.Action = PanelRenderingStaticEditor.StaticEditorAction.Normal;
             _panel.SelectedLight = null;
             _static.Lights.Clear();
-            AddLightEnabled = false;
-            DeleteLightEnabled = false;
-            IntensityEnabled = false;
-            RadiusEnabled = false;
-            AmbientEnabled = false;
-            LightsEnabled = false;
             RefreshLightsList();
-            UpdateLightUI();
         }
         else
         {
             _static.Mesh.LightingType = WadMeshLightingType.VertexColors;
-            AddLightEnabled = true;
-            DeleteLightEnabled = true;
-            IntensityEnabled = true;
-            RadiusEnabled = true;
-            AmbientEnabled = true;
-            LightsEnabled = true;
-            UpdateLightUI();
         }
 
+        UpdateLightUI();
         _panel.Invalidate();
+        _history.Commit();
     }
 
     private void RefreshLightsList()
@@ -457,16 +530,11 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         LightingTypeIndex = (int)_static.Mesh.LightingType;
 
-        // The index setter is skipped while initializing, so apply the Normals lighting restrictions here.
-        if (_static.Mesh.LightingType == WadMeshLightingType.Normals)
-        {
-            AddLightEnabled = false;
-            DeleteLightEnabled = false;
-            IntensityEnabled = false;
-            RadiusEnabled = false;
-            AmbientEnabled = false;
-            LightsEnabled = false;
-        }
+        // A mesh that is lit by its normals has no lights.
+        bool hasLights = _static.Mesh.LightingType != WadMeshLightingType.Normals;
+        AddLightEnabled = DeleteLightEnabled = AmbientEnabled = LightsEnabled = hasLights;
+        IntensityEnabled &= hasLights;
+        RadiusEnabled &= hasLights;
 
         _initializing = previous;
     }
@@ -480,6 +548,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         _static.Shatter = value;
         UpdateShatterUI();
+        _history.Commit();
     }
 
     partial void OnSoundIdIndexChanged(int value)
@@ -488,6 +557,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             return;
 
         _static.ShatterSoundID = value - 1;
+        _history.Commit();
     }
 
     private void UpdateShatterUI()
@@ -602,7 +672,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
     public override bool CanClose()
     {
-        if (DialogResult == true || _openedState is null || GetState().SequenceEqual(_openedState))
+        if (DialogResult == true || _openedState is null || GetState().Equals(_openedState))
             return true;
 
         var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.StaticEditor.MsgUnsavedChanges"],
@@ -623,22 +693,46 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void CalculateVisibilityBox() => SetVisibilityBox(BoxAroundMesh());
+    private void CalculateVisibilityBox()
+    {
+        SetVisibilityBox(BoxAroundMesh());
+        _history.Commit();
+    }
 
     [RelayCommand]
-    private void ClearVisibilityBox() => SetVisibilityBox(new BoundingBox());
+    private void ClearVisibilityBox()
+    {
+        SetVisibilityBox(new BoundingBox());
+        _history.Commit();
+    }
 
     [RelayCommand]
-    private void FixVisibilityBox() => SetVisibilityBox(StaticBox.InGameOrder(_static.VisibilityBox));
+    private void FixVisibilityBox()
+    {
+        SetVisibilityBox(StaticBox.InGameOrder(_static.VisibilityBox));
+        _history.Commit();
+    }
 
     [RelayCommand]
-    private void CalculateCollisionBox() => SetCollisionBox(BoxAroundMesh());
+    private void CalculateCollisionBox()
+    {
+        SetCollisionBox(BoxAroundMesh());
+        _history.Commit();
+    }
 
     [RelayCommand]
-    private void ClearCollisionBox() => SetCollisionBox(new BoundingBox());
+    private void ClearCollisionBox()
+    {
+        SetCollisionBox(new BoundingBox());
+        _history.Commit();
+    }
 
     [RelayCommand]
-    private void FixCollisionBox() => SetCollisionBox(StaticBox.InGameOrder(_static.CollisionBox));
+    private void FixCollisionBox()
+    {
+        SetCollisionBox(StaticBox.InGameOrder(_static.CollisionBox));
+        _history.Commit();
+    }
 
     [RelayCommand]
     private void ResetTranslation()
@@ -649,6 +743,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _panel.StaticPosition = Vector3.Zero;
         SyncPositionFromPanel();
         _panel.Invalidate();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -659,6 +754,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         _panel.StaticRotation = Vector3.Zero;
         _panel.Invalidate();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -669,6 +765,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
         _panel.StaticScale = 1.0f;
         _panel.Invalidate();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -699,6 +796,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _static.Mesh.CalculateNormals();
         _panel.UpdateLights();
         _panel.Invalidate();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -708,13 +806,14 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             return;
 
         WadMesh? edited = _editors.EditMesh(_session, _static.Mesh.Clone(), Owner);
-        if (edited is null)
+        if (edited is null || edited.HasSameContent(_static.Mesh))
             return;
 
         _static.Mesh = edited.Clone();
         _panel.UpdateMesh();
         _panel.Invalidate();
         UpdateLightUI();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -736,6 +835,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _panel.UpdateMesh();
         SyncPositionFromPanel();
         UpdateLightUI();
+        _history.Commit();
     }
 
     [RelayCommand]
@@ -747,6 +847,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _static.Shatter = TrCatalog.IsStaticShatterable(_wad.GameVersion, _static.Id.TypeId);
         _static.ShatterSoundID = -1;
         UpdateShatterUI();
+        _history.Commit();
     }
 
     [RelayCommand]

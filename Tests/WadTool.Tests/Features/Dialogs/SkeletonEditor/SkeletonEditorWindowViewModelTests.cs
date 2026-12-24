@@ -269,7 +269,7 @@ public sealed class SkeletonEditorWindowViewModelTests
             editor.AddChildBoneFromWad2Command.Execute(null);
             Select(editor, panel.Skeleton[0]);
 
-            editor.LightTypeIndex = 1 - editor.LightTypeIndex;
+            editor.LightTypeIndex = host.Editors.ChosenMesh.LightingType == WadMeshLightingType.Normals ? 1 : 0;
             editor.SetToAllCommand.Execute(null);
 
             Assert.AreEqual(1, panel.Skeleton.Select(static node => node.Bone.Mesh.LightingType).Distinct().Count());
