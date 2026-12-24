@@ -47,14 +47,22 @@ public sealed record TriggerSlots(TriggerSlot Target, TriggerSlot Timer, Trigger
     /// <param name="target">The target that the trigger has or will have, which the range of the timer of a flip effect depends on.</param>
     /// <param name="timer">The timer that the trigger has or will have, which the range of the target of a TRNG action or condition depends on.</param>
     /// <param name="plugin">The TRNG plugin of the trigger, or <see langword="null"/> for the parameters of TRNG itself.</param>
+    /// <param name="existing">The trigger as the level has it, when one is changed: it keeps a target that a new trigger is not offered.</param>
     /// <returns>What each parameter takes.</returns>
-    public static TriggerSlots For(LevelSettings settings, TriggerType type, TriggerTargetType targetType, ITriggerParameter? target, ITriggerParameter? timer, ITriggerParameter? plugin)
+    public static TriggerSlots For(
+        LevelSettings settings,
+        TriggerType type,
+        TriggerTargetType targetType,
+        ITriggerParameter? target,
+        ITriggerParameter? timer,
+        ITriggerParameter? plugin,
+        TriggerInstance? existing = null)
     {
         NgParameterRange extra = NgParameterInfo.GetExtraRange(settings, type, targetType, target, timer, plugin, out _);
         NgParameterRange plugins = settings.Engine.Triggers.HasPlugins ? NgParameterInfo.GetPluginRange(settings) : new NgParameterRange(NgParameterKind.Empty);
 
         return new TriggerSlots(
-            new TriggerSlot(NgParameterInfo.GetTargetRange(settings, type, targetType, timer, plugin), TargetLimit),
+            new TriggerSlot(NgParameterInfo.GetTargetRange(settings, type, targetType, timer, plugin, existing), TargetLimit),
             new TriggerSlot(NgParameterInfo.GetTimerRange(settings, type, targetType, target, plugin), TimerLimit),
             new TriggerSlot(extra, TimerLimit),
             new TriggerSlot(plugins, byte.MaxValue));

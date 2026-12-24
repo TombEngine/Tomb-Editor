@@ -192,6 +192,36 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR2, TriggerType.Trigger, TriggerTargetType.FlipMap, 12, CommandRunOutcome.InvalidArguments, "has room for 0 to 9")]
+    public void AnEditOfATriggerWithAValueThatIsNotOfferedKeepsIt_WithANote_AndANewOneIsRefused(
+        TRVersion.Game version, TriggerType type, TriggerTargetType targetType, int target, CommandRunOutcome refusal, string note)
+    {
+        WithRig(rig =>
+        {
+            rig.Editor.Level.Settings.GameVersion = version;
+
+            var trigger = new TriggerInstance(new RectangleInt2(1, 5, 1, 5))
+            {
+                TriggerType = type,
+                TargetType = targetType,
+                Target = new TriggerParameterUshort((ushort)target),
+                Timer = new TriggerParameterUshort(0)
+            };
+
+            rig.Handles.Hall.AddObject(rig.Editor.Level, trigger);
+
+            TriggerResult edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), codeBits = 3 })).ReadValue<TriggerResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "codeBits" }, edited.Changed.ToArray());
+            Assert.IsTrue(edited.Notes.Any(text => text.Contains(note, StringComparison.Ordinal)), string.Join(" ", edited.Notes));
+
+            string another = Json(new { room = 0, area = new { x0 = 2, z0 = 5, x1 = 2, z1 = 5 }, type = EnumNames.Of(type), targetType = EnumNames.Of(targetType), target = new { number = target } });
+
+            Assert.AreEqual(refusal, rig.Run(TriggersCommandIds.Add, another).Outcome);
+        }, FixtureKind.Tr2);
+    }
+
+    [TestMethod]
     public void ARenameOfAnEventSetListsTheTriggersThatKeepTheOldName_AndARemoveClearsTheVolumes()
     {
         WithRig(rig =>

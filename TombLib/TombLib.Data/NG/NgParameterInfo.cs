@@ -17,6 +17,9 @@ namespace TombLib.NG
         private const ushort AnimationRangeExtraFlipEffect = 94;
         private static readonly ushort[] _animationRangeTimerFlipEffects = [56, 57, 60];
 
+        // One list for all ranges of plain numbers, because two ranges are the same only when they share it
+        private static readonly List<NgLinearParameter> _plainNumber = [new NgLinearParameter { Factor = 1 }];
+
         public static IEnumerable<TriggerType> GetTriggerTypeRange(LevelSettings levelSettings)
             => levelSettings.Engine.Triggers.Types;
 
@@ -39,8 +42,16 @@ namespace TombLib.NG
             return new NgParameterRange(sortedDictionary);
         }
 
+        /// <summary>Gets what the target of a trigger takes.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="triggerType">The type of the trigger.</param>
+        /// <param name="targetType">The target type of the trigger.</param>
+        /// <param name="timer">The timer of the trigger, which the range of a TRNG action or condition depends on.</param>
+        /// <param name="plugin">The TRNG plugin of the trigger.</param>
+        /// <param name="existing">The trigger as the level has it, when one is changed. It keeps a target that is not offered for a new trigger but still written.</param>
+        /// <returns>The range.</returns>
         public static NgParameterRange GetTargetRange(LevelSettings levelSettings, TriggerType triggerType,
-            TriggerTargetType targetType, ITriggerParameter timer, ITriggerParameter plugin)
+            TriggerTargetType targetType, ITriggerParameter timer, ITriggerParameter plugin, TriggerInstance existing = null)
         {
             string trgFilePath = TryGetTRGFilePath(levelSettings, plugin);
             TRGFile trgFile = trgFilePath is not null ? new TRGFile(trgFilePath) : null;
@@ -80,6 +91,14 @@ namespace TombLib.NG
 
                         case TriggerTargetType.FlyByCamera:
                             return new NgParameterRange(NgParameterKind.FlybyCamerasInLevel);
+
+                        case TriggerTargetType.FlipMap:
+                        case TriggerTargetType.FlipOn:
+                        case TriggerTargetType.FlipOff:
+                            if (levelSettings.Engine.Triggers.MaxFlipMap is not { } maxFlipMap)
+                                return new NgParameterRange(NgParameterKind.AnyNumber);
+
+                            return NumbersUpTo(maxFlipMap, existing is not null && existing.NamesFlipMap() ? existing.Target : null);
 
                         case TriggerTargetType.FlipEffect:
                             if (levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended)
@@ -249,6 +268,19 @@ namespace TombLib.NG
                     }
             }
         }
+
+        // The numbers from 0 to the highest one that is offered, and behind them the number that a trigger already has
+        private static NgParameterRange NumbersUpTo(int highest, ITriggerParameter existing)
+        {
+            NgParameterRange offered = Numbers(0, (ushort)highest);
+
+            return existing is TriggerParameterUshort number && number.Key > highest
+                ? new NgParameterRange([offered, Numbers(number.Key, number.Key)])
+                : offered;
+        }
+
+        private static NgParameterRange Numbers(ushort first, ushort last)
+            => new(new NgLinearModel { Parameters = _plainNumber, Start = first, EndInclusive = last });
 
         private static NgParameterRange NameAnimationRanges(LevelSettings levelSettings, NgParameterRange range)
             => levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended ? range.AsAnimationRanges() : range;

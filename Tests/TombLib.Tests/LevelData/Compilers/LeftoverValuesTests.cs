@@ -96,6 +96,26 @@ public sealed class LeftoverValuesTests
         Assert.AreEqual(warns, compiled.Warnings.Any(text => text.StartsWith($"4 sectors have a footstep sound that {version} does not have", StringComparison.Ordinal)), string.Join(" ", compiled.Warnings));
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR3)]
+    public void ATriggerWithAFlipMapThatTheEngineHasNoRoomFor_IsWrittenAsItIsWithAWarning(TRVersion.Game version)
+        => AssertWritten(version, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FlipMap, Target = new TriggerParameterUshort(12), Timer = new TriggerParameterUshort(0) },
+            typeWord: 0x04, action: (3 << 10) | 12, warning: $"names the flip map 12, but {version} has room for 0 to 9 only");
+
+    private static RectangleInt2 OneSector => new(1, 1, 1, 1);
+
+    // The trigger is the only one of its level, so its words are easy to find: the type of the trigger, its timer and its bits, and its action, which ends the list.
+    private static void AssertWritten(TRVersion.Game version, TriggerInstance trigger, int typeWord, int action, string warning)
+    {
+        Level level = CompileLevels.Build(builder => builder.AddRoom("Room", 4, 4).Room.AddObject(builder.Level, trigger), version);
+        CompiledLevel compiled = CompiledLevel.Compile(level, static compiler => string.Join(' ', ((IEnumerable)CompilerStateText.RequiredField(compiler, "_floorData")).Cast<ushort>().Select(static word => word.ToString("X4"))));
+
+        StringAssert.Contains(compiled.State, $"{0x8000 | typeWord:X4} 3E00 {0x8000 | action:X4}");
+        Assert.AreEqual(1, compiled.Warnings.Count(text => text.Contains(warning, StringComparison.Ordinal) && text.Contains("of room", StringComparison.Ordinal)), string.Join(" ", compiled.Warnings));
+    }
+
     private static Vector3 Center(int x)
         => new((x + 0.5f) * Level.SectorSizeUnit, 512.0f, 1.5f * Level.SectorSizeUnit);
 

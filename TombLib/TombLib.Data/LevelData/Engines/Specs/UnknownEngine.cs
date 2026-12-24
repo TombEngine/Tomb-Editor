@@ -49,6 +49,11 @@ internal static class UnknownEngine
             HasFaceForEachSide = false
         },
 
+        Triggers = Tr1.Spec.Triggers with
+        {
+            MaxFlipMap = null
+        },
+
         Files = Tr1.Spec.Files with
         {
             LevelExtension = ".tr4",

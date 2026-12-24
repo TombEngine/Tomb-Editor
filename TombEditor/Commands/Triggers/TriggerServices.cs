@@ -173,11 +173,11 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         ITriggerParameter? rawTimer = timerValue is { } timer ? Raw(timer, "timer") : null;
 
         // The range of the target of a TRNG action depends on the timer, and the range of the timer of a flip effect on the target: the values that the trigger will have decide both.
-        TriggerSlots first = TriggerSlots.For(Settings, type, targetType, rawTarget ?? existing?.Target, rawTimer ?? existing?.Timer, plugin);
+        TriggerSlots first = TriggerSlots.For(Settings, type, targetType, rawTarget ?? existing?.Target, rawTimer ?? existing?.Timer, plugin, existing);
         ITriggerParameter? settledTarget = Settle(first.Target, targetValue, rawTarget, existing?.Target, "target", type, targetType);
         ITriggerParameter? settledTimer = Settle(first.Timer, timerValue, rawTimer, existing?.Timer, "timer", type, targetType);
 
-        TriggerSlots slots = TriggerSlots.For(Settings, type, targetType, settledTarget, settledTimer, plugin);
+        TriggerSlots slots = TriggerSlots.For(Settings, type, targetType, settledTarget, settledTimer, plugin, existing);
         ITriggerParameter? rawExtra = extraValue is { } extra ? Raw(extra, "extra") : null;
         ITriggerParameter? settledExtra = Settle(slots.Extra, extraValue, rawExtra, existing?.Extra, "extra", type, targetType);
 
@@ -331,8 +331,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
     {
         notes.AddRange(SectorTimer.MisreadIn(Settings, room).Where(timer => timer.Setup == trigger).Select(timer => timer.Describe(Settings)));
 
-        if (TriggerExtra.DescribeMisread(Settings, trigger) is { } misread)
-            notes.Add(misread);
+        notes.AddRange(TriggerMisreads.Of(Settings, trigger).Select(static misread => misread.Problem + " " + misread.Advice));
     }
 
     private static void NoteWalls(Room room, RectangleInt2 area, List<string> notes)

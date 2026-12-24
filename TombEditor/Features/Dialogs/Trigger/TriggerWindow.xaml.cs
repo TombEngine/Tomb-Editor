@@ -142,11 +142,11 @@ public partial class TriggerWindow : DialogView
             if (isConditionNg)
             {
                 paramTimer.ParameterRange = NgParameterInfo.GetTimerRange(_level.Settings, CurrentTriggerType, CurrentTargetType, paramTarget.Parameter, paramPlugin.Parameter);
-                paramTarget.ParameterRange = NgParameterInfo.GetTargetRange(_level.Settings, CurrentTriggerType, CurrentTargetType, paramTimer.Parameter, paramPlugin.Parameter);
+                paramTarget.ParameterRange = NgParameterInfo.GetTargetRange(_level.Settings, CurrentTriggerType, CurrentTargetType, paramTimer.Parameter, paramPlugin.Parameter, _vm?.Trigger);
             }
             else
             {
-                paramTarget.ParameterRange = NgParameterInfo.GetTargetRange(_level.Settings, CurrentTriggerType, CurrentTargetType, paramTimer.Parameter, paramPlugin.Parameter);
+                paramTarget.ParameterRange = NgParameterInfo.GetTargetRange(_level.Settings, CurrentTriggerType, CurrentTargetType, paramTimer.Parameter, paramPlugin.Parameter, _vm?.Trigger);
                 paramTimer.ParameterRange = NgParameterInfo.GetTimerRange(_level.Settings, CurrentTriggerType, CurrentTargetType, paramTarget.Parameter, paramPlugin.Parameter);
             }
 

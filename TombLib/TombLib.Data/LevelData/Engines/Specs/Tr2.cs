@@ -175,6 +175,7 @@ internal static class Tr2
         {
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
+            MaxFlipMap = 9,
             FlipEffects = FlipEffectSet.AnyNumber,
             HasFloodSound = false,
             HasPlugins = false,

@@ -32,11 +32,11 @@ the entries of the plugin                                | a         | a        
 every type, with the target type Object                                  | b30af688  | b30af688  | b30af688  | f5d7ecb6  | b5f2a240  | c19f91d8  | c19f91d8  | c19f91d8  | 08651046  | 08651046  | bd1b20e0
 every type, with the target type Camera                                  | ce3689f2  | ce3689f2  | ce3689f2  | 613caf5a  | 75528c3a  | 878dcc68  | 878dcc68  | 878dcc68  | 68dd0a0b  | 68dd0a0b  | fafc2bae
 every type, with the target type Sink                                    | 1fda05b6  | 1fda05b6  | 1fda05b6  | 38f5dfa0  | 16e5d00e  | 0721b6e6  | 0721b6e6  | 0721b6e6  | dfc67cdf  | dfc67cdf  | a15582ca
-every type, with the target type FlipMap                                 | f8a43b04  | f8a43b04  | f8a43b04  | c73b1ad7  | d037f39a  | eae54948  | eae54948  | eae54948  | 541901bb  | 541901bb  | 469a18ea
-every type, with the target type FlipOn                                  | 873111a6  | 873111a6  | 873111a6  | 4ac4809e  | b6ee5792  | c253285c  | c253285c  | c253285c  | 4447180e  | 4447180e  | 722be6b4
-every type, with the target type FlipOff                                 | 97ea7b5a  | 97ea7b5a  | 97ea7b5a  | b0493380  | 11c1735c  | 817b7c9a  | 817b7c9a  | 817b7c9a  | 6af8f0f8  | 6af8f0f8  | ff8ddab0
-every type, with the target type Target                                  | 7ccffcd6  | 7ccffcd6  | 7ccffcd6  | 54f914e4  | 979545ba  | 4b90a47e  | 4b90a47e  | 4b90a47e  | 1027b2d3  | 1027b2d3  | 6b5bc8b2
-every type, with the target type FinishLevel                             | a75c17ae  | a75c17ae  | a75c17ae  | 438ea09c  | d8034ba0  | 5d209a1a  | 5d209a1a  | 5d209a1a  | 865ce09b  | 865ce09b  | ff9c840c
+every type, with the target type FlipMap                                 | 7b74eb6c  | 7b74eb6c  | 7b74eb6c  | c73b1ad7  | d037f39a  | eae54948  | eae54948  | eae54948  | 541901bb  | 541901bb  | 469a18ea
+every type, with the target type FlipOn                                  | 70b745cc  | 70b745cc  | 70b745cc  | 4ac4809e  | b6ee5792  | c253285c  | c253285c  | c253285c  | 4447180e  | 4447180e  | 722be6b4
+every type, with the target type FlipOff                                 | fb89efbc  | fb89efbc  | fb89efbc  | b0493380  | 11c1735c  | 817b7c9a  | 817b7c9a  | 817b7c9a  | 6af8f0f8  | 6af8f0f8  | ff8ddab0
+every type, with the target type Target                                  | 847ae6ec  | 847ae6ec  | 847ae6ec  | 54f914e4  | 979545ba  | 4b90a47e  | 4b90a47e  | 4b90a47e  | 1027b2d3  | 1027b2d3  | 6b5bc8b2
+every type, with the target type FinishLevel                             | 8394669f  | 8394669f  | 8394669f  | 438ea09c  | d8034ba0  | 5d209a1a  | 5d209a1a  | 5d209a1a  | 865ce09b  | 865ce09b  | ff9c840c
 every type, with the target type PlayAudio                               | 4cbbeb66  | 4cbbeb66  | 4cbbeb66  | a44a236e  | 5d678c1e  | 7f8e3d2c  | 7f8e3d2c  | 7f8e3d2c  | 839913ca  | 839913ca  | 4c1bcab0
 every type, with the target type FlipEffect                              | 8181f275  | 8181f275  | 8181f275  | 102366dc  | b7325169  | 6c665669  | 6c665669  | 6c665669  | 03c935dc  | 03c935dc  | 387eb1ff
 every type, with the target type Secret                                  | 74e1d698  | 74e1d698  | 74e1d698  | 028bb4c6  | ac34f2c6  | 6ff5ad3c  | 6ff5ad3c  | 6ff5ad3c  | 0da3c496  | 0da3c496  | 3e1f6f4c

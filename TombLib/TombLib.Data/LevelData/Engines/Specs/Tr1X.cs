@@ -81,7 +81,8 @@ internal static class Tr1X
         Triggers = Tr1.Spec.Triggers with
         {
             Types = [.. Tr1.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
-            TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera]
+            TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
+            MaxFlipMap = null
         },
 
         Sounds = Tr1.Spec.Sounds with

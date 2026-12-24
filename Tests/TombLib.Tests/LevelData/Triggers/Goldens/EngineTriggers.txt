@@ -32,9 +32,9 @@ the plugins                                              | a         | a        
 every type, with the target type Object                                                                | 2d600330  | 51618b8c  | 641efbcc  | 4f297d58  | b0bc3570  | 2d600330  | 51618b8c  | 641efbcc  | d8176d38  | d8176d38  | 2f3ffd60
 every type, with the target type Camera                                                                | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | 2bfd3a84  | 2bfd3a84  | c666f4c0
 every type, with the target type Sink                                                                  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 162a6c1c  | 162a6c1c  | 3551907c
-every type, with the target type FlipMap                                                               | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e
-every type, with the target type FlipOn                                                                | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e
-every type, with the target type FlipOff                                                               | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8
+every type, with the target type FlipMap                                                               | c9a95372  | c9a95372  | c9a95372  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e
+every type, with the target type FlipOn                                                                | 9749615e  | 9749615e  | 9749615e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e
+every type, with the target type FlipOff                                                               | 5a4c70fc  | 5a4c70fc  | 5a4c70fc  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8
 every type, with the target type Target                                                                | df12b79c  | e23207a0  | b91b6738  | 969d856c  | b7cc9104  | df12b79c  | e23207a0  | b91b6738  | 3fd467ac  | 3fd467ac  | b0ccad2c
 every type, with the target type FinishLevel                                                           | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a
 every type, with the target type PlayAudio                                                             | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc
@@ -467,25 +467,25 @@ every type and second target after a first trigger with the target type GlobalEv
 
 == The words of the level file, for a sector with one trigger == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 the triggers of all families, and how many words they are        | a         | a         | a         | b         | c         | d         | d         | d         | e         | e         | f
-    a = 806012b3 2897
+    a = 1706fb5b 2897
     b = b346da3f 3039
     c = d9666c1e 3191
     d = e7faab9a 3115
     e = fd555ead 5639
     f = 199b9834 3256
 the warnings about them                                          | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
-    a = f904dd38 809
-    b = c5249826 808
-    c = dd99b832 808
+    a = be267983 809
+    b = 3c74ffcd 808
+    c = cfa96fad 808
     d = da35df0c 781
     e = 6dd38091 749
     f = eaf2f229 765
     g = 2de4218f 765
     h = 24bec8f1 765
-    i = f7da38a2 501
-    j = 88d93455 500
+    i = ff9e7644 501
+    j = a7a61c49 500
     k = e9a14ac9 663
-every type and target type                                       | ba63991c  | ba63991c  | ba63991c  | 5fc9a325  | 6e52aaf5  | 3fa5325d  | 3fa5325d  | 3fa5325d  | 443d0d2c  | 443d0d2c  | none
+every type and target type                                       | 75dc430c  | 75dc430c  | 75dc430c  | 5fc9a325  | 6e52aaf5  | 3fa5325d  | 3fa5325d  | 3fa5325d  | 443d0d2c  | 443d0d2c  | none
 flip effects 0 to 9                                              | 2ec5847d  | 2ec5847d  | 2ec5847d  | 2bbe9069  | 2ec5847d  | 2ec5847d  | 2ec5847d  | 2ec5847d  | 0ca83ee3  | 0ca83ee3  | none
 flip effects 10 to 19                                            | a49592a5  | a49592a5  | a49592a5  | 3e99a350  | a49592a5  | a49592a5  | a49592a5  | a49592a5  | daadaa77  | daadaa77  | none
 flip effects 20 to 29                                            | 7f8506a9  | 7f8506a9  | 7f8506a9  | 3ba0ed47  | 7f8506a9  | 7f8506a9  | 7f8506a9  | 7f8506a9  | e12019ab  | e12019ab  | none

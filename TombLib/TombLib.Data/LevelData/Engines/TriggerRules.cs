@@ -48,6 +48,12 @@ public sealed record TriggerRules
     /// </summary>
     public required IReadOnlyList<TriggerTargetType> TargetTypes { get; init; }
 
+    /// <summary>
+    /// Gets the highest flip map that a trigger can name, or <see langword="null"/> for any number. The editor offers no higher one; a trigger that has one keeps it, and the compiler writes it with a
+    /// warning. In the engines where all rooms flip together, each number still has its own code bits.
+    /// </summary>
+    public required int? MaxFlipMap { get; init; }
+
     /// <summary>Gets which flip effects a trigger can name.</summary>
     public required FlipEffectSet FlipEffects { get; init; }
 

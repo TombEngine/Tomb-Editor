@@ -187,9 +187,15 @@ the target of a trigger with the target type Camera                      | a    
     a = CamerasInLevel
 the target of a trigger with the target type Sink                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = SinksInLevel
-the target of a trigger with the target type FlipMap                     | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
-the target of a trigger with the target type FlipOn                      | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
-the target of a trigger with the target type FlipOff                     | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the target of a trigger with the target type FlipMap                     | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | b
+    a = LinearModel
+    b = AnyNumber
+the target of a trigger with the target type FlipOn                      | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | b
+    a = LinearModel
+    b = AnyNumber
+the target of a trigger with the target type FlipOff                     | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | b
+    a = LinearModel
+    b = AnyNumber
 the target of a trigger with the target type Target                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = MoveablesInLevel
 the target of a trigger with the target type FinishLevel                 | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber

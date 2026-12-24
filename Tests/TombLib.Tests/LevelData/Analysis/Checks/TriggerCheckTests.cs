@@ -29,6 +29,21 @@ public class TriggerCheckTests
     }
 
     [TestMethod]
+    public void AValueThatTheEngineDoesNotTakeAsItIsMeantIsAWarning()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR2);
+        rig.Add(TriggerTargetType.FlipMap, target: new TriggerParameterUshort(9));
+        rig.Add(TriggerTargetType.FlipMap, target: new TriggerParameterUshort(12), area: new RectangleInt2(2, 2, 2, 2));
+
+        LevelFinding finding = rig.Run().Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        Assert.AreEqual(new VectorInt2(2, 2), finding.Sector);
+        StringAssert.Contains(finding.Message, "names the flip map 12, but TR2 has room for 0 to 9");
+        StringAssert.Contains(finding.Suggestion, "from 0 to 9");
+    }
+
+    [TestMethod]
     public void ATriggerWhoseEventSetIsGoneIsAnError_AndOneWithItsSetPasses()
     {
         Rig rig = Rig.Create(TRVersion.Game.TombEngine);

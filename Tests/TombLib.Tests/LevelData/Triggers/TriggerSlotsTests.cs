@@ -42,6 +42,37 @@ public class TriggerSlotsTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR3)]
+    public void AFlipMapTargetOffersTheTenFlipMapsThatTheGameHas_AndATriggerKeepsAHigherOne(TRVersion.Game version)
+    {
+        Level level = Level.CreateSimpleLevel(version);
+        var existing = new TriggerInstance(RectangleInt2.Zero) { TargetType = TriggerTargetType.FlipOn, Target = new TriggerParameterUshort(12), Timer = new TriggerParameterUshort(0) };
+
+        foreach (TriggerTargetType type in new[] { TriggerTargetType.FlipMap, TriggerTargetType.FlipOn, TriggerTargetType.FlipOff })
+        {
+            TriggerSlot offered = TriggerSlots.For(level.Settings, TriggerType.Trigger, type, null, null, null).Target;
+            TriggerSlot kept = TriggerSlots.For(level.Settings, TriggerType.Trigger, type, null, null, null, existing).Target;
+
+            CollectionAssert.AreEqual(Enumerable.Range(0, 10).ToArray(), offered.Choices(level)?.Select(static choice => choice.Number).ToArray());
+            CollectionAssert.AreEqual(new[] { "9", "12" }, kept.Choices(level)?.Skip(9).Select(static choice => choice.Name).ToArray());
+            Assert.IsNull(offered.ResolveNumber(12, level));
+        }
+
+        Assert.IsTrue(TriggerSlots.IsValid(level.Settings, existing), "The compiler leaves out a trigger that is not valid, and this one was written before.");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AFlipMapTargetOfTheOtherEnginesTakesAnyNumber(TRVersion.Game version)
+        => Assert.IsTrue(TriggerSlots.For(Settings(version), TriggerType.Trigger, TriggerTargetType.FlipMap, null, null, null).Target.TakesAnyNumber);
+
+    [TestMethod]
     public void ThePluginIsUnusedOutsideTrng()
     {
         TriggerSlots slots = TriggerSlots.For(Settings(TRVersion.Game.TombEngine), TriggerType.Trigger, TriggerTargetType.FlipEffect, null, null, null);
