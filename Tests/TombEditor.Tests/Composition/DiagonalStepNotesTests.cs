@@ -12,7 +12,7 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class DiagonalStepNotesTests
 {
-    private const string TiltTheStep = "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 2, \"x1\": 6, \"z1\": 2}, \"amount\": 256, \"oppositeDiagonal\": true, \"arrow\": \"cornerNW\"}";
+    private const string TiltTheStep = "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 2, \"x1\": 6, \"z1\": 2}, \"amount\": 256, \"oppositeDiagonal\": true, \"arrow\": \"cornerNW\", \"allowTriangles\": true}";
 
     [TestMethod]
     public void ARaiseThatTiltsTheStepAnswersANote_ExceptInTombEngine()
