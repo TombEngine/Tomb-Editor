@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -49,6 +50,9 @@ public class SearchableComboBox : ComboBox
 
 	/// <summary>Identifies the <see cref="IsPerformingSearch"/> dependency property.</summary>
 	public static readonly DependencyProperty IsPerformingSearchProperty = s_isPerformingSearchPropertyKey.DependencyProperty;
+
+	// Where WPF saw the mouse last. It marks the entry that takes the focus only when the mouse is somewhere else by then.
+	private static readonly FieldInfo? s_lastMousePosition = typeof(Selector).GetField("_lastMousePosition", BindingFlags.Instance | BindingFlags.NonPublic);
 
 	private SearchMatchList? _matchList;
 	private ScrollViewer? _wholeList;
@@ -382,11 +386,14 @@ public class SearchableComboBox : ComboBox
 
 		try
 		{
+			// No place is equal to this one, so WPF marks the entry also while the mouse rests. Enter would take the entry that was marked before.
+			s_lastMousePosition?.SetValue(this, new Point(double.NaN, double.NaN));
+
 			bool isMoved = focused.MoveFocus(new TraversalRequest(isBackward ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next));
 
 			if (Keyboard.FocusedElement is ComboBoxItem entry && IsKeyboardFocusWithin)
 			{
-				// WPF marks the entry of the whole list by itself.
+				// WPF has marked an entry of the whole list, which is no row of the matches.
 				_matchList?.MarkRow(entry);
 				_isMarkedByKey = true;
 			}

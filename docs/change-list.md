@@ -402,6 +402,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | A number that was typed without Enter went to another object when you then right-clicked a bone, turned the wheel over the timeline, searched the next sound or clicked in another window. Ctrl+S saved without it (WadTool, SoundTool) | It goes to the object that it was typed for, and is saved |
 | fix | The texture maps of Tomb Editor and WadTool had no scroll bars | They have, as in the classic tools |
 | fix | After Enter in the search of a drop-down list, the list opened again when it was closed | It closes at the first try |
+| fix | When Tab went to an entry of an open drop-down list while the mouse rested, Enter could take the entry that was marked before | Tab marks the entry that it goes to, and Enter takes that one |
 | looks different | The entry that the arrow keys reached in an open drop-down list was hard to see | It has a background |
 | behaves differently | A search for one letter that no entry contains showed every entry | It shows none |
 | fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
