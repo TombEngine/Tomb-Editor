@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.Engines;
 
 namespace TombLib.LevelData.Triggers;
@@ -26,6 +27,14 @@ public static class TriggerMisreads
 
         if (TriggerExtra.DescribeMisread(settings, trigger) is { } extra)
             yield return new TriggerMisread(extra, "Give the trigger an extra value in this range.");
+
+        if (engine.Triggers.MisreadTypes.Contains(trigger.TriggerType))
+        {
+            // TR1 is the only engine that takes one type as another, and an antipad is the only way in it to turn something off.
+            yield return new TriggerMisread(
+                $"The trigger '{trigger}' is of the type {trigger.TriggerType}, but {engine.Name} does not have it and takes it as {TriggerType.Trigger}: it turns its target on, not off.",
+                $"Use the type {TriggerType.Antipad}, or delete the trigger.");
+        }
 
         if (engine.Triggers.MaxFlipMap is { } maxFlipMap && trigger.NamesFlipMap() && trigger.Target is TriggerParameterUshort flipMap && flipMap.Key > maxFlipMap)
         {

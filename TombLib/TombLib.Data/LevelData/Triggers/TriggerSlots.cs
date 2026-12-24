@@ -29,9 +29,10 @@ public sealed record TriggerSlots(TriggerSlot Target, TriggerSlot Timer, Trigger
 
     /// <summary>Lists the trigger types that a level has, as the trigger window offers them.</summary>
     /// <param name="settings">The settings of the level.</param>
+    /// <param name="existing">The trigger as the level has it, when one is changed: it keeps a type that a new trigger is not offered.</param>
     /// <returns>The trigger types.</returns>
-    public static IReadOnlyList<TriggerType> TypesOf(LevelSettings settings)
-        => [.. NgParameterInfo.GetTriggerTypeRange(settings).Distinct()];
+    public static IReadOnlyList<TriggerType> TypesOf(LevelSettings settings, TriggerInstance? existing = null)
+        => [.. NgParameterInfo.GetTriggerTypeRange(settings, existing).Distinct()];
 
     /// <summary>Lists the target types that a trigger type has in a level, as the trigger window offers them.</summary>
     /// <param name="settings">The settings of the level.</param>

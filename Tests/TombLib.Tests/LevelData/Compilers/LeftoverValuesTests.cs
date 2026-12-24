@@ -106,6 +106,11 @@ public sealed class LeftoverValuesTests
             typeWord: 0x04, action: (3 << 10) | 12, warning: $"names the flip map 12, but {version} has room for 0 to 9 only");
 
     [TestMethod]
+    public void AnAntitriggerInTr1_IsWrittenAsItIsWithAWarning()
+        => AssertWritten(TRVersion.Game.TR1, new TriggerInstance(OneSector) { TriggerType = TriggerType.Antitrigger, TargetType = TriggerTargetType.FlipMap, Target = new TriggerParameterUshort(2), Timer = new TriggerParameterUshort(0) },
+            typeWord: 0x04 | (9 << 8), action: (3 << 10) | 2, warning: "is of the type Antitrigger, but TR1 does not have it and takes it as Trigger");
+
+    [TestMethod]
     [DataRow(TRVersion.Game.TR4, (short)9, 0)]
     [DataRow(TRVersion.Game.TR4, (short)12, 1)]
     [DataRow(TRVersion.Game.TR5, (short)12, 0)]

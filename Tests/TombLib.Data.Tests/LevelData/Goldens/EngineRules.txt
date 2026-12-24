@@ -149,7 +149,7 @@ offered as the type of a trigger: Heavy                                         
 offered as the type of a trigger: Antipad                                                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the type of a trigger: Combat                                                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the type of a trigger: Dummy                                                   | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-offered as the type of a trigger: Antitrigger                                             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Antitrigger                                             | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the type of a trigger: HeavySwitch                                             | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the type of a trigger: HeavyAntitrigger                                        | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the type of a trigger: ConditionNg                                             | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
@@ -260,7 +260,7 @@ is it reported as left out: a trigger of the type Heavy            | no        |
 is it reported as left out: a trigger of the type Antipad          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 is it reported as left out: a trigger of the type Combat           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 is it reported as left out: a trigger of the type Dummy            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
-is it reported as left out: a trigger of the type Antitrigger      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Antitrigger      | yes       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 is it reported as left out: a trigger of the type HeavySwitch      | yes       | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
 is it reported as left out: a trigger of the type HeavyAntitrigger | yes       | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
 is it reported as left out: a trigger of the type Skeleton         | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes

@@ -20,8 +20,16 @@ namespace TombLib.NG
         // One list for all ranges of plain numbers, because two ranges are the same only when they share it
         private static readonly List<NgLinearParameter> _plainNumber = [new NgLinearParameter { Factor = 1 }];
 
-        public static IEnumerable<TriggerType> GetTriggerTypeRange(LevelSettings levelSettings)
-            => levelSettings.Engine.Triggers.Types;
+        /// <summary>Gets the types that a trigger of a level can have.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="existing">The trigger as the level has it, when one is changed. It keeps a type that is not offered for a new trigger but still written.</param>
+        /// <returns>The types.</returns>
+        public static IEnumerable<TriggerType> GetTriggerTypeRange(LevelSettings levelSettings, TriggerInstance existing = null)
+        {
+            TriggerRules rules = levelSettings.Engine.Triggers;
+
+            return existing is not null && rules.MisreadTypes.Contains(existing.TriggerType) ? rules.Types.Append(existing.TriggerType) : rules.Types;
+        }
 
         public static IEnumerable<TriggerTargetType> GetTargetTypeRange(LevelSettings levelSettings, TriggerType triggerType)
         {
@@ -310,7 +318,7 @@ namespace TombLib.NG
 
         public static bool TriggerIsValid(LevelSettings levelSettings, TriggerInstance trigger)
         {
-            if (!GetTriggerTypeRange(levelSettings).Contains(trigger.TriggerType))
+            if (!GetTriggerTypeRange(levelSettings, trigger).Contains(trigger.TriggerType))
                 return false;
             if (!GetTargetTypeRange(levelSettings, trigger.TriggerType).Contains(trigger.TargetType))
                 return false;

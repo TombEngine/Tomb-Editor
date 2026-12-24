@@ -2,13 +2,14 @@ What the code answers for each engine. Written by a test from the answers of the
 A letter stands for the longer answer below its question; a message stands there after the engines that give it, and {engine} in it is the name of each of them.
 
 == What is offered, in its order ==                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-the types                                                | a         | a         | a         | b         | c         | d         | d         | d         | e         | e         | f
-    a = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger
-    b = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger Monkey
-    c = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger Monkey Skeleton TightRope Crawl Climb
-    d = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger Monkey Crawl Climb
-    e = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger ConditionNg
-    f = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger Monkey TightRope Crawl Climb
+the types                                                | a         | b         | b         | c         | d         | e         | e         | e         | f         | f         | g
+    a = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy
+    b = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger
+    c = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger Monkey
+    d = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger Monkey Skeleton TightRope Crawl Climb
+    e = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger Monkey Crawl Climb
+    f = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger ConditionNg
+    g = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger HeavySwitch HeavyAntitrigger Monkey TightRope Crawl Climb
 the types, for the number 0 that names no engine         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = Trigger Pad Switch Key Pickup Heavy Antipad Combat Dummy Antitrigger
 the types, for the number -1 that names no engine        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
@@ -446,17 +447,17 @@ the timer word, of a plugin: conditions 0 to 9                                  
 the timer word, of a plugin: conditions 10 to 19                                 | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8
 
 == Which values of a second trigger the game ignores ==                              | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-every type and second target after a first trigger with the target type Object       | f531a6df  | ea02e6c7  | a8ccf49b  | eeb27557  | ee1a8d85  | d0a1cf4e  | a1bf9232  | 5ae231d2  | dc0fa925  | 821b49e9  | 1f3193c7
-every type and second target after a first trigger with the target type Camera       | f76091aa  | e9fe55f6  | 93b76916  | bffac8f3  | fe98b8cc  | 09bc4ec0  | 822b15fa  | 5a7e086a  | aba4d7a1  | a9f82f95  | 03fa6d25
-every type and second target after a first trigger with the target type Sink         | 650e76d0  | 611406fc  | 1c3ed920  | 2f172413  | e95558c6  | fb2a2e5c  | 423e605e  | 8544f94a  | 9054f897  | e4dfd26b  | 9256d111
-every type and second target after a first trigger with the target type FlipMap      | 34a67f88  | a49d0e64  | 6c6a21e8  | 89b7946b  | 0794b106  | b051f894  | 54ff23ee  | 34ff601a  | 1ceaddff  | 726c8df3  | d384b4f1
-every type and second target after a first trigger with the target type FlipOn       | d6710ff1  | 48a9542b  | 6f528067  | 693122f7  | a8ff33f1  | 0ebbd6fa  | d5feb08a  | d718032a  | 920fab2f  | 9c25cb03  | 3a6d5f93
-every type and second target after a first trigger with the target type FlipOff      | 41bca321  | a387c693  | 87c2ea83  | 32e0c19d  | ff679b33  | 10065dfa  | ea7919f2  | d524168e  | 74ccd3b1  | 60344425  | 8ab1301d
-every type and second target after a first trigger with the target type Target       | cae086b5  | 9f3b7685  | 85db6495  | c3ebb0cf  | 9e03e6d3  | a80ab45a  | bd3ea71e  | 09252b86  | d1f603c1  | b489849d  | 2ea24573
-every type and second target after a first trigger with the target type FinishLevel  | d23ff444  | cab4c5c8  | 3b2980fc  | 5cfb231f  | fb7edb26  | 723e9c50  | b27eeac6  | 98020302  | be831f8f  | f1db1eab  | 2f2b0649
-every type and second target after a first trigger with the target type PlayAudio    | b962e80d  | cbd923cf  | 3cd993ff  | da262449  | 4a79c8db  | 27abc046  | 95dc42f6  | 136b0d32  | bd7be6d1  | 0e2216cd  | f1c54439
-every type and second target after a first trigger with the target type FlipEffect   | 4a7ec153  | d45be063  | c2a228b3  | 64e0c48d  | c9a312ec  | 5ee165d0  | 34eac45a  | b0601a46  | ef0a40be  | a598e712  | 51ee0b06
-every type and second target after a first trigger with the target type Secret       | 60a8529f  | 85219a81  | ef16ef99  | 7311d60f  | 4c00f41b  | 1e9542be  | 1fa4d166  | f870b112  | 4e6176b3  | 1185f54f  | c920bf27
+every type and second target after a first trigger with the target type Object       | 5e932de9  | ea02e6c7  | a8ccf49b  | eeb27557  | ee1a8d85  | d0a1cf4e  | a1bf9232  | 5ae231d2  | dc0fa925  | 821b49e9  | 1f3193c7
+every type and second target after a first trigger with the target type Camera       | 4c627919  | e9fe55f6  | 93b76916  | bffac8f3  | fe98b8cc  | 09bc4ec0  | 822b15fa  | 5a7e086a  | aba4d7a1  | a9f82f95  | 03fa6d25
+every type and second target after a first trigger with the target type Sink         | 68089b2d  | 611406fc  | 1c3ed920  | 2f172413  | e95558c6  | fb2a2e5c  | 423e605e  | 8544f94a  | 9054f897  | e4dfd26b  | 9256d111
+every type and second target after a first trigger with the target type FlipMap      | 5a261265  | a49d0e64  | 6c6a21e8  | 89b7946b  | 0794b106  | b051f894  | 54ff23ee  | 34ff601a  | 1ceaddff  | 726c8df3  | d384b4f1
+every type and second target after a first trigger with the target type FlipOn       | 7e02b925  | 48a9542b  | 6f528067  | 693122f7  | a8ff33f1  | 0ebbd6fa  | d5feb08a  | d718032a  | 920fab2f  | 9c25cb03  | 3a6d5f93
+every type and second target after a first trigger with the target type FlipOff      | ffdc6483  | a387c693  | 87c2ea83  | 32e0c19d  | ff679b33  | 10065dfa  | ea7919f2  | d524168e  | 74ccd3b1  | 60344425  | 8ab1301d
+every type and second target after a first trigger with the target type Target       | 47c40885  | 9f3b7685  | 85db6495  | c3ebb0cf  | 9e03e6d3  | a80ab45a  | bd3ea71e  | 09252b86  | d1f603c1  | b489849d  | 2ea24573
+every type and second target after a first trigger with the target type FinishLevel  | 22c43f19  | cab4c5c8  | 3b2980fc  | 5cfb231f  | fb7edb26  | 723e9c50  | b27eeac6  | 98020302  | be831f8f  | f1db1eab  | 2f2b0649
+every type and second target after a first trigger with the target type PlayAudio    | 12c7b587  | cbd923cf  | 3cd993ff  | da262449  | 4a79c8db  | 27abc046  | 95dc42f6  | 136b0d32  | bd7be6d1  | 0e2216cd  | f1c54439
+every type and second target after a first trigger with the target type FlipEffect   | ecb400db  | d45be063  | c2a228b3  | 64e0c48d  | c9a312ec  | 5ee165d0  | 34eac45a  | b0601a46  | ef0a40be  | a598e712  | 51ee0b06
+every type and second target after a first trigger with the target type Secret       | e2518329  | 85219a81  | ef16ef99  | 7311d60f  | 4c00f41b  | 1e9542be  | 1fa4d166  | f870b112  | 4e6176b3  | 1185f54f  | c920bf27
 every type and second target after a first trigger with the target type ActionNg     | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 2a3199f6  | 16283b92  | 860471bd
 every type and second target after a first trigger with the target type FlyByCamera  | 860471bd  | 860471bd  | 860471bd  | 7835fbbd  | 946cf98a  | dccce85a  | fcf8050c  | 3e46e290  | 736f80bb  | f05cf8d7  | d8a56ba7
 every type and second target after a first trigger with the target type ParameterNg  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 38455d82  | b9fc2ba6  | 860471bd
@@ -474,7 +475,7 @@ the triggers of all families, and how many words they are        | a         | a
     e = fd555ead 5639
     f = 199b9834 3256
 the warnings about them                                          | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
-    a = be267983 809
+    a = aa0ce86a 820
     b = 3c74ffcd 808
     c = cfa96fad 808
     d = 8a0b954a 781

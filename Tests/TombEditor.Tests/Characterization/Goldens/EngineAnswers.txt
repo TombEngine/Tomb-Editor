@@ -850,13 +850,14 @@ trigger list: the title                                            | Triggers  |
 trigger list: the title after a level of the engine was opened     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
     a = Triggers
     b = Classic Triggers
-triggers.options: the trigger types                                | a         | a         | a         | b         | c         | d         | d         | d         | e         | e         | f
-    a = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger
-    b = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey
-    c = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb
-    d = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb
-    e = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg
-    f = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb
+triggers.options: the trigger types                                | a         | b         | b         | c         | d         | e         | e         | e         | f         | f         | g
+    a = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy
+    b = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger
+    c = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey
+    d = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb
+    e = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb
+    f = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg
+    g = trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb
 triggers.options: the target types of Trigger                      | a         | a         | a         | b         | b         | b         | b         | b         | c         | c         | d
     a = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret
     b = object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera
@@ -884,39 +885,48 @@ triggers.add of the type Heavy                                     | accepted  |
 triggers.add of the type Antipad                                   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 triggers.add of the type Combat                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 triggers.add of the type Dummy                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-triggers.add of the type Antitrigger                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+triggers.add of the type Antitrigger                               | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1: TR1 has no antitrigger triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
 triggers.add of the type HeavySwitch                               | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-    TR1 TR2 TR3: {engine} has no heavySwitch triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no heavySwitch triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no heavySwitch triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
 triggers.add of the type HeavyAntitrigger                          | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-    TR1 TR2 TR3: {engine} has no heavyAntitrigger triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no heavyAntitrigger triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no heavyAntitrigger triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
 triggers.add of the type ConditionNg                               | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused
-    TR1 TR2 TR3: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TR5: TR5 has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb.
     TR1X TR2X TR3X: {engine} has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb.
     TRNG TRNGCE: A conditionNg trigger in {engine} has no target type object; it has parameterNg.
     TEN: TombEngine has no conditionNg triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb.
 triggers.add of the type Skeleton                                  | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | refused   | refused
-    TR1 TR2 TR3: {engine} has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TR1X TR2X TR3X: {engine} has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb.
     TRNG TRNGCE: {engine} has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
     TEN: TombEngine has no skeleton triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, tightRope, crawl, climb.
 triggers.add of the type TightRope                                 | refused   | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | refused   | accepted
-    TR1 TR2 TR3: {engine} has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TR1X TR2X TR3X: {engine} has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, crawl, climb.
     TRNG TRNGCE: {engine} has no tightRope triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
 triggers.add of the type Crawl                                     | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | refused   | refused   | accepted
-    TR1 TR2 TR3: {engine} has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TRNG TRNGCE: {engine} has no crawl triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
 triggers.add of the type Climb                                     | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | refused   | refused   | accepted
-    TR1 TR2 TR3: {engine} has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TR4: TR4 has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey.
     TRNG TRNGCE: {engine} has no climb triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
 triggers.add of the type Monkey                                    | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | refused   | refused   | accepted
-    TR1 TR2 TR3: {engine} has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
+    TR1: TR1 has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy.
+    TR2 TR3: {engine} has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger.
     TRNG TRNGCE: {engine} has no monkey triggers; it has trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg.
 triggers.add with the target type FinishLevel                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 triggers.add with the target type PlayAudio                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted

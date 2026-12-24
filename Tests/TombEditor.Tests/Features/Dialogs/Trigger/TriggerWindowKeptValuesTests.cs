@@ -16,6 +16,7 @@ public class TriggerWindowKeptValuesTests
     [DataRow(TRVersion.Game.TR2, TriggerType.Heavy, TriggerTargetType.FlipOn, 12)]
     [DataRow(TRVersion.Game.TR3, TriggerType.Trigger, TriggerTargetType.FlipOff, 31)]
     [DataRow(TRVersion.Game.TR4, TriggerType.Trigger, TriggerTargetType.FlipMap, 10)]
+    [DataRow(TRVersion.Game.TR1, TriggerType.Antitrigger, TriggerTargetType.FlipMap, 1)]
     public void OpeningATriggerWithAValueThatIsNotOffered_AndOk_ChangeNothing(TRVersion.Game version, TriggerType type, TriggerTargetType targetType, int target)
     {
         var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1))

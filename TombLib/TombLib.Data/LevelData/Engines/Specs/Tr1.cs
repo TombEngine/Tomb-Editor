@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -175,7 +176,8 @@ internal static class Tr1
 
         Triggers = new()
         {
-            Types = TriggerRules.ClassicTypes,
+            Types = [.. TriggerRules.ClassicTypes.Where(static type => type != TriggerType.Antitrigger)],
+            MisreadTypes = [TriggerType.Antitrigger],
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
             FlipEffects = FlipEffectSet.AnyNumber,

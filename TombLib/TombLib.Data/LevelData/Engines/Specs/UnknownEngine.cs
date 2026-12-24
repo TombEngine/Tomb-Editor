@@ -53,6 +53,8 @@ internal static class UnknownEngine
 
         Triggers = Tr1.Spec.Triggers with
         {
+            Types = TriggerRules.ClassicTypes,
+            MisreadTypes = [],
             MaxFlipMap = null
         },
 

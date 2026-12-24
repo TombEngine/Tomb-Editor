@@ -8,7 +8,7 @@ namespace TombLib.LevelData.Engines;
 /// <remarks>The numbers and names of the flip effects, actions and conditions are in the catalog of the extended trigger set (<c>NgCatalog.xml</c>), and those of a plugin in its own file.</remarks>
 public sealed record TriggerRules
 {
-    /// <summary>The types that every engine has, in the order they are offered. An engine puts its own after them.</summary>
+    /// <summary>The types of the old engines, in the order they are offered. An engine puts its own after them; TR1 has all but the antitrigger.</summary>
     public static IReadOnlyList<TriggerType> ClassicTypes { get; } =
     [
         TriggerType.Trigger,
@@ -41,6 +41,12 @@ public sealed record TriggerRules
 
     /// <summary>Gets the types that a trigger can have, in the order they are offered.</summary>
     public required IReadOnlyList<TriggerType> Types { get; init; }
+
+    /// <summary>
+    /// Gets the types that the editor does not offer, because the engine takes them as another one, but that the compiler still writes, with a warning
+    /// (<see cref="TombLib.LevelData.Triggers.TriggerMisreads"/>). A type that is in neither list is left out of the level.
+    /// </summary>
+    public IReadOnlyList<TriggerType> MisreadTypes { get; init; } = [];
 
     /// <summary>
     /// Gets the target types that a trigger can have, in the order they are offered. <see cref="TriggerTargetType.FlyByCamera"/> also depends on the level (<see cref="CameraRules.HasFlybys"/>),

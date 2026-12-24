@@ -165,7 +165,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         TriggerValue? pluginValue,
         TriggerInstance? existing)
     {
-        EnsureType(type);
+        EnsureType(type, existing);
         EnsureTargetType(type, targetType);
 
         ITriggerParameter? plugin = pluginValue is { } given ? Plugin(given) : existing?.Plugin ?? new TriggerParameterUshort(0);
@@ -283,9 +283,9 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
             throw new CommandInvalidArgumentsException($"The level has no {kind.ToString().ToLowerInvariant()} event set named '{text.Value}' for the {name}; eventSets.list lists them.");
     }
 
-    private void EnsureType(TriggerType type)
+    private void EnsureType(TriggerType type, TriggerInstance? existing = null)
     {
-        IReadOnlyList<TriggerType> types = TriggerSlots.TypesOf(Settings);
+        IReadOnlyList<TriggerType> types = TriggerSlots.TypesOf(Settings, existing);
 
         if (!types.Contains(type))
             throw new CommandRefusedException($"{Settings.GameVersion} has no {EnumNames.Of(type)} triggers; it has {string.Join(", ", types.Select(EnumNames.Of))}.", PopupType.Info);

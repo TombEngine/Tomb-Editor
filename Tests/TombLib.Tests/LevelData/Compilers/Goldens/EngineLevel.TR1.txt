@@ -1,5 +1,5 @@
 == a level with a room for every thing ==
-warnings: 26
+warnings: 27
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -25,6 +25,7 @@ warnings: 26
   Trigger 'Trigger [VolumeEvent] for event (Timer: 5) in 'trigger target VolumeEvent'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR1.
   Trigger 'Trigger [GlobalEvent] for event (Timer: 5) in 'trigger target GlobalEvent'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR1.
   Trigger 'Trigger [FlipEffect] #176 (Timer: targets) in 'extended flip effect'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR1.
+  The trigger 'Antitrigger [FlipOn] #1 (Timer: 5) in 'trigger type Antitrigger'' is of the type Antitrigger, but TR1 does not have it and takes it as Trigger: it turns its target on, not off. It is at sector (1,1) of room trigger type Antitrigger. Use the type Antipad, or delete the trigger.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 version: bytes=4 fnv=4dcff574d71681d5
 number of texture pages: bytes=4 fnv=ed202287f403d086
