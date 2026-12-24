@@ -668,12 +668,21 @@ code, so everything about how it works is a guess.
 engine's wireframe view. Its window is called "Visual gizmo", and it can show the original slope as a wire. So the
 collision probably stays on the sectors, as in this design.
 
+**How the painting probably works.** Four more pictures show it from close up. It looks like way (b) of section 9:
+
+- The soft, round border also shows on faces that are not divided. So it is not a value per corner. It is a small
+  picture per face, and the window says so: "Masque : 4 face(s)".
+- The paint texture repeats once per sector and lines up with the sector grid. A tiling texture runs on without a break,
+  also around a corner. The rock texture breaks only where its own upper and lower border meet.
+- Erasing brings the texture below back, so that one is kept. Two paint textures can lie on one face.
+- Unknown: whether the compiler mixes everything into one picture, or puts a transparent face on top. Both work without
+  an engine change. Paint over an animated texture tells: if the animation stops, it is one mixed picture.
+- A normal texture on a divided face is stretched over all its cells, as in section 8.
+
 **What looks unfinished in the pictures**
 
 - Thin dark lines at the inner edges of recessed panels, in the editor and in the game. Either gaps or texture borders.
-- The paint texture starts again on each face, so the pattern breaks at the edge between two faces. Section 9 asks the
-  question in the world for the mask. **Do the same for the picture of the paint**, or it breaks here too.
-- Paint sometimes ends in a hard line at an outer corner of a wall. Perhaps the stroke did not reach the next face.
+- Paint sometimes ends in a hard line at the edge of a face. Perhaps the stroke did not reach the next face.
 - Textures are stretched where the points move far.
 - The counter of vertices and faces hardly grows, so it seems to leave out the new ones. Ours must count them.
 
