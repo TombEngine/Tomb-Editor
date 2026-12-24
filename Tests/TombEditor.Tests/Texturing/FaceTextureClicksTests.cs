@@ -4,6 +4,7 @@ using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Tests.Surfaces;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -46,7 +47,7 @@ public sealed class FaceTextureClicksTests
         Assert.AreEqual(isTriangle ? FaceShape.Triangle : FaceShape.Quad, room.GetFaceShape(s_sector.X, s_sector.Y, SectorFace.Floor));
 
         CollectionAssert.AreEqual(new[] { "UndoStackChanged", "HasUnsavedChangesChanged", "RoomTextureChanged Room 1" },
-            RaisedEvents.Of(editor, () => EditorActions.RotateTexture(room, s_sector, SectorFace.Floor)));
+            RaisedEvents.Of(editor, () => new FaceTextureClicks(editor).Rotate(room, s_sector, SectorFace.Floor)));
 
         TextureArea turned = OnFace();
 
@@ -58,7 +59,7 @@ public sealed class FaceTextureClicksTests
         Assert.AreEqual(texture, OnFace());
         Assert.IsFalse(editor.UndoManager.UndoPossible, "More than one step.");
 
-        EditorActions.MirrorTexture(room, s_sector, SectorFace.Floor);
+        new FaceTextureClicks(editor).Mirror(room, s_sector, SectorFace.Floor);
 
         TextureArea mirrored = OnFace();
 
@@ -92,7 +93,7 @@ public sealed class FaceTextureClicksTests
             {
                 editor.SelectedTexture = new TextureArea { Texture = texture.Texture, TexCoord1 = Vector2.One, BlendMode = BlendMode.Screen, DoubleSided = true };
                 sector.SetFaceTexture(face, onFace);
-                EditorActions.PickTexture(editor.SelectedRoom, s_sector, face);
+                new FaceTextureClicks(editor).Pick(editor.SelectedRoom, s_sector, face);
 
                 return editor.SelectedTexture;
             }

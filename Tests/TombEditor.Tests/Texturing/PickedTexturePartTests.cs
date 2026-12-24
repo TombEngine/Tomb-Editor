@@ -134,7 +134,7 @@ public class PickedTexturePartTests
         var group = new SectorSelection { Region = new RectangleInt2(2, 2, 3, 3) };
 
         new FaceTexturing(editor).TexturizeGroup(editor.SelectedRoom, group, group, Quad(texture, s_frame), SectorFace.Floor, subdivideWalls: false, unifyHeight: false);
-        EditorActions.PickTexture(editor.SelectedRoom, s_grouped, SectorFace.Floor);
+        new FaceTextureClicks(editor).Pick(editor.SelectedRoom, s_grouped, SectorFace.Floor);
 
         Assert.AreSame(texture, editor.SelectedTexture.Texture);
         Assert.AreEqual(s_frame.Start, editor.SelectedTexture.ParentArea.Start);

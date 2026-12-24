@@ -184,19 +184,19 @@ namespace TombEditor.Controls.Panel3D
                         {
                             if (ModifierKeys == Keys.Shift)
                             {
-                                EditorActions.RotateTexture(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                                new FaceTextureClicks(_editor).Rotate(_editor.SelectedRoom, pos, newSectorPicking.Face);
                                 break;
                             }
                             else if (ModifierKeys == Keys.Control)
                             {
-                                EditorActions.MirrorTexture(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                                new FaceTextureClicks(_editor).Mirror(_editor.SelectedRoom, pos, newSectorPicking.Face);
                                 break;
                             }
                         }
 
                         if (ModifierKeys.HasFlag(Keys.Alt))
                         {
-                            EditorActions.PickTexture(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                            new FaceTextureClicks(_editor).Pick(_editor.SelectedRoom, pos, newSectorPicking.Face);
                         }
                         else if (_editor.Tool.Tool == EditorToolType.GridPaint && !_editor.HighlightedSectors.Empty)
                         {
