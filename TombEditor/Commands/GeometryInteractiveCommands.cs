@@ -120,15 +120,15 @@ internal static class GeometryInteractiveCommands
         Editor editor = args.Editor;
         int amount = editor.IncrementReference * clicks;
 
+        // A step height of zero (a hand-edited option) is a change of nothing: the command does nothing, and records no step.
+        if (amount == 0)
+            return;
+
         if (editor.HighlightedSplit != 0)
             part = GetHighlightedPart(editor, part);
 
         if (editor.LastSelection == LastSelectionType.Sector && editor.Mode == EditorMode.Geometry && editor.SelectedSectors.Valid)
         {
-            // A step height of zero (a hand-edited option) is a change of nothing: the command does nothing, and records no step.
-            if (amount == 0)
-                return;
-
             SectorSelection selection = editor.SelectedSectors;
 
             if (!SectorSelectionArguments.TryGetCells(editor, selection, out IReadOnlyList<SectorRect>? cells) || !TryGetHalves(editor, selection, part, smooth, out IReadOnlyList<SectorHalfArgument>? halves))

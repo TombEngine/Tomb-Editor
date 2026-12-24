@@ -1,6 +1,7 @@
 using TombEditor.Commands;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests.Undo;
@@ -44,6 +45,42 @@ public class GhostBlockGeometryUndoTests
         room.Sectors[8, 8].Floor.SetHeight(Level.FullClickHeight);
 
         Assert.AreEqual(0, CountGhostBlockChanges(editor, editor.UndoManager.Undo));
+    }
+
+    [TestMethod]
+    public void AMoveMakesAnUndoStepOnlyWhenAVisibleCornerMoves()
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        Room room = editor.Level.Rooms[0];
+        GhostBlockInstance ghostBlock = AddGhostBlock(editor, room);
+        SectorSurface before = ghostBlock.Floor;
+        Sector sector = room.Sectors[s_place.X, s_place.Y];
+
+        void Raise(int clicks)
+            => GeometryInteractiveCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, clicks, false, false);
+
+        sector.Type = SectorType.Wall;
+        editor.SelectedObject = ghostBlock;
+        ghostBlock.SelectedCorner = SectorEdge.XnZp;
+        editor.UndoManager.ClearAll();
+
+        // A full wall hides every corner.
+        Raise(1);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.AreEqual(before, ghostBlock.Floor);
+
+        // A diagonal wall hides the selected corner, so the three others move.
+        sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
+        sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+        Raise(0);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        Raise(1);
+        Assert.AreEqual(new SectorSurface { XnZp = 256, XpZp = 768, XpZn = 1024, XnZn = 1280 }, ghostBlock.Floor);
+
+        editor.UndoManager.Undo();
+        Assert.AreEqual(before, ghostBlock.Floor);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
 
     private static void AssertTheTurnIsUndone(Action<Editor> prepare, Action<Editor> turn)
