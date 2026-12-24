@@ -1,4 +1,7 @@
 using System.Numerics;
+using TombEditor.Commands.Objects;
+using TombEditor.Lighting;
+using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -185,7 +188,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        EditorActions.ApplyObjectColor(light, new Vector3(1.0f, 0.5f, 0.25f));
+        new ObjectColors(editor).Apply(light, new Vector3(1.0f, 0.5f, 0.25f));
 
         Assert.IsTrue(room.PendingRelight);
         Assert.AreEqual(0, lightingEventCount);
@@ -225,7 +228,7 @@ public class EditorLightingGatewayTests
         };
 
         var color = new Vector3(1.0f, 0.5f, 0.25f);
-        EditorActions.ApplyObjectColor(group, color);
+        new ObjectColors(editor).Apply(group, color);
 
         Assert.AreEqual(color, sourceLight.Color);
         Assert.AreEqual(color, destinationLight.Color);
@@ -392,7 +395,7 @@ public class EditorLightingGatewayTests
                 lightingEvents.Add(lightingEvent);
         };
 
-        EditorActions.MoveObject(firstLight, destinationRoom, new VectorInt2(1, 1));
+        new ObjectTransforms(editor).MoveToSector(firstLight, destinationRoom, new VectorInt2(1, 1));
 
         Assert.AreSame(destinationRoom, firstLight.Room);
         Assert.IsFalse(sourceRoom.PendingRelight);
@@ -405,7 +408,7 @@ public class EditorLightingGatewayTests
         editor.UpdateRoomLighting(destinationRoom);
         lightingEvents.Clear();
 
-        EditorActions.MoveObjectToOtherRoom(secondLight, sourceRoom);
+        ObjectInteractiveCommands.MoveToRoom(editor, secondLight, sourceRoom);
 
         Assert.AreSame(sourceRoom, secondLight.Room);
         Assert.IsFalse(sourceRoom.PendingRelight);
@@ -421,7 +424,7 @@ public class EditorLightingGatewayTests
             secondLight
         };
 
-        EditorActions.RebuildLightsForObject(mixedRoomGroup);
+        editor.UpdateRoomsLighting(LitRooms.Of(mixedRoomGroup));
 
         Assert.AreEqual(1, lightingEvents.Count(lightingEvent => lightingEvent.Room == sourceRoom));
         Assert.AreEqual(1, lightingEvents.Count(lightingEvent => lightingEvent.Room == destinationRoom));
@@ -451,7 +454,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        EditorActions.MoveObject(camera, destinationRoom, new VectorInt2(1, 1));
+        new ObjectTransforms(editor).MoveToSector(camera, destinationRoom, new VectorInt2(1, 1));
 
         Assert.AreSame(destinationRoom, camera.Room);
         Assert.IsFalse(sourceRoom.PendingRelight);
@@ -663,7 +666,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        EditorActions.ResetObjectRotation(light);
+        new ObjectTransforms(editor).ResetRotation(light);
 
         Assert.AreEqual(0.0f, light.RotationX);
         Assert.AreEqual(0.0f, light.RotationY);
@@ -694,7 +697,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        EditorActions.ResetObjectRotation(light);
+        new ObjectTransforms(editor).ResetRotation(light);
 
         Assert.AreEqual(0.0f, light.RotationY);
         Assert.IsTrue(room.PendingRelight);
@@ -725,7 +728,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        EditorActions.ResetObjectRotation(staticInstance);
+        new ObjectTransforms(editor).ResetRotation(staticInstance);
 
         Assert.AreEqual(0.0f, staticInstance.RotationY);
         Assert.IsFalse(room.PendingRelight);
@@ -772,7 +775,7 @@ public class EditorLightingGatewayTests
 
         group.RotationY = 45.0f;
 
-        EditorActions.ResetObjectRotation(group);
+        new ObjectTransforms(editor).ResetRotation(group);
 
         Assert.AreEqual(0.0f, group.RotationY);
         Assert.AreEqual(30.0f, sourceLight.RotationY);
@@ -808,7 +811,7 @@ public class EditorLightingGatewayTests
 
         Assert.AreEqual(room.RoomGeometry.VertexPositions.Count, room.RoomGeometry.RelitVertexCount, "Entering the lighting mode lights the whole room.");
 
-        AssertPartial("moving a light", () => EditorActions.MoveObjectRelative(light, new Vector3(1024.0f, 0.0f, 0.0f)));
+        AssertPartial("moving a light", () => new ObjectTransforms(editor).MoveBy(light, new Vector3(1024.0f, 0.0f, 0.0f)));
         AssertPartial("undoing the move", editor.UndoManager.Undo);
         AssertPartial("redoing the move", editor.UndoManager.Redo);
         AssertPartial("changing a value", () => EditorActions.UpdateLight<float>(static (l, value) => l.Intensity == value, static (l, value) => l.Intensity = value, static _ => 0.8f, pushUndo: true));

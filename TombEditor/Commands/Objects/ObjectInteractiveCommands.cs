@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using TombEditor.Objects;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -13,6 +14,8 @@ using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Input;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 using Clipboard = System.Windows.Clipboard;
 using Keys = TombLib.Input.EditorKey;
 
@@ -87,8 +90,8 @@ internal static class ObjectInteractiveCommands
         table.Add("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, args => EditorActions.SplitSectorObjectOnSelection(args.Editor.SelectedObject as SectorBasedObjectInstance));
         table.Add("EditObjectTransform", "Edit object transform", CommandType.Objects, editObjectTransform);
         table.Add("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, AddGhostBlocksToSelection);
-        table.Add("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => EditorActions.SetStaticMeshesColorToRoomAmbientLight());
-        table.Add("SetStaticMeshesColor", "Set room static meshes color...", CommandType.Objects, args => EditorActions.SetStaticMeshesColor(args.Window));
+        table.Add("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => ColorStaticMeshes(args.Editor, null));
+        table.Add("SetStaticMeshesColor", "Set room static meshes color...", CommandType.Objects, args => PickColorOfStaticMeshes(args.Editor));
         table.Add("MakeQuickItemGroup", "Make quick itemgroup...", CommandType.Objects, MakeQuickItemGroup);
         table.Add("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors));
         table.Add("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, CopyStatistics);
@@ -139,7 +142,7 @@ internal static class ObjectInteractiveCommands
     public static void EditColor(CommandArgs args)
     {
         if (args.Editor.SelectedObject.CanBeColored())
-            EditorActions.EditColor(args.Window, (IColorable)args.Editor.SelectedObject);
+            new ObjectColors(args.Editor).Pick((IColorable)args.Editor.SelectedObject);
     }
 
     /// <summary>Rotates the selected object.</summary>
@@ -187,8 +190,29 @@ internal static class ObjectInteractiveCommands
     /// <param name="args">The arguments of the command.</param>
     public static void MoveToCurrentRoom(CommandArgs args)
     {
-        if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-            EditorActions.MoveObjectToOtherRoom((PositionBasedObjectInstance)args.Editor.SelectedObject, args.Editor.SelectedRoom);
+        if (args.Editor.SelectedObject is PositionBasedObjectInstance instance)
+            MoveToRoom(args.Editor, instance, args.Editor.SelectedRoom);
+    }
+
+    /// <summary>Moves an object to another room, where it stays at the same place of the level.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object.</param>
+    /// <param name="room">The room.</param>
+    public static void MoveToRoom(Editor editor, PositionBasedObjectInstance instance, Room room)
+        => CommandRefusedException.ReportOn(editor, () => ObjectServices.For(editor).MoveToRoom(instance, room));
+
+    /// <summary>Colors the static meshes of the selected rooms.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="color">The color, or <see langword="null"/> for the ambient light of each room.</param>
+    public static void ColorStaticMeshes(Editor editor, Vector3? color)
+        => ObjectServices.For(editor).ColorStaticMeshes([.. editor.SelectedRooms], color);
+
+    /// <summary>Asks for a color and gives it to the static meshes of the selected rooms.</summary>
+    /// <param name="editor">The editor.</param>
+    public static void PickColorOfStaticMeshes(Editor editor)
+    {
+        if (ServiceLocator.ResolveService<IColorPickerService>().PickColor(Vector3.Zero) is { } color)
+            ColorStaticMeshes(editor, color);
     }
 
     /// <summary>Selects the bookmarked object.</summary>

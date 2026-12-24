@@ -254,7 +254,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
             throw new CommandInvalidArgumentsException($"The sector ({x}, {z}) is a wall; place the light in a sector that is open.");
     }
 
-    // The editor keeps a dragged light inside its room and out of the walls (EditorActions.MoveObject); the command refuses what the editor would not do.
+    // The editor keeps a dragged light inside its room and out of the walls (ObjectTransforms.MoveTo); the command refuses what the editor would not do.
     private static void EnsureOpenPoint(Room room, Vector3 position)
     {
         LightSettingsRules.CheckFinite(position.X, "x");

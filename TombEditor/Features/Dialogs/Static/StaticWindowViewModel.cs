@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Numerics;
 using System.Windows.Media;
+using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.WPF;
@@ -182,11 +183,11 @@ public partial class StaticWindowViewModel : DialogViewModel
     public override void OnClosed()
     {
         if (DialogResult is not true && _staticMesh.Color != _originalColor)
-            EditorActions.ApplyObjectColor(_staticMesh, _originalColor);
+            new ObjectColors(_editor).Apply(_staticMesh, _originalColor);
     }
 
     // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
     [RelayCommand]
     private void PickColor()
-        => EditorActions.EditColor(null, _staticMesh, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
+        => new ObjectColors(_editor).Pick(_staticMesh, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
 }

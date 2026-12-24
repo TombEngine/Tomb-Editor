@@ -4,6 +4,7 @@ using TombEditor.Features.Dialogs.ImportedGeometryEditor;
 using TombEditor.Features.Dialogs.Moveable;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
+using TombEditor.Objects;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.WPF.Dialogs;
@@ -45,7 +46,7 @@ public sealed class DialogsClosedWithoutAChoiceTests
             _ => new ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, editor.Level.Settings, editor: editor)
         };
 
-        EditorActions.ApplyObjectColor((IColorable)instance, tried);
+        new ObjectColors(editor).Apply((IColorable)instance, tried);
 
         if (viewModel is ImportedGeometryWindowViewModel geometry)
             geometry.Color = System.Windows.Media.Color.FromRgb(255, 0, 0);

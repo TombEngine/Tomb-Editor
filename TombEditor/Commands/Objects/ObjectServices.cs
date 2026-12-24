@@ -7,11 +7,14 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Composition;
+using TombEditor.Objects;
 using TombEditor.Settings;
 using TombLib;
+using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF.Input;
 
 namespace TombEditor.Commands.Objects;
 
@@ -145,12 +148,12 @@ public sealed class ObjectServices : IObjectServices
         if (!CanRotate(target, axis))
             throw new CommandRefusedException($"The object cannot be rotated around the {axis} axis.", PopupType.Warning);
 
-        EditorActions.RotateObject(target, ToLegacy(axis), degrees);
+        new ObjectTransforms(Current).TurnBy(target, ToLegacy(axis), degrees, KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
     }
 
     /// <inheritdoc />
     public void Move(PositionBasedObjectInstance target, Vector3 delta)
-        => EditorActions.MoveObjectRelative(target, delta, new Vector3(), true);
+        => new ObjectTransforms(Current).MoveBy(target, delta);
 
     /// <inheritdoc />
     public void MoveToRoom(PositionBasedObjectInstance target, Room? room)

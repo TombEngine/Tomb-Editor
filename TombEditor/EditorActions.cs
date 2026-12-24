@@ -30,6 +30,8 @@ using TombEditor.Features.Dialogs.Sink;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.LevelResources;
+using TombEditor.Lighting;
+using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombEditor.Texturing;
@@ -89,111 +91,6 @@ namespace TombEditor
                     return false;
             }
         }
-
-        public static void ResetObjectRotation(PositionBasedObjectInstance obj, RotationAxis axis = RotationAxis.None)
-        {
-            if (!(obj is IRotateableY || obj is IRotateableYX || obj is IRotateableYXRoll)) return;
-            _editor.UndoManager.PushObjectTransformed(obj);
-
-            if (obj is IRotateableYX)
-            {
-                if (axis == RotationAxis.X || axis == RotationAxis.None)
-                    (obj as IRotateableYX).RotationX = 0;
-            }
-
-            if (obj is IRotateableY)
-            {
-                if (axis == RotationAxis.Y || axis == RotationAxis.None)
-                    (obj as IRotateableY).RotationY = 0;
-            }
-
-            if (obj is IRotateableYXRoll)
-            {
-                if (axis == RotationAxis.Roll || axis == RotationAxis.None)
-                    (obj as IRotateableYXRoll).Roll = 0;
-            }
-
-            RebuildLightsForObject(obj);
-            _editor.ObjectChange(obj, ObjectChangeType.Change);
-        }
-
-        public static void ResetObjectScale(PositionBasedObjectInstance obj)
-        {
-            if (!(obj is IScaleable || obj is ISizeable)) return;
-
-            _editor.UndoManager.PushObjectTransformed(obj);
-
-            if (obj is IScaleable scaleable)
-                scaleable.Scale = scaleable.DefaultScale;
-            else if (obj is ISizeable sizeable)
-                sizeable.Size = sizeable.DefaultSize;
-
-            _editor.ObjectChange(obj, ObjectChangeType.Change);
-        }
-
-        public static void ApplyObjectColor(IColorable obj, Vector3 color)
-        {
-            obj.Color = color;
-            NotifyObjectColorChanged(obj);
-        }
-
-        private static void NotifyObjectColorChanged(IColorable obj)
-        {
-            if (obj is ObjectInstance instance)
-            {
-                RebuildLightsForObject(instance);
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
-            }
-        }
-
-        private static List<(IColorable Colorable, Vector3 Color)> CaptureObjectColors(IColorable obj)
-        {
-            if (obj is ObjectGroup group)
-                return [.. group.OfType<IColorable>().Select(colorable => (colorable, colorable.Color))];
-
-            return [(obj, obj.Color)];
-        }
-
-        private static void RestoreObjectColors(IEnumerable<(IColorable Colorable, Vector3 Color)> colors)
-        {
-            foreach (var originalColor in colors)
-                originalColor.Colorable.Color = originalColor.Color;
-        }
-
-#nullable enable
-        public static void EditColor(IWindowOwner? owner, IColorable obj, Action<Vector3>? newColorCallback = null, bool recordUndo = true)
-        {
-            var originalColors = CaptureObjectColors(obj);
-            var initialColor = obj.Color * 0.5f;
-            _editor.ToggleHiddenSelection(true);
-
-            try
-            {
-                var picker = ServiceLocator.ResolveService<IColorPickerService>();
-                var selectedColor = picker.PickColor(initialColor, color => ApplyObjectColor(obj, color * 2.0f));
-                RestoreObjectColors(originalColors);
-
-                if (selectedColor is { } color)
-                {
-                    if (recordUndo && obj is PositionBasedObjectInstance instance)
-                        _editor.UndoManager.PushObjectPropertyChanged(instance);
-
-                    ApplyObjectColor(obj, color * 2.0f);
-                }
-                else
-                {
-                    NotifyObjectColorChanged(obj);
-                }
-
-                newColorCallback?.Invoke(selectedColor ?? initialColor);
-            }
-            finally
-            {
-                _editor.ToggleHiddenSelection(false);
-            }
-        }
-
-#nullable restore
 
         public static void AddTrigger(Room room, RectangleInt2 area, TriggerInstance trigger) =>
             AddTriggers(room, area, new List<TriggerInstance> { trigger });
@@ -357,170 +254,6 @@ namespace TombEditor
             EditEventSets(owner, false, box);
         }
 
-        public static Vector3 GetMovementPrecision(Keys modifierKeys)
-        {
-            if (modifierKeys.HasFlag(Keys.Control))
-                return new Vector3(0.0f);
-            if (modifierKeys.HasFlag(Keys.Shift))
-                return new Vector3(64.0f);
-            return new Vector3(512.0f, 128.0f, 512.0f);
-        }
-
-        public static void ScaleObject(IScaleable instance, float newScale, double quantization)
-        {
-            if (quantization != 0.0f)
-            {
-                double logScale = Math.Log(newScale);
-                double logQuantization = Math.Log(quantization);
-                logScale = Math.Round(logScale / logQuantization) * logQuantization;
-                newScale = (float)Math.Exp(logScale);
-            }
-
-            // Set some limits to scale
-            if (newScale < 1 / 64.0f)
-                newScale = 1 / 64.0f;
-            if (newScale > 128.0f)
-                newScale = 128.0f;
-            instance.Scale = newScale;
-
-            _editor.ObjectChange(_editor.SelectedObject, ObjectChangeType.Change);
-        }
-
-        public static void ResizeObject(ISizeable instance, Vector3 delta, double quantization)
-        {
-            if (quantization < 1.0f) quantization = 1.0f;
-
-            var newX = (float)MathC.Clamp(Math.Round((delta.X) / quantization) * quantization, 1 / 64.0f, float.MaxValue);
-            var newY = (float)MathC.Clamp(Math.Round((delta.Y) / quantization) * quantization, 1 / 64.0f, float.MaxValue);
-            var newZ = (float)MathC.Clamp(Math.Round((delta.Z) / quantization) * quantization, 1 / 64.0f, float.MaxValue);
-
-            instance.Size = new Vector3(newX, newY, newZ);
-            _editor.ObjectChange(_editor.SelectedObject, ObjectChangeType.Change);
-        }
-
-        public static void MoveObject(PositionBasedObjectInstance instance, Room targetRoom, VectorInt2 sector)
-        {
-            var sourceRoom = instance.Room;
-            _editor.UndoManager.PushObjectTransformed(instance);
-            sourceRoom.RemoveObject(_editor.Level, instance);
-            _editor.ObjectChange(instance, ObjectChangeType.Remove, sourceRoom);
-            PlaceObjectWithoutUpdate(targetRoom, sector, instance, updateLighting: false);
-
-            if (instance is LightInstance)
-                _editor.UpdateRoomsLighting([sourceRoom, targetRoom]);
-        }
-
-        public static void MoveObject(PositionBasedObjectInstance instance, Vector3 pos, Keys modifierKeys)
-        {
-            MoveObject(instance, pos, GetMovementPrecision(modifierKeys), modifierKeys.HasFlag(Keys.Alt));
-        }
-
-        public static void MoveObject(PositionBasedObjectInstance instance, Vector3 pos, Vector3 precision = new Vector3(), bool canGoOutsideRoom = false)
-        {
-            if (instance == null)
-                return;
-
-            // Limit movement precision
-            if (precision.X > 0.0f && pos.X != instance.Position.X)
-                pos.X = (float)Math.Round(pos.X / precision.X) * precision.X;
-            if (precision.Y > 0.0f && pos.Y != instance.Position.Y)
-                pos.Y = (float)Math.Round(pos.Y / precision.Y) * precision.Y;
-            if (precision.Z > 0.0f && pos.Z != instance.Position.Z)
-                pos.Z = (float)Math.Round(pos.Z / precision.Z) * precision.Z;
-
-            // Limit movement area
-            if (!canGoOutsideRoom)
-            {
-                float x = (float)Math.Floor(pos.X / Level.SectorSizeUnit);
-                float z = (float)Math.Floor(pos.Z / Level.SectorSizeUnit);
-
-                if (x < 0.0f || x > instance.Room.NumXSectors - 1 ||
-                    z < 0.0f || z > instance.Room.NumZSectors - 1)
-                    return;
-
-                Sector sector = instance.Room.Sectors[(int)x, (int)z];
-                if (sector.IsAnyWall)
-                    return;
-            }
-
-            // Update position
-            instance.Position = pos;
-
-            // Update state
-            RebuildLightsForObject(instance);
-            _editor.ObjectChange(instance, ObjectChangeType.Change);
-        }
-
-        public static void MoveObjectRelative(PositionBasedObjectInstance instance, Vector3 pos, Vector3 precision = new Vector3(), bool canGoOutsideRoom = false)
-        {
-            _editor.UndoManager.PushObjectTransformed(instance);
-            MoveObject(instance, instance.Position + pos, precision, canGoOutsideRoom);
-        }
-
-        public static void MoveObjectToOtherRoom(PositionBasedObjectInstance instance, Room newRoom)
-        {
-            if (instance == null)
-                return;
-
-            CommandRefusedException.ReportOn(_editor, () => ObjectCommands.MoveToRoom(instance, newRoom));
-        }
-
-        public static void RotateObject(ObjectInstance instance, RotationAxis axis, float angleInDegrees, float quantization = 0.0f, bool delta = true, bool disableUndo = false)
-        {
-            if(!disableUndo && instance is PositionBasedObjectInstance)
-                _editor.UndoManager.PushObjectTransformed((PositionBasedObjectInstance)instance);
-
-            if (quantization != 0.0f)
-                angleInDegrees = (float)(Math.Round(angleInDegrees / quantization) * quantization);
-
-            switch (axis)
-            {
-                case RotationAxis.Y:
-                    if (KeyboardState.ModifierKeys.HasFlag(Keys.Alt) && instance is ObjectGroup)
-                    {
-                        var og = (ObjectGroup)instance;
-                        og.RotateAsGroup(angleInDegrees + (delta ? og.RotationY : 0));
-                    }
-                    else
-                    {
-                        var rotateableY = instance as IRotateableY;
-                        if (rotateableY != null)
-                            rotateableY.RotationY = angleInDegrees + (delta ? rotateableY.RotationY : 0);
-                        else
-                            return;
-                    }
-
-                    break;
-                case RotationAxis.X:
-                    var rotateableX = instance as IRotateableYX;
-                    if (rotateableX == null)
-                        return;
-                    rotateableX.RotationX = angleInDegrees + (delta ? rotateableX.RotationX : 0);
-                    break;
-                case RotationAxis.Roll:
-                    var rotateableRoll = instance as IRotateableYXRoll;
-                    if (rotateableRoll == null)
-                        return;
-                    rotateableRoll.Roll = angleInDegrees + (delta ? rotateableRoll.Roll : 0);
-                    break;
-            }
-
-            // Update state
-            RebuildLightsForObject(instance);
-            _editor.ObjectChange(instance, ObjectChangeType.Change);
-        }
-
-        public static void RebuildLightsForObject(ObjectInstance instance)
-            => _editor.UpdateRoomsLighting(GetLightingRoomsForObject(instance));
-
-        public static IEnumerable<Room> GetLightingRoomsForObject(ObjectInstance instance)
-        {
-            return (instance is ObjectGroup group
-                ? group.OfType<LightInstance>().Select(light => light.Room)
-                : (instance is LightInstance) ? [instance.Room] : [])
-                .Distinct();
-        }
-
         public static void RenameObject(ObjectInstance instance, IWindowOwner owner)
         {
             if (instance == null)
@@ -552,12 +285,15 @@ namespace TombEditor
             }
         }
 
+        private static void EditObjectColor(IColorable instance)
+            => new ObjectColors(_editor).Pick(instance);
+
         public static void EditObject(ObjectInstance instance, IWindowOwner owner)
         {
             if (instance is MoveableInstance moveable)
             {
                 if (instance.CanBeColored() && KeyboardState.ModifierKeys.HasFlag(Keys.Control))
-                    EditColor(owner, moveable);
+                    EditObjectColor(moveable);
                 else
                     ObjectWindowEditing.Edit(_editor, instance, new MoveableWindowViewModel(moveable), owner);
             }
@@ -565,7 +301,7 @@ namespace TombEditor
             {
                 // Use static editing dialog only for levels whose statics have an OCB for now (bypass it if Ctrl/Alt key is pressed)
                 if (instance.CanBeColored() && (!_editor.Level.Settings.Engine.Objects.HasStaticOcb || KeyboardState.ModifierKeys.HasFlag(Keys.Control)))
-                    EditColor(owner, staticMesh);
+                    EditObjectColor(staticMesh);
                 else if (_editor.Level.Settings.Engine.Objects.HasStaticOcb)
                     ObjectWindowEditing.Edit(_editor, instance, new StaticWindowViewModel(staticMesh), owner);
                 else
@@ -607,7 +343,7 @@ namespace TombEditor
             else if (instance is ImportedGeometryInstance geometry)
             {
                 if (KeyboardState.ModifierKeys.HasFlag(Keys.Control))
-                    EditColor(owner, geometry);
+                    EditObjectColor(geometry);
                 else
                 {
                     var geometryViewModel = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindowViewModel(geometry, _editor.Level.Settings);
@@ -1102,7 +838,7 @@ namespace TombEditor
             room.AddObject(_editor.Level, instance);
 
             if (updateLighting)
-                RebuildLightsForObject(instance);
+                _editor.UpdateRoomsLighting(LitRooms.Of(instance));
 
             AllocateScriptIds(instance);
 
@@ -1159,7 +895,7 @@ namespace TombEditor
                 _editor.SelectedObject = instance;
 
             // Relight room just once
-            RebuildLightsForObject(instance);
+            _editor.UpdateRoomsLighting(LitRooms.Of(instance));
         }
 
         public static void SelectObjectsInArea(IWindowOwner owner, SectorSelection area, bool resetCurrentSelection = true)
@@ -2238,21 +1974,6 @@ namespace TombEditor
             _editor.BookmarkedObject = objectToBookmark;
             _editor.SendMessage("Object bookmarked: " + _editor.BookmarkedObject, PopupType.Info);
         }
-
-        public static void SetStaticMeshesColorToRoomAmbientLight()
-            => ObjectCommands.ColorStaticMeshes([.. _editor.SelectedRooms], null);
-
-#nullable enable
-        public static void SetStaticMeshesColor(IWindowOwner? owner)
-        {
-            var picker = ServiceLocator.ResolveService<IColorPickerService>();
-
-            if (picker.PickColor(Vector3.Zero) is not { } color)
-                return;
-
-            ObjectCommands.ColorStaticMeshes([.. _editor.SelectedRooms], color);
-        }
-#nullable restore
 
         public static void MakeQuickItemGroup(IWindowOwner owner)
         {

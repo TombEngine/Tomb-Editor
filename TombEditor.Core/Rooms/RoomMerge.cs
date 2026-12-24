@@ -5,8 +5,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.SectorStructs;
-using TombLib.Utils;
 
 namespace TombEditor.Rooms;
 

@@ -2,9 +2,10 @@
 
 using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
-using System;
 using System.Windows.Controls;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
+using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.Services;
 
@@ -111,7 +112,7 @@ internal static class MaterialObjectWpfContextMenu
 
             if (targetObject.Room != editor.SelectedRoom)
                 menu.Items.Add(Item("Move object to current room", null,
-                    () => EditorActions.MoveObjectToOtherRoom(pos, editor.SelectedRoom)));
+                    () => ObjectInteractiveCommands.MoveToRoom(editor, pos, editor.SelectedRoom)));
 
             menu.Items.Add(Item("Edit object transform", null,
                 () => HostedCommands.GetCommand("EditObjectTransform", editor).Execute(null)));
@@ -140,19 +141,19 @@ internal static class MaterialObjectWpfContextMenu
             && (targetObject is IRotateableY || targetObject is IRotateableYX || targetObject is IRotateableYXRoll))
         {
             menu.Items.Add(Item("Reset rotation (all axes)", "Actions/center_direction",
-                () => EditorActions.ResetObjectRotation(posR)));
+                () => new ObjectTransforms(editor).ResetRotation(posR)));
 
             if (targetObject is IRotateableY ry && ry.RotationY != 0.0f)
                 menu.Items.Add(Item("Reset rotation (Y axis)", null,
-                    () => EditorActions.ResetObjectRotation(posR, RotationAxis.Y)));
+                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.Y)));
 
             if (targetObject is IRotateableYX ryx && ryx.RotationX != 0.0f)
                 menu.Items.Add(Item("Reset rotation (X axis)", null,
-                    () => EditorActions.ResetObjectRotation(posR, RotationAxis.X)));
+                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.X)));
 
             if (targetObject is IRotateableYXRoll ryxr && ryxr.Roll != 0.0f)
                 menu.Items.Add(Item("Reset rotation (Roll axis)", null,
-                    () => EditorActions.ResetObjectRotation(posR, RotationAxis.Roll)));
+                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.Roll)));
         }
 
         // ----- Scale reset --------------------------------------------
@@ -162,7 +163,7 @@ internal static class MaterialObjectWpfContextMenu
         if (targetObject is PositionBasedObjectInstance posS && scaled)
         {
             menu.Items.Add(Item("Reset scale", null,
-                () => EditorActions.ResetObjectScale(posS)));
+                () => new ObjectTransforms(editor).ResetScale(posS)));
         }
 
         // ----- Triggers pointing at this object -----------------------

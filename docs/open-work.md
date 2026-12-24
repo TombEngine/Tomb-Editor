@@ -118,6 +118,8 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   the wall stays.
 - **The crop asks about portals and triggers although none goes**, for every room with a portal in a wall whose wall stays
   (`RoomResize.RemovesPortalsOrTriggers`; the command `rooms.crop` then wants `removeOutside`).
+- **The agent command that rotates a group depends on the keyboard of the user.** `ObjectServices.Rotate` reads whether Alt is held, which turns
+  the objects around the middle of the group; that is meant for the key commands alone.
 - **Undo of a new room while a trigger elsewhere still points at it.** The undo takes the room away and the trigger keeps the room that is
   gone. It takes an edit without an undo step to get there, such as the trigger window (`EditorActions.EditObject`): make a room, let an
   old trigger point at it in that window, press Ctrl+Z. `RoomStructureSnapshot.CanRestore` could refuse, as the undo of a new room did

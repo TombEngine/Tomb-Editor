@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Lighting;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -568,7 +569,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 scaleable.Scale = scale;
 
             placementRoom.AddObject(level, instance);
-            EditorActions.RebuildLightsForObject(instance);
+            editor.UpdateRoomsLighting(LitRooms.Of(instance));
 
             // Record newly placed position in the cache for subsequent distance checks within this stroke.
             context.PosCache[placementRoom].Add(new Vector2(placeX, placeZ));

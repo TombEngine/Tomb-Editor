@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Objects;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
@@ -373,7 +374,7 @@ internal static class GeometryInteractiveCommands
     {
         if (editor.SelectedObject is PositionBasedObjectInstance instance && part == SectorVerticalPart.QA)
         {
-            EditorActions.MoveObjectRelative(instance, new Vector3(0, amount, 0), new Vector3(), true);
+            new ObjectTransforms(editor).MoveBy(instance, new Vector3(0, amount, 0));
         }
         else if (editor.SelectedObject is GhostBlockInstance)
         {
