@@ -1,7 +1,6 @@
 #nullable enable
 
 using DarkUI.WPF.AvalonDock;
-using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;

@@ -4,27 +4,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Linq;
-using System.Numerics;
-using System.Runtime.CompilerServices;
-using System.Windows.Threading;
-using TombLib.Graphics;
-using TombLib.LevelData;
 using TombLib.LevelData.Engines;
-using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
-using WadTool.Features.Dialogs.AnimEditor.UndoSteps;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
@@ -32,16 +19,13 @@ using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
-/// <summary>Coordinates animation editing, playback and native WPF viewport tools.</summary>
+/// <summary>The window of the animation editor: puts the parts of the editor together, hears its messages for them, and has the undo, the save and the way the window closes.</summary>
 public partial class AnimationEditorWindowViewModel : DialogViewModel
 {
-    private readonly WadMoveableId _moveableId;
     private readonly AnimationEditor _editor;
     private readonly AnimationEditorContext _context;
     private readonly IMessenger _messenger;
     private readonly EditorToolWindows _toolWindows;
-
-    internal AnimationEditor Editor => _editor;
 
     private bool _undoPossible;
     private bool _redoPossible;
@@ -49,6 +33,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _hasBlending;
     [ObservableProperty] private bool _hasRootMotion;
     [ObservableProperty] private bool _hasSkinnedMeshes;
+
+    internal AnimationEditor Editor => _editor;
 
     /// <summary>Gets what the 3D view draws and how the playback moves it.</summary>
     public AnimationEditorViewOptions ViewOptions { get; }
@@ -98,11 +84,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Initializes the editor of the moveable that is the target of its session; the messenger of the program announces a change of the reference level.</summary>
     public AnimationEditorWindowViewModel(EditorSession session, WadTool.Configuration configuration, IReferenceLevelService referenceLevel, IMessenger messenger)
     {
-        _moveableId = (WadMoveableId)((WadObjectTarget)session.Target).Id;
         _messenger = messenger;
         _toolWindows = EditorToolWindows.Of(session);
         Configuration = configuration;
-        _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, _moveableId);
+        _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, (WadMoveableId)((WadObjectTarget)session.Target).Id);
         _context = new AnimationEditorContext(_editor, Notifications);
         _context.SavedChanged += OnSavedChanged;
         ViewOptions = new AnimationEditorViewOptions(_context);
@@ -135,11 +120,12 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _context.Attach(panel, timeline);
         Parameters.Attach(bezier);
 
-        panel.InitializeRendering(_editor, Configuration, WadAnimationPoses.GetSkin(_editor.Wad, _editor.Wad.Moveables[_moveableId]));
+        panel.InitializeRendering(_editor, Configuration, WadAnimationPoses.GetSkin(_editor.Wad, _editor.Moveable));
 
         Playback.Attach();
         panel.MeshSelected += OnMeshSelected;
         panel.GizmoPicked += (_, _) => { OnTransformTargetChanged(); _context.IsSaved = false; };
+
         // The signals of the parts of this editor come on its own messenger; a change of the reference level comes on the messenger of the program.
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationChangedMessage>(this, static (vm, message) => vm.OnAnimationChanged(message));
         _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationListChangedMessage>(this, static (vm, message) => vm.OnAnimationListChanged(message));
@@ -164,6 +150,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Sounds.UpdateReferenceLevel();
 
         AnimationList.Rebuild();
+
         if (AnimationList.Animations.Count > 0)
             AnimationList.SelectedAnim = AnimationList.Animations[0];
 
@@ -175,6 +162,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _context.IsSaved = true;
     }
 
+    /// <summary>Called by the window when it closed: nothing of the program reaches the editor any more.</summary>
     public void Detach()
     {
         Playback.StopTimer();

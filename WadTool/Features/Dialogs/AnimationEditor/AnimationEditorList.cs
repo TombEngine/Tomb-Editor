@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
-using System;
 using System.Linq;
 using System.Numerics;
 using TombLib.Graphics;

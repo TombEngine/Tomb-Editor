@@ -12,7 +12,6 @@ using TombLib.Wad;
 using TombLib.Wad.AnimationEditing;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
-using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 

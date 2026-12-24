@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using TombLib;
-using TombLib.Graphics;
 using WadTool.Features.Dialogs.AnimEditor.UndoSteps;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
