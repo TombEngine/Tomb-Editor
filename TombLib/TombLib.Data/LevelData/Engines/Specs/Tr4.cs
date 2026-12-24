@@ -105,6 +105,7 @@ internal static class Tr4
             HasBumpMaps = true,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasFaceForEachSide = false,
             HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static settings => settings.GameEnableExtraBlendingModes == true ? [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten] : TextureRules.ClassicBlendModes,

@@ -49,7 +49,6 @@ original game.
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
 | 27 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
-| 32 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
 | 33 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |
 | 36 | all but TEN | Room size 32 is allowed, "too big" or not offered, by place | One limit | read |
 | 37 | TR4, TRNG, TRNG CE, TEN | Four places disagree about script IDs. A placed object gets one in TR4, TRNG and TRNG CE. The name and the context menu show it, and pasted rooms get new ones, only in TRNG and TRNG CE. `objects.assign-script-id` also gives one in TEN, and refuses TR4 | One rule, after reading what each engine does with the IDs | read in the suite only |

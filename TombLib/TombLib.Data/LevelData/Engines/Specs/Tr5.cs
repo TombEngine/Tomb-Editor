@@ -96,6 +96,7 @@ internal static class Tr5
             HasBumpMaps = false,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasFaceForEachSide = false,
             HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static _ => TextureRules.ClassicBlendModes,

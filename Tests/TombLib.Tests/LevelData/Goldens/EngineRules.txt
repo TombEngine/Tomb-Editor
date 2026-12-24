@@ -631,7 +631,7 @@ room below the last one, in the level                          | 255       | 255
 room below the last one, beside the level of TRX               | nothing   | nothing   | nothing   | nothing   | nothing   | 256       | 256       | 256       | nothing   | nothing   | nothing
 
 == Faces and vertices of a room with a merged static mesh with two sides and a sprite == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-faces, as the editor counts them                                                         | 20        | 20        | 19        | 19        | 19        | 20        | 20        | 19        | 19        | 19        | 19
+faces, as the editor counts them                                                         | 23        | 23        | 19        | 19        | 19        | 23        | 23        | 19        | 19        | 19        | 23
 faces, as the compiler writes them                                                       | 23        | 23        | 19        | 19        | 19        | 23        | 23        | 19        | 19        | 19        | 23
 vertices, as the editor counts them                                                      | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24
 vertices, as the compiler writes them                                                    | 25        | 25        | 24        | 24        | 24        | 25        | 25        | 24        | 24        | 24        | 24

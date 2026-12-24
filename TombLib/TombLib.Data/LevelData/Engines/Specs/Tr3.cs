@@ -92,6 +92,7 @@ internal static class Tr3
             HasBumpMaps = false,
             GetsBumpMaps = false,
             HasDoubleSidedFaces = true,
+            HasFaceForEachSide = false,
             HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static _ => TextureRules.ClassicBlendModes,

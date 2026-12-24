@@ -100,6 +100,7 @@ internal static class TombEngine
             HasBumpMaps = true,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasFaceForEachSide = true,
             HasMaterials = true,
             HasAlphaBlending = true,
             BlendModes = static _ => [.. TextureRules.ClassicBlendModes, BlendMode.Subtract, BlendMode.Exclude, BlendMode.Screen, BlendMode.Lighten, BlendMode.AlphaTest, BlendMode.Distortion],

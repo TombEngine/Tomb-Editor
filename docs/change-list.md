@@ -289,6 +289,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | new warning (TR1, TR2) | The editor said that a room takes 65536 vertices. The game has places for 1500, and more overwrite its memory | The build warns above 1500, with the number that the room has. The statistics bar and `rules.get` show 1500. Faces share their corners, so only a room with much imported geometry or many merged static meshes gets there. The level is built as before |
 | new warning (TR4 without TRNG, TR5) | A level could have 32767 texture infos without a warning. The faces of rooms can name 16384 of them, and a face with a higher one shows another texture | The build warns above 16384, and so do the statistics bar and `rules.get`. The level is built as before |
 | fix (TR5) | The 3D view did not find the sky object of the wad, because it looked for it in another slot | With "Horizon" on, the 3D view shows the horizon of a TR5 wad behind rooms with a sky. The level is the same |
+| fix (TR1, TR2, TR1X, TR2X, TombEngine) | The number of faces of a room in the statistics bar left out the second side of double-sided faces: in TombEngine everywhere, in the others on static meshes that are merged into the room | It counts the faces that the level gets, in the statistics bar and in the agent commands |
 
 ## WadTool
 

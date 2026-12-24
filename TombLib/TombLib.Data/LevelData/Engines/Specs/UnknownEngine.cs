@@ -45,7 +45,8 @@ internal static class UnknownEngine
 
         Textures = Tr1.Spec.Textures with
         {
-            HasDoubleSidedFaces = true
+            HasDoubleSidedFaces = true,
+            HasFaceForEachSide = false
         },
 
         Files = Tr1.Spec.Files with

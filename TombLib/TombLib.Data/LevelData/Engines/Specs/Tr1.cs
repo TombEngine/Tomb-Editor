@@ -96,6 +96,7 @@ internal static class Tr1
             HasBumpMaps = false,
             GetsBumpMaps = false,
             HasDoubleSidedFaces = false,
+            HasFaceForEachSide = true,
             HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static settings => settings.GameEnableExtraBlendingModes == true ? TextureRules.ClassicBlendModes : [BlendMode.Normal],
