@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
@@ -81,8 +82,8 @@ public partial class EngineRulesGoldenTests
             return probe.BesideTheLevel("GenerateTrxTexPages").Count > 0;
         });
         table.Ask("areas that two pieces of one picture of 128 pixels take in it, on imported geometry with mapped coordinates",
-            game => CompilerStateText.Entries(CompilerStateText.Property(CompilerStateText.RequiredField(textures.For(game).Table<object>("_textureInfoManager"), game == TRVersion.Game.TombEngine ? "_parentRoomTextureAreas" : "_parentTextures"), "Parents"))
-                .Where(static area => area is not null && CompilerStateText.Property(area, "Texture") is ImportedGeometryTexture).Select(static area => CompilerStateText.Property(area!, "Area")));
+            game => ((TextureCollector)CompilerStateText.RequiredField(textures.For(game).Table<object>("_textureInfoManager"), "_collector")).GetAreas(TextureDestination.RoomOrAggressive).Parents
+                .Where(static area => area.Texture is ImportedGeometryTexture).Select(static area => (object?)area.Area));
     }
 
     private static void AskAboutSounds(EngineTable table, ProbeLevel plain)

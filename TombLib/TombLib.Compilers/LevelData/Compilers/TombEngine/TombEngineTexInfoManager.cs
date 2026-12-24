@@ -48,12 +48,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         public int UvRotateCount => _animatedSequences.Count(seq => seq.Origin.IsUvRotate);
 
-        // List of parent textures should contain all "ancestor" texture areas in which all variations
-        // are placed, including mirrored and rotated ones.
+        // Gathers the texture areas that the faces show.
 
-        private readonly TextureAreaCollection _parentRoomTextureAreas = new(TexInfoLookupRules.TombEngine);
-        private readonly TextureAreaCollection _parentMoveableTextureAreas = new(TexInfoLookupRules.TombEngine);
-        private readonly TextureAreaCollection _parentStaticTextureAreas = new(TexInfoLookupRules.TombEngine);
+        private readonly TextureCollector _collector;
 
         // MaxTileSize defines maximum size to which parent can be inflated by incoming child, if
         // inflation is allowed.
@@ -188,6 +185,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     .Where(s => s.Frames.Any(f => usedStaticsTextures.Contains(f.Texture))), TextureDestination.Static);
             }
 
+            _collector = new TextureCollector(TexInfoLookupRules.TombEngine, _animations, _counter);
         }
 
         // Gets the texture info for what a face asks for.
@@ -197,28 +195,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (_dataHasBeenLaidOut)
                 throw new InvalidOperationException("Data has been already laid out for this TexInfoManager. Reinitialize it if you want to restart texture collection.");
 
-            return _animations.Find(request) ?? AddOrdinaryTexture(request);
-        }
-
-        // Gets the texture info of an area that belongs to no animation, a new one when no face showed the area before.
-
-        private FaceTexture AddOrdinaryTexture(TextureRequest request)
-        {
-            var parentTextures = request.Destination switch
-            {
-                TextureDestination.Moveable => _parentMoveableTextureAreas,
-                TextureDestination.Static => _parentStaticTextureAreas,
-                _ => _parentRoomTextureAreas
-            };
-
-            if (parentTextures.Find(request) is not { } match)
-            {
-                match = parentTextures.Add(request);
-                match.Child.TexInfoIndex = _counter.Take();
-            }
-
-            match.Parent.Use(request);
-            return new FaceTexture(match.Child.TexInfoIndex, match.Rotation);
+            return _collector.Add(request);
         }
 
         // Maps parent texture areas on the proposed texture map.
@@ -590,9 +567,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
             PrepareAnimatedTextures();
 
             // Subdivide textures in 3 blocks: room, objects, bump
-            var roomTextures = _parentRoomTextureAreas.Parents;
-            var moveablesTextures = _parentMoveableTextureAreas.Parents;
-            var staticsTextures = _parentStaticTextureAreas.Parents;
+            var roomTextures = _collector.GetAreas(TextureDestination.RoomOrAggressive).Parents;
+            var moveablesTextures = _collector.GetAreas(TextureDestination.Moveable).Parents;
+            var staticsTextures = _collector.GetAreas(TextureDestination.Static).Parents;
 
             // Cleanup duplicated parent areas.
             if (!_level.Settings.FastMode)
@@ -734,9 +711,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
 			}
 
 			// Process texture sets
-			ProcessAreas(_parentRoomTextureAreas.Parents);
-			ProcessAreas(_parentMoveableTextureAreas.Parents);
-			ProcessAreas(_parentStaticTextureAreas.Parents);
+			ProcessAreas(_collector.GetAreas(TextureDestination.RoomOrAggressive).Parents);
+			ProcessAreas(_collector.GetAreas(TextureDestination.Moveable).Parents);
+			ProcessAreas(_collector.GetAreas(TextureDestination.Static).Parents);
 
 			// Process animated textures
 			for (int n = 0; n < _shownAnimations.Count; n++)

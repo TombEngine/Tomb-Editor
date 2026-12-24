@@ -48,10 +48,9 @@ namespace TombLib.LevelData.Compilers.Util
 
         public int UvRotateCount => _animTextureSequences.Count(seq => seq.Origin.IsUvRotate);
 
-        // List of parent textures should contain all "ancestor" texture areas in which all variations
-        // are placed, including mirrored and rotated ones.
+        // Gathers the texture areas that the faces show.
 
-        private readonly TextureAreaCollection _parentTextures = new(TexInfoLookupRules.Classic);
+        private readonly TextureCollector _collector;
 
         // MaxTileSize defines maximum size to which parent can be inflated by incoming child, if
         // inflation is allowed.
@@ -197,6 +196,7 @@ namespace TombLib.LevelData.Compilers.Util
             };
 
             _animations.Prepare(_level.Settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
+            _collector = new TextureCollector(TexInfoLookupRules.Classic, _animations, _counter);
         }
 
         // Gets the texture info for what a face asks for.
@@ -225,21 +225,7 @@ namespace TombLib.LevelData.Compilers.Util
                 request = request with { Area = texture };
             }
 
-            return _animations.Find(request) ?? AddOrdinaryTexture(request);
-        }
-
-        // Gets the texture info of an area that belongs to no animation, a new one when no face showed the area before.
-
-        private FaceTexture AddOrdinaryTexture(TextureRequest request)
-        {
-            if (_parentTextures.Find(request) is not { } match)
-            {
-                match = _parentTextures.Add(request);
-                match.Child.TexInfoIndex = _counter.Take();
-            }
-
-            match.Parent.Use(request);
-            return new FaceTexture(match.Child.TexInfoIndex, match.Rotation);
+            return _collector.Add(request);
         }
 
         // Maps parent texture areas on the proposed texture map.
@@ -433,7 +419,11 @@ namespace TombLib.LevelData.Compilers.Util
             var objectsTextures = new List<ParentTextureArea>();
             var bumpedTextures = new List<ParentTextureArea>();
 
-            foreach (var area in _parentTextures.Parents.Concat(_shownAnimations.SelectMany(animation => animation.Areas.Parents)))
+            var areas = _collector.GetAreas(TextureDestination.RoomOrAggressive).Parents
+                .Concat(_collector.GetAreas(TextureDestination.Object).Parents)
+                .Concat(_shownAnimations.SelectMany(animation => animation.Areas.Parents));
+
+            foreach (var area in areas)
             {
                 if (area.Destination != TextureDestination.RoomOrAggressive)
                     objectsTextures.Add(area);
@@ -481,8 +471,10 @@ namespace TombLib.LevelData.Compilers.Util
 
             _objectTextures = new SortedDictionary<int, ObjectTexture>();
 
-            TextureAlpha.Resolve(_parentTextures.Parents, hasAlphaBlending);
-            foreach (var parent in _parentTextures.Parents)
+            ParentTextureArea[] areas = [.. _collector.GetAreas(TextureDestination.RoomOrAggressive).Parents, .. _collector.GetAreas(TextureDestination.Object).Parents];
+
+            TextureAlpha.Resolve(areas, hasAlphaBlending);
+            foreach (var parent in areas)
                 foreach (var child in parent.Children)
                     if (!_objectTextures.ContainsKey(child.TexInfoIndex))
                     {
