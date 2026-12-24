@@ -1,10 +1,11 @@
 # Where the suite and the engines disagree
 
 Found by comparing the rules of the editor with the sources of the engines: TRX, tomb3-legacy, tomb4-legacy, tomb5, TR2Main, TRNG
-Community Edition and TombEngine. Nothing on this page is corrected yet, and nothing was tried in a game. Every correction changes what
-the suite does, so each one is a commit of its own. The reports with file and line are in [engine-checks](engine-checks/).
+Community Edition and TombEngine. An entry that is corrected leaves this page, and [change-list.md](change-list.md) says what changed for
+a builder. Almost nothing was tried in a game. Every correction changes what the suite does, so each one is a commit of its own. The reports
+with file and line are in [engine-checks](engine-checks/).
 
-The corrections get a pull request of their own, after the one that only moves the rules. An entry goes in when all of this is done:
+An entry is corrected when all of this is done:
 
 1. It was read again in the source of the engine by someone who did not write the entry, and that person tried to prove it wrong.
 2. Where more than one source exists, they agree, or the entry says which one counts and why.
@@ -17,6 +18,15 @@ An entry that fails one of these stays on this page.
 
 How sure: **read** = both sides were read in the source; **file** = seen in a compiled level; **doubt** = the source at hand may differ from the
 original game.
+
+## Decided
+
+The owner of the suite decided these. They are not open any more:
+
+- TR1 takes an antitrigger as a plain trigger, and TR5 does nothing with a secret trigger. The editor does not offer them. A level that has
+  them keeps them, the compiler writes them as before, and the build warns.
+- Where the build worked so far, a limit of an engine is a warning and no refusal. The level is built as before.
+- TR3 warns above the 1500 vertices of the original game, although the exe in the template of the suite has room for 12000. The warning says so.
 
 ## 1. The game can crash or read wrong memory
 
