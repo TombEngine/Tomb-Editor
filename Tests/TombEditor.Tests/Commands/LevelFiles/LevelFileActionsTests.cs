@@ -94,8 +94,11 @@ public sealed class LevelFileActionsTests
             Open(log, "half a level", [], static s =>
             {
                 string path = s.CreateLevel("other.prj2");
+                byte[] level = File.ReadAllBytes(path);
+                ReadOnlySpan<byte> lastChunk = "TeGameVersion"u8;
 
-                File.WriteAllBytes(path, File.ReadAllBytes(path)[..200]);
+                // A debug build stops at the first problem and a release build reads on. Behind the name of a chunk both find the end of the file.
+                File.WriteAllBytes(path, level[..(level.AsSpan().IndexOf(lastChunk) + lastChunk.Length)]);
                 return path;
             });
             Open(log, "a file that is gone", [], static s =>

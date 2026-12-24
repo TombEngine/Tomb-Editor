@@ -41,7 +41,7 @@
   recent files []
 == half a level
   operation 'Open level'
-  operation ended: Failed|There was an error. Message: Index was outside the bounds of the array.
+  operation ended: Failed|There was an error. Message: Unable to read beyond the end of the stream.
   returns False
   level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
   recent files []
