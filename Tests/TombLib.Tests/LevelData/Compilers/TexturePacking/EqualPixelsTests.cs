@@ -109,13 +109,11 @@ public sealed class EqualPixelsTests
 
         var classicManager = new TexInfoManager(level, reporter, 256);
         int[] indices = [.. faces.Select(face => classicManager.AddTexture(new TextureRequest(face, TextureDestination.RoomOrAggressive, false)).TexInfoIndex)];
-        classicManager.LayOutAllData(level.Settings.GameVersion);
-        var infos = (System.Collections.IDictionary)CompilerStateText.RequiredField(classicManager, "_objectTextures");
+        classicManager.LayOutAllData();
+        var infos = (ClassicTexInfo[])CompilerStateText.RequiredField(classicManager, "_texInfos");
 
         // The corners hold whole pixels in the upper byte.
-        return (classicManager.RoomPages,
-            [.. indices.Select(index => Bounds(((VectorInt2[])CompilerStateText.RequiredField(infos[index] ?? throw new AssertFailedException("The face has no texture info."), "TexCoord"))
-                .Select(corner => new Vector2(corner.X, corner.Y) / 256.0f)))]);
+        return (classicManager.RoomPages, [.. indices.Select(index => Bounds(infos[index].Corners.Select(corner => new Vector2(corner.X, corner.Y) / 256.0f)))]);
     }
 
     private static Rectangle2 Bounds(IEnumerable<Vector2> corners)

@@ -1,633 +1,261 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
-using System.IO;
 using System.Linq;
-using System.Numerics;
-using System.Threading.Tasks;
 using TombLib.IO;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
-namespace TombLib.LevelData.Compilers.Util
+namespace TombLib.LevelData.Compilers.Util;
+
+/// <summary>
+/// The texture packer of the classic engines. First each face asks for its texture with <see cref="AddTexture"/>, then <see cref="LayOutAllData"/> puts all textures onto pages. Afterwards the pages, the
+/// texture infos and the animations can go into the level file.
+/// </summary>
+public class TexInfoManager
 {
-    public class TexInfoManager
+    private const int DefaultMaxTileSize = 256;
+
+    // The largest width and height of the texture of one face, in pixels.
+    private const float MaxFaceSize = 256.0f;
+
+    private readonly Level _level;
+    private readonly IProgressReporter _progressReporter;
+    private readonly int _maxTileSize;
+    private readonly TexInfoCounter _counter = new();
+    private readonly TextureAnimations _animations;
+    private readonly TextureCollector _collector;
+
+    private bool _dataHasBeenLaidOut;
+    private IReadOnlyList<AnimatedSequence> _animatedSequences = [];
+    private ClassicTexInfo[] _texInfos = [];
+
+    /// <summary>Starts with no textures.</summary>
+    /// <param name="level">The level.</param>
+    /// <param name="progressReporter">Takes the warnings.</param>
+    /// <param name="maxTileSize">The largest side of a texture with its border, in pixels. A size that is no power of two counts as 256.</param>
+    public TexInfoManager(Level level, IProgressReporter progressReporter, int maxTileSize = -1)
     {
-        private const int _minimumPadding = 1;
-        private const int _minimumTileSize = 256;
-        private const float _animTextureLookupMargin = 5.0f;
+        LevelSettings settings = level.Settings;
 
-        // We need to keep level reference for padding and bumpmap references.
+        _level = level;
+        _progressReporter = progressReporter;
+        _maxTileSize = maxTileSize > 0 && MathC.IsPowerOf2(maxTileSize) ? maxTileSize : DefaultMaxTileSize;
 
-        protected readonly Level _level;
-        protected readonly IProgressReporter _progressReporter;
-
-        // Defines if all data has been laid out and texture manager is in finalized state.
-        // If user tries to add textures after that, texture manager will throw an exception.
-
-        private bool _dataHasBeenLaidOut = false;
-
-        // Numbers the texture infos.
-
-        private readonly TexInfoCounter _counter = new();
-
-        // Finds the animation that a face shows. Only the animations that faces show go into the level.
-
-        private readonly TextureAnimations _animations;
-
-        // Those animations in the order of the level file.
-
-        private List<TextureAnimation> _shownAnimations = [];
-
-        // UVRotate count should be placed after anim texture data to identify how many first anim seqs
-        // should be processed using UVRotate engine function
-
-        public int UvRotateCount => _animTextureSequences.Count(seq => seq.Origin.IsUvRotate);
-
-        // Gathers the texture areas that the faces show.
-
-        private readonly TextureCollector _collector;
-
-        // MaxTileSize defines maximum size to which parent can be inflated by incoming child, if
-        // inflation is allowed.
-
-        private ushort MaxTileSize = _minimumTileSize;
-
-        // If padding value is 0, 1 px padding will be forced on object textures anyway,
-        // because yet we don't have a mechanism to specify UV adjustment in converted WADs.
-
-        private ushort _padding = 8;
-
-        public int TexInfoCount => _counter.Count;
-
-        // Final texture pages and its counters
-
-        public int NumRoomPages { get; private set; }
-        public ImageC RoomPages { get; private set; }
-
-        public int NumObjectsPages { get; private set; }
-        public ImageC ObjectsPages { get; private set; }
-
-        public int NumBumpPages { get; private set; }
-        public ImageC BumpPages { get; private set; }
-
-        // Precompiled object textures are kept in this dictionary.
-
-        private SortedDictionary<int, ObjectTexture> _objectTextures;
-
-        // The sequences that the level file lists are kept separately to avoid
-        // messing up after texture page cleanup.
-
-        private List<AnimatedSequence> _animTextureSequences = [];
-
-        // Expose the latter publicly, because TRNG compiler needs it
-        public ReadOnlyCollection<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<ushort>>> AnimatedTextures
+        _animations = new TextureAnimations(TexInfoLookupRules.Classic, _maxTileSize, settings.AnimatedTextureSets, _counter)
         {
-            get
-            {
-                var result = new List<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<ushort>>>();
-                foreach (var sequence in _animTextureSequences)
-                    result.Add(new KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<ushort>>
-                        (sequence.Origin, sequence.Frames.Select(frame => (ushort)frame.TexInfoIndex).ToList().AsReadOnly()));
-                return result.AsReadOnly();
-            }
+            FindCopies = settings.RemapAnimatedTextures && !settings.FastMode,
+            ScrollTrianglesAsQuads = settings.Engine.Textures.Plays(AnimatedTextureAnimationType.UVRotate)
+        };
+
+        _animations.Prepare(settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
+        _collector = new TextureCollector(TexInfoLookupRules.Classic, _animations, _counter);
+    }
+
+    /// <summary>Gets the number of texture infos.</summary>
+    public int TexInfoCount
+        => _counter.Count;
+
+    /// <summary>Gets the number of sequences that scroll. They are the first ones.</summary>
+    public int UvRotateCount
+        => _animatedSequences.Count(static sequence => sequence.Origin.IsUvRotate);
+
+    /// <summary>Gets the number of pages of the rooms.</summary>
+    public int NumRoomPages { get; private set; }
+
+    /// <summary>Gets the pages of the rooms, one below the other.</summary>
+    public ImageC RoomPages { get; private set; }
+
+    /// <summary>Gets the number of pages of the objects, after <see cref="UpdateTiles"/> with those of the sprites.</summary>
+    public int NumObjectsPages { get; private set; }
+
+    /// <summary>Gets the pages of the objects, one below the other.</summary>
+    public ImageC ObjectsPages { get; private set; }
+
+    /// <summary>Gets the number of pages of the rooms whose textures have bump maps. There are as many pages with the bump maps.</summary>
+    public int NumBumpPages { get; private set; }
+
+    /// <summary>Gets the pages of the rooms whose textures have bump maps, one below the other, and then the pages with the bump maps.</summary>
+    public ImageC BumpPages { get; private set; }
+
+    /// <summary>Gets the animated texture set of each sequence with the texture infos of its frames.</summary>
+    public ReadOnlyCollection<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<ushort>>> AnimatedTextures
+        => _animatedSequences.Select(static sequence => KeyValuePair.Create(sequence.Origin, sequence.Frames.Select(static frame => (ushort)frame.TexInfoIndex).ToList().AsReadOnly()))
+            .ToList().AsReadOnly();
+
+    /// <summary>Gets the texture info for what a face asks for.</summary>
+    /// <param name="request">What the face asks for.</param>
+    /// <returns>The texture info. A face whose texture is larger than a page or lies outside of its picture gets the first one of the level.</returns>
+    /// <exception cref="InvalidOperationException">The textures are on their pages already.</exception>
+    public FaceTexture AddTexture(TextureRequest request)
+    {
+        if (_dataHasBeenLaidOut)
+            throw new InvalidOperationException("Data has been already laid out for this TexInfoManager. Reinitialize it if you want to restart texture collection.");
+
+        TextureArea area = request.Area;
+
+        if (request.IsForTriangle ? area.AreTriangleCoordsOutOfBounds(MaxFaceSize) : area.AreQuadCoordsOutOfBounds(MaxFaceSize))
+        {
+            _progressReporter.ReportWarn("Texture (" + area.TexCoord0 + ", " + area.TexCoord1 + ", " + area.TexCoord2 + ", " + area.TexCoord3 + ") is out of bounds and will be ignored.");
+            return new FaceTexture();
         }
 
-        private class ObjectTexture
+        if (area.ParentArea.Width > _maxTileSize || area.ParentArea.Height > _maxTileSize)
         {
-            public int Tile;
-            public VectorInt2[] TexCoord = new VectorInt2[4];
-            public ushort UVAdjustmentFlag;
+            _progressReporter.ReportWarn("Texture (" + area.TexCoord0 + ", " + area.TexCoord1 + ", " + area.TexCoord2 + ", " + area.TexCoord3 + ") has incorrect parent area which has been reset. "
+                + "Possibly UV-mapped mesh with texture bigger than " + _maxTileSize + " in size.");
 
-            public bool IsForTriangle;
-            public bool IsForRoom;
-            public BlendMode BlendMode;
-            public BumpMappingLevel BumpLevel;
-
-            public ObjectTexture(ParentTextureArea parent, ChildTextureArea child, TRVersion.Game version, float maxTextureSize)
-            {
-                BlendMode = child.BlendMode;
-                BumpLevel = EngineSpec.OfOrUnknown(version).Textures.GetsBumpMaps ? parent.GetBumpLevel() : BumpMappingLevel.None;
-                IsForRoom = parent.Destination == TextureDestination.RoomOrAggressive;
-                ClassicFileFormat format = ClassicFileFormat.Of(version);
-
-                IsForTriangle = child.IsForTriangle;
-                Tile = parent.Page;
-                UVAdjustmentFlag = (ushort)TextureExtensions.GetTextureShapeType(child.RelCoord, IsForTriangle);
-
-                // At first, collect absolute coords
-                var coords = new Vector2[4];
-                for (int i = 0; i < child.RelCoord.Length; i++)
-                {
-                    coords[i] = child.RelCoord[i] + parent.PicturePosition;
-
-                    // If padding exists, apply half-pixel blow-up as countermeasure for hardcoded TR4-5 AdjustUV mapping correction.
-                    if (format.CompensatesTextureAdjustment)
-                        coords[i] -= IsForTriangle ? TextureExtensions.CompensationTris[UVAdjustmentFlag, i] :
-                                                     TextureExtensions.CompensationQuads[UVAdjustmentFlag, i];
-                }
-
-                // TR3 uses unique texel alignment algorithm without which all textures tend to break.
-                // But for some reason texel alignment without padding breaks adjacent textures
-                // in TR3, so bypass it for such cases. This remains the case in TR3X - offer an
-                // alternative in the future via the injector.
-
-                if (format.HasHalfPixelTextureCorners)
-                {
-                    for (int i = 0; i < child.RelCoord.Length; i++)
-                        coords[i] -= new Vector2(0.5f);
-                }
-                else
-                {
-                    // If no padding exists, natively chop 0.5px from every side.
-                    // This works better than Core's clunky AdjustUV method.
-
-                    if (parent.Padding.IsNone)
-                        coords = MathC.CorrectTexCoords(coords, IsForTriangle, 0.5f);
-                }
-
-                for (int i = 0; i < child.RelCoord.Length; i++)
-                {
-                    // Clamp coordinates that are possibly out of bounds
-                    coords[i].X = (float)MathC.Clamp(coords[i].X, 0, maxTextureSize);
-                    coords[i].Y = (float)MathC.Clamp(coords[i].Y, 0, maxTextureSize);
-
-                    // Pack coordinates into 2-byte set (whole and frac parts)
-                    TexCoord[i] = new VectorInt2((((int)Math.Truncate(coords[i].X)) << 8) + (int)(Math.Floor(coords[i].X % 1.0f * 255.0f)),
-                                                 (((int)Math.Truncate(coords[i].Y)) << 8) + (int)(Math.Floor(coords[i].Y % 1.0f * 255.0f)));
-                }
-
-                if (child.IsForTriangle)
-                    TexCoord[3] = TexCoord[2];
-            }
-
-            public Rectangle2 GetRect()
-            {
-                if (IsForTriangle)
-                    return Rectangle2.FromCoordinates(TexCoord[0], TexCoord[1], TexCoord[2]);
-                else
-                    return Rectangle2.FromCoordinates(TexCoord[0], TexCoord[1], TexCoord[2], TexCoord[3]);
-            }
+            area.ParentArea = Rectangle2.Zero;
+            request = request with { Area = area };
         }
 
-        public TexInfoManager(Level level, IProgressReporter progressReporter, int maxTileSize = -1)
-        {
-            _level = level;
-            _padding = (ushort)level.Settings.TexturePadding;
-            _progressReporter = progressReporter;
+        return _collector.Add(request);
+    }
 
-            if (maxTileSize > 0 && MathC.IsPowerOf2(maxTileSize))
-            {
-                MaxTileSize = (ushort)maxTileSize;
-            }
+    /// <summary>Puts all textures onto pages and makes the texture infos and the animations.</summary>
+    public void LayOutAllData()
+    {
+        if (_dataHasBeenLaidOut)
+            return;
+
+        _dataHasBeenLaidOut = true;
+
+        LevelSettings settings = _level.Settings;
+        List<TextureAnimation> animations = ListAnimations();
+        List<ParentTextureArea> roomAreas = [];
+        List<ParentTextureArea> bumpedAreas = [];
+        List<ParentTextureArea> objectAreas = [];
+
+        IEnumerable<ParentTextureArea> areas = _collector.GetAreas(TextureDestination.RoomOrAggressive).Parents
+            .Concat(_collector.GetAreas(TextureDestination.Object).Parents)
+            .Concat(animations.SelectMany(static animation => animation.Areas.Parents));
+
+        foreach (ParentTextureArea area in areas)
+        {
+            if (area.Destination == TextureDestination.Object)
+                objectAreas.Add(area);
+            else if (GetBumpLevel(area) != BumpMappingLevel.None)
+                bumpedAreas.Add(area);
             else
-            {
-                MaxTileSize = _minimumTileSize;
-            }
-
-            _animations = new TextureAnimations(TexInfoLookupRules.Classic, MaxTileSize, _level.Settings.AnimatedTextureSets, _counter)
-            {
-                FindCopies = _level.Settings.RemapAnimatedTextures && !_level.Settings.FastMode,
-                ScrollTrianglesAsQuads = _level.Settings.Engine.Textures.Plays(AnimatedTextureAnimationType.UVRotate)
-            };
-
-            _animations.Prepare(_level.Settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
-            _collector = new TextureCollector(TexInfoLookupRules.Classic, _animations, _counter);
+                roomAreas.Add(area);
         }
 
-        // Gets the texture info for what a face asks for.
-
-        public FaceTexture AddTexture(TextureRequest request)
+        if (!settings.FastMode)
         {
-            if (_dataHasBeenLaidOut)
-                throw new InvalidOperationException("Data has been already laid out for this TexInfoManager. Reinitialize it if you want to restart texture collection.");
-
-            var texture = request.Area;
-            var isForTriangle = request.IsForTriangle;
-
-            if ((isForTriangle && texture.AreTriangleCoordsOutOfBounds(256.0f)) || (!isForTriangle && texture.AreQuadCoordsOutOfBounds(256.0f)))
-            {
-                _progressReporter.ReportWarn("Texture (" + texture.TexCoord0 + ", " + texture.TexCoord1 + ", " + 
-                    texture.TexCoord2 + ", " + texture.TexCoord3 + ") is out of bounds and will be ignored.");
-                return new FaceTexture();
-            }
-
-            if (texture.ParentArea.Width > MaxTileSize || texture.ParentArea.Height > MaxTileSize)
-            {
-                _progressReporter.ReportWarn("Texture (" + texture.TexCoord0 + ", " + texture.TexCoord1 + ", " + 
-                    texture.TexCoord2 + ", " + texture.TexCoord3 + ") has incorrect parent area which has been reset. " + 
-                    "Possibly UV-mapped mesh with texture bigger than " + MaxTileSize + " in size.");
-                texture.ParentArea = Rectangle2.Zero;
-                request = request with { Area = texture };
-            }
-
-            return _collector.Add(request);
+            roomAreas = EqualPictures.Unite(roomAreas);
+            objectAreas = EqualPictures.Unite(objectAreas);
+            bumpedAreas = EqualPictures.Unite(bumpedAreas);
         }
 
-        // Maps parent texture areas on the proposed texture map.
-        // This step only prepares for actual image data layout, actual layout is done in BuildTextureMap.
+        if (settings.AgressiveTexturePacking)
+            roomAreas = SortForPages(roomAreas);
+        else
+            objectAreas = SortForPages(objectAreas);
 
-        private int PlaceTexturesInMap(ref List<ParentTextureArea> textures, bool forceMinimumPadding = false)
+        int borderSize = settings.TexturePadding;
+
+        // Objects always have a border, because the corners of their textures are not moved away from the edge.
+        ClassicTexturePages rooms = ClassicTexturePages.Build(roomAreas, _maxTileSize, borderSize, false, settings, _progressReporter);
+        ClassicTexturePages objects = ClassicTexturePages.Build(objectAreas, _maxTileSize, Math.Max(borderSize, 1), false, settings, _progressReporter);
+        ClassicTexturePages bumped = ClassicTexturePages.Build(bumpedAreas, _maxTileSize, borderSize, true, settings, _progressReporter);
+
+        (NumRoomPages, RoomPages) = (rooms.Count, rooms.Image);
+        (NumObjectsPages, ObjectsPages) = (objects.Count, objects.Image);
+        (NumBumpPages, BumpPages) = (bumped.Count, bumped.Image);
+
+        CreateTexInfos([.. roomAreas, .. objectAreas, .. bumpedAreas]);
+    }
+
+    /// <summary>Counts the pages of the sprites, which the level file has between those of the objects and those with bump maps, into the texture infos.</summary>
+    /// <param name="numSpritesPages">The number of pages of the sprites.</param>
+    public void UpdateTiles(int numSpritesPages)
+    {
+        foreach (ClassicTexInfo texInfo in _texInfos)
         {
-            if (textures.Count == 0)
-                return 0;
+            if (!texInfo.IsForRoom)
+                texInfo.Page += NumRoomPages;
+            else if (texInfo.BumpLevel != BumpMappingLevel.None)
+                texInfo.Page += NumRoomPages + NumObjectsPages + numSpritesPages;
+        }
 
-            var packer = new PagePacker(new VectorInt2(256, 256));
-            int padding = (_padding == 0 && forceMinimumPadding) ? _minimumPadding : _padding;
+        NumObjectsPages += numSpritesPages;
+    }
 
-            foreach (var texture in textures)
+    /// <summary>Writes the animations to the level file.</summary>
+    /// <param name="writer">The writer.</param>
+    public void WriteAnimatedTextures(BinaryWriterEx writer)
+    {
+        writer.Write((uint)(1 + _animatedSequences.Sum(static sequence => sequence.Frames.Count + 1)));
+        writer.Write((ushort)_animatedSequences.Count);
+
+        foreach (AnimatedSequence sequence in _animatedSequences)
+        {
+            writer.Write((ushort)(sequence.Frames.Count - 1));
+
+            foreach (ChildTextureArea frame in sequence.Frames)
+                writer.Write((ushort)frame.TexInfoIndex);
+        }
+    }
+
+    /// <summary>Writes the texture infos to the level file.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="level">The level, for the format of its engine.</param>
+    public void WriteTextureInfos(BinaryWriterEx writer, Level level)
+    {
+        ClassicFileFormat format = ClassicFileFormat.Of(level.Settings.GameVersion);
+        ushort highestBlendMode = level.Settings.Engine.Textures.HighestCompiledBlendMode is BlendMode highest ? (ushort)highest : ushort.MaxValue;
+
+        writer.Write(_texInfos.Length);
+
+        foreach (ClassicTexInfo texInfo in _texInfos)
+            texInfo.Write(writer, format, highestBlendMode);
+    }
+
+    // Lists the animations that faces show, and their sequences before the areas of their frames join equal pictures. Those that scroll come first, since the engine counts them, and the parts of frames
+    // last, since they are left out first where the engine has no room.
+    private List<TextureAnimation> ListAnimations()
+    {
+        List<TextureAnimation> animations = [.. _animations.Shown.OrderBy(static animation => !animation.Origin.IsUvRotate).ThenBy(static animation => animation.ShowsPart)];
+        bool isTrng = ClassicFileFormat.Of(_level.Settings.GameVersion).IsTrng;
+
+        if (isTrng)
+            animations.InsertRange(0, TrngScrollingTextures.CreatePlainAnimations(animations, _counter));
+
+        _animatedSequences = [.. animations.Select(static animation => animation.ToSequence())];
+
+        if (isTrng)
+            _animatedSequences = TrngScrollingTextures.Fit(TrngAnimationTables.Fit(_animatedSequences, _progressReporter.ReportWarn), _progressReporter.ReportWarn);
+
+        return animations;
+    }
+
+    private BumpMappingLevel GetBumpLevel(ParentTextureArea area)
+        => _level.Settings.Engine.Textures.GetsBumpMaps ? area.GetBumpLevel() : BumpMappingLevel.None;
+
+    // The waterfalls first, because only the top of a page needs no border.
+    private static List<ParentTextureArea> SortForPages(IEnumerable<ParentTextureArea> areas)
+        => [.. areas.OrderBy(static area => !area.TopmostAndUnpadded).ThenByDescending(static area => area.Area.Width * area.Area.Height)];
+
+    private void CreateTexInfos(IReadOnlyList<ParentTextureArea> areas)
+    {
+        ClassicFileFormat format = ClassicFileFormat.Of(_level.Settings.GameVersion);
+        float maxCoordinate = _maxTileSize - (1.0f / 255.0f);
+        _texInfos = new ClassicTexInfo[TexInfoCount];
+
+        TextureAlpha.Resolve(areas, _level.Settings.Engine.Textures.HasAlphaBlending);
+
+        foreach (ParentTextureArea area in areas)
+        {
+            foreach (ChildTextureArea child in area.Children)
             {
-                // Get the size of the quad surrounding texture area, typically should be the texture area itself
-                VectorInt2 size = texture.Size;
+                var texInfo = new ClassicTexInfo(area, child, GetBumpLevel(area), format, maxCoordinate);
+                BrokenTexInfos.Check(child, texInfo.Corners, _progressReporter.ReportWarn);
 
-                // Calculate adaptive padding at all sides. Waterfalls keep their top unpadded, which tomb4 UVRotate needs,
-                // and a top without padding stays so when the tile is too small.
-                var texturePadding = PagePadding.Fit(size, padding, MaxTileSize, texture.TopmostAndUnpadded || padding == 0);
-
-                (texture.Page, texture.PositionInPage) = packer.Add(texturePadding.Around(size));
-                texture.Padding = texturePadding;
+                _texInfos[child.TexInfoIndex] = texInfo;
             }
-
-            return packer.PageCount;
-        }
-
-        // Actually builds image of the texture map for the given list of parents.
-
-        private ImageC BuildTextureMap(ref List<ParentTextureArea> textures, int numPages, bool bump, bool forceMinimumPadding = false)
-        {
-            var customBumpmaps = new Dictionary<string, ImageC>();
-            var image = ImageC.CreateNew(256, numPages * 256 * (bump ? 2 : 1));
-
-            var actualPadding = (_padding == 0 && forceMinimumPadding) ? _minimumPadding : _padding;
-
-            for (int i = 0; i < textures.Count; i++)
-            {
-                var p = textures[i];
-                var x = (int)p.Area.Start.X;
-                var y = (int)p.Area.Start.Y;
-                var width = (int)p.Area.Width;
-                var height = (int)p.Area.Height;
-
-                var destX = p.PicturePosition.X;
-                var destY = p.Page * 256 + p.PicturePosition.Y;
-
-                if (p.IsScrolled)
-                {
-                    // If squeeze-and-duplicate approach is needed (UVRotate), use system drawing routines
-                    // to do high-quality bicubic resampling.
-
-                    // Copy original region to new image
-                    var originalImage = ImageC.CreateNew(width, height);
-                    originalImage.CopyFrom(0, 0, p.Texture.Image, x, y, width, height);
-
-                    // Make squeezed bitmap and put original one into it using bicubic resampling
-                    var destBitmap = new Bitmap(width, height / 2);
-                    using (var graphics = System.Drawing.Graphics.FromImage(destBitmap))
-                    {
-                        graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                        destBitmap.MakeTransparent();
-
-                        using (var ia = new ImageAttributes())
-                        {
-                            ia.SetWrapMode(WrapMode.TileFlipXY);
-                            var rect = new Rectangle(0, 0, destBitmap.Width, destBitmap.Height);
-                            
-                            using (var bmp = originalImage.ToBitmap())
-                                graphics.DrawImage(bmp, rect, 0, 0, originalImage.Width, originalImage.Height, GraphicsUnit.Pixel, ia);
-                        }
-                    }
-
-                    // Twice copy squeezed image to original image
-                    var squeezedImage = ImageC.FromSystemDrawingImage(destBitmap);
-                    originalImage.CopyFrom(0, 0, squeezedImage, 0, 0, width, height / 2);
-                    originalImage.CopyFrom(0, height / 2, squeezedImage, 0, 0, width, height / 2);
-
-                    // Copy squeezed-and-duplicated image to texture map and add padding
-                    image.CopyFrom(destX, destY, originalImage, 0, 0, width, height);
-                    AddPadding(p, originalImage, image, 0, actualPadding, 0, 0);
-                }
-                else
-                {
-                    image.CopyFrom(destX, destY, p.Texture.Image, x, y, width, height);
-                    AddPadding(p, p.Texture.Image, image, 0, actualPadding);
-                }
-
-                // Do the bump map if needed
-
-                if (p.Texture is LevelTexture)
-                {
-                    var tex = (p.Texture as LevelTexture);
-                    var bumpX = destX;
-                    var bumpY = destY + (numPages * 256);
-
-                    // Try to copy custom bumpmaps
-                    if (!string.IsNullOrEmpty(tex.BumpPath))
-                    {
-                        if (!customBumpmaps.ContainsKey(tex.BumpPath))
-                        {
-                            var path = _level.Settings.MakeAbsolute(tex.BumpPath);
-
-                            if (!File.Exists(path))
-                            {
-                                _progressReporter.ReportWarn("External bumpmap file " + path + " was not found!");
-                                customBumpmaps.Add(tex.BumpPath, ImageC.Black);
-                            }
-                            else
-                            {
-                                ImageC potentialBumpImage = ImageC.FromFile(path);
-
-                                // Only assign bumpmap image if size is equal to texture image size, otherwise use dummy
-
-                                if (potentialBumpImage.Size == tex.Image.Size)
-                                    customBumpmaps.Add(tex.BumpPath, potentialBumpImage);
-                                else
-                                {
-                                    _progressReporter.ReportWarn("Texture file '" + tex + "' has external bumpmap assigned which has different size and was ignored.");
-                                    customBumpmaps.Add(tex.BumpPath, ImageC.Black);
-                                }
-                            }
-                        }
-
-                        image.CopyFrom(bumpX, bumpY, customBumpmaps[tex.BumpPath], x, y, width, height);
-                        AddPadding(p, image, image, numPages, actualPadding, bumpX, bumpY);
-                    }
-                    else
-                    {
-                        var level = tex.GetBumpMappingLevelFromTexCoord(p.Area.GetMid());
-
-                        if (level != BumpMappingLevel.None)
-                        {
-                            var bumpImage = ImageC.CreateNew(width, height);
-                            bumpImage.CopyFrom(0, 0, image, destX, destY, width, height);
-
-                            int effectWeight = 0;
-                            int effectSize = 0;
-
-                            switch (level)
-                            {
-                                case BumpMappingLevel.Level1:
-                                    effectWeight = -2;
-                                    effectSize = 2;
-                                    break;
-                                case BumpMappingLevel.Level2:
-                                    effectWeight = -2;
-                                    effectSize = 3;
-                                    break;
-                                case BumpMappingLevel.Level3:
-                                    effectWeight = -1;
-                                    effectSize = 2;
-                                    break;
-                            }
-
-                            bumpImage.Emboss(0, 0, bumpImage.Width, bumpImage.Height, effectWeight, effectSize);
-                            image.CopyFrom(bumpX, bumpY, bumpImage, 0, 0, width, height);
-                            AddPadding(p, image, image, numPages, actualPadding, bumpX, bumpY);
-                        }
-                    }
-                }
-            }
-
-            return image;
-        }
-
-        // Expands edge pixels to create padding which prevents border bleeding problems.
-
-        private static void AddPadding(ParentTextureArea texture, ImageC from, ImageC to, int pageOffset, int padding, int? customX = null, int? customY = null)
-        {
-            var block = new VectorInt2(texture.PositionInPage.X, (texture.Page + pageOffset) * 256 + texture.PositionInPage.Y);
-
-            EdgePadding.Extend(from, customX ?? (int)texture.Area.Start.X, customY ?? (int)texture.Area.Start.Y, (int)texture.Area.Width, (int)texture.Area.Height,
-                to, block, texture.Padding, padding);
-        }
-
-        // Groups all textures by their attributes, cleans them up and builds actual texture data.
-
-        public void LayOutAllData(TRVersion.Game version)
-        {
-            if (_dataHasBeenLaidOut) return;
-            _dataHasBeenLaidOut = true;
-
-            // Before any other action, lay out animated textures
-            PrepareAnimatedTextures();
-
-            // Subdivide textures in 3 blocks: room, objects, bump
-            var roomTextures = new List<ParentTextureArea>();
-            var objectsTextures = new List<ParentTextureArea>();
-            var bumpedTextures = new List<ParentTextureArea>();
-
-            var areas = _collector.GetAreas(TextureDestination.RoomOrAggressive).Parents
-                .Concat(_collector.GetAreas(TextureDestination.Object).Parents)
-                .Concat(_shownAnimations.SelectMany(animation => animation.Areas.Parents));
-
-            foreach (var area in areas)
-            {
-                if (area.Destination != TextureDestination.RoomOrAggressive)
-                    objectsTextures.Add(area);
-                else if (_level.Settings.Engine.Textures.GetsBumpMaps && area.GetBumpLevel() != BumpMappingLevel.None)
-                    bumpedTextures.Add(area);
-                else
-                    roomTextures.Add(area);
-            }
-
-            // Cleanup duplicated parent areas.
-            if (!_level.Settings.FastMode)
-            {
-                roomTextures = EqualPictures.Unite(roomTextures);
-                objectsTextures = EqualPictures.Unite(objectsTextures);
-                bumpedTextures = EqualPictures.Unite(bumpedTextures);
-            }
-
-            // Sort textures by their TopmostAndUnpadded property (waterfalls first!)
-            if (_level.Settings.AgressiveTexturePacking)
-                roomTextures = roomTextures.OrderBy(item => !item.TopmostAndUnpadded).ThenByDescending(item => item.Area.Size.X * item.Area.Size.Y).ToList();
-            else
-                objectsTextures = objectsTextures.OrderBy(item => !item.TopmostAndUnpadded).ThenByDescending(item => item.Area.Size.X * item.Area.Size.Y).ToList();
-
-            // Calculate new X, Y of each texture area
-            NumRoomPages = PlaceTexturesInMap(ref roomTextures);
-            NumObjectsPages = PlaceTexturesInMap(ref objectsTextures, true);
-            NumBumpPages = PlaceTexturesInMap(ref bumpedTextures);
-
-            // Place all the textures areas in the maps
-            RoomPages = BuildTextureMap(ref roomTextures, NumRoomPages, false);
-            ObjectsPages = BuildTextureMap(ref objectsTextures, NumObjectsPages, false, true);
-            BumpPages = BuildTextureMap(ref bumpedTextures, NumBumpPages, true);
-
-            // Finally compile all texinfos
-            BuildTextureInfos(version);
-        }
-
-        // Compiles all final texture infos into final list to be written into level file.
-
-        private void BuildTextureInfos(TRVersion.Game version)
-        {
-            float maxSize = (float)MaxTileSize - (1.0f / 255.0f);
-
-            bool hasAlphaBlending = EngineSpec.OfOrUnknown(version).Textures.HasAlphaBlending;
-
-            _objectTextures = new SortedDictionary<int, ObjectTexture>();
-
-            ParentTextureArea[] areas = [.. _collector.GetAreas(TextureDestination.RoomOrAggressive).Parents, .. _collector.GetAreas(TextureDestination.Object).Parents];
-
-            TextureAlpha.Resolve(areas, hasAlphaBlending);
-            foreach (var parent in areas)
-                foreach (var child in parent.Children)
-                    if (!_objectTextures.ContainsKey(child.TexInfoIndex))
-                    {
-                        var newObjectTexture = new ObjectTexture(parent, child, version, maxSize);
-#if DEBUG
-                        if (newObjectTexture.TexCoord[0] == newObjectTexture.TexCoord[1] ||
-                            newObjectTexture.TexCoord[0] == newObjectTexture.TexCoord[2] ||
-                            newObjectTexture.TexCoord[1] == newObjectTexture.TexCoord[2] ||
-                            newObjectTexture.TexCoord[0].X < 0 || newObjectTexture.TexCoord[0].Y < 0 ||
-                            newObjectTexture.TexCoord[1].X < 0 || newObjectTexture.TexCoord[1].Y < 0 ||
-                            newObjectTexture.TexCoord[2].X < 0 || newObjectTexture.TexCoord[2].Y < 0 ||
-                            (!child.IsForTriangle && newObjectTexture.TexCoord[0] == newObjectTexture.TexCoord[3]) ||
-                            (!child.IsForTriangle && newObjectTexture.TexCoord[1] == newObjectTexture.TexCoord[3]) ||
-                            (!child.IsForTriangle && newObjectTexture.TexCoord[2] == newObjectTexture.TexCoord[3]) ||
-                            (!child.IsForTriangle && (newObjectTexture.TexCoord[3].X < 0 || newObjectTexture.TexCoord[3].Y < 0)))
-                        {
-                            _progressReporter.ReportWarn("Compiled TexInfo " + child.TexInfoIndex + " is broken, coordinates are invalid.");
-                        }
-#endif
-                        _objectTextures.Add(child.TexInfoIndex, newObjectTexture);
-                    }
-
-            foreach (var animTexture in _shownAnimations)
-            {
-                TextureAlpha.Resolve(animTexture.Areas.Parents, hasAlphaBlending);
-                foreach (var parent in animTexture.Areas.Parents)
-                    foreach (var child in parent.Children)
-                        if (!_objectTextures.ContainsKey(child.TexInfoIndex))
-                            _objectTextures.Add(child.TexInfoIndex, new ObjectTexture(parent, child, version, maxSize));
-            }
-        }
-
-        // Sorts animated textures and prepares index table to layout them later.
-        // We need to build index table in advance of CleanUp() call, because after that step animated texture order
-        // gets shuffled.
-
-        private void PrepareAnimatedTextures()
-        {
-            // Put UVRotate sequences first, as the engine counts them, and the parts of frames last
-            _shownAnimations = _animations.Shown.OrderBy(item => !item.Origin.IsUvRotate).ThenBy(item => item.ShowsPart).ToList();
-
-            bool isTrng = ClassicFileFormat.Of(_level.Settings.GameVersion).IsTrng;
-
-            if (isTrng)
-                _shownAnimations.InsertRange(0, TrngScrollingTextures.CreatePlainAnimations(_shownAnimations, _counter));
-
-            _animTextureSequences = _shownAnimations.Select(item => item.ToSequence()).ToList();
-
-            if (isTrng)
-                _animTextureSequences = TrngScrollingTextures.Fit(TrngAnimationTables.Fit(_animTextureSequences, _progressReporter.ReportWarn), _progressReporter.ReportWarn);
-        }
-
-        public void WriteAnimatedTextures(BinaryWriterEx writer)
-        {
-            int numAnimatedTextures = 1;
-            foreach (var sequence in _animTextureSequences)
-                numAnimatedTextures += sequence.Frames.Count + 1;
-            writer.Write((uint)numAnimatedTextures);
-
-            writer.Write((ushort)_animTextureSequences.Count);
-            foreach (var sequence in _animTextureSequences)
-            {
-                writer.Write((ushort)(sequence.Frames.Count - 1));
-                foreach (var frame in sequence.Frames)
-                    writer.Write((ushort)frame.TexInfoIndex);
-            }
-        }
-
-        public void WriteTextureInfos(BinaryWriterEx writer, Level level)
-        {
-            ClassicFileFormat format = ClassicFileFormat.Of(level.Settings.GameVersion);
-            ushort highestBlendMode = level.Settings.Engine.Textures.HighestCompiledBlendMode is BlendMode highest ? (ushort)highest : ushort.MaxValue;
-
-            writer.Write((int)_objectTextures.Count);
-            for (int i = 0; i < _objectTextures.Count; i++)
-            {
-                var texture = _objectTextures.ElementAt(i).Value;
-
-                // Tile and flags
-                ushort tile = (ushort)texture.Tile;
-                if (texture.IsForTriangle && format.HasDetailedTextureInfos) tile |= 0x8000;
-
-                // Blend mode, up to the highest one that the engine has
-                ushort attribute = Math.Min((ushort)texture.BlendMode, highestBlendMode);
-
-                // Now write the texture
-                writer.Write(attribute);
-                writer.Write(tile);
-
-                // New flags from >= TR4
-                if (format.HasDetailedTextureInfos)
-                {
-                    // Built-in TR4-5 mapping correction is not used. Dummy mapping type is used
-                    // together with compensation coordinate distortion.
-                    ushort newFlags = texture.UVAdjustmentFlag;
-
-                    if (texture.IsForRoom) newFlags |= 0x8000;
-
-                    if      (texture.BumpLevel == BumpMappingLevel.Level1) newFlags |= (1 << 9);
-                    else if (texture.BumpLevel == BumpMappingLevel.Level2) newFlags |= (2 << 9);
-                    else if (texture.BumpLevel == BumpMappingLevel.Level3) newFlags |= (3 << 9);
-
-                    writer.Write(newFlags);
-                }
-
-                for (int j = 0; j < 4; j++)
-                {
-                    if (texture.IsForTriangle && j == 3)
-                    {
-                        writer.Write((ushort)0);
-                        writer.Write((ushort)0);
-                    }
-                    else
-                    {
-                        writer.Write((ushort)(texture.TexCoord[j].X));
-                        writer.Write((ushort)(texture.TexCoord[j].Y));
-                    }
-                }
-
-                if (format.HasDetailedTextureInfos)
-                {
-                    var rect = texture.GetRect();
-                    writer.Write((int)0);
-                    writer.Write((int)0);
-                    writer.Write(rect.Width - 1);
-                    writer.Write(rect.Height - 1);
-                }
-
-                if (format.HasWordAfterTextureInfos)
-                    writer.Write((ushort)0);
-            }
-        }
-
-        public void UpdateTiles(int numSpritesPages)
-        {
-            Parallel.For(0, _objectTextures.Count, i =>
-            {
-                var texture = _objectTextures.ElementAt(i).Value;
-                if (texture.IsForRoom && texture.BumpLevel == BumpMappingLevel.None)
-                {
-                    // Tile is OK
-                }
-                else if (!texture.IsForRoom)
-                {
-                    texture.Tile += NumRoomPages;
-                }
-                else if (texture.IsForRoom && texture.BumpLevel != BumpMappingLevel.None)
-                {
-                    texture.Tile += NumRoomPages + NumObjectsPages + numSpritesPages;
-                }
-            });
-
-            NumObjectsPages += numSpritesPages;
         }
     }
 }

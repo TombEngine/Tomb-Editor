@@ -187,7 +187,7 @@ public partial class TexturePackingGoldenTests
                 + (result.ConvertToQuad ? " as quad" : string.Empty));
         }
 
-        manager.LayOutAllData(scene.Level.Settings.GameVersion);
+        manager.LayOutAllData();
 
         text.AppendLine("texture infos: " + Invariant.I(manager.TexInfoCount));
         text.AppendLine("uv rotate sets: " + Invariant.I(manager.UvRotateCount));

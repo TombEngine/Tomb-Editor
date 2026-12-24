@@ -187,7 +187,7 @@ public class PickedTexturePartTests
         var classicManager = new TexInfoManager(level, reporter, 256);
 
         _ = classicManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
-        classicManager.LayOutAllData(level.Settings.GameVersion);
+        classicManager.LayOutAllData();
 
         return classicManager.AnimatedTextures.Sum(static set => set.Value.Count);
     }

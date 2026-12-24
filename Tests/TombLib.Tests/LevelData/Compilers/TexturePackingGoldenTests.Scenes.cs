@@ -102,7 +102,7 @@ public partial class TexturePackingGoldenTests
         foreach (Face face in scene.Faces)
             manager.AddTexture(ClassicRequest(face));
 
-        manager.LayOutAllData(level.Settings.GameVersion);
+        manager.LayOutAllData();
         manager.UpdateTiles(3);
 
         text.AppendLine("pages: rooms " + Invariant.I(manager.NumRoomPages) + " objects " + Invariant.I(manager.NumObjectsPages) + " bump " + Invariant.I(manager.NumBumpPages));

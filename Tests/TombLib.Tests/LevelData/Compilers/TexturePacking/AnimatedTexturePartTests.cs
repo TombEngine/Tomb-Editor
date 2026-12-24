@@ -292,7 +292,7 @@ public sealed class AnimatedTexturePartTests
                 (texture, isForTriangle) => classicManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, isForTriangle)).TexInfoIndex,
                 () =>
                 {
-                    classicManager.LayOutAllData(level.Settings.GameVersion);
+                    classicManager.LayOutAllData();
                     return [.. classicManager.AnimatedTextures.Select(set => (set.Key, (IReadOnlyList<int>)[.. set.Value.Select(index => (int)index)]))];
                 },
                 reporter.Warnings);
