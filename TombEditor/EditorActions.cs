@@ -625,68 +625,6 @@ namespace TombEditor
         public static void ReloadSounds(IWindowOwner owner)
             => new WadAndCatalogFiles(_editor, _editor).ReloadSoundCatalogs(new GraphicalDialogHandler(owner));
 
-        /// <summary>Copies an object to the clipboard, or tells the user why it cannot be copied.</summary>
-        /// <returns><see langword="true"/> when the clipboard holds the object; only then may a cut delete it.</returns>
-        public static bool TryCopyObject(ObjectInstance instance, IWindowOwner owner)
-        {
-            if (!(instance is ICopyable))
-            {
-                _editor.SendMessage("No suitable object selected. \nYou have to select object before you can cut or copy it.", PopupType.Info);
-                return false;
-            }
-
-            if (_editor.SelectedObject == null && instance == null)
-                return false;
-
-            // HACK: Thanks to TRTomb, copying empty imported geometry crashes TE.
-            // To prevent that, we block copying of such entries, also inside a multi-selection.
-            IEnumerable<ObjectInstance> copiedObjects = instance is ObjectGroup group ? group : [instance];
-
-            if (copiedObjects.Any(obj => obj is ImportedGeometryInstance { Model: null }))
-            {
-                _editor.SendMessage("An imported geometry without a model cannot be cut or copied.", PopupType.Info);
-                return false;
-            }
-
-            if (_editor.SelectedObject == null && instance != null)
-            {
-                _editor.SelectedObject = instance;
-                ObjectInteractiveCommands.Bookmark(_editor, instance);
-            }
-
-            ClipboardHelper.Copy(new ObjectClipboardData(_editor));
-            return true;
-        }
-
-        /// <summary>Copies sectors of the selected room to the clipboard, or tells the user why they cannot be copied.</summary>
-        /// <returns><see langword="true"/> when the clipboard holds the sectors; only then may a cut flatten them.</returns>
-        public static bool TryCopySectors(SectorSelection selection, IWindowOwner owner)
-        {
-            if (!RectangularRegion.TryRequire(_editor, selection.Region, "Copying sectors", out RectangleInt2 area))
-                return false;
-
-            ClipboardHelper.Copy(new SectorsClipboardData(_editor.SelectedRoom, area));
-            return true;
-        }
-
-        public static void TryPasteSectors(SectorsClipboardData data, IWindowOwner owner)
-        {
-            Room room = _editor.SelectedRoom;
-            SectorSelection selection = _editor.SelectedSectors;
-
-            if (SectorPaste.GetArea(room, selection.Bounds.Start, new VectorInt2(data.Width, data.Height)) is not { } area)
-                return;
-
-            _editor.UndoManager.PushGeometryChanged(room);
-            SectorPaste.Apply(_editor.Level, room, area, selection.Empty || selection.Single ? null : selection.Region, data.GetSectors());
-            new RoomRebuild(_editor).RebuildArea(room, area);
-
-            foreach (Room neighbor in SectorPaste.GetNeighborsTouched(room, area))
-                _editor.RoomGeometryChange(neighbor);
-
-            _editor.RoomSectorPropertiesChange(room);
-        }
-
         public static bool DragDropFileSupported(DragEventArgs e, bool allow3DImport = false)
         {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop))

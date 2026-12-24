@@ -4,6 +4,7 @@ using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows.Controls;
 using TombEditor.Commands;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.ReplaceObject;
@@ -52,7 +53,7 @@ internal static class MaterialObjectWpfContextMenu
             menu.Items.Add(Item("Preview camera", "Objects/movie_projector",
                 () => editor.ToggleCameraPreview(true, cam)));
 
-        menu.Items.Add(Item("Copy",   "General/copy_link",     () => EditorActions.TryCopyObject(targetObject, owner)));
+        menu.Items.Add(Item("Copy",   "General/copy_link",     () => ClipboardInteractiveCommands.TryCopyObject(editor, targetObject)));
         menu.Items.Add(Item("Clone",  "Actions/rubber_stamp",  () => ObjectInteractiveCommands.Stamp(editor, targetObject)));
         menu.Items.Add(Item("Delete", "Toolbox/Eraser",        () => ObjectDeletionCommands.Delete(editor, [targetObject], owner)));
         menu.Items.Add(Item("Bookmark object", null,           () => ObjectInteractiveCommands.Bookmark(editor, targetObject)));

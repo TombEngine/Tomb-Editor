@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Windows;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Tests.Undo;
@@ -48,12 +49,12 @@ public sealed class ClipboardActionsTests
         {
             var log = new ActionLog("Commands/CopyPaste");
 
-            log.Write("no object is selected", static _ => Clipboard.Clear(), static s => EditorActions.TryCopyObject(s.Camera, UndoTestSupport.Owner) + Describe());
+            log.Write("no object is selected", static _ => Clipboard.Clear(), static s => ClipboardInteractiveCommands.TryCopyObject(s.Editor, s.Camera) + Describe());
             log.Write("another object is selected", static s =>
             {
                 Clipboard.Clear();
                 s.Editor.SelectedObject = s.TriggerInRoom1;
-            }, static s => EditorActions.TryCopyObject(s.Camera, UndoTestSupport.Owner) + Describe());
+            }, static s => ClipboardInteractiveCommands.TryCopyObject(s.Editor, s.Camera) + Describe());
             log.Verify();
         });
 

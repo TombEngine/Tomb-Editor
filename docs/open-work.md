@@ -126,6 +126,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   It is the same object for the gizmo and the keys.
 - **The color window of a light edits the selected light**, whichever light was asked for (`ObjectWindows.Edit`). By the code, Alt and a
   double click on a light in the 3D view while another one is selected shows it. Not tried in the program.
+- **"Copy" of the menu over an object copies the selected object**, not the one under the mouse, when another object is selected
+  (`ClipboardInteractiveCommands.TryCopyObject`, `ObjectClipboardData`). To see it: select a camera, right-click a light, choose Copy and
+  paste.
 - **Splitting a room names its flip room with an unbalanced ")"**: "Room 5 Split from Hall)", while the base room is called
   "Room 5 (split from Hall)" (`RoomSplitting.Split`).
 - **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins

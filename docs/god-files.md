@@ -1,7 +1,7 @@
 # Retiring Command.cs and EditorActions.cs - design
 
 Scope: `TombEditor/Command.cs` (2,190 lines; `CommandHandler`, the interactive command table; retired) and
-`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 1,020 lines, 39 methods), the two files of
+`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 958 lines, 36 methods), the two files of
 Tomb Editor that hold the work of every area at once. Paths are relative to the repository root. The numbers about Command.cs are
 from when this was written; the lines and the methods of EditorActions.cs (sections 3 and 8) are kept at the present file.
 Counts of callers are from the start and are occurrences of `EditorActions.<Name>` in the sources (not `Tests/`) outside EditorActions.cs,
@@ -170,15 +170,15 @@ names the files under `TombEditor/Commands` that call the method, so a core alre
 | Triggers and event sets | 0 (0) | 0 | 0 | 0 | B C H I J |
 | Lights | 0 (0) | 0 | 0 | 0 | B C D G I J K |
 | Texturing | 0 (0) | 0 | 0 | 0 | B C D E G H I J |
-| Clipboard and selection guards | 3 (3) | 59 | 0 | 3 | A B D G H I J |
+| Clipboard and selection guards | 0 (0) | 0 | 0 | 0 | A B D G H I J |
 | Resources: wads, textures, imported geometry | 15 (14) | 390 | 5 | 9 | B C G H I J |
 | Sounds | 7 (7) | 121 | 0 | 1 | J |
 | Level files and drops | 7 (7) | 216 | 0 | 6 | G H J |
 | Level build | 7 (6) | 129 | 2 | 2 | G J |
 | Tools | 0 (0) | 0 | 0 | 0 | D |
-| **All** | **39 (37)** | **915** | **7** | **21** | |
+| **All** | **36 (34)** | **856** | **7** | **18** | |
 
-The other 105 lines are the usings, the logger and `_editor`.
+The other 102 lines are the usings, the logger and `_editor`.
 
 `SelectConnectedRooms`, `ExportCurrentRoom` and `MoveSelectedRooms` had no caller and were deleted with their area (the command of the
 first name goes through `RoomServices`).
@@ -225,6 +225,7 @@ work on sector regions, diagonal halves and texturing.
 | `UpdateLight`, `UpdateLightType`, `UpdateLightQuality`, `EditLightColor` (GF-29) | - | `Lights/LightEdits` |
 | `RotateTexture`, `MirrorTexture`, `PickTexture` (GF-31) | - | `Texturing/FaceTextureClicks` |
 | `FindTextures` (GF-31) | `Texturing/TextureSearch` | - |
+| `TryCopyObject`, `TryCopySectors`, `TryPasteSectors` (GF-32) | `SectorEditing/SectorPaste` (before) | the bodies in `Commands/CopyPaste/ClipboardInteractiveCommands` |
 
 ## 4. Target layout
 
@@ -353,7 +354,7 @@ Dependencies on other work:
 | GF-29 | Done. Lights: one class changes a value of a light and asks for its color; the panel of the lights says which light and which value. What a new light starts with is in the interactive body, which the panel calls too | 7 methods, 78 lines | GF-04, GF-26 |
 | GF-30 | Done before the lanes, with the work on diagonal halves and texturing: `ApplyTextureToFace`, `ApplyTexture`, `GetFaces`, `TexturizeWallSection` and their helpers are in `Texturing/FaceTexturing` | 10 methods, 623 lines | CMD-TEX |
 | GF-31 | Done. Texturing, the rest: the clicks that turn, mirror and pick the texture of a face are a class beside `FaceTexturing`, and the search for textures is a rule of the core. GF-30 and the other methods of this row had moved into `FaceTexturing` before | 8 methods, 294 lines | GF-30 |
-| GF-32 | Clipboard and selection guards; the clipboard service | 7 methods, 150 lines | GF-06 |
+| GF-32 | Done. Clipboard: the copy and the paste of objects and sectors are methods of the interactive bodies of Cut, Copy and Paste, their only users but for the menu over an object. The guards had moved with GF-22 | 7 methods, 150 lines | GF-06 |
 | GF-33 | Resources: wads, textures, imported geometry; `IResourcePrompts` | 22 methods, 520 lines | GF-03, GF-05 |
 | GF-34 | Sounds: the assignment rules to TombLib.Data (Linux tests in TombLib.Data.Tests), the service over them | 7 methods, 139 lines | none |
 | GF-35 | Level files and drops | 7 methods, 218 lines | GF-05 |
@@ -456,11 +457,7 @@ Moved out (section 3).
 
 ### Clipboard and selection guards
 
-| Method | Line | Lines | Callers | Slices | UI | Wrapped by |
-|---|---|---|---|---|---|---|
-| `TryCopyObject` | 628 | 32 | 2 / 0 / 0 | BG | owner, clipboard | - |
-| `TryCopySectors` | 661 | 10 | 1 / 0 / 0 | B | owner, clipboard | - |
-| `TryPasteSectors` | 672 | 17 | 1 / 0 / 0 | ABDHIJ | owner, clipboard | - |
+Moved out (section 3).
 
 ### Resources: wads, textures, imported geometry
 
@@ -485,25 +482,25 @@ Moved out (section 3).
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
-| `AutoLoadSamplePath` | 892 | 21 | 0 / 1 / 0 | - | - | - |
-| `AutodetectAndAssignSounds` | 914 | 11 | 1 / 1 / 0 | - | dialog | - |
-| `AssignHardcodedSounds` | 926 | 15 | 1 / 1 / 0 | - | - | - |
-| `AssignCatalogSounds` | 942 | 7 | 1 / 0 / 0 | - | - | - |
-| `AssignSoundSourcesSounds` | 950 | 15 | 1 / 1 / 0 | J | - | - |
-| `AssignWadSounds` | 966 | 10 | 1 / 1 / 0 | J | - | - |
-| `AssignTriggerSounds` | 977 | 42 | 0 / 1 / 0 | J | - | - |
+| `AutoLoadSamplePath` | 830 | 21 | 0 / 1 / 0 | - | - | - |
+| `AutodetectAndAssignSounds` | 852 | 11 | 1 / 1 / 0 | - | dialog | - |
+| `AssignHardcodedSounds` | 864 | 15 | 1 / 1 / 0 | - | - | - |
+| `AssignCatalogSounds` | 880 | 7 | 1 / 0 / 0 | - | - | - |
+| `AssignSoundSourcesSounds` | 888 | 15 | 1 / 1 / 0 | J | - | - |
+| `AssignWadSounds` | 904 | 10 | 1 / 1 / 0 | J | - | - |
+| `AssignTriggerSounds` | 915 | 42 | 0 / 1 / 0 | J | - | - |
 
 ### Level files and drops
 
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
 | `ContinueOnFileDrop` | 54 | 20 | 5 / 2 / 0 | J | dialog | - |
-| `DragDropFileSupported` | 690 | 15 | 3 / 0 / 0 | - | - | - |
-| `DragDropCommonFiles` | 706 | 30 | 3 / 0 / 0 | J | owner | - |
-| `SaveLevel` | 737 | 30 | 2 / 1 / 0 | GJ | dialog | - |
-| `ConvertLevelToTombEngine` | 768 | 25 | 1 / 0 / 0 | - | dialog | - |
-| `OpenLevel` | 794 | 50 | 6 / 2 / 0 | GJ | dialog | - |
-| `OpenLevelPrj` | 845 | 46 | 2 / 1 / 0 | HJ | dialog | - |
+| `DragDropFileSupported` | 628 | 15 | 3 / 0 / 0 | - | - | - |
+| `DragDropCommonFiles` | 644 | 30 | 3 / 0 / 0 | J | owner | - |
+| `SaveLevel` | 675 | 30 | 2 / 1 / 0 | GJ | dialog | - |
+| `ConvertLevelToTombEngine` | 706 | 25 | 1 / 0 / 0 | - | dialog | - |
+| `OpenLevel` | 732 | 50 | 6 / 2 / 0 | GJ | dialog | - |
+| `OpenLevelPrj` | 783 | 46 | 2 / 1 / 0 | HJ | dialog | - |
 
 ### Level build
 
