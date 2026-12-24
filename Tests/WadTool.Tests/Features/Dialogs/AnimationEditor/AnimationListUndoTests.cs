@@ -25,7 +25,7 @@ public sealed class AnimationListUndoTests
     public void EveryChangeOfTheList_IsOneStep()
     {
         AnimationEditorInWindow.Run((editor, view, _) => UndoSteps.Check(editor, DescribeWhatTheListShows,
-            () => editor.AddAnimationCommand.Execute(null),
+            () => editor.ListTools.AddAnimationCommand.Execute(null),
             () => Paste(editor, 1),
             () => Split(editor, view, 0, 2),
             () => Delete(editor, view, 1),
@@ -56,7 +56,7 @@ public sealed class AnimationListUndoTests
             UndoSteps.Check(editor, DescribeWhatTheListShows,
                 () => editor.Parameters.EndFrame = 2,
                 () => Delete(editor, view, 0, 1, 2),
-                () => editor.AddAnimationCommand.Execute(null));
+                () => editor.ListTools.AddAnimationCommand.Execute(null));
 
             Assert.AreEqual(1, editor.AnimationList.Animations.Count);
         });
@@ -110,7 +110,7 @@ public sealed class AnimationListUndoTests
             Cut(editor, 1);
             editor.UndoCommand.Execute(null);
             Edit(editor, 1, "Later");
-            editor.PasteAnimationCommand.Execute(null);
+            editor.ListTools.PasteAnimationCommand.Execute(null);
 
             Assert.AreEqual("Walk - Copy", editor.Editor.Animations[^1].WadAnimation.Name);
         });
@@ -171,7 +171,7 @@ public sealed class AnimationListUndoTests
             UndoSteps.Check(editor, DescribeWhatTheListShows, () =>
             {
                 using var answer = new MessageBoxAnswer("Yes");
-                editor.DeleteSelectedAnimationsCommand.Execute(null);
+                editor.ListTools.DeleteSelectedAnimationsCommand.Execute(null);
             });
 
             Assert.AreEqual(1, editor.AnimationList.Animations.Count);
@@ -264,7 +264,7 @@ public sealed class AnimationListUndoTests
         switch (random.Next(8))
         {
             case 0:
-                editor.AddAnimationCommand.Execute(null);
+                editor.ListTools.AddAnimationCommand.Execute(null);
                 break;
 
             case 1:
@@ -322,21 +322,21 @@ public sealed class AnimationListUndoTests
     private static void Paste(AnimationEditorWindowViewModel editor, int index)
     {
         editor.Select(index);
-        editor.CopyAnimationCommand.Execute(null);
-        editor.PasteAnimationCommand.Execute(null);
+        editor.ListTools.CopyAnimationCommand.Execute(null);
+        editor.ListTools.PasteAnimationCommand.Execute(null);
     }
 
     private static void Split(AnimationEditorWindowViewModel editor, AnimationEditorWindow view, int index, int keyFrame)
     {
         editor.Select(index);
         InputWindow.Find<AnimationTrackBar>(view).First().Value = keyFrame;
-        editor.SplitAnimationCommand.Execute(null);
+        editor.ListTools.SplitAnimationCommand.Execute(null);
     }
 
     private static void Delete(AnimationEditorWindowViewModel editor, AnimationEditorWindow view, params int[] indexes)
     {
         SelectRows(editor, view, indexes);
-        editor.DeleteAnimations(editor.AnimationList.Selection.Shown);
+        editor.ListTools.Delete(editor.AnimationList.Selection.Shown);
     }
 
     private static void SelectRows(AnimationEditorWindowViewModel editor, AnimationEditorWindow view, params int[] indexes)
@@ -354,7 +354,7 @@ public sealed class AnimationListUndoTests
         editor.Select(index);
 
         using var answer = new MessageBoxAnswer("Yes");
-        editor.CutAnimationCommand.Execute(null);
+        editor.ListTools.CutAnimationCommand.Execute(null);
     }
 
     private static void Import(AnimationEditorWindowViewModel editor, string folder, string fillsSlots)

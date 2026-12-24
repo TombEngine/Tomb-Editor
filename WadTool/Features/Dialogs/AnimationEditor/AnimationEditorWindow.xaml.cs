@@ -57,14 +57,14 @@ public partial class AnimationEditorWindow : DialogView
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_vm is not null)
-            _vm.NameFocusRequested -= OnNameFocusRequested;
+            _vm.ListTools.NameFocusRequested -= OnNameFocusRequested;
 
         _vm = e.NewValue as AnimationEditorWindowViewModel;
 
         if (_vm is null)
             return;
 
-        _vm.NameFocusRequested += OnNameFocusRequested;
+        _vm.ListTools.NameFocusRequested += OnNameFocusRequested;
         _vm.AttachControls(_panel, _timeline, _bezier);
         RestoreDockLayout();
     }

@@ -27,23 +27,23 @@ public sealed class AnimationEditorListTests
         => Trace((editor, timeline, trace) =>
         {
             int focused = 0;
-            editor.NameFocusRequested += (_, _) => focused++;
-            trace.Do("paste nothing", () => editor.PasteAnimationCommand.Execute(null));
-            trace.Do("replace with nothing", () => editor.ReplaceAnimationCommand.Execute(null));
-            trace.Do("add", () => editor.AddAnimationCommand.Execute(null));
+            editor.ListTools.NameFocusRequested += (_, _) => focused++;
+            trace.Do("paste nothing", () => editor.ListTools.PasteAnimationCommand.Execute(null));
+            trace.Do("replace with nothing", () => editor.ListTools.ReplaceAnimationCommand.Execute(null));
+            trace.Do("add", () => editor.ListTools.AddAnimationCommand.Execute(null));
             Assert.AreEqual(1, focused, "The name of the new animation is typed next.");
             trace.Do("name it", () => editor.Parameters.AnimName = " Fourth ");
             trace.Do("no name", () => editor.Parameters.AnimName = "  ");
             editor.Select(1);
-            trace.Do("copy", () => editor.CopyAnimationCommand.Execute(null));
-            trace.Do("paste", () => editor.PasteAnimationCommand.Execute(null));
+            trace.Do("copy", () => editor.ListTools.CopyAnimationCommand.Execute(null));
+            trace.Do("paste", () => editor.ListTools.PasteAnimationCommand.Execute(null));
             editor.Select(0);
-            trace.Do("replace", () => editor.ReplaceAnimationCommand.Execute(null));
-            trace.Do("say no", () => Answer("No", "Do you really want to delete 'Walk - Copy'?", () => editor.DeleteAnimationCommand.Execute(null)));
-            trace.Do("delete", () => Answer("Yes", "Do you really want to delete 'Walk - Copy'?", () => editor.DeleteAnimationCommand.Execute(null)));
+            trace.Do("replace", () => editor.ListTools.ReplaceAnimationCommand.Execute(null));
+            trace.Do("say no", () => Answer("No", "Do you really want to delete 'Walk - Copy'?", () => editor.ListTools.DeleteAnimationCommand.Execute(null)));
+            trace.Do("delete", () => Answer("Yes", "Do you really want to delete 'Walk - Copy'?", () => editor.ListTools.DeleteAnimationCommand.Execute(null)));
             editor.Select(2);
-            trace.Do("cut", () => Answer("Yes", "Do you really want to delete 'Fourth'?", () => editor.CutAnimationCommand.Execute(null)));
-            trace.Do("paste it", () => editor.PasteAnimationCommand.Execute(null));
+            trace.Do("cut", () => Answer("Yes", "Do you really want to delete 'Fourth'?", () => editor.ListTools.CutAnimationCommand.Execute(null)));
+            trace.Do("paste it", () => editor.ListTools.PasteAnimationCommand.Execute(null));
             Undo(editor, trace, 7);
         });
 
@@ -52,13 +52,13 @@ public sealed class AnimationEditorListTests
         => Trace((editor, timeline, trace) =>
         {
             editor.Select(1);
-            trace.Do("at the start", () => editor.SplitAnimationCommand.Execute(null));
+            trace.Do("at the start", () => editor.ListTools.SplitAnimationCommand.Execute(null));
             timeline.Value = 5;
-            trace.Do("at the end", () => editor.SplitAnimationCommand.Execute(null));
+            trace.Do("at the end", () => editor.ListTools.SplitAnimationCommand.Execute(null));
             timeline.Value = 2;
-            trace.Do("between them", () => editor.SplitAnimationCommand.Execute(null));
-            editor.AddAnimationCommand.Execute(null);
-            trace.Do("one frame", () => editor.SplitAnimationCommand.Execute(null));
+            trace.Do("between them", () => editor.ListTools.SplitAnimationCommand.Execute(null));
+            editor.ListTools.AddAnimationCommand.Execute(null);
+            trace.Do("one frame", () => editor.ListTools.SplitAnimationCommand.Execute(null));
             Undo(editor, trace, 2);
         });
 
@@ -66,13 +66,13 @@ public sealed class AnimationEditorListTests
     public void NoAnimation_IsNothingToWorkOn()
         => Trace((editor, _, trace) =>
         {
-            editor.CopyAnimationCommand.Execute(null);
-            trace.Do("delete all", () => editor.DeleteAnimations([.. editor.Editor.Animations]));
+            editor.ListTools.CopyAnimationCommand.Execute(null);
+            trace.Do("delete all", () => editor.ListTools.Delete([.. editor.Editor.Animations]));
 
             foreach (var command in new[]
             {
-                editor.CutAnimationCommand, editor.CopyAnimationCommand, editor.PasteAnimationCommand, editor.ReplaceAnimationCommand, editor.SplitAnimationCommand, editor.DeleteAnimationCommand,
-                editor.DeleteSelectedAnimationsCommand, editor.FrameTools.AddFrameCommand, editor.FrameTools.InsertFramesAfterCurrentCommand, editor.FrameTools.DeleteFrameCommand, editor.FrameTools.DeleteEveryNthFrameCommand, editor.FrameTools.CutFrameCommand,
+                editor.ListTools.CutAnimationCommand, editor.ListTools.CopyAnimationCommand, editor.ListTools.PasteAnimationCommand, editor.ListTools.ReplaceAnimationCommand, editor.ListTools.SplitAnimationCommand, editor.ListTools.DeleteAnimationCommand,
+                editor.ListTools.DeleteSelectedAnimationsCommand, editor.FrameTools.AddFrameCommand, editor.FrameTools.InsertFramesAfterCurrentCommand, editor.FrameTools.DeleteFrameCommand, editor.FrameTools.DeleteEveryNthFrameCommand, editor.FrameTools.CutFrameCommand,
                 editor.FrameTools.CopyFrameCommand, editor.FrameTools.PasteFrameCommand, editor.FrameTools.InterpolateCommand, editor.FrameTools.ReverseCommand, editor.FrameTools.MirrorCommand, editor.FrameTools.ResampleAnimationCommand,
                 editor.FrameTools.ResampleAnimationToFramerateCommand, editor.BoundingBox.CalcBoundingBoxCommand, editor.BoundingBox.ClearBoundingBoxCommand, editor.BoundingBox.GrowBoundingBoxCommand, editor.BoundingBox.CalculateCurrentFrameBoundingBoxCommand,
                 editor.BoundingBox.DeleteCurrentFrameBoundingBoxCommand, editor.ImportAnimationCommand, editor.ExportAnimationCommand, editor.BatchImportCommand, editor.BatchExportAllCommand,
@@ -228,7 +228,7 @@ public sealed class AnimationEditorListTests
             CheckCommands();
             Assert.AreEqual(4, changes.Rows.Count, "The new state change is not in the animation yet.");
 
-            foreach (var command in new[] { editor.SplitAnimationCommand, editor.UndoCommand })
+            foreach (var command in new[] { editor.ListTools.SplitAnimationCommand, editor.UndoCommand })
             {
                 command.Execute(null);
                 CheckCommands();

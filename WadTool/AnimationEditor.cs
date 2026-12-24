@@ -50,9 +50,6 @@ namespace WadTool
         public Wad2 Wad { get; private set; }
         public WadMoveable Moveable { get; private set; }
 
-        // Clipboard
-        public AnimationNode ClipboardNode = null;
-
         // General state
         public bool Saved;
 

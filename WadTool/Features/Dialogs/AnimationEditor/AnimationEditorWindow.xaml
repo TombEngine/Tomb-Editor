@@ -48,13 +48,13 @@
                 <MenuItem Command="{Binding CancelCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Close}" />
             </MenuItem>
             <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Animations}">
-                <MenuItem Command="{Binding AddAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.NewAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon General/plus_math}" /></MenuItem.Icon></MenuItem>
-                <MenuItem Command="{Binding DeleteAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.DeleteAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon General/trash}" /></MenuItem.Icon></MenuItem>
-                <MenuItem Command="{Binding SplitAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon Toolbox/PortalDigger}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding ListTools.AddAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.NewAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon General/plus_math}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding ListTools.DeleteAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.DeleteAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon General/trash}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding ListTools.SplitAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><MenuItem.Icon><Image Source="{tomb:Icon Toolbox/PortalDigger}" /></MenuItem.Icon></MenuItem>
                 <Separator />
-                <MenuItem Command="{Binding CutAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Cut}"><MenuItem.Icon><Image Source="{tomb:Icon Actions/cut}" /></MenuItem.Icon></MenuItem>
-                <MenuItem Command="{Binding CopyAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Copy}"><MenuItem.Icon><Image Source="{tomb:Icon General/copy}" /></MenuItem.Icon></MenuItem>
-                <MenuItem Command="{Binding PasteAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Paste}"><MenuItem.Icon><Image Source="{tomb:Icon General/paste}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding ListTools.CutAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Cut}"><MenuItem.Icon><Image Source="{tomb:Icon Actions/cut}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding ListTools.CopyAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Copy}"><MenuItem.Icon><Image Source="{tomb:Icon General/copy}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding ListTools.PasteAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Paste}"><MenuItem.Icon><Image Source="{tomb:Icon General/paste}" /></MenuItem.Icon></MenuItem>
                 <Separator />
                 <MenuItem Command="{Binding ImportAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Import}"><MenuItem.Icon><Image Source="{tomb:Icon General/Import}" /></MenuItem.Icon></MenuItem>
                 <MenuItem Command="{Binding ExportAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Export}"><MenuItem.Icon><Image Source="{tomb:Icon General/Export}" /></MenuItem.Icon></MenuItem>
@@ -130,14 +130,14 @@
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ViewOptions.ResetCameraCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ResetCamera}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/target}" /></Button>
                         <Separator Style="{StaticResource TbSep}" />
                         <TextBlock Style="{StaticResource TbLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Anims}" />
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding AddAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding ListTools.AddAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ImportAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Import}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Import}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding DeleteAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.DeleteAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding CutAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.CutAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/cut}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding CopyAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.CopyAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/copy}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding PasteAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.PasteAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding ReplaceAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ReplaceAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste-new}" /></Button>
-                        <Button Style="{StaticResource TbBtn}" Command="{Binding SplitAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Toolbox/PortalDigger}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding ListTools.DeleteAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.DeleteAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding ListTools.CutAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.CutAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/cut}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding ListTools.CopyAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.CopyAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/copy}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding ListTools.PasteAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.PasteAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding ListTools.ReplaceAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ReplaceAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste-new}" /></Button>
+                        <Button Style="{StaticResource TbBtn}" Command="{Binding ListTools.SplitAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Toolbox/PortalDigger}" /></Button>
                         <Separator Style="{StaticResource TbSep}" />
                         <TextBlock Style="{StaticResource TbLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Frames2}" />
                         <Button Style="{StaticResource TbBtn}" Command="{Binding FrameTools.AddFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddFrame}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>

@@ -86,8 +86,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the tools for the key frames of the current animation.</summary>
     public AnimationEditorFrameTools FrameTools { get; }
 
-    /// <summary>Raised when the animation name field should receive keyboard focus, e.g. after adding a new animation.</summary>
-    public event EventHandler? NameFocusRequested;
+    /// <summary>Gets the tools that change the list of animations.</summary>
+    public AnimationEditorListTools ListTools { get; }
 
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
     public WadTool.Configuration Configuration { get; }
@@ -122,6 +122,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Dialogs = new AnimationEditorDialogs(_context, AnimationList, _toolWindows);
         FrameTools = new AnimationEditorFrameTools(_context, Timeline, AnimationList, Dialogs);
         _listEdits = new AnimationListEdits(_editor, AnimationList.Selection);
+        ListTools = new AnimationEditorListTools(_context, AnimationList, _listEdits, Dialogs);
         ShowTitle();
     }
 

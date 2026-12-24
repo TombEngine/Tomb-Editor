@@ -144,7 +144,7 @@ public sealed class AnimationEditorKeyTests
             Assert.AreEqual(0, list.SelectedItems.Count);
 
             // Nothing that the list shows is selected, so there is nothing to delete.
-            editor.DeleteSelectedAnimationsCommand.Execute(null);
+            editor.ListTools.DeleteSelectedAnimationsCommand.Execute(null);
             Assert.AreEqual(nodes.Length, editor.Editor.Animations.Count);
 
             Apply("second");
