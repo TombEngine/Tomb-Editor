@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using TombEditor.Commands;
 using TombEditor.Features.ContextMenus;
+using TombEditor.LevelFiles;
 using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombLib;
@@ -473,7 +474,7 @@ namespace TombEditor.Features.Map2D
                     InvalidateVisual();
                 }
             }
-            else if (e.Data.GetDataPresent(DataFormats.FileDrop) && EditorActions.DragDropFileSupported(e.ToPointerDragEventArgs(), true))
+            else if (e.Data.GetDataPresent(DataFormats.FileDrop) && DroppedFiles.AreSupported(e.ToPointerDragEventArgs(), true))
                 e.Effects = DragDropEffects.Copy;
             else
                 e.Effects = DragDropEffects.None;
@@ -501,7 +502,7 @@ namespace TombEditor.Features.Map2D
             if (clipboardData != null)
                 clipboardData.Paste(WPFUtils.GetWindowOwner(), _editor, GetDragDropOffset(e));
             else if (e.Data.GetDataPresent(DataFormats.FileDrop))
-                EditorActions.DragDropCommonFiles(e.ToPointerDragEventArgs(), WPFUtils.GetWindowOwner());
+                DroppedFiles.Open(_editor, e.ToPointerDragEventArgs(), WPFUtils.GetWindowOwner());
             InvalidateVisual();
         }
 

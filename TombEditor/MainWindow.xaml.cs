@@ -8,6 +8,7 @@ using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Features.Dialogs;
+using TombEditor.LevelFiles;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
@@ -453,7 +454,7 @@ public partial class MainWindow : Window, IShellCommands
 
         // Ask to save unsaved changes before quitting (not when Windows is ending the session).
         // Window state is saved in OnClosed, so a cancelled close saves nothing.
-        if (!_sessionEnding && !_closeConfirmed && !EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Exit"))
+        if (!_sessionEnding && !_closeConfirmed && !new LevelFileDialogs(_editor, this.GetWin32Window()).AskToSave("Exit"))
             e.Cancel = true;
     }
 
@@ -462,7 +463,7 @@ public partial class MainWindow : Window, IShellCommands
     /// </summary>
     /// <returns><see langword="false"/> when the user keeps Tomb Editor open.</returns>
     public bool ConfirmCloseForUpdate()
-        => EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Update");
+        => new LevelFileDialogs(_editor, this.GetWin32Window()).AskToSave("Update");
 
     /// <summary>
     /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
@@ -682,7 +683,7 @@ public partial class MainWindow : Window, IShellCommands
     #endregion
 
     private async void CheckForUpdatesMenu_Click(object sender, RoutedEventArgs e)
-        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _notifications, CloseForUpdate);
+        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _notifications, ConfirmCloseForUpdate, CloseForUpdate);
 
     private void AboutMenu_Click(object sender, RoutedEventArgs e)
     {
@@ -798,7 +799,7 @@ public partial class MainWindow : Window, IShellCommands
             // MenuItem headers treat "_" as an access-key marker, which would render
             // "Maya1d2_21" as "Maya1d221"; double them so paths display literally.
             var item = new MenuItem { Header = fileName.Replace("_", "__") };
-            item.Click += (_, _) => EditorActions.OpenLevel(this.GetWin32Window(), fileName);
+            item.Click += (_, _) => new LevelFileDialogs(_editor, this.GetWin32Window()).Open(fileName);
             menu.Items.Add(item);
             addedAny = true;
         }

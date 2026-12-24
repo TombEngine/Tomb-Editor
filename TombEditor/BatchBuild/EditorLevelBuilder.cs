@@ -6,6 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.LevelBuild;
+using TombEditor.LevelFiles;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
@@ -14,8 +16,8 @@ using TombLib.Wad;
 namespace TombEditor.BatchBuild;
 
 /// <summary>
-/// Builds the levels of a batch list with the level editor's own loader and compiler. It opens the level project the way <see cref="EditorActions.OpenLevel"/> does and compiles it the way
-/// <see cref="EditorActions.BuildLevel"/> does, except that it shows no window, and puts the level in the editor because the sound assignment reads the level of the editor.
+/// Builds the levels of a batch list with the level editor's own loader and compiler. It opens the level project the way <see cref="LevelFileDialogs.Open"/> does and compiles it the way
+/// <see cref="LevelBuildDialogs.Build"/> does, except that it shows no window.
 /// </summary>
 public sealed class EditorLevelBuilder : IBatchLevelBuilder
 {
@@ -89,10 +91,10 @@ public sealed class EditorLevelBuilder : IBatchLevelBuilder
 
         try
         {
-            foreach (string line in EditorActions.PrepareSettingsForBuild(level.Settings).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            foreach (string line in BuildPreparation.FillIn(level.Settings, level))
                 progress.ReportInfo(line);
 
-            _ = EditorActions.CompileLevel(level, fileName, progress, cancellationToken);
+            _ = LevelCompilation.Compile(level, fileName, progress, cancellationToken);
         }
         catch (OperationCanceledException)
         {

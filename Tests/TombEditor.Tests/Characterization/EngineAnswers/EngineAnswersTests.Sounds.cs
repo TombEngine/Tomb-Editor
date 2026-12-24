@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using TestSupport;
 using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.LevelBuild;
 using TombLib.LevelData;
 using TombLib.Wad;
 
@@ -83,7 +84,7 @@ public partial class EngineAnswersTests
 
                 settings.SoundCatalogs.Add(CatalogWith(SampleName));
 
-                return EditorActions.AutoLoadSamplePath(settings) ? settings.WadSoundPaths.Skip(before).Select(static path => path.Path.Split('\\', '/')[^1]) : "none";
+                return BuildPreparation.AddStockSamples(settings) ? settings.WadSoundPaths.Skip(before).Select(static path => path.Path.Split('\\', '/')[^1]) : "none";
             });
         }
         finally

@@ -3,7 +3,7 @@ using TestSupport;
 namespace TombEditor.Tests.Infrastructure;
 
 /// <summary>
-/// The measures of <see cref="GodFileScan"/> on sample sources, as the ratchets of Tomb Editor and WadTool use them: they count what they are written to count, so a ratchet
+/// The measures of <see cref="GodFileScan"/> on sample sources, as a ratchet uses them: they count what they are written to count, so a ratchet
 /// that reads a measure reads the size of the file and not an accident of its text.
 /// </summary>
 [TestClass]
@@ -22,16 +22,16 @@ public sealed class GodFileScanTests
     }
 
     [TestMethod]
-    [DataRow("static class EditorActions { public static void A() { } private static void B() { } internal static int C() => 0; }", 3)]
-    [DataRow("static class EditorActions { public static void A() { } public static void A(int x) { } }", 2)]
-    [DataRow("static class EditorActions { public static void A() { void Local() { } Local(); } }", 1)]
-    [DataRow("static class EditorActions { static int P => 0; const int K = 1; enum E { X } }", 0)]
-    [DataRow("static class EditorActions { class Nested { void N() { } } public static void A() { } }", 1)]
+    [DataRow("static class Sample { public static void A() { } private static void B() { } internal static int C() => 0; }", 3)]
+    [DataRow("static class Sample { public static void A() { } public static void A(int x) { } }", 2)]
+    [DataRow("static class Sample { public static void A() { void Local() { } Local(); } }", 1)]
+    [DataRow("static class Sample { static int P => 0; const int K = 1; enum E { X } }", 0)]
+    [DataRow("static class Sample { class Nested { void N() { } } public static void A() { } }", 1)]
     [DataRow("static class Other { public static void A() { } }", 0)]
-    [DataRow("namespace N { public static class EditorActions { public static void A() { } } }", 1)]
+    [DataRow("namespace N { public static class Sample { public static void A() { } } }", 1)]
     public void TheMethodsAreThoseThatTheClassDeclares(string source, int expected)
     {
-        Assert.AreEqual(expected, GodFileScan.CountMethods(source, "EditorActions"), source);
+        Assert.AreEqual(expected, GodFileScan.CountMethods(source, "Sample"), source);
     }
 
     [TestMethod]

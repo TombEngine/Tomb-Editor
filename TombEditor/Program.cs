@@ -19,6 +19,7 @@ using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
+using TombEditor.LevelFiles;
 using TombEditor.Settings;
 using TombLib.NG;
 using TombLib.Theming.Wpf;
@@ -367,12 +368,14 @@ public static class Program
 
     private static void OpenStartupLevel(MainWindow mainWindow, Editor editor, string? startFile)
     {
+        var levelFiles = new LevelFileDialogs(editor, mainWindow.GetWin32Window());
+
         if (startFile is not null)
         {
             if (startFile.EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase))
-                EditorActions.OpenLevelPrj(mainWindow.GetWin32Window(), startFile);
+                levelFiles.Import(startFile);
             else
-                EditorActions.OpenLevel(mainWindow.GetWin32Window(), startFile);
+                levelFiles.Open(startFile);
 
             return;
         }
@@ -380,6 +383,6 @@ public static class Program
         var recentProjects = editor.Settings.Get(UiStateSettings.RecentLevelFiles);
 
         if (editor.Settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0]))
-            EditorActions.OpenLevel(mainWindow.GetWin32Window(), recentProjects[0]);
+            levelFiles.Open(recentProjects[0]);
     }
 }

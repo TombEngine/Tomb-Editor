@@ -19,7 +19,7 @@ public sealed class AmbientAccessRatchetTests
     // The ceilings, keyed "project: rule". Lower one when its count drops; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["TombEditor: Editor.Instance"] = 84,
+        ["TombEditor: Editor.Instance"] = 81,
         // Each command group names the accessor once, in the constructor that passes it to CommandGroupContributor, which runs the claimed interactive bodies on the editor of the moment.
         ["TombEditor: EditorAccessor"] = 85,
         ["TombEditor: ServiceLocator"] = 97,

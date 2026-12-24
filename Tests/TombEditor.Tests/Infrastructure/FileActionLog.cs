@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Windows;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Features.Dialogs;
@@ -49,6 +50,10 @@ internal sealed class FileActionLog(string folder, [CallerMemberName] string nam
             .BuildServiceProvider();
 
         ServiceLocator.Configure(provider);
+
+        // A window that another test created and never showed cannot own the boxes.
+        if (Application.Current is { } application && application.CheckAccess())
+            application.MainWindow = null;
 
         using var scenario = new FileActionScenario();
         Editor editor = scenario.Editor;

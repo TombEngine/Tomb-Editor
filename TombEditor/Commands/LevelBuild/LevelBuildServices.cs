@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using TombEditor.Composition;
+using TombEditor.LevelBuild;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
@@ -19,7 +20,7 @@ namespace TombEditor.Commands.LevelBuild;
 
 /// <summary>
 /// The cores of the Level build group (<see cref="ILevelBuildServices"/>), and the checks that Build level of the menu runs before its window opens (<see cref="GetBuildRefusal"/>), so an agent
-/// and the user compile by the same path: the same checks, <see cref="EditorActions.PrepareSettingsForBuild"/> and <see cref="EditorActions.CompileLevel"/>.
+/// and the user compile by the same path: the same checks, <see cref="BuildPreparation"/> and <see cref="LevelCompilation"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -219,7 +220,7 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
     internal static string[] Prepare(Editor current)
     {
         LevelSettings filled = current.Level.Settings.Clone();
-        string[] prepared = EditorActions.PrepareSettingsForBuild(filled).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string[] prepared = [.. BuildPreparation.FillIn(filled, current.Level)];
 
         if (prepared.Length > 0)
         {
@@ -241,7 +242,7 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
 
         try
         {
-            CompilerStatistics statistics = EditorActions.CompileLevel(level, fileName, log, cancellationToken);
+            CompilerStatistics statistics = LevelCompilation.Compile(level, fileName, log, cancellationToken);
             RaiseCompleted(current, statistics);
 
             return (CompileOutcome.Succeeded, statistics);

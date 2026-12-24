@@ -4,6 +4,7 @@ using System.Text;
 using System.Windows;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.LevelFiles;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
@@ -29,7 +30,7 @@ public sealed class LevelFileActionsTests
 
             foreach (string command in new[] { "NewLevel", "OpenLevel" })
             {
-                object? Execute(FileActionScenario s) => command == "NewLevel" ? Run(s, command) : EditorActions.OpenLevel(UndoTestSupport.Owner, s.CreateLevel("other.prj2"));
+                object? Execute(FileActionScenario s) => command == "NewLevel" ? Run(s, command) : Files(s).Open(s.CreateLevel("other.prj2"));
 
                 log.Write($"{command} without changes", [], static _ => { }, Execute);
                 log.Write($"{command} with a read-only level that was changed", [], static s =>
@@ -57,27 +58,27 @@ public sealed class LevelFileActionsTests
         {
             var log = new FileActionLog("Commands/LevelFiles");
 
-            log.Write("over its file", [], Change, static s => EditorActions.SaveLevel(UndoTestSupport.Owner, false));
+            log.Write("over its file", [], Change, static s => Files(s).Save(false));
             log.Write("over its file, which something holds", [], static s =>
             {
                 Change(s);
                 s.Hold("level.prj2");
-            }, static s => EditorActions.SaveLevel(UndoTestSupport.Owner, false));
+            }, static s => Files(s).Save(false));
             log.Write("into a folder that is gone", [], static s =>
             {
                 Change(s);
                 s.Settings.LevelFilePath = s.PathOf("gone/level.prj2");
-            }, static s => EditorActions.SaveLevel(UndoTestSupport.Owner, false));
+            }, static s => Files(s).Save(false));
             log.Write("a read-only level", [], static s =>
             {
                 Change(s);
                 s.Settings.HasUnknownData = true;
-            }, static s => EditorActions.SaveLevel(UndoTestSupport.Owner, false));
+            }, static s => Files(s).Save(false));
             log.Write("a read-only level under another name", [], static s =>
             {
                 Change(s);
                 s.Settings.HasUnknownData = true;
-            }, static s => EditorActions.SaveLevel(UndoTestSupport.Owner, true));
+            }, static s => Files(s).Save(true));
             log.Verify();
         });
 
@@ -144,13 +145,13 @@ public sealed class LevelFileActionsTests
         {
             GiveFile(s);
             path = create(s);
-        }, s => EditorActions.OpenLevel(UndoTestSupport.Owner, path));
+        }, s => Files(s).Open(path));
     }
 
     private static void Import(FileActionLog log, string title, string[] answers, Action<FileActionScenario> prepare)
         => log.Write(title, answers, prepare, static s =>
         {
-            EditorActions.OpenLevelPrj(UndoTestSupport.Owner, s.CreateText("old.prj"));
+            Files(s).Import(s.CreateText("old.prj"));
             return null;
         });
 
@@ -167,9 +168,11 @@ public sealed class LevelFileActionsTests
 
             var drag = new PointerDragEventArgs(data.Object, 0, 0, 0, default, default);
 
-            return $"supported {EditorActions.DragDropFileSupported(drag)}, over the 3D view {EditorActions.DragDropFileSupported(drag, true)}, files left {EditorActions.DragDropCommonFiles(drag, UndoTestSupport.Owner)}";
+            return $"supported {DroppedFiles.AreSupported(drag)}, over the 3D view {DroppedFiles.AreSupported(drag, true)}, files left {DroppedFiles.Open(s.Editor, drag, UndoTestSupport.Owner)}";
         });
     }
+
+    private static LevelFileDialogs Files(FileActionScenario s) => new(s.Editor, UndoTestSupport.Owner);
 
     private static void GiveFile(FileActionScenario s)
         => s.Settings.LevelFilePath = s.CreateLevel("level.prj2");

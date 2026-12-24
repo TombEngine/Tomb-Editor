@@ -6,6 +6,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using TombEditor.LevelFiles;
 using TombEditor.Shell;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -48,14 +49,14 @@ public partial class MainWindow
     protected override void OnDragOver(System.Windows.DragEventArgs e)
     {
         base.OnDragOver(e);
-        e.Effects = EditorActions.DragDropFileSupported(e.ToPointerDragEventArgs()) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Effects = DroppedFiles.AreSupported(e.ToPointerDragEventArgs()) ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
     }
 
     protected override void OnDrop(System.Windows.DragEventArgs e)
     {
         base.OnDrop(e);
-        EditorActions.DragDropCommonFiles(e.ToPointerDragEventArgs(), this.GetWin32Window());
+        DroppedFiles.Open(_editor, e.ToPointerDragEventArgs(), this.GetWin32Window());
         e.Handled = true;
     }
 
@@ -110,7 +111,7 @@ public partial class MainWindow
                 window.Close();
         }
 
-        EditorActions.OpenLevel(this.GetWin32Window(), fileName);
+        new LevelFileDialogs(_editor, this.GetWin32Window()).Open(fileName);
     }
 
     private void RestoreWindowState()

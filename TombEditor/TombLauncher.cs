@@ -19,12 +19,6 @@ namespace TombEditor
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-        public static void Launch(LevelSettings settings, IWindowOwner owner)
-        {
-            if (TryLaunch(settings) is { } error)
-                Editor.Instance.SendMessage(error + "\nGo to Tools -> Level Settings -> Game Paths to set a valid executable path.", PopupType.Error);
-        }
-
         /// <summary>Starts the game executable of the level settings with the compiled level, as Build and play does after the compile.</summary>
         /// <param name="settings">The level settings: the game executable and the game level file.</param>
         /// <returns><see langword="null"/> when the game started, or why it did not.</returns>

@@ -30,9 +30,10 @@ public static class UpdateActions
     /// </summary>
     /// <param name="owner">The main window.</param>
     /// <param name="notifications">Shows the progress to the user.</param>
+    /// <param name="askToSave">Asks to save unsaved changes and tells whether the main window may close.</param>
     /// <param name="closeForUpdate">Closes the main window without asking again, after the user saved or discarded the work.</param>
     /// <returns>The check.</returns>
-    public static async Task CheckForUpdatesAsync(IWindowOwner owner, INotificationService notifications, Action closeForUpdate)
+    public static async Task CheckForUpdatesAsync(IWindowOwner owner, INotificationService notifications, Func<bool> askToSave, Action closeForUpdate)
     {
         if (s_running)
             return;
@@ -41,7 +42,7 @@ public static class UpdateActions
 
         try
         {
-            await RunAsync(owner, notifications, closeForUpdate);
+            await RunAsync(owner, notifications, askToSave, closeForUpdate);
         }
         catch (Exception exception)
         {
@@ -55,7 +56,7 @@ public static class UpdateActions
         }
     }
 
-    private static async Task RunAsync(IWindowOwner owner, INotificationService notifications, Action closeForUpdate)
+    private static async Task RunAsync(IWindowOwner owner, INotificationService notifications, Func<bool> askToSave, Action closeForUpdate)
     {
         var updater = new SuiteUpdater();
         SuiteUpdateCheck check = await updater.CheckAsync();
@@ -90,7 +91,7 @@ public static class UpdateActions
         await updater.DownloadAsync(check.Update);
 
         // The own work first: a cancel here leaves the other tools open.
-        if (!EditorActions.ContinueOnFileDrop(owner, "Update"))
+        if (!askToSave())
             return;
 
         SingleInstanceCloseResult closed = await SuiteUpdater.CloseOtherToolsAsync(SuiteCloseSlot.Current, "Updating Tomb Editor to " + check.NewVersion);
@@ -104,7 +105,7 @@ public static class UpdateActions
         }
 
         // The level may have changed while the other tools answered: it is asked about once more, right before the close.
-        if (!EditorActions.ContinueOnFileDrop(owner, "Update"))
+        if (!askToSave())
         {
             UserDialogs.Show(owner, "The other tools are closed, but the update is not installed. Check for updates again to install it.", Caption, MessageBoxIcon.Information);
 

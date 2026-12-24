@@ -10,6 +10,7 @@ using System.Drawing;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
+using TombEditor.LevelFiles;
 using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombLib.GeometryIO;
@@ -217,7 +218,7 @@ namespace TombEditor.Controls.Panel3D
         private void OnMouseDragAndDrop(DragEventArgs e)
         {
             // Check if we are done with all common file tasks
-            var filesToProcess = EditorActions.DragDropCommonFiles(e, this);
+            var filesToProcess = DroppedFiles.Open(_editor, e, this);
 
             if (filesToProcess == 0)
                 return;
@@ -307,7 +308,7 @@ namespace TombEditor.Controls.Panel3D
                 e.Effect = DragDropEffects.Copy;
             else if (e.Data.GetData(e.Data.GetFormats()[0]) as IWadObject[] != null)
                 e.Effect = DragDropEffects.Copy;
-            else if (EditorActions.DragDropFileSupported(e, true))
+            else if (DroppedFiles.AreSupported(e, true))
                 e.Effect = DragDropEffects.Copy;
             else
                 e.Effect = DragDropEffects.None;

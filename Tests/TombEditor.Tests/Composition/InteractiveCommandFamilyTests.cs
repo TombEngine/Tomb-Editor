@@ -6,8 +6,8 @@ using TombEditor.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The families of the command table that declare their entries in a block of their own (<see cref="InteractiveCommandTable"/>): each entry is one line of the block, and a body of more than one call
-/// is a method, so the line is either that method or the one call of <see cref="EditorActions"/> that is the whole body.
+/// The families of the command table that declare their entries in a block of their own (<see cref="InteractiveCommandTable"/>): each entry is one line of the block, and a body of more than one
+/// statement is a method.
 /// </summary>
 [TestClass]
 public class InteractiveCommandFamilyTests
@@ -27,7 +27,7 @@ public class InteractiveCommandFamilyTests
 
     [TestMethod]
     [DynamicData(nameof(Families))]
-    public void EveryEntryOfTheFamilyIsOneLineOfItsBlock_AndAnEditorActionsBodyIsOneCall(CommandType type, string block)
+    public void EveryEntryOfTheFamilyIsOneLineOfItsBlock(CommandType type, string block)
     {
         string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", block)).Replace("\r\n", "\n", StringComparison.Ordinal);
         CommandObj[] commands = [.. CommandHandler.Commands.Where(command => command.Type == type)];
@@ -40,14 +40,7 @@ public class InteractiveCommandFamilyTests
 
             Assert.IsTrue(match.Success, command.Name + ": one line in the block of the type.");
 
-            string body = match.Groups["body"].Value;
-            string call = body.StartsWith("args => ", StringComparison.Ordinal) ? body["args => ".Length..] : body;
-
-            // A body of more than one call has a method in the block; a single call of EditorActions with no call in its arguments is the entry itself.
-            if (call.StartsWith(nameof(EditorActions) + ".", StringComparison.Ordinal))
-                Assert.AreEqual(1, call.Count(static c => c == '('), command.Name + ": one call of EditorActions, with no call in its arguments.");
-            else
-                Assert.IsFalse(call.Contains('{', StringComparison.Ordinal) || call.Contains(nameof(EditorActions), StringComparison.Ordinal), command.Name + ": the body is a method of the block.");
+            Assert.IsFalse(match.Groups["body"].Value.Contains('{', StringComparison.Ordinal), command.Name + ": the body is a method of the block.");
         }
     }
 }
