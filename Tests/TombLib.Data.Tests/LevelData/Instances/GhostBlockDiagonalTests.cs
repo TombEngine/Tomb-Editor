@@ -89,10 +89,11 @@ public class GhostBlockDiagonalTests
         GhostBlockInstance ghostBlock = Place(static _ => { }, new SectorSurface { XpZn = Click }, default);
         ghostBlock.SetDiagonalWall();
         Assert.AreEqual(DiagonalSplit.XpZn, ghostBlock.Floor.DiagonalSplit);
+        SectorSurface floor = ghostBlock.Floor;
 
         ghostBlock.SetDiagonalStep(floor: false);
         Assert.IsFalse(ghostBlock.HasWallHalf);
-        Assert.AreEqual(DiagonalSplit.None, ghostBlock.Floor.DiagonalSplit);
+        Assert.AreEqual(floor, ghostBlock.Floor, "The other surface keeps its diagonal and its offsets.");
         Assert.AreEqual(DiagonalSplit.XpZn, ghostBlock.Ceiling.DiagonalSplit);
         AssertHalf(ghostBlock.Ceiling, SurfaceHalf.Main, -1, -1, -1);
 

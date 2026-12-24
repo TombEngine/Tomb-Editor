@@ -99,7 +99,7 @@ public partial class GhostBlockInstance
     /// <summary>
     /// Gives the floor or the ceiling a diagonal step, or turns the one it has by a quarter. A new step has its main half at the corner with the highest offset of the floor (the lowest of the
     /// ceiling), the first of XnZp, XpZp, XpZn and XnZn when there are several, with that offset; the step half is even at the offset of the opposite corner. Halves that would be level get a step
-    /// of one click. A wall half becomes a step along the same diagonal.
+    /// of one click. A wall half becomes a step along the same diagonal, and the other surface keeps that diagonal with the offsets of its two halves.
     /// </summary>
     /// <param name="floor">Whether the floor gets the step instead of the ceiling.</param>
     public void SetDiagonalStep(bool floor)
@@ -107,7 +107,10 @@ public partial class GhostBlockInstance
         DiagonalSplit wall = HasWallHalf ? Floor.DiagonalSplit : DiagonalSplit.None;
 
         if (wall != DiagonalSplit.None)
-            RemoveDiagonal();
+        {
+            _hasWallHalf = false;
+            SetOffsets(floor, WithoutSplit(GetOffsets(floor)));
+        }
 
         SectorSurface offsets = GetOffsets(floor);
 
