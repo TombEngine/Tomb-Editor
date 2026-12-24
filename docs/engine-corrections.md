@@ -27,6 +27,11 @@ The owner of the suite decided these. They are not open any more:
   them keeps them, the compiler writes them as before, and the build warns.
 - Where the build worked so far, a limit of an engine is a warning and no refusal. The level is built as before.
 - TR3 warns above the 1500 vertices of the original game, although the exe in the template of the suite has room for 12000. The warning says so.
+- Script IDs exist in TRNG and TRNG Community Edition only. Their level file has a table with 6000 places that leads from an ID to the moveable,
+  static mesh, camera, sink or flyby sequence, and the script and the triggers find objects by it. TR1 to TR5 and TRX read no ID and have no such table: the
+  level file has no field for one. Tomb Engine has neither a table nor a script function for it, and scripts there use Lua names. So an object gets an
+  ID in the TRNG games, and in the others none. A TR4 level keeps the IDs that it has in its project, and the build does not write them. When a
+  level becomes a TRNG level, every object without an ID gets one.
 
 ## 1. The game can crash or read wrong memory
 
@@ -51,7 +56,6 @@ The owner of the suite decided these. They are not open any more:
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
 | 27 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
-| 37 | TR4, TRNG, TRNG CE, TEN | Four places disagree about script IDs. A placed object gets one in TR4, TRNG and TRNG CE. The name and the context menu show it, and pasted rooms get new ones, only in TRNG and TRNG CE. `objects.assign-script-id` also gives one in TEN, and refuses TR4 | One rule, after reading what each engine does with the IDs | read in the suite only |
 
 ## 4. Only a name or a hint
 

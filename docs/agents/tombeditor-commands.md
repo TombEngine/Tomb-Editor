@@ -4041,7 +4041,7 @@ Moves the Lara object of the level to a sector of a room, or adds one when the l
 
 **Assign script ID**. Action, recommended: Auto runs it without asking.
 
-Gives an object a script id when it has none (TRNG levels and later) and returns the object.
+Gives an object a script id when it has none (TRNG and TRNG Community Edition levels only) and returns the object.
 
 **Arguments**
 
@@ -4488,7 +4488,7 @@ Places copies of an object with all its properties (its item, OCB, flags, tint, 
 
 | Field | Type | Description |
 |---|---|---|
-| `copies` | array of object | The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TR4, TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied. |
+| `copies` | array of object | The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied. |
 | `copies[].object` | object |  |
 | `copies[].object.room` | integer | The slot of the room of the object. |
 | `copies[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |

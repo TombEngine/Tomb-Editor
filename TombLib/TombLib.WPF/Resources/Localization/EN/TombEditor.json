@@ -1638,7 +1638,7 @@
             "MoveLara": "Move Lara",
             "MoveLaraDescription": "Moves the Lara object of the level to a sector of a room, or adds one when the level has none. The selection of the user is not changed.",
             "AssignScriptId": "Assign script ID",
-            "AssignScriptIdDescription": "Gives an object a script id when it has none (TRNG levels and later) and returns the object.",
+            "AssignScriptIdDescription": "Gives an object a script id when it has none (TRNG and TRNG Community Edition levels only) and returns the object.",
             "GenerateLuaNames": "Generate Lua names",
             "GenerateLuaNamesDescription": "Gives every object that supports a Lua name and has none a generated name, in one undo step (Tomb Engine and TRX levels).",
             "SplitSectorObject": "Split sector object",

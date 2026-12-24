@@ -359,8 +359,8 @@ namespace TombLib.LevelData
                     {
                         var copy = instance.Clone();
                         result.AddObjectAndSingularPortal(level, copy);
-                        if (copy is IHasScriptID)
-                            (copy as IHasScriptID).AllocateNewScriptId();
+                        if (copy is IHasScriptID scripted && level.Settings.Engine.Objects.HasScriptIds)
+                            scripted.AllocateNewScriptId();
                     }
             }
 

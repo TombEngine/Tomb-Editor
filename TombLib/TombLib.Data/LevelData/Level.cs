@@ -385,6 +385,12 @@ namespace TombLib.LevelData
             foreach (Room room in otherRooms)
                 room.CopyDependentLevelSettings(copyInstance);
             applyLevelSettings?.Invoke(newSettings);
+
+            // The objects are new here, so they bring no ID that the game does not use.
+            if (!Settings.Engine.Objects.HasScriptIds)
+                foreach (IHasScriptID scripted in otherRooms.SelectMany(room => room.Objects).OfType<IHasScriptID>())
+                    scripted.ScriptId = null;
+
             GlobalScriptingIdsTable.MergeFrom(otherLevel.GlobalScriptingIdsTable, @object => @object.ScriptId = null);
             foreach (Room room in otherRooms)
                 room.Level = this;

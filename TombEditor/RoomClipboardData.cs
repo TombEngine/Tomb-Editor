@@ -181,7 +181,7 @@ namespace TombEditor
             // Refresh script IDs for all pasted objects
             if (editor.Level.Settings.Engine.Objects.HasLuaNames)
                 newRooms.SelectMany(r => r.Objects.OfType<IHasLuaName>().Where(ob => ob.SupportsLuaName())).ToList().ForEach(i => i.AllocateNewLuaName());
-            if (editor.Level.Settings.Engine.Objects.GivesPastedRoomsScriptIds)
+            if (editor.Level.Settings.Engine.Objects.HasScriptIds)
                 newRooms.ForEach(r => r.Objects.Where(ob => ob is PositionAndScriptBasedObjectInstance).ToList().ForEach(i => ((PositionAndScriptBasedObjectInstance)i).AllocateNewScriptId()));
 
             undo.Push();

@@ -127,6 +127,34 @@ public class ClipboardDataTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4, false)]
+    [DataRow(TRVersion.Game.TRNG, true)]
+    public void PastedObjectsAndRooms_GetScriptIdsOnlyWhereTheGameKnowsThem(TRVersion.Game game, bool hasIds)
+    {
+        ObjectClipboardData camera;
+        RoomClipboardData rooms;
+
+        using (Editor source = UndoTestSupport.CreateEditor(TRVersion.Game.TRNG))
+        {
+            source.SelectedObject = AddFlyby(source.Level, source.SelectedRoom, 0);
+            ((FlybyCameraInstance)source.SelectedObject).ScriptId = 7;
+            camera = ThroughBytes(new ObjectClipboardData(source));
+            rooms = ThroughBytes(new RoomClipboardData(source, Vector2.Zero));
+        }
+
+        using Editor target = UndoTestSupport.CreateEditor(game);
+
+        var pasted = (FlybyCameraInstance)Paste(camera, target, target.SelectedRoom);
+
+        rooms.MergeInto(target, new VectorInt2(20, 0));
+
+        FlybyCameraInstance inRoom = target.SelectedRoom.Objects.OfType<FlybyCameraInstance>().Single();
+
+        Assert.AreNotSame(pasted, inRoom);
+        Assert.AreEqual((hasIds, hasIds), (pasted.ScriptId is not null, inRoom.ScriptId is not null));
+    }
+
+    [TestMethod]
     public void CopiedRoomsComeBackFromTheirBytes()
     {
         RoomClipboardData clipboard;

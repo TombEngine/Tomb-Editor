@@ -207,77 +207,77 @@ Edit object: static mesh with baked vertex colors                               
 Edit object: portal                                                                                   | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Portal properties is not supported in current game version.
     TEN: opens PortalWindow
-script id or Lua name of a new object: moveable                                                       | nothing   | nothing   | nothing   | id        | nothing   | name      | name      | name      | id        | id        | name
+script id or Lua name of a new object: moveable                                                       | nothing   | nothing   | nothing   | nothing   | nothing   | name      | name      | name      | id        | id        | name
 Rename object: moveable                                                                               | says      | says      | says      | says      | says      | opens     | opens     | opens     | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X TEN: opens InputBoxWindow
 objects.rename: moveable                                                                              | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
-objects.assign-script-id: moveable                                                                    | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: static mesh                                                    | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: moveable                                                                    | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: static mesh                                                    | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: static mesh                                                                            | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: static mesh                                                                           | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: static mesh                                                                 | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: camera                                                         | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: static mesh                                                                 | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: camera                                                         | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: camera                                                                                 | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: camera                                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: camera                                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: flyby camera                                                   | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | nothing
+objects.assign-script-id: camera                                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: flyby camera                                                   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | nothing
 Rename object: flyby camera                                                                           | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: flyby camera                                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: flyby camera                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: sink                                                           | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: flyby camera                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: sink                                                           | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: sink                                                                                   | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: sink                                                                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: sink                                                                        | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: sound source                                                   | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: sink                                                                        | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: sound source                                                   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: sound source                                                                           | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: sound source                                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: sound source                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: box volume                                                     | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: sound source                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: box volume                                                     | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: box volume                                                                             | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: box volume                                                                            | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: box volume                                                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: sphere volume                                                  | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: box volume                                                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: sphere volume                                                  | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: sphere volume                                                                          | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: sphere volume                                                                         | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: sphere volume                                                               | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+objects.assign-script-id: sphere volume                                                               | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
 objects.generate-lua-names                                                                            | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object naming is not supported in current game version.
 script id or Lua name in a copied room: moveable                                                      | nothing   | nothing   | nothing   | nothing   | nothing   | name      | name      | name      | id        | id        | name

@@ -24,13 +24,8 @@ public class ObjectRulesTests
         => Assert.IsTrue(EngineSpec.Of(TRVersion.Game.TRNGCE).Objects.HasStaticOcb);
 
     [TestMethod]
-    public void WhereScriptIdsAreShownGivenAndAskedForDiffers()
-    {
-        CollectionAssert.AreEqual(new[] { TRVersion.Game.TRNG, TRVersion.Game.TRNGCE }, EnginesWith(static rules => rules.ShowsScriptIds));
-        CollectionAssert.AreEqual(new[] { TRVersion.Game.TR4, TRVersion.Game.TRNG, TRVersion.Game.TRNGCE }, EnginesWith(static rules => rules.GivesNewObjectsScriptIds));
-        CollectionAssert.AreEqual(new[] { TRVersion.Game.TRNG, TRVersion.Game.TRNGCE }, EnginesWith(static rules => rules.GivesPastedRoomsScriptIds));
-        CollectionAssert.AreEqual(new[] { TRVersion.Game.TRNG, TRVersion.Game.TRNGCE, TRVersion.Game.TombEngine }, EnginesWith(static rules => rules.GivesScriptIdsOnRequest));
-    }
+    public void OnlyTheTrngGamesKnowObjectsByScriptIds()
+        => CollectionAssert.AreEqual(new[] { TRVersion.Game.TRNG, TRVersion.Game.TRNGCE }, EnginesWith(static rules => rules.HasScriptIds));
 
     private static TRVersion.Game[] EnginesWith(Func<ObjectRules, bool> has)
         => [.. TRVersion.AllVersions.Where(game => has(EngineSpec.Of(game).Objects))];

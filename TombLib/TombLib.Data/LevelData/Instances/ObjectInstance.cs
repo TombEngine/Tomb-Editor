@@ -506,7 +506,7 @@ namespace TombLib.LevelData
 
             ObjectRules rules = Room.Level.Settings.Engine.Objects;
 
-            if (rules.ShowsScriptIds && ScriptId.HasValue)
+            if (rules.HasScriptIds && ScriptId.HasValue)
             {
                 return shortened
                     ? $" <{ScriptId.Value}>"

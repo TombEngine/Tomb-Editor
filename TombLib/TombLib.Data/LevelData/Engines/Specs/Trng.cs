@@ -75,9 +75,7 @@ internal static class Trng
         {
             HasStaticOcb = true,
             HasItemGroups = true,
-            ShowsScriptIds = true,
-            GivesPastedRoomsScriptIds = true,
-            GivesScriptIdsOnRequest = true
+            HasScriptIds = true
         },
 
         Triggers = Tr4.Spec.Triggers with
@@ -89,7 +87,6 @@ internal static class Trng
             HasPlugins = true,
             HasExtraValue = true,
             HasScriptText = true,
-            NamesObjectsByScriptId = true,
             KeepsTimerOfEffects = true,
             HasSignedTimer = true,
             HasOneShotEffects = true

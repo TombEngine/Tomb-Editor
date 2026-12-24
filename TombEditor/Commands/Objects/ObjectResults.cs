@@ -88,7 +88,7 @@ public sealed record ObjectEditResult(
 /// <summary>The answer of <c>objects.duplicate</c>.</summary>
 /// <param name="Copies">The copies, in the order of the placements.</param>
 public sealed record DuplicateObjectResult(
-    [property: Description("The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TR4, TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied.")] IReadOnlyList<ObjectResult> Copies);
+    [property: Description("The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied.")] IReadOnlyList<ObjectResult> Copies);
 
 /// <summary>The answer of <c>objects.replace</c>.</summary>
 /// <param name="Replaced">The number of objects that were replaced.</param>

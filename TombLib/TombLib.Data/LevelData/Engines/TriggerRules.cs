@@ -87,9 +87,6 @@ public sealed record TriggerRules
     /// <summary>Gets a value indicating whether a trigger can be written as a line of the script or as a command of an animation.</summary>
     public required bool HasScriptText { get; init; }
 
-    /// <summary>Gets a value indicating whether a trigger names its objects by script ID, so an object without one gets one when a trigger names it.</summary>
-    public required bool NamesObjectsByScriptId { get; init; }
-
     /// <summary>
     /// Gets a value indicating whether a flip effect, an action or a condition keeps its timer as a value of its own. Otherwise the timer of the sector is its timer.
     /// </summary>

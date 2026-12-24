@@ -918,13 +918,18 @@ namespace TombEditor
 
         /// <summary>
         /// Applies new level settings like <see cref="ILevelDocument.UpdateLevelSettings"/> and makes the change undoable. Use it for changes that the
-        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change.
+        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change. When the level changes to an engine with script IDs, its objects get
+        /// the IDs that they lack, in the same step.
         /// </summary>
         /// <param name="newSettings">The settings to apply.</param>
         /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
         public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
         {
             var before = LevelSettingsSnapshot.Capture(Level, newSettings);
+
+            // Before the settings are announced, so that the lists show the IDs in the names.
+            if (!Level.Settings.Engine.Objects.HasScriptIds && newSettings.Engine.Objects.HasScriptIds && ScriptIdsUndoInstance.GiveMissing(this) is { } scriptIds)
+                companions = [.. companions, scriptIds];
 
             Document.UpdateLevelSettings(newSettings);
             PushLevelSettingsChanged(before, companions);
