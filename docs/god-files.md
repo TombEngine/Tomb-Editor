@@ -1,7 +1,7 @@
 # Retiring Command.cs and EditorActions.cs - design
 
 Scope: `TombEditor/Command.cs` (2,190 lines; `CommandHandler`, the interactive command table; retired) and
-`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 541 lines, 21 methods), the two files of
+`TombEditor/EditorActions.cs` (6,378 lines and 202 static methods at the start; now 435 lines, 15 methods), the two files of
 Tomb Editor that hold the work of every area at once. Paths are relative to the repository root. The numbers about Command.cs are
 from when this was written; the lines and the methods of EditorActions.cs (sections 3 and 8) are kept at the present file.
 Counts of callers are from the start and are occurrences of `EditorActions.<Name>` in the sources (not `Tests/`) outside EditorActions.cs,
@@ -172,13 +172,13 @@ names the files under `TombEditor/Commands` that call the method, so a core alre
 | Texturing | 0 (0) | 0 | 0 | 0 | B C D E G H I J |
 | Clipboard and selection guards | 0 (0) | 0 | 0 | 0 | A B D G H I J |
 | Resources: wads, textures, imported geometry | 0 (0) | 0 | 0 | 0 | B C G H I J |
-| Sounds | 7 (7) | 121 | 0 | 1 | J |
+| Sounds | 1 (1) | 21 | 0 | 0 | J |
 | Level files and drops | 7 (7) | 216 | 0 | 6 | G H J |
 | Level build | 7 (6) | 129 | 2 | 2 | G J |
 | Tools | 0 (0) | 0 | 0 | 0 | D |
-| **All** | **21 (20)** | **466** | **2** | **9** | |
+| **All** | **15 (14)** | **366** | **2** | **8** | |
 
-The other 75 lines are the usings, the logger and `_editor`.
+The other 69 lines are the usings, the logger and `_editor`.
 
 `SelectConnectedRooms`, `ExportCurrentRoom` and `MoveSelectedRooms` had no caller and were deleted with their area (the command of the
 first name goes through `RoomServices`).
@@ -227,6 +227,7 @@ work on sector regions, diagonal halves and texturing.
 | `FindTextures` (GF-31) | `Texturing/TextureSearch` | - |
 | `TryCopyObject`, `TryCopySectors`, `TryPasteSectors` (GF-32) | `SectorEditing/SectorPaste` (before) | the bodies in `Commands/CopyPaste/ClipboardInteractiveCommands` |
 | `AddWad`, `AddWadsToLevel`, `AutoswitchGameVersion`, `RemoveWads`, `RemoveAllWads`; `AddImportedGeometry`, `AddImportedGeometryToLevel`, `AddAndPlaceImportedGeometry`; `ReloadResource`, `ReloadResourceFromPath`; `ReloadWads`, `ReloadSounds` (GF-33) | none | `LevelResources/LevelWadFiles`, `ImportedGeometryFiles`, `ResourceReplacement`; the two reloads are entries of the command table over `WadAndCatalogFiles` |
+| `AutodetectAndAssignSounds`, `AssignHardcodedSounds`, `AssignCatalogSounds`, `AssignSoundSourcesSounds`, `AssignWadSounds`, `AssignTriggerSounds` (GF-34) | `TombLib.Data/LevelData/UsedSounds` | none; the question is in `LevelSettingsWindowViewModel` |
 
 ## 4. Target layout
 
@@ -357,7 +358,7 @@ Dependencies on other work:
 | GF-31 | Done. Texturing, the rest: the clicks that turn, mirror and pick the texture of a face are a class beside `FaceTexturing`, and the search for textures is a rule of the core. GF-30 and the other methods of this row had moved into `FaceTexturing` before | 8 methods, 294 lines | GF-30 |
 | GF-32 | Done. Clipboard: the copy and the paste of objects and sectors are methods of the interactive bodies of Cut, Copy and Paste, their only users but for the menu over an object. The guards had moved with GF-22 | 7 methods, 150 lines | GF-06 |
 | GF-33 | Done. Resources: one class adds and removes wads and lets the game version follow them, one adds and places imported geometry, one gives any resource another file. They ask with the shared boxes themselves, as `LevelTextureFiles` does, so no `IResourcePrompts` was made: nobody else would answer them. The textures had moved before | 22 methods, 520 lines | GF-03, GF-05 |
-| GF-34 | Sounds: the assignment rules to TombLib.Data (Linux tests in TombLib.Data.Tests), the service over them | 7 methods, 139 lines | none |
+| GF-34 | Done. Sounds: which sounds a level uses is a rule of TombLib.Data over the settings and the level, tested there; the level settings window and the build call it, and the window asks its question itself. The folder of the stock samples goes with the build (GF-36), its only user | 7 methods, 139 lines | none |
 | GF-35 | Level files and drops | 7 methods, 218 lines | GF-05 |
 | GF-36 | Level build | 7 methods, 131 lines | GF-05 |
 | GF-37 | Retire EditorActions.cs: the constants, the logger and `_editor`; delete the file and its measures | the rest | GF-09, GF-20 to GF-36 |
@@ -469,12 +470,6 @@ Moved out (section 3).
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
 | `AutoLoadSamplePath` | 413 | 21 | 0 / 1 / 0 | - | - | - |
-| `AutodetectAndAssignSounds` | 435 | 11 | 1 / 1 / 0 | - | dialog | - |
-| `AssignHardcodedSounds` | 447 | 15 | 1 / 1 / 0 | - | - | - |
-| `AssignCatalogSounds` | 463 | 7 | 1 / 0 / 0 | - | - | - |
-| `AssignSoundSourcesSounds` | 471 | 15 | 1 / 1 / 0 | J | - | - |
-| `AssignWadSounds` | 487 | 10 | 1 / 1 / 0 | J | - | - |
-| `AssignTriggerSounds` | 498 | 42 | 0 / 1 / 0 | J | - | - |
 
 ### Level files and drops
 

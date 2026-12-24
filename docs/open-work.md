@@ -143,6 +143,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   (`LevelWadFiles.RemoveAll`).
 - **A new file for a resource in the level settings window marks the level as changed at once**, also when the window is canceled after it
   (`ResourceReplacement.Replace` tells the editor about a copy of the settings).
+- **A flip effect that plays a sound but names none stops the detection of the sounds with an exception** (`UsedSounds.AddOfTriggers`),
+  and so Build level of a level without selected sounds. To see it: a trigger with the flip effect 168 of a TRNG level and an empty timer.
+  Not tried in the program.
 - **Splitting a room names its flip room with an unbalanced ")"**: "Room 5 Split from Hall)", while the base room is called
   "Room 5 (split from Hall)" (`RoomSplitting.Split`).
 - **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins

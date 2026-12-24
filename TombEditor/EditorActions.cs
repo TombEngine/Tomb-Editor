@@ -126,7 +126,7 @@ namespace TombEditor
 
             if (settings.SelectedSounds.Count == 0 && settings.AutoAssignSoundsIfNoSelection)
             {
-                AutodetectAndAssignSounds(settings);
+                UsedSounds.AddDetected(settings, _editor.Level);
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Sounds" : "\nAlso sounds") + " were auto-assigned because none were selected.";
             }
 
@@ -430,112 +430,6 @@ namespace TombEditor
             }
             else
                 return true;
-        }
-
-        public static void AutodetectAndAssignSounds(LevelSettings settings, IWindowOwner owner = null) // No owner - no confirmation
-        {
-            if (owner != null && settings.SelectedSounds.Count > 0 &&
-                UserDialogs.Show(owner, "Deselect all sounds before autodetection?", "Deselect sounds", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-                settings.SelectedSounds.Clear();
-
-            AssignHardcodedSounds(settings);
-            AssignWadSounds(settings);
-            AssignTriggerSounds(settings);
-            AssignSoundSourcesSounds(settings);
-        }
-
-        public static void AssignHardcodedSounds(LevelSettings settings)
-        {
-            var referenceSounds = TrCatalog.GetAllFixedByDefaultSounds(settings.GameVersion);
-            foreach (int id in referenceSounds.Keys.ToList())
-                if (!settings.SelectedSounds.Contains(id))
-                    settings.SelectedSounds.Add(id);
-
-            foreach (var catalog in settings.SoundCatalogs)
-                if (catalog.Sounds != null)
-                    foreach (var sound in catalog.Sounds.SoundInfos)
-                        if (sound.Global)
-                            if (!settings.SelectedSounds.Contains(sound.Id))
-                                settings.SelectedSounds.Add(sound.Id);
-
-        }
-
-        public static void AssignCatalogSounds(LevelSettings settings, ReferencedSoundCatalog catalog)
-        {
-            if (catalog.Sounds != null)
-                foreach (var soundInfo in catalog.Sounds.SoundInfos)
-                    if (!settings.SelectedSounds.Contains(soundInfo.Id))
-                        settings.SelectedSounds.Add(soundInfo.Id);
-        }
-
-        public static void AssignSoundSourcesSounds(LevelSettings settings)
-        {
-            foreach (var room in _editor.Level.Rooms)
-                if (room != null)
-                    foreach (var instance in room.Objects)
-                        if (instance is SoundSourceInstance)
-                        {
-                            var soundSource = instance as SoundSourceInstance;
-                            if (soundSource.IsEmpty)
-                                continue;
-
-                            if (!settings.SelectedSounds.Contains(soundSource.SoundId))
-                                settings.SelectedSounds.Add(soundSource.SoundId);
-                        }
-        }
-
-        public static void AssignWadSounds(LevelSettings settings)
-        {
-            foreach (var wad in settings.Wads.Where(w => w.Wad != null))
-                foreach (var item in wad.Wad.Moveables)
-                    foreach (var anim in item.Value.Animations)
-                        foreach (var cmd in anim.AnimCommands)
-                            if (cmd.Type == WadAnimCommandType.PlaySound)
-                                if (!settings.SelectedSounds.Contains(cmd.Parameter2))
-                                    settings.SelectedSounds.Add(cmd.Parameter2);
-        }
-
-        public static void AssignTriggerSounds(LevelSettings settings)
-        {
-            bool hasFloodSound = settings.Engine.Triggers.HasFloodSound;
-
-            foreach (var room in _editor.Level.Rooms)
-                if (room != null)
-                    foreach (var trigger in room?.Triggers)
-                        if (trigger.TargetType == TriggerTargetType.FlipEffect &&
-                            trigger.Target is TriggerParameterUshort)
-                        {
-                            int foundId = -1;
-                            var feNum = ((TriggerParameterUshort)trigger.Target).Key;
-
-                            switch (feNum)
-                            {
-                                case 2: // FLOOD_FX, broken in TR5 onwards
-                                    if (hasFloodSound) foundId = 238;
-                                    break;
-
-                                case 3: // LARA_BUBBLES
-                                    foundId = 37;
-                                    break;
-
-                                case 11: // EXPLOSION_FX
-                                    foundId = 105;
-                                    break;
-
-                                case 10:  // TIMERFIELD_FX
-                                case 70:  // NG (legacy 0-255)
-                                case 168: // NG extended soundmap
-                                    foundId = ((TriggerParameterUshort)trigger.Timer).Key;
-                                    break;
-
-                                case 71: // NG (legacy 256-370)
-                                    foundId = ((TriggerParameterUshort)trigger.Timer).Key + 256;
-                                    break;
-                            }
-
-                            if (foundId != -1 && !settings.SelectedSounds.Contains(foundId))
-                                settings.SelectedSounds.Add(foundId);
-                        }
         }
     }
 }

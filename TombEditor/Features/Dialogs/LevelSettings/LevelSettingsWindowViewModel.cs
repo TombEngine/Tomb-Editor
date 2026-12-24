@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Dialogs;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 using static TombLib.LevelData.TRVersion;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -317,17 +318,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         private void IncludeAllSounds(ReferencedSoundCatalog catalog)
         {
-            AddSoundsToSelection(catalog);
+            UsedSounds.AddOfCatalog(_settings, catalog);
             ResetSoundFilterAndPopulate();
-        }
-
-        private void AddSoundsToSelection(ReferencedSoundCatalog catalog)
-        {
-            if (catalog.Sounds is null)
-                return;
-
-            foreach (var sound in catalog.Sounds.SoundInfos.Where(sound => !_settings.SelectedSounds.Contains(sound.Id)))
-                _settings.SelectedSounds.Add(sound.Id);
         }
 
         [RelayCommand(CanExecute = nameof(HasSelectedWad))] private void DeleteWad() => SelectionListOperations.Remove(WadRows, SelectedWads);
@@ -736,16 +728,28 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         public bool HasMissingSounds => _settings.SelectedAndMissingSounds.Count > 0;
 
-        [RelayCommand] private void AssignFromWads() { EditorActions.AssignWadSounds(_settings); PopulateSoundInfoList(); }
-        [RelayCommand] private void AssignFromSoundSources() { EditorActions.AssignSoundSourcesSounds(_settings); PopulateSoundInfoList(); }
-        [RelayCommand] private void AssignHardcodedSounds() { EditorActions.AssignHardcodedSounds(_settings); PopulateSoundInfoList(); }
-        [RelayCommand] private void AutodetectSounds() { EditorActions.AutodetectAndAssignSounds(_settings, Owner); PopulateSoundInfoList(); }
+        [RelayCommand] private void AssignFromWads() { UsedSounds.AddOfWads(_settings); PopulateSoundInfoList(); }
+        [RelayCommand] private void AssignFromSoundSources() { UsedSounds.AddOfSoundSources(_settings, _editor.Level); PopulateSoundInfoList(); }
+        [RelayCommand] private void AssignHardcodedSounds() { UsedSounds.AddNeededByEngine(_settings); PopulateSoundInfoList(); }
+
+        [RelayCommand]
+        private void AutodetectSounds()
+        {
+            if (_settings.SelectedSounds.Count > 0 &&
+                UserDialogs.Show(Owner, "Deselect all sounds before autodetection?", "Deselect sounds", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+            {
+                _settings.SelectedSounds.Clear();
+            }
+
+            UsedSounds.AddDetected(_settings, _editor.Level);
+            PopulateSoundInfoList();
+        }
 
         [RelayCommand]
         private void AssignFromSelectedCatalog()
         {
             foreach (var row in SelectedSoundCatalogs?.OfType<SoundCatalogRow>().ToList() ?? [])
-                EditorActions.AssignCatalogSounds(_settings, row.Catalog);
+                UsedSounds.AddOfCatalog(_settings, row.Catalog);
 
             PopulateSoundInfoList();
         }
@@ -754,7 +758,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private void SelectAllSounds()
         {
             foreach (var catalog in _settings.SoundCatalogs)
-                AddSoundsToSelection(catalog);
+                UsedSounds.AddOfCatalog(_settings, catalog);
 
             ResetSoundFilterAndPopulate();
         }

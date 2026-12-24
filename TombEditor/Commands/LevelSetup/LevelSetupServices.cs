@@ -286,7 +286,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         replacement.SoundCatalogs.InsertRange(0, catalogs);
 
         foreach (ReferencedSoundCatalog catalog in catalogs)
-            SelectAll(replacement, catalog);
+            UsedSounds.AddOfCatalog(replacement, catalog);
 
         TRVersion.Game before = settings.GameVersion;
 
@@ -337,7 +337,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         replacement.SoundCatalogs.Add(catalog);
 
         if (arguments.SelectAllSounds)
-            SelectAll(replacement, catalog);
+            UsedSounds.AddOfCatalog(replacement, catalog);
 
         CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
@@ -522,15 +522,6 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         replacement.GameVersion = incoming;
         replacement.ConvertLevelExtension();
         notes.Add($"The game version changed to {incoming} to match the wads.");
-    }
-
-    private static void SelectAll(LevelSettings settings, ReferencedSoundCatalog catalog)
-    {
-        if (catalog.Sounds is null)
-            return;
-
-        foreach (int id in catalog.Sounds.SoundInfos.Select(static sound => sound.Id).Where(id => !settings.SelectedSounds.Contains(id)))
-            settings.SelectedSounds.Add(id);
     }
 
     private static bool ChangeSampleFolders(LevelSettings replacement, IReadOnlyList<string> add, IReadOnlyList<string> remove, List<string> notes)
