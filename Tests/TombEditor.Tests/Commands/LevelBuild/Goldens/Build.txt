@@ -1,0 +1,50 @@
+== a level with a missing wad
+  Message Error: Wads are missing. Can't compile level without wads.
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  Wad '<folder>\gone.wad2' FileNotFoundException
+  SoundCatalog '<folder>\sounds.xml' loaded
+== into a folder that is gone
+  Message Error: Specified folder for level file does not exist.|Please specify different folder in level settings.
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+== a level
+  operation 'Build level'
+  LevelCompilationCompleted
+  operation ended: Succeeded
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+  file Scripts\Engine\NodeCatalogs\* made
+  file level.ten made
+== a level whose sounds are found
+  HasUnsavedChangesChanged
+  LevelSettingsReplaced
+  UndoStackChanged
+  Message Info: Sounds were auto-assigned because none were selected.
+  operation 'Build level'
+  LevelCompilationCompleted
+  operation ended: Succeeded
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+  file Scripts\Engine\NodeCatalogs\* made
+  file level.ten made
+== over a file that something holds
+  operation 'Build level'
+  operation ended: Failed|There was an error. Message: The process cannot access the file because it is being used by another process.
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+  file Scripts\Engine\NodeCatalogs\* made

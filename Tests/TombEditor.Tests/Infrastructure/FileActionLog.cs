@@ -79,11 +79,12 @@ internal sealed class FileActionLog(string folder, [CallerMemberName] string nam
 
         Dictionary<string, string> after = scenario.DescribeFiles();
 
-        foreach (string file in before.Keys.Union(after.Keys).Order(StringComparer.Ordinal))
-        {
-            if (before.GetValueOrDefault(file) != after.GetValueOrDefault(file))
-                lines.Add($"file {file} {(!before.ContainsKey(file) ? "made" : !after.ContainsKey(file) ? "deleted" : "changed")}");
-        }
+        IEnumerable<string> changes = before.Keys.Union(after.Keys)
+            .Order(StringComparer.Ordinal)
+            .Where(file => before.GetValueOrDefault(file) != after.GetValueOrDefault(file))
+            .Select(file => $"file {WithoutCatalogName(file)} {(!before.ContainsKey(file) ? "made" : !after.ContainsKey(file) ? "deleted" : "changed")}");
+
+        lines.AddRange(changes.Distinct());
 
         _text.Append("== ").AppendLine(title);
 
@@ -94,6 +95,10 @@ internal sealed class FileActionLog(string folder, [CallerMemberName] string nam
     /// <summary>Compares what was written with the golden.</summary>
     public void Verify()
         => Golden.Verify(Path.Combine(Golden.RepositoryRoot, "Tests", "TombEditor.Tests", folder, "Goldens"), name, _text.ToString());
+
+    // The build copies the node catalogs of the editor, of which a new one is no change of the build.
+    private static string WithoutCatalogName(string file)
+        => file.Contains("NodeCatalogs", StringComparison.Ordinal) ? Path.Combine(Path.GetDirectoryName(file) ?? string.Empty, "*") : file;
 
     // A resource is loaded in the background, which tells its events there.
     private static void Add(List<string> lines, string line)
@@ -192,9 +197,14 @@ internal sealed class FileActionScenario : IDisposable
     public void Hold(string name)
         => _held.Add(new FileStream(PathOf(name), FileMode.Open, FileAccess.Read, FileShare.Read));
 
-    /// <summary>Takes the folder and the random names of temporary files out of a text, so that a golden can hold it.</summary>
+    /// <summary>Takes the folder, the folder of the repository and the random names of temporary files out of a text, so that a golden can hold it.</summary>
     /// <param name="text">The text.</param>
-    public string WithoutFolder(string text) => Regex.Replace(text.Replace(Folder, "<folder>", StringComparison.OrdinalIgnoreCase), @"\.[0-9a-f]{32}\.tmp", ".<name>.tmp");
+    public string WithoutFolder(string text)
+    {
+        text = text.Replace(Folder, "<folder>", StringComparison.OrdinalIgnoreCase).Replace(Golden.RepositoryRoot, "<repository>", StringComparison.OrdinalIgnoreCase);
+
+        return Regex.Replace(text, @"\.[0-9a-f]{32}\.tmp", ".<name>.tmp");
+    }
 
     /// <summary>Waits until a change of the resources that runs in the background has ended.</summary>
     public void WaitForPendingChange()
