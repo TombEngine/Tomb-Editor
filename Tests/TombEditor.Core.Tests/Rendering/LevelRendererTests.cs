@@ -1094,6 +1094,39 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR2, 27)]
+    [DataRow(TRVersion.Game.TR3, 128)]
+    [DataRow(TRVersion.Game.TR3X, 255)]
+    public void ARoomSprite_HasTheTintOfItsGame(TRVersion.Game version, int red)
+    {
+        var level = Level.CreateSimpleLevel();
+        level.Settings.GameVersion = version;
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
+        sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red), Alignment = new RectangleInt2(-128, -128, 128, 128) });
+        wad.SpriteSequences.Add(sequence.Id, sequence);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new SpriteInstance { Sequence = 1, Frame = 0, Position = center, Color = new Vector3(0.5f, 0.0f, 0.0f) });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center + room.WorldPos, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 700.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, false, false, false, true,
+            false, false, false, EditorMode.Lighting, 10, cameraPreview: true);
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+        var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+
+        AssertRedIntensity(red, BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF);
+    }
+
+    [TestMethod]
     public void CameraPreviewHidesMarkersAndPreservesGameSprites()
     {
         var level = Level.CreateSimpleLevel();

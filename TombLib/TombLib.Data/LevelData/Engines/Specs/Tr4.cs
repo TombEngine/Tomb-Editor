@@ -157,6 +157,7 @@ internal static class Tr4
             HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
+            RoomSpriteTint = RoomSpriteTint.None,
             HasVolumes = false,
             HasAlphaTestOfImportedGeometry = false,
             HasPortalMirror = false,

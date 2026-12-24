@@ -133,7 +133,7 @@ look at the level: the slots that make the background of the horizon | nothing  
 views: the slot whose meshes Lara has                                | 0         | 0         | 315       | 8         | 8         | 0         | 0         | 315       | 8         | 8         | 12
 views: the skinned mesh of a moveable is shown                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 atlas: holds the textures of skinned meshes                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-atlas: holds the sprites                                             | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+atlas: holds the sprites                                             | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
 
 == 3D view: the markers ==                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 a light that casts dynamic shadows has a shadow under its icon | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes

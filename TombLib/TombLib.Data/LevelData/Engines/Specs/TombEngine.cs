@@ -142,6 +142,7 @@ internal static class TombEngine
             HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
+            RoomSpriteTint = RoomSpriteTint.None,
             HasVolumes = true,
             HasAlphaTestOfImportedGeometry = true,
             HasPortalMirror = true,

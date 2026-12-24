@@ -147,6 +147,7 @@ Tomb Editor - TRNG levels:
 
 Tomb Editor - TR1 to TR5 levels:
  * Fixed the horizon of TR5 levels missing in the 3D view.
+ * Added room sprites to TR3 and TR3X, whose games draw them. TR3 tints them with their color, TR3X shows them as they are.
  * Fixed the face count of a room leaving out the second side of double-sided faces (TR1, TR2, TRX and TombEngine).
  * Fixed the warning about rooms of 32 sectors, which work. Larger ones do not, and the warning now says what happens.
  * Added a warning for quicksand rooms in engines without quicksand, where they are dry.

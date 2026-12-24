@@ -53,6 +53,8 @@ internal static class Tr3X
 
         Objects = Tr3.Spec.Objects with
         {
+            // The engine reads the color of the sprite and draws it without.
+            RoomSpriteTint = RoomSpriteTint.None,
             HasLuaNames = true,
             HasLuaProperties = true
         },

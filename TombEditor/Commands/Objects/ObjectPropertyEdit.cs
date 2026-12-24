@@ -242,7 +242,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     private List<string> EditSprite(SpriteInstance sprite, EditObjectArguments arguments)
     {
         if (!Rules.HasRoomSprites)
-            throw new CommandRefusedException($"Room sprites are TR1 and TR2 only; the level is {Version}.", PopupType.Info);
+            throw new CommandRefusedException($"A room has sprites in {EngineNames.Where(static engine => engine.Objects.HasRoomSprites)} only; the level is {Version}.", PopupType.Info);
 
         int sequence = arguments.SpriteSequence ?? sprite.Sequence;
         int frame = arguments.SpriteFrame ?? (sequence == sprite.Sequence ? sprite.Frame : 0);

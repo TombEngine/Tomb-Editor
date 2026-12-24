@@ -104,7 +104,7 @@ largest size of a room, in sectors                                  | a         
     a = 32
     b = 2147483647
 largest size of a room when oversized rooms are allowed, in sectors | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255
-is a room sprite of no wad reported as missing                      | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+is a room sprite of no wad reported as missing                      | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
 
 == Order of the rooms in the level file ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 fewest rooms, the last two joined by a floor portal, that get another order | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
@@ -316,7 +316,7 @@ the timer of an object trigger after a flip effect trigger is reported as ignore
 does a moveable have an OCB                          | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 does a static mesh have an OCB                       | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 can a static mesh be scaled                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-are there room sprites                               | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+are there room sprites                               | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
 can a portal be a mirror                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 do objects have Lua properties                       | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes
 scale of a static mesh whose own scale is 2          | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 2

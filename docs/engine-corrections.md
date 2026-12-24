@@ -42,7 +42,6 @@ The owner of the suite decided these. They are not open any more:
 | 11f | TRNG, TRNG CE | Action 70 has no speed to choose, so nothing moves | Offer the extra 1 to 127 | read |
 | 13 | TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group, as for TR1, TR2 and TR3 | read |
 | 15 | TR3, TR4, TR5 | The move timer of a camera is hidden and still written. The games set the speed of the camera from it, but move the camera with a fixed speed, so it may only matter where two cameras with different targets follow each other. Modes and glide out that the engine does not read are corrected | Keep the timer unless a game check shows that it does harm | read, needs the game |
-| 16 | TR3, TR3X | The engine draws room sprites, the editor leaves them out | Write them | read, the tint needs the game |
 | 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
 | 21 | TR5, TR3X | Footstep sounds Custom 1 and 2 are offered. The table of the TR5 source has 14 sounds, and what lies behind it in the game is not known; TR3X was not looked at. (In TR3 and TR4 both play the sound of mud, and they are not offered any more) | Do not offer them | TR5 read, TR3X not known |
 | 23 | TR3, TR3X | Enemy zones are joined across monkey swings, which no enemy uses before TR4 | From TR4 on. It changes existing levels | read |

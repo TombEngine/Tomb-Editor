@@ -4213,7 +4213,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `soundId` | integer or null | no |  | Sound source: the id of the sound, as the sound catalogs of the level number it. Give soundId or soundName, not both. |
 | `soundName` | string or null | no |  | Sound source: the name of the sound in the sound catalogs of the level, case ignored, instead of its id. |
 | `playMode` | one of: always, onlyInBaseRoom, onlyInAlternateRoom, automatic, null | no |  | Sound source: when it plays: always, onlyInBaseRoom (flip maps off), onlyInAlternateRoom (flip maps on) or automatic. |
-| `spriteSequence` | integer or null | no |  | Room sprite (TR1 and TR2): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given. |
+| `spriteSequence` | integer or null | no |  | Room sprite (TR1 to TR3 and their TRX versions): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given. |
 | `spriteFrame` | integer or null | no |  | Room sprite: the frame in its sequence, from 0. |
 | `text` | string or null | no |  | Memo: the text. |
 | `alwaysDisplay` | boolean or null | no |  | Memo: whether the editor always shows the text, not only when the memo is selected. |

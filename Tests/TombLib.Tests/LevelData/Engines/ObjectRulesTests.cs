@@ -15,7 +15,7 @@ public class ObjectRulesTests
     {
         Assert.IsTrue(EngineSpec.Of(TRVersion.Game.TR1X).Objects.HasRoomSprites, "TR1X is TR1, which has room sprites.");
         Assert.IsTrue(EngineSpec.Of(TRVersion.Game.TR2X).Objects.HasRoomSprites, "TR2X is TR2, which has room sprites.");
-        Assert.IsFalse(EngineSpec.Of(TRVersion.Game.TR3X).Objects.HasRoomSprites);
+        Assert.IsTrue(EngineSpec.Of(TRVersion.Game.TR3X).Objects.HasRoomSprites, "TR3X is TR3, which has room sprites.");
         Assert.IsFalse(EngineSpec.Of(TRVersion.Game.TR3X).Objects.HasMoveableOcb, "TR3X is TR3, whose moveables have no OCB.");
     }
 

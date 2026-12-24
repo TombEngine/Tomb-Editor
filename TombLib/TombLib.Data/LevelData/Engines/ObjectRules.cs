@@ -61,6 +61,9 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether a room can have sprites.</summary>
     public required bool HasRoomSprites { get; init; }
 
+    /// <summary>Gets what the game makes of the color of a room sprite. The level file holds the color either way.</summary>
+    public required RoomSpriteTint RoomSpriteTint { get; init; }
+
     /// <summary>Gets a value indicating whether a room can hold volumes, which run event sets when something enters or leaves them. The triggers are the classic way to do so there, and the editor calls them that.</summary>
     public required bool HasVolumes { get; init; }
 

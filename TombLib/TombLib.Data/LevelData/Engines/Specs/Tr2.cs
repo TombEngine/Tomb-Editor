@@ -141,6 +141,7 @@ internal static class Tr2
             HasItemGroups = false,
             HasSpritePickups = true,
             HasRoomSprites = true,
+            RoomSpriteTint = RoomSpriteTint.Brightness,
             HasVolumes = false,
             HasAlphaTestOfImportedGeometry = false,
             HasPortalMirror = false,

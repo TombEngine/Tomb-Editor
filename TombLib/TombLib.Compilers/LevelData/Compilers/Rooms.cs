@@ -764,7 +764,9 @@ namespace TombLib.LevelData.Compilers
 
                         newRoom.Sprites.Add(new tr_room_sprite() { SpriteID = sprite.SpriteID, Vertex = roomVertices.Count });
 
-                        var spriteColor = PackLightColor(new Vector3(sprite.Color.Z, sprite.Color.Y, sprite.Color.X), _level.Settings);
+                        // Where the game tints with the color, it has the same order as that of the other vertices.
+                        var spriteTint = _fileEngine.Objects.RoomSpriteTint == RoomSpriteTint.Color ? sprite.Color : new Vector3(sprite.Color.Z, sprite.Color.Y, sprite.Color.X);
+                        var spriteColor = PackLightColor(spriteTint, _level.Settings);
 
                         roomVertices.Add(new tr_room_vertex()
                         {

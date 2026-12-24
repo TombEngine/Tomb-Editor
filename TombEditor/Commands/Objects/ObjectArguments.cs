@@ -215,7 +215,7 @@ public sealed record EditObjectArguments(
     [property: Description("Sound source: the id of the sound, as the sound catalogs of the level number it. Give soundId or soundName, not both.")] int? SoundId = null,
     [property: Description("Sound source: the name of the sound in the sound catalogs of the level, case ignored, instead of its id.")] string? SoundName = null,
     [property: Description("Sound source: when it plays: always, onlyInBaseRoom (flip maps off), onlyInAlternateRoom (flip maps on) or automatic.")] SoundSourcePlayMode? PlayMode = null,
-    [property: Description("Room sprite (TR1 and TR2): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given.")] int? SpriteSequence = null,
+    [property: Description("Room sprite (TR1 to TR3 and their TRX versions): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given.")] int? SpriteSequence = null,
     [property: Description("Room sprite: the frame in its sequence, from 0.")] int? SpriteFrame = null,
     [property: Description("Memo: the text.")] string? Text = null,
     [property: Description("Memo: whether the editor always shows the text, not only when the memo is selected.")] bool? AlwaysDisplay = null,
