@@ -153,7 +153,7 @@ internal static class Tr5
         Wads = new()
         {
             HasTombEngineSlots = false,
-            HorizonSlot = 459,
+            HorizonSlot = 454,
             WaterfallSlots = [410, 411, 412, 413, 414, 415],
             OpticsSlots = [456, 457],
             HasSkinnedMeshes = false,

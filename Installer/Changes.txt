@@ -145,6 +145,7 @@ Tomb Editor - TRNG levels:
  * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, and more than 512 rooms.
 
 Tomb Editor - TR1 to TR5 levels:
+ * Fixed the horizon of TR5 levels missing in the 3D view.
  * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1 and TR2, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
 
 Tomb Editor - TombEngine and TRX:

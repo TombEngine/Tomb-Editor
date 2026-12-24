@@ -678,12 +678,12 @@ warnings about a level without samples                                  | a     
     b = none
 
 == Wads: slots with a meaning ==             | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-slot of the horizon                          | none      | 254       | 355       | 459       | 459       | 184       | 254       | 355       | 459       | 459       | 1350
+slot of the horizon                          | none      | 254       | 355       | 459       | 454       | 184       | 254       | 355       | 459       | 459       | 1350
 name of the slot of the horizon              | a         | b         | b         | c         | d         | e         | b         | b         | c         | c         | c
     a = none
     b = Skybox
     c = HORIZON
-    d = Moveable #459
+    d = Horizon
     e = Moveable #184
 slots that are waterfalls                    | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | a
     a = none
