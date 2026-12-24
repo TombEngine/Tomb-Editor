@@ -1562,6 +1562,8 @@ By hand, in Tomb Editor:
 3. Place a ghost block in a full wall: a message, and nothing is placed.
 4. Open a level of an older version that has moved ghost blocks on diagonal walls: one message lists the rooms and sectors, and the list
    can be read to the end. Save the level and open it again: no message.
+   Import such a level into a TombIDE project, import a whole project that has one, and put one into the levels folder of an open
+   project and press Refresh: TombIDE shows the same text under the name of the file, once, and Tomb Editor shows none after it.
 
 In the game (Tomb Engine, and TR4 or TRNG):
 
@@ -1569,3 +1571,7 @@ In the game (Tomb Engine, and TR4 or TRNG):
    ceiling: Lara stands, slides and bumps her head there as the ghost block shows, and the wall itself stays solid.
 6. A diagonal step with a ghost block without offsets over a triangle floor portal: Lara falls through the open half.
 7. An enemy that walks over a floor with a moved ghost block, in a room whose floor is not at height 0: it takes the same way as Lara.
+8. A pit with a floor portal, too wide to jump over, and a bridge of ghost blocks over it, once raised by a click and once by the ceiling
+   of the room below: an enemy crosses the bridge to Lara and does not fall. An enemy in the pit under the bridge stays there.
+9. A diagonal step two clicks high over a triangle floor portal, with a ghost block that lowers only the corner of the raised half by two
+   clicks: Lara stands on the raised half and falls through the other one.
