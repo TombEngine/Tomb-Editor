@@ -766,6 +766,10 @@ namespace TombLib.LevelData.IO
                 }
                 else if (id == Prj2Chunks.MovementProfile)
                     settings.MovementProfile = Prj2MovementProfileChunk.Read(chunkIO);
+                else if (id == Prj2Chunks.LaraCanCrawl)
+                    settings.LaraCanCrawl = chunkIO.ReadChunkBool(chunkSize);
+                else if (id == Prj2Chunks.OnlySquareSurfaces)
+                    settings.OnlySquareSurfaces = chunkIO.ReadChunkBool(chunkSize);
                 else
                     return false;
                 return true;

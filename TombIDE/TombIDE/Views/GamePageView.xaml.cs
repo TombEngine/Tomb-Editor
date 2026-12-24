@@ -97,6 +97,7 @@ public partial class GamePageView : UserControl
 	private IEnumerable<(string Id, FrameworkElement Element)> GetSections()
 	{
 		yield return (GameSectionIds.Project, ProjectSection);
+		yield return (GameSectionIds.Notes, NotesSection);
 		yield return (GameSectionIds.Icon, IconSection);
 		yield return (GameSectionIds.Splash, SplashSection);
 		yield return (GameSectionIds.Images, ImagesSection);

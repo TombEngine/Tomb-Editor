@@ -38,5 +38,6 @@ public sealed class RulesCommandContributor(
         yield return Query<RulesAnswer>(RulesCommandIds.Get, "Rules.Get", services.Get);
         yield return Core<SetMovementArguments, MovementResult>(RulesCommandIds.SetMovement, "Rules.SetMovement", services.SetMovement);
         yield return Core<MovementResult>(RulesCommandIds.ResetMovement, "Rules.ResetMovement", services.ResetMovement);
+        yield return Core<SetOnlySquaresArguments, OnlySquaresResult>(RulesCommandIds.SetOnlySquares, "Rules.SetOnlySquares", services.SetOnlySquares);
     }
 }

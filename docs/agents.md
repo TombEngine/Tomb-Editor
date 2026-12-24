@@ -255,7 +255,9 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   triggers, and which building-block commands make each. Every number comes from AG-23 with the engine source it was
   read from (TombEngine for TEN, the TRX project for the classic engines). The server of Tomb Editor serves it as the
   query `rules.guide`, with the movement limits of the level filled in, so every MCP client gets it, not only one
-  vendor's skill format; the text lives in [level-building-guide.md](level-building-guide.md). The Toolkit server
+  vendor's skill format; the text lives in [level-building-guide.md](level-building-guide.md). With it go the notes of
+  the user (`TombLib.AgentNotes`): `AGENTS.md` beside the level and beside the project file, edited in the level
+  settings and on the Game page of TombIDE, and written by no command. The Toolkit server
   answers tools only; serving the guide as an MCP resource or prompt as well waits for the library proposal in
   [open-work.md](open-work.md#commands-and-mcp). It covers lighting craft too: most rooms get a subtle sun light for
   depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be

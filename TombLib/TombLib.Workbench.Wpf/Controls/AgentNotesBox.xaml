@@ -1,0 +1,145 @@
+<UserControl
+    x:Class="TombLib.Workbench.Wpf.Controls.AgentNotesBox"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    Focusable="False">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+    </UserControl.Resources>
+
+    <!--  The data context of the parts is the document, which is null until the owner sets one.  -->
+    <spaced:SpacedDockPanel x:Name="Parts" VerticalSpacing="6">
+        <TextBlock
+            x:Name="Intro"
+            DockPanel.Dock="Top"
+            Foreground="{DynamicResource Brush_Text_Muted}"
+            Text="{tombLib:Localize ~TombLib.AgentNotes.Intro}"
+            TextWrapping="Wrap"
+            ToolTip="{Binding FilePath}"
+            Visibility="{Binding HasIntro, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleIfTrue}}" />
+
+        <controls:InfoBar
+            x:Name="OutsideChangeBar"
+            DockPanel.Dock="Top"
+            Message="{tombLib:Localize ~TombLib.AgentNotes.OutsideChange}"
+            Severity="Warning"
+            Visibility="{Binding HasOutsideChange, Converter={StaticResource VisibleIfTrue}, FallbackValue=Collapsed}">
+            <controls:InfoBar.Actions>
+                <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                    <Button
+                        x:Name="KeepTextButton"
+                        Click="OnKeepText"
+                        Content="{tombLib:Localize ~TombLib.AgentNotes.KeepText}" />
+                    <Button
+                        x:Name="LoadFileButton"
+                        Click="OnLoadFile"
+                        Content="{tombLib:Localize ~TombLib.AgentNotes.LoadFile}" />
+                </spaced:SpacedStackPanel>
+            </controls:InfoBar.Actions>
+        </controls:InfoBar>
+
+        <controls:InfoBar
+            x:Name="ProblemBar"
+            Title="{tombLib:Localize ~TombLib.AgentNotes.NotRead}"
+            DockPanel.Dock="Top"
+            Message="{Binding Problem}"
+            Severity="Warning">
+            <controls:InfoBar.Style>
+                <Style BasedOn="{StaticResource {x:Type controls:InfoBar}}" TargetType="controls:InfoBar">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </controls:InfoBar.Style>
+        </controls:InfoBar>
+
+        <TextBlock
+            x:Name="SharedWithProject"
+            DockPanel.Dock="Bottom"
+            Foreground="{DynamicResource Brush_Text_Muted}"
+            Text="{tombLib:Localize ~TombLib.AgentNotes.SharedWithProject}"
+            TextWrapping="Wrap"
+            Visibility="{Binding IsSharedWithProject, Converter={StaticResource VisibleIfTrue}, FallbackValue=Collapsed}" />
+        <TextBlock
+            x:Name="SharedWithLevels"
+            DockPanel.Dock="Bottom"
+            Foreground="{DynamicResource Brush_Text_Muted}"
+            Text="{tombLib:Localize ~TombLib.AgentNotes.SharedWithLevels}"
+            TextWrapping="Wrap"
+            Visibility="{Binding IsSharedWithLevels, Converter={StaticResource VisibleIfTrue}, FallbackValue=Collapsed}" />
+
+        <!--  The frame of the text boxes of the theme, which the text editor does not have.  -->
+        <controls:ControlChrome
+            MinHeight="120"
+            Background="{DynamicResource Brush_Input_Background}"
+            BevelStyle="Sunken"
+            BorderThickness="{StaticResource Metric_BorderThickness}"
+            CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+            DarkEdgeBrush="{DynamicResource Brush_Edge_Shadow}"
+            LightEdgeBrush="{DynamicResource Brush_Edge_Highlight}"
+            OutlineBrush="{DynamicResource Brush_Outline}"
+            OutlineThickness="{StaticResource Metric_OutlineThickness}">
+            <controls:ControlChrome.Style>
+                <Style TargetType="controls:ControlChrome">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush_Input_Border}" />
+                    <Style.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </controls:ControlChrome.Style>
+            <Grid>
+                <avalon:TextEditor
+                    x:Name="Surface"
+                    Padding="8,6"
+                    AutomationProperties.HelpText="{tombLib:Localize ~TombLib.AgentNotes.Intro}"
+                    AutomationProperties.Name="{tombLib:Localize ~TombLib.AgentNotes.Name}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    Foreground="{DynamicResource Brush_Input_Text}"
+                    HorizontalScrollBarVisibility="Disabled"
+                    IsReadOnly="True"
+                    PreviewKeyDown="OnSurfaceKeyDown"
+                    PreviewMouseWheel="OnSurfaceMouseWheel"
+                    ShowLineNumbers="False"
+                    TextChanged="OnSurfaceTextChanged"
+                    VerticalScrollBarVisibility="Auto"
+                    WordWrap="True" />
+
+                <!--  What an empty box shows: examples, or why nothing can be written.  -->
+                <TextBlock
+                    x:Name="Hint"
+                    Margin="8,6"
+                    VerticalAlignment="Top"
+                    Foreground="{DynamicResource Brush_Text_Muted}"
+                    IsHitTestVisible="False"
+                    TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+                            <Setter Property="Text" Value="{tombLib:Localize ~TombLib.AgentNotes.Examples}" />
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FilePath}" Value="{x:Null}">
+                                    <Setter Property="Text" Value="{tombLib:Localize ~TombLib.AgentNotes.NeverSaved}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Text}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </controls:ControlChrome>
+    </spaced:SpacedDockPanel>
+</UserControl>

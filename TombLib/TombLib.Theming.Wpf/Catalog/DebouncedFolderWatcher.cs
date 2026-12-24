@@ -19,7 +19,7 @@ namespace TombLib.Theming.Wpf;
 /// that the owner cares about).
 /// </para>
 /// </remarks>
-internal sealed class DebouncedFolderWatcher : IDisposable
+public sealed class DebouncedFolderWatcher : IDisposable
 {
     private readonly object _gate = new();
     private readonly string _folder;

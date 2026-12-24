@@ -13,14 +13,14 @@ namespace TombEditor.Features.Dialogs.LevelSettings;
 
 /// <summary>
 /// The Player movement group of the Gameplay page of the level settings: the movement limits of Lara that the editor judges the level by
-/// (<see cref="LevelSettingsData.MovementProfile"/>), as number rows with a reset to the defaults. It edits the settings that the window edits, so Apply and OK
+/// (<see cref="LevelSettingsData.MovementProfile"/>), as number rows, and whether she crawls (<see cref="LevelSettingsData.LaraCanCrawl"/>), with a reset to the defaults. It edits the settings that the window edits, so Apply and OK
 /// store it with the other settings, as one undo step.
 /// </summary>
 public partial class PlayerMovementViewModel : ObservableObject
 {
     private static readonly string[] s_values =
     [
-        nameof(StepHeight), nameof(ClimbHeight), nameof(CrawlHeight), nameof(Headroom), nameof(SwimHeight), nameof(SafeDropHeight), nameof(WaterExitHeight),
+        nameof(StepHeight), nameof(ClimbHeight), nameof(CanCrawl), nameof(CrawlHeight), nameof(Headroom), nameof(SwimHeight), nameof(SafeDropHeight), nameof(WaterExitHeight),
         nameof(LandingGap), nameof(GrabGap), nameof(JumpLandingRise), nameof(JumpGrabRise)
     ];
 
@@ -137,9 +137,27 @@ public partial class PlayerMovementViewModel : ObservableObject
         }
     }
 
-    /// <summary>Gets whether a level of the game version is judged with crawling; the crawl row is off without it.</summary>
+    /// <summary>Gets whether the engine lets Lara crawl, so that the builder can decide it for the level.</summary>
+    public bool HasCrawling
+        => _settings.Engine.Lara.CanCrawl;
+
+    /// <summary>
+    /// Gets or sets whether the level is judged with Lara crawling; the crawl row is off without it. A crawl height of 0 means that she never crawls, so switching it on puts the default
+    /// height in its place.
+    /// </summary>
     public bool CanCrawl
-        => _settings.Engine.Lara.StartsWithCrawling;
+    {
+        get => MovementProfile.Of(_settings).CanCrawl;
+        set
+        {
+            if (!HasCrawling || value == CanCrawl)
+                return;
+
+            MovementProfile profile = value && !Profile.CanCrawl ? Profile with { CrawlHeight = MovementProfile.Default.CrawlHeight } : Profile;
+
+            Change(profile, _settings.Engine.Lara.ChoiceOf(value));
+        }
+    }
 
     /// <summary>Gets whether the values do not fit together, which <see cref="Problems"/> explains.</summary>
     public bool HasProblems
@@ -158,7 +176,7 @@ public partial class PlayerMovementViewModel : ObservableObject
 
     /// <summary>Gets whether the values are the defaults, when the reset has nothing to do.</summary>
     public bool IsDefault
-        => Profile == MovementProfile.Default;
+        => MovementProfile.IsDefaultOf(_settings);
 
     private MovementProfile Profile
         => _settings.MovementProfile;
@@ -166,6 +184,7 @@ public partial class PlayerMovementViewModel : ObservableObject
     /// <summary>Tells the rows that the game version changed, which turns the crawl row on or off and the crawl height into a problem or not.</summary>
     public void NotifyGameVersionChanged()
     {
+        OnPropertyChanged(nameof(HasCrawling));
         OnPropertyChanged(nameof(CanCrawl));
         OnPropertyChanged(nameof(HasProblems));
         OnPropertyChanged(nameof(Problems));
@@ -173,11 +192,11 @@ public partial class PlayerMovementViewModel : ObservableObject
 
     // The values as the engine uses them, like rules.set-movement judges them: a level that is judged without crawling ignores the crawl height, so it is no problem there.
     private IReadOnlyList<string> FindProblems()
-        => Profile.ForGame(_settings.GameVersion).FindProblems();
+        => MovementProfile.Of(_settings).FindProblems();
 
     [RelayCommand]
     private void Reset()
-        => Change(MovementProfile.Default);
+        => Change(MovementProfile.Default, null);
 
     private static int Units(double value)
         => (int)Math.Round(value);
@@ -187,11 +206,15 @@ public partial class PlayerMovementViewModel : ObservableObject
 
     // Every row is told, so the reset and a value that the number box rounded both show what the settings hold.
     private void Change(MovementProfile profile)
+        => Change(profile, _settings.LaraCanCrawl);
+
+    private void Change(MovementProfile profile, bool? crawls)
     {
-        if (profile == Profile)
+        if (profile == Profile && crawls == _settings.LaraCanCrawl)
             return;
 
         _settings.MovementProfile = profile;
+        _settings.LaraCanCrawl = crawls;
 
         foreach (string name in s_values)
             OnPropertyChanged(name);

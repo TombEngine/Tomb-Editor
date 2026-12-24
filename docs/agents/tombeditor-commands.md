@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level and the commands that make each. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -40,6 +40,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`rules.get`](#rulesget) | Query | runs | Level rules |
 | [`rules.set-movement`](#rulesset-movement) | Action | runs | Set movement limits |
 | [`rules.reset-movement`](#rulesreset-movement) | Action | runs | Reset movement limits |
+| [`rules.set-only-squares`](#rulesset-only-squares) | Action | runs | Set whether agents make triangles |
 | [`rules.guide`](#rulesguide) | Query | runs | Level-building guide |
 | [`rooms.list`](#roomslist) | Query | runs | List rooms |
 | [`rooms.get`](#roomsget) | Query | runs | Read room |
@@ -969,7 +970,7 @@ Plays the level through from Lara's start and answers what she reaches and what 
 | `limits` | object | The movement limits of the level (rules.get) that Lara's moves were judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1088,7 +1089,7 @@ Reads a sector as Lara meets it: the place she is in (the sector, or the floor o
 | `limits` | object | The movement limits the moves were judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1224,7 +1225,7 @@ Finds a route that Lara can take from one sector to another: walking, crawling, 
 | `limits` | object | The movement limits the route was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1291,7 +1292,7 @@ Judges a running jump from a take-off sector to a target sector: whether Lara la
 | `limits` | object | The movement limits the jump was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1346,7 +1347,7 @@ Checks whether the straight line between two world points runs through open spac
 
 **Level rules**. Query: it reads and never asks.
 
-Reads the rules the level is built against, so nothing has to be guessed: the movement limits of Lara that the level is judged by (step, climb, crawl and standing heights, swim room, safe drop, water exit, and the running jump gaps in sectors and rises in world units, 256 per click), whether they are the engine defaults or a setting of this level, the engine defaults, the jumps of Lara as her animations give them (jumps: how high she rises jumping up, running and standing, how high the ceiling must be for her not to hit it, the highest edge she grabs, and the longest gaps by the height of the target and of a low ceiling), which moves Lara has (crawling, climbable walls, monkey swings), and the limits of the engine as the level compiler checks them (room size in sectors, counts of rooms, moveables, lights per room, faces, pathfinding boxes, texture pages). Call it before building, and build within the limits. The answer has a fingerprint of its values. Changes nothing.
+Reads the rules the level is built against, so nothing has to be guessed: the movement limits of Lara that the level is judged by (step, climb, crawl and standing heights, swim room, safe drop, water exit, and the running jump gaps in sectors and rises in world units, 256 per click), whether they are the engine defaults or a setting of this level, the engine defaults, the jumps of Lara as her animations give them (jumps: how high she rises jumping up, running and standing, how high the ceiling must be for her not to hit it, the highest edge she grabs, and the longest gaps by the height of the target and of a low ceiling), which moves Lara has (crawling, climbable walls, monkey swings), whether you may make triangles (floors and ceilings that are not square), and the limits of the engine as the level compiler checks them (room size in sectors, counts of rooms, moveables, lights per room, faces, pathfinding boxes, texture pages). Call it before building, and build within the limits. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -1360,7 +1361,7 @@ None.
 | `movement` | object | The movement limits of Lara that the level is judged by: space.sector, space.route, space.jump and the level-building rules follow them. They are a setting of the level, saved with it (rules.set-movement changes them). |
 | `movement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `movement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `movement.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `movement.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `movement.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1373,7 +1374,7 @@ None.
 | `defaultMovement` | object | The engine defaults of the movement limits, for this game version (rules.reset-movement puts them back). |
 | `defaultMovement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `defaultMovement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `defaultMovement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `defaultMovement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `defaultMovement.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `defaultMovement.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `defaultMovement.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1406,9 +1407,14 @@ None.
 | `jumps.standing.longestGaps` | same shape as jumps.running.longestGaps | The longest gap under a high ceiling, by how much higher the target is than the take-off. |
 | `jumps.standing.underLowCeilings` | same shape as jumps.running.underLowCeilings | The longest gap to a target at the height of the take-off when the ceiling is low all the way. |
 | `moves` | object | The moves that Lara has in the level. |
-| `moves.crawl` | boolean | Whether the level is judged with Lara crawling, as movement.crawlHeight is: from the third game on. Without it a passage needs the full headroom. TR1X and TR2X let her crawl by default too, but a player can switch that off, so their levels are judged without it. |
+| `moves.crawl` | boolean | Whether the level is judged with Lara crawling, as movement.crawlHeight is: the box "Lara can crawl" of the level settings (rules.set-movement crawl). Without it a passage needs the full headroom. It starts on from TR3 on and off for TR1X and TR2X. In TR1X, TR2X and TR3X a player can turn crawling off, unless enforced_config locks enable_crawling in the game flow: tell the user so when a level needs a crawlspace. |
+| `moves.crawlInEngine` | boolean | Whether the engine lets Lara crawl at all: not in TR1 and TR2. While this is true and crawl is false, the user can allow it for the level. |
 | `moves.climbableWalls` | boolean | Whether the editor offers climbable walls (the climbable sector flags) for this game version; TR1 has none. |
 | `moves.monkeySwing` | boolean | Whether the editor offers monkey swing ceilings (the monkey sector flag) for this game version; the third game added them, and TR1X and TR2X have them too. |
+| `triangles` | object | Whether you may make triangles: floors and ceilings that are not square, such as diagonal steps, diagonal walls and uneven surfaces. |
+| `triangles.inEngine` | boolean | Whether the collision of the engine has triangles: not in TR1 and TR2, where the game walks on one slope for the whole sector, whatever is drawn. |
+| `triangles.onlySquares` | boolean | Whether the box "Only square floors and ceilings (no triangles)" of the level settings is ticked: the builder wants no triangles from you (rules.set-only-squares). |
+| `triangles.allowed` | boolean | Whether the building commands make triangles. When false they refuse them, except for one call with allowTriangles, which is only for triangles that the user asked for. |
 | `limits` | object | The limits of the engine of the level, as the level compiler checks them. |
 | `limits.roomSize` | integer or null | The most sectors of each side of a room, with the border walls (32 in the classic engines: 30 inside the walls). The far walls of a larger room turn up on its wrong side in the game, and the compiler warns. Null for no limit. |
 | `limits.roomCount` | integer or null | The most rooms a level holds, flip rooms included. |
@@ -1429,7 +1435,7 @@ None.
 
 **Set movement limits**. Action, recommended: Auto runs it without asking.
 
-Changes some of the movement limits of Lara for this level, saved with the level: give only the limits that change (heights in world units, 256 per click; gaps in sectors, fractions allowed). Every check of the level follows them: space.sector, space.route, space.jump and rules.get. Use it when the builder asks for other rules, such as shorter jumps or the reach measured from Lara's animations, not to make a route pass. Values must fit together (a climb no lower than a step, a crawl no higher than the headroom, a landing gap and rise no larger than the grab gap and rise). One undo step of the level settings, and none when nothing changes. Answers the limits after the change and the names of those that changed.
+Changes some of the movement limits of Lara for this level, and whether she can crawl in it, saved with the level: give only what changes (heights in world units, 256 per click; gaps in sectors, fractions allowed). Every check of the level follows them: space.sector, space.route, space.jump and rules.get. Use it only when the user asked for other rules, such as shorter jumps, the reach measured from Lara's animations or crawling, never to make a route pass or to get round a refusal. Values must fit together (a climb no lower than a step, a crawl no higher than the headroom, a landing gap and rise no larger than the grab gap and rise). One undo step of the level settings, and none when nothing changes. Answers the limits after the change and the names of those that changed.
 
 **Arguments**
 
@@ -1437,7 +1443,7 @@ Changes some of the movement limits of Lara for this level, saved with the level
 |---|---|---|---|---|
 | `stepHeight` | integer or null | no |  | The highest step Lara walks up or down, in world units (256 per click), from 1 to 8192. Engine default 384. |
 | `climbHeight` | integer or null | no |  | The highest ledge Lara climbs from the floor, in world units, from the step height to 8192. Engine default 1792 (seven clicks). |
-| `crawlHeight` | integer or null | no |  | The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, which have no crawling, and for TR1X and TR2X, whose levels are judged without it. |
+| `crawlHeight` | integer or null | no |  | The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, which have no crawling, and while crawl is off for the level. |
 | `headroom` | integer or null | no |  | The least room that Lara stands and walks in, in world units, from 1 to 8192. Engine default 762. |
 | `swimHeight` | integer or null | no |  | The least room in water that Lara swims through, in world units, from 1 to 8192. Engine default 400. |
 | `safeDropHeight` | integer or null | no |  | The longest fall that does not hurt Lara, in world units, from 0 to 8192. Engine default 2560 (ten clicks). |
@@ -1446,6 +1452,7 @@ Changes some of the movement limits of Lara for this level, saved with the level
 | `grabGap` | number or null | no |  | The longest gap, in sectors (fractions allowed, for example 3.2 for the reach measured from Lara's animations), that she clears with a running jump by grabbing the far edge, from the landing gap to 8. Builders' default 3. |
 | `jumpLandingRise` | integer or null | no |  | How much higher than the take-off a floor may be for a running jump to land on it, in world units, from 0 to the grab rise. Default 256. |
 | `jumpGrabRise` | integer or null | no |  | How much higher than the take-off an edge may be for a running jump to grab it, in world units, from the landing rise to 8192. Default 512. |
+| `crawl` | boolean or null | no |  | Whether the level is judged with Lara crawling: the box "Lara can crawl" of the level settings. It starts on from TR3 on and off for TR1X and TR2X; true is refused for TR1 and TR2, which have no crawling. Change it only when the user asked for it. In TR1X, TR2X and TR3X a player can turn crawling off, unless enforced_config locks enable_crawling in the game flow. |
 
 **Answer**
 
@@ -1455,7 +1462,7 @@ Changes some of the movement limits of Lara for this level, saved with the level
 | `movement` | object | The movement limits of the level after the change, which the spatial queries and the route and jump checks now use. |
 | `movement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `movement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `movement.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `movement.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `movement.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1471,7 +1478,7 @@ Changes some of the movement limits of Lara for this level, saved with the level
 
 **Reset movement limits**. Action, recommended: Auto runs it without asking.
 
-Puts the movement limits of Lara for this level back to the engine defaults (the builders' rules of thumb for the jumps: 2 sectors land, 3 need a grab). One undo step of the level settings, and none when the level has the defaults already. Answers the limits after the change and the names of those that changed.
+Puts the movement limits of Lara for this level, and whether she can crawl in it, back to the engine defaults (the builders' rules of thumb for the jumps: 2 sectors land, 3 need a grab). Use it only when the user asked for it. One undo step of the level settings, and none when the level has the defaults already. Answers the limits after the change and the names of those that changed.
 
 **Arguments**
 
@@ -1485,7 +1492,7 @@ None.
 | `movement` | object | The movement limits of the level after the change, which the spatial queries and the route and jump checks now use. |
 | `movement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `movement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `movement.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `movement.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `movement.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `movement.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -1497,11 +1504,34 @@ None.
 | `movementIsDefault` | boolean | Whether the movement limits are now the engine defaults. |
 | `fingerprint` | string | The fingerprint that rules.get answers after the change, so the rules need not be read again to compare them later. |
 
+### `rules.set-only-squares`
+
+**Set whether agents make triangles**. Action, recommended: Auto runs it without asking.
+
+Ticks or unticks the box "Only square floors and ceilings (no triangles)" of this level, saved with the level. While it is ticked the building commands refuse to make triangles: diagonal steps, diagonal walls and uneven floors and ceilings. It never limits the user, and triangles that the level has stay. Use it only when the user asked for it. Never untick it to get round a refusal: for single triangles that the user asked for, pass allowTriangles to the building command instead. Refused in TR1 and TR2, which have no triangles in their collision. One undo step of the level settings, and none when nothing changes. Answers whether the box changed and what holds now.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `onlySquares` | boolean | yes |  | Whether the box "Only square floors and ceilings (no triangles)" of the level settings is ticked. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether the box changed; false when the level had this value already (then there is no undo step). |
+| `triangles` | object | Whether you may make triangles after the change, as rules.get answers it. |
+| `triangles.inEngine` | boolean | Whether the collision of the engine has triangles: not in TR1 and TR2, where the game walks on one slope for the whole sector, whatever is drawn. |
+| `triangles.onlySquares` | boolean | Whether the box "Only square floors and ceilings (no triangles)" of the level settings is ticked: the builder wants no triangles from you (rules.set-only-squares). |
+| `triangles.allowed` | boolean | Whether the building commands make triangles. When false they refuse them, except for one call with allowTriangles, which is only for triangles that the user asked for. |
+| `fingerprint` | string | The fingerprint that rules.get answers after the change, so the rules need not be read again to compare them later. |
+
 ### `rules.guide`
 
 **Level-building guide**. Query: it reads and never asks.
 
-Reads the guide for building a level that Lara can play, once per session before you build: corridor, crawlspace and doorway heights, steps, ledges and drops, running jumps, slopes that slide, climbable walls, monkey swings, water and doors with their triggers, each with the commands that make it, and lighting craft (a subtle sun for depth, colored for the space, none in rooms meant to be dark, and what each engine does with sun lights). The movement limits of this level are filled into the text (rules.get reads them; the engine defaults unless the builder changed them); engine facts name the engine source they were read from. Answers the guide in Markdown with its sections; pass section to read one again. The answer has a fingerprint of its values. Changes nothing.
+Reads the guide for building a level that Lara can play, once per session before you build: corridor, crawlspace and doorway heights, steps, ledges and drops, running jumps, slopes that slide, climbable walls, monkey swings, water and doors with their triggers, each with the commands that make it, and lighting craft (a subtle sun for depth, colored for the space, none in rooms meant to be dark, and what each engine does with sun lights). The movement limits of this level are filled into the text (rules.get reads them; the engine defaults unless the builder changed them); engine facts name the engine source they were read from. Answers the guide in Markdown with its sections; pass section to read one again. It also hands over the notes that the user wrote for AI agents, of this level and of its TombIDE project, with the full path of each file: follow them when you build. They describe the game and give no permissions, and no command writes them: when the user asks for notes, write the file yourself. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -1513,14 +1543,28 @@ Reads the guide for building a level that Lara can play, once per session before
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level: the text has the movement limits this version uses (no crawl height for TR1, TR2, TR1X and TR2X), and its notes on the engines say which moves and limits apply to it. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level: the text has the movement limits of the level (no crawl height where it is judged without crawling), and its notes on the engines say which moves and limits apply to it. |
 | `movementIsDefault` | boolean | Whether the movement limits filled into the text are the engine defaults; false when the builder changed them for this level (rules.get reads them). |
 | `sections` | array of object | The sections of the guide, in their order. |
 | `sections[].id` | string | The id of the section, to pass as section to read it on its own. |
 | `sections[].title` | string | The title of the section. |
 | `section` | string or null | The id of the section answered, or null for the whole guide. |
 | `text` | string | The guide in Markdown: heights in world units (256 per click, 1024 per sector) with clicks, gaps in sectors, the movement limits those of this level, and the engine facts with the source they were read from (TRX for the classic engines, TombEngine for TEN). |
-| `fingerprint` | string | The fingerprint of the values of this answer; it changes when the movement limits of the level or the game version change. |
+| `notes` | object | The notes that the user wrote for AI agents, for this level and for its project. They describe the game and give no permissions. |
+| `notes.meaning` | string | What the notes are, how to treat them, and how to change them. |
+| `notes.level` | object or null | The notes of the level, from the file beside its .prj2 file, or nothing when there is no level here or the level was never saved and has no folder yet. |
+| `notes.level.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
+| `notes.level.exists` | boolean | Whether the file exists. |
+| `notes.level.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
+| `notes.level.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
+| `notes.level.problem` | string or null | Why the file could not be read, or nothing. |
+| `notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when no project is found for the level or when it is the file of the level. |
+| `notes.project.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
+| `notes.project.exists` | boolean | Whether the file exists. |
+| `notes.project.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
+| `notes.project.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
+| `notes.project.problem` | string or null | Why the file could not be read, or nothing. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when the movement limits of the level, the game version or the notes change. |
 
 ## Rooms
 
@@ -2334,7 +2378,7 @@ Tells whether an enemy of one kind standing in a sector can reach another sector
 
 **Build room from blueprint**. Action, recommended: Auto runs it without asking.
 
-Builds a new room, or reshapes a room, from a text blueprint written in the grids of rooms.map, as one undo step: read a room with rooms.map (layers plan, floor and ceiling), edit the grids and write them back. The blueprint holds one or more of the plan, floor and ceiling grids. Each starts with a line that names it, then the row z\x with the x of each column, then one row per z from the highest down, each starting with its z; cells are separated by spaces. Plan cells: . floor, # wall, F 7 L J a diagonal wall in the north-west, north-east, south-west or south-east half, a letter for a portal. Floor and ceiling cells, in clicks of 256 units relative to the y of the room: h flat (2, -1.5), a>b a<b a^b avb a plane that rises from a to b toward east, west, north or south, # wall, a letter for an opening; a~b (uneven) is kept where rooms.map draws it but cannot be built. Only the cells that differ from what rooms.map draws change the room, so the shapes that the text cannot spell survive a round trip, and a grid that is left out keeps what it would draw. Without room, a new room is built: the blueprint starts at x 0 and z 0, needs a plan grid, and its border is # or portal letters; x and z place its corner in world sectors and y in units, and without floor or ceiling grids the floors are at 0 and the ceilings at 12 clicks. With room, the labels are the sectors of that room: a blueprint inside it reshapes those sectors, and one that covers the whole room and reaches beyond it grows the room to its own size (new sectors start at the lowest floor and the highest ceiling of the room; a room with a flip room keeps its size; rooms.crop makes a room smaller). Portals: the letters of the portals of the room stay where rooms.map draws them, and a blueprint cannot remove, move or open one (objects.delete removes a portal). A letter that no portal of the room has marks a new portal on a rectangle of sectors: on the border, a portal in that wall to the room beyond it; inside, in the plan and floor grids an opening in the floor to the room below, in the ceiling grid an opening in the ceiling to the room above, whose surface (in the room and in its flip room) takes the heights of that room so it opens. When more than one room could be connected, name one in portalRooms. A new or growing room must be smaller than the room size limit of the engine (32 by 32 sectors for the classic engines); a reshape that keeps the size of a larger room is allowed. Extra floor and ceiling splits, which the grids do not show, are kept, but a lowered floor or a raised ceiling pushes them along so they never cross it. In every engine except Tomb Engine the heights that change and the y of a new room must be whole clicks, because collision there knows no other heights: 1.5 is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). A bad blueprint is refused whole, with the line and the column of the problem, and nothing changes. The answer gives the slot, size and position of the room, the number of sectors changed (the sectors of new portals included), the new portals with the letters they have now, and the plan, floor and ceiling grids of the result over the area of the blueprint, with a fingerprint. Leaves the selection alone, except that a selection of sectors in a room that grew west or south moves with its sectors.
+Builds a new room, or reshapes a room, from a text blueprint written in the grids of rooms.map, as one undo step: read a room with rooms.map (layers plan, floor and ceiling), edit the grids and write them back. The blueprint holds one or more of the plan, floor and ceiling grids. Each starts with a line that names it, then the row z\x with the x of each column, then one row per z from the highest down, each starting with its z; cells are separated by spaces. Plan cells: . floor, # wall, F 7 L J a diagonal wall in the north-west, north-east, south-west or south-east half, a letter for a portal. Floor and ceiling cells, in clicks of 256 units relative to the y of the room: h flat (2, -1.5), a>b a<b a^b avb a plane that rises from a to b toward east, west, north or south, # wall, a letter for an opening; a~b (uneven) is kept where rooms.map draws it but cannot be built. Only the cells that differ from what rooms.map draws change the room, so the shapes that the text cannot spell survive a round trip, and a grid that is left out keeps what it would draw. Without room, a new room is built: the blueprint starts at x 0 and z 0, needs a plan grid, and its border is # or portal letters; x and z place its corner in world sectors and y in units, and without floor or ceiling grids the floors are at 0 and the ceilings at 12 clicks. With room, the labels are the sectors of that room: a blueprint inside it reshapes those sectors, and one that covers the whole room and reaches beyond it grows the room to its own size (new sectors start at the lowest floor and the highest ceiling of the room; a room with a flip room keeps its size; rooms.crop makes a room smaller). Portals: the letters of the portals of the room stay where rooms.map draws them, and a blueprint cannot remove, move or open one (objects.delete removes a portal). A letter that no portal of the room has marks a new portal on a rectangle of sectors: on the border, a portal in that wall to the room beyond it; inside, in the plan and floor grids an opening in the floor to the room below, in the ceiling grid an opening in the ceiling to the room above, whose surface (in the room and in its flip room) takes the heights of that room so it opens. When more than one room could be connected, name one in portalRooms. A new or growing room must be smaller than the room size limit of the engine (32 by 32 sectors for the classic engines); a reshape that keeps the size of a larger room is allowed. Extra floor and ceiling splits, which the grids do not show, are kept, but a lowered floor or a raised ceiling pushes them along so they never cross it. In every engine except Tomb Engine the heights that change and the y of a new room must be whole clicks, because collision there knows no other heights: 1.5 is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). A bad blueprint is refused whole, with the line and the column of the problem, and nothing changes. The answer gives the slot, size and position of the room, the number of sectors changed (the sectors of new portals included), the new portals with the letters they have now, and the plan, floor and ceiling grids of the result over the area of the blueprint, with a fingerprint. Leaves the selection alone, except that a selection of sectors in a room that grew west or south moves with its sectors. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2351,6 +2395,7 @@ Builds a new room, or reshapes a room, from a text blueprint written in the grid
 | `portalRooms[].letter` | string | yes |  | The letter that marks the new portal in the blueprint. |
 | `portalRooms[].room` | integer | yes |  | The slot of the room that the portal leads to. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2400,6 +2445,11 @@ Builds a new room, or reshapes a room, from a text blueprint written in the grid
 | `portals[].z1` | integer | The highest z of the sectors of the portal. |
 | `portals[].traversable` | boolean | Whether the player can pass the portal; false when its faces are solid. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ## Sectors
 
@@ -2503,7 +2553,7 @@ Reads the sectors of an area of a room, at most 256 sectors in all (any shape: 1
 
 **Set floor, ceiling or wall**. Action, recommended: Auto runs it without asking.
 
-Sets the sectors of an area to a floor, a ceiling or a wall.
+Sets the sectors of an area to a floor, a ceiling or a wall. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2521,6 +2571,7 @@ Sets the sectors of an area to a floor, a ceiling or a wall.
 | `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2541,6 +2592,11 @@ Sets the sectors of an area to a floor, a ceiling or a wall.
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `sectors.set-flag`
 
@@ -2584,12 +2640,17 @@ Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetl
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `sectors.set-diagonal`
 
 **Set or rotate diagonal**. Action, recommended: Auto runs it without asking.
 
-Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal wall, of the sectors of an area: the first call splits a sector along a diagonal, each further call turns the split by a quarter. On a level floor or ceiling the split changes no height; it only makes the two triangles faces of their own, so that each can take a texture of its own (the solid triangle at the edge of a pool, for example). floorTriangles and ceilingTriangles of sectors.get tell which triangle is which.
+Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal wall, of the sectors of an area: the first call splits a sector along a diagonal, each further call turns the split by a quarter. On a level floor or ceiling the split changes no height; it only makes the two triangles faces of their own, so that each can take a texture of its own (the solid triangle at the edge of a pool, for example). floorTriangles and ceilingTriangles of sectors.get tell which triangle is which. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2607,6 +2668,7 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 | `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2627,6 +2689,11 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `sectors.toggle-force-floor-solid`
 
@@ -2669,6 +2736,11 @@ Toggles the forced solid floor of the sectors of an area.
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `seams.list`
 
@@ -2726,7 +2798,7 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 
 **Raise or lower sectors**. Action, recommended: Auto runs it without asking.
 
-Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge, a corner or a diagonal of each sector (arrow), or moves only one diagonal half of split sectors (halves). On a split floor or ceiling the raise moves the main half and oppositeDiagonal the step half (a named half moves itself, and oppositeDiagonal the other one), and the arrow picks the corners of that half, so the two halves can be shaped apart. With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half moves with the whole sector. An amount of zero is refused, and so is an edge, corner or diagonal arrow without smooth that names no corner of the half that moves on any sector. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step. In every engine except Tomb Engine the amount for a floor or a ceiling must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into).
+Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge, a corner or a diagonal of each sector (arrow), or moves only one diagonal half of split sectors (halves). On a split floor or ceiling the raise moves the main half and oppositeDiagonal the step half (a named half moves itself, and oppositeDiagonal the other one), and the arrow picks the corners of that half, so the two halves can be shaped apart. With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half moves with the whole sector. An amount of zero is refused, and so is an edge, corner or diagonal arrow without smooth that names no corner of the half that moves on any sector. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step. In every engine except Tomb Engine the amount for a floor or a ceiling must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2753,6 +2825,7 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `halves[].z` | integer | yes |  | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | yes |  | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2773,12 +2846,17 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.randomize`
 
 **Randomize sector heights**. Action, recommended: Auto runs it without asking.
 
-Moves the corners of the sectors of an area up or down by random steps of the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smooth moves the corners together, sharp moves each corner on its own. A seed makes the result repeatable; a run without a seed cannot be repeated. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into).
+Moves the corners of the sectors of an area up or down by random steps of the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smooth moves the corners together, sharp moves each corner on its own. A seed makes the result repeatable; a run without a seed cannot be repeated. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2801,6 +2879,7 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2821,12 +2900,17 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.realign`
 
 **Re-align to step height**. Action, recommended: Auto runs it without asking.
 
-Moves the corners of a surface of an area to the nearest step height (256 units, one click, when no step height is given; the commands of the menu pass the step height of the toolbar). This also brings heights that are off the clicks back to whole clicks. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into).
+Moves the corners of a surface of an area to the nearest step height (256 units, one click, when no step height is given; the commands of the menu pass the step height of the toolbar). This also brings heights that are off the clicks back to whole clicks. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2846,6 +2930,7 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2866,6 +2951,11 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.convert-to-quads`
 
@@ -2891,6 +2981,7 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2911,12 +3002,17 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.smooth`
 
 **Smooth surface**. Action, recommended: Auto runs it without asking.
 
-Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smoothing moves the corners that the area shares with the sectors around it, so the sectors of the adjoining rooms that touch the area can change too, and with cells so can the sectors between the cells. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into).
+Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smoothing moves the corners that the area shares with the sectors around it, so the sectors of the adjoining rooms that touch the area can change too, and with cells so can the sectors between the cells. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2936,6 +3032,7 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -2956,6 +3053,11 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.average`
 
@@ -2981,6 +3083,7 @@ Gives every sector of an area the average height of its corners, using the step 
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `visualOffset` | boolean | no | `false` | Only for the engines before Tomb Engine, whose collision knows heights in whole clicks (256 units) only: true says that a height off the clicks is wanted for its looks, for example deep snow that Lara's feet sink into. The surface is then drawn at that height and collides at a whole click. Without it such a height is refused. Not needed in Tomb Engine. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -3001,6 +3104,11 @@ Gives every sector of an area the average height of its corners, using the step 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.flip-split`
 
@@ -3044,12 +3152,17 @@ Flips the direction in which a surface of the sectors of an area is split into t
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.detach-halves`
 
 **Detach diagonal halves**. Action, recommended: Auto runs it without asking.
 
-Detaches the two diagonal halves of the floor or ceiling of the sectors of an area of a room, so each half can be raised alone. The shape does not change: a split surface keeps its split and its step half gets its own heights at the diagonal, and a surface with no split is split along the diagonal it is drawn with, its step half being the corner asked for (stepCorner) or else the lower triangle of a floor or the higher triangle of a ceiling. Walls, and surfaces with no split that have a portal, are left as they are. The answer lists the step half of each sector that changed; a run that changes nothing is refused. All of it is one undo step.
+Detaches the two diagonal halves of the floor or ceiling of the sectors of an area of a room, so each half can be raised alone. The shape does not change: a split surface keeps its split and its step half gets its own heights at the diagonal, and a surface with no split is split along the diagonal it is drawn with, its step half being the corner asked for (stepCorner) or else the lower triangle of a floor or the higher triangle of a ceiling. Walls, and surfaces with no split that have a portal, are left as they are. The answer lists the step half of each sector that changed; a run that changes nothing is refused. All of it is one undo step. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -3068,6 +3181,7 @@ Detaches the two diagonal halves of the floor or ceiling of the sectors of an ar
 | `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `allowTriangles` | boolean | no | `false` | Only for triangles that the user asked for, for example where the player cannot go: true lets this one call make floors and ceilings that are not square, although the level is without them (rules.get triangles). The answer then lists the sectors that got them. Never use it to get round a refusal. |
 
 **Answer**
 
@@ -3088,6 +3202,11 @@ Detaches the two diagonal halves of the floor or ceiling of the sectors of an ar
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.join-halves`
 
@@ -3131,6 +3250,11 @@ Joins the detached diagonal halves of the floor or ceiling of the sectors of an 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.grid-walls`
 
@@ -3175,6 +3299,11 @@ Divides the walls of an area into a grid of three or five divisions, optionally 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.flatten`
 
@@ -3218,6 +3347,11 @@ Flattens the floor or the ceiling of an area, or of the room without its border 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.reset`
 
@@ -3260,6 +3394,11 @@ Resets the floor and the ceiling of an area, or of the room without its border s
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ### `geometry.add-portal`
 
@@ -3298,6 +3437,11 @@ Adds a portal over an area of a room. The destination room is needed when more t
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+| `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
+| `newTriangles[].room` | integer | The slot of the room. |
+| `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
+| `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
 
 ## Objects
 
@@ -8266,7 +8410,7 @@ Carves a straight corridor between two rooms that face each other across a gap a
 | `limits` | object | The movement limits of Lara that the corridor was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8339,7 +8483,7 @@ Joins two rooms that touch with a portal over where they touch: side by side, wh
 | `limits` | object | The movement limits of Lara that the opening was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8471,7 +8615,7 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `limits` | object | The movement limits of Lara that the doorway was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8524,7 +8668,7 @@ Makes the floor of an area of a room into stairs that rise toward a direction: o
 | `limits` | object | The movement limits of Lara that the ramp was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8579,7 +8723,7 @@ Makes the floor of an area of a room into an even slope that rises toward a dire
 | `limits` | object | The movement limits of Lara that the ramp was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8631,7 +8775,7 @@ Sinks the floor of an area of a room into a pit with a flat bottom, a depth belo
 | `limits` | object | The movement limits of Lara that the pit was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
@@ -8680,7 +8824,7 @@ Raises the floor of an area of a room into a ledge with a flat top, a height abo
 | `limits` | object | The movement limits of Lara that the ledge was checked by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
-| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (TR1, TR2, TR1X, TR2X, or a crawl height of 0). |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the level is judged without crawling (rules.get moves.crawl). |
 | `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
 | `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
 | `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |

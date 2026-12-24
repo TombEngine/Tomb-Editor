@@ -24,7 +24,8 @@ public class RulesCommandTests
     [
         new(RulesCommandIds.Get, CommandKind.Query, "Rules.Get"),
         new(RulesCommandIds.SetMovement, CommandKind.Action, "Rules.SetMovement"),
-        new(RulesCommandIds.ResetMovement, CommandKind.Action, "Rules.ResetMovement")
+        new(RulesCommandIds.ResetMovement, CommandKind.Action, "Rules.ResetMovement"),
+        new(RulesCommandIds.SetOnlySquares, CommandKind.Action, "Rules.SetOnlySquares")
     ];
 
     // The take-off and the target of a running jump over one open sector of the hall, which the default limits land.
@@ -174,6 +175,86 @@ public class RulesCommandTests
     }
 
     [TestMethod]
+    public void TheCrawlingOfTheLevelIsSetAndReset_AndOnlyWhatDiffersFromTheEngineIsStored()
+    {
+        WithRig(rig =>
+        {
+            RulesAnswer before = rig.Read<RulesAnswer>(RulesCommandIds.Get);
+            int steps = rig.UndoSteps;
+
+            Assert.IsFalse(before.Moves.Crawl);
+            Assert.IsTrue(before.Moves.CrawlInEngine);
+
+            MovementResult on = rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"crawl\": true, \"crawlHeight\": 512}");
+
+            CollectionAssert.AreEqual(new[] { "crawl", "crawlHeight" }, on.Changed.ToArray());
+            Assert.AreEqual(512, on.Movement.CrawlHeight);
+            Assert.IsFalse(on.MovementIsDefault);
+            Assert.IsTrue(rig.Read<RulesAnswer>(RulesCommandIds.Get).Moves.Crawl);
+            Assert.AreEqual(steps + 1, rig.UndoSteps);
+
+            rig.RunUi("edit.undo").AssertCompleted();
+
+            Assert.IsNull(rig.Editor.Level.Settings.LaraCanCrawl);
+            Assert.IsFalse(rig.Read<RulesAnswer>(RulesCommandIds.Get).Moves.Crawl);
+
+            rig.RunUi("edit.redo").AssertCompleted();
+
+            Assert.IsTrue(rig.Editor.Level.Settings.LaraCanCrawl);
+            CollectionAssert.AreEqual(new[] { "crawl" }, rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"crawl\": false}").Changed.ToArray());
+            Assert.IsNull(rig.Editor.Level.Settings.LaraCanCrawl, "Without crawling is what a level of TR1X starts with, so nothing is stored.");
+
+            rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"crawl\": true}");
+            rig.Read<MovementResult>(RulesCommandIds.ResetMovement);
+
+            Assert.IsNull(rig.Editor.Level.Settings.LaraCanCrawl);
+            Assert.IsTrue(rig.Read<RulesAnswer>(RulesCommandIds.Get).MovementIsDefault);
+        }, FixtureKind.TombEngine, TRVersion.Game.TR1X);
+    }
+
+    [TestMethod]
+    public void ALevelThatNeverCrawlsGetsAHeight_WhenCrawlingIsSwitchedOn()
+    {
+        WithRig(rig =>
+        {
+            Assert.IsNull(rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"crawlHeight\": 0}").Movement.CrawlHeight);
+
+            MovementResult on = rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"crawl\": true}");
+
+            Assert.AreEqual(MovementProfile.Default.CrawlHeight, on.Movement.CrawlHeight);
+            Assert.IsTrue(on.MovementIsDefault);
+        });
+    }
+
+    [TestMethod]
+    public void TheBoxForSquaresIsSetAsOneUndoStep_AndTheGamesWithoutTrianglesRefuseIt()
+    {
+        WithRig(rig =>
+        {
+            int steps = rig.UndoSteps;
+
+            Assert.AreEqual(new TriangleRules(true, false, true), rig.Read<RulesAnswer>(RulesCommandIds.Get).Triangles);
+
+            OnlySquaresResult set = rig.Read<OnlySquaresResult>(RulesCommandIds.SetOnlySquares, "{\"onlySquares\": true}");
+
+            Assert.AreEqual((true, new TriangleRules(true, true, false)), (set.Changed, set.Triangles));
+            Assert.AreEqual(rig.Read<RulesAnswer>(RulesCommandIds.Get).Fingerprint, set.Fingerprint);
+            Assert.IsFalse(rig.Read<OnlySquaresResult>(RulesCommandIds.SetOnlySquares, "{\"onlySquares\": true}").Changed);
+            Assert.AreEqual(steps + 1, rig.UndoSteps, "The second call changed nothing.");
+
+            rig.RunUi("edit.undo").AssertCompleted();
+
+            Assert.IsFalse(rig.Editor.Level.Settings.OnlySquareSurfaces);
+        });
+
+        WithRig(rig =>
+        {
+            Assert.AreEqual(new TriangleRules(false, false, false), rig.Read<RulesAnswer>(RulesCommandIds.Get).Triangles);
+            Assert.AreEqual(CommandRunOutcome.Unavailable, rig.Run(RulesCommandIds.SetOnlySquares, "{\"onlySquares\": false}").Outcome);
+        }, FixtureKind.Tr2);
+    }
+
+    [TestMethod]
     public void BadValuesAndACrawlHeightWithoutCrawlingAreRefused_WithoutAChangeOrAStep()
     {
         foreach ((string name, FixtureKind kind, CommandRunOutcome outcome, string arguments) in RefusalCases())
@@ -202,10 +283,13 @@ public class RulesCommandTests
         yield return ("a climb below the step", Ten, Invalid, "{\"climbHeight\": 256}");
         yield return ("a height out of range", Ten, Invalid, "{\"safeDropHeight\": -1}");
         yield return ("a crawl height in TR2", FixtureKind.Tr2, CommandRunOutcome.Unavailable, "{\"crawlHeight\": 512}");
+        yield return ("crawling in TR2", FixtureKind.Tr2, CommandRunOutcome.Unavailable, "{\"crawl\": true}");
+        yield return ("a crawl height without crawling", Ten, CommandRunOutcome.Unavailable, "{\"crawl\": false, \"crawlHeight\": 512}");
+        yield return ("crawling with a height of 0", Ten, Invalid, "{\"crawl\": true, \"crawlHeight\": 0}");
         yield return ("a crawl height above the headroom", Ten, Invalid, "{\"headroom\": 384}");
     }
 
-    private static void WithRig(Action<RulesRig> body, FixtureKind kind = FixtureKind.TombEngine)
+    private static void WithRig(Action<RulesRig> body, FixtureKind kind = FixtureKind.TombEngine, TRVersion.Game? game = null)
         => StaWorker.Run(
             "A rules test",
             () =>
@@ -216,6 +300,9 @@ public class RulesCommandTests
 
                 try
                 {
+                    if (game is { } version)
+                        editor.Level.Settings.GameVersion = version;
+
                     using var rig = new RulesRig(editor);
 
                     body(rig);

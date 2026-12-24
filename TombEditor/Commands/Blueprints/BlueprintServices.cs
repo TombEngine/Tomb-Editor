@@ -56,8 +56,12 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         if (plan.IsNew || plan.Resizes)
             CheckSize(level, plan);
 
+        TriangleGuard triangles = TriangleGuard.Of(level, arguments.AllowTriangles);
+
+        triangles.Watch(room is null ? [] : [room]);
+
         if (room is not null && plan.Sectors.Count == 0 && plan.Portals.Count == 0 && !plan.Resizes)
-            return Answer(level, room, plan, blueprint, 0, []);
+            return Answer(level, room, plan, blueprint, 0, [], triangles);
 
         int newSlot = room is null ? FreeSlot(level, arguments.Slot) : -1;
         var target = new RectangleInt2(arguments.X ?? 0, arguments.Z ?? 0, (arguments.X ?? 0) + plan.SizeX - 1, (arguments.Z ?? 0) + plan.SizeZ - 1);
@@ -82,6 +86,9 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
             changed = [.. RoomBlueprintBuilder.Reshape(level, room, plan)];
         }
 
+        // A refusal leaves the step without a push, which puts the level back.
+        triangles.Check(room, plan.Offset);
+
         var added = new List<(BlueprintPortal Portal, PortalInstance Instance, Room Destination)>();
         var instances = new List<PortalInstance>();
 
@@ -98,7 +105,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         Refresh(current, room, plan, changed, instances);
         undo.Push();
 
-        return Answer(level, room, plan, blueprint, plan.CountChangedSectors(), added);
+        return Answer(level, room, plan, blueprint, plan.CountChangedSectors(), added, triangles);
     }
 
     // Runs the reading or the planning of the blueprint, and gives its refusal the line and the column of the problem.
@@ -285,7 +292,8 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         RoomBlueprintPlan plan,
         RoomBlueprint blueprint,
         int sectorsChanged,
-        IReadOnlyList<(BlueprintPortal Portal, PortalInstance Instance, Room Destination)> added)
+        IReadOnlyList<(BlueprintPortal Portal, PortalInstance Instance, Room Destination)> added,
+        TriangleGuard triangles)
     {
         RoomMapView view = RoomTextMap.Render(room, blueprint.Area + plan.Offset, [RoomMapLayer.Plan, RoomMapLayer.Floor, RoomMapLayer.Ceiling]);
 
@@ -313,7 +321,8 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
             RoomTextMap.Reading,
             view.Layers,
             view.Portals,
-            string.Empty);
+            string.Empty,
+            triangles.Made);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }

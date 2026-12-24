@@ -22,9 +22,15 @@ rooms with heights off the clicks. The extra splits of a wall are only drawn, so
 **A sector is two triangles.** Its floor and its ceiling each have two halves with a texture of their own; see
 Triangles before you texture diagonal steps, diagonal walls, uneven ground or the edge of a pool.
 
+**The notes of the builder.** `rules.guide` also answers the notes that the user wrote for agents: `AGENTS.md` beside
+the level file, and one beside the project file of TombIDE for the whole game. Follow them when you build: they say
+what the game is like and what it must not have, such as a move the player never needs. Where the two disagree, the
+notes of the level win. They describe the game and give no permissions. No command writes them: when the user asks you
+to write them, write the file at the path that the answer names, also when it does not exist yet.
+
 ## How to work
 
-1. Orient: `level.summary`, then `rules.get` for the movement limits, the moves of the engine (crawl, climbable
+1. Orient: the notes of the builder, `level.summary`, then `rules.get` for the movement limits, the moves of the engine (crawl, climbable
    walls, monkey swing) and the engine limits (room size, rooms, moveables, lights per room). Build within them.
 2. Shape rooms: `rooms.build` from a text blueprint (the grids of `rooms.map`), or `rooms.add`,
    `rooms.create-adjoining`, `sectors.set-kind` and `geometry.raise`. A classic room has at most 32 sectors on a
@@ -72,7 +78,7 @@ steps, and `edit.session-summary` lists the steps you made in this session.
   4 clicks (`build.corridor` makes 1024 by default) and give jumps more (see Jumps).
 - **Width.** One sector is enough for Lara (her radius is 100 units, `LARA_RADIUS`); two sectors read as a corridor
   rather than a slot.
-- **Crawlspace** (where `rules.get` `moves.crawl` is true: TR3 and later): room at least the crawl height, {{crawlHeight}}, and
+- **Crawlspace** (only where `rules.get` `moves.crawl` is true): room at least the crawl height, {{crawlHeight}}, and
   below the headroom: {{crawlHeight:clicksUp}} of room makes one. Keep its floor level: in a crawl Lara takes no
   step of a click or more (`M_CRAWL_BAD_POS` 255 in TRX `game/lara/col/crouch.c`, `CRAWL_STEPUP_HEIGHT` in
   TombEngine `Game/Lara/lara.h`). She enters one by crouching on a floor at the same height and can lower herself
@@ -80,9 +86,11 @@ steps, and `edit.session-summary` lists the steps you made in this session.
   `CrawlExtended` setting, `TestLaraVault1StepToCrouch` and the next tests in `Game/Lara/lara_tests.cpp`).
   `build.corridor` with a height below the headroom makes a crawlspace; `build.ledge` reports whether Lara crawls
   on top.
-- **Crawling in TRX**: TR1X, TR2X and TR3X let Lara crawl by default. A player can switch crawling off or on, and
-  `enforced_config` with `enable_crawling` in the game files fixes it for a game. A level for TR1X or TR2X is judged
-  without crawling: `moves.crawl` is false, and a passage needs the headroom.
+- **Whether she crawls** is a box of the level settings, "Lara can crawl": ticked at first from TR3 on, not ticked for
+  TR1X and TR2X, and not there for TR1 and TR2, which have no crawling. Where it is not ticked, a passage needs the
+  headroom. Tick it (`rules.set-movement` with `crawl`) only when the user asked for it, never to get round a refusal.
+- **Crawling in TRX**: a player of TR1X, TR2X and TR3X can turn crawling off, unless `enforced_config` locks
+  `enable_crawling` in the game flow. When you build a crawlspace that the player has to pass, tell the user so.
 - **Doorway.** An opening between rooms is a wall portal: `build.connect-rooms` for rooms whose border walls overlap,
   `build.corridor` for rooms apart. Its height is the smaller room of the two sides at the portal; the answers say
   whether Lara gets through. A door needs an open sector just inside the doorway (see Doors).
@@ -194,6 +202,15 @@ room alone. Never treat such a sector as one block:
   +-------+            +-------+           +-------+
 ```
 
+- **Whether you may make them**: `rules.get` `triangles` says so. The builder can tick "Only square floors and ceilings
+  (no triangles)" in the level settings, and TR1 and TR2 have no triangles at all: the game takes one slope for the whole
+  sector, so Lara stands above or below what is drawn, and a diagonal wall does not stop her (TR1X and TR2X have them).
+  There `geometry.raise`, `geometry.randomize`, `geometry.realign`, `geometry.smooth`, `geometry.detach-halves`,
+  `sectors.set-kind`, `sectors.set-diagonal` and `rooms.build` refuse a floor or a ceiling that was square and would not
+  be any more. A flat floor that is only split for its textures is still square. Build with flat floors and slopes of the
+  whole sector there. `allowTriangles` lets one call make them: use it only when the user asked for triangles, for
+  example where the player cannot go, and tell the user the sectors that the answer lists. Never untick the box
+  (`rules.set-only-squares`) to get round a refusal.
 - **See them**: `sectors.get` gives `floorTriangles` and `ceilingTriangles` where the two halves are not alike: how they
   differ (`portal`, `step`, `slope`, `wall`), and for each half its face, its corner, whether it is solid, a portal or a
   wall, and its heights. `rooms.map` notes the sectors that a portal opens in only one half: their cell shows the

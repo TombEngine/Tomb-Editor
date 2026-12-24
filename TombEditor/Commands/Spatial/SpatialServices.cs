@@ -187,7 +187,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     }
 
     private static MovementRules RulesOf(Level level)
-        => new(new LevelSpace(level), level.Settings.MovementProfile.ForGame(level.Settings.GameVersion));
+        => new(new LevelSpace(level), MovementProfile.Of(level.Settings));
 
     private static Room BaseRoomOf(Level level, int slot)
         => RoomLookup.GetBase(level, slot, "The spatial queries read");

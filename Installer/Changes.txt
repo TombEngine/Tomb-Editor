@@ -18,7 +18,7 @@ Please note:
  * Version 3.0 needs 64-bit Windows 10 or 11 and .NET 10. Setup installs .NET 10 and the Visual C++ runtime when they are missing; the portable copy does not.
  * The 3D views now use Vulkan first. If your graphics card has trouble, choose OpenGL or DirectX 11 as "Graphics API" on the "3D window" page of the options and restart.
  * TombIDE converts project files (.trproj) to a new format on first opening, keeps a ".v1.bak" copy, and older versions cannot open the new files.
- * Tomb Editor 2.0.2 opens levels with separate diagonal half heights or player movement values without them, and only read-only: it cannot save them.
+ * Tomb Editor 2.0.2 opens levels with separate diagonal half heights, player movement values or the new boxes of the Gameplay page without them, and only read-only: it cannot save them.
  * In the 3D view, a click on a split sector now selects only the half under the cursor. This can be turned off in the options.
  * Raising or lowering several sectors at once now also moves the diagonal halves that meet them at the same height. This can be turned off in the options.
  * In the 3D view, Ctrl+Shift now adds and removes sectors of a selection, and Alt+click picks a texture also while Shift or Ctrl are held.
@@ -72,6 +72,7 @@ Tomb Editor - new features:
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
  * Added a Gameplay page to the level settings with player movement values and jump heights. They are only used by level checks and AI agents, not by the game.
+ * Added a box to the Gameplay page which says whether Lara can crawl in your game, for level checks and AI agents.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
  * Added "Check for updates" to the Help menu.
 
@@ -167,6 +168,8 @@ Tomb Editor - TombEngine and TRX:
 
 Tomb Editor - AI agents:
  * Added commands for agents to build and edit rooms, sectors, textures, lights, objects, triggers and level settings, with undo.
+ * Added a box to the Gameplay page of the level settings which keeps agents from splitting floors and ceilings into triangles.
+ * Added notes for AI agents: tell them about your game on the "AI agents" page of the level settings, or for the whole project in TombIDE.
  * Added level checks for agents, such as missing Lara, bad portals, unreachable rooms, keys that cannot be reached and enemy pathfinding.
 
 WadTool:
@@ -208,6 +211,7 @@ TombIDE:
  * Added a Lua language server for TEN and TRX scripts, so completion and errors show while you type.
  * Added Go to Definition, Find All References, an outline and a choice of text encoding. The Reference Browser is now the Script Catalog.
  * Added AI agent support for projects, levels, plugins, builds and scripts.
+ * Added notes for AI agents to the Game page, which are read for every level of the project.
  * Added an automatic check for updates, with an "Update to" button. It can be turned off in the options.
  * Changed project files to be named after the project.
  * Changed TR4 scripts to be compiled by the built-in compiler instead of SCRIPT.EXE in DOSBox. DOSBox is no longer shipped.

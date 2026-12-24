@@ -495,13 +495,7 @@ namespace TombEditor
 
                 try
                 {
-                    for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
-                    {
-                        for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
-                            Room.Sectors[x, z].ReplaceGeometry(Parent.Level, Sectors[i, j]);
-                    }
-
-                    RestoreGhostBlocks();
+                    TakeBack();
                     Room.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
                     Parent.Changes.RoomGeometryChange(Room);
                     Parent.Changes.RoomSectorPropertiesChange(Room);
@@ -518,6 +512,18 @@ namespace TombEditor
                 }
             };
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
+        }
+
+        // Puts the sectors and the ghost blocks back as they were, without a rebuild of the room.
+        internal void TakeBack()
+        {
+            for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
+            {
+                for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
+                    Room.Sectors[x, z].ReplaceGeometry(Parent.Level, Sectors[i, j]);
+            }
+
+            RestoreGhostBlocks();
         }
 
         internal override bool HasChanged()
@@ -791,8 +797,9 @@ namespace TombEditor
         /// </summary>
         /// <param name="rooms">The rooms that the edit can change.</param>
         /// <param name="edit">The edit. What it changed before an exception is recorded as well.</param>
+        /// <param name="check">Looks at the result, when there is something to check. When it throws, the rooms are as before the edit and no step is left.</param>
         /// <returns><see langword="true"/> when a room changed.</returns>
-        internal bool RecordGeometry(IEnumerable<Room> rooms, Action edit)
+        internal bool RecordGeometry(IEnumerable<Room> rooms, Action edit, Action? check = null)
         {
             List<GeometryUndoInstance> before = [.. rooms.Select(room => new GeometryUndoInstance(this, room))];
             List<UndoRedoInstance> changed = [];
@@ -800,6 +807,16 @@ namespace TombEditor
             try
             {
                 edit();
+
+                try
+                {
+                    check?.Invoke();
+                }
+                catch
+                {
+                    before.ForEach(static instance => instance.TakeBack());
+                    throw;
+                }
             }
             finally
             {
