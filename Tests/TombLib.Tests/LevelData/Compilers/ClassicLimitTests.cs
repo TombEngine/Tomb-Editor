@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers;
 using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData.Compilers;
@@ -37,6 +38,39 @@ public sealed class ClassicLimitTests
         Assert.IsTrue(WarningsWithMoveables(version, 257).Any(static text => text.Contains("Moveable count is beyond 256", StringComparison.Ordinal)));
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 1500)]
+    [DataRow(TRVersion.Game.TR2, 1500)]
+    public void MoreVerticesInARoomThanTheEngineHasPlacesFor_AreAWarning(TRVersion.Game version, int places)
+    {
+        Assert.AreEqual(0, WarningsWithVertices(version, places).Count, "They just fit.");
+
+        string warning = WarningsWithVertices(version, places + 1).Single();
+
+        StringAssert.Contains(warning, $"Room 'Big' has {places + 1} vertices");
+        StringAssert.Contains(warning, $"room for {places}");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR3)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TRNGCE)]
+    public void AnEngineWithMoreRoomForVertices_HasNoWarning(TRVersion.Game version)
+        => Assert.AreEqual(0, WarningsWithVertices(version, 9000).Count);
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void TheVertexOfEachRoomSprite_CountsToo(TRVersion.Game version)
+    {
+        Assert.AreEqual(0, WarningsWithVertices(version, 1498, sprites: 2).Count, "They just fit.");
+        StringAssert.Contains(WarningsWithVertices(version, 1498, sprites: 3).Single(), "has 1501 vertices");
+    }
+
     private static IReadOnlyList<string> WarningsWithMoveables(TRVersion.Game version, int count)
     {
         // Lara is one of them.
@@ -49,6 +83,37 @@ public sealed class ClassicLimitTests
         }, version);
 
         return WarningsAbout(level, " moveables. ", "Moveable count");
+    }
+
+    // A room with a number of vertices: those of its faces, and the rest from a static mesh that is merged into it.
+    private static IReadOnlyList<string> WarningsWithVertices(TRVersion.Game version, int count, int sprites = 0)
+    {
+        Room? big = null;
+
+        Level level = CompileLevels.Build(builder =>
+        {
+            RoomBuilder room = builder.AddRoom("Big", 4, 4);
+            big = room.Room;
+
+            for (int i = 0; i < sprites; i++)
+                room.Add(new SpriteInstance { Sequence = (int)WadFixture.SpriteSequenceId, Position = new Vector3(1536.0f, 256.0f, 1536.0f) });
+        }, version);
+
+        Assert.IsNotNull(big);
+        big.GetGeometryStatistics(out int own, out _);
+        big.AddObject(level, new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(1536.0f, 0.0f, 1536.0f) });
+        level.Settings.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(0, true, false, false, false, level.Settings));
+
+        WadMesh mesh = level.Settings.WadTryGetStatic(new WadStaticId(0)).Mesh;
+
+        while (mesh.VertexPositions.Count < count - own)
+        {
+            mesh.VertexPositions.Add(mesh.VertexPositions[0]);
+            mesh.VertexNormals.Add(mesh.VertexNormals[0]);
+            mesh.VertexColors.Add(mesh.VertexColors[0]);
+        }
+
+        return WarningsAbout(level, " vertices");
     }
 
     private static IReadOnlyList<string> WarningsAbout(Level level, params string[] words)

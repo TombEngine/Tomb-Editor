@@ -1,5 +1,8 @@
 #nullable enable
 
+using System.Collections.Generic;
+using TombLib.Wad.Catalog;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>
@@ -15,6 +18,7 @@ internal static class UnknownEngine
     {
         Version = version,
         Name = version.ToString(),
+        OwnLimits = new Dictionary<Limit, int>(),
 
         Rooms = Tr1.Spec.Rooms with
         {

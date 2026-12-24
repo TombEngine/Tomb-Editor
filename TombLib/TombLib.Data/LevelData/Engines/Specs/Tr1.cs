@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -14,6 +15,9 @@ internal static class Tr1
     {
         Version = TRVersion.Game.TR1,
         Name = "TR1",
+
+        // The renderer of the original game turns the vertices of a room into a table of 1500 places. The catalog of the game says 65536.
+        OwnLimits = new Dictionary<Limit, int> { [Limit.RoomVertexCount] = 1500 },
 
         Rooms = new()
         {

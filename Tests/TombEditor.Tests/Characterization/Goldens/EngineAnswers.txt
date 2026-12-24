@@ -1161,7 +1161,7 @@ the lowest number of objects of the level that is marked                        
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Safe object count is exceeded.
 the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 32768     | 32768     | 32768     | 21        | 21        | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Maximum light count in current room is exceeded.
-the lowest number of vertices of a room that is marked                             | 65537     | 65537     | 65537     | 65537     | 65537     | 32768     | 32768     | 32768     | 65537     | 65537     | none
+the lowest number of vertices of a room that is marked                             | 1501      | 1501      | 65537     | 65537     | 65537     | 32768     | 32768     | 32768     | 65537     | 65537     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room vertex count is exceeded.
 the lowest number of faces of a room that is marked                                | 2801      | 2801      | 2801      | 2801      | 2801      | 32768     | 32768     | 32768     | 2801      | 2801      | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room face count is exceeded.
@@ -1193,7 +1193,7 @@ rules.get: the limit verticalRoomCount                                          
 rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
 rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
 rules.get: the limit roomLightCount                                              | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
-rules.get: the limit roomVertexCount                                             | 65536     | 65536     | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
+rules.get: the limit roomVertexCount                                             | 1500      | 1500      | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
 rules.get: the limit roomFaceCount                                               | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
 rules.get: the limit floorHeight                                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
 rules.get: the limit boxCount                                                    | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none

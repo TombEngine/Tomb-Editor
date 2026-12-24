@@ -589,10 +589,6 @@ namespace TombLib.LevelData.Compilers
 
                 // Check for the limits reached
 
-                int maxVertexCount = _limits[Limit.RoomVertexCount];
-                if (roomVertices.Count > maxVertexCount)
-                    _progressReporter.ReportWarn("Room '" + room.Name + "' has too many vertices (limit is " + maxVertexCount + ")! Try to remove some imported geometry objects.");
-
                 int maxPolyCount = _limits[Limit.RoomFaceCount];
                 int numPolygons  = roomQuads.Count + roomTriangles.Count;
                 if (numPolygons > maxPolyCount)
@@ -767,6 +763,12 @@ namespace TombLib.LevelData.Compilers
                             Lighting2 = spriteColor.Item2
                         });
                     }
+
+                // The sprites have vertices too, so this limit is checked behind them
+                int maxVertexCount = _limits[Limit.RoomVertexCount];
+                if (roomVertices.Count > maxVertexCount)
+                    _progressReporter.ReportWarn("Room '" + room.Name + "' has " + roomVertices.Count + " vertices, but " + _level.Settings.Engine.Name + " has room for " + maxVertexCount +
+                        ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it.");
 
                 newRoom.Vertices = roomVertices;
                 newRoom.Quads = roomQuads;
