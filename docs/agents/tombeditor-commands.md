@@ -321,7 +321,7 @@ Lists the triggers of a room, or of every room when no room is given: each with 
 | `triggers[].trigger.target` | object or null | The target of the trigger, or null. |
 | `triggers[].trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -338,7 +338,7 @@ Lists the triggers of a room, or of every room when no room is given: each with 
 | `triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `triggers[].trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.timer.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -346,7 +346,7 @@ Lists the triggers of a room, or of every room when no room is given: each with 
 | `triggers[].trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `triggers[].trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.extra.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -354,7 +354,7 @@ Lists the triggers of a room, or of every room when no room is given: each with 
 | `triggers[].trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `triggers[].trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.plugin.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -3461,7 +3461,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `trigger.target` | object or null | The target of the trigger, or null. |
 | `trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -3478,7 +3478,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.timer.object` | same shape as trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -3486,7 +3486,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.extra.object` | same shape as trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -3494,7 +3494,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.plugin.object` | same shape as trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -4214,7 +4214,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.trigger.target` | object or null | The target of the trigger, or null. |
 | `object.trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `object.trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `object.trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `object.trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `object.trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `object.trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `object.trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -4231,7 +4231,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `object.trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `object.trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `object.trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `object.trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `object.trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `object.trigger.timer.object` | same shape as object.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `object.trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -4239,7 +4239,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `object.trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `object.trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `object.trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `object.trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `object.trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `object.trigger.extra.object` | same shape as object.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `object.trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -4247,7 +4247,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `object.trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `object.trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `object.trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `object.trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `object.trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `object.trigger.plugin.object` | same shape as object.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `object.trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6238,7 +6238,8 @@ Lists what a trigger can be in the game version of the level: the trigger types,
 | `parameters[].name` | one of: target, timer, extra, plugin | The parameter: target, timer, extra or plugin. |
 | `parameters[].unused` | boolean | Whether the parameter is unused for this trigger and target type: leave it out. |
 | `parameters[].numbers` | boolean | Whether the parameter takes a number. |
-| `parameters[].anyNumber` | boolean | Whether it takes any number from 0 to maxNumber, and not only the numbers of its list. |
+| `parameters[].anyNumber` | boolean | Whether it takes any number from minNumber to maxNumber, and not only the numbers of its list. |
+| `parameters[].minNumber` | integer or null | The lowest number that the parameter keeps when it takes any number: -128 for a timer, as in the trigger window of the editor, and 0 for the others; null otherwise. |
 | `parameters[].maxNumber` | integer or null | The highest number that the parameter keeps when it takes any number (the level compiler keeps 10 bits of a target and 8 bits of a timer or an extra); null otherwise. |
 | `parameters[].choices` | integer or null | How many numbers its lists hold (ask with choices to read them page by page); 0 when it has no list, null when a list could not be read (a list of script strings needs the language file of the script folder). |
 | `parameters[].objects` | array of (one of: moveable, static, camera, sink, flybyCamera) | The kinds of object that the parameter can name: moveable, static, camera, sink or flybyCamera; empty when it names no object. |
@@ -6273,7 +6274,7 @@ Adds a trigger to an area of sectors of a room with a type, a target type and it
 | `type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | yes |  | What sets the trigger off: trigger (Lara enters the sector), pad (Lara stands on it), switch, key, pickup, heavy (an object enters), antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb, conditionNg. triggers.options lists the types of the level. A sector has one type, which its setup trigger gives: the oldest trigger of a switch, key, pickup, heavy or conditionNg type on it, or the oldest trigger when it has none of these; the other triggers of the sector only add their action. |
 | `targetType` | one of: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, actionNg, flyByCamera, parameterNg, fmvNg, timerfieldNg, volumeEvent, globalEvent | yes |  | What the trigger acts on: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent and the TRNG kinds. triggers.options lists the target types of the level and what each parameter takes. |
 | `target` | object or null | no |  | The target: an object for object, camera, sink, target and flyByCamera; a number for flipMap, flipOn and flipOff (the flip group), flipEffect (the effect), playAudio (the track), secret (the number of the secret) and finishLevel; the name of an event set for volumeEvent and globalEvent. |
-| `target.number` | integer or null | no |  | A number, from 0: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on, as triggers.options says for the parameter. |
+| `target.number` | integer or null | no |  | A number: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on. triggers.options says from which number to which number the parameter goes; only a timer can be negative. |
 | `target.text` | string or null | no |  | The name of an event set, for the target of a volumeEvent or globalEvent trigger (Tomb Engine); eventSets.list lists the names. |
 | `target.object` | object or null | no |  | An object, by its room, index and fingerprint from objects.list or another list, or by its script id or Lua name: a moveable, a camera, a sink, a flyby camera or a static mesh, as triggers.options says. |
 | `target.object.room` | integer or null | no |  | The slot of the room. Give it with index and fingerprint. |
@@ -6282,18 +6283,18 @@ Adds a trigger to an area of sectors of a room with a type, a target type and it
 | `target.object.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
 | `target.object.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
 | `target.room` | integer or null | no |  | The slot of a room, for the TRNG parameters that name a room. |
-| `timer` | object or null | no |  | The timer: for an object, the seconds it stays on (0 for always); for a camera, the seconds it holds; for a volumeEvent or globalEvent, the event to run (as triggers.options lists). A sector has one timer, that of its setup trigger (see type); a camera and an event keep their own. Left out, 0 where the parameter takes a number. |
-| `timer.number` | integer or null | no |  | A number, from 0: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on, as triggers.options says for the parameter. |
+| `timer` | object or null | no |  | The timer. For an object, a number from -128 to 255: the seconds it stays on (0 for always), or with a negative number the seconds before it starts; the games read a number above 127 as a negative one. For a camera, the seconds it holds, from 0. For a volumeEvent or globalEvent, the event to run (as triggers.options lists). A sector has one timer, that of its setup trigger (see type); a camera and an event keep their own. Left out, 0 where the parameter takes a number. |
+| `timer.number` | integer or null | no |  | A number: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on. triggers.options says from which number to which number the parameter goes; only a timer can be negative. |
 | `timer.text` | string or null | no |  | The name of an event set, for the target of a volumeEvent or globalEvent trigger (Tomb Engine); eventSets.list lists the names. |
 | `timer.object` | same shape as target.object | no |  | An object, by its room, index and fingerprint from objects.list or another list, or by its script id or Lua name: a moveable, a camera, a sink, a flyby camera or a static mesh, as triggers.options says. |
 | `timer.room` | integer or null | no |  | The slot of a room, for the TRNG parameters that name a room. |
 | `extra` | object or null | no |  | The extra parameter of a TRNG flip effect, action or condition; left out, 0 where it takes a number. |
-| `extra.number` | integer or null | no |  | A number, from 0: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on, as triggers.options says for the parameter. |
+| `extra.number` | integer or null | no |  | A number: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on. triggers.options says from which number to which number the parameter goes; only a timer can be negative. |
 | `extra.text` | string or null | no |  | The name of an event set, for the target of a volumeEvent or globalEvent trigger (Tomb Engine); eventSets.list lists the names. |
 | `extra.object` | same shape as target.object | no |  | An object, by its room, index and fingerprint from objects.list or another list, or by its script id or Lua name: a moveable, a camera, a sink, a flyby camera or a static mesh, as triggers.options says. |
 | `extra.room` | integer or null | no |  | The slot of a room, for the TRNG parameters that name a room. |
 | `plugin` | object or null | no |  | The TRNG plugin whose flip effects, actions and conditions the trigger uses; left out, TRNG itself. TRNG only. |
-| `plugin.number` | integer or null | no |  | A number, from 0: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on, as triggers.options says for the parameter. |
+| `plugin.number` | integer or null | no |  | A number: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on. triggers.options says from which number to which number the parameter goes; only a timer can be negative. |
 | `plugin.text` | string or null | no |  | The name of an event set, for the target of a volumeEvent or globalEvent trigger (Tomb Engine); eventSets.list lists the names. |
 | `plugin.object` | same shape as target.object | no |  | An object, by its room, index and fingerprint from objects.list or another list, or by its script id or Lua name: a moveable, a camera, a sink, a flyby camera or a static mesh, as triggers.options says. |
 | `plugin.room` | integer or null | no |  | The slot of a room, for the TRNG parameters that name a room. |
@@ -6329,7 +6330,7 @@ Adds a trigger to an area of sectors of a room with a type, a target type and it
 | `trigger.trigger.target` | object or null | The target of the trigger, or null. |
 | `trigger.trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `trigger.trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -6346,7 +6347,7 @@ Adds a trigger to an area of sectors of a room with a type, a target type and it
 | `trigger.trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `trigger.trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `trigger.trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.trigger.timer.object` | same shape as trigger.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6354,7 +6355,7 @@ Adds a trigger to an area of sectors of a room with a type, a target type and it
 | `trigger.trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `trigger.trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `trigger.trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.trigger.extra.object` | same shape as trigger.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6362,7 +6363,7 @@ Adds a trigger to an area of sectors of a room with a type, a target type and it
 | `trigger.trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `trigger.trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `trigger.trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.trigger.plugin.object` | same shape as trigger.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6396,7 +6397,7 @@ Changes a trigger named by its address from triggers.list: its area, type, targe
 | `type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey, null | no |  | The new trigger type; left out, it stays. A sector has one type, which its setup trigger gives: the oldest trigger of a switch, key, pickup, heavy or conditionNg type on it, or the oldest trigger when it has none of these. |
 | `targetType` | one of: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, actionNg, flyByCamera, parameterNg, fmvNg, timerfieldNg, volumeEvent, globalEvent, null | no |  | The new target type; left out, it stays. A parameter that the new type does not take is cleared or set to 0. |
 | `target` | object or null | no |  | The new target; left out, it stays when it still fits. |
-| `target.number` | integer or null | no |  | A number, from 0: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on, as triggers.options says for the parameter. |
+| `target.number` | integer or null | no |  | A number: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on. triggers.options says from which number to which number the parameter goes; only a timer can be negative. |
 | `target.text` | string or null | no |  | The name of an event set, for the target of a volumeEvent or globalEvent trigger (Tomb Engine); eventSets.list lists the names. |
 | `target.object` | object or null | no |  | An object, by its room, index and fingerprint from objects.list or another list, or by its script id or Lua name: a moveable, a camera, a sink, a flyby camera or a static mesh, as triggers.options says. |
 | `target.object.room` | integer or null | no |  | The slot of the room. Give it with index and fingerprint. |
@@ -6405,18 +6406,18 @@ Changes a trigger named by its address from triggers.list: its area, type, targe
 | `target.object.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
 | `target.object.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
 | `target.room` | integer or null | no |  | The slot of a room, for the TRNG parameters that name a room. |
-| `timer` | object or null | no |  | The new timer; left out, it stays when it still fits. A sector has one timer, that of its setup trigger (see type); a camera and an event keep their own. |
-| `timer.number` | integer or null | no |  | A number, from 0: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on, as triggers.options says for the parameter. |
+| `timer` | object or null | no |  | The new timer, a number from -128 to 255 where triggers.options lists none (see triggers.add); left out, it stays when it still fits. A sector has one timer, that of its setup trigger (see type); a camera and an event keep their own. |
+| `timer.number` | integer or null | no |  | A number: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on. triggers.options says from which number to which number the parameter goes; only a timer can be negative. |
 | `timer.text` | string or null | no |  | The name of an event set, for the target of a volumeEvent or globalEvent trigger (Tomb Engine); eventSets.list lists the names. |
 | `timer.object` | same shape as target.object | no |  | An object, by its room, index and fingerprint from objects.list or another list, or by its script id or Lua name: a moveable, a camera, a sink, a flyby camera or a static mesh, as triggers.options says. |
 | `timer.room` | integer or null | no |  | The slot of a room, for the TRNG parameters that name a room. |
 | `extra` | object or null | no |  | The new extra parameter (TRNG); left out, it stays when it still fits. |
-| `extra.number` | integer or null | no |  | A number, from 0: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on, as triggers.options says for the parameter. |
+| `extra.number` | integer or null | no |  | A number: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on. triggers.options says from which number to which number the parameter goes; only a timer can be negative. |
 | `extra.text` | string or null | no |  | The name of an event set, for the target of a volumeEvent or globalEvent trigger (Tomb Engine); eventSets.list lists the names. |
 | `extra.object` | same shape as target.object | no |  | An object, by its room, index and fingerprint from objects.list or another list, or by its script id or Lua name: a moveable, a camera, a sink, a flyby camera or a static mesh, as triggers.options says. |
 | `extra.room` | integer or null | no |  | The slot of a room, for the TRNG parameters that name a room. |
 | `plugin` | object or null | no |  | The new TRNG plugin; left out, it stays. |
-| `plugin.number` | integer or null | no |  | A number, from 0: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on, as triggers.options says for the parameter. |
+| `plugin.number` | integer or null | no |  | A number: a flip group, a flip effect, a timer in seconds, a sound, a secret number and so on. triggers.options says from which number to which number the parameter goes; only a timer can be negative. |
 | `plugin.text` | string or null | no |  | The name of an event set, for the target of a volumeEvent or globalEvent trigger (Tomb Engine); eventSets.list lists the names. |
 | `plugin.object` | same shape as target.object | no |  | An object, by its room, index and fingerprint from objects.list or another list, or by its script id or Lua name: a moveable, a camera, a sink, a flyby camera or a static mesh, as triggers.options says. |
 | `plugin.room` | integer or null | no |  | The slot of a room, for the TRNG parameters that name a room. |
@@ -6452,7 +6453,7 @@ Changes a trigger named by its address from triggers.list: its area, type, targe
 | `trigger.trigger.target` | object or null | The target of the trigger, or null. |
 | `trigger.trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `trigger.trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -6469,7 +6470,7 @@ Changes a trigger named by its address from triggers.list: its area, type, targe
 | `trigger.trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `trigger.trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `trigger.trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.trigger.timer.object` | same shape as trigger.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6477,7 +6478,7 @@ Changes a trigger named by its address from triggers.list: its area, type, targe
 | `trigger.trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `trigger.trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `trigger.trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.trigger.extra.object` | same shape as trigger.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6485,7 +6486,7 @@ Changes a trigger named by its address from triggers.list: its area, type, targe
 | `trigger.trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `trigger.trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `trigger.trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `trigger.trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `trigger.trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `trigger.trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `trigger.trigger.plugin.object` | same shape as trigger.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `trigger.trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6705,7 +6706,7 @@ Adds a volume or global event set (Tomb Engine only) with a name that is unique 
 | `triggersWithOldName[].trigger.target` | object or null | The target of the trigger, or null. |
 | `triggersWithOldName[].trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggersWithOldName[].trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `triggersWithOldName[].trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggersWithOldName[].trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggersWithOldName[].trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `triggersWithOldName[].trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggersWithOldName[].trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -6722,7 +6723,7 @@ Adds a volume or global event set (Tomb Engine only) with a name that is unique 
 | `triggersWithOldName[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `triggersWithOldName[].trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggersWithOldName[].trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `triggersWithOldName[].trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggersWithOldName[].trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggersWithOldName[].trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `triggersWithOldName[].trigger.timer.object` | same shape as triggersWithOldName[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggersWithOldName[].trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6730,7 +6731,7 @@ Adds a volume or global event set (Tomb Engine only) with a name that is unique 
 | `triggersWithOldName[].trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `triggersWithOldName[].trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggersWithOldName[].trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `triggersWithOldName[].trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggersWithOldName[].trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggersWithOldName[].trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `triggersWithOldName[].trigger.extra.object` | same shape as triggersWithOldName[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggersWithOldName[].trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6738,7 +6739,7 @@ Adds a volume or global event set (Tomb Engine only) with a name that is unique 
 | `triggersWithOldName[].trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `triggersWithOldName[].trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggersWithOldName[].trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `triggersWithOldName[].trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggersWithOldName[].trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggersWithOldName[].trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `triggersWithOldName[].trigger.plugin.object` | same shape as triggersWithOldName[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggersWithOldName[].trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6817,7 +6818,7 @@ Changes an event set by index or name (Tomb Engine only): its name, folder, acti
 | `triggersWithOldName[].trigger.target` | object or null | The target of the trigger, or null. |
 | `triggersWithOldName[].trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggersWithOldName[].trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `triggersWithOldName[].trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggersWithOldName[].trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggersWithOldName[].trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `triggersWithOldName[].trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggersWithOldName[].trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -6834,7 +6835,7 @@ Changes an event set by index or name (Tomb Engine only): its name, folder, acti
 | `triggersWithOldName[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `triggersWithOldName[].trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggersWithOldName[].trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `triggersWithOldName[].trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggersWithOldName[].trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggersWithOldName[].trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `triggersWithOldName[].trigger.timer.object` | same shape as triggersWithOldName[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggersWithOldName[].trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6842,7 +6843,7 @@ Changes an event set by index or name (Tomb Engine only): its name, folder, acti
 | `triggersWithOldName[].trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `triggersWithOldName[].trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggersWithOldName[].trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `triggersWithOldName[].trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggersWithOldName[].trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggersWithOldName[].trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `triggersWithOldName[].trigger.extra.object` | same shape as triggersWithOldName[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggersWithOldName[].trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6850,7 +6851,7 @@ Changes an event set by index or name (Tomb Engine only): its name, folder, acti
 | `triggersWithOldName[].trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `triggersWithOldName[].trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggersWithOldName[].trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `triggersWithOldName[].trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggersWithOldName[].trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggersWithOldName[].trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `triggersWithOldName[].trigger.plugin.object` | same shape as triggersWithOldName[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggersWithOldName[].trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6919,7 +6920,7 @@ Removes an event set by index or name (Tomb Engine only). The volumes that ran i
 | `triggers[].trigger.target` | object or null | The target of the trigger, or null. |
 | `triggers[].trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -6936,7 +6937,7 @@ Removes an event set by index or name (Tomb Engine only). The volumes that ran i
 | `triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `triggers[].trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.timer.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6944,7 +6945,7 @@ Removes an event set by index or name (Tomb Engine only). The volumes that ran i
 | `triggers[].trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `triggers[].trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.extra.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -6952,7 +6953,7 @@ Removes an event set by index or name (Tomb Engine only). The volumes that ran i
 | `triggers[].trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `triggers[].trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.plugin.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -7017,7 +7018,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 | `groups[].triggers[].trigger.target` | object or null | The target of the trigger, or null. |
 | `groups[].triggers[].trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `groups[].triggers[].trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `groups[].triggers[].trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `groups[].triggers[].trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `groups[].triggers[].trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `groups[].triggers[].trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `groups[].triggers[].trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -7034,7 +7035,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 | `groups[].triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `groups[].triggers[].trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `groups[].triggers[].trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `groups[].triggers[].trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `groups[].triggers[].trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `groups[].triggers[].trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `groups[].triggers[].trigger.timer.object` | same shape as groups[].triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `groups[].triggers[].trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -7042,7 +7043,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 | `groups[].triggers[].trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `groups[].triggers[].trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `groups[].triggers[].trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `groups[].triggers[].trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `groups[].triggers[].trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `groups[].triggers[].trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `groups[].triggers[].trigger.extra.object` | same shape as groups[].triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `groups[].triggers[].trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -7050,7 +7051,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 | `groups[].triggers[].trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `groups[].triggers[].trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `groups[].triggers[].trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `groups[].triggers[].trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `groups[].triggers[].trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `groups[].triggers[].trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `groups[].triggers[].trigger.plugin.object` | same shape as groups[].triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `groups[].triggers[].trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -7266,7 +7267,7 @@ Lists the flyby sequences of the level: their cameras in the order of their numb
 | `sequences[].triggers[].trigger.target` | object or null | The target of the trigger, or null. |
 | `sequences[].triggers[].trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `sequences[].triggers[].trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `sequences[].triggers[].trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `sequences[].triggers[].trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `sequences[].triggers[].trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `sequences[].triggers[].trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `sequences[].triggers[].trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -7283,7 +7284,7 @@ Lists the flyby sequences of the level: their cameras in the order of their numb
 | `sequences[].triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `sequences[].triggers[].trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `sequences[].triggers[].trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `sequences[].triggers[].trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `sequences[].triggers[].trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `sequences[].triggers[].trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `sequences[].triggers[].trigger.timer.object` | same shape as sequences[].triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `sequences[].triggers[].trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -7291,7 +7292,7 @@ Lists the flyby sequences of the level: their cameras in the order of their numb
 | `sequences[].triggers[].trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `sequences[].triggers[].trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `sequences[].triggers[].trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `sequences[].triggers[].trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `sequences[].triggers[].trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `sequences[].triggers[].trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `sequences[].triggers[].trigger.extra.object` | same shape as sequences[].triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `sequences[].triggers[].trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -7299,7 +7300,7 @@ Lists the flyby sequences of the level: their cameras in the order of their numb
 | `sequences[].triggers[].trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `sequences[].triggers[].trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `sequences[].triggers[].trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `sequences[].triggers[].trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `sequences[].triggers[].trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `sequences[].triggers[].trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `sequences[].triggers[].trigger.plugin.object` | same shape as sequences[].triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `sequences[].triggers[].trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -8421,7 +8422,7 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `triggers[].trigger.target` | object or null | The target of the trigger, or null. |
 | `triggers[].trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.target.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.target.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.target.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.target.object.room` | integer | The slot of the room of the object. |
@@ -8438,7 +8439,7 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
 | `triggers[].trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.timer.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.timer.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.timer.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.timer.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -8446,7 +8447,7 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `triggers[].trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
 | `triggers[].trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.extra.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.extra.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.extra.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.extra.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
@@ -8454,7 +8455,7 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `triggers[].trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
 | `triggers[].trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
 | `triggers[].trigger.plugin.name` | string | The words that the editor shows for the parameter. |
-| `triggers[].trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `triggers[].trigger.plugin.number` | integer or null | The number, as triggers.edit takes it; null when the parameter is no number. |
 | `triggers[].trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
 | `triggers[].trigger.plugin.object` | same shape as triggers[].trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
 | `triggers[].trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
