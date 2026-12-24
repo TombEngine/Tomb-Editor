@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombLib.LevelData.Cameras;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -263,6 +264,9 @@ namespace TombLib.LevelData.Compilers
 
             _flyByCameras.Sort(new tr4_flyby_camera.ComparerFlyBy());
             FlybyCameraEntry.ReportDuplicates(_flyByCameras.Select(camera => ((int)camera.Sequence, (int)camera.Index)), _progressReporter);
+
+            foreach (string problem in FlybyLimits.Describe(_level.Settings, [.. _cameraTables.FlybyCameras.Keys]))
+                _progressReporter.ReportWarn(problem);
 
             ReportProgress(47, "    Number of cameras: " + _cameraTables.Cameras.Count);
             ReportProgress(47, "    Number of flyby cameras: " + _flyByCameras.Count);

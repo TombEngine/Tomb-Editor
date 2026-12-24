@@ -223,6 +223,24 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    public void AFlybySequenceThatTheEngineHasNoRoomForIsRefused_ButACameraKeepsTheOneItHas()
+    {
+        WithRig(rig =>
+        {
+            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
+            rig.Handles.FlybyFirst.Sequence = 12;
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 8 })).Outcome);
+            rig.Run(CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 7 })).AssertCompleted();
+
+            FlybyResult edited = rig.Run(CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybyFirst), sequence = 12, timer = 7 })).ReadValue<FlybyResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "timer" }, edited.Changed.ToArray());
+            Assert.IsTrue(edited.Notes.Any(static note => note.StartsWith("The flyby sequence 12 is above 7", StringComparison.Ordinal)), string.Join(" ", edited.Notes));
+        });
+    }
+
+    [TestMethod]
     public void ARenameOfAnEventSetListsTheTriggersThatKeepTheOldName_AndARemoveClearsTheVolumes()
     {
         WithRig(rig =>

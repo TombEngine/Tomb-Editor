@@ -75,6 +75,8 @@ internal static class Tr5
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => true,
+            MaxFlybySequence = 15,
+            MaxFlybyCameras = 256,
             HasFlybyVignette = true,
             DrawsFlybyVignette = true,
             CanHideLaraInFlybys = true,

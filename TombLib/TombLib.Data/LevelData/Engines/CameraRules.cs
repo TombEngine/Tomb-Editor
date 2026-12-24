@@ -7,7 +7,7 @@ namespace TombLib.LevelData.Engines;
 
 /// <summary>What the cameras, the flyby cameras and the sinks of an engine can have.</summary>
 /// <remarks>
-/// The limits are the same for every engine. They are the widths that the level compilers write: the move timer takes 5 bits of the camera trigger (<c>LevelData/Compilers/FloorData.cs</c>, the
+/// The constants are the same for every engine. They are the widths that the level compilers write: the move timer takes 5 bits of the camera trigger (<c>LevelData/Compilers/FloorData.cs</c>, the
 /// camera target, <c>camera.MoveTimer &lt;&lt; 9</c>), and the classic compiler writes the sequence and the number of a flyby camera as bytes
 /// (<c>LevelData/Compilers/LevelCompilerClassicTR.cs</c>, <c>BuildCamerasAndSinks</c>).
 /// </remarks>
@@ -53,6 +53,15 @@ public sealed record CameraRules
 
     /// <summary>Gets whether a trigger of a level can start a flyby sequence.</summary>
     public required Func<LevelSettings, bool> HasFlybys { get; init; }
+
+    /// <summary>
+    /// Gets the highest flyby sequence that the editor offers. A camera that has a higher one keeps it, and the compiler writes it with a warning
+    /// (<see cref="TombLib.LevelData.Cameras.FlybyLimits"/>).
+    /// </summary>
+    public required int MaxFlybySequence { get; init; }
+
+    /// <summary>Gets the most flyby cameras that the engine has room for in a level, or <see langword="null"/> when no limit is known.</summary>
+    public required int? MaxFlybyCameras { get; init; }
 
     /// <summary>Gets a value indicating whether the flag 1 of a flyby camera is the vignette. In the other engines the camera follows the position of an object with it.</summary>
     public required bool HasFlybyVignette { get; init; }

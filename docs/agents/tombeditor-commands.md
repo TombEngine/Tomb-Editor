@@ -7324,7 +7324,7 @@ Adds a flyby camera to a sequence over the middle of a sector of a room, at a he
 | `room` | integer | yes |  | The slot of the room. |
 | `x` | integer | yes |  | The sector column in the room, from 0; the camera is placed over the middle of the sector. |
 | `z` | integer | yes |  | The sector row in the room, from 0. |
-| `sequence` | integer | yes |  | The sequence, from 0 to 255. |
+| `sequence` | integer | yes |  | The sequence, from 0 to 7 in TR4, to 15 in TR5 and to 255 in the others. |
 | `height` | number | no | `0` | The height of the camera above the floor at the middle of the sector, in world units (256 are a click); 0 by default, where the editor places it. |
 | `number` | integer or null | no |  | The number of the camera in its sequence, from 0 to 255; the cameras of the sequence from this number on move up by one. Left out, the camera comes last. |
 | `rotation` | object or null | no |  | The rotation in degrees; left out, that of the camera before it in the sequence, as the editor copies it, or none for the first camera. |
@@ -7384,7 +7384,7 @@ Adds a flyby camera to a sequence over the middle of a sector of a room, at a he
 
 **Edit flyby camera**. Action, recommended: Auto runs it without asking.
 
-Changes a flyby camera: its sequence and number (0 to 255), timer, speed (0 to about 100), field of view (0 to 179.99 degrees), rotation in degrees, flags (all of them, or bits to set and clear) and depth of field (Tomb Engine only). Reports a number that another camera of the sequence has. One undo step, or none when the camera already had the values.
+Changes a flyby camera: its sequence (0 to 7 in TR4, to 15 in TR5, to 255 in the others), its number (0 to 255), timer, speed (0 to about 100), field of view (0 to 179.99 degrees), rotation in degrees, flags (all of them, or bits to set and clear) and depth of field (Tomb Engine only). Reports a number that another camera of the sequence has. One undo step, or none when the camera already had the values.
 
 **Arguments**
 
@@ -7396,7 +7396,7 @@ Changes a flyby camera: its sequence and number (0 to 255), timer, speed (0 to a
 | `camera.fingerprint` | string or null | no |  | The fingerprint that objects.list returned for the room. The command refuses when the object list changed since. |
 | `camera.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
 | `camera.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
-| `sequence` | integer or null | no |  | The new sequence, from 0 to 255; left out, it stays. |
+| `sequence` | integer or null | no |  | The new sequence, from 0 to 7 in TR4, to 15 in TR5 and to 255 in the others; left out, it stays. |
 | `number` | integer or null | no |  | The new number in the sequence, from 0 to 255; the other cameras keep theirs, so a number that another camera has is reported. Left out, it stays. |
 | `timer` | integer or null | no |  | The new timer, from -32768 to 32767; left out, it stays. |
 | `speed` | number or null | no |  | The new speed, from 0 to about 100; left out, it stays. |

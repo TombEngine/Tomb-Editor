@@ -70,7 +70,7 @@ public sealed record AddFlybyArguments(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sector column in the room, from 0; the camera is placed over the middle of the sector.")] int X,
     [property: Description("The sector row in the room, from 0.")] int Z,
-    [property: Description("The sequence, from 0 to 255.")] int Sequence,
+    [property: Description("The sequence, from 0 to 7 in TR4, to 15 in TR5 and to 255 in the others.")] int Sequence,
     [property: Description("The height of the camera above the floor at the middle of the sector, in world units (256 are a click); 0 by default, where the editor places it.")] float Height = 0.0f,
     [property: Description("The number of the camera in its sequence, from 0 to 255; the cameras of the sequence from this number on move up by one. Left out, the camera comes last.")] int? Number = null,
     [property: Description("The rotation in degrees; left out, that of the camera before it in the sequence, as the editor copies it, or none for the first camera.")] FlybyRotation? Rotation = null,
@@ -93,7 +93,7 @@ public sealed record AddFlybyArguments(
 /// <param name="DepthOfField">The new depth of field.</param>
 public sealed record EditFlybyArguments(
     [property: Description("The flyby camera: its room, index and fingerprint from flybys.list or objects.list, or its script id or Lua name.")] ObjectTarget Camera,
-    [property: Description("The new sequence, from 0 to 255; left out, it stays.")] int? Sequence = null,
+    [property: Description("The new sequence, from 0 to 7 in TR4, to 15 in TR5 and to 255 in the others; left out, it stays.")] int? Sequence = null,
     [property: Description("The new number in the sequence, from 0 to 255; the other cameras keep theirs, so a number that another camera has is reported. Left out, it stays.")] int? Number = null,
     [property: Description("The new timer, from -32768 to 32767; left out, it stays.")] int? Timer = null,
     [property: Description("The new speed, from 0 to about 100; left out, it stays.")] float? Speed = null,

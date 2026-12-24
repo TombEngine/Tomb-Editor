@@ -75,6 +75,8 @@ internal static class Tr1
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => false,
+            MaxFlybySequence = CameraRules.MaxFlybyNumber,
+            MaxFlybyCameras = null,
             HasFlybyVignette = false,
             DrawsFlybyVignette = false,
             CanHideLaraInFlybys = false,

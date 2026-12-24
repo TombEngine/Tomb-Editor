@@ -803,12 +803,14 @@ cameras.edit move timer                                                         
 cameras.edit glide out                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Only TRNG and TRNG Community Edition use the glide out of a camera; the level is {engine}.
 flybys.list: the game plays flybys, with the conversion to cinematic frames off | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-flybys.add, with the conversion to cinematic frames off                         | refused   | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+flybys.add, with the conversion to cinematic frames off                         | refused   | refused   | refused   | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
     TR1 TR2 TR3: {engine} plays no flyby sequences; they are from TR4 on, and in TRX when the level does not convert its flyby cameras to cinematic frames.
+    TR4: The sequence 9 is out of range; TR4 levels have the flyby sequences 0 to 7.
 flyby window: the flags are shown, with the conversion to cinematic frames off  | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 flybys.list: the game plays flybys, with the conversion to cinematic frames on  | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
-flybys.add, with the conversion to cinematic frames on                          | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted
+flybys.add, with the conversion to cinematic frames on                          | refused   | refused   | refused   | arguments | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted
     TR1 TR2 TR3 TR1X TR2X TR3X: {engine} plays no flyby sequences; they are from TR4 on, and in TRX when the level does not convert its flyby cameras to cinematic frames.
+    TR4: The sequence 9 is out of range; TR4 levels have the flyby sequences 0 to 7.
 flyby window: the flags are shown, with the conversion to cinematic frames on   | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 menu: Add flyby camera                                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = places a FlybyCameraInstance

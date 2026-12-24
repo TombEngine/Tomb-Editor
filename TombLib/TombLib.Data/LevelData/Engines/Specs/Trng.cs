@@ -35,6 +35,8 @@ internal static class Trng
         {
             ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),
             HasMoveTimer = true,
+            MaxFlybySequence = CameraRules.MaxFlybyNumber,
+            MaxFlybyCameras = null,
             HasGlideOut = true,
             WritesGlideOut = true
         },
