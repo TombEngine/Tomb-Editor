@@ -617,6 +617,7 @@ public class LevelDataCommandTests
         yield return ("a locked camera in TR2", Tr2, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), mode = "locked" })));
         yield return ("a glide out outside TRNG", Ten, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), glideOut = true })));
         yield return ("a flip group above 14 in TR2", Tr2, Invalid, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 20 })));
+        yield return ("a second flip group in TR2", Tr2, Invalid, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 1 })));
         yield return ("a second flip room", Ten, Refused, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = FixtureLevel.FlippedSlot, group = 1 })));
         yield return ("a room without a flip room", Ten, Refused, static rig => (FlipMapsCommandIds.RemoveRoom, Json(new { room = 1 })));
         yield return ("a box too small", Ten, Invalid, static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "box", size = new { x = 16, y = 512, z = 512 } })));

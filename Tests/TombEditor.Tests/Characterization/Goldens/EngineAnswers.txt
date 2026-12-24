@@ -25,8 +25,8 @@ names of the reverbs in the room panel                                    | a   
     a = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipe
     b = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipeAsLarge
 reverbs in the room panel, with the extra reverb presets on               | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
-highest flip map group in the room panel                                  | 14        | 14        | 14        | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
-highest flip map group in the room panel, with alternate groups of TRX on | 14        | 14        | 14        | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip map group in the room panel                                  | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip map group in the room panel, with alternate groups of TRX on | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
 what the room panel shows and says for a quicksand room                   | a         | a         | b         | a         | a         | b         | b         | b         | b         | b         | b
     a = nothing
     b = RoomTypeQuicksand
@@ -84,25 +84,33 @@ rooms.edit reverb 5                                                       | refu
 rooms.edit reverb 5, with the extra reverb presets on                     | refused   | refused   | arguments | accepted  | arguments | arguments | arguments | arguments | accepted  | accepted  | arguments
     TR1 TR2: The rooms of {engine} have no reverb; it is from TR3 on.
     TR3 TR5 TR1X TR2X TR3X TEN: The reverb 5 is out of range; give from 0 to 4 (rooms.get describes the numbers).
-highest group that flipMaps.list tells                                    | 14        | 14        | 14        | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
-highest group that flipMaps.list tells, with alternate groups of TRX on   | 14        | 14        | 14        | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
-flipMaps.set-group 9                                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-flipMaps.set-group 10                                                     | accepted  | accepted  | accepted  | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+highest group that flipMaps.list tells                                    | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest group that flipMaps.list tells, with alternate groups of TRX on   | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
+flipMaps.set-group 9                                                      | arguments | arguments | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 9 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+flipMaps.set-group 10                                                     | arguments | arguments | arguments | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 10 is out of range: {engine} flips all rooms with a flip room together, so give 0.
     TR4: The flip group 10 is out of range; give from 0 to 9.
-flipMaps.set-group 14                                                     | accepted  | accepted  | accepted  | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+flipMaps.set-group 14                                                     | arguments | arguments | arguments | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 14 is out of range: {engine} flips all rooms with a flip room together, so give 0.
     TR4: The flip group 14 is out of range; give from 0 to 9.
 flipMaps.set-group 15                                                     | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 15 is out of range; give from 0 to 14.
+    TR1 TR2 TR3: The flip group 15 is out of range: {engine} flips all rooms with a flip room together, so give 0.
     TR4: The flip group 15 is out of range; give from 0 to 9.
+    TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 15 is out of range; give from 0 to 14.
 flipMaps.set-group 254                                                    | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
-    TR1 TR2 TR3 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 254 is out of range; give from 0 to 14.
+    TR1 TR2 TR3: The flip group 254 is out of range: {engine} flips all rooms with a flip room together, so give 0.
     TR4: The flip group 254 is out of range; give from 0 to 9.
+    TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 254 is out of range; give from 0 to 14.
 flipMaps.set-group 255                                                    | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
-    TR1 TR2 TR3 TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 255 is out of range; give from 0 to 14.
+    TR1 TR2 TR3: The flip group 255 is out of range: {engine} flips all rooms with a flip room together, so give 0.
     TR4: The flip group 255 is out of range; give from 0 to 9.
+    TR5 TR1X TR2X TR3X TRNG TRNGCE: The flip group 255 is out of range; give from 0 to 14.
     TEN: The flip group 255 is out of range; give from 0 to 254.
-flipMaps.set-group 9, with alternate groups of TRX on                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-flipMaps.set-group 10, with alternate groups of TRX on                    | accepted  | accepted  | accepted  | arguments | accepted  | arguments | arguments | arguments | accepted  | accepted  | accepted
+flipMaps.set-group 9, with alternate groups of TRX on                     | arguments | arguments | arguments | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 9 is out of range: {engine} flips all rooms with a flip room together, so give 0.
+flipMaps.set-group 10, with alternate groups of TRX on                    | arguments | arguments | arguments | arguments | accepted  | arguments | arguments | arguments | accepted  | accepted  | accepted
+    TR1 TR2 TR3: The flip group 10 is out of range: {engine} flips all rooms with a flip room together, so give 0.
     TR4 TR1X TR2X TR3X: The flip group 10 is out of range; give from 0 to 9.
 
 == Sectors and geometry ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN

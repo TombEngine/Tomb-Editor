@@ -117,6 +117,21 @@ public sealed class LeftoverValuesTests
         Assert.AreEqual(expected, warnings.Count(text => text.StartsWith($"Room 'Pit 0' has the flip map {flipMap}, but {version} has room for 0 to 9 only", StringComparison.Ordinal)), string.Join(" ", warnings));
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 1)]
+    [DataRow(TRVersion.Game.TR2, 1)]
+    [DataRow(TRVersion.Game.TR3, 1)]
+    [DataRow(TRVersion.Game.TR2X, 0)]
+    [DataRow(TRVersion.Game.TR4, 0)]
+    public void RoomsWithSeveralFlipMaps_AreAWarningWhereTheyAllFlipTogether(TRVersion.Game version, int expected)
+    {
+        Assert.AreEqual(expected, Warnings(1, 2));
+        Assert.AreEqual(0, Warnings(12, 12), "One flip map, whatever its number, does what it says.");
+
+        int Warnings(params short[] flipMaps)
+            => CompiledLevel.Compile(WithFlipRooms(version, flipMaps), static _ => string.Empty).Warnings.Count(static text => text.StartsWith("The rooms have 2 different flip maps", StringComparison.Ordinal));
+    }
+
     // A level with a flip pair for each flip map.
     private static Level WithFlipRooms(TRVersion.Game version, params short[] flipMaps)
         => CompileLevels.Build(builder =>

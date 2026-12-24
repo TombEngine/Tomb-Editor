@@ -32,4 +32,20 @@ public class FlipMapListTests
         Assert.AreEqual("9", viewModel.FlipMaps[^1]);
         Assert.AreEqual("2", viewModel.FlipMaps[viewModel.SelectedFlipMap]);
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 2, true)]
+    [DataRow(TRVersion.Game.TR3, 2, true)]
+    [DataRow(TRVersion.Game.TR4, 11, false)]
+    [DataRow(TRVersion.Game.TR1X, 16, false)]
+    public void AnEngineThatFlipsAllRoomsTogether_HasOneFlipMap_AndThePanelSaysWhy(TRVersion.Game version, int entries, bool hasTooltip)
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        editor.Level.Settings.GameVersion = version;
+
+        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+
+        Assert.AreEqual(entries, viewModel.FlipMaps.Count);
+        Assert.AreEqual(hasTooltip, viewModel.FlipMapsTooltip?.Length > 0);
+    }
 }

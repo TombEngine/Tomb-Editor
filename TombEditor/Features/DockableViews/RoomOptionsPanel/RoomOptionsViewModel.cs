@@ -433,6 +433,10 @@ public partial class RoomOptionsViewModel : ObservableObject
     private IReadOnlyList<string> _flipMaps = [];
     public IReadOnlyList<string> FlipMaps => _flipMaps;
 
+    /// <summary>Gets the reason why there is one flip map only, or <see langword="null"/> in an engine with several.</summary>
+    public string? FlipMapsTooltip
+        => _editor.Level.Settings.Engine is { Rooms.MaxFlipGroupInRoomPanel: 0 } engine ? _localizationService.Format("FlipmapOnlyOneTooltip", engine.Name) : null;
+
     public RoomOptionsViewModel(Editor editor, ILocalizationService? localizationService = null)
     {
         _editor = editor;
@@ -622,6 +626,7 @@ public partial class RoomOptionsViewModel : ObservableObject
             _flipMaps = [.. _flipMaps, kept.ToString()];
 
         OnPropertyChanged(nameof(FlipMaps));
+        OnPropertyChanged(nameof(FlipMapsTooltip));
         OnPropertyChanged(nameof(SelectedFlipMap));
     }
 

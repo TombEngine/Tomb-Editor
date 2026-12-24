@@ -945,6 +945,16 @@ namespace TombLib.LevelData.Compilers
             if (_level.Settings.Engine.Triggers.MaxFlipMap is not { } maxFlipMap)
                 return;
 
+            if (_level.Settings.Engine.Rooms.MaxFlipGroup(_level.Settings) == 0)
+            {
+                int flipMaps = _roomUnmapping.Where(room => room.AlternateRoom != null).Select(room => room.AlternateGroup).Distinct().Count();
+
+                if (flipMaps > 1)
+                    _progressReporter.ReportWarn("The rooms have " + flipMaps + " different flip maps, but " + _level.Settings.Engine.Name + " flips all rooms with a flip room together. Plan the level so that they can all flip at once.");
+
+                return;
+            }
+
             foreach (Room room in _roomUnmapping.Where(room => room.AlternateRoom != null && room.AlternateGroup > maxFlipMap))
                 _progressReporter.ReportWarn("Room '" + room + "' has the flip map " + room.AlternateGroup + ", but " + _level.Settings.Engine.Name + " has room for 0 to " + maxFlipMap + " only. The trigger that flips it changes other data of the game. Give the room and its triggers a flip map from 0 to " + maxFlipMap + ".");
         }
