@@ -9,6 +9,7 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationEditing;
 using TombLib.WPF;
+using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -57,10 +58,7 @@ public sealed partial class AnimationEditorListTools
     private void AddAnimation()
     {
         int index = Editor.Animations.Count;
-        var animation = new WadAnimation { FrameRate = 1, Name = "New Animation " + index };
-
-        animation.KeyFrames.Add(KeyFrameEdits.CreateRestPose(Editor.Moveable.Bones.Count));
-
+        WadAnimation animation = WadAnimationEdits.CreateRestPose(Editor.Moveable, "New Animation " + index);
         var node = new AnimationNode(animation, Animation.FromWad2(Editor.Moveable.Bones, animation), index);
 
         _edits.Add(node);
