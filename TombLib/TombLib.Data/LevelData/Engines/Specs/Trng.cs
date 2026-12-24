@@ -31,8 +31,10 @@ internal static class Trng
 
         Cameras = Tr4.Spec.Cameras with
         {
+            ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),
             HasMoveTimer = true,
-            HasGlideOut = true
+            HasGlideOut = true,
+            WritesGlideOut = true
         },
 
         Textures = Tr4.Spec.Textures with

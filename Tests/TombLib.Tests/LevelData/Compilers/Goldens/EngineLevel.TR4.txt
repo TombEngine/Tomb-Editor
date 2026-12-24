@@ -145,7 +145,7 @@ static meshes: bytes=68 fnv=55f3bbc2fb335863
 mark of the sprites: bytes=3 fnv=97fc8b19fa5d354c
 sprite textures: bytes=36 fnv=fb8f3ebfd5a98c67
 sprite sequences: bytes=12 fnv=e1a8fb5b2eed10a7
-cameras and sinks: bytes=164 fnv=6bd2aa1203ee79bd
+cameras and sinks: bytes=164 fnv=8a8ed473bd5d9adf
 flyby cameras: bytes=124 fnv=26ce604c1f7e0cbf
 sound sources: bytes=4 fnv=4d25767f9dce13f5
 boxes: bytes=812 fnv=90daef16602f9a22

@@ -146,7 +146,7 @@ static meshes: bytes=68 fnv=528a5c9a6154cf87
 texture infos: bytes=604 fnv=18ee5d6387fcdb4b
 sprite textures: bytes=36 fnv=135ad49a0054076f
 sprite sequences: bytes=12 fnv=e1a8fb5b2eed10a7
-cameras and sinks: bytes=164 fnv=83bcbb4cd1f74535
+cameras and sinks: bytes=164 fnv=1fe5280a2469d195
 sound sources: bytes=4 fnv=4d25767f9dce13f5
 boxes: bytes=2004 fnv=69c92210d1e0d8c9
 overlaps: bytes=4 fnv=4d25767f9dce13f5

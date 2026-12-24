@@ -77,6 +77,7 @@ internal static class TombEngine
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
             HasMoveTimer = true,
             HasGlideOut = false,
+            WritesGlideOut = true,
             HasFlybys = static _ => true,
             HasFlybyVignette = true,
             DrawsFlybyVignette = false,

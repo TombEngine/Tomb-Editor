@@ -242,7 +242,7 @@ moveables: n=2 fnv=af58a71c00c2d10d
 static meshes: n=2 fnv=132d7c513c1de497
 sprite textures: n=2 fnv=6c684c3919a3d35b
 sprite sequences: n=1 fnv=78e9140efe6c63d4
-cameras: n=2 fnv=74ce4178f12d618c
+cameras: n=2 fnv=5362eecc6dd2e9c1
 flyby cameras: n=2 fnv=e1fde8fd9a49e787
 sound sources: n=1 fnv=39fca4d37d4edd36
 boxes: n=4 fnv=2f75ab2f67081cab

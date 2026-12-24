@@ -44,6 +44,7 @@ internal static class Tr1X
         Cameras = Tr1.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            WritesGlideOut = true,
             HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
             FlybyStopCamera = FlybyStopCamera.Last
         },

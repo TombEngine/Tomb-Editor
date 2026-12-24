@@ -34,6 +34,17 @@ public sealed record CameraRules
     /// <summary>Gets the modes that a camera can be given, in the order they are offered.</summary>
     public required IReadOnlyList<CameraInstanceMode> Modes { get; init; }
 
+    /// <summary>
+    /// Gets the mode that a camera gets in the level file in place of one that the engine does not read, for cameras that come from another engine. A mode that is not here is written as it is.
+    /// </summary>
+    public IReadOnlyDictionary<CameraInstanceMode, CameraInstanceMode> ModesInFile { get; init; } = new Dictionary<CameraInstanceMode, CameraInstanceMode>();
+
+    /// <summary>
+    /// Gets a value indicating whether the level file says that a camera glides out. It can be so where the editor does not offer it (<see cref="HasGlideOut"/>), for cameras that come from
+    /// another engine.
+    /// </summary>
+    public required bool WritesGlideOut { get; init; }
+
     /// <summary>Gets a value indicating whether the move timer of a camera counts.</summary>
     public required bool HasMoveTimer { get; init; }
 

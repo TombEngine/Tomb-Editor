@@ -73,6 +73,7 @@ internal static class Tr5
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked, CameraInstanceMode.Sniper],
             HasMoveTimer = false,
             HasGlideOut = false,
+            WritesGlideOut = false,
             HasFlybys = static _ => true,
             HasFlybyVignette = true,
             DrawsFlybyVignette = true,

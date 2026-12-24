@@ -269,18 +269,21 @@ namespace TombLib.LevelData.Compilers
             ReportProgress(47, "    Number of sinks: " + _cameraTables.Sinks.Count);
         }
 
-        // A sniper camera is locked and has no glide out; the others are locked or not and may glide out.
-        private static ushort CameraFlags(CameraInstance instance)
+        // A sniper camera is locked and has no glide out; the others are locked or not and may glide out. Values of another engine that this one does not read are left out.
+        private ushort CameraFlags(CameraInstance instance)
         {
-            if (instance.CameraMode == CameraInstanceMode.Sniper)
+            CameraRules rules = _level.Settings.Engine.Cameras;
+            CameraInstanceMode mode = rules.ModesInFile.TryGetValue(instance.CameraMode, out CameraInstanceMode inFile) ? inFile : instance.CameraMode;
+
+            if (mode == CameraInstanceMode.Sniper)
                 return 0x3;
 
             ushort flags = 0x0;
 
-            if (instance.CameraMode == CameraInstanceMode.Locked)
+            if (mode == CameraInstanceMode.Locked)
                 flags = 0x1;
 
-            if (instance.GlideOut)
+            if (instance.GlideOut && rules.WritesGlideOut)
                 flags |= 0x4;
 
             return flags;

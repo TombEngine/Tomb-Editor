@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 
 namespace TombLib.LevelData.Engines.Specs;
@@ -25,6 +26,8 @@ internal static class Tr3X
         Cameras = Tr3.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),
+            WritesGlideOut = true,
             HasMoveTimer = true,
             HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
             FlybyStopCamera = FlybyStopCamera.Last

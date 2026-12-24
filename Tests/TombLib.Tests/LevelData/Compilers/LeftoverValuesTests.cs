@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
@@ -40,6 +41,39 @@ public sealed class LeftoverValuesTests
         Assert.AreEqual(plain | flag, quicksand);
         Assert.IsFalse(warnings.Any(static text => text.Contains("quicksand", StringComparison.Ordinal)));
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 0x1, 0x3, 0x0)]
+    [DataRow(TRVersion.Game.TR2, 0x1, 0x3, 0x0)]
+    [DataRow(TRVersion.Game.TR3, 0x0, 0x0, 0x0)]
+    [DataRow(TRVersion.Game.TR4, 0x1, 0x1, 0x0)]
+    [DataRow(TRVersion.Game.TR5, 0x1, 0x3, 0x0)]
+    [DataRow(TRVersion.Game.TR1X, 0x1, 0x3, 0x4)]
+    [DataRow(TRVersion.Game.TR2X, 0x1, 0x3, 0x4)]
+    [DataRow(TRVersion.Game.TR3X, 0x1, 0x3, 0x4)]
+    [DataRow(TRVersion.Game.TRNG, 0x1, 0x3, 0x4)]
+    [DataRow(TRVersion.Game.TRNGCE, 0x1, 0x3, 0x4)]
+    public void ACamera_HasTheFlagsThatTheEngineReads(TRVersion.Game version, int locked, int sniper, int glidesOut)
+    {
+        Level level = CompileLevels.Build(static builder =>
+        {
+            RoomBuilder room = builder.AddRoom("Room", 8, 4);
+
+            // The sector of a camera is its place in the list.
+            room.Add(new CameraInstance { Position = Center(1), CameraMode = CameraInstanceMode.Locked });
+            room.Add(new CameraInstance { Position = Center(2), CameraMode = CameraInstanceMode.Sniper });
+            room.Add(new CameraInstance { Position = Center(3), GlideOut = true });
+            room.Add(new CameraInstance { Position = Center(4) });
+        }, version);
+
+        string flags = CompiledLevel.Compile(level, static compiler => string.Join(' ', ((IEnumerable)CompilerStateText.RequiredField(compiler, "_cameras")).Cast<tr_camera>()
+            .OrderBy(static camera => camera.X).Select(static camera => camera.Flags))).State;
+
+        Assert.AreEqual($"{locked} {sniper} {glidesOut} 0", flags);
+    }
+
+    private static Vector3 Center(int x)
+        => new((x + 0.5f) * Level.SectorSizeUnit, 512.0f, 1.5f * Level.SectorSizeUnit);
 
     private static (int Flags, IReadOnlyList<string> Warnings) RoomOf(TRVersion.Game version, RoomType type)
     {

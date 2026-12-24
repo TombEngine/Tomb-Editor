@@ -73,6 +73,7 @@ internal static class Tr2
             Modes = [CameraInstanceMode.Default],
             HasMoveTimer = true,
             HasGlideOut = false,
+            WritesGlideOut = false,
             HasFlybys = static _ => false,
             HasFlybyVignette = false,
             DrawsFlybyVignette = false,

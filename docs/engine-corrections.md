@@ -35,7 +35,7 @@ original game.
 | --- | --- | --- | --- | --- |
 | 11f | TRNG, TRNG CE | Action 70 has no speed to choose, so nothing moves | Offer the extra 1 to 127 | read |
 | 13 | TR1, TR2, TR3, TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group | read |
-| 15 | all | Camera modes and timers left from another engine are hidden and still written | Write what the engine has | read |
+| 15 | TR3, TR4, TR5 | The move timer of a camera is hidden and still written. The games set the speed of the camera from it, but move the camera with a fixed speed, so it may only matter where two cameras with different targets follow each other. Modes and glide out that the engine does not read are corrected | Keep the timer unless a game check shows that it does harm | read, needs the game |
 | 16 | TR3, TR3X | The engine draws room sprites, the editor leaves them out | Write them | read, the tint needs the game |
 | 18 | TR5 | A finish trigger ignores its level number, a secret trigger does nothing | Say so or do not offer it | read |
 | 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |

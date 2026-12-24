@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -67,8 +68,16 @@ internal static class Tr3
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default],
+
+            // The game reads nothing of a camera but whether it was used up.
+            ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>
+            {
+                [CameraInstanceMode.Locked] = CameraInstanceMode.Default,
+                [CameraInstanceMode.Sniper] = CameraInstanceMode.Default
+            },
             HasMoveTimer = false,
             HasGlideOut = false,
+            WritesGlideOut = false,
             HasFlybys = static _ => false,
             HasFlybyVignette = false,
             DrawsFlybyVignette = false,
