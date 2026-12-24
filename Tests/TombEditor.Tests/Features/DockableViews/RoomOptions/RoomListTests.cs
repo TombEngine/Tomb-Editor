@@ -1,7 +1,9 @@
 using DarkUI.WPF.CustomControls;
+using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
@@ -37,7 +39,7 @@ public class RoomListTests
 
             Assert.IsNull(level.Rooms[0], "The slot stays empty.");
             Assert.AreEqual(rooms - deleted, level.ExistingRooms.Count(), "No room was made.");
-            Assert.AreSame(rig.Editor.SelectedRoom, level.Rooms[((RoomListItem)list.SelectedItem).Slot], "The list shows the selected room.");
+            AssertShowsSelectedRoom(rig, list);
         });
     }
 
@@ -72,6 +74,84 @@ public class RoomListTests
             Assert.AreSame(selected, rig.Editor.SelectedRoom);
             Assert.AreEqual(0, selections.Count, "The first room is not selected for a moment either.");
             Assert.AreSame(selected, level.Rooms[((RoomListItem)list.SelectedItem).Slot]);
+        });
+    }
+
+    [TestMethod]
+    public void TheListShowsTheSelectedRoomOfEveryLevelThatIsOpened()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            SearchableComboBox list = ConnectedList(rig);
+
+            foreach (TRVersion.Game version in new[] { TRVersion.Game.TRNG, TRVersion.Game.TombEngine, TRVersion.Game.TombEngine, TRVersion.Game.TR2 })
+            {
+                rig.Editor.Level = Level.CreateSimpleLevel(version);
+                SurfaceRig.Pump();
+                AssertShowsSelectedRoom(rig, list);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheListShowsTheSelectedRoomWithItsNewName()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            SearchableComboBox list = ConnectedList(rig);
+
+            rig.Editor.SelectedRoom.Name = "Renamed";
+            rig.Editor.RoomListChange();
+            SurfaceRig.Pump();
+
+            AssertShowsSelectedRoom(rig, list);
+            Assert.AreEqual("0: Renamed", list.SelectedItem.ToString());
+        });
+    }
+
+    [TestMethod]
+    public void EveryBoxShowsItsEntry_AfterALevelOfAnEngineWithOtherEntriesIsOpened()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var view = new RoomOptionsView();
+
+            using (new ShownView(view, width: 340.0, height: 700.0))
+            {
+                foreach (TRVersion.Game version in new[] { TRVersion.Game.TRNG, TRVersion.Game.TR2X, TRVersion.Game.TombEngine, TRVersion.Game.TR3X, TRVersion.Game.TRNG })
+                {
+                    Level level = Level.CreateSimpleLevel(version);
+                    RoomProperties properties = level.Rooms[0].Properties;
+
+                    properties.LightEffect = RoomLightEffect.Movement;
+                    properties.Reverberation = 4;
+
+                    if (version is TRVersion.Game.TRNG)
+                    {
+                        properties.Type = RoomType.Rain;
+                        properties.TypeStrength = 1;
+                    }
+
+                    rig.Editor.Level = level;
+                    ShownView.Pump();
+
+                    ComboBox[] boxes = [.. ShownView.Find<ComboBox>(view)];
+
+                    Assert.AreEqual(6, boxes.Length);
+
+                    foreach (ComboBox box in boxes)
+                    {
+                        Assert.AreNotEqual(-1, box.SelectedIndex, version.ToString());
+                        Assert.AreEqual(box.Items[box.SelectedIndex], box.SelectedItem, version.ToString());
+                        Assert.AreEqual(box.SelectedItem.ToString(), box.SelectionBoxItem?.ToString(), version.ToString());
+                    }
+                }
+            }
+
+            view.Cleanup();
         });
     }
 
@@ -185,6 +265,13 @@ public class RoomListTests
     }
 
     // The room list of the panel of the main window. The window is never shown, so WPF connects the bindings of the panel when the dispatcher runs.
+    // The box shows the item at its place: with an item and no place it is empty.
+    private static void AssertShowsSelectedRoom(SurfaceRig rig, SearchableComboBox list)
+    {
+        Assert.AreEqual(Array.IndexOf(rig.Editor.Level.Rooms, rig.Editor.SelectedRoom), list.SelectedIndex);
+        Assert.AreEqual(list.Items[list.SelectedIndex], list.SelectedItem);
+    }
+
     private static SearchableComboBox ConnectedList(SurfaceRig rig)
     {
         SurfaceRig.Pump();
