@@ -2,8 +2,10 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.Tests.LevelData.Compilers;
 
@@ -42,7 +44,10 @@ public sealed class ClassicLimitTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, 1500)]
     [DataRow(TRVersion.Game.TR2, 1500)]
+    [DataRow(TRVersion.Game.TR3, 1500)]
     [DataRow(TRVersion.Game.TR4, 8192)]
+    [DataRow(TRVersion.Game.TRNG, 8192)]
+    [DataRow(TRVersion.Game.TRNGCE, 8192)]
     public void MoreVerticesInARoomThanTheEngineHasPlacesFor_AreAWarning(TRVersion.Game version, int places)
     {
         Assert.AreEqual(0, WarningsWithVertices(version, places).Count, "They just fit.");
@@ -54,13 +59,19 @@ public sealed class ClassicLimitTests
     }
 
     [TestMethod]
-    [DataRow(TRVersion.Game.TR3)]
+    public void TheWarningAboutVerticesInTr3_NamesTheExeWithMoreRoom()
+    {
+        const string Note = "The TR3 exe that comes with Tomb Editor has room for 12000";
+
+        StringAssert.Contains(WarningsWithVertices(TRVersion.Game.TR3, 1501).Single(), Note);
+        Assert.IsFalse(WarningsWithVertices(TRVersion.Game.TR2, 1501).Single().Contains(Note, StringComparison.Ordinal), "Only TR3 has such an exe.");
+    }
+
+    [TestMethod]
     [DataRow(TRVersion.Game.TR5)]
     [DataRow(TRVersion.Game.TR1X)]
     [DataRow(TRVersion.Game.TR2X)]
     [DataRow(TRVersion.Game.TR3X)]
-    [DataRow(TRVersion.Game.TRNG)]
-    [DataRow(TRVersion.Game.TRNGCE)]
     public void AnEngineWithMoreRoomForVertices_HasNoWarning(TRVersion.Game version)
         => Assert.AreEqual(0, WarningsWithVertices(version, 9000).Count);
 
@@ -81,6 +92,23 @@ public sealed class ClassicLimitTests
 
         StringAssert.Contains(warning, "TR1 has room for 1800");
         StringAssert.Contains(warning, "those of rooms, may show wrong textures");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, false)]
+    [DataRow(TRVersion.Game.TRNG, true)]
+    [DataRow(TRVersion.Game.TRNGCE, false)]
+    public void TheWarningAboutTextureInfos_NamesTheSettingOfTheScriptWhereItWorks(TRVersion.Game version, bool hasSetting)
+    {
+        // Asked without a level, because so many different textures take minutes to pack.
+        EngineSpec engine = EngineSpec.Of(version);
+        int limit = engine.LimitOf(Limit.TexInfos);
+        string? warning = TextureInfoLimit.Warning(engine, limit + 1, limit);
+
+        Assert.IsNull(TextureInfoLimit.Warning(engine, limit, limit), "They just fit.");
+        Assert.IsNotNull(warning);
+        StringAssert.Contains(warning, "has room for 16384");
+        Assert.AreEqual(hasSetting, warning.Contains("SET_ACCEPT_EXTRA_TAILINFOS", StringComparison.Ordinal), warning);
     }
 
     [TestMethod]

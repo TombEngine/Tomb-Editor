@@ -82,6 +82,60 @@ public class LevelSettingsUndoTests
     }
 
     [TestMethod]
+    public void AChangeToAnEngineWithScriptIds_GivesTheObjectsTheIdsThatTheyLack()
+    {
+        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR4);
+        Room room = editor.SelectedRoom;
+        PositionAndScriptBasedObjectInstance[] objects = [new CameraInstance(), new SinkInstance { ScriptId = 0 }, new CameraInstance()];
+
+        foreach (PositionAndScriptBasedObjectInstance instance in objects)
+            room.AddObject(editor.Level, instance);
+
+        string Ids() => string.Join(", ", objects.Select(static instance => instance.ScriptId?.ToString() ?? "none"));
+
+        LevelSettings settings = editor.Level.Settings.Clone();
+        settings.GameVersion = TRVersion.Game.TRNG;
+        editor.UpdateLevelSettingsWithUndo(settings);
+
+        Assert.AreEqual("1, 0, 2", Ids(), "An ID that an object has already stays.");
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual((TRVersion.Game.TR4, "none, 0, none"), (editor.Level.Settings.GameVersion, Ids()));
+        Assert.IsFalse(editor.UndoManager.UndoPossible, "The change is one step.");
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual((TRVersion.Game.TRNG, "1, 0, 2"), (editor.Level.Settings.GameVersion, Ids()));
+
+        settings = editor.Level.Settings.Clone();
+        settings.GameVersion = TRVersion.Game.TR4;
+        editor.UpdateLevelSettingsWithUndo(settings);
+
+        Assert.AreEqual("1, 0, 2", Ids(), "The way back takes no ID.");
+    }
+
+    [TestMethod]
+    public void AChangeToAnEngineWithScriptIds_TellsWhichObjectsGotNone_WhenTheIdsRunOut()
+    {
+        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR4);
+        int places = editor.Level.GlobalScriptingIdsTable.Length;
+
+        for (int index = 0; index < places + 2; index++)
+            editor.SelectedRoom.AddObject(editor.Level, new CameraInstance());
+
+        var events = new EditorEventLog();
+        editor.EditorEventRaised += events.Add;
+
+        LevelSettings settings = editor.Level.Settings.Clone();
+        settings.GameVersion = TRVersion.Game.TRNG;
+        editor.UpdateLevelSettingsWithUndo(settings);
+
+        Assert.AreEqual(2, editor.SelectedRoom.Objects.OfType<CameraInstance>().Count(static camera => camera.ScriptId is null));
+        StringAssert.Contains(events.OfType<Editor.MessageEvent>().Single().Message, "2 objects got none");
+    }
+
+    [TestMethod]
     public void RemovedTextureComesBackWithItsFaces()
     {
         using var editor = UndoTestSupport.CreateEditor();

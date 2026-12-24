@@ -378,7 +378,9 @@ public class ObjectsCommandTests
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "door_main" }, axis = "y", degrees = 1 })).Outcome);
             rig.Run(ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "door_side" }, axis = "y", degrees = 1 })).AssertCompleted();
 
-            // A script id: the sink has none yet, and the id then addresses it.
+            // A script id: the sink has none yet, and the id then addresses it. Only a TRNG level has them.
+            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+
             ObjectListResult list = rig.List(0);
             ObjectSummary sink = list.Objects.First(item => item.Kind == "sink");
 
@@ -390,6 +392,8 @@ public class ObjectsCommandTests
             rig.Run(ObjectsCommandIds.Move, Json(new { target = new { scriptId = assigned.Object.ScriptId }, y = 8 })).AssertCompleted();
 
             // The sink had no Lua name; it has one now.
+            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+
             Assert.IsNull(sink.LuaName);
 
             GenerateLuaNamesResult generated = rig.Run(ObjectsCommandIds.GenerateLuaNames).ReadValue<GenerateLuaNamesResult>()!;
@@ -559,6 +563,7 @@ public class ObjectsCommandTests
             Assert.AreEqual("door_side", door.LuaName);
             Assert.AreEqual(1, rig.UndoSteps, "The rename of the user is a step.");
 
+            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
             objects.AssignScriptId(rig.Handles.Sink);
 
             Assert.IsNotNull(rig.Handles.Sink.ScriptId);
@@ -567,6 +572,8 @@ public class ObjectsCommandTests
             objects.AssignScriptId(rig.Handles.Sink);
 
             Assert.AreEqual(2, rig.UndoSteps, "An object that has a script id keeps it, so nothing changes.");
+
+            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
 
             rig.Run(ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_side" }, name = "door_side" })).AssertCompleted();
 
@@ -623,13 +630,19 @@ public class ObjectsCommandTests
                 {
                     (PopupType.Info, "Room sprite is not supported in current game version."),
                     (PopupType.Error, "Select an item first."),
-                    (PopupType.Warning, "Select an object first.")
+                    (PopupType.Info, "This feature is not supported in current game version.")
                 },
                 toasts);
 
             Assert.IsNull(rig.Editor.Action, "None of them started a placement.");
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi("AddBoxVolume").Outcome, "A Tomb Engine level has volumes.");
             Assert.AreEqual("EditorActionPlace", rig.Editor.Action?.GetType().Name, "AddBoxVolume starts the placement mode.");
+
+            toasts.Clear();
+            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+
+            Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi("AssignAndClipboardScriptId").Outcome);
+            CollectionAssert.AreEqual(new[] { (PopupType.Warning, "Select an object first.") }, toasts, "A TRNG level has script ids.");
         });
     }
 
@@ -1049,7 +1062,7 @@ public class ObjectsCommandTests
         yield return ("edit ghost block corners", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Ghost), floorCorners = new { xnZn = 256, xpZp = -256 }, ceilingCorners = new { xpZn = -512 } })));
         yield return ("set lua properties", rig => (ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Speed", value = "8" } } })));
         yield return ("rename", rig => (ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_main" }, name = "door_side" })));
-        yield return ("assign script id", rig => (ObjectsCommandIds.AssignScriptId, Json(new { target = Target(rig.Editor, rig.Handles.Sink) })));
+        yield return ("assign script id", rig => (ObjectsCommandIds.AssignScriptId, SinkInTrng(rig.Editor, rig.Handles)));
         yield return ("add flyby camera between two others", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 1, kind = "flybyCamera", after = Target(rig.Editor, rig.Handles.FlybyFirst) })));
         yield return ("edit portal reflections", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), mirror = true, reflectLara = false, reflectLights = false })));
     }
@@ -1066,7 +1079,7 @@ public class ObjectsCommandTests
         yield return (ObjectsCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 1, z = 1, kind = "sink" }));
         yield return (ObjectsCommandIds.AddGhostBlocks, Done, (_, _) => Json(new { room = 0, area = new { x0 = 2, z0 = 2, x1 = 5, z1 = 4 } }));
         yield return (ObjectsCommandIds.MoveLara, Done, (_, _) => Json(new { room = 0, x = 1, z = 1 }));
-        yield return (ObjectsCommandIds.AssignScriptId, Done, (editor, handles) => Json(new { target = Target(editor, handles.Sink) }));
+        yield return (ObjectsCommandIds.AssignScriptId, Done, SinkInTrng);
         yield return (ObjectsCommandIds.GenerateLuaNames, Done, (_, _) => null);
         yield return (ObjectsCommandIds.SplitSectorObject, Done, (editor, handles) => Json(new { target = Target(editor, handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } }));
         yield return (ObjectsCommandIds.Delete, Done, (_, _) => Json(new { target = new { luaName = "door_main" } }));
@@ -1081,6 +1094,7 @@ public class ObjectsCommandTests
 
         // A refusal of the state, bad input and a stale address: nothing is shown and nothing changes.
         yield return (ObjectsCommandIds.Add, CommandRunOutcome.Unavailable, (_, _) => Json(new { room = 0, x = 1, z = 1, kind = "sprite" }));
+        yield return (ObjectsCommandIds.AssignScriptId, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Sink) }));
         yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.Unavailable, (_, _) => Json(new { target = new { scriptId = 1 }, axis = "x", degrees = 5 }));
         yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.Unavailable, (_, _) => Json(new { target = new { room = 0, index = 0, fingerprint = "0000000000000000" }, axis = "y", degrees = 5 }));
         yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "nobody" }, axis = "y", degrees = 5 }));
@@ -1098,6 +1112,14 @@ public class ObjectsCommandTests
         yield return (ObjectsCommandIds.SetLuaProperties, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, values = Array.Empty<object>() }));
         yield return (ObjectsCommandIds.SetLuaProperties, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Light), values = new[] { new { name = "x", value = "1" } } }));
         yield return (ObjectsCommandIds.GetLuaProperties, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Light) }));
+    }
+
+    // Only the TRNG games have script ids, and the fixture is a level of Tomb Engine.
+    private static string SinkInTrng(Editor editor, FixtureHandles handles)
+    {
+        editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+
+        return Json(new { target = Target(editor, handles.Sink) });
     }
 
     private static string Json(object value)

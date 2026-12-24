@@ -88,6 +88,11 @@ public static class FixtureLevel
         ImportedGeometry? importedGeometry = tombEngine ? CreateImportedGeometry(level) : null;
         FixtureObjects objects = AddObjects(hall, annex, upper, island, eventSet, importedGeometry, tombEngine);
         Room flipped = builder.AddFlipRoom(hall.Room, group: 0, slot: FlippedSlot).Room;
+
+        // A level of any version can hold script ids from before, so the copies have some too, and not only in the versions that give them.
+        foreach (IHasScriptID copy in flipped.Objects.OfType<IHasScriptID>().Where(static copy => copy.ScriptId is null))
+            copy.AllocateNewScriptId();
+
         FixtureTriggers triggers = AddTriggers(hall, annex, upper.Room, objects, eventSet);
 
         TextureFaces(hall.Room, annex.Room, texture);

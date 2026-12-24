@@ -148,11 +148,13 @@ Tomb Editor - TRNG levels:
  * Fixed animated texture sets and scrolling textures playing wrong or standing still, especially with many sets or frames.
  * Changed animation range numbers to count texture sets, as NGLE did. A number that you found by trying may mean another set now.
  * Changed flip effects 77 and 80 to offer only animation slots 0 to 127, the ones that the engine can read.
- * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, and more than 512 rooms.
+ * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, more than 512 rooms, more than 8192 vertices in a room, and more than 16384 texture infos. The last one names the script setting that allows more.
 
 Tomb Editor - TR1 to TR5 levels:
  * Fixed the horizon of TR5 levels missing in the 3D view.
  * Fixed the glide timer of cameras being locked in TR3, TR4 and TR5. With 0 the view jumps to the new target, with any other number it slides.
+ * Added room sprites to TR3 and TR3X, whose games draw them. TR3 tints them with their color, TR3X shows them as they are.
+ * New objects in a TR4 level no longer get a script ID, which only TRNG reads. When you change a level to TRNG, its objects get the IDs that they lack.
  * Fixed the face count of a room leaving out the second side of double-sided faces (TR1, TR2, TRX and TombEngine).
  * Fixed the warning about rooms of 32 sectors, which work. Larger ones do not, and the warning now says what happens.
  * Added a warning for trigger timers above 127, which TR3 to TR5, TRX and TombEngine read as negative numbers.
@@ -163,7 +165,7 @@ Tomb Editor - TR1 to TR5 levels:
  * Changed the flyby sequences to those that the game has, 0 to 7 in TR4 and 0 to 15 in TR5, and added a warning above 128 (TR4) or 256 (TR5) flyby cameras, and above 16 in a sequence with a tracking camera. Existing cameras stay as they are.
  * Removed antitriggers from TR1, which takes them as plain triggers. TR1X keeps them. Levels that have them get a warning.
  * Changed the triggers of TR5 to what the game does: a trigger that finishes the level offers the next level only, and there is no secret trigger. Existing ones stay, with a warning.
- * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1 and TR2, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
+ * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1, TR2 and TR3, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
 
 Tomb Editor - TombEngine and TRX:
  * Changed level checks for TRX to use the higher limits of TRX instead of those of the old games.

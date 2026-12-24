@@ -16,6 +16,9 @@ internal static class Tr3
         Version = TRVersion.Game.TR3,
         Name = "TR3",
 
+        // The renderer of the original game turns the vertices of a room into a table of 1500 places. The catalog of the game says 65536.
+        OwnLimits = new Dictionary<Limit, int> { [Limit.RoomVertexCount] = 1500 },
+
         Rooms = new()
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
@@ -33,7 +36,8 @@ internal static class Tr3
             HasCold = false,
             HasDamage = false,
             HasCausticsSwitch = false,
-            HasVerticalPortalsToEveryRoom = false
+            HasVerticalPortalsToEveryRoom = false,
+            MoreRoomVerticesNote = "The TR3 exe that comes with Tomb Editor has room for 12000, so you can go on if you ship that one with your level."
         },
 
         Sectors = new()
@@ -114,7 +118,8 @@ internal static class Tr3
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames],
             HasScriptedUvRotate = false,
             HasUvRotateDirection = false,
-            MaxAnimatedFrames = null
+            MaxAnimatedFrames = null,
+            MoreTextureInfosNote = null
         },
 
         Options = new()
@@ -143,14 +148,12 @@ internal static class Tr3
             HasNoReflectionFlag = false,
             HasItemGroups = false,
             HasSpritePickups = false,
-            HasRoomSprites = false,
+            HasRoomSprites = true,
+            RoomSpriteTint = RoomSpriteTint.Color,
             HasVolumes = false,
             HasAlphaTestOfImportedGeometry = false,
             HasPortalMirror = false,
-            ShowsScriptIds = false,
-            GivesNewObjectsScriptIds = false,
-            GivesPastedRoomsScriptIds = false,
-            GivesScriptIdsOnRequest = false,
+            HasScriptIds = false,
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false,
@@ -189,7 +192,6 @@ internal static class Tr3
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,
-            NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = false,

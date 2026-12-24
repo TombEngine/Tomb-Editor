@@ -4041,7 +4041,7 @@ Moves the Lara object of the level to a sector of a room, or adds one when the l
 
 **Assign script ID**. Action, recommended: Auto runs it without asking.
 
-Gives an object a script id when it has none (TRNG levels and later) and returns the object.
+Gives an object a script id when it has none (TRNG and TRNG Community Edition levels only) and returns the object.
 
 **Arguments**
 
@@ -4213,7 +4213,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `soundId` | integer or null | no |  | Sound source: the id of the sound, as the sound catalogs of the level number it. Give soundId or soundName, not both. |
 | `soundName` | string or null | no |  | Sound source: the name of the sound in the sound catalogs of the level, case ignored, instead of its id. |
 | `playMode` | one of: always, onlyInBaseRoom, onlyInAlternateRoom, automatic, null | no |  | Sound source: when it plays: always, onlyInBaseRoom (flip maps off), onlyInAlternateRoom (flip maps on) or automatic. |
-| `spriteSequence` | integer or null | no |  | Room sprite (TR1 and TR2): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given. |
+| `spriteSequence` | integer or null | no |  | Room sprite (TR1 to TR3 and their TRX versions): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given. |
 | `spriteFrame` | integer or null | no |  | Room sprite: the frame in its sequence, from 0. |
 | `text` | string or null | no |  | Memo: the text. |
 | `alwaysDisplay` | boolean or null | no |  | Memo: whether the editor always shows the text, not only when the memo is selected. |
@@ -4488,7 +4488,7 @@ Places copies of an object with all its properties (its item, OCB, flags, tint, 
 
 | Field | Type | Description |
 |---|---|---|
-| `copies` | array of object | The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TR4, TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied. |
+| `copies` | array of object | The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied. |
 | `copies[].object` | object |  |
 | `copies[].object.room` | integer | The slot of the room of the object. |
 | `copies[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |

@@ -319,7 +319,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
     // The NG engines name the objects of their triggers by script id, as the trigger window does when the user confirms a trigger.
     private void AllocateScriptIds(Composed composed, List<string> notes)
     {
-        if (!Settings.Engine.Triggers.NamesObjectsByScriptId)
+        if (!Settings.Engine.Objects.HasScriptIds)
             return;
 
         foreach (ITriggerParameter? parameter in new[] { composed.Target, composed.Timer, composed.Extra })

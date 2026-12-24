@@ -157,8 +157,8 @@ trigger triggerer: the menu item                            | says      | says  
 == Objects ==                                                                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 objects.add camera                                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 objects.add flybyCamera                                                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-objects.add sprite                                                                                    | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | refused
-    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: Room sprite is not supported in current game version.
+objects.add sprite                                                                                    | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | refused
+    TR4 TR5 TRNG TRNGCE TEN: Room sprite is not supported in current game version.
 objects.add sink                                                                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 objects.add memo                                                                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 objects.add ghostBlock                                                                                | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
@@ -183,9 +183,9 @@ Edit object: sink                                                               
     all: opens SinkWindow
 Edit object: sound source                                                                             | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
     all: opens SoundSourceWindow
-Edit object: room sprite                                                                              | opens     | opens     | says      | says      | says      | opens     | opens     | says      | says      | says      | says
-    TR1 TR2 TR1X TR2X: opens SpriteWindow
-    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: Room sprite is not supported in current game version.
+Edit object: room sprite                                                                              | opens     | opens     | opens     | says      | says      | opens     | opens     | opens     | says      | says      | says
+    TR1 TR2 TR3 TR1X TR2X TR3X: opens SpriteWindow
+    TR4 TR5 TRNG TRNGCE TEN: Room sprite is not supported in current game version.
 Edit object: imported geometry                                                                        | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
     all: opens ImportedGeometryWindow
 Edit object: light                                                                                    | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
@@ -207,77 +207,77 @@ Edit object: static mesh with baked vertex colors                               
 Edit object: portal                                                                                   | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Portal properties is not supported in current game version.
     TEN: opens PortalWindow
-script id or Lua name of a new object: moveable                                                       | nothing   | nothing   | nothing   | id        | nothing   | name      | name      | name      | id        | id        | name
+script id or Lua name of a new object: moveable                                                       | nothing   | nothing   | nothing   | nothing   | nothing   | name      | name      | name      | id        | id        | name
 Rename object: moveable                                                                               | says      | says      | says      | says      | says      | opens     | opens     | opens     | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X TEN: opens InputBoxWindow
 objects.rename: moveable                                                                              | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
-objects.assign-script-id: moveable                                                                    | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: static mesh                                                    | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: moveable                                                                    | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: static mesh                                                    | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: static mesh                                                                            | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: static mesh                                                                           | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: static mesh                                                                 | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: camera                                                         | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: static mesh                                                                 | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: camera                                                         | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: camera                                                                                 | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: camera                                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: camera                                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: flyby camera                                                   | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | nothing
+objects.assign-script-id: camera                                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: flyby camera                                                   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | nothing
 Rename object: flyby camera                                                                           | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: flyby camera                                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: flyby camera                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: sink                                                           | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: flyby camera                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: sink                                                           | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: sink                                                                                   | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: sink                                                                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: sink                                                                        | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: sound source                                                   | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: sink                                                                        | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: sound source                                                   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: sound source                                                                           | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: sound source                                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: sound source                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: box volume                                                     | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: sound source                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: box volume                                                     | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: box volume                                                                             | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: box volume                                                                            | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: box volume                                                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
-script id or Lua name of a new object: sphere volume                                                  | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.assign-script-id: box volume                                                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
+script id or Lua name of a new object: sphere volume                                                  | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
 Rename object: sphere volume                                                                          | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TEN: opens InputBoxWindow
 objects.rename: sphere volume                                                                         | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
     TR1X TR2X TR3X: The object has no Lua name in this game version.
-objects.assign-script-id: sphere volume                                                               | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+objects.assign-script-id: sphere volume                                                               | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: This feature is not supported in current game version.
 objects.generate-lua-names                                                                            | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object naming is not supported in current game version.
 script id or Lua name in a copied room: moveable                                                      | nothing   | nothing   | nothing   | nothing   | nothing   | name      | name      | name      | id        | id        | name
@@ -296,8 +296,8 @@ objects.edit color of a moveable                                                
 objects.edit color of a static mesh                                                                   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The game cannot tint this object: its model is lit by its normals (only models with vertex lighting take a tint before Tomb Engine), or the wads of the level lack it.
 objects.edit sequence of a room sprite                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused
-    TR1 TR2 TR1X TR2X: The wads of the level have no sprite sequence 0; placeables.list lists the sprites they offer.
-    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: Room sprites are TR1 and TR2 only; the level is {engine}.
+    TR1 TR2 TR3 TR1X TR2X TR3X: The wads of the level have no sprite sequence 0; placeables.list lists the sprites they offer.
+    TR4 TR5 TRNG TRNGCE TEN: A room has sprites in TR1, TR2, TR3, TR1X, TR2X and TR3X only; the level is {engine}.
 objects.edit mirror of a portal                                                                       | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: A portal can be a classic mirror in Tomb Engine only; the level is {engine}.
 objects.rotate a moveable around x                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
@@ -365,8 +365,8 @@ shown: Add box volume                                                        | n
 enabled in the toolbar: Add box volume                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 shown: Add sphere volume                                                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 enabled in the toolbar: Add sphere volume                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-shown: Add room sprite                                                       | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
-enabled in the toolbar: Add room sprite                                      | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+shown: Add room sprite                                                       | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
+enabled in the toolbar: Add room sprite                                      | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
 shown: Decrease step height                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 enabled in the menu: Draw volumes                                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 shown: Edit global event sets...                                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
@@ -383,8 +383,8 @@ runs: Add box volume in selected area (AddBoxVolumeInSelectedArea)           | s
     TEN: opens EventSetEditorWindow
 runs: Add sphere volume (AddSphereVolume)                                    | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
-runs: Add room sprite (AddSprite)                                            | done      | done      | says      | says      | says      | done      | done      | says      | says      | says      | says
-    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: Room sprite is not supported in current game version.
+runs: Add room sprite (AddSprite)                                            | done      | done      | done      | says      | says      | done      | done      | done      | says      | says      | says
+    TR4 TR5 TRNG TRNGCE TEN: Room sprite is not supported in current game version.
 runs: Bookmark object (BookmarkObject)                                       | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
     TR1 TR1X: Object bookmarked: (10) Crocodile (on land) (Hall), Ocb = 0
     TR2 TR2X: Object bookmarked: (10) Lara and the snowmobile (Hall), Ocb = 0
@@ -433,7 +433,7 @@ runs on a portal: Toggle classic portal mirror effect                        | s
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Classic mirror effect is not supported in current game version.
 runs on a portal: Textured and solid ('Toggle Opacity 1')                    | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
 runs on a portal: Textured and traversable ('Toggle Opacity 2')              | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
-context menu: items that a sector adds                                       | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+context menu: items that a sector adds                                       | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | c
     a = Add camera, Add room sprite, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo
     b = Add camera, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo
     c = Add camera, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo, Add box volume, Add sphere volume
@@ -1191,7 +1191,7 @@ the lowest number of objects of the level that is marked                        
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Safe object count is exceeded.
 the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 32768     | 32768     | 32768     | 21        | 21        | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Maximum light count in current room is exceeded.
-the lowest number of vertices of a room that is marked                             | 1501      | 1501      | 65537     | 8193      | 65537     | 32768     | 32768     | 32768     | 65537     | 65537     | none
+the lowest number of vertices of a room that is marked                             | 1501      | 1501      | 1501      | 8193      | 65537     | 32768     | 32768     | 32768     | 8193      | 8193      | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room vertex count is exceeded.
 the lowest number of faces of a room that is marked                                | 2801      | 2801      | 2801      | 2801      | 2801      | 32768     | 32768     | 32768     | 2801      | 2801      | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room face count is exceeded.
@@ -1199,7 +1199,7 @@ the lowest number of boxes that is marked                                       
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Box count is exceeded. Reduce level complexity.
 the lowest number of overlaps that is marked                                       | 16382     | 16382     | 16382     | 16382     | 16382     | none      | none      | none      | 16382     | 16382     | none
     TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Overlap count is exceeded. Reduce level complexity.
-the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 16385     | 16385     | 32769     | 32769     | 32769     | 32768     | 32768     | none
+the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 16385     | 16385     | 32769     | 32769     | 32769     | 16385     | 16385     | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: TexInfo count is exceeded. Simplify level texturing.
 the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | none      | none      | 513       | 513       | none
     TR2 TR3 TR4 TR5 TRNG TRNGCE: Maximum room count is exceeded.
@@ -1223,7 +1223,7 @@ rules.get: the limit verticalRoomCount                                          
 rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
 rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
 rules.get: the limit roomLightCount                                              | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
-rules.get: the limit roomVertexCount                                             | 1500      | 1500      | 65536     | 8192      | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
+rules.get: the limit roomVertexCount                                             | 1500      | 1500      | 1500      | 8192      | 65536     | 32767     | 32767     | 32767     | 8192      | 8192      | none
 rules.get: the limit roomFaceCount                                               | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
 rules.get: the limit floorHeight                                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
 rules.get: the limit boxCount                                                    | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
@@ -1232,7 +1232,7 @@ rules.get: the limit overlapCount                                               
     b = 1073741824
     c = none
 rules.get: the limit texturePages                                                | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
-rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 16384     | 16384     | 32768     | 32768     | 32768     | 32767     | 32767     | none
+rules.get: the limit textureInfos                                                | 1800      | 2000      | 4000      | 16384     | 16384     | 32768     | 32768     | 32768     | 16384     | 16384     | none
 rules.set-movement of the crawl height                                           | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted  | accepted  | accepted  | accepted
     TR1 TR2: {engine} has no crawling. Leave crawl and crawlHeight out.
     TR1X TR2X: The box "Lara can crawl" of the level settings is not ticked, so the level has no crawl height. Leave crawlHeight out, or give crawl: true with it when the user asked for crawling.

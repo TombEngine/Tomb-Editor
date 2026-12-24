@@ -80,6 +80,12 @@ public sealed record RoomRules
     /// </summary>
     public required bool HasVerticalPortalsToEveryRoom { get; init; }
 
+    /// <summary>
+    /// Gets a sentence about games with more places for the vertices of a room than <see cref="TombLib.Wad.Catalog.Limit.RoomVertexCount"/> says, for the warning of the compiler. It is
+    /// <see langword="null"/> where no such game is known.
+    /// </summary>
+    public required string? MoreRoomVerticesNote { get; init; }
+
     /// <summary>Gives the highest strength of a room of a type.</summary>
     /// <param name="type">The room type.</param>
     /// <returns><see cref="MaxWeatherStrength"/> for rain and snow where a room can be given them; 0 for every other type.</returns>

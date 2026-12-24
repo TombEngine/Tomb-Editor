@@ -74,8 +74,6 @@ Both answers are in the spec, and the name says who asks:
 
 - The commands and the room panel offer different flip groups: `Rooms.MaxFlipGroup` and `Rooms.MaxFlipGroupInRoomPanel`.
 - The room panel hides the sky and outside flags for TR1, and the commands set them for every engine: `Rooms.HasSkyAndOutsideInRoomPanel`.
-- Script IDs are shown, given to placed objects, given to pasted rooms and given on request in different engines: `Objects.ShowsScriptIds`,
-  `GivesNewObjectsScriptIds`, `GivesPastedRoomsScriptIds` and `GivesScriptIdsOnRequest`.
 
 ## How it is moved without a change of behavior
 

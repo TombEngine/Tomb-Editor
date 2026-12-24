@@ -40,7 +40,8 @@ internal static class TombEngine
             HasCold = true,
             HasDamage = true,
             HasCausticsSwitch = true,
-            HasVerticalPortalsToEveryRoom = true
+            HasVerticalPortalsToEveryRoom = true,
+            MoreRoomVerticesNote = null
         },
 
         Sectors = new()
@@ -114,7 +115,8 @@ internal static class TombEngine
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate],
             HasScriptedUvRotate = false,
             HasUvRotateDirection = true,
-            MaxAnimatedFrames = null
+            MaxAnimatedFrames = null,
+            MoreTextureInfosNote = null
         },
 
         Options = new()
@@ -141,13 +143,11 @@ internal static class TombEngine
             HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
+            RoomSpriteTint = RoomSpriteTint.None,
             HasVolumes = true,
             HasAlphaTestOfImportedGeometry = true,
             HasPortalMirror = true,
-            ShowsScriptIds = false,
-            GivesNewObjectsScriptIds = false,
-            GivesPastedRoomsScriptIds = false,
-            GivesScriptIdsOnRequest = true,
+            HasScriptIds = false,
             HasLuaNames = true,
             HasLuaNamesOnEveryObject = true,
             HasLuaProperties = true,
@@ -186,7 +186,6 @@ internal static class TombEngine
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,
-            NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = true,

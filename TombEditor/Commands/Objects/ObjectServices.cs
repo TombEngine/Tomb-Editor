@@ -400,7 +400,7 @@ public sealed class ObjectServices : IObjectServices
     /// <inheritdoc />
     public uint AssignScriptId(ObjectInstance? target)
     {
-        RequireVersion(Level.Settings.Engine.Objects.GivesScriptIdsOnRequest, "This feature");
+        RequireVersion(Level.Settings.Engine.Objects.HasScriptIds, "This feature");
 
         if (target is null)
             throw new CommandRefusedException("Select an object first.", PopupType.Warning);

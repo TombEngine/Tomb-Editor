@@ -764,7 +764,9 @@ namespace TombLib.LevelData.Compilers
 
                         newRoom.Sprites.Add(new tr_room_sprite() { SpriteID = sprite.SpriteID, Vertex = roomVertices.Count });
 
-                        var spriteColor = PackLightColor(new Vector3(sprite.Color.Z, sprite.Color.Y, sprite.Color.X), _level.Settings);
+                        // Where the game tints with the color, it has the same order as that of the other vertices.
+                        var spriteTint = _fileEngine.Objects.RoomSpriteTint == RoomSpriteTint.Color ? sprite.Color : new Vector3(sprite.Color.Z, sprite.Color.Y, sprite.Color.X);
+                        var spriteColor = PackLightColor(spriteTint, _level.Settings);
 
                         roomVertices.Add(new tr_room_vertex()
                         {
@@ -779,8 +781,12 @@ namespace TombLib.LevelData.Compilers
                 // The sprites have vertices too, so this limit is checked behind them
                 int maxVertexCount = _limits[Limit.RoomVertexCount];
                 if (roomVertices.Count > maxVertexCount)
+                {
+                    string moreVertices = _level.Settings.Engine.Rooms.MoreRoomVerticesNote is string note ? " " + note : string.Empty;
+
                     _progressReporter.ReportWarn("Room '" + room.Name + "' has " + roomVertices.Count + " vertices, but " + _level.Settings.Engine.Name + " has room for " + maxVertexCount +
-                        ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it.");
+                        ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it." + moreVertices);
+                }
 
                 newRoom.Vertices = roomVertices;
                 newRoom.Quads = roomQuads;

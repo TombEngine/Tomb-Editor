@@ -61,9 +61,9 @@ public class EngineLimitsTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR4, 16384)]
     [DataRow(TRVersion.Game.TR5, 16384)]
-    [DataRow(TRVersion.Game.TRNG, 32767)]
-    [DataRow(TRVersion.Game.TRNGCE, 32767)]
-    public void ARoomFaceOfTr4AndTr5NamesFewerTextureInfosThanTheirCatalogsSay(TRVersion.Game version, int infos)
+    [DataRow(TRVersion.Game.TRNG, 16384)]
+    [DataRow(TRVersion.Game.TRNGCE, 16384)]
+    public void ARoomFaceNamesFewerTextureInfosThanTheCatalogsOfTr4AndTr5Say(TRVersion.Game version, int infos)
         => Assert.AreEqual(infos, EngineSpec.Of(version).Limits.TextureInfos);
 
     [TestMethod]

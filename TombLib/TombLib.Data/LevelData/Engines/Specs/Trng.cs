@@ -14,8 +14,18 @@ internal static class Trng
         Version = TRVersion.Game.TRNG,
         Name = "TRNG",
 
-        // Rooms and script IDs of rooms have 512 places in the engine, fewer than the catalog of its game says. The limits that only TR4 has do not count here.
-        OwnLimits = new Dictionary<Limit, int> { [Limit.RoomMaxCount] = 512 },
+        // The limits that only TR4 has do not count here.
+        OwnLimits = new Dictionary<Limit, int>
+        {
+            // Rooms and script IDs of rooms have 512 places in the engine, fewer than the catalog of its game says.
+            [Limit.RoomMaxCount] = 512,
+
+            // The table of the clip flags is the one of TR4, which TRNG leaves as it is.
+            [Limit.RoomVertexCount] = 8192,
+
+            // As in TR4, the game reads 14 bits of the texture info of a room face, unless a setting of the script makes it read 15.
+            [Limit.TexInfos] = 16384
+        },
 
         Rooms = Tr4.Spec.Rooms with
         {
@@ -47,7 +57,8 @@ internal static class Trng
             LastFootStepSound = TextureFootStep.Type.Custom2,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate, AnimatedTextureAnimationType.PFrames],
             HasScriptedUvRotate = true,
-            MaxAnimatedFrames = 16
+            MaxAnimatedFrames = 16,
+            MoreTextureInfosNote = "With the line \"Settings= SET_ACCEPT_EXTRA_TAILINFOS\" in the [Options] section of its script, TRNG has room for 32767. If your script has it, you can go on."
         },
 
         Options = Tr4.Spec.Options with
@@ -63,9 +74,7 @@ internal static class Trng
         {
             HasStaticOcb = true,
             HasItemGroups = true,
-            ShowsScriptIds = true,
-            GivesPastedRoomsScriptIds = true,
-            GivesScriptIdsOnRequest = true
+            HasScriptIds = true
         },
 
         Triggers = Tr4.Spec.Triggers with
@@ -77,7 +86,6 @@ internal static class Trng
             HasPlugins = true,
             HasExtraValue = true,
             HasScriptText = true,
-            NamesObjectsByScriptId = true,
             KeepsTimerOfEffects = true,
             HasOneShotEffects = true
         },

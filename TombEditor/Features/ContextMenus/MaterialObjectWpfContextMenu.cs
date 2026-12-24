@@ -28,7 +28,7 @@ internal static class MaterialObjectWpfContextMenu
         // ----- ScriptID / rename (TombEngine + NG only) -----------------
         if (targetObject is IHasScriptID hasScriptId)
         {
-            if (editor.Level.Settings.Engine.Objects.ShowsScriptIds && targetObject == editor.SelectedObject)
+            if (editor.Level.Settings.Engine.Objects.HasScriptIds && targetObject == editor.SelectedObject)
             {
                 var startString = hasScriptId.ScriptId.HasValue
                     ? "(ScriptID = " + hasScriptId.ScriptId + ") Copy "

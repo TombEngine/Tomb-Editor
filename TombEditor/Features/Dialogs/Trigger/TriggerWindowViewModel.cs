@@ -162,7 +162,7 @@ public partial class TriggerWindowViewModel : DialogViewModel
     /// </summary>
     public void AllocateNewScriptIds()
     {
-        if (!_level.Settings.Engine.Triggers.NamesObjectsByScriptId)
+        if (!_level.Settings.Engine.Objects.HasScriptIds)
             return;
 
         if (_target is IHasScriptID target && !target.ScriptId.HasValue)

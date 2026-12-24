@@ -128,16 +128,17 @@ namespace TombEditor
 
         private static void ResolveIdentifierCollisions(Editor editor, ObjectInstance obj)
         {
-            ResetCollidingScriptId(editor, obj);
+            ResetUnusableScriptId(editor, obj);
             ResetCollidingLuaName(editor, obj);
         }
 
-        private static void ResetCollidingScriptId(Editor editor, ObjectInstance obj)
+        // A pasted object is new in the level: it brings no ID that another object has, and none that the game does not use.
+        private static void ResetUnusableScriptId(Editor editor, ObjectInstance obj)
         {
             if (obj is not IHasScriptID scriptObject || !scriptObject.ScriptId.HasValue)
                 return;
 
-            if (editor.Level.GlobalScriptingIdsTable[(int)scriptObject.ScriptId.Value] != null)
+            if (!editor.Level.Settings.Engine.Objects.HasScriptIds || editor.Level.GlobalScriptingIdsTable[(int)scriptObject.ScriptId.Value] != null)
                 scriptObject.ScriptId = null;
         }
 

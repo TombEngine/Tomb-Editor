@@ -61,6 +61,9 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether a room can have sprites.</summary>
     public required bool HasRoomSprites { get; init; }
 
+    /// <summary>Gets what the game makes of the color of a room sprite. The level file holds the color either way.</summary>
+    public required RoomSpriteTint RoomSpriteTint { get; init; }
+
     /// <summary>Gets a value indicating whether a room can hold volumes, which run event sets when something enters or leaves them. The triggers are the classic way to do so there, and the editor calls them that.</summary>
     public required bool HasVolumes { get; init; }
 
@@ -72,17 +75,12 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether a portal can be a classic mirror.</summary>
     public required bool HasPortalMirror { get; init; }
 
-    /// <summary>Gets a value indicating whether the script ID of an object is shown: in its name, and in its context menu, which copies it.</summary>
-    public required bool ShowsScriptIds { get; init; }
-
-    /// <summary>Gets a value indicating whether an object gets a script ID when it is placed. TR4 gives one, although it does not show it (<see cref="ShowsScriptIds"/>).</summary>
-    public required bool GivesNewObjectsScriptIds { get; init; }
-
-    /// <summary>Gets a value indicating whether the objects of pasted rooms get script IDs of their own.</summary>
-    public required bool GivesPastedRoomsScriptIds { get; init; }
-
-    /// <summary>Gets a value indicating whether a command gives an object a script ID on request. Tomb Engine allows it, although nothing shows the ID there (<see cref="ShowsScriptIds"/>).</summary>
-    public required bool GivesScriptIdsOnRequest { get; init; }
+    /// <summary>
+    /// Gets a value indicating whether the game knows the objects of a level by their script IDs: its level file has a table of them, and the script and the triggers name objects by them. An object
+    /// gets an ID there when it comes into the level: when it is placed, pasted or copied, or when the level is changed to such an engine. Its name and its context menu show the ID. In the other
+    /// engines nothing reads the ID, so an object gets none. An ID that a level of TR4 has from before stays in its project file.
+    /// </summary>
+    public required bool HasScriptIds { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether objects have Lua names. A moveable can be given one, and every object that has one shows it; whether the other objects can be given one too is
