@@ -20,6 +20,7 @@ namespace TombEditor.Commands.Placeables;
 /// <param name="WadCount">How many loaded wads have the object.</param>
 /// <param name="Frames">The number of sprites of a sprite sequence.</param>
 /// <param name="Size">The size of a moveable or a static mesh, or <see langword="null"/>.</param>
+/// <param name="Mesh">The name of the mesh of a static mesh, or <see langword="null"/>.</param>
 public sealed record PlaceableEntry(
     [property: Description("The kind of the object: moveable, static or spriteSequence. Sprite sequences are listed for information only, because objects.add kind sprite cannot choose the sequence or the frame.")] PlaceableKind Kind,
     [property: Description("The slot id of the object in its kind: the itemId that objects.add takes to place a moveable or a static mesh, and the itemId that objects.get answers for a placed one.")] uint ItemId,
@@ -32,7 +33,10 @@ public sealed record PlaceableEntry(
     [property: Description("The number of sprites of a sprite sequence, or null for a moveable or a static mesh.")] int? Frames,
     [property: Description("The size of a static mesh, and of a moveable in its first key frame; left out for an object without a mesh.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    MeasuredSize? Size = null);
+    MeasuredSize? Size = null,
+    [property: Description("The name of the mesh of a static mesh; left out when there is none.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Mesh = null);
 
 /// <summary>The number of objects of the loaded wads in one category.</summary>
 /// <param name="Category">The category.</param>

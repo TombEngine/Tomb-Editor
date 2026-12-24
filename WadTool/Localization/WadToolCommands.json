@@ -46,7 +46,7 @@
   "WadInfo": "Show wad information",
   "WadInfoDescription": "Tells whether a wad is open, its file, its game version, whether the destination has unsaved changes, and how many objects of each kind it holds. The area is destination (the default) or source.",
   "ObjectsList": "List the objects of a wad",
-  "ObjectsListDescription": "Lists the moveables, static meshes and sprite sequences of a wad with the ids that the other commands take. The area is destination (the default) or source.",
+  "ObjectsListDescription": "Lists the moveables, static meshes and sprite sequences of a wad with the ids that the other commands take, in pages (50 by default), all of them or those with a text in their name. The area is destination (the default) or source.",
   "ObjectGet": "Describe an object",
   "ObjectGetDescription": "Describes one object of a wad in full: for a moveable its bones with their meshes (vertices, polygons, lighting, bounds in world units), its skin and the number of its animations; for a static its mesh, its boxes, ambient light and shatter settings; for a sprite sequence its sprites; and for both moveables and statics the Lua properties that are set and the ones that the property catalogs offer. The area is destination (the default) or source.",
   "TexturesList": "List the textures of an object",

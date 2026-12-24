@@ -37,6 +37,8 @@ public sealed record SectorArea(
 /// <param name="ScriptId">The script id, where the object has one.</param>
 /// <param name="LuaName">The Lua name, where the object has one.</param>
 /// <param name="Missing">Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.</param>
+/// <param name="Mesh">The name of the mesh of a static mesh, or <see langword="null"/>.</param>
+/// <param name="Wad">The index of the wad that the object comes from when several wads are loaded, or <see langword="null"/>.</param>
 public sealed record ObjectSummary(
     [property: Description("The slot of the room of the object.")] int Room,
     [property: Description("The index of the object in the object list of the room, as objects.list gives it.")] int Index,
@@ -46,7 +48,13 @@ public sealed record ObjectSummary(
     [property: Description("The sectors of a portal, a trigger or a ghost block, or null for an object with a position.")] SectorArea? Area,
     [property: Description("The script id of the object, or null when it has none.")] uint? ScriptId,
     [property: Description("The Lua name of the object, or null when it has none.")] string? LuaName,
-    [property: Description("Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.")] bool Missing);
+    [property: Description("Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.")] bool Missing,
+    [property: Description("The name of the mesh of a static mesh; left out when there is none.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Mesh = null,
+    [property: Description("The index of the wad that the object comes from; left out with only one wad.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? Wad = null);
 
 /// <summary>The answer of <c>objects.list</c>.</summary>
 /// <param name="Room">The slot of the room.</param>

@@ -116,24 +116,31 @@ Tells whether a wad is open, its file, its game version, whether the destination
 
 **List the objects of a wad**. Query: it reads and never asks.
 
-Lists the moveables, static meshes and sprite sequences of a wad with the ids that the other commands take. The area is destination (the default) or source.
+Lists the moveables, static meshes and sprite sequences of a wad with the ids that the other commands take, in pages (50 by default), all of them or those with a text in their name. The area is destination (the default) or source.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `area` | string or null | no |  | The wad: destination (the default), the wad that the commands change, or source, a wad that is only read. |
+| `name` | string or null | no |  | Only objects whose name, or the name of whose mesh for a static, contains this text, ignoring case. Without it every object. |
+| `offset` | integer | no | `0` | How many matching objects to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its objects. |
+| `limit` | integer | no | `50` | The most objects to answer, from 1 to 200; 50 by default. |
 
 **Answer**
 
 | Field | Type | Description |
 |---|---|---|
 | `area` | string | The wad that was asked about: destination or source. |
-| `objects` | array of object | The objects of the wad: the moveables, then the static meshes, then the sprite sequences, each in the order of its slots. |
+| `objects` | array of object | The objects of this page: the moveables, then the static meshes, then the sprite sequences, each in the order of its slots. |
 | `objects[].id` | object | The slot of the object, as the other commands take it. |
 | `objects[].id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `objects[].id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `objects[].name` | string | The name of the slot in the game version of the wad. |
+| `objects[].mesh` | string or null | The name of the mesh of a static; left out when there is none. |
+| `total` | integer | The number of objects of the wad that match the filter, on all pages. |
+| `offset` | integer | The position of the first object of this page among the matches, from 0. |
+| `remaining` | integer | The number of matching objects after this page; ask again with a larger offset to read them. |
 
 ### `object.get`
 
@@ -329,6 +336,7 @@ Converts the destination wad of an older game to a Tomb Engine wad, which become
 | `leftOut[].id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `leftOut[].id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `leftOut[].name` | string | The name of the slot in the game version of the wad. |
+| `leftOut[].mesh` | string or null | The name of the mesh of a static; left out when there is none. |
 | `overwritten` | array of (same shape as leftOut[]) | The objects of the older wad whose slot in Tomb Engine another object of it took too, so they were lost; empty when there are none. |
 | `warnings` | array of string | What else the conversion does not take over; empty when there is nothing. |
 
@@ -2377,9 +2385,11 @@ Copies objects of the source wad (or of the destination wad itself) into the des
 | `copied[].to.id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `copied[].to.id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `copied[].to.name` | string | The name of the slot in the game version of the wad. |
+| `copied[].to.mesh` | string or null | The name of the mesh of a static; left out when there is none. |
 | `replaced` | array of object | The objects of the destination wad that a copy replaced; empty when no slot was occupied. |
 | `replaced[].id` | same shape as copied[].to.id | The slot of the object, as the other commands take it. |
 | `replaced[].name` | string | The name of the slot in the game version of the wad. |
+| `replaced[].mesh` | string or null | The name of the mesh of a static; left out when there is none. |
 | `texturesConsolidated` | boolean | Whether the textures of the copies were packed into shared texture pages, which the user's options ask for after a copy. |
 | `warnings` | array of string | Warnings of the copy, for example that Lara of an older game was copied as she is into a TombEngine wad, where she does not work; empty when there are none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |

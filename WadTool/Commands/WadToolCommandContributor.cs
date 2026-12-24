@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
@@ -337,10 +338,10 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
     private CommandDescriptor CreateObjectsList()
     {
-        return CommandDescriptor.Create<WadAreaArguments, WadObjectList>(
+        return CommandDescriptor.Create<ListObjectsArguments, WadObjectList>(
                 WadToolCommandIds.ObjectsList,
                 CommandKind.Query,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => CreateObjectList(WadAnswers.ParseArea(arguments.Area)))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => CreateObjectList(arguments))))
             .WithTitle(Text("ObjectsList"))
             .WithCategory(Text("CategoryWad"))
             .WithDescription(Text("ObjectsListDescription"));
@@ -349,22 +350,26 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
     private WadSummary CreateSummary(WadArea area)
         => WadAnswers.Summarize(_workspace, area);
 
-    private WadObjectList CreateObjectList(WadArea area)
+    private WadObjectList CreateObjectList(ListObjectsArguments arguments)
     {
-        var wad = _workspace.Get(area)?.Wad;
-        string name = WadAnswers.NameOf(area);
+        WadArea area = WadAnswers.ParseArea(arguments.Area);
+        Wad2? wad = _workspace.Get(area)?.Wad;
 
-        if (wad is null)
-            return new WadObjectList(name, []);
+        IEnumerable<IWadObject> objects = wad is null ? [] : [.. wad.Moveables.Values, .. wad.Statics.Values, .. wad.SpriteSequences.Values];
 
-        IEnumerable<IWadObjectId> ids =
-        [
-            .. wad.Moveables.Keys.Cast<IWadObjectId>(),
-            .. wad.Statics.Keys.Cast<IWadObjectId>(),
-            .. wad.SpriteSequences.Keys.Cast<IWadObjectId>()
-        ];
+        WadObjectSummary[] matches = [.. objects
+            .Select(wadObject => new WadObjectSummary(
+                WadObjectIdArgument.From(wadObject.Id),
+                wadObject.Id.ToString(wad!.GameVersion),
+                wadObject is WadStatic { Mesh.Name: { Length: > 0 } mesh } ? mesh : null))
+            .Where(summary => Contains(summary.Name, arguments.Name) || Contains(summary.Mesh, arguments.Name))];
 
-        return new WadObjectList(name, [.. ids.Select(id => new WadObjectSummary(WadObjectIdArgument.From(id), id.ToString(wad.GameVersion)))]);
+        (IReadOnlyList<WadObjectSummary> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
+
+        return new WadObjectList(WadAnswers.NameOf(area), page, matches.Length, arguments.Offset, remaining);
+
+        static bool Contains(string? name, string? filter)
+            => string.IsNullOrEmpty(filter) || name is not null && name.Contains(filter, StringComparison.OrdinalIgnoreCase);
     }
 
     // The ids of an Action are required: a run without them (or with null) is refused, and never takes what the user has selected.

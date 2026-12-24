@@ -36,7 +36,8 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
             placeable.Wad,
             placeable.WadCount,
             placeable.Frames,
-            MeasuredSize.OfMeshes(ObjectOf(settings, placeable))))];
+            MeasuredSize.OfMeshes(ObjectOf(settings, placeable)),
+            placeable.Mesh))];
 
         PlaceableCategoryCount[] categories = [.. offered.GroupBy(static placeable => placeable.Category).OrderBy(static group => group.Key)
             .Select(static group => new PlaceableCategoryCount(group.Key, group.Count()))];
@@ -70,6 +71,7 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
             return true;
 
         return placeable.Name.Contains(arguments.Name, StringComparison.OrdinalIgnoreCase)
-            || (placeable.TombEngineSlot?.Contains(arguments.Name, StringComparison.OrdinalIgnoreCase) ?? false);
+            || (placeable.TombEngineSlot?.Contains(arguments.Name, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (placeable.Mesh?.Contains(arguments.Name, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 }

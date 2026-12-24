@@ -96,6 +96,34 @@ public class PlaceablesQueryTests
     }
 
     [TestMethod]
+    public void AStaticMeshIsNamedByItsMesh_AndAPlacedObjectNamesItsWadWhenThereAreSeveral()
+    {
+        var staticId = new WadStaticId(9);
+
+        (PlaceableListResult offered, ObjectSummary[] before, ObjectSummary[] after) = WithWads(editor =>
+        {
+            LevelSettings settings = editor.Level.Settings;
+            settings.Wads[0].Wad.Statics[staticId].Mesh.Name = "Red_Car";
+            editor.SelectedRoom.AddObject(editor.Level, new StaticInstance { WadObjectId = staticId });
+
+            ObjectSummary[] one = List(editor);
+            settings.Wads.Insert(0, InMemoryWad.Create(new Wad2 { GameVersion = TRVersion.Game.TombEngine }));
+
+            return (Run(editor, "{\"name\": \"car\"}"), one, List(editor));
+        });
+
+        Assert.AreEqual((9u, "Red_Car"), (offered.Objects.Single().ItemId, offered.Objects.Single().Mesh), "The name filter reads the name of the mesh too.");
+
+        ObjectSummary placed = before.Single(static summary => summary.Kind == "static" && summary.Mesh == "Red_Car");
+
+        Assert.IsNull(placed.Wad, "With one wad every object comes from it.");
+        Assert.AreEqual(1, after.Single(summary => summary.Index == placed.Index).Wad, "The first wad does not have the static mesh.");
+
+        static ObjectSummary[] List(Editor editor)
+            => [.. HostRuns.Run(editor, ObjectsCommandIds.List, "{\"room\": " + Array.IndexOf(editor.Level.Rooms, editor.SelectedRoom) + "}", asAgent: true).ReadValue<ObjectListResult>()!.Objects];
+    }
+
+    [TestMethod]
     public void APageThatCannotBeRead_IsRefusedAsInvalidArguments()
     {
         (CommandRunResult noLimit, CommandRunResult tooLarge, CommandRunResult negative) = WithWads(static editor => (

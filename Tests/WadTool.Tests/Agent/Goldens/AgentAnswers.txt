@@ -8,7 +8,7 @@ answer: {"area":"source","loaded":false,"file":null,"gameVersion":null,"hasUnsav
 
 run: objects.list
 outcome: Completed
-answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":37},"name":"(37) GUIDE"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5"},{"id":{"kind":"static","typeId":6},"name":"(6) PLANT6"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}]}
+answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":37},"name":"(37) GUIDE"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5","mesh":"S5"},{"id":{"kind":"static","typeId":6},"name":"(6) PLANT6","mesh":"S6"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}],"total":6,"offset":0,"remaining":0}
 
 run: lighting.toVertexColors
 outcome: Completed
@@ -40,4 +40,4 @@ answer: {"changed":1,"notSaved":"Not in the file yet, which Tomb Editor reads: r
 
 run: objects.list
 outcome: Completed
-answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5"},{"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}]}
+answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5","mesh":"S5"},{"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00","mesh":"S6"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}],"total":5,"offset":0,"remaining":0}

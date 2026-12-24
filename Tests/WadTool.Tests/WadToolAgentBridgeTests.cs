@@ -115,7 +115,7 @@ public class WadToolAgentBridgeTests
 
             Record(host, text, WadToolCommandIds.WadInfo, new WadAreaArguments());
             Record(host, text, WadToolCommandIds.WadInfo, new WadAreaArguments("source"));
-            Record(host, text, WadToolCommandIds.ObjectsList, new WadAreaArguments());
+            Record(host, text, WadToolCommandIds.ObjectsList, new ListObjectsArguments());
             Record(host, text, WadToolCommandIds.LightingToVertexColors, everything);
             Record(host, text, WadToolCommandIds.LightingToNormals, everything);
             Record(host, text, WadToolCommandIds.UvToUvMapped, everything);
@@ -123,7 +123,7 @@ public class WadToolAgentBridgeTests
             Record(host, text, WadToolCommandIds.TexturesConsolidate, everything);
             Record(host, text, WadToolCommandIds.ObjectAssignId, new AssignIdArguments(new(WadObjectIdArgument.Static, 6), new(WadObjectIdArgument.Static, 60)));
             Record(host, text, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 37)]));
-            Record(host, text, WadToolCommandIds.ObjectsList, new WadAreaArguments("destination"));
+            Record(host, text, WadToolCommandIds.ObjectsList, new ListObjectsArguments("destination"));
 
             Golden.Verify(s_goldenFolder, "AgentAnswers", text.ToString());
         });
