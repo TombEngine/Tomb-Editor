@@ -8,7 +8,6 @@ Highlights:
  * Added a command palette (Ctrl+Shift+P) to Tomb Editor, to find and run any command by its name.
  * Added sector selections of any shape, and selections of one half of a diagonally split sector.
  * Added separate heights for the two halves of a diagonally split floor or ceiling.
- * Added support for AI agents (Claude Code, Codex, Cursor, VS Code), which can work in all four tools. It is off until you turn it on.
  * Changed TombIDE completely, with several open projects, a new start page and a new script editor.
  * Added TRNG Community Edition as a game engine.
  * Added a new installer and an update check. Updates download only what has changed.
@@ -49,7 +48,7 @@ All tools:
  * Improved search in lists, trees and drop-downs: they filter while you type, and nothing changes until you pick a match.
  * Added a "File types" options page to choose which files open with the tool.
  * Added a right-click menu to properties of items and objects that copies the internal name of a property.
- * Added a status bar item that shows when an AI agent is connected, with a Stop button.
+ * Added MCP support, off by default.
  * Improved windows to open on the right monitor, fit on small and high-DPI screens, and scroll when they are too small for their content.
  * Improved number boxes, touchpad scrolling, tooltips with shortcuts, and text for Chinese, Japanese and Korean names in 3D views.
  * Changed settings, logs and autosaves of unsaved levels to be kept in your user folder instead of the program folder. Old settings are imported.
@@ -71,7 +70,7 @@ Tomb Editor - new features:
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
- * Added a Gameplay page to the level settings with player movement values and jump heights. They are only used by level checks and AI agents, not by the game.
+ * Added a Gameplay page to the level settings with player movement values and jump heights. They are reference numbers and do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
  * Added "Check for updates" to the Help menu.
 
@@ -165,16 +164,11 @@ Tomb Editor - TombEngine and TRX:
  * Changed the names of some options to say what they do, such as TR2X light effects "Flicker" and "Sunset" and flyby flag 15.
  * Added a warning for TombEngine levels with more than 8192 sound samples, and turned off the unused font setting.
 
-Tomb Editor - AI agents:
- * Added commands for agents to build and edit rooms, sectors, textures, lights, objects, triggers and level settings, with undo.
- * Added level checks for agents, such as missing Lara, bad portals, unreachable rooms, keys that cannot be reached and enemy pathfinding.
-
 WadTool:
  * Added undo and redo for actions on wads, for adding, pasting, splitting and deleting animations, and for the blend curve.
  * Added undo and redo to the skeleton, static and sprite sequence editors, and undo for the animated textures window.
  * Added undo for hiding a mesh and for replacing a texture in all meshes. Undo steps of the mesh editor stay when you select another mesh.
  * Changed the animation editor, whose panels can now be docked and arranged.
- * Added AI agent commands for wads, objects, meshes, skeletons, animations and textures.
  * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.
  * Changed Save to ask before it replaces a wad that something else has changed.
  * Changed "Convert wad to TombEngine" to name the objects, animated textures and notes that would be lost, and to ask before it converts.
@@ -196,7 +190,6 @@ WadTool:
 SoundTool:
  * Added undo and redo.
  * Added changing the ID of a sound from the menus.
- * Added AI agent commands for sounds and catalogs.
  * Fixed unreadable text catalogs not being reported.
 
 TombIDE:
@@ -208,7 +201,6 @@ TombIDE:
  * Added to the script editor a command palette, find in project files, problems list, rename, sticky lines and a minimap.
  * Added a Lua language server for TEN and TRX scripts, so completion and errors show while you type.
  * Added Go to Definition, Find All References, an outline and a choice of text encoding. The Reference Browser is now the Script Catalog.
- * Added AI agent support for projects, levels, plugins, builds and scripts.
  * Added an automatic check for updates, with an "Update to" button. It can be turned off in the options.
  * Changed project files to be named after the project.
  * Changed TR4 scripts to be compiled by the built-in compiler instead of SCRIPT.EXE in DOSBox. DOSBox is no longer shipped.
