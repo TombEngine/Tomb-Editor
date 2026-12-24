@@ -37,6 +37,7 @@ using TombEditor.Features.Dialogs.Sink;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.LevelResources;
+using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombEditor.Texturing;
 using TombLib;
@@ -96,25 +97,6 @@ namespace TombEditor
                     return SaveLevel(owner, false);
                 default:
                     return false;
-            }
-        }
-
-        public static void SmartBuildGeometry(Room room, RectangleInt2 area)
-        {
-            _editor.SuspendRendering();
-
-            try
-            {
-                var watch = new Stopwatch();
-                watch.Start();
-                room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-                watch.Stop();
-                logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
-                _editor.RoomGeometryChange(room);
-            }
-            finally
-            {
-                _editor.ResumeRendering();
             }
         }
 
@@ -222,116 +204,6 @@ namespace TombEditor
         }
 
 #nullable restore
-
-        public static void SmoothSector(Room room, int x, int z, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
-        {
-            RoomSectorPair currentSectorPair = room.GetSectorTryThroughPortal(x, z);
-
-            if (currentSectorPair.Room != room)
-                return;
-
-            if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(room.AndAdjoiningRooms);
-
-            // Apply smoothing to each corner of the sector
-            for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
-                SurfaceHeightEdits.SmoothCorner(room, x, z, edge, vertical, stepHeight);
-
-            SmartBuildGeometry(room, new RectangleInt2(x, z, x, z));
-        }
-
-        // The shape is laid over the bounds of the region; only the corners of the sectors of the region move.
-        public static void ShapeGroup(Room room, SectorRegion region, ArrowType arrow, EditorToolType type, SectorVerticalPart vertical, double heightScale, bool precise, bool stepped)
-        {
-            RectangleInt2 area = region.Bounds;
-            arrow = SectorArrowEdit.ForWholeSectors(arrow);
-
-            if (precise)
-                heightScale /= 4;
-
-            bool linearShape = type <= EditorToolType.HalfPipe;
-            bool uniformShape = type >= EditorToolType.HalfPipe;
-            bool step90 = arrow <= ArrowType.EdgeW;
-            bool turn90 = arrow == ArrowType.EdgeW || arrow == ArrowType.EdgeE;
-            bool reverseX = (arrow == ArrowType.EdgeW || arrow == ArrowType.CornerSW || arrow == ArrowType.CornerNW) ^ uniformShape;
-            bool reverseZ = (arrow == ArrowType.EdgeS || arrow == ArrowType.CornerSW || arrow == ArrowType.CornerSE) ^ uniformShape;
-            bool uniformAlign = arrow != ArrowType.EntireFace && type > EditorToolType.HalfPipe && step90;
-
-            double sizeX = area.Width + (stepped ? 0 : 1);
-            double sizeZ = area.Height + (stepped ? 0 : 1);
-            double grainBias = uniformShape ? (!step90 ? 0 : 1) : 0;
-            double grainX = (1 + grainBias) / sizeX / (uniformAlign && turn90 ? 2 : 1);
-            double grainZ = (1 + grainBias) / sizeZ / (uniformAlign && !turn90 ? 2 : 1);
-
-            for (int w = area.X0, x = 0; w < area.X0 + sizeX + 1; w++, x++)
-                for (int h = area.Y0, z = 0; h != area.Y0 + sizeZ + 1; h++, z++)
-                {
-                    double currentHeight;
-                    double currX = linearShape && !turn90 && step90 ? 0 : grainX * (reverseX ? sizeX - x : x) - (uniformAlign && turn90 ? 0 : grainBias);
-                    double currZ = linearShape && turn90 && step90 ? 0 : grainZ * (reverseZ ? sizeZ - z : z) - (uniformAlign && !turn90 ? 0 : grainBias);
-
-                    switch (type)
-                    {
-                        case EditorToolType.Ramp:
-                            currentHeight = currX + currZ;
-                            break;
-                        case EditorToolType.Pyramid:
-                            currentHeight = 1 - Math.Max(Math.Abs(currX), Math.Abs(currZ));
-                            break;
-                        default:
-                            currentHeight = Math.Sqrt(1 - Math.Pow(currX, 2) - Math.Pow(currZ, 2));
-                            currentHeight = double.IsNaN(currentHeight) ? 0 : currentHeight;
-                            if (type == EditorToolType.QuarterPipe)
-                                currentHeight = 1 - currentHeight;
-                            break;
-                    }
-                    currentHeight = Math.Round(currentHeight * heightScale) * _editor.IncrementReference;
-
-                    if (stepped)
-                    {
-                        if (region.Contains(w, h))
-                        {
-                            room.RaiseSector(w, h, vertical, (int)currentHeight, false);
-                            room.Sectors[w, h].FixHeights();
-                        }
-                    }
-                    else
-                    {
-                        SectorRegionCorners.ModifyHeight(room, w, h, vertical, (int)currentHeight, region);
-                    }
-                }
-            SmartBuildGeometry(room, area);
-        }
-
-        // The height map is laid over the bounds of the region; only the corners of the sectors of the region move.
-        public static void ApplyHeightmap(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, float[,] heightmap, float heightScale, bool precise, bool raw)
-        {
-            RectangleInt2 area = region.Bounds;
-            arrow = SectorArrowEdit.ForWholeSectors(arrow);
-
-            if (precise)
-                heightScale /= 4;
-
-            bool allFace = arrow == ArrowType.EntireFace;
-            bool step90 = arrow <= ArrowType.EdgeW;
-            bool turn90 = arrow == ArrowType.EdgeW || arrow == ArrowType.EdgeE;
-            bool reverseX = arrow == ArrowType.EdgeW || arrow == ArrowType.CornerSW || arrow == ArrowType.CornerNW;
-            bool reverseZ = arrow == ArrowType.EdgeS || arrow == ArrowType.CornerSW || arrow == ArrowType.CornerSE;
-
-            float smoothGrainX = (float)(allFace || (step90 && !turn90) ? Math.PI : Math.PI * 0.5f) / (area.Width + 1);
-            float smoothGrainZ = (float)(allFace || (step90 &&  turn90) ? Math.PI : Math.PI * 0.5f) / (area.Height + 1);
-
-            for (int w = area.X0, x = 0; w < area.X1 + 2; w++, x++)
-                for (int h = area.Y0, z = 0; h != area.Y1 + 2; h++, z++)
-                {
-                    var smoothFactor = raw ? 1 : Math.Sin(smoothGrainX * (reverseX ? area.Width + 1 - x : x)) * Math.Sin(smoothGrainZ * (reverseZ ? area.Height + 1 - z : z));
-
-                    int currX = x * (heightmap.GetLength(0) / (area.Width + 2));
-                    int currZ = z * (heightmap.GetLength(1) / (area.Height + 2));
-                    SectorRegionCorners.ModifyHeight(room, w, h, vertical, (int)Math.Round(heightmap[currX, currZ] * smoothFactor * heightScale) * _editor.IncrementReference, region);
-                }
-            SmartBuildGeometry(room, area);
-        }
 
         public static void AddTrigger(Room room, RectangleInt2 area, TriggerInstance trigger) =>
             AddTriggers(room, area, new List<TriggerInstance> { trigger });
@@ -1578,35 +1450,6 @@ namespace TombEditor
             }
 
             undo.Push();
-        }
-
-        public static void RotateSectors(Room room, SectorRegion region, bool floor)
-        {
-            RectangleInt2 area = region.Bounds;
-
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
-
-            bool wallsRotated = false;
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    if (!region.Contains(x, z))
-                        continue;
-
-                    if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                        continue;
-                    room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, room.Sectors[x, z].IsAnyWall ? null : (bool?)floor);
-
-                    if (room.Sectors[x, z].Floor.DiagonalSplit != DiagonalSplit.None && room.Sectors[x, z].IsAnyWall)
-                        wallsRotated = true;
-                }
-
-            SmartBuildGeometry(room, area);
-            _editor.RoomGeometryChange(room);
-
-            if (wallsRotated)
-                _editor.RoomSectorPropertiesChange(room);
         }
 
         /// <summary>
@@ -3268,7 +3111,7 @@ namespace TombEditor
 
             _editor.UndoManager.PushGeometryChanged(room);
             SectorPaste.Apply(_editor.Level, room, area, selection.Empty || selection.Single ? null : selection.Region, data.GetSectors());
-            SmartBuildGeometry(room, area);
+            new RoomRebuild(_editor).RebuildArea(room, area);
 
             foreach (Room neighbor in SectorPaste.GetNeighborsTouched(room, area))
                 _editor.RoomGeometryChange(neighbor);

@@ -19,6 +19,8 @@ using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Commands.Navigation;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Rooms;
+using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -141,6 +143,12 @@ namespace TombEditor.Controls.Panel3D
 
         // Overall state
         private readonly Editor _editor;
+
+        // The edits that the mouse makes, held by the view so that a drag makes none of them again.
+        private readonly SectorServices _sectors;
+        private readonly SectorGestures _sectorGestures;
+        private readonly RoomRebuild _roomRebuild;
+
         // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
         private readonly ILevelSessionHost _sessions;
         // The state of the view that the rest of the editor reads (the fly mode, the camera preview, the hidden selection), the coloring of the sectors that it draws, and the
@@ -217,6 +225,9 @@ namespace TombEditor.Controls.Panel3D
             if (Editor.Instance is not null)
             {
                 _editor = Editor.Instance;
+                _sectors = SectorServices.For(_editor);
+                _sectorGestures = new SectorGestures(_editor);
+                _roomRebuild = new RoomRebuild(_editor);
                 _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
                 RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
                 _editor.EditorEventRaised += EditorEventRaised;

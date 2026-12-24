@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
@@ -45,7 +46,7 @@ internal static class ClipboardInteractiveCommands
                 SectorShapeEdits.SetSurface(room, region, false);
                 SectorShapeEdits.SetSurface(room, region, true);
                 SurfaceHeightEdits.Flatten(room, region, null, true, true);
-                EditorActions.SmartBuildGeometry(room, region.Bounds);
+                new RoomRebuild(args.Editor).RebuildArea(room, region.Bounds);
             }
             else if (args.Editor.SelectedObject != null)
                 EditorActions.DeleteObject(args.Editor.SelectedObject);

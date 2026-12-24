@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
@@ -819,7 +820,7 @@ public class EditorLightingGatewayTests
         {
             editor.UndoManager.PushGeometryChanged(room);
             room.Sectors[24, 24].Floor.SetHeight(1024);
-            EditorActions.SmartBuildGeometry(room, area);
+            new RoomRebuild(editor).RebuildArea(room, area);
         });
 
         AssertPartial("undoing the sector", editor.UndoManager.Undo);

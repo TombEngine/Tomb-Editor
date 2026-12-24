@@ -161,7 +161,7 @@ namespace TombEditor.Controls.Panel3D
                         {
                             case EditorToolType.Drag:
                             {
-                                SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
+                                _sectors.EditGeometry(_editor.SelectedRoom,
                                     _editor.SelectedSectors.Region,
                                     _editor.SelectedSectors.Arrow,
                                     splitToEdit,
@@ -173,7 +173,7 @@ namespace TombEditor.Controls.Panel3D
                             }
                             case EditorToolType.Terrain:
                                 _toolHandler.DiscardEditedGeometry();
-                                EditorActions.ApplyHeightmap(_editor.SelectedRoom,
+                                _sectorGestures.ApplyHeightMap(_editor.SelectedRoom,
                                     _editor.SelectedSectors.Region,
                                     _editor.SelectedSectors.Arrow,
                                     splitToEdit,
@@ -184,7 +184,7 @@ namespace TombEditor.Controls.Panel3D
                                 break;
                             default:
                                 _toolHandler.DiscardEditedGeometry();
-                                EditorActions.ShapeGroup(_editor.SelectedRoom,
+                                _sectorGestures.ApplyShape(_editor.SelectedRoom,
                                     _editor.SelectedSectors.Region,
                                     _editor.SelectedSectors.Arrow,
                                     _editor.Tool.Tool,
@@ -288,14 +288,14 @@ namespace TombEditor.Controls.Panel3D
                                                 ceiling: !belongsToFloor, includeWalls: true);
                                         }
 
-                                        EditorActions.SmartBuildGeometry(_editor.SelectedRoom, new RectangleInt2(pos, pos));
+                                        _roomRebuild.RebuildArea(_editor.SelectedRoom, new RectangleInt2(pos, pos));
                                         break;
 
                                     case EditorToolType.Smooth:
                                         if (belongsToFloor != _toolHandler.ReferencePicking.BelongsToFloor)
                                             break;
 
-                                        EditorActions.SmoothSector(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference, true);
+                                        _sectorGestures.Smooth(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference, record: false);
                                         break;
 
                                     case EditorToolType.Drag:
@@ -310,7 +310,7 @@ namespace TombEditor.Controls.Panel3D
                                             (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
                                             ? _editor.IncrementReference : -_editor.IncrementReference;
 
-                                        SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
+                                        _sectors.EditGeometry(_editor.SelectedRoom,
                                             new RectangleInt2(pos, pos),
                                             ArrowType.EntireFace,
                                             belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,

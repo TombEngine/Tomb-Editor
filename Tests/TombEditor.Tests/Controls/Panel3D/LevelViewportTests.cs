@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.KeyBindings;
@@ -1193,7 +1194,7 @@ public sealed class LevelViewportTests
                     if (undo)
                         new GeometryUndoInstance(editor.UndoManager, room).UndoAction();
                     else
-                        EditorActions.SmartBuildGeometry(room, room.LocalArea);
+                        new RoomRebuild(editor).RebuildArea(room, room.LocalArea);
                 });
 
                 Assert.AreSame(failure, error);

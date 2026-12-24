@@ -3,7 +3,6 @@ using System.IO;
 using System.Text;
 using TestSupport;
 using TombEditor.SectorEditing;
-using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -62,13 +61,12 @@ public sealed class GroupShapeEditsTests
     [TestMethod]
     public void ASteppedShapeKeepsTheFloorUnderTheCeiling()
     {
-        using Editor editor = CreateEditor();
-        Room room = editor.Level.Rooms[0];
+        Room room = CreateRoom();
 
         foreach (SectorCell cell in new SectorRegion(s_area).Cells)
             room.Sectors[cell.Position.X, cell.Position.Y].Ceiling.SetHeight(2 * Step);
 
-        EditorActions.ShapeGroup(room, s_area, ArrowType.EdgeN, EditorToolType.Ramp, SectorVerticalPart.QA, Drag, false, true);
+        GroupShapeEdits.ApplyShape(room, s_area, ArrowType.EdgeN, EditorToolType.Ramp, SectorVerticalPart.QA, Drag, Step, false, true);
 
         foreach (SectorCell cell in new SectorRegion(s_area).Cells)
         {
@@ -81,15 +79,14 @@ public sealed class GroupShapeEditsTests
     [TestMethod]
     public void TheTerrainToolReadsAWiderHeightMapInWholeStrides()
     {
-        using Editor editor = CreateEditor();
-        Room room = editor.Level.Rooms[0];
+        Room room = CreateRoom();
         var heights = new float[12, 10];
 
         // The region is 4 by 3 sectors, with 5 by 4 corners, so the stride of the corners is 12 / 5 and 10 / 4.
         heights[2, 2] = 1.0f;
         heights[1, 1] = 9.0f;
 
-        EditorActions.ApplyHeightmap(room, s_area, ArrowType.EntireFace, SectorVerticalPart.QA, heights, 1.0f, false, true);
+        GroupShapeEdits.ApplyHeightMap(room, s_area, ArrowType.EntireFace, SectorVerticalPart.QA, heights, 1.0f, Step, false, true);
 
         Assert.AreEqual(Step, room.Sectors[4, 4].Floor.XnZn);
         Assert.AreEqual(Step, room.Sectors[3, 3].Floor.XpZp);
@@ -98,7 +95,7 @@ public sealed class GroupShapeEditsTests
     }
 
     private static void ApplyShape(Room room, SectorRegion region, ArrowType arrow, EditorToolType tool, bool precise, bool stepped)
-        => EditorActions.ShapeGroup(room, region, arrow, tool, SectorVerticalPart.QA, Drag, precise, stepped);
+        => GroupShapeEdits.ApplyShape(room, region, arrow, tool, SectorVerticalPart.QA, Drag, Step, precise, stepped);
 
     private static void ApplyHeightMap(Room room, SectorRegion region, ArrowType arrow, bool precise, bool raw)
     {
@@ -110,13 +107,12 @@ public sealed class GroupShapeEditsTests
                 heights[x, z] = (1 + x + (2 * z)) * 0.1f;
         }
 
-        EditorActions.ApplyHeightmap(room, region, arrow, SectorVerticalPart.QA, heights, Drag, precise, raw);
+        GroupShapeEdits.ApplyHeightMap(room, region, arrow, SectorVerticalPart.QA, heights, Drag, Step, precise, raw);
     }
 
     private static void Write(StringBuilder text, string title, Action<Room> apply)
     {
-        using Editor editor = CreateEditor();
-        Room room = editor.Level.Rooms[0];
+        Room room = CreateRoom();
 
         apply(room);
         text.Append("== ").AppendLine(title);
@@ -134,11 +130,6 @@ public sealed class GroupShapeEditsTests
     private static string Describe(SectorSurface floor)
         => string.Create(CultureInfo.InvariantCulture, $"  {floor.XnZn,5}{floor.XnZp,5} /{floor.XpZn,5}{floor.XpZp,5}");
 
-    private static Editor CreateEditor()
-    {
-        Editor editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR4);
-
-        Assert.AreEqual(Step, editor.IncrementReference);
-        return editor;
-    }
+    private static Room CreateRoom()
+        => Level.CreateSimpleLevel(TRVersion.Game.TR4).Rooms[0];
 }

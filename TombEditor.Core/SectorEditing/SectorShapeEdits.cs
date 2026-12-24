@@ -149,6 +149,29 @@ public static class SectorShapeEdits
         }
     }
 
+    /// <summary>
+    /// Turns the floor or the ceiling of the sectors of a region by a quarter clockwise. Both surfaces of a wall turn together, and a ghost block turns with its sector. Border walls stay.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="region">The sectors.</param>
+    /// <param name="floor">Whether the floors turn instead of the ceilings.</param>
+    /// <returns><see langword="true"/> when a diagonal wall turned.</returns>
+    public static bool Turn(Room room, SectorRegion region, bool floor)
+    {
+        bool diagonalWallsTurned = false;
+
+        foreach (Sector sector in SectorsOf(room, region))
+        {
+            if (sector.Type == SectorType.BorderWall)
+                continue;
+
+            sector.Transform(s_quarterTurn, sector.IsAnyWall ? null : floor);
+            diagonalWallsTurned |= sector.IsAnyWall && sector.Floor.DiagonalSplit != DiagonalSplit.None;
+        }
+
+        return diagonalWallsTurned;
+    }
+
     private static IEnumerable<Sector> SectorsOf(Room room, SectorRegion region)
     {
         foreach (VectorInt2 position in region.SectorsWidened())

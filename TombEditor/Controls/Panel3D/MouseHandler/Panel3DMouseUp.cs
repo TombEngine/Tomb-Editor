@@ -30,13 +30,13 @@ namespace TombEditor.Controls.Panel3D
                     if (ModifierKeys == Keys.Alt && zone.Contains(pos))
                     {
                         // Split the faces
-                        SectorServices.For(_editor).FlipSplitDirection(_editor.SelectedRoom, zone, !belongsToFloor);
+                        _sectors.FlipSplitDirection(_editor.SelectedRoom, zone, !belongsToFloor);
                         return;
                     }
                     else if (ModifierKeys == Keys.Shift && zone.Contains(pos))
                     {
                         // Rotate sector
-                        EditorActions.RotateSectors(_editor.SelectedRoom, zone, belongsToFloor);
+                        _sectorGestures.Turn(_editor.SelectedRoom, zone, belongsToFloor);
                         return;
                     }
                     else if (_editor.Tool.Tool == EditorToolType.Selection ||

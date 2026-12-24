@@ -128,14 +128,14 @@ namespace TombEditor.Controls.Panel3D
                             if (!ModifierKeys.HasFlag(Keys.Alt) && !ModifierKeys.HasFlag(Keys.Shift) && _toolHandler.Process(pos.X, pos.Y))
                             {
                                 if (_editor.Tool.Tool == EditorToolType.Smooth)
-                                    EditorActions.SmoothSector(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference);
+                                    _sectorGestures.Smooth(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference, record: true);
                                 else if (_editor.Tool.Tool < EditorToolType.Flatten)
                                 {
                                     int increment =
                                         (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
                                         ? _editor.IncrementReference : -_editor.IncrementReference;
 
-                                    SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
+                                    _sectors.EditGeometry(_editor.SelectedRoom,
                                         new RectangleInt2(pos, pos),
                                         ArrowType.EntireFace,
                                         belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,

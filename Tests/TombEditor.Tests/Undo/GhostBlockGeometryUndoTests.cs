@@ -1,4 +1,5 @@
 using TombEditor.Commands;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -32,7 +33,7 @@ public class GhostBlockGeometryUndoTests
     [DataRow(false)]
     [DataRow(true)]
     public void TurningASectorWithTheMouseIsUndoneTogetherWithItsGhostBlock(bool floor)
-        => AssertTheTurnIsUndone(_ => { }, editor => EditorActions.RotateSectors(editor.Level.Rooms[0], new RectangleInt2(s_place, s_place), floor));
+        => AssertTheTurnIsUndone(_ => { }, editor => new SectorGestures(editor).Turn(editor.Level.Rooms[0], new RectangleInt2(s_place, s_place), floor));
 
     [TestMethod]
     public void AGhostBlockThatTheEditLeavesAloneIsNotAnnounced()

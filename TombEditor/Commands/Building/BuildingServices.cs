@@ -7,6 +7,7 @@ using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
@@ -67,7 +68,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
 
         Current.UndoManager.PushGeometryChanged(corridor);
         plan.ShapeCorridor(corridor);
-        EditorActions.SmartBuildGeometry(corridor, corridor.LocalArea);
+        new RoomRebuild(Current).RebuildArea(corridor, corridor.LocalArea);
         EditorActions.CreatePortal(corridor, plan.FarStrip, toward, to, resetSelection: false);
 
         var book = new ObjectAddressBook(Level);
@@ -297,7 +298,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
     {
         Current.UndoManager.PushGeometryChanged(room);
         plan.ApplyTo(room);
-        EditorActions.SmartBuildGeometry(room, plan.Area);
+        new RoomRebuild(Current).RebuildArea(room, plan.Area);
 
         if (plan.AddedFlags != SectorFlags.None)
             Current.RoomSectorPropertiesChange(room);
