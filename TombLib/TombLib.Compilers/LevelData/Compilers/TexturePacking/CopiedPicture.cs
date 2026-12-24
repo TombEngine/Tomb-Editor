@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.Numerics;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -22,9 +23,12 @@ internal static class CopiedPicture
         ImageC parentImage = parent.Texture.Image;
         Rectangle2 area = shown.GetRect();
 
-        foreach (ChildTextureArea child in parent.Children)
+        IReadOnlyList<ChildTextureArea> children = parent.Children;
+
+        // An index loop, because this runs for every face and every frame, and an enumerator would need memory each time.
+        for (int i = 0; i < children.Count; i++)
         {
-            Rectangle2 other = child.GetRect();
+            Rectangle2 other = children[i].GetRect();
 
             // The corners tell most pictures apart, without a look at every pixel.
             if (other.Width == area.Width

@@ -95,7 +95,11 @@ internal sealed class ParentTextureArea
         foreach (Vector2 corner in corners[1..])
             topLeft = Vector2.Min(topLeft, corner);
 
-        return _childrenByCorner.TryGetValue(GetKey(topLeft), out List<ChildTextureArea>? children) ? children : [];
+        if (_childrenByCorner.TryGetValue(GetKey(topLeft), out List<ChildTextureArea>? children))
+            return children;
+
+        // Not in one expression with the list above: that would make a new empty list for each parent area that a face does not match.
+        return [];
     }
 
     /// <summary>Adds the area of a face and grows around it.</summary>
