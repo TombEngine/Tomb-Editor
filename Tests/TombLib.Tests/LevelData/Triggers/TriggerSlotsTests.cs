@@ -32,14 +32,47 @@ public class TriggerSlotsTests
     [TestMethod]
     public void AFlipMapTargetKeepsTheTenBitsThatTheCompilersWrite()
     {
-        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
-        TriggerSlot target = TriggerSlots.For(Settings(TRVersion.Game.TR4), TriggerType.Trigger, TriggerTargetType.FlipMap, null, null, null).Target;
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TRNG);
+        TriggerSlot target = TriggerSlots.For(Settings(TRVersion.Game.TRNG), TriggerType.Trigger, TriggerTargetType.FlipMap, null, null, null).Target;
 
         Assert.IsTrue(target.TakesAnyNumber);
         Assert.AreEqual(0x3ff, target.NumberLimit);
         Assert.AreEqual((ushort)1023, target.ResolveNumber(1023, level)?.Key);
         Assert.IsNull(target.ResolveNumber(1024, level), "The compilers keep only the low ten bits of a target.");
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR3)]
+    [DataRow(TRVersion.Game.TR4)]
+    public void AFlipMapTargetOffersTheTenFlipMapsThatTheGameHas_AndATriggerKeepsAHigherOne(TRVersion.Game version)
+    {
+        Level level = Level.CreateSimpleLevel(version);
+        var existing = new TriggerInstance(RectangleInt2.Zero) { TargetType = TriggerTargetType.FlipOn, Target = new TriggerParameterUshort(12), Timer = new TriggerParameterUshort(0) };
+
+        foreach (TriggerTargetType type in new[] { TriggerTargetType.FlipMap, TriggerTargetType.FlipOn, TriggerTargetType.FlipOff })
+        {
+            TriggerSlot offered = TriggerSlots.For(level.Settings, TriggerType.Trigger, type, null, null, null).Target;
+            TriggerSlot kept = TriggerSlots.For(level.Settings, TriggerType.Trigger, type, null, null, null, existing).Target;
+
+            CollectionAssert.AreEqual(Enumerable.Range(0, 10).ToArray(), offered.Choices(level)?.Select(static choice => choice.Number).ToArray());
+            CollectionAssert.AreEqual(new[] { "9", "12" }, kept.Choices(level)?.Skip(9).Select(static choice => choice.Name).ToArray());
+            Assert.IsNull(offered.ResolveNumber(12, level));
+        }
+
+        Assert.IsTrue(TriggerSlots.IsValid(level.Settings, existing), "The compiler leaves out a trigger that is not valid, and this one was written before.");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AFlipMapTargetOfTheOtherEnginesTakesAnyNumber(TRVersion.Game version)
+        => Assert.IsTrue(TriggerSlots.For(Settings(version), TriggerType.Trigger, TriggerTargetType.FlipMap, null, null, null).Target.TakesAnyNumber);
 
     [TestMethod]
     public void ThePluginIsUnusedOutsideTrng()

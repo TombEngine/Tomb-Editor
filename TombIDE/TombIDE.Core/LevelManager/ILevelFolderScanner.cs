@@ -40,7 +40,8 @@ public interface ILevelFolderScanner
 /// <param name="AddedLevels">The levels that were added to the project, in the order of their folders.</param>
 /// <param name="StrayPrj2Files">The <c>.prj2</c> files that lie directly in the levels folder, backups included: they belong in a folder of their own, and the user is warned about them.</param>
 /// <param name="Failures">The <c>.prj2</c> files whose game settings could not be updated.</param>
-public sealed record LevelScanResult(Project Project, IReadOnlyList<LevelEntry> AddedLevels, IReadOnlyList<string> StrayPrj2Files, IReadOnlyList<Prj2UpdateFailure> Failures);
+/// <param name="Repairs">The <c>.prj2</c> files whose level was repaired when it was updated; the user is told about them.</param>
+public sealed record LevelScanResult(Project Project, IReadOnlyList<LevelEntry> AddedLevels, IReadOnlyList<string> StrayPrj2Files, IReadOnlyList<Prj2UpdateFailure> Failures, IReadOnlyList<Prj2Repair> Repairs);
 
 /// <summary>
 /// How far a scan of the levels folder is.

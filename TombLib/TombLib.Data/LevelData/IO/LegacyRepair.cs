@@ -28,6 +28,43 @@ internal static class LegacyRepair
                 }
     }
 
+#nullable enable
+    /// <summary>
+    /// Sets the offsets of ghost blocks on diagonal walls to zero when the file is from a version where they have no effect, so that the level plays as it does there. The ghost blocks stay,
+    /// the drawn sectors are not touched.
+    /// </summary>
+    /// <param name="rooms">The loaded rooms.</param>
+    /// <param name="current">The ghost blocks that the file marks as acting on a diagonal wall; they keep their offsets.</param>
+    /// <returns>A message for the user that names the rooms and sectors, or <see langword="null"/> when there was nothing to do.</returns>
+    public static string? ResetGhostBlocksOnDiagonalWalls(IEnumerable<Room> rooms, IReadOnlySet<GhostBlockInstance> current)
+    {
+        var places = new List<string>();
+
+        foreach (Room room in rooms)
+        {
+            GhostBlockInstance[] reset = [.. room.GhostBlocks.Where(ghostBlock => ghostBlock.HasOffsets && ghostBlock.Sector.IsDiagonalWall && !current.Contains(ghostBlock))];
+
+            if (reset.Length == 0)
+                continue;
+
+            foreach (GhostBlockInstance ghostBlock in reset)
+            {
+                ghostBlock.Floor = default;
+                ghostBlock.Ceiling = default;
+            }
+
+            places.Add(room + " " + string.Join(" ", reset.Select(ghostBlock => $"[{ghostBlock.SectorPosition.X}, {ghostBlock.SectorPosition.Y}]")));
+        }
+
+        if (places.Count == 0)
+            return null;
+
+        // An older version that saves a level of a newer one leaves the mark of these ghost blocks out, so the text holds for offsets that never had an effect and for offsets that had one.
+        return "The version of Tomb Editor that saved these rooms ignored ghost blocks on diagonal walls; now they move the floor and ceiling in front of the wall. " +
+            "The offsets of these ghost blocks were therefore set to zero:\n" + string.Join("\n", places);
+    }
+#nullable restore
+
     /// <summary>
     /// This method swaps vertical floor faces, which were affected by the legacy RoomEdit face priority bug, since it has been fixed with the new RoomGeometry code.
     /// </summary>

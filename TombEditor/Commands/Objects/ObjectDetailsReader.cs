@@ -7,6 +7,7 @@ using System.Numerics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.ObjectProperties;
+using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LuaProperties;
 
@@ -48,7 +49,7 @@ internal static class ObjectDetailsReader
             instance is SpriteInstance sprite ? new SpriteDetails(sprite.Sequence, sprite.Frame) : null,
             instance is MemoInstance memo ? new MemoDetails(memo.Text ?? string.Empty, memo.AlwaysDisplay) : null,
             instance is ImportedGeometryInstance geometry ? ImportedGeometry(geometry) : null,
-            instance is GhostBlockInstance ghost ? new GhostBlockDetails(Offsets(ghost.Floor), Offsets(ghost.Ceiling)) : null,
+            instance is GhostBlockInstance ghost ? new GhostBlockDetails(Offsets(ghost.Floor), Offsets(ghost.Ceiling), CornersWithoutEffect(ghost)) : null,
             TriggeredBy(level, book, instance));
 
         return details with { StateFingerprint = QueryFingerprint.Of(details) };
@@ -236,6 +237,14 @@ internal static class ObjectDetailsReader
 
     private static IReadOnlyList<TriggerEntry> TriggeredBy(Level level, ObjectAddressBook book, ObjectInstance instance)
         => [.. level.GetAllTriggersPointingToObject(instance).Select(book.Find).OfType<ObjectAddressBook.Entry>().Select(entry => TriggerEntryOf(entry, level, book))];
+
+    private static string? CornersWithoutEffect(GhostBlockInstance ghost)
+    {
+        (SectorEdge Corner, string Name)[] corners = [(SectorEdge.XnZn, "xnZn"), (SectorEdge.XpZn, "xpZn"), (SectorEdge.XpZp, "xpZp"), (SectorEdge.XnZp, "xnZp")];
+        string hidden = string.Join(", ", corners.Where(corner => ghost.IsHiddenCorner(corner.Corner)).Select(static corner => corner.Name));
+
+        return hidden.Length > 0 ? hidden : null;
+    }
 
     private static CornerOffsets Offsets(SectorSurface surface)
         => new(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp);

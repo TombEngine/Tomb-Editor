@@ -20,22 +20,22 @@ public class SectorTriggerPlacesTests
         foreach (TriggerInstance trigger in new[] { first, second, third })
             room.AddObject(builder.Level, trigger);
 
-        Func<Action> capture = ObjectStateCaptures.Trigger(first);
-        Action undo = capture();
+        Func<ObjectState> capture = ObjectStateCaptures.Trigger(first);
+        ObjectState undo = capture();
 
         ObjectStateCaptures.MoveTrigger(room, first, new RectangleInt2(5, 5, 5, 5));
         CollectionAssert.AreEqual(new[] { second, third }, room.Sectors[2, 3].Triggers);
 
-        Action redo = capture();
+        ObjectState redo = capture();
 
-        undo();
+        undo.Restore();
 
         Assert.AreEqual(new RectangleInt2(2, 2, 2, 3), first.Area);
         CollectionAssert.AreEqual(new[] { first, second, third }, room.Sectors[2, 3].Triggers, "The trigger is first again.");
         CollectionAssert.AreEqual(new[] { first }, room.Sectors[2, 2].Triggers);
         Assert.AreEqual(0, room.Sectors[5, 5].Triggers.Count);
 
-        redo();
+        redo.Restore();
 
         CollectionAssert.AreEqual(new[] { second, third }, room.Sectors[2, 3].Triggers);
         CollectionAssert.AreEqual(new[] { first }, room.Sectors[5, 5].Triggers);

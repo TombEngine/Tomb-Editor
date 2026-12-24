@@ -124,7 +124,7 @@ public sealed partial class MeshEditorFaceAttributes : ObservableObject
         if (_context.PanelWithMesh is not { EditingMode: MeshEditingMode.FaceAttributes } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
 
         TextureArea? texture = ApplyTexture && _context.TextureMap is { } map && map.SelectedTexture != TextureArea.None ? map.SelectedTexture : null;
         MeshFaceEdits.PaintAll(panel.Mesh, Attributes, texture);

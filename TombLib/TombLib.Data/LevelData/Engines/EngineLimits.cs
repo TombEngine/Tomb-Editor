@@ -22,7 +22,7 @@ namespace TombLib.LevelData.Engines;
 /// and the editor holds 1024 rooms at most (<see cref="Level.MaxNumberOfRooms"/>). TRNG has room for 512, fewer than the catalog of TR4 says.
 /// </para>
 /// </remarks>
-/// <param name="RoomSize">The size, in sectors with the border walls, that a side of a room must stay below: a room of the limit or larger may not draw right.</param>
+/// <param name="RoomSize">The most sectors of a side of a room, with the border walls. A level file holds the corners of the faces as numbers with 16 bits and a sign, and the far wall of a room of 33 sectors stands at 32768, which reads as -32768.</param>
 /// <param name="RoomCount">The most rooms a level holds, flip rooms included.</param>
 /// <param name="VerticalRoomCount">How many of the first rooms floor and ceiling portals can lead to: a room further down the list gets no passable vertical portal. No limit where they reach every room (<see cref="RoomRules.HasVerticalPortalsToEveryRoom"/>).</param>
 /// <param name="MoveableCount">The most moveables a level holds before the game may crash.</param>

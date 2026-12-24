@@ -79,18 +79,18 @@ internal static class DeletionNotice
     {
         var objects = rooms.SelectMany(room => room.Objects.Where(instance => instance is not LightInstance)).Cast<ObjectInstance>().ToList();
 
-        return WithNotice("Do you want to delete all objects in selected rooms? This action can't be undone.",
+        return WithNotice("Do you want to delete all objects in selected rooms?",
             CountForObjects(level, objects), inOtherRooms: false, CountPointable(objects));
     }
 
     /// <summary>
-    /// The question of the delete of every object that has no wad entry ("Delete missing objects"), without undo.
+    /// The question of the delete of every object that has no wad entry ("Delete missing objects").
     /// </summary>
     public static string DeleteMissingObjectsQuestion(Level level, IEnumerable<ObjectInstance> missing)
     {
         var objects = missing.ToList();
 
-        const string question = "Do you want to delete all missing objects in all rooms?\nThis action can't be undone and will also remove associated triggers.";
+        const string question = "Do you want to delete all missing objects in all rooms?\nThis will also remove associated triggers.";
 
         return WithNotice(question, CountForObjects(level, objects), inOtherRooms: false, CountPointable(objects));
     }

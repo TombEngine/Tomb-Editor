@@ -46,7 +46,8 @@ public class WpfTextureMapView : TextureMapBase
 
     private void OnEditorEventRaised(IEditorEvent obj)
     {
-        if (obj is Editor.ConfigurationChangedEvent)
+        // The map marks the default texture of the level settings.
+        if (obj is Editor.ConfigurationChangedEvent or Editor.LevelSettingsReplacedEvent)
             InvalidateVisual();
     }
 

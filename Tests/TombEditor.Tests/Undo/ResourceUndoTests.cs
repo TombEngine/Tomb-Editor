@@ -524,6 +524,47 @@ public class ResourceUndoTests
     // Tools that keep the lists of the settings
 
     [TestMethod]
+    public void TheChangesOfTheAnimatedTexturesWindow_AreOneStepUnderItsName()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        List<AnimatedTextureSet> sets = editor.Level.Settings.AnimatedTextureSets;
+
+        sets.Add(new AnimatedTextureSet { Name = "Water" });
+
+        using var context = new TombEditorAnimatedTexturesContext(editor, "Animated textures");
+
+        context.RecordChanges();
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        // The window writes into the sets.
+        context.AnimatedTextureSets[0].Name = "Lava";
+        context.AnimatedTextureSets.Add(new AnimatedTextureSet { Name = "New" });
+        context.RecordChanges();
+
+        Assert.AreEqual("Animated textures", editor.UndoManager.Bridge.NextUndoDescription);
+
+        // What it writes later belongs to the next step.
+        context.AnimatedTextureSets[0].Name = "Acid";
+        context.RecordChanges();
+        context.RecordChanges();
+
+        AssertNames("Acid, New");
+        editor.UndoManager.Undo();
+        AssertNames("Lava, New");
+        editor.UndoManager.Undo();
+        AssertNames("Water");
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        editor.UndoManager.Redo();
+        AssertNames("Lava, New");
+        editor.UndoManager.Redo();
+        AssertNames("Acid, New");
+
+        void AssertNames(string expected)
+            => Assert.AreEqual(expected, string.Join(", ", editor.Level.Settings.AnimatedTextureSets.Select(static set => set.Name)));
+    }
+
+    [TestMethod]
     public void TheAnimatedTexturesContextClosesWhenTheSettingsAreReplaced()
     {
         using var editor = UndoTestSupport.CreateEditor();

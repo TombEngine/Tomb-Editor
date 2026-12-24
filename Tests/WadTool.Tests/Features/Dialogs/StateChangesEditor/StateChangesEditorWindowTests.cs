@@ -52,6 +52,43 @@ public sealed class StateChangesEditorWindowTests
     }
 
     [TestMethod]
+    public void AcceptingOrApplyingWithoutAnEdit_LeavesNoStepAndKeepsTheRedo()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            scope.Wads.Destination = WadFixture.Create();
+            var editor = scope.EditAnimations(new WadMoveableId(35));
+            var animation = editor.Animations[1];
+            bool isReported = false;
+
+            editor.UndoManager.PushAnimationChanged(editor, animation);
+            editor.UndoManager.Undo();
+            editor.Messenger.Register<AnimationChangedMessage>(this, (_, _) => isReported = true);
+
+            // Two groups of one state, which only an edit joins.
+            animation = editor.Animations[1];
+            animation.WadAnimation.StateChanges.Add(animation.WadAnimation.StateChanges[0].Clone());
+            int groups = animation.WadAnimation.StateChanges.Count;
+
+            var viewModel = new StateChangesEditorWindowViewModel(editor, animation, localizationService: new LocalizationService());
+            viewModel.ApplyCommand.Execute(null);
+            viewModel.ConfirmCommand.Execute(null);
+
+            Assert.AreEqual(true, viewModel.DialogResult);
+            Assert.IsFalse(editor.UndoManager.UndoPossible);
+            Assert.IsTrue(editor.UndoManager.RedoPossible);
+            Assert.IsFalse(isReported, "The animation did not change, so nothing marks it as changed.");
+            Assert.AreEqual(groups, animation.WadAnimation.StateChanges.Count);
+
+            // A deleted row is an edit that only OK takes over.
+            viewModel.Rows.RemoveAt(0);
+            viewModel.ConfirmCommand.Execute(null);
+            Assert.IsTrue(editor.UndoManager.UndoPossible);
+        });
+    }
+
+    [TestMethod]
     [DataRow("close")]
     [DataRow("another animation")]
     public void ANumberThatIsStillTyped_IsSavedInItsAnimation(string way)

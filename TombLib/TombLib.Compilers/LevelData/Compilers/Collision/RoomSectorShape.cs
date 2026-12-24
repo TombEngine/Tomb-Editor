@@ -52,10 +52,7 @@ internal readonly struct RoomSectorShape
     public RoomSectorShape(Sector sector, bool floor, Room.RoomConnectionType portalType, bool wall, SectorShapeRules rules)
     {
         SectorSurface surface = rules.ToEngineUnits(floor ? sector.Floor : sector.Ceiling);
-        SectorSurface ghost = default;
-
-        if (sector.HasGhostBlock && sector.GhostBlock.Valid)
-            ghost = rules.ToEngineUnits(floor ? sector.GhostBlock.Floor : sector.GhostBlock.Ceiling);
+        SectorSurface ghost = sector.HasGhostBlock ? rules.ToEngineUnits(sector.GhostBlock.GetActingOffsets(floor)) : default;
 
         var heights = new ShapeHeights(surface.XnZn + ghost.XnZn, surface.XnZp + ghost.XnZp, surface.XpZn + ghost.XpZn, surface.XpZp + ghost.XpZp,
             StepAtXn: 0, StepAtXp: 0, StepHalfApproximation.None);

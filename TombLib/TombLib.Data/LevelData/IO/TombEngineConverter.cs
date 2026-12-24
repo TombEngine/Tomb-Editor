@@ -384,6 +384,9 @@ namespace TombLib.LevelData.IO
                 if (level.HasDamagedData)
                     progressReporter.ReportWarn("Parts of this project are damaged and could not be read. They will be missing from the converted project.");
 
+                if (level.RepairMessage is not null)
+                    progressReporter.ReportWarn(level.RepairMessage);
+
                 // Now convert resources to new format
                 List<ReferencedWad> newWads = new List<ReferencedWad>();
                 Dictionary<uint, uint> remappedSlots = new Dictionary<uint, uint>();

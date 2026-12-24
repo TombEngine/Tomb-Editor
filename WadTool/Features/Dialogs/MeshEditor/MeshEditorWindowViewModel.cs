@@ -76,7 +76,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         _singleMesh = mesh;
         _focusObjectId = focusObjectId;
 
-        Tree = new MeshEditorTree(_context.Wad);
+        _context.ShowNode = ShowNode;
         TextureList = new MeshEditorTextureList(_context, messenger, configuration);
         VertexTools = new MeshEditorVertexTools(_context, colorPickerService ?? new ColorPickerService());
         FaceAttributes = new MeshEditorFaceAttributes(_context, TextureList);
@@ -97,7 +97,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     public NotificationService Notifications { get; } = new();
 
     /// <summary>Gets the mesh list of the tree mode.</summary>
-    public MeshEditorTree Tree { get; }
+    public MeshEditorTree Tree => _context.Tree;
 
     /// <summary>Gets the texturing area.</summary>
     public MeshEditorTextureList TextureList { get; }
@@ -133,7 +133,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         _context.Session.Messenger.Register<MeshEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));
         panelMesh.ElementChanged += (_, elementIndex) => HandleElementChanged(elementIndex);
         _context.Undo.MessageSent += OnUndoMessageSent;
-        panelMesh.InitializeRendering(_context.Undo, Configuration, _context.Wad.GameVersion);
+        panelMesh.InitializeRendering(_context.PushMeshChanged, Configuration, _context.Wad.GameVersion);
         panelTextureMap.Initialize(Configuration);
 
         ReadConfig();
@@ -182,7 +182,6 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (mesh == panel.Mesh)
             return;
 
-        _context.Undo.ClearAll();
         panel.Mesh = mesh;
         Tree.CurrentNode = meshNode;
 
@@ -400,8 +399,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_initializing || _context.Panel?.Mesh is not { } mesh || mesh.Hidden == value)
             return;
 
-        mesh.Hidden = value;
-        _context.Changes.MarkEdited();
+        _context.SetHidden(mesh, value);
         UpdateUI();
     }
 
@@ -491,7 +489,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (mesh is null || _context.Panel is not { } panel)
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         panel.Mesh = mesh;
         SaveCurrentMesh();
         Sphere.Read();
@@ -517,7 +515,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (string.IsNullOrEmpty(result) || panel.Mesh.Name.Equals(result, StringComparison.InvariantCultureIgnoreCase))
             return;
 
-        _context.Undo.PushMeshChanged(panel);
+        _context.PushMeshChanged();
         panel.Mesh.Name = result;
         SaveCurrentMesh();
         UpdateUI();
@@ -543,13 +541,14 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             return;
         }
 
-        Tree.Select(found.Node);
-
-        if (Tree.CurrentNode != found.Node)
-            SelectTreeNode(found.Node);
-
+        ShowNode(found.Node);
         panel.SelectElement(found.Face, true);
-        Tree.ShowSelection();
+    }
+
+    private void ShowNode(MeshEditorTreeNode node)
+    {
+        Tree.Show(node);
+        SelectTreeNode(node);
     }
 
     // ---- Close ----

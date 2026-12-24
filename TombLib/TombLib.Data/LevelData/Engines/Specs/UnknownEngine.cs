@@ -1,5 +1,8 @@
 #nullable enable
 
+using System.Collections.Generic;
+using TombLib.Wad.Catalog;
+
 namespace TombLib.LevelData.Engines.Specs;
 
 /// <summary>
@@ -15,10 +18,13 @@ internal static class UnknownEngine
     {
         Version = version,
         Name = version.ToString(),
+        OwnLimits = new Dictionary<Limit, int>(),
 
         Rooms = Tr1.Spec.Rooms with
         {
             HasLightEffect = true,
+            MaxFlipGroup = static _ => 14,
+            MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutsideInRoomPanel = true
         },
 
@@ -41,7 +47,15 @@ internal static class UnknownEngine
 
         Textures = Tr1.Spec.Textures with
         {
-            HasDoubleSidedFaces = true
+            HasDoubleSidedFaces = true,
+            HasFaceForEachSide = false
+        },
+
+        Triggers = Tr1.Spec.Triggers with
+        {
+            Types = TriggerRules.ClassicTypes,
+            MisreadTypes = [],
+            MaxFlipMap = null
         },
 
         Files = Tr1.Spec.Files with

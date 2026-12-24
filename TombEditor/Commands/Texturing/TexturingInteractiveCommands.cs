@@ -7,6 +7,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Commands.Texturing;
@@ -137,15 +138,15 @@ internal static class TexturingInteractiveCommands
 
         // The window can stay open while the level is saved or replaced or the editor closes, which a user starts in the main window. The main window is also activated in the
         // middle of the close of the window, before Cancel has put the old sets back, so the look at the sets waits for the end of that.
-        void MarkChanges(object? sender, EventArgs e) => mainWindow?.Dispatcher.BeginInvoke(() => context?.MarkChanges());
+        void RecordChanges(object? sender, EventArgs e) => mainWindow?.Dispatcher.BeginInvoke(() => context?.RecordChanges());
 
         dialogs.ShowOrActivateTool(
             () =>
             {
-                context = new TombEditorAnimatedTexturesContext(editor);
+                context = new TombEditorAnimatedTexturesContext(editor, AppLocalization.Instance["TombLib.AnimatedTextures.Title"]);
 
                 if (mainWindow is not null)
-                    mainWindow.Activated += MarkChanges;
+                    mainWindow.Activated += RecordChanges;
 
                 return new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, new Controls.WpfAnimatedTextureMapView());
             },
@@ -154,9 +155,9 @@ internal static class TexturingInteractiveCommands
             closed: () =>
             {
                 if (mainWindow is not null)
-                    mainWindow.Activated -= MarkChanges;
+                    mainWindow.Activated -= RecordChanges;
 
-                context?.MarkChanges();
+                context?.RecordChanges();
                 context?.Dispose();
             },
             placement: new DialogPlacement(new SettingsWindowPlacementStore(editor.Settings), "AnimatedTextures"));

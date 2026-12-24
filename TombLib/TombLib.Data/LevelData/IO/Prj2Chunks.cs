@@ -237,6 +237,7 @@ namespace TombLib.LevelData.IO
         /**********/public static readonly ChunkId ObjectTrigger3 = ChunkId.FromString("TeTri3");
         /**********/public static readonly ChunkId ObjectGhostBlock = ChunkId.FromString("TeGhost"); // DEPRECATED
         /**********/public static readonly ChunkId ObjectGhostBlock2 = ChunkId.FromString("TeGhost2");
+        /**********/public static readonly ChunkId ObjectGhostBlockDiagonal = ChunkId.FromString("TeGhostDiag"); // Follows the TeGhost2 of a ghost block that acts on a diagonal wall: object ID, flags (0)
         /**********/public static readonly ChunkId ObjectTriggerVolumeTest = ChunkId.FromString("TeVolumeTest");
         /**********/public static readonly ChunkId ObjectTriggerVolume1 = ChunkId.FromString("TeVolume1");
         /**********/public static readonly ChunkId ObjectTriggerVolume2 = ChunkId.FromString("TeVolume2");

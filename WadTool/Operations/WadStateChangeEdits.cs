@@ -149,7 +149,7 @@ internal static class WadStateChangeEdits
     private static bool InUnitSquare(Vector2 point)
         => point.X is >= 0.0f and <= 1.0f && point.Y is >= 0.0f and <= 1.0f;
 
-    private static bool Same(IReadOnlyList<WadStateChange> first, IReadOnlyList<WadStateChange> second, bool hasBlending)
+    internal static bool Same(IReadOnlyList<WadStateChange> first, IReadOnlyList<WadStateChange> second, bool hasBlending)
     {
         if (first.Count != second.Count)
             return false;

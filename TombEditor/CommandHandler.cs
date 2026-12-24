@@ -83,12 +83,8 @@ namespace TombEditor
                 (PositionBasedObjectInstance)args.Editor.SelectedObject,
                 args.Editor);
 
+            // The window announces every change of the object itself.
             DialogHost.Show(transformViewModel, args.Window);
-
-            if (transformViewModel.DialogResult != true)
-                return;
-
-            args.Editor.ObjectChange(args.Editor.SelectedObject, ObjectChangeType.Change);
         }
 
         private static void AddCommand(string commandName, string friendlyName, CommandType type, Action<CommandArgs> command)

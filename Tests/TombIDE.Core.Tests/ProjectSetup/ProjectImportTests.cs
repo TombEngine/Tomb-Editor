@@ -6,6 +6,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
+using TombLib.LevelData.IO;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.ProjectSetup;
@@ -293,7 +294,7 @@ public class ProjectImportTests
 
 		Thread.Sleep(50);
 
-		Assert.IsFalse(Prj2GameSettings.Update(prj2, project));
+		Assert.IsFalse(Prj2GameSettings.Update(prj2, project).IsWritten);
 		Assert.AreEqual(before, File.GetLastWriteTimeUtc(prj2));
 	}
 
@@ -373,6 +374,24 @@ public class ProjectImportTests
 	}
 
 	[TestMethod]
+	public async Task ALevelThatIsRepairedWhenItIsUpdatedIsReportedOnce()
+	{
+		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
+		string old = fixture.Absolute("Levels/Salt Cellar/Salt Cellar.prj2");
+
+		Prj2Fixtures.AddGhostBlockOfAnOlderVersion(old);
+
+		ProjectImportResult result = await _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root)));
+
+		Assert.AreEqual(0, result.Failures.Count);
+		Assert.AreEqual(old, result.Repairs.Single().FilePath);
+		StringAssert.Contains(result.Repairs[0].Message, "ghost blocks on diagonal walls");
+		StringAssert.Contains(result.Repairs[0].Message, "[2, 3]");
+
+		Assert.IsNull(Prj2Loader.LoadFromPrj2(old, null, CancellationToken.None, new Prj2Loader.Settings()).RepairMessage, "The file holds the repaired level, so the level editor does not tell it.");
+	}
+
+	[TestMethod]
 	public async Task AnUpdatedFileIsReplacedWithoutATemporaryFileLeftBeside()
 	{
 		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
@@ -382,7 +401,7 @@ public class ProjectImportTests
 		ProjectImportResult result = await _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root)));
 
 		Assert.IsTrue(result.Prj2FilesUpdated >= 1);
-		Assert.IsFalse(Prj2GameSettings.Update(prj2, result.Project), "The file that was written has the settings");
+		Assert.IsFalse(Prj2GameSettings.Update(prj2, result.Project).IsWritten, "The file that was written has the settings");
 		CollectionAssert.AreEqual(filesBefore, FilesBeside(prj2), "No temporary file is left");
 	}
 

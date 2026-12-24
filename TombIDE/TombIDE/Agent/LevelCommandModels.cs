@@ -115,12 +115,14 @@ internal sealed record LevelScriptResult(
 /// <param name="Script">What the scripts hold about it.</param>
 /// <param name="ScriptProblem">Why it was not registered.</param>
 /// <param name="GameSettingsFailures">The files whose game settings were not set.</param>
+/// <param name="Repairs">The files whose level was repaired.</param>
 /// <param name="Fingerprint">The fingerprint of the project file.</param>
 internal sealed record LevelChangeResult(
 	[property: Description("The new level, as levels.list lists it.")] LevelInfo Level,
 	[property: Description("What the scripts hold about the level after the command.")] LevelScriptResult Script,
 	[property: Description("Why the level was not registered in the scripts when that was asked for, or nothing.")] string? ScriptProblem,
 	[property: Description("The .prj2 files whose game settings could not be set to those of the project, with the reason and, for a copy, the wads, textures and other files that it does not find from its new folder; the level is there anyway.")] IReadOnlyList<string> GameSettingsFailures,
+	[property: Description("The .prj2 files of an older Tomb Editor whose level was changed when it was read, each with what was changed and where. Tell the user: the files are written, so Tomb Editor does not say it again.")] IReadOnlyList<string> Repairs,
 	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);
 
 /// <summary>The arguments of <c>levels.rename</c>.</summary>

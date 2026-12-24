@@ -33,6 +33,13 @@ namespace TombLib.LevelData
         /// </summary>
         public bool HasDamagedData { get; set; }
 
+#nullable enable
+        /// <summary>
+        /// What the loader changed in this level because the version that saved it used it differently, as a text for the user, or <see langword="null"/> when it changed nothing.
+        /// </summary>
+        public string? RepairMessage { get; set; }
+#nullable restore
+
         public List<Room> ExistingRooms => Rooms.Where(r => r != null).ToList();
         public List<Room> VerticallyConnectedRooms => ExistingRooms.Where(r => r.Portals.Any(p => p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)).ToList();
 

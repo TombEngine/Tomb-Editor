@@ -59,6 +59,14 @@ public class EngineLimitsTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4, 16384)]
+    [DataRow(TRVersion.Game.TR5, 16384)]
+    [DataRow(TRVersion.Game.TRNG, 32767)]
+    [DataRow(TRVersion.Game.TRNGCE, 32767)]
+    public void ARoomFaceOfTr4AndTr5NamesFewerTextureInfosThanTheirCatalogsSay(TRVersion.Game version, int infos)
+        => Assert.AreEqual(infos, EngineSpec.Of(version).Limits.TextureInfos);
+
+    [TestMethod]
     public void TrxNamesEveryLimitThatItsClassicGameHas_SoNoLimitOfThatGameReachesIt()
     {
         foreach (TRVersion.Game game in TRVersion.AllVersions.Where(static game => game.IsTRX()))

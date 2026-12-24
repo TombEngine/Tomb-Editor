@@ -189,7 +189,7 @@ namespace TombEditor
         }
 
 #nullable enable
-        public static void EditColor(IWindowOwner? owner, IColorable obj, Action<Vector3>? newColorCallback = null)
+        public static void EditColor(IWindowOwner? owner, IColorable obj, Action<Vector3>? newColorCallback = null, bool recordUndo = true)
         {
             var originalColors = CaptureObjectColors(obj);
             var initialColor = obj.Color * 0.5f;
@@ -203,7 +203,7 @@ namespace TombEditor
 
                 if (selectedColor is { } color)
                 {
-                    if (obj is PositionBasedObjectInstance instance)
+                    if (recordUndo && obj is PositionBasedObjectInstance instance)
                         _editor.UndoManager.PushObjectPropertyChanged(instance);
 
                     ApplyObjectColor(obj, color * 2.0f);
@@ -692,42 +692,22 @@ namespace TombEditor
 
         public static void EditObject(ObjectInstance instance, IWindowOwner owner)
         {
-            if (instance is MoveableInstance)
+            if (instance is MoveableInstance moveable)
             {
                 if (instance.CanBeColored() && KeyboardState.ModifierKeys.HasFlag(Keys.Control))
-                    EditColor(owner, (MoveableInstance)instance);
+                    EditColor(owner, moveable);
                 else
-                {
-                    var moveableViewModel = new MoveableWindowViewModel((MoveableInstance)instance);
-
-                    DialogHost.Show(moveableViewModel, owner);
-
-                    if (moveableViewModel.DialogResult != true)
-                        return;
-                }
-
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
+                    ObjectWindowEditing.Edit(_editor, instance, new MoveableWindowViewModel(moveable), owner);
             }
-            else if (instance is StaticInstance)
+            else if (instance is StaticInstance staticMesh)
             {
                 // Use static editing dialog only for levels whose statics have an OCB for now (bypass it if Ctrl/Alt key is pressed)
                 if (instance.CanBeColored() && (!_editor.Level.Settings.Engine.Objects.HasStaticOcb || KeyboardState.ModifierKeys.HasFlag(Keys.Control)))
-                {
-                    EditColor(owner, (StaticInstance)instance);
-                }
+                    EditColor(owner, staticMesh);
                 else if (_editor.Level.Settings.Engine.Objects.HasStaticOcb)
-                {
-                    var staticViewModel = new StaticWindowViewModel((StaticInstance)instance);
-
-                    DialogHost.Show(staticViewModel, owner);
-
-                    if (staticViewModel.DialogResult != true)
-                        return;
-                }
+                    ObjectWindowEditing.Edit(_editor, instance, new StaticWindowViewModel(staticMesh), owner);
                 else
                     _editor.SendMessage("Light mode for this static mesh was set to dynamic. Color can't be edited.", PopupType.Info);
-
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
             }
             else if (instance is FlybyCameraInstance flybyCamera)
             {
@@ -735,49 +715,22 @@ namespace TombEditor
             }
             else if (instance is CameraInstance cameraInstance)
             {
-                var viewModel = new CameraWindowViewModel(cameraInstance);
-
-                DialogHost.Show(viewModel, owner);
-
-                if (viewModel.DialogResult != true)
-                    return;
-
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
+                ObjectWindowEditing.Edit(_editor, instance, new CameraWindowViewModel(cameraInstance), owner);
             }
             else if (instance is SpriteInstance spriteInstance)
             {
                 if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasRoomSprites, "Room sprite"))
                     return;
 
-                var spriteViewModel = new TombEditor.Features.Dialogs.Sprite.SpriteWindowViewModel(spriteInstance);
-                DialogHost.Show(spriteViewModel, owner);
-
-                if (spriteViewModel.DialogResult != true)
-                    return;
-
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
+                ObjectWindowEditing.Edit(_editor, instance, new TombEditor.Features.Dialogs.Sprite.SpriteWindowViewModel(spriteInstance), owner);
             }
             else if (instance is SinkInstance sinkInstance)
             {
-                var sinkViewModel = new SinkWindowViewModel(sinkInstance);
-
-                DialogHost.Show(sinkViewModel, owner);
-
-                if (sinkViewModel.DialogResult != true)
-                    return;
-
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
+                ObjectWindowEditing.Edit(_editor, instance, new SinkWindowViewModel(sinkInstance), owner);
             }
             else if (instance is SoundSourceInstance soundSourceInstance)
             {
-                var soundSourceViewModel = new SoundSourceWindowViewModel(soundSourceInstance);
-
-                DialogHost.Show(soundSourceViewModel, owner);
-
-                if (soundSourceViewModel.DialogResult != true)
-                    return;
-
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
+                ObjectWindowEditing.Edit(_editor, instance, new SoundSourceWindowViewModel(soundSourceInstance), owner);
             }
             else if (instance is TriggerInstance triggerInstance)
             {
@@ -787,28 +740,17 @@ namespace TombEditor
                     SelectRoom = r => _editor.SelectRoom(r)
                 };
 
-                DialogHost.Show(triggerVm, owner);
-
-                if (triggerVm.DialogResult != true)
-                    return;
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
+                ObjectWindowEditing.Edit(_editor, instance, triggerVm, owner);
             }
-            else if (instance is ImportedGeometryInstance)
+            else if (instance is ImportedGeometryInstance geometry)
             {
                 if (KeyboardState.ModifierKeys.HasFlag(Keys.Control))
-                    EditColor(owner, (ImportedGeometryInstance)instance);
+                    EditColor(owner, geometry);
                 else
                 {
-                    // The dialog changes the model of the instance, so the undo step of the settings carries the old model along.
-                    var modelUndo = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, (ImportedGeometryInstance)instance);
-                    var geometryViewModel = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, _editor.Level.Settings);
-                    DialogHost.Show(geometryViewModel, owner);
-
-                    if (geometryViewModel.DialogResult != true)
-                        return;
-                    _editor.UpdateLevelSettingsWithUndo(geometryViewModel.NewLevelSettings, modelUndo);
+                    var geometryViewModel = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindowViewModel(geometry, _editor.Level.Settings);
+                    ObjectWindowEditing.Edit(_editor, instance, geometryViewModel, owner, () => geometryViewModel.NewLevelSettings);
                 }
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
             }
             else if (instance is LightInstance)
             {
@@ -823,14 +765,7 @@ namespace TombEditor
             }
             else if (instance is MemoInstance memoInstance)
             {
-                var memoViewModel = new MemoWindowViewModel(memoInstance);
-
-                DialogHost.Show(memoViewModel, owner);
-
-                if (memoViewModel.DialogResult != true)
-                    return;
-
-                _editor.ObjectChange(instance, ObjectChangeType.Change);
+                ObjectWindowEditing.Edit(_editor, instance, new MemoWindowViewModel(memoInstance), owner);
             }
             else if (instance is PortalInstance portalInstance)
             {
@@ -855,6 +790,7 @@ namespace TombEditor
                 _editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
             else
             {
+                using var step = _editor.UndoManager.BeginObjectStep();
                 ObjectInstance instance = data.MergeGetSingleObject(_editor);
 
                 if (instance is ISpatial)
@@ -1439,6 +1375,8 @@ namespace TombEditor
 
         public static void MakeNewRoom(int index, bool select = true)
         {
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, []);
+
             Room newRoom = new Room(_editor.Level,
                         _editor.Settings.Get(Settings.GeneralSettings.DefaultNewRoomSize),
                         _editor.Settings.Get(Settings.GeneralSettings.DefaultNewRoomSize),
@@ -1447,7 +1385,6 @@ namespace TombEditor
 
             _editor.Level.Rooms[index] = newRoom;
             _editor.RoomListChange();
-            _editor.UndoManager.PushRoomCreated(newRoom);
 
             if (select)
                 _editor.SelectRoom(newRoom);
@@ -1455,6 +1392,8 @@ namespace TombEditor
             // Make border wall grids, as in dxtre3d
             if (_editor.Settings.Get(Settings.GeneralSettings.GridNewRoom))
                 GridWallsOfNewRoom(newRoom, newRoom.LocalArea);
+
+            undo.Push();
         }
 
         /// <summary>
@@ -2101,7 +2040,7 @@ namespace TombEditor
             VectorInt2 size = maxSectorPos - minSectorPos + new VectorInt2(2, 2);
             int maxSize = _editor.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
             if (size.X >= maxSize || size.Y >= maxSize)
-                if (!confirmOversize(size, maxSize))
+                if (!confirmOversize(size + VectorInt2.One, maxSize))
                     return null;
 
             // Create new room and start merging
@@ -2606,15 +2545,19 @@ namespace TombEditor
                         return light.Color;
                     }
 
-                    _editor.UndoManager.PushObjectPropertyChanged(light);
-
                     var initialColor = light.Color;
+                    var undoInstance = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, light);
                     var picker = ServiceLocator.ResolveService<IColorPickerService>();
                     var selectedColor = picker.PickColor(initialColor * 0.5f, color => {
                         UpdateLight<Vector3>((item, value) => item.Color == value, (item, value) => item.Color = value,
                             _ => color * 2.0f);
                     });
-                    return selectedColor is { } color ? color * 2.0f : initialColor;
+
+                    if (selectedColor is not { } color || color * 2.0f == initialColor)
+                        return initialColor;
+
+                    _editor.UndoManager.Push(undoInstance);
+                    return color * 2.0f;
                 });
         }
 
@@ -2630,10 +2573,13 @@ namespace TombEditor
                 return false;
             }
 
-            var whatLoaded = PrepareSettingsForBuild(level.Settings);
+            string[] whatLoaded = [];
 
-            if (!string.IsNullOrEmpty(whatLoaded))
-                _editor.SendMessage(whatLoaded, PopupType.Info);
+            if (CommandRefusedException.ReportOn(_editor, () => whatLoaded = LevelBuildServices.Prepare(_editor)))
+                return false;
+
+            if (whatLoaded.Length > 0)
+                _editor.SendMessage(string.Join("\n", whatLoaded), PopupType.Info);
 
             {
                 var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("Build level", autoCloseWhenDone, false,
@@ -3641,11 +3587,9 @@ namespace TombEditor
                         return false;
                     }
 
-                    IReadOnlyList<string> warnings = LevelFileServices.For(_editor).Install(newLevel, fileName);
+                    LevelFileInteractiveCommands.InstallOpened(owner, _editor, newLevel, fileName);
                     newLevel = null;
 
-                    foreach (string warning in warnings)
-                        _editor.SendMessage(warning, PopupType.Warning);
                     return true;
                 }
             }

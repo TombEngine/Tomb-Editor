@@ -42,6 +42,14 @@ public partial class LuaPropertyGridControl : UserControl
         if (sender is not ColorPickerButton button || button.DataContext is not LuaPropertyRowViewModel row)
             return;
 
+        if (ViewModel is { } viewModel)
+            viewModel.Edit(row, () => PickColor(row));
+        else
+            PickColor(row);
+    }
+
+    private void PickColor(LuaPropertyRowViewModel row)
+    {
         var initialColor = new Vector3(row.ColorR, row.ColorG, row.ColorB) / 255.0f;
         var result = _colorPicker.PickColor(initialColor, color => SetColor(row, color));
         SetColor(row, result ?? initialColor);

@@ -8,6 +8,7 @@ using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombLib.LevelData.Compilers;
 
@@ -27,13 +28,13 @@ public static class RoomGeometryStatistics
         faces = 0;
         vertices = 0;
 
-        bool hasDoubleSidedFaces = room.Level.Settings.Engine.Textures.HasDoubleSidedFaces;
+        bool hasFaceForEachSide = room.Level.Settings.Engine.Textures.HasFaceForEachSide;
 
         // Add room's own geometry
 
         foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, GetMaxTexCoordSpan(room.Level), reporter: null))
         {
-            var copyFace = !hasDoubleSidedFaces && face.Texture.DoubleSided;
+            var copyFace = hasFaceForEachSide && face.Texture.DoubleSided;
 
             roomVertexMerger.GetOrAdd(face.Corner0, 0);
             roomVertexMerger.GetOrAdd(face.Corner1, 1);
@@ -82,7 +83,17 @@ public static class RoomGeometryStatistics
                 roomVertices.Add(trVertex);
             }
 
-            faces += wadStatic.Mesh.Polys.Count;
+            foreach (WadPolygon poly in wadStatic.Mesh.Polys)
+            {
+                // A polygon with fewer than three corners shows nothing, and the compilers of the classic engines leave it out.
+                if (new[] { poly.Index0, poly.Index1, poly.Index2, poly.Index3 }.Distinct().Count() < 3)
+                    continue;
+
+                faces++;
+
+                if (hasFaceForEachSide && poly.Texture.DoubleSided)
+                    faces++;
+            }
         }
 
         // Add geometry imported objects
@@ -138,7 +149,7 @@ public static class RoomGeometryStatistics
                         ushort index1 = (ushort)(indexList[j + baseIndex + 1]);
                         ushort index2 = (ushort)(indexList[j + baseIndex + 2]);
 
-                        var copyFace = !hasDoubleSidedFaces && submesh.Key.DoubleSided;
+                        var copyFace = hasFaceForEachSide && submesh.Key.DoubleSided;
 
                         faces++;
 

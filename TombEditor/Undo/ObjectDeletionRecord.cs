@@ -250,9 +250,8 @@ internal sealed class ObjectDeletionRecord
         return true;
     }
 
-    // A restored trigger must not point at an object or a room that is gone from the level: an edit that has no undo step (deleting the objects of
-    // some rooms, deleting what is missing) can have removed it after the delete that this record belongs to. The objects of this record count as
-    // present, because the restore brings them back first.
+    // A restored trigger must not point at an object or a room that is gone from the level: an edit that has no undo step can have
+    // removed it after the delete that this record belongs to. The objects of this record count as present, because the restore brings them back first.
     private bool AllReferencesExist(TriggerInstance trigger)
         => ReferenceExists(trigger.Target) && ReferenceExists(trigger.Timer) && ReferenceExists(trigger.Extra);
 

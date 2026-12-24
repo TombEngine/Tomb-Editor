@@ -1410,7 +1410,7 @@ None.
 | `moves.climbableWalls` | boolean | Whether the editor offers climbable walls (the climbable sector flags) for this game version; TR1 has none. |
 | `moves.monkeySwing` | boolean | Whether the editor offers monkey swing ceilings (the monkey sector flag) for this game version; the third game added them, and TR1X and TR2X have them too. |
 | `limits` | object | The limits of the engine of the level, as the level compiler checks them. |
-| `limits.roomSize` | integer or null | The size, in sectors with the border walls, that each side of a room must stay below; the compiler warns that a room of this size or larger may not draw right (32 in the classic engines: at most 31 sectors, 29 inside the walls). Null for no limit. |
+| `limits.roomSize` | integer or null | The most sectors of each side of a room, with the border walls (32 in the classic engines: 30 inside the walls). The far walls of a larger room turn up on its wrong side in the game, and the compiler warns. Null for no limit. |
 | `limits.roomCount` | integer or null | The most rooms a level holds, flip rooms included. |
 | `limits.verticalRoomCount` | integer or null | How many of the first rooms (by slot, after the compiler's sorting of vertically connected rooms) floor and ceiling portals can lead to; a passable vertical portal to a room further down is dropped. Null for no limit. |
 | `limits.moveableCount` | integer or null | The most moveables (enemies, pickups, doors, switches and other items; TR4 and later count AI objects apart) before the game may crash. Null for no limit. |
@@ -3541,6 +3541,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `ghostBlock.ceiling.xpZn` | integer | The offset of the corner of the higher X and the lower Z, in units. |
 | `ghostBlock.ceiling.xpZp` | integer | The offset of the corner of the higher X and the higher Z, in units. |
 | `ghostBlock.ceiling.xnZp` | integer | The offset of the corner of the lower X and the higher Z, in units. |
+| `ghostBlock.cornersWithoutEffect` | string or null | The corners whose offsets have no effect because they are hidden in a wall, separated by commas: the one in the solid half of a diagonal wall, all four of a full wall. The offsets are kept for when the wall is removed. Null when all four act. |
 | `triggeredBy` | array of object | The triggers that point at the object, each as triggers.list shows it: its room, its index, the fingerprint of the object list of its room (the address the objects commands take) and its type, target and parameters; empty when none does. |
 | `triggeredBy[].object` | object | The trigger as objects.list shows it: its room, its index in the object list of the room, its sectors and the words that the editor uses for it. |
 | `triggeredBy[].object.room` | integer | The slot of the room of the object. |
@@ -3834,7 +3835,7 @@ Adds an object of a kind (camera, flyby camera, sprite, sink, memo, ghost block,
 
 **Add ghost blocks**. Action, recommended: Auto runs it without asking.
 
-Adds a ghost block to each sector of an area of a room that has none and is not a wall.
+Adds a ghost block to each sector of an area of a room that has none and is not a full wall. On a diagonal wall it moves the floor and ceiling of the open half.
 
 **Arguments**
 
@@ -4293,6 +4294,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.ghostBlock.ceiling.xpZn` | integer | The offset of the corner of the higher X and the lower Z, in units. |
 | `object.ghostBlock.ceiling.xpZp` | integer | The offset of the corner of the higher X and the higher Z, in units. |
 | `object.ghostBlock.ceiling.xnZp` | integer | The offset of the corner of the lower X and the higher Z, in units. |
+| `object.ghostBlock.cornersWithoutEffect` | string or null | The corners whose offsets have no effect because they are hidden in a wall, separated by commas: the one in the solid half of a diagonal wall, all four of a full wall. The offsets are kept for when the wall is removed. Null when all four act. |
 | `object.triggeredBy` | array of object | The triggers that point at the object, each as triggers.list shows it: its room, its index, the fingerprint of the object list of its room (the address the objects commands take) and its type, target and parameters; empty when none does. |
 | `object.triggeredBy[].object` | object | The trigger as objects.list shows it: its room, its index in the object list of the room, its sectors and the words that the editor uses for it. |
 | `object.triggeredBy[].object.room` | integer | The slot of the room of the object. |
@@ -6980,7 +6982,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 | Field | Type | Description |
 |---|---|---|
 | `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level. |
-| `maxGroup` | integer | The highest flip group that the editor offers for the game version: 254 in Tomb Engine, 9 in TRX when the level uses the flip groups of TRX, 14 otherwise. |
+| `maxGroup` | integer | The highest flip group that the editor offers for the game version: 254 in Tomb Engine, 9 in TR4 and in TRX when the level uses the flip groups of TRX, 0 in TR1, TR2 and TR3, where all rooms flip together, 14 otherwise. |
 | `freeSlots` | integer | The number of free room slots; each new flip room takes one. |
 | `groups` | array of object | The groups of the page, in the order of their numbers. |
 | `groups[].group` | integer | The number of the group, from 0. |
@@ -7064,7 +7066,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 
 **Add flip room**. Action, recommended: Auto runs it without asking.
 
-Gives a room a flip room in a flip group, as the room options panel does: a copy of the room with the objects that flip rooms keep, in a free slot. Refused for a room that is already in a pair, when no slot is free, or for a group above the highest of the game version (254 in Tomb Engine, 9 in TRX with its flip groups, 14 otherwise). Answers the pair. One undo step; leaves the selection alone.
+Gives a room a flip room in a flip group, as the room options panel does: a copy of the room with the objects that flip rooms keep, in a free slot. Refused for a room that is already in a pair, when no slot is free, or for a group above the highest of the game version (254 in Tomb Engine, 9 in TR4 and in TRX with its flip groups, 0 in TR1, TR2 and TR3, where all rooms flip together, 14 otherwise). Answers the pair. One undo step; leaves the selection alone.
 
 **Arguments**
 
@@ -7322,7 +7324,7 @@ Adds a flyby camera to a sequence over the middle of a sector of a room, at a he
 | `room` | integer | yes |  | The slot of the room. |
 | `x` | integer | yes |  | The sector column in the room, from 0; the camera is placed over the middle of the sector. |
 | `z` | integer | yes |  | The sector row in the room, from 0. |
-| `sequence` | integer | yes |  | The sequence, from 0 to 255. |
+| `sequence` | integer | yes |  | The sequence, from 0 to 7 in TR4, to 15 in TR5 and to 255 in the others. |
 | `height` | number | no | `0` | The height of the camera above the floor at the middle of the sector, in world units (256 are a click); 0 by default, where the editor places it. |
 | `number` | integer or null | no |  | The number of the camera in its sequence, from 0 to 255; the cameras of the sequence from this number on move up by one. Left out, the camera comes last. |
 | `rotation` | object or null | no |  | The rotation in degrees; left out, that of the camera before it in the sequence, as the editor copies it, or none for the first camera. |
@@ -7382,7 +7384,7 @@ Adds a flyby camera to a sequence over the middle of a sector of a room, at a he
 
 **Edit flyby camera**. Action, recommended: Auto runs it without asking.
 
-Changes a flyby camera: its sequence and number (0 to 255), timer, speed (0 to about 100), field of view (0 to 179.99 degrees), rotation in degrees, flags (all of them, or bits to set and clear) and depth of field (Tomb Engine only). Reports a number that another camera of the sequence has. One undo step, or none when the camera already had the values.
+Changes a flyby camera: its sequence (0 to 7 in TR4, to 15 in TR5, to 255 in the others), its number (0 to 255), timer, speed (0 to about 100), field of view (0 to 179.99 degrees), rotation in degrees, flags (all of them, or bits to set and clear) and depth of field (Tomb Engine only). Reports a number that another camera of the sequence has. One undo step, or none when the camera already had the values.
 
 **Arguments**
 
@@ -7394,7 +7396,7 @@ Changes a flyby camera: its sequence and number (0 to 255), timer, speed (0 to a
 | `camera.fingerprint` | string or null | no |  | The fingerprint that objects.list returned for the room. The command refuses when the object list changed since. |
 | `camera.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
 | `camera.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
-| `sequence` | integer or null | no |  | The new sequence, from 0 to 255; left out, it stays. |
+| `sequence` | integer or null | no |  | The new sequence, from 0 to 7 in TR4, to 15 in TR5 and to 255 in the others; left out, it stays. |
 | `number` | integer or null | no |  | The new number in the sequence, from 0 to 255; the other cameras keep theirs, so a number that another camera has is reported. Left out, it stays. |
 | `timer` | integer or null | no |  | The new timer, from -32768 to 32767; left out, it stays. |
 | `speed` | number or null | no |  | The new speed, from 0 to about 100; left out, it stays. |

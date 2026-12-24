@@ -105,11 +105,11 @@ public sealed class ProjectImporter : IProjectImporter
 		if (plugins is not null)
 			_ = Directory.CreateDirectory(plugins);
 
-		(int updated, IReadOnlyList<Prj2UpdateFailure> failures) = await UpdateGameSettingsAsync(project, levels, progress, cancellationToken).ConfigureAwait(false);
+		(int updated, IReadOnlyList<Prj2UpdateFailure> failures, IReadOnlyList<Prj2Repair> repairs) = await UpdateGameSettingsAsync(project, levels, progress, cancellationToken).ConfigureAwait(false);
 
 		await _writer.WriteAsync(file, document, cancellationToken).ConfigureAwait(false);
 
-		return new ProjectImportResult(project, backup, updated, failures);
+		return new ProjectImportResult(project, backup, updated, failures, repairs);
 	}
 
 	private EngineDefinition ResolveEngine(ImportProjectRequest request)
@@ -142,13 +142,14 @@ public sealed class ProjectImporter : IProjectImporter
 		return FolderPaths.Normalize(string.IsNullOrWhiteSpace(chosen) ? Path.Combine(root, defaultFolder) : chosen.Trim());
 	}
 
-	private static Task<(int Updated, IReadOnlyList<Prj2UpdateFailure> Failures)> UpdateGameSettingsAsync(Project project, string levels, IProgress<ProjectImportProgress>? progress, CancellationToken cancellationToken)
+	private static Task<(int Updated, IReadOnlyList<Prj2UpdateFailure> Failures, IReadOnlyList<Prj2Repair> Repairs)> UpdateGameSettingsAsync(Project project, string levels, IProgress<ProjectImportProgress>? progress, CancellationToken cancellationToken)
 		=> Task.Run(() => UpdateGameSettings(project, levels, progress, cancellationToken), cancellationToken);
 
-	private static (int Updated, IReadOnlyList<Prj2UpdateFailure> Failures) UpdateGameSettings(Project project, string levels, IProgress<ProjectImportProgress>? progress, CancellationToken cancellationToken)
+	private static (int Updated, IReadOnlyList<Prj2UpdateFailure> Failures, IReadOnlyList<Prj2Repair> Repairs) UpdateGameSettings(Project project, string levels, IProgress<ProjectImportProgress>? progress, CancellationToken cancellationToken)
 	{
 		IReadOnlyList<string> files = Prj2Files.ListLevelFiles(levels, includeSubfolders: true);
 		var failures = new List<Prj2UpdateFailure>();
+		var repairs = new List<Prj2Repair>();
 		int updated = 0;
 		int processed = 0;
 
@@ -160,8 +161,13 @@ public sealed class ProjectImporter : IProjectImporter
 
 			try
 			{
-				if (Prj2GameSettings.Update(prj2, project, cancellationToken: cancellationToken))
+				Prj2UpdateResult result = Prj2GameSettings.Update(prj2, project, cancellationToken: cancellationToken);
+
+				if (result.IsWritten)
 					updated++;
+
+				if (result.Repair is { } repair)
+					repairs.Add(repair);
 			}
 			catch (Exception exception) when (exception is not OperationCanceledException)
 			{
@@ -174,6 +180,6 @@ public sealed class ProjectImporter : IProjectImporter
 			progress?.Report(new ProjectImportProgress(processed, files.Count, prj2));
 		}
 
-		return (updated, failures);
+		return (updated, failures, repairs);
 	}
 }

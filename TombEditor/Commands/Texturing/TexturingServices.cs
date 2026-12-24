@@ -497,8 +497,14 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         if (!settings.Engine.Textures.FootStepSounds.Contains(arguments.Sound))
         {
+            string sound = EnumNames.Of(arguments.Sound);
+            string last = EnumNames.Of(settings.Engine.Textures.LastFootStepSound);
+
             throw new CommandRefusedException(
-                $"The footstep sound {EnumNames.Of(arguments.Sound)} is for Tomb Engine levels only; {version} levels have the sounds up to {EnumNames.Of(TextureFootStep.Type.Custom2)}.", PopupType.Info);
+                arguments.Sound > TextureFootStep.Type.Custom2
+                    ? $"The footstep sound {sound} is for Tomb Engine levels only; {version} levels have the sounds up to {last}."
+                    : $"{version} levels do not have the footstep sound {sound}; they have the sounds up to {last}.",
+                PopupType.Info);
         }
 
         (int index, RectangleInt2 pixels, TextureTileRange tiles) = GetTileArea(settings, arguments.Area, LevelTexture.FootStepSoundGranularity, static texture => (texture.FootStepSoundWidth, texture.FootStepSoundHeight));

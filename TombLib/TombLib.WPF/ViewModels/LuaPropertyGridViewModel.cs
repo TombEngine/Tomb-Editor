@@ -57,6 +57,37 @@ public partial class LuaPropertyGridViewModel : ObservableObject
     public event EventHandler? PropertyValueChanged;
 
     /// <summary>
+    /// Fired when an edit that tried out several values has ended (see <see cref="Edit"/>). The sender is the edited row ViewModel.
+    /// </summary>
+    public event EventHandler? EditEnded;
+
+    /// <summary>
+    /// Gets a value indicating whether an edit is open whose values are only tried out so far.
+    /// </summary>
+    public bool IsEditOpen { get; private set; }
+
+    /// <summary>
+    /// Runs an edit of one row that tries out several values before it ends with the chosen one, such as the color picker. Every value fires <see cref="PropertyValueChanged"/>, and
+    /// <see cref="EditEnded"/> tells a host with an undo history that the values belong together.
+    /// </summary>
+    /// <param name="row">The edited row.</param>
+    /// <param name="edit">The edit.</param>
+    public void Edit(LuaPropertyRowViewModel row, Action edit)
+    {
+        IsEditOpen = true;
+
+        try
+        {
+            edit();
+        }
+        finally
+        {
+            IsEditOpen = false;
+            EditEnded?.Invoke(row, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
     /// Status message displayed when the property grid is empty.
     /// </summary>
     [ObservableProperty]

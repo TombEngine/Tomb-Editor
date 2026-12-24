@@ -40,7 +40,7 @@ public sealed record FlipGroupInfo(
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record FlipMapListResult(
     [property: Description("The game version of the level.")] TRVersion.Game Engine,
-    [property: Description("The highest flip group that the editor offers for the game version: 254 in Tomb Engine, 9 in TRX when the level uses the flip groups of TRX, 14 otherwise.")] int MaxGroup,
+    [property: Description("The highest flip group that the editor offers for the game version: 254 in Tomb Engine, 9 in TR4 and in TRX when the level uses the flip groups of TRX, 0 in TR1, TR2 and TR3, where all rooms flip together, 14 otherwise.")] int MaxGroup,
     [property: Description("The number of free room slots; each new flip room takes one.")] int FreeSlots,
     [property: Description("The groups of the page, in the order of their numbers.")] IReadOnlyList<FlipGroupInfo> Groups,
     [property: Description("The number of groups that a room or a trigger uses (or 1 or 0 with a group named).")] int Total,

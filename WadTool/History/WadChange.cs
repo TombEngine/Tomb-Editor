@@ -36,14 +36,14 @@ public sealed class WadChange : IDisposable
     private readonly IReadOnlyList<AnimatedTextureSet> _animatedSetsBefore;
     private bool _finished;
 
-    internal WadChange(WadHistory history, Wad2? wad, string description, IEnumerable<WadMesh>? meshes, WadMeshParts parts)
+    internal WadChange(WadHistory history, Wad2? wad, string description, IEnumerable<WadMesh>? meshes, WadMeshParts parts, IReadOnlyList<AnimatedTextureSet>? animatedSetsBefore = null)
     {
         _history = history;
         _wad = wad;
         _description = description;
         _before = wad is null ? [] : Snapshot(wad);
         _meshesBefore = [.. (meshes ?? []).Distinct().Select(mesh => MeshState.Take(mesh, parts))];
-        _animatedSetsBefore = wad is null ? [] : CopySets(wad);
+        _animatedSetsBefore = animatedSetsBefore ?? (wad is null ? [] : CopySets(wad));
 
         _history.BeginRecording();
     }

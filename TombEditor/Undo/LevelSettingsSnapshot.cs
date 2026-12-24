@@ -167,6 +167,13 @@ public sealed class LevelSettingsSnapshot
     }
 
     /// <summary>
+    /// Gives the snapshot copies of the animated texture sets that the step applied, for a window that goes on writing into the sets of the level. Call it after
+    /// <see cref="RecordApplied"/>.
+    /// </summary>
+    public void DetachAppliedSets()
+        => _appliedSets = _appliedSets?.ConvertAll(static set => set.Clone());
+
+    /// <summary>
     /// Returns whether the snapshot holds the same values as the given settings. Settings that belong to other parts of the editor
     /// are not compared.
     /// </summary>

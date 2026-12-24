@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombLib.LevelData.Cameras;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -115,7 +116,8 @@ namespace TombLib.LevelData.Compilers
             int texInfoLimit = _limits[Limit.TexInfos];
 
             if (_textureInfoManager.TexInfoCount > texInfoLimit)
-                _progressReporter.ReportWarn("TexInfo number overflow, maximum is " + texInfoLimit + ". Please reduce level complexity.");
+                _progressReporter.ReportWarn("Level has " + _textureInfoManager.TexInfoCount + " texture infos, but " + _level.Settings.Engine.Name + " has room for " + texInfoLimit +
+                    ". Some faces, above all those of rooms, may show wrong textures. Cut the textures into fewer different areas, or use fewer objects and animated textures.");
 
             cancelToken.ThrowIfCancellationRequested();
 
@@ -263,23 +265,29 @@ namespace TombLib.LevelData.Compilers
             _flyByCameras.Sort(new tr4_flyby_camera.ComparerFlyBy());
             FlybyCameraEntry.ReportDuplicates(_flyByCameras.Select(camera => ((int)camera.Sequence, (int)camera.Index)), _progressReporter);
 
+            foreach (string problem in FlybyLimits.Describe(_level.Settings, [.. _cameraTables.FlybyCameras.Keys]))
+                _progressReporter.ReportWarn(problem);
+
             ReportProgress(47, "    Number of cameras: " + _cameraTables.Cameras.Count);
             ReportProgress(47, "    Number of flyby cameras: " + _flyByCameras.Count);
             ReportProgress(47, "    Number of sinks: " + _cameraTables.Sinks.Count);
         }
 
-        // A sniper camera is locked and has no glide out; the others are locked or not and may glide out.
-        private static ushort CameraFlags(CameraInstance instance)
+        // A sniper camera is locked and has no glide out; the others are locked or not and may glide out. Values of another engine that this one does not read are left out.
+        private ushort CameraFlags(CameraInstance instance)
         {
-            if (instance.CameraMode == CameraInstanceMode.Sniper)
+            CameraRules rules = _level.Settings.Engine.Cameras;
+            CameraInstanceMode mode = rules.ModesInFile.TryGetValue(instance.CameraMode, out CameraInstanceMode inFile) ? inFile : instance.CameraMode;
+
+            if (mode == CameraInstanceMode.Sniper)
                 return 0x3;
 
             ushort flags = 0x0;
 
-            if (instance.CameraMode == CameraInstanceMode.Locked)
+            if (mode == CameraInstanceMode.Locked)
                 flags = 0x1;
 
-            if (instance.GlideOut)
+            if (instance.GlideOut && rules.WritesGlideOut)
                 flags |= 0x4;
 
             return flags;
@@ -397,10 +405,10 @@ namespace TombLib.LevelData.Compilers
             int maxSafeItemCount = _limits[Limit.ItemSafeCount];
             int maxItemCount     = _limits[Limit.ItemMaxCount];
 
-            if (_items.Count >= maxItemCount)
+            if (_items.Count > maxItemCount)
                 _progressReporter.ReportWarn("Level has more than " + maxItemCount + " moveables. This may lead to crash.");
 
-            if (_items.Count >= maxSafeItemCount)
+            if (_items.Count > maxSafeItemCount)
                 _progressReporter.ReportWarn("Moveable count is beyond " + maxSafeItemCount + ", which may lead to savegame handling issues.");
         }
 

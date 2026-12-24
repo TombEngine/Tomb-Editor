@@ -1,0 +1,1099 @@
+== TR1 ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 0):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 0):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TR2 ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 0):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 0):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TR3 ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 6):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 6):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TR4 ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 6):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 6):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TR5 ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 6):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 6):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TR1X ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 0):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 0):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TR2X ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 0):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 0):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TR3X ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 6):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 6):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TRNG ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 6):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 6):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TRNGCE ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38
+overlaps: 40
+  0: 0x0001
+  1: 0x0003
+  2: 0x8004
+  3: 0x0000
+  4: 0x0002
+  5: 0x0003
+  6: 0x8005
+  7: 0x0001
+  8: 0x0003
+  9: 0x8004
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8004
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8005
+  18: 0x0001
+  19: 0x8004
+  20: 0x0007
+  21: 0x0009
+  22: 0x800A
+  23: 0x0006
+  24: 0x0008
+  25: 0x0009
+  26: 0x800B
+  27: 0x0007
+  28: 0x0009
+  29: 0x800A
+  30: 0x0006
+  31: 0x0007
+  32: 0x0008
+  33: 0x800A
+  34: 0x0006
+  35: 0x0008
+  36: 0x0009
+  37: 0x800B
+  38: 0x0007
+  39: 0x800A
+zones: 12
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  5: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  6: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  8: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  9: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  10: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+  11: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  FloorBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 6):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 6):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .
+
+== TombEngine ==
+rooms in compiler order: 0 FloorBridge, 1 Pit0, 2 CeilingBridge, 3 Pit1
+warnings: 0
+boxes: 12
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=0 Flags=0
+  1: Zmin=1 Zmax=2 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=3 Flags=0
+  2: Zmin=1 Zmax=5 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=7 Flags=0
+  3: Zmin=2 Zmax=3 Xmin=3 Xmax=7 TrueFloor=-256 OverlapIndex=10 Flags=0
+  4: Zmin=3 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=14 Flags=0
+  5: Zmin=1 Zmax=5 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=18 Flags=0
+  6: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=20 Flags=0
+  7: Zmin=11 Zmax=12 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=23 Flags=0
+  8: Zmin=11 Zmax=15 Xmin=7 Xmax=9 TrueFloor=0 OverlapIndex=27 Flags=0
+  9: Zmin=12 Zmax=13 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=30 Flags=0
+  10: Zmin=13 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=34 Flags=0
+  11: Zmin=11 Zmax=15 Xmin=3 Xmax=7 TrueFloor=2048 OverlapIndex=38 Flags=0
+overlaps: 40
+  0: Box=1 Flags=0
+  1: Box=3 Flags=16384
+  2: Box=4 Flags=32768
+  3: Box=0 Flags=0
+  4: Box=2 Flags=0
+  5: Box=3 Flags=0
+  6: Box=5 Flags=49152
+  7: Box=1 Flags=0
+  8: Box=3 Flags=16384
+  9: Box=4 Flags=32768
+  10: Box=0 Flags=16384
+  11: Box=1 Flags=0
+  12: Box=2 Flags=16384
+  13: Box=4 Flags=32768
+  14: Box=0 Flags=0
+  15: Box=2 Flags=0
+  16: Box=3 Flags=0
+  17: Box=5 Flags=49152
+  18: Box=1 Flags=16384
+  19: Box=4 Flags=49152
+  20: Box=7 Flags=0
+  21: Box=9 Flags=16384
+  22: Box=10 Flags=32768
+  23: Box=6 Flags=0
+  24: Box=8 Flags=0
+  25: Box=9 Flags=0
+  26: Box=11 Flags=49152
+  27: Box=7 Flags=0
+  28: Box=9 Flags=16384
+  29: Box=10 Flags=32768
+  30: Box=6 Flags=16384
+  31: Box=7 Flags=0
+  32: Box=8 Flags=16384
+  33: Box=10 Flags=32768
+  34: Box=6 Flags=0
+  35: Box=8 Flags=0
+  36: Box=9 Flags=0
+  37: Box=11 Flags=49152
+  38: Box=7 Flags=16384
+  39: Box=10 Flags=49152
+zones: 12
+  0: 1 1 1 1 1 1 | 1 1 1 1 1 1
+  1: 2 2 1 2 2 1 | 2 2 1 2 2 1
+  2: 1 1 1 1 1 1 | 1 1 1 1 1 1
+  3: 1 1 1 1 1 1 | 1 1 1 1 1 1
+  4: 2 2 1 2 2 1 | 2 2 1 2 2 1
+  5: 2 2 1 2 2 1 | 2 2 1 2 2 1
+  6: 3 3 2 3 3 2 | 3 3 2 3 3 2
+  7: 4 4 2 4 4 2 | 4 4 2 4 4 2
+  8: 3 3 2 3 3 2 | 3 3 2 3 3 2
+  9: 3 3 2 3 3 2 | 3 3 2 3 3 2
+  10: 4 4 2 4 4 2 | 4 4 2 4 4 2
+  11: 4 4 2 4 4 2 | 4 4 2 4 4 2
+sector boxes:
+  FloorBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   4   4   4   4   2   2   .
+      .   0   0   3   3   3   3   2   2   .
+      .   0   0   1   1   1   1   2   2   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit0 (footstep sounds 0):
+      .   .   .   .   .   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   5   5   5   5   .
+      .   .   .   .   .   .
+  CeilingBridge (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6  10  10  10  10   8   8   .
+      .   6   6   9   9   9   9   8   8   .
+      .   6   6   7   7   7   7   8   8   .
+      .   .   .   .   .   .   .   .   .   .
+  Pit1 (footstep sounds 0):
+      .   .   .   .   .   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .  11  11  11  11   .
+      .   .   .   .   .   .

@@ -152,6 +152,18 @@ internal sealed class InputWindow : IDisposable
         Flush();
     }
 
+    /// <summary>Changes the text of a number box and takes it over with Enter. The keyboard stays in the box.</summary>
+    /// <param name="parent">The element that has the box.</param>
+    /// <param name="property">The property of the view model that the box shows.</param>
+    /// <param name="text">The text.</param>
+    public void TypeAndEnter(DependencyObject parent, string property, string text)
+    {
+        NumericUpDown box = Type(parent, property, text);
+
+        Assert.IsFalse(Press(Key.Enter));
+        box.TextBox!.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+    }
+
     /// <summary>Holds a modifier key for the code that asks the keyboard, not an event, for its state.</summary>
     /// <param name="modifier">Control or Shift.</param>
     /// <param name="action">What happens while the key is held.</param>

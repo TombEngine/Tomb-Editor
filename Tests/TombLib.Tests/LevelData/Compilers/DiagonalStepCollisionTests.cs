@@ -215,6 +215,47 @@ public class DiagonalStepCollisionTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void AGhostBlockOnADiagonalWallMovesTheFloorAndTheCeilingInFrontOfIt(TRVersion.Game game)
+    {
+        // The offsets in clicks at the two ends of the diagonal and at the apex.
+        (int First, int Second, int Apex)[] offsets = [(1, 1, 1), (0, 0, 2), (3, 3, 0), (0, 2, 1), (-1, -3, 0)];
+
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach ((int first, int second, int apex) in offsets)
+            {
+                foreach (bool detached in new[] { false, true })
+                {
+                    var floor = new Corners(2, 2, 2, 2).With(Apex(split), 0);
+                    var ceiling = new Corners(10, 10, 10, 10).With(Apex(split), 12);
+
+                    // The offset in the solid half has no effect.
+                    var ghostBlock = new Corners(9, 9, 9, 9).With(DiagonalEnd(split, first: true), first).With(DiagonalEnd(split, first: false), second).With(Apex(split), apex);
+
+                    Room room = BuildRoom(game, builder => builder
+                        .DiagonalWall(X, Z, split)
+                        .FloorCorners(X, Z, floor.XnZp * Click, floor.XpZp * Click, floor.XpZn * Click, floor.XnZn * Click, split)
+                        .CeilingCorners(X, Z, ceiling.XnZp * Click, ceiling.XpZp * Click, ceiling.XpZn * Click, ceiling.XnZn * Click, split)
+                        .GhostBlock(X, Z, ghostBlock.ToSurface(Click), ghostBlock.ToSurface(-Click)));
+
+                    if (detached)
+                    {
+                        DetachStepHalf(room, isCeiling: false, riseAtLowXEnd: -2, riseAtHighXEnd: -1);
+                        DetachStepHalf(room, isCeiling: true, riseAtLowXEnd: 2, riseAtHighXEnd: 1);
+                    }
+
+                    string message = $"{split} {ghostBlock} detached {detached}";
+                    var warnings = AssertCollisionMatchesRender(game, room, mainHalfOnly: false, message);
+                    Assert.AreEqual(0, warnings.Count, $"{message}: {string.Join(" ", warnings)}");
+                }
+            }
+        }
+    }
+
+    [TestMethod]
     public void TR2WarnsThatItCannotWriteADetachedStepHalf()
     {
         foreach (DiagonalSplit split in s_splits)
@@ -342,7 +383,10 @@ public class DiagonalStepCollisionTests
         _ => new Vector2(0.0f, 0.0f)
     };
 
-    /// <summary>Checks that the collision of the floor and the ceiling of the test sector has the height of every corner of the drawn triangles.</summary>
+    /// <summary>
+    /// Checks that the collision of the floor and the ceiling of the test sector has the height of every corner of the drawn triangles, moved by the offsets of
+    /// the ghost block of the sector.
+    /// </summary>
     /// <param name="mainHalfOnly">Whether to check only the main half of a diagonal step (the triangle with the split corner).</param>
     /// <returns>The warnings of the compiler.</returns>
     private static List<string> AssertCollisionMatchesRender(TRVersion.Game game, Room room, bool mainHalfOnly, string message)
@@ -377,7 +421,11 @@ public class DiagonalStepCollisionTests
                 foreach (Vector3 vertex in triangle)
                 {
                     float height = collision(vertex, inside);
-                    Assert.AreEqual(vertex.Y, height, 0.5f,
+                    SectorEdge corner = Enum.GetValues<SectorEdge>().First(edge => edge < SectorEdge.Count
+                        && CornerPosition(edge) == new Vector2(vertex.X, vertex.Z) / Level.SectorSizeUnit - new Vector2(X, Z));
+                    int offset = sector.GhostBlock?.GetActingOffsets(!isCeiling).GetHeight(corner) ?? 0;
+
+                    Assert.AreEqual(vertex.Y + offset, height, 0.5f,
                         $"{message}: {(isCeiling ? "ceiling" : "floor")} at ({vertex.X}, {vertex.Z}) in the {(isMainHalf ? "main" : "step")} half.");
                 }
             }
@@ -479,5 +527,8 @@ public class DiagonalStepCollisionTests
             SectorEdge.XpZn => this with { XpZn = height },
             _ => this with { XnZn = height }
         };
+
+        public SectorSurface ToSurface(int unit)
+            => new() { XnZp = XnZp * unit, XpZp = XpZp * unit, XpZn = XpZn * unit, XnZn = XnZn * unit };
     }
 }
