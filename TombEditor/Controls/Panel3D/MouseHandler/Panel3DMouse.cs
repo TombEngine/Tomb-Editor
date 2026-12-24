@@ -10,6 +10,7 @@ using System.Drawing;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
+using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.Graphics;
@@ -294,7 +295,7 @@ namespace TombEditor.Controls.Panel3D
                             continue;
                         }
 
-                        EditorActions.AddAndPlaceImportedGeometry(this, newSectorPicking.Pos, file);
+                        new ImportedGeometryFiles(_editor).Place(this, newSectorPicking.Pos, file);
                     }
                 }
             }

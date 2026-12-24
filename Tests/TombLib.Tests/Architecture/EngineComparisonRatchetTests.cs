@@ -32,7 +32,8 @@ public sealed class EngineComparisonRatchetTests
     [
         ("TombEditor/Commands/EnemyPathfinding/PathfindingServices.cs", 1, "The note that names the generator of the boxes, of which there are two."),
         ("TombEditor/Commands/LevelSetup/LevelSetupServices.cs", 4, "The engine that a level gets from its wads."),
-        ("TombEditor/EditorActions.cs", 6, "The choice of the compiler, and the engine that a level gets from its wads."),
+        ("TombEditor/EditorActions.cs", 1, "The choice of the compiler."),
+        ("TombEditor/LevelResources/LevelWadFiles.cs", 4, "The engine that a level gets from its wads."),
         ("TombEditor/TombLauncher.cs", 4, "How each engine is started."),
         ("TombLib/TombLib.Compilers/LevelData/Compilers/Pathfinding/PathfindingRules.cs", 1, "The choice of the generator of the boxes."),
         ("TombLib/TombLib.Compilers/LevelData/Compilers/Pathfinding/Preview/EnemyZoneNotes.cs", 1, "How far the enemies of TR1 drop, which nothing but the text of a note needs."),

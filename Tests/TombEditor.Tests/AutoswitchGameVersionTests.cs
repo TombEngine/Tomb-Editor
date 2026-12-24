@@ -1,4 +1,5 @@
 using TestSupport;
+using TombEditor.LevelResources;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -18,7 +19,7 @@ public class AutoswitchGameVersionTests
 
         editor.EditorEventRaised += events.Add;
 
-        bool switched = EditorActions.AutoswitchGameVersion(settings);
+        bool switched = new LevelWadFiles(editor).MatchGameVersion(settings);
 
         Assert.IsFalse(switched);
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
@@ -31,7 +32,7 @@ public class AutoswitchGameVersionTests
         using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
         var settings = editor.Level.Settings;
 
-        Assert.IsFalse(EditorActions.AutoswitchGameVersion(settings, []));
+        Assert.IsFalse(new LevelWadFiles(editor).MatchGameVersion(settings, []));
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
     }
 
@@ -43,7 +44,7 @@ public class AutoswitchGameVersionTests
 
         settings.Wads.Add(CreateWad(TRVersion.Game.TR3));
 
-        Assert.IsTrue(EditorActions.AutoswitchGameVersion(settings));
+        Assert.IsTrue(new LevelWadFiles(editor).MatchGameVersion(settings));
         Assert.AreEqual(TRVersion.Game.TR3, settings.GameVersion);
     }
 
@@ -54,7 +55,7 @@ public class AutoswitchGameVersionTests
         var settings = editor.Level.Settings;
         var incoming = new Wad2 { GameVersion = TRVersion.Game.TR2 };
 
-        Assert.IsTrue(EditorActions.AutoswitchGameVersion(settings, [incoming]));
+        Assert.IsTrue(new LevelWadFiles(editor).MatchGameVersion(settings, [incoming]));
         Assert.AreEqual(TRVersion.Game.TR2, settings.GameVersion);
     }
 
@@ -66,7 +67,7 @@ public class AutoswitchGameVersionTests
 
         settings.Wads.Add(CreateWad(TRVersion.Game.TombEngine));
 
-        Assert.IsFalse(EditorActions.AutoswitchGameVersion(settings));
+        Assert.IsFalse(new LevelWadFiles(editor).MatchGameVersion(settings));
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
     }
 
@@ -82,7 +83,7 @@ public class AutoswitchGameVersionTests
 
         settings.Wads.Add(CreateWad((TRVersion.Game)number));
 
-        Assert.IsFalse(EditorActions.AutoswitchGameVersion(settings));
+        Assert.IsFalse(new LevelWadFiles(editor).MatchGameVersion(settings));
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
         Assert.AreEqual(output, settings.GameLevelFilePath);
     }

@@ -1,6 +1,7 @@
 using System.IO;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -103,11 +104,11 @@ public sealed class LevelResourceActionsTests
             foreach (string answer in new[] { "OK", "Cancel", "X" })
             {
                 log.Write($"add a model: {answer}", [answer], static _ => { },
-                    static s => $"{EditorActions.AddImportedGeometry(UndoTestSupport.Owner, s.CreateModel("a.obj")) is not null} {Preset(s)}");
+                    static s => $"{new ImportedGeometryFiles(s.Editor).Add(UndoTestSupport.Owner, s.CreateModel("a.obj")) is not null} {Preset(s)}");
                 log.Write($"place a model: {answer}", [answer], static _ => { }, static s => Place(s, s.CreateModel("a.obj")));
             }
 
-            log.Write("add a damaged model", ["OK"], static _ => { }, static s => EditorActions.AddImportedGeometry(UndoTestSupport.Owner, s.CreateText("a.obj"))?.LoadException?.GetType().Name);
+            log.Write("add a damaged model", ["OK"], static _ => { }, static s => new ImportedGeometryFiles(s.Editor).Add(UndoTestSupport.Owner, s.CreateText("a.obj"))?.LoadException?.GetType().Name);
             log.Write("place a missing model", [], static _ => { }, static s => Place(s, s.PathOf("a.obj")));
             log.Write("place a model of the level", [], static s => AddModel(s, s.CreateModel("a.obj")), static s => Place(s, s.PathOf("A.OBJ")));
             log.Write("place a model of a level with a file", ["OK"], static s =>
@@ -161,7 +162,7 @@ public sealed class LevelResourceActionsTests
                 bool replaced = false;
 
                 Directory.CreateDirectory(s.PathOf("new"));
-                EditorActions.ReloadResourceFromPath(UndoTestSupport.Owner, copy, copy.Wads[0], s.CreateWad("new/a.wad2"), true, true, () => replaced = true);
+                new ResourceReplacement(s.Editor).Replace(UndoTestSupport.Owner, copy, copy.Wads[0], s.CreateWad("new/a.wad2"), () => replaced = true);
 
                 while (!Volatile.Read(ref replaced))
                     ShownView.Pump();
@@ -175,7 +176,7 @@ public sealed class LevelResourceActionsTests
     {
         string[] paths = [];
 
-        log.Write(title, answers, s => paths = create(s), s => $"{EditorActions.AddWad(UndoTestSupport.Owner, paths).Count()} wads");
+        log.Write(title, answers, s => paths = create(s), s => $"{new LevelWadFiles(s.Editor).Add(UndoTestSupport.Owner, paths).Count} wads");
     }
 
     // Replaces the file of the first resource. The files are made after the resources were looked for, so the resources without an older file are missing.
@@ -190,7 +191,7 @@ public sealed class LevelResourceActionsTests
         {
             IReloadableResource first = new IEnumerable<IReloadableResource>[] { s.Settings.Wads, s.Settings.Textures, s.Settings.SoundCatalogs, s.Settings.ImportedGeometries }.SelectMany(static list => list).First();
 
-            return EditorActions.ReloadResourceFromPath(UndoTestSupport.Owner, s.Settings, first, create(s), true, true, null);
+            return new ResourceReplacement(s.Editor).Replace(UndoTestSupport.Owner, s.Settings, first, create(s));
         });
 
     private static void AddTwoWads(FileActionScenario s)
@@ -230,7 +231,7 @@ public sealed class LevelResourceActionsTests
 
     private static string Place(FileActionScenario s, string file)
     {
-        bool isPlaced = EditorActions.AddAndPlaceImportedGeometry(UndoTestSupport.Owner, new VectorInt2(2, 3), file);
+        bool isPlaced = new ImportedGeometryFiles(s.Editor).Place(UndoTestSupport.Owner, new VectorInt2(2, 3), file);
 
         return $"{isPlaced} {Preset(s)}, placed: {string.Join(" ", s.Editor.SelectedRoom.Objects.OfType<ImportedGeometryInstance>().Select(static placed => $"{placed.Position} {placed.Model?.Info.Path}"))}";
     }

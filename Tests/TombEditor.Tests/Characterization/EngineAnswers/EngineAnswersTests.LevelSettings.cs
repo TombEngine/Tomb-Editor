@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -170,7 +171,7 @@ public partial class EngineAnswersTests
                     }));
                     table.Ask($"a wad of {version} added by the user, {setting}: the engine afterwards", engine => bench.Open(engine).While(GeneralSettings.DefaultGameVersion, newLevels, () =>
                     {
-                        _ = EditorActions.AutoswitchGameVersion(bench.LevelSettings, [wad]);
+                        _ = new LevelWadFiles(bench.Editor).MatchGameVersion(bench.LevelSettings, [wad]);
 
                         return bench.LevelSettings.GameVersion;
                     }));
@@ -183,7 +184,7 @@ public partial class EngineAnswersTests
             }
 
             table.Ask("a wad of TR3 and one of TR4 added by the user",
-                engine => bench.Open(engine).Do(() => EditorActions.AutoswitchGameVersion(bench.LevelSettings, [new Wad2 { GameVersion = TRVersion.Game.TR3 }, new Wad2 { GameVersion = TRVersion.Game.TR4 }])));
+                engine => bench.Open(engine).Do(() => new LevelWadFiles(bench.Editor).MatchGameVersion(bench.LevelSettings, [new Wad2 { GameVersion = TRVersion.Game.TR3 }, new Wad2 { GameVersion = TRVersion.Game.TR4 }])));
         }
         finally
         {

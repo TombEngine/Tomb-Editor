@@ -121,7 +121,8 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **The agent command that rotates a group depends on the keyboard of the user.** `ObjectServices.Rotate` reads whether Alt is held, which turns
   the objects around the middle of the group; that is meant for the key commands alone.
 - **The rotate tool records the undo of the selected room**, not of the room whose sectors turn (`SectorGestures.Turn`). The click of the 3D
-  view turns sectors of the selected room only, so nobody sees it until another caller names another room.
+  view turns sectors of the selected room only, so nobody sees it until another caller names another room. The turn and the mirror of the
+  texture of a face do the same (`FaceTextureClicks.Replace`).
 - **Scaling and resizing an object announce the selected object** instead of the one that changed (`ObjectTransforms.ScaleTo` and `ResizeTo`).
   It is the same object for the gizmo and the keys.
 - **The color window of a light edits the selected light**, whichever light was asked for (`ObjectWindows.Edit`). By the code, Alt and a
@@ -129,6 +130,19 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **"Copy" of the menu over an object copies the selected object**, not the one under the mouse, when another object is selected
   (`ClipboardInteractiveCommands.TryCopyObject`, `ObjectClipboardData`). To see it: select a camera, right-click a light, choose Copy and
   paste.
+- **"Add wad" finds the sound catalog beside a wad only while the level has no file** (`LevelWadFiles.Add`). The files of a saved level get
+  paths such as `$(LevelDirectory)\a.wad2`, and the catalog is looked for at that text and not at the full path. The level settings window
+  does the same (`ReferencedWadLoader.Load`). To see it: save the level, add a wad that has an .xml or .sfx beside it, and look at the
+  sound catalogs in the level settings.
+- **A wad that is skipped leaves its sound catalog** (`LevelWadFiles.Add`). To see it: add a damaged wad with a catalog beside it together
+  with a good wad to a level without a file, and answer "Ignore".
+- **A model that a saved level has already is loaded a second time when its file is dropped again** (`ImportedGeometryFiles.Place`), because
+  the path of the model, which starts with `$(LevelDirectory)`, is made relative once more and matches nothing. To see it: save the level,
+  drop the same .obj into the 3D view twice, and look at the imported geometries in the level settings.
+- **"Remove all wads" of a level without wads asks about "ALL 0 wad files"**, and Yes marks the level as changed without an undo step
+  (`LevelWadFiles.RemoveAll`).
+- **A new file for a resource in the level settings window marks the level as changed at once**, also when the window is canceled after it
+  (`ResourceReplacement.Replace` tells the editor about a copy of the settings).
 - **Splitting a room names its flip room with an unbalanced ")"**: "Room 5 Split from Hall)", while the base room is called
   "Room 5 (split from Hall)" (`RoomSplitting.Split`).
 - **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins

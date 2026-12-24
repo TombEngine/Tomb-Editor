@@ -13,6 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using TombEditor.LevelResources;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.Analysis.Sounds;
@@ -36,6 +37,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
     public partial class LevelSettingsWindowViewModel : DialogViewModel, IDisposable
     {
         private readonly Editor _editor;
+        private readonly ResourceReplacement _replacement;
         private readonly ImportedGeometryListEditor _importedGeometryEditor;
         private readonly LevelSettingsData _settings;
         private readonly IDialogService _dialogService;
@@ -55,6 +57,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             ILocalizationService? localizationService = null)
         {
             _editor = editor;
+            _replacement = new ResourceReplacement(editor);
             _dialogService = ServiceLocator.ResolveService(dialogService);
             _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -86,15 +89,15 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             BuildStaticMeshMerges();
 
             foreach (var texture in _settings.Textures)
-                Textures.Add(new TextureRow(_settings, texture));
+                Textures.Add(new TextureRow(_settings, texture, _replacement));
             foreach (var wad in _settings.Wads)
-                WadRows.Add(new WadRow(_settings, wad));
+                WadRows.Add(new WadRow(_settings, wad, _replacement));
             foreach (var catalog in _settings.SoundCatalogs)
                 SoundCatalogs.Add(CreateSoundCatalogRow(catalog));
             foreach (var soundPath in _settings.WadSoundPaths)
                 SampleRows.Add(new SampleRow(_settings, soundPath.Clone()));
             foreach (var geometry in _settings.ImportedGeometries)
-                ImportedGeometries.Add(new ImportedGeometryRow(_settings, geometry));
+                ImportedGeometries.Add(new ImportedGeometryRow(_settings, geometry, _replacement));
 
             _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, _editor, _dialogService, ServiceLocator.ResolveService<IMessageService>());
 
@@ -146,7 +149,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             => new(_settings, defaultFile, _localizationService.Format("UseDefaultFile", defaultFile), _localizationService[browseTitleKey], getPath, setPath, loadImage);
 
         private SoundCatalogRow CreateSoundCatalogRow(ReferencedSoundCatalog catalog)
-            => new(_settings, catalog, OnSoundSourcesChanged, IncludeAllSounds);
+            => new(_settings, catalog, _replacement, OnSoundSourcesChanged, IncludeAllSounds);
 
         private void OnSoundSourcesChanged()
         {
@@ -224,7 +227,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             Parallel.For(0, paths.Count, i => textures[i] = new LevelTexture(_settings, paths[i]));
 
             foreach (var texture in textures)
-                Textures.Add(new TextureRow(_settings, texture));
+                Textures.Add(new TextureRow(_settings, texture, _replacement));
 
             if (textures.Length > 0)
                 SelectedTexture = Textures[^1];
@@ -286,13 +289,13 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             }
 
             foreach (var wad in loaded.Wads)
-                WadRows.Add(new WadRow(_settings, wad));
+                WadRows.Add(new WadRow(_settings, wad, _replacement));
 
             if (loaded.Wads.Count > 0)
                 SelectedWad = WadRows[^1];
 
             // Autoswitch game version if necessary.
-            if (EditorActions.AutoswitchGameVersion(_settings, loaded.Wads.Select(wad => wad.Wad)))
+            if (new LevelWadFiles(_editor).MatchGameVersion(_settings, loaded.Wads.Select(wad => wad.Wad)))
                 NotifyGameVersionChanged();
         }
 

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Linq;
+using TombEditor.LevelResources;
 using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -68,18 +69,18 @@ public partial class ResourcePreviewViewModel : ObservableObject, IDisposable
             var geometry = settings.ImportedGeometries.FirstOrDefault(resource => resource.LoadException is not null);
 
             if (geometry is not null)
-                EditorActions.ReloadResource(owner, settings, geometry, true);
+                new ResourceReplacement(_editor).Ask(owner, settings, geometry);
             else
-                EditorActions.AddImportedGeometry(owner);
+                new ImportedGeometryFiles(_editor).Add(owner);
         }
         else
         {
             var wad = settings.Wads.FirstOrDefault(resource => resource.LoadException is not null);
 
             if (wad is not null)
-                EditorActions.ReloadResource(owner, settings, wad);
+                new ResourceReplacement(_editor).Ask(owner, settings, wad);
             else
-                EditorActions.AddWad(owner);
+                new LevelWadFiles(_editor).Add(owner);
         }
     }
 

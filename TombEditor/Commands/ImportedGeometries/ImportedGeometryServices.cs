@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.LevelResources;
 using TombLib;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
@@ -65,7 +66,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
         if (arguments.Name is { } name && string.IsNullOrWhiteSpace(name))
             throw new CommandInvalidArgumentsException("The name of the model cannot be empty.");
 
-        // The model keeps a path relative to the level folder, as the editor stores it (EditorActions.AddAndPlaceImportedGeometry), so it still loads when the project folder moves.
+        // The model keeps a path relative to the level folder, as the editor stores it (ImportedGeometryFiles.Place), so it still loads when the project folder moves.
         var info = new ImportedGeometryInfo(settings.MakeRelative(path, VariableType.LevelDirectory), preset.Settings);
 
         if (arguments.Scale is { } importScale)
@@ -83,7 +84,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
 
         CommandResources.EnsureNoChangePending(Current);
 
-        EditorActions.AddImportedGeometryToLevel(geometry).Dispose();
+        new ImportedGeometryFiles(Current).AddLoaded(geometry).Dispose();
 
         ImportedModelInfo[] models = Models();
 

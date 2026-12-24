@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 using System.ComponentModel;
 using System.Windows.Media.Imaging;
+using TombEditor.LevelResources;
 using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Imaging;
@@ -33,7 +34,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         /// <summary>Gets whether the texture is loaded and can be shown in the preview window.</summary>
         public bool CanPreview => Texture.LoadException == null;
 
-        public TextureRow(LevelSettingsData settings, LevelTexture texture)
+        public TextureRow(LevelSettingsData settings, LevelTexture texture, ResourceReplacement replacement)
+            : base(replacement)
         {
             _settings = settings;
             Texture = texture;
@@ -110,7 +112,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private readonly LevelSettingsData _settings;
         public ReferencedWad Wad { get; private set; }
 
-        public WadRow(LevelSettingsData settings, ReferencedWad wad)
+        public WadRow(LevelSettingsData settings, ReferencedWad wad, ResourceReplacement replacement)
+            : base(replacement)
         {
             _settings = settings;
             Wad = wad;
@@ -162,7 +165,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private readonly LevelSettingsData _settings;
         public ImportedGeometry Object { get; }
 
-        public ImportedGeometryRow(LevelSettingsData settings, ImportedGeometry obj)
+        public ImportedGeometryRow(LevelSettingsData settings, ImportedGeometry obj, ResourceReplacement replacement)
+            : base(replacement)
         {
             _settings = settings;
             Object = obj;

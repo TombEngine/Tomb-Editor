@@ -12,6 +12,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.LevelResources;
 using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -99,7 +100,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             _useAlphaTest = HasAlphaTest && instance.UseAlphaTestInsteadOfAlphaBlend;
 
             foreach (var geometry in NewLevelSettings.ImportedGeometries)
-                Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry));
+                Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry, new ResourceReplacement(_editor)));
 
             _geometryListEditor = new ImportedGeometryListEditor(NewLevelSettings, Geometries, _editor, ServiceLocator.ResolveService(dialogService), _messageService);
 
