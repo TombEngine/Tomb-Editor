@@ -116,6 +116,7 @@ public enum SectorFlag
 /// </param>
 /// <param name="Notes">The diagonal steps of the area that the collision of the engine does not hold as they are drawn, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 /// <param name="NewTriangles">The floors and ceilings that the run was allowed to make into triangles, or <see langword="null"/>.</param>
+/// <param name="OtherRooms">The slots of the other rooms that <c>geometry.raise</c> or <c>geometry.smooth</c> changed, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record SectorEditResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,
@@ -124,7 +125,10 @@ public sealed record SectorEditResult(
     [property: Description("What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<string>? Notes = null,
-    [property: Description(TriangleGuard.ListDescription)] IReadOnlyList<TriangleSector>? NewTriangles = null);
+    [property: Description(TriangleGuard.ListDescription)] IReadOnlyList<TriangleSector>? NewTriangles = null,
+    [property: Description("For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<int>? OtherRooms = null);
 
 /// <summary>A floor or a ceiling that is not square.</summary>
 /// <param name="Room">The slot of the room.</param>

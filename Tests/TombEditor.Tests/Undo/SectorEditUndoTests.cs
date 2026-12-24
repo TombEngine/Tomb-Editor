@@ -67,7 +67,7 @@ public sealed class SectorEditUndoTests
         using var scenario = new RoomStructureScenario();
         EditorUndoManager undo = scenario.Editor.UndoManager;
 
-        Assert.IsTrue(undo.RecordGeometry([scenario.Room0, scenario.Room1, scenario.Room2], () => scenario.Room1.Sectors[4, 4].Floor.SetHeight(SectorEdge.XnZn, 512)));
+        CollectionAssert.AreEqual(new[] { scenario.Room1 }, undo.RecordGeometry([scenario.Room0, scenario.Room1, scenario.Room2], () => scenario.Room1.Sectors[4, 4].Floor.SetHeight(SectorEdge.XnZn, 512)).ToArray());
         Assert.AreSame(scenario.Room1, undo.Bridge.NewestUndoStep!.Cast<EditorUndoRedoInstance>().Single().Room);
 
         undo.Undo();

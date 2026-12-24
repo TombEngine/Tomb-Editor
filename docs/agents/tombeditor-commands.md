@@ -2601,6 +2601,7 @@ Sets the sectors of an area to a floor, a ceiling or a wall. Where the level is 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `sectors.set-flag`
 
@@ -2650,6 +2651,7 @@ Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetl
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `sectors.set-diagonal`
 
@@ -2700,6 +2702,7 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `sectors.toggle-force-floor-solid`
 
@@ -2748,6 +2751,7 @@ Toggles the forced solid floor of the sectors of an area.
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `seams.list`
 
@@ -2859,6 +2863,7 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.randomize`
 
@@ -2914,6 +2919,7 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.realign`
 
@@ -2966,6 +2972,7 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.convert-to-quads`
 
@@ -3018,6 +3025,7 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.smooth`
 
@@ -3070,6 +3078,7 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.average`
 
@@ -3122,6 +3131,7 @@ Gives every sector of an area the average height of its corners, using the step 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.flip-split`
 
@@ -3171,6 +3181,7 @@ Flips the direction in which a surface of the sectors of an area is split into t
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.detach-halves`
 
@@ -3222,6 +3233,7 @@ Detaches the two diagonal halves of the floor or ceiling of the sectors of an ar
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.join-halves`
 
@@ -3271,6 +3283,7 @@ Joins the detached diagonal halves of the floor or ceiling of the sectors of an 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.grid-walls`
 
@@ -3321,6 +3334,7 @@ Divides the walls of an area into a grid of three or five divisions, optionally 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.flatten`
 
@@ -3370,6 +3384,7 @@ Flattens the floor or the ceiling of an area, or of the room without its border 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.reset`
 
@@ -3418,6 +3433,7 @@ Resets the floor and the ceiling of an area, or of the room without its border s
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.add-portal`
 
@@ -3462,6 +3478,7 @@ Adds a portal over an area of a room. The destination room is needed when more t
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ## Objects
 

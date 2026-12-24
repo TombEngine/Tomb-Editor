@@ -145,9 +145,9 @@ public sealed class SectorServices : ISectorServices
 
         TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
-        EditGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, triangles, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
+        IReadOnlyList<Room> changed = EditGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, triangles, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
 
-        return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves, NewTriangles = triangles.Made };
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves, OtherRooms = OtherRooms(room, changed), NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
@@ -205,10 +205,12 @@ public sealed class SectorServices : ISectorServices
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        if (Record(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds), () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight), triangles))
+        IReadOnlyList<Room> changed = Record(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds), () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight), triangles);
+
+        if (changed.Count > 0)
             new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
 
-        return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
+        return Result(arguments.Room, region, arguments.Cells) with { OtherRooms = OtherRooms(room, changed), NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
@@ -378,7 +380,7 @@ public sealed class SectorServices : ISectorServices
         bool probeThroughPortals = Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
         List<Room> rooms = SectorFlagEdits.RoomsOf(room, region, probeThroughPortals);
 
-        if (!UndoManager.RecordGeometry(rooms, () => SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce))))
+        if (UndoManager.RecordGeometry(rooms, () => SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce))).Count == 0)
             return Result(arguments.Room, region, arguments.Cells);
 
         foreach (Room changed in rooms)
@@ -447,7 +449,7 @@ public sealed class SectorServices : ISectorServices
         bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
         => EditGeometry(room, region, arrow, vertical, increment, smooth, TriangleGuard.None, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, disableUndo, grabbedFace, raiseConnectedHalves);
 
-    private void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, TriangleGuard triangles, bool oppositeDiagonalCorner = false,
+    private IReadOnlyList<Room> EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, TriangleGuard triangles, bool oppositeDiagonalCorner = false,
         bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
     {
         var rebuild = new RoomRebuild(_editor.Current);
@@ -455,17 +457,21 @@ public sealed class SectorServices : ISectorServices
         if (disableUndo)
         {
             Apply(rebuild.RebuildArea);
-            return;
+            return [];
         }
 
         // The rebuild marks the level as changed, so it waits until it is known that something changed.
         var changedAreas = new List<(Room Room, RectangleInt2 Area)>();
 
-        if (Record(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area))), triangles))
+        IReadOnlyList<Room> recorded = Record(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area))), triangles);
+
+        if (recorded.Count > 0)
         {
             foreach ((Room changed, RectangleInt2 area) in changedAreas)
                 rebuild.RebuildArea(changed, area);
         }
+
+        return recorded;
 
         void Apply(Action<Room, RectangleInt2> areaChanged)
             => SectorRegionRaise.Apply(room, region, arrow, vertical, increment, smooth, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, grabbedFace,
@@ -485,15 +491,16 @@ public sealed class SectorServices : ISectorServices
     // One geometry undo step of the room, the edit of its sectors, and the rebuild of the geometry of the bounds of the region. An edit that changes nothing does none of it and answers false.
     private bool EditRoomGeometry(Room room, SectorRegion region, Action edit, TriangleGuard? triangles = null)
     {
-        if (!Record([room], edit, triangles ?? TriangleGuard.None))
+        if (Record([room], edit, triangles ?? TriangleGuard.None).Count == 0)
             return false;
 
         new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
         return true;
     }
 
-    // One geometry undo step of the rooms that the edit can change, unless it makes triangles that the guard refuses: then the rooms are as before and nothing is recorded.
-    private bool Record(IEnumerable<Room> rooms, Action edit, TriangleGuard triangles)
+    // One geometry undo step of the rooms that the edit can change, unless it makes triangles that the guard refuses: then the rooms are as before and nothing is recorded. Answers the
+    // rooms that changed.
+    private IReadOnlyList<Room> Record(IEnumerable<Room> rooms, Action edit, TriangleGuard triangles)
     {
         List<Room> touched = [.. rooms];
 
@@ -694,6 +701,13 @@ public sealed class SectorServices : ISectorServices
     // The cells are answered as they were given, so the answer is no longer than the arguments; a shape split into rectangles can need many more of them.
     private SectorEditResult Result(int room, SectorRegion region, IReadOnlyList<SectorRect>? cells)
         => new(room, SectorRect.From(region.Bounds), region.IsWholeRectangle ? null : cells, Notes: DiagonalStepNotes.Of(RoomLookup.Get(Level, room), region));
+
+    private int[]? OtherRooms(Room room, IReadOnlyList<Room> changed)
+    {
+        int[] slots = [.. changed.Where(other => other != room).Select(other => RoomLookup.GetSlot(Level, other)).Order()];
+
+        return slots.Length > 0 ? slots : null;
+    }
 
     private int GetStepHeight(int? requested, bool visualOffset)
     {

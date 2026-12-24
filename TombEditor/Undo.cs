@@ -798,8 +798,8 @@ namespace TombEditor
         /// <param name="rooms">The rooms that the edit can change.</param>
         /// <param name="edit">The edit. What it changed before an exception is recorded as well.</param>
         /// <param name="check">Looks at the result, when there is something to check. When it throws, the rooms are as before the edit and no step is left.</param>
-        /// <returns><see langword="true"/> when a room changed.</returns>
-        internal bool RecordGeometry(IEnumerable<Room> rooms, Action edit, Action? check = null)
+        /// <returns>The rooms that changed; none when the edit left no step.</returns>
+        internal IReadOnlyList<Room> RecordGeometry(IEnumerable<Room> rooms, Action edit, Action? check = null)
         {
             List<GeometryUndoInstance> before = [.. rooms.Select(room => new GeometryUndoInstance(this, room))];
             List<UndoRedoInstance> changed = [];
@@ -826,7 +826,7 @@ namespace TombEditor
                     Push(changed);
             }
 
-            return changed.Count > 0;
+            return [.. changed.OfType<GeometryUndoInstance>().Select(static instance => instance.Room)];
         }
 
         public void PushGeometryChanged(Room room) => Push(new GeometryUndoInstance(this, room));
