@@ -189,7 +189,7 @@ Options for the feature:
 - The texture of the reverse face stays in the sector when the halves no longer cross. It is not drawn or saved then.
 - Only a step half with heights of its own (`StepHalfDetached`) has a reverse face. Levels from before can hold a flat step half that a sloped main half passes at one end; it is drawn and compiled as before, with a hole there. The next edit of the sector gives the step half heights of its own, and the hole closes.
 - An older editor reads the two numbers as faces that it never draws, and leaves their textures out when it saves. It opens a level with detached halves read-only anyway.
-- `SectorRules.HasCrossingDiagonalSteps` tells whether the collision of an engine holds such a step. No engine does yet: the classic engines have one step for both ends of the diagonal, and TombEngine gets the right heights but compares the two planes only in the middle of the sector. The status bar, the level check `diagonalSteps`, the notes of the sector commands and both compilers warn.
+- `SectorRules.HasCrossingDiagonalSteps` tells whether the collision of an engine holds such a step. No engine does yet: TR3, TR4, TR5 and TRX have one step for both ends of the diagonal, TR1 and TR2 write one slope for the whole surface, and TombEngine gets the right heights but compares the two planes only in the middle of the sector. The status bar, the level check `diagonalSteps`, the notes of the sector commands and both compilers warn.
 
 **Geometry:**
 - `BuildDiagonalSplitFace` builds the step triangle from `GetTriangle(Step)`.
