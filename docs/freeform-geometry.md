@@ -453,8 +453,8 @@ collision height too, or go a little into the ground. Do not make brushes follow
 
 ## 9. Painting the world
 
-Someone showed a video of a modified Tomb Editor that paints a second texture freely over the level. We have not seen
-the video or its code. So we do not know how it works. This is how it **can** work.
+Someone paints a second texture freely over the level in a modified Tomb Editor. We have seen pictures of it (section
+14), but not its code. So we do not know how it works. This is how it **can** work.
 
 **The trick in plain words.** Every painted surface gets its own small picture that says how strong the paint is at
 each point. The stroke is a ball in the 3D world. For each small point of each touched surface, the editor asks "is
@@ -648,3 +648,58 @@ Not decided on purpose:
 - **Export, import, undo and copy** of rooms with many brushes and masks: what is written, and how much memory.
 - **Names in the window.** "Brush" already means the paint tool and the object brush. The new object needs another word
   in the window, for example "Shape" or "Block".
+
+## 14. What a modified editor shows (pictures seen on 2026-12-24)
+
+A builder changed the WinForms version 2.0.2 and shared 15 pictures. All levels are for TombEngine. We have not seen the
+code, so everything about how it works is a guess.
+
+**What it can do**
+
+| Feature | In this design? |
+|---|---|
+| Divided floors, ceilings **and walls**, with bumps, a rocky noise and a round brush (radius, strength, direction) | floors and ceilings only |
+| Moving single points or a rectangle of points in X, Y and Z, with a step, scaling and soft falloff | no, only raise, lower and smooth |
+| Panels that stand out of a wall or go into it | standing out: brushes. **Going in: nothing** |
+| Painting and erasing a second texture with a soft border, over the edge from wall to floor | yes, section 9 |
+| A smooth view with thin lines, and the original slope as a wire | no |
+
+**What it proves.** The finer mesh and the soft paint both arrive in the game: one picture shows the triangles in the
+engine's wireframe view. Its window is called "Visual gizmo", and it can show the original slope as a wire. So the
+collision probably stays on the sectors, as in this design.
+
+**How the painting probably works.** Four more pictures show it from close up. It looks like way (b) of section 9:
+
+- The soft, round border also shows on faces that are not divided. So it is not a value per corner. It is a small
+  picture per face, and the window says so: "Masque : 4 face(s)".
+- The paint texture repeats once per sector and lines up with the sector grid. A tiling texture runs on without a break,
+  also around a corner. The rock texture breaks only where its own upper and lower border meet.
+- Erasing brings the texture below back, so that one is kept. Two paint textures can lie on one face.
+- Unknown: whether the compiler mixes everything into one picture, or puts a transparent face on top. Both work without
+  an engine change. Paint over an animated texture tells: if the animation stops, it is one mixed picture.
+- A normal texture on a divided face is stretched over all its cells, as in section 8.
+
+**What looks unfinished in the pictures**
+
+- Thin dark lines at the inner edges of recessed panels, in the editor and in the game. Either gaps or texture borders.
+- Paint sometimes ends in a hard line at the edge of a face. Perhaps the stroke did not reach the next face.
+- Textures are stretched where the points move far.
+- The counter of vertices and faces hardly grows, so it seems to leave out the new ones. Ours must count them.
+
+**What changes in this design**
+
+1. **Walls are part of sculpting.** That answers question 2 in detail-geometry.md, section 13. Brushes only add shapes,
+   so a recess in a wall needs this.
+2. **Offsets have three directions**, not only up and down. A point on the edge between two faces belongs to both, so it
+   needs one stored offset for the room and not one for each face. Otherwise the edge opens. A border to another room
+   and a portal stay fixed.
+3. **Tools**: raise and lower, smooth, noise, and moving selected points with the gizmo. Show the collision as a wire.
+4. **Order**: sculpting (step 7) can move before the collision of brushes (step 5), because it needs no engine change.
+   The scrolling and frame rules of step 6 still come first, or animated faces stay undivided.
+
+**Credit.** The maintainer has asked the author for the source code. Every commit that uses this code, or an idea from it,
+names the author as a co-author (`Co-Authored-By`). This also counts for sculpting and painting code written from scratch
+after reading theirs.
+
+**To ask the author:** may we look at the code, how is it saved in the `.prj2`, does the engine need a change, and what
+does Lara stand on? Levels from the modified editor may not open correctly in ours.

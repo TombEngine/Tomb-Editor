@@ -420,6 +420,7 @@ on their own.
    with a limit (±64?) and a fit command" acceptable? Lara's feet will sink into or float over bumps by up to the
    limit.
 2. **Floors and ceilings only?** Walls stay with imported geometry. Is that enough for what the fork's users do?
+   Answer: no, walls are needed. See [freeform-geometry.md](freeform-geometry.md), section 14.
 3. **Maximum level:** is 8×8 (128 units) enough? The budget and relight time grow with the square of the level.
 4. **Soft paint blends need a TEN change** (vertex alpha). Is the TEN team willing? Until then, cell-hard edges plus
    transition tiles.
