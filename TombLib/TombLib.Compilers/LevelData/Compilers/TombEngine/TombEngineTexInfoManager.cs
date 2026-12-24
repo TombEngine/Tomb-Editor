@@ -31,23 +31,22 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private bool _dataHasBeenLaidOut = false;
 
-        // Two lists of animated textures contain reference animation versions for each sequence
-        // and actual found animated texture sequences in rooms. When compiler encounters a tile
-        // which is similar to one of the reference animation versions, it copies it into actual
-        // animations list with all respective frames. Any new comparison is made with actual
-        // animation sequences at first, so next found similar tile will refer to already existing
-        // animation version.
-        // On packing, list of actual anim textures is added to main ParentTextures list, so only
-        // versions existing in level file are added to texinfo list. Rest from reference list
-        // is ignored.
+        // Numbers the texture infos.
 
-        private List<ParentAnimatedTexture> _referenceAnimTextures = new List<ParentAnimatedTexture>();
-        private List<ParentAnimatedTexture> _actualAnimTextures = new List<ParentAnimatedTexture>();
+        private readonly TexInfoCounter _counter = new();
+
+        // Finds the animation that a face shows. Only the animations that faces show go into the level.
+
+        private readonly TextureAnimations _animations;
+
+        // Those animations in the order of the level file.
+
+        private List<TextureAnimation> _shownAnimations = [];
 
         // UVRotate count should be placed after anim texture data to identify how many first anim seqs
         // should be processed using UVRotate engine function
 
-        public int UvRotateCount => _actualAnimTextures.Count(seq => seq.Origin.IsUvRotate);
+        public int UvRotateCount => _animatedSequences.Count(seq => seq.Origin.IsUvRotate);
 
         // List of parent textures should contain all "ancestor" texture areas in which all variations
         // are placed, including mirrored and rotated ones.
@@ -66,11 +65,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private ushort _padding = 8;
 
-        // TexInfoCount is internally a "reference counter" which is also used to get new TexInfo IDs.
-        // Since generation of TexInfos is an one-off serialized process, we can safely use it in
-        // serial manner as well.
-
-        public int TexturesCount { get; private set; } = 0;
+        public int TexturesCount => _counter.Count;
 
         // Final texture pages 
         public List<TombEngineAtlas> RoomsAtlas { get; private set; }
@@ -84,7 +79,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         // Precompiled anim texture indices are kept separately to avoid
         // messing up after texture page cleanup.
-        private List<List<int>> _animTextureIndices;
+        private List<AnimatedSequence> _animatedSequences = [];
 
         // Expose the latter publicly, because TRNG compiler needs it
         public ReadOnlyCollection<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<int>>> AnimatedTextures
@@ -92,49 +87,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
             get
             {
                 var result = new List<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<int>>>();
-                for (int i = 0; i < _animTextureIndices.Count; i++)
+                foreach (var sequence in _animatedSequences)
                     result.Add(new KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<int>>
-                        (_actualAnimTextures[i].Origin, _animTextureIndices[i].AsReadOnly()));
+                        (sequence.Origin, sequence.Frames.Select(frame => frame.TexInfoIndex).ToList().AsReadOnly()));
                 return result.AsReadOnly();
-            }
-        }
-
-        // ParentAnimatedTexture contains all precompiled frames of a specific anim texture set.
-        // Since animated textures can overlap (especially with animators), we store list of frames
-        // as a list of parents. Children and parents are added in sequential order, so no sorting
-        // must be made on CompiledAnimation.
-
-        private class ParentAnimatedTexture
-        {
-            // Copies the frames with the blend mode and the pages of the face that shows them.
-            public ParentAnimatedTexture CopyFor(in TextureRequest request)
-            {
-                var result = new ParentAnimatedTexture(Origin) { ShowsPart = ShowsPart };
-
-                foreach (var parent in CompiledAnimation.Parents)
-                {
-                    var newParent = new ParentTextureArea(parent.Area, parent.Texture, request.Destination);
-
-                    foreach (var child in parent.Children)
-                        newParent.AddChild(child.CopyWith(request.Area.BlendMode));
-
-                    result.CompiledAnimation.Add(newParent);
-                }
-
-                return result;
-            }
-
-            public AnimatedTextureSet Origin;
-
-            // Whether the frames are cut to a part (AnimatedTexturePart). Only a face that shows that part of a frame
-            // takes it; a face that shows the same pixels as an ordinary texture stays still.
-            public bool ShowsPart;
-
-            public readonly TextureAreaCollection CompiledAnimation = new(TexInfoLookupRules.TombEngine);
-
-            public ParentAnimatedTexture(AnimatedTextureSet origin)
-            {
-                Origin = origin;
             }
         }
 
@@ -206,7 +162,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 MaxTileSize = (ushort)_minimumTileSize;
             }
 
-            GenerateAnimLookups(_level.Settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);  // Generate anim texture lookup table
+            _animations = new TextureAnimations(TexInfoLookupRules.TombEngine, MaxTileSize, _level.Settings.AnimatedTextureSets, _counter);
+            _animations.Prepare(_level.Settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
 
             foreach (var wad in _level.Settings.Wads)
             {
@@ -217,9 +174,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     .Distinct()
                     .ToList();
 
-                GenerateAnimLookups(wad.Wad.AnimatedTextureSets
-                    .Where(s => s.Frames.Any(f => usedMoveablesTextures.Contains(f.Texture)))
-                    .ToList(), TextureDestination.Moveable);
+                _animations.Prepare(wad.Wad.AnimatedTextureSets
+                    .Where(s => s.Frames.Any(f => usedMoveablesTextures.Contains(f.Texture))), TextureDestination.Moveable);
 
                 var usedStaticsTextures = wad.Wad.Statics
                    .Select(m => m.Value.Mesh)
@@ -228,22 +184,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
                    .Distinct()
                    .ToList();
 
-                GenerateAnimLookups(wad.Wad.AnimatedTextureSets
-                    .Where(s => s.Frames.Any(f => usedStaticsTextures.Contains(f.Texture)))
-                    .ToList(), TextureDestination.Static);
+                _animations.Prepare(wad.Wad.AnimatedTextureSets
+                    .Where(s => s.Frames.Any(f => usedStaticsTextures.Contains(f.Texture))), TextureDestination.Static);
             }
 
-        }
-
-        // Gets the texture info of the animation frame that a face shows, if the animation has one.
-
-        private static FaceTexture? FindFrame(TextureRequest request, ParentAnimatedTexture animation, bool anyBlendMode)
-        {
-            if (animation.CompiledAnimation.FindNear(request, _animTextureLookupMargin, anyBlendMode, false) is not { } match)
-                return null;
-
-            match.Parent.Use(request);
-            return new FaceTexture(match.Child.TexInfoIndex, match.Rotation) { Animated = true };
         }
 
         // Gets the texture info for what a face asks for.
@@ -253,67 +197,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (_dataHasBeenLaidOut)
                 throw new InvalidOperationException("Data has been already laid out for this TexInfoManager. Reinitialize it if you want to restart texture collection.");
 
-            // Try to compare incoming texture with existing anims and return animation frame
-            foreach (var actualTex in _actualAnimTextures)
-            {
-                if (actualTex.ShowsPart)
-                    continue;
-
-                if (FindFrame(request, actualTex, false) is { } existing)
-                    return existing;
-            }
-
-            // Now try to compare incoming texture with lookup anim seq table
-            foreach (var refTex in _referenceAnimTextures)
-            {
-                // If reference set found, generate actual one and immediately return fresh result
-                if (FindFrame(request, refTex, true).HasValue)
-                {
-                    GenerateAnimTexture(refTex, request);
-                    return AddTexture(request);
-                }
-            }
-
-            // The group texturing tools spread a frame over several faces, so look for a frame of which the texture is a part
-            if (request.Destination == TextureDestination.RoomOrAggressive
-                && AnimatedTexturePart.Find(_level.Settings.AnimatedTextureSets, request.Area, request.IsForTriangle, _animTextureLookupMargin) is { } part)
-            {
-                return AddAnimatedTexturePart(part, request.IsForTriangle);
-            }
-
-            // No animated textures identified, add texture as ordinary one
-            return AddOrdinaryTexture(request);
-        }
-
-        // Gets the texture info of a part of an animation frame, from the animation of that part which another face already
-        // made or else from a new one.
-
-        private FaceTexture AddAnimatedTexturePart(AnimatedTexturePart part, bool isForTriangle)
-        {
-            var request = new TextureRequest(part.Shown, TextureDestination.RoomOrAggressive, isForTriangle);
-
-            foreach (var actualTex in _actualAnimTextures)
-            {
-                if (actualTex.ShowsPart && actualTex.Origin == part.Origin && FindIn(actualTex) is { } existing)
-                    return existing;
-            }
-
-            var reference = new ParentAnimatedTexture(part.Origin) { ShowsPart = true };
-            var frames = part.CutFrames(isForTriangle);
-
-            for (int index = 0; index < frames.Count; index++)
-                AddFrame(frames[index], index, reference.CompiledAnimation, TextureDestination.RoomOrAggressive, isForTriangle);
-
-            GenerateAnimTexture(reference, request);
-
-            return FindIn(_actualAnimTextures[^1]) ?? throw new InvalidOperationException("The part of an animation frame is not in the animation made from it.");
-
-            FaceTexture? FindIn(ParentAnimatedTexture animation)
-            {
-                return animation.CompiledAnimation.FindNear(request, AnimatedTexturePart.LookupMargin, false, false) is { } match
-                    ? new FaceTexture(match.Child.TexInfoIndex, match.Rotation) { Animated = true }
-                    : null;
-            }
+            return _animations.Find(request) ?? AddOrdinaryTexture(request);
         }
 
         // Gets the texture info of an area that belongs to no animation, a new one when no face showed the area before.
@@ -330,55 +214,11 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (parentTextures.Find(request) is not { } match)
             {
                 match = parentTextures.Add(request);
-                match.Child.TexInfoIndex = TexturesCount++;
+                match.Child.TexInfoIndex = _counter.Take();
             }
 
             match.Parent.Use(request);
             return new FaceTexture(match.Child.TexInfoIndex, match.Rotation);
-        }
-
-        // Adds a frame to an animation. It is not compared with the others, because an animation can show the same area more than once.
-
-        private void AddFrame(TextureArea frame, int frameNumber, TextureAreaCollection animation, TextureDestination destination, bool isForTriangle)
-            => animation.Add(frame, destination, isForTriangle, MaxTileSize).Child.FrameNumber = frameNumber;
-
-        // Generates list of dummy lookup animated textures.
-
-        private void GenerateAnimLookups(List<AnimatedTextureSet> sets, TextureDestination destination)
-        {
-            // Create all possible versions of each animation, including mirrored and rotated ones. Later on, when parsing
-            // actual TextureAreas from faces, we will compare them with this "lookup table" and will be able to quickly
-            // return desired variation ID without complicated in-place calculations.
-
-            foreach (var set in sets)
-                foreach (var variation in AnimatedTextureVariations.Of(set))
-                {
-                    var refAnim = new ParentAnimatedTexture(set);
-
-                    // Make frames, including repeat versions
-                    for (int index = 0; index < variation.Frames.Count; index++)
-                    {
-                        // The frames that scroll start at the top, as the faces that show them. The others keep their corners, since an animator can turn them.
-                        var frame = variation.Frames[index];
-                        AddFrame(set.IsUvRotate ? frame.GetCanonicalTexture(variation.IsForTriangle) : frame, index, refAnim.CompiledAnimation, destination, variation.IsForTriangle);
-                    }
-
-                    _referenceAnimTextures.Add(refAnim);
-                }
-        }
-
-        // Generates real animated texture sequence from reference lookup.
-
-        private void GenerateAnimTexture(ParentAnimatedTexture reference, TextureRequest request)
-        {
-            var refCopy = reference.CopyFor(request);
-
-            // Sort and assign TexInfo indices for frames by the order they were created in reference animation
-            var orderedFrameList = refCopy.CompiledAnimation.Parents.SelectMany(x => x.Children).OrderBy(c => c.FrameNumber);
-            foreach (var frame in orderedFrameList)
-                frame.TexInfoIndex = TexturesCount++;
-
-            _actualAnimTextures.Add(refCopy);
         }
 
         // Maps parent texture areas on the proposed texture map.
@@ -762,8 +602,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 staticsTextures = EqualPictures.Unite(staticsTextures);
 
                 // The texture infos of equal frames use the place of the first one, but the others stay on the atlas too.
-                foreach (var animation in _actualAnimTextures)
-                    EqualPictures.Unite(animation.CompiledAnimation.Parents);
+                foreach (var animation in _shownAnimations)
+                    EqualPictures.Unite(animation.Areas.Parents);
             }
 
             // Sort textures by their TopmostAndUnpadded property (waterfalls first!)
@@ -788,9 +628,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
             int numStaticsAtlases = PlaceTexturesInMap(staticsTextures);
 
             var animatedAtlasSizes = new List<VectorInt2>();
-            for (int n = 0; n < _actualAnimTextures.Count; n++)
+            for (int n = 0; n < _shownAnimations.Count; n++)
             {
-                animatedAtlasSizes.Add(PlaceAnimatedTexturesInMap(_actualAnimTextures[n].CompiledAnimation.Parents, _actualAnimTextures[n].Origin.AnimationType == AnimatedTextureAnimationType.UVRotate));
+                animatedAtlasSizes.Add(PlaceAnimatedTexturesInMap(_shownAnimations[n].Areas.Parents, _shownAnimations[n].Origin.AnimationType == AnimatedTextureAnimationType.UVRotate));
             }
 
             // In TombEngine, we pack textures in 4K pages and we can use big textures up to 256 pixels without bleeding
@@ -801,11 +641,11 @@ namespace TombLib.LevelData.Compilers.TombEngine
             StaticsAtlas = CreateAtlas(staticsTextures, numStaticsAtlases, true, atlasSize, false);
 
             AnimatedAtlas = new List<TombEngineAtlas>();
-            for (int n = 0; n < _actualAnimTextures.Count; n++)
+            for (int n = 0; n < _shownAnimations.Count; n++)
             {
-                AnimatedAtlas.AddRange(CreateAtlas(_actualAnimTextures[n].CompiledAnimation.Parents, 1, false,
+                AnimatedAtlas.AddRange(CreateAtlas(_shownAnimations[n].Areas.Parents, 1, false,
                     animatedAtlasSizes[n],
-                    _actualAnimTextures[n].Origin.AnimationType == AnimatedTextureAnimationType.UVRotate));
+                    _shownAnimations[n].Origin.AnimationType == AnimatedTextureAnimationType.UVRotate));
             }
 
 #if DEBUG
@@ -899,9 +739,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
 			ProcessAreas(_parentStaticTextureAreas.Parents);
 
 			// Process animated textures
-			for (int n = 0; n < _actualAnimTextures.Count; n++)
+			for (int n = 0; n < _shownAnimations.Count; n++)
 			{
-				var parents = _actualAnimTextures[n].CompiledAnimation.Parents;
+				var parents = _shownAnimations[n].Areas.Parents;
 
 				TextureAlpha.Resolve(parents, hasAlphaBlending);
 				foreach (var parent in parents)
@@ -922,29 +762,19 @@ namespace TombLib.LevelData.Compilers.TombEngine
 		private void PrepareAnimatedTextures()
         {
             // Put UVRotate sequences first
-            _actualAnimTextures = _actualAnimTextures.OrderBy(item => !item.Origin.IsUvRotate).ToList();
+            _shownAnimations = _animations.Shown.OrderBy(item => !item.Origin.IsUvRotate).ToList();
 
-            // Build index table
-            _animTextureIndices = new List<List<int>>();
-            foreach (var compiledAnimatedTexture in _actualAnimTextures)
-            {
-                var list = new List<int>();
-                var orderedFrameList = compiledAnimatedTexture.CompiledAnimation.Parents.SelectMany(x => x.Children).OrderBy(c => c.TexInfoIndex).ToList();
-                foreach (var frame in orderedFrameList)
-                    list.Add(frame.TexInfoIndex);
-
-                _animTextureIndices.Add(list);
-            }
+            _animatedSequences = _shownAnimations.Select(item => item.ToSequence()).ToList();
         }
 
         public void WriteAnimatedTextures(BinaryWriterEx writer)
         {
-            writer.Write((int)_actualAnimTextures.Count);
-            for (int i = 0; i < _actualAnimTextures.Count; i++)
+            writer.Write((int)_animatedSequences.Count);
+            for (int i = 0; i < _animatedSequences.Count; i++)
             {
                 byte animType = 0;
 
-                switch (_actualAnimTextures[i].Origin.AnimationType)
+                switch (_animatedSequences[i].Origin.AnimationType)
                 {
                     default:
                     case AnimatedTextureAnimationType.Frames:
@@ -961,15 +791,15 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 }
 
                 writer.Write(i);
-                writer.Write((byte)_actualAnimTextures[i].Origin.Fps);
+                writer.Write((byte)_animatedSequences[i].Origin.Fps);
                 writer.Write((byte)animType);
-                writer.Write((float)(animType == 1 ? _actualAnimTextures[i].Origin.TenUvRotateDirection : 0));
-                writer.Write((float)(animType == 1 ? _actualAnimTextures[i].Origin.TenUvRotateSpeed : 0.0f));
-                writer.Write(_animTextureIndices[i].Count); // Number of frames
+                writer.Write((float)(animType == 1 ? _animatedSequences[i].Origin.TenUvRotateDirection : 0));
+                writer.Write((float)(animType == 1 ? _animatedSequences[i].Origin.TenUvRotateSpeed : 0.0f));
+                writer.Write(_animatedSequences[i].Frames.Count); // Number of frames
 
-                foreach (var frame in _animTextureIndices[i])
+                foreach (var frame in _animatedSequences[i].Frames)
                 {
-                    var texture = _objectTextures[(int)frame];
+                    var texture = _objectTextures[frame.TexInfoIndex];
 
                     // Coordinates of each frame
                     writer.Write(texture.TexCoordFloat[0].X);
@@ -991,9 +821,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         public Tuple<int, int> GetAnimatedTexture(int tid)
         {
-            for (int i = 0; i < _animTextureIndices.Count; i++)
-                for (int j = 0; j < _animTextureIndices[i].Count; j++)
-                    if (_animTextureIndices[i][j] == tid)
+            for (int i = 0; i < _animatedSequences.Count; i++)
+                for (int j = 0; j < _animatedSequences[i].Frames.Count; j++)
+                    if (_animatedSequences[i].Frames[j].TexInfoIndex == tid)
                         return new Tuple<int, int>(i, j);
             return null;
         }
