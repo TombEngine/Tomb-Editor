@@ -33,13 +33,19 @@ internal static class AnimationEditorInWindow
 
             // A design time view has no model to pose.
             object panel = typeof(AnimationEditorWindow).GetField("_panel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(view)!;
-            typeof(PanelRenderingAnimationEditor).GetField("_model", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(panel, new AnimationPose(editor.Editor.Moveable));
+            GiveModel((PanelRenderingAnimationEditor)panel, editor);
             view.DataContext = editor;
 
             using var window = new InputWindow(view, 1250.0, 900.0);
 
             body(editor, view, window);
         }));
+
+    /// <summary>Gives a 3D view that draws nothing the model whose pose the editor changes.</summary>
+    /// <param name="panel">The 3D view.</param>
+    /// <param name="editor">The view model.</param>
+    public static void GiveModel(PanelRenderingAnimationEditor panel, AnimationEditorWindowViewModel editor)
+        => typeof(PanelRenderingAnimationEditor).GetField("_model", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(panel, new AnimationPose(editor.Editor.Moveable));
 
     /// <summary>Selects an animation, as a click in the list does.</summary>
     /// <param name="editor">The view model.</param>
