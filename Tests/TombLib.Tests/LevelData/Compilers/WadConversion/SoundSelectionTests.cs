@@ -1,6 +1,7 @@
 using System.IO;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Compilers.WadConversion;
 using TombLib.Wad;
 
@@ -43,6 +44,12 @@ public class SoundSelectionTests
         StringAssert.Contains(warning, "#2 LOST");
         Assert.IsFalse(warning.Contains("SILENT", StringComparison.Ordinal), "A sound that names no sample has none to miss.");
         Assert.IsFalse(warning.Contains("NOT_SELECTED", StringComparison.Ordinal));
+
+        Level level = Level.CreateSimpleLevel(version);
+        level.ApplyNewLevelSettings(settings);
+        LevelFinding finding = new SoundCheck().Run(level).Single();
+
+        Assert.AreEqual(warning, finding.Message + " " + finding.Suggestion, "The check of the level says the same before the compiler does.");
     }
 
     [TestMethod]
