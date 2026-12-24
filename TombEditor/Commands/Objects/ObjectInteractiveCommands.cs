@@ -42,14 +42,21 @@ internal static class ObjectInteractiveCommands
     /// the sound catalogs are in the block too, although the LevelSetup group claims them.
     /// </summary>
     /// <param name="table">The command table.</param>
+    /// <param name="askForTrigger">Lets the user edit a new trigger for an object, or for none, in the window of a feature slice, and puts it on the sectors of the selected room.</param>
     /// <param name="editObject">The body of the command that edits the selected object, which opens a window of a feature slice.</param>
     /// <param name="editVolume">Lets the user edit a volume that was added, in the window of a feature slice.</param>
     /// <param name="makeItemGroup">The body of the item group command, which opens a window of a feature slice.</param>
     /// <param name="editObjectTransform">The body of the transform command, which opens the transform window of a feature slice.</param>
-    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editObject, Action<CommandArgs, VolumeInstance> editVolume, Action<CommandArgs> makeItemGroup, Action<CommandArgs> editObjectTransform)
+    public static void AddTo(
+        InteractiveCommandTable table,
+        Action<CommandArgs, RectangleInt2, ObjectInstance?> askForTrigger,
+        Action<CommandArgs> editObject,
+        Action<CommandArgs, VolumeInstance> editVolume,
+        Action<CommandArgs> makeItemGroup,
+        Action<CommandArgs> editObjectTransform)
     {
-        table.Add("AddTrigger", "Add trigger...", CommandType.Objects, AddTrigger);
-        table.Add("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, AddTriggerWithBookmark);
+        table.Add("AddTrigger", "Add trigger...", CommandType.Objects, args => AddTrigger(args, usesBookmark: false, askForTrigger));
+        table.Add("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, args => AddTrigger(args, usesBookmark: true, askForTrigger));
         table.Add("RenameObject", "Rename object...", CommandType.Objects, args => Rename(args.Editor, args.Editor.SelectedObject, args.Window));
         table.Add("EditObject", "Edit object properties...", CommandType.Objects, editObject);
         table.Add("EditObjectColor", "Edit object color", CommandType.Objects, EditColor);
@@ -106,30 +113,16 @@ internal static class ObjectInteractiveCommands
         table.Add("MoveObjectDownPrecise", "Move object down (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, -8, 0)));
     }
 
-    /// <summary>Asks for a trigger over the selected area. The trigger points at the selected object, or at the bookmarked object when Shift is held or no positioned object is selected.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void AddTrigger(CommandArgs args)
+    // Asks for a trigger over the selected sectors. It points at the bookmarked object when the command says so, when Shift is held or when no object with a position is selected, else at the selected one.
+    private static void AddTrigger(CommandArgs args, bool usesBookmark, Action<CommandArgs, RectangleInt2, ObjectInstance?> askForTrigger)
     {
-        if (InteractiveChecks.AreSectorsSelected(args.Editor) &&
-            RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
-        {
-            if (KeyboardState.ModifierKeys.HasFlag(Keys.Shift) || args.Editor.SelectedObject == null ||
-                !(args.Editor.SelectedObject is PositionBasedObjectInstance))
-                EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
-            else
-                EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.SelectedObject);
-        }
-    }
+        Editor editor = args.Editor;
 
-    /// <summary>Asks for a trigger over the selected area that points at the bookmarked object.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void AddTriggerWithBookmark(CommandArgs args)
-    {
-        if (InteractiveChecks.AreSectorsSelected(args.Editor) &&
-            RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
-        {
-            EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
-        }
+        if (!InteractiveChecks.AreSectorsSelected(editor) || !RectangularRegion.TryRequire(editor, editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
+            return;
+
+        usesBookmark |= KeyboardState.ModifierKeys.HasFlag(Keys.Shift) || editor.SelectedObject is not PositionBasedObjectInstance;
+        askForTrigger(args, area, usesBookmark ? editor.BookmarkedObject : editor.SelectedObject);
     }
 
     /// <summary>Opens the color picker for the selected object when it can be colored.</summary>

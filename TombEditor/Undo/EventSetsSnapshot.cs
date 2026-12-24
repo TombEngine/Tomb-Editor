@@ -4,13 +4,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using TombEditor.Triggers;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 
 namespace TombEditor;
 
 /// <summary>
-/// The state of everything the event set editor and <see cref="EditorActions.DeleteEventSet"/> can change: the global
+/// The state of everything the event set editor and <see cref="EventSetDeletion"/> can change: the global
 /// and volume event sets (instances, order and contents), the collapsed folders and the event set of every volume.
 /// <see cref="Restore"/> writes the values back into the same <see cref="EventSet"/> instances and into the live lists,
 /// so other undo steps and volumes that hold these instances stay valid.

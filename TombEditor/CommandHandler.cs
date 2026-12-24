@@ -15,10 +15,12 @@ using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.ChooseRoom;
+using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.Dialogs.QuickItemGroup;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.Dialogs.ResizeRoom;
 using TombEditor.Features.Dialogs.SelectRoomByTags;
+using TombEditor.Features.Dialogs.Trigger;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -113,8 +115,9 @@ namespace TombEditor
             // The Objects family declares its entries itself; what opens a window of a feature slice comes from here.
             ObjectInteractiveCommands.AddTo(
                 table,
+                askForTrigger: (args, area, target) => TriggerDialog.Add(args.Editor, args.Editor.SelectedRoom, area, target, args.Window),
                 editObject: ObjectWindows.EditSelected,
-                editVolume: (args, volume) => EditorActions.EditEventSets(args.Window, false, volume),
+                editVolume: (args, volume) => EventSetEditorTool.Open(args.Editor, global: false, args.Window, volume),
                 makeItemGroup: QuickItemGroupDialog.Make,
                 editObjectTransform: EditObjectTransform);
 
@@ -142,6 +145,7 @@ namespace TombEditor
             EditInteractiveCommands.AddTo(
                 table,
                 search: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor), System.Windows.Application.Current.MainWindow),
+                editEventSets: (args, global) => EventSetEditorTool.Open(args.Editor, global, args.Window),
                 replaceObjects: args => DialogHost.Current.ShowOrActivateTool(() => new ReplaceObjectWindowViewModel(args.Editor), args.Window));
 
             WindowInteractiveCommands.AddTo(table);

@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using TombEditor.Settings;
+using TombEditor.Triggers;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
@@ -658,7 +659,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                     return;
                 }
 
-                EditorActions.ReplaceEventSetNames(_usedList, SelectedSet.Name, value);
+                EventSetNames.Replace(_usedList, SelectedSet.Name, value);
                 SelectedSet.Name = value;
                 SetProperty(ref _name, value);
 
@@ -793,7 +794,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         return;
 
                     foreach (var set in setsInFolder)
-                        EditorActions.DeleteEventSet(set, recordUndo: false);
+                        new EventSetDeletion(_editor).Delete(set, recordUndo: false);
                 }
 
                 // The tree view selects its first row when the selected one goes, and a selected set is given to the volume.
@@ -813,7 +814,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var toDelete = node.Set!;
             var nextSet = FindAdjacentSet(node);
 
-            EditorActions.DeleteEventSet(toDelete, recordUndo: false);
+            new EventSetDeletion(_editor).Delete(toDelete, recordUndo: false);
             BuildTree();
 
             SelectedSet = nextSet != null && _usedList.Contains(nextSet) ? nextSet : FirstAvailableSet();

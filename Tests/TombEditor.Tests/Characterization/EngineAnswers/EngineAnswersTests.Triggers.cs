@@ -93,7 +93,7 @@ public partial class EngineAnswersTests
                 if (instance is VolumeInstance volume)
                     volume.EventSet = bench.LevelSettings.VolumeEventSets.FirstOrDefault() as VolumeEventSet;
 
-                _ = bench.Do(() => EditorActions.AddTrigger(bench.Handles.Hall, s_oneSector, null, instance));
+                _ = bench.Do(() => TriggerDialog.Add(bench.Editor, bench.Handles.Hall, s_oneSector, instance, null));
 
                 return bench.TriggerWindow?.Trigger is { } trigger ? $"{trigger.TriggerType}, {trigger.TargetType}, {Target(trigger)}" : "no window";
             });

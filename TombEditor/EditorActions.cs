@@ -2,7 +2,6 @@
 
 using DataFormats = System.Windows.DataFormats;
 using DragEventArgs = TombLib.Input.PointerDragEventArgs;
-using Keys = TombLib.Input.EditorKey;
 using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
@@ -19,7 +18,6 @@ using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.ImportPrj;
-using TombEditor.Features.Dialogs.Static;
 using TombEditor.LevelResources;
 using TombEditor.Objects;
 using TombEditor.Rooms;
@@ -35,15 +33,12 @@ using TombLib.LevelData.Engines;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.Triggers;
-using TombLib.LevelData.VisualScripting;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
-using TombLib.WPF.Input;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Threading;
@@ -80,217 +75,6 @@ namespace TombEditor
                 default:
                     return false;
             }
-        }
-
-        public static void AddTrigger(Room room, RectangleInt2 area, TriggerInstance trigger) =>
-            AddTriggers(room, area, new List<TriggerInstance> { trigger });
-
-        public static void AddTriggers(Room room, RectangleInt2 area, List<TriggerInstance> triggers)
-        {
-            foreach (var trigger in triggers)
-            {
-                trigger.Area = area;
-                room.AddObject(_editor.Level, trigger);
-                _editor.ObjectChange(trigger, ObjectChangeType.Add);
-            }
-
-            _editor.RoomSectorPropertiesChange(room);
-
-            // Undo
-            _editor.UndoManager.PushSectorObjectCreated(triggers.Cast<SectorBasedObjectInstance>().ToList());
-        }
-
-        public static void AddTrigger(Room room, RectangleInt2 area, IWindowOwner owner)
-        {
-            if (KeyboardState.ModifierKeys.HasFlag(Keys.Shift) || _editor.SelectedObject == null || !(_editor.SelectedObject is PositionBasedObjectInstance))
-                AddTrigger(room, area, owner, _editor.BookmarkedObject);
-            else
-                AddTrigger(room, area, owner, _editor.SelectedObject);
-        }
-
-        public static void AddTrigger(Room room, RectangleInt2 area, IWindowOwner owner, ObjectInstance @object)
-        {
-            // Initialize root trigger and object list.
-            var trigger = new TriggerInstance(area);
-            var objectList = new List<ObjectInstance>();
-
-            // If object group is a group of moveables, batch-trigger it. Otherwise, add single object to list.
-            if (@object is ObjectGroup && ((ObjectGroup)@object).Any(o => o is MoveableInstance))
-                objectList.AddRange(((ObjectGroup)@object).Where(i => i is MoveableInstance));
-            else
-                objectList.Add(@object);
-
-            // This flag is set when key/switch/bridge trigger is created to differentiate other object
-            // trigger types from root object trigger type.
-            bool useDefaultTypeForBatchTriggers = false;
-
-            // Sort object list and prioritize key/switch/bridge objects above all
-            if (objectList.First() is MoveableInstance &&
-                _editor.Settings.Get(Settings.InterfaceSettings.AutoFillTriggerTypesForSwitchAndKey))
-            {
-                var typedObjects = objectList
-                    .Select(o => (Object: o, Type: o is MoveableInstance moveable ? TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) : null))
-                    .ToList();
-
-                // The first of these objects becomes the root object, so it also gives the trigger type.
-                if (typedObjects.FirstOrDefault(typed => typed.Type is not null).Type is { } triggerType)
-                {
-                    trigger.TriggerType = triggerType;
-                    useDefaultTypeForBatchTriggers = true;
-                }
-
-                objectList = typedObjects.OrderByDescending(typed => typed.Type is not null).Select(typed => typed.Object).ToList();
-            }
-
-            // Get root object from now-sorted object list.
-            var firstObject = objectList.First();
-
-            // Setup root trigger.
-            if (firstObject is MoveableInstance)
-            {
-                trigger.TargetType = TriggerTargetType.Object;
-                trigger.Target = firstObject;
-            }
-            else if (firstObject is FlybyCameraInstance)
-            {
-                trigger.TargetType = TriggerTargetType.FlyByCamera;
-                trigger.Target = firstObject;
-            }
-            else if (firstObject is CameraInstance)
-            {
-                trigger.TargetType = TriggerTargetType.Camera;
-                trigger.Target = firstObject;
-            }
-            else if (firstObject is SinkInstance)
-            {
-                trigger.TargetType = TriggerTargetType.Sink;
-                trigger.Target = firstObject;
-            }
-            else if (firstObject is VolumeInstance volume && volume.EventSet != null && _editor.Level.Settings.Engine.Objects.HasVolumes)
-            {
-                trigger.TargetType = TriggerTargetType.VolumeEvent;
-                trigger.Target = new TriggerParameterString(volume.EventSet.Name);
-            }
-            else if (firstObject is StaticInstance && _editor.Level.Settings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended)
-            {
-                trigger.TargetType = TriggerTargetType.FlipEffect;
-                trigger.Target = new TriggerParameterUshort(160);
-                trigger.Timer = firstObject;
-            }
-
-            // Display dialog for additional root trigger setup.
-            {
-                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(trigger, _editor.Level)
-                {
-                    SelectObject = obj => _editor.ShowObject(obj),
-                    SelectRoom = r => _editor.SelectRoom(r)
-                };
-
-                DialogHost.Show(triggerVm, owner);
-
-                if (triggerVm.DialogResult != true)
-                    return;
-            }
-
-            // Initialize trigger list with root trigger first.
-            var triggerList = new List<TriggerInstance>() { trigger };
-
-            // Exclude root object from object list (list will be empty if single object)
-            objectList = objectList.Where(o => o != firstObject).ToList();
-
-            // Populate trigger list with additional triggers if object list isn't empty by now.
-            foreach (var obj in objectList)
-            {
-                // If user changed target type, abandon batch triggering.
-
-                if (trigger.Target.GetType() != obj.GetType())
-                    break;
-
-                var newTrigger = (TriggerInstance)trigger.Clone(trigger.Area);
-                if (useDefaultTypeForBatchTriggers) newTrigger.TriggerType = TriggerType.Trigger;
-                newTrigger.Target = obj;
-                triggerList.Add(newTrigger);
-            }
-
-            AddTriggers(room, area, triggerList);
-        }
-
-        public static void EditEventSets(IWindowOwner owner, bool global, VolumeInstance targetVolume = null)
-        {
-            var dialogs = DialogHost.Current;
-
-            if (dialogs.FindTool<TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel>() is { } open)
-            {
-                if (open.GlobalMode != global)
-                {
-                    dialogs.CloseTool(open);
-                }
-                else
-                {
-                    dialogs.ActivateTool(open);
-                    return;
-                }
-            }
-
-            TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel.Show(_editor, global, targetVolume,
-                viewModel => dialogs.ShowTool(viewModel, owner, viewModel.ReleaseUndoBlock));
-        }
-
-        public static void DeleteEventSet(EventSet eventSet, bool recordUndo = true)
-        {
-            if (eventSet == null)
-                return;
-
-            // The event set editor passes false, because it pushes one undo step for its whole session.
-            var undoSnapshot = recordUndo ? EventSetsSnapshot.Capture(_editor.Level) : null;
-
-            if (_editor.Level.Settings.GlobalEventSets.Contains(eventSet))
-            {
-                _editor.Level.Settings.GlobalEventSets.Remove(eventSet);
-            }
-            else if (_editor.Level.Settings.VolumeEventSets.Contains(eventSet))
-            {
-                _editor.Level.Settings.VolumeEventSets.Remove(eventSet);
-
-                foreach (var vol in _editor.Level.GetAllObjects().OfType<VolumeInstance>())
-                {
-                    if (vol.EventSet == eventSet)
-                    {
-                        vol.EventSet = null;
-                        _editor.ObjectChange(vol, ObjectChangeType.Change);
-                    }
-                }
-            }
-
-            if (undoSnapshot != null)
-                _editor.UndoManager.PushEventSetsChanged(undoSnapshot);
-        }
-
-        public static void ReplaceEventSetNames(List<EventSet> list, string oldName, string newName)
-        {
-            foreach (var set in list)
-                foreach (var evt in set.Events)
-                    foreach (var node in TriggerNode.LinearizeNodes(evt.Value.Nodes))
-                        foreach (bool global in new[] { false, true })
-                        {
-                            var type = global ? ArgumentType.GlobalEventSets : ArgumentType.VolumeEventSets;
-
-                            var func = ScriptingUtils.NodeFunctions.FirstOrDefault(f => f.Signature == node.Function &&
-                                                                                        f.Arguments.Any(a => a.Type == type));
-                            if (func == null)
-                                continue;
-
-                            for (int i = 0; i < func.Arguments.Count; i++)
-                            {
-                                if (func.Arguments[i].Type == type &&
-                                    node.Arguments.Count > i &&
-                                    TextExtensions.Unquote(node.Arguments[i].Value) == oldName)
-                                {
-                                    node.Arguments[i] = new TriggerNodeArgument() { Name = node.Arguments[i].Name, Value = TextExtensions.Quote(newName) };
-                                }
-                            }
-
-                        }
         }
 
         public static void RotateTexture(Room room, VectorInt2 pos, SectorFace face)

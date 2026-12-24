@@ -3,6 +3,7 @@
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
+using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -76,12 +77,12 @@ internal static class ClipboardInteractiveCommands
                 else
                 {
                     var obj = data.MergeGetSingleObject(args.Editor, mergeSettings: false);
-                    if (obj is TriggerInstance)
+                    if (obj is TriggerInstance trigger)
                     {
                         if (args.Editor.SelectedSectors == SectorSelection.None)
                             args.Editor.SendMessage("Select sectors to paste trigger.", PopupType.Error);
                         else if (RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Pasting a trigger", out RectangleInt2 area))
-                            EditorActions.AddTrigger(args.Editor.SelectedRoom, area, (TriggerInstance)obj);
+                            new TriggerPlacing(args.Editor).Place(args.Editor.SelectedRoom, area, [trigger]);
                     }
                     else if (obj is ISpatial)
                         args.Editor.Action = new EditorActionPlace(false, (_, _) => data.MergeGetSingleObject(args.Editor));

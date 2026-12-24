@@ -4,6 +4,7 @@ using Keys = TombLib.Input.EditorKey;
 using TombEditor.Commands;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.Camera;
+using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.Dialogs.ImportedGeometryEditor;
 using TombEditor.Features.Dialogs.Memo;
 using TombEditor.Features.Dialogs.Moveable;
@@ -90,13 +91,7 @@ internal static class ObjectWindows
                 break;
 
             case TriggerInstance trigger:
-                var triggerViewModel = new TriggerWindowViewModel(trigger, editor.Level)
-                {
-                    SelectObject = editor.ShowObject,
-                    SelectRoom = editor.SelectRoom
-                };
-
-                ObjectWindowEditing.Edit(editor, trigger, triggerViewModel, owner);
+                ObjectWindowEditing.Edit(editor, trigger, TriggerDialog.CreateViewModel(editor, trigger), owner);
                 break;
 
             case ImportedGeometryInstance geometry when wantsColor:
@@ -115,7 +110,7 @@ internal static class ObjectWindows
 
             case VolumeInstance volume:
                 if (InteractiveChecks.IsSupported(editor, rules.HasVolumes, "Trigger volume"))
-                    EditorActions.EditEventSets(owner, false, volume);
+                    EventSetEditorTool.Open(editor, global: false, owner, volume);
 
                 break;
 

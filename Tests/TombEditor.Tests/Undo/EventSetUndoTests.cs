@@ -5,6 +5,7 @@ using System.Windows.Data;
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Rooms;
+using TombEditor.Triggers;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 
@@ -25,7 +26,7 @@ public class EventSetUndoTests
 
         string before = EventSetFingerprint.Of(editor.Level);
 
-        EditorActions.DeleteEventSet(second);
+        new EventSetDeletion(editor).Delete(second);
 
         string after = EventSetFingerprint.Of(editor.Level);
 
@@ -63,7 +64,7 @@ public class EventSetUndoTests
 
         string before = EventSetFingerprint.Of(editor.Level);
 
-        EditorActions.DeleteEventSet(second);
+        new EventSetDeletion(editor).Delete(second);
 
         string after = EventSetFingerprint.Of(editor.Level);
 
@@ -94,7 +95,7 @@ public class EventSetUndoTests
         var volume = AddVolume(editor, set);
         var events = new EditorEventLog();
 
-        EditorActions.DeleteEventSet(set);
+        new EventSetDeletion(editor).Delete(set);
 
         editor.EditorEventRaised += events.Add;
         editor.UndoManager.Undo();
@@ -116,7 +117,7 @@ public class EventSetUndoTests
 
         AddGlobalSet(editor, "Known");
 
-        EditorActions.DeleteEventSet(new GlobalEventSet { Name = "Stranger" });
+        new EventSetDeletion(editor).Delete(new GlobalEventSet { Name = "Stranger" });
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -490,7 +491,7 @@ public class EventSetUndoTests
         var other = AddVolumeSet(editor, "Other");
 
         volume.EventSet = other;
-        EditorActions.DeleteEventSet(other);
+        new EventSetDeletion(editor).Delete(other);
 
         editor.UndoManager.Undo();
         editor.UndoManager.Undo();
@@ -516,7 +517,7 @@ public class EventSetUndoTests
 
         string before = EventSetFingerprint.Of(editor.Level);
 
-        EditorActions.DeleteEventSet(second);
+        new EventSetDeletion(editor).Delete(second);
 
         // Cancel puts the sets of the session back into the same lists, which the older entry refers to.
         var viewModel = new EventSetEditorWindowViewModel(editor, false);

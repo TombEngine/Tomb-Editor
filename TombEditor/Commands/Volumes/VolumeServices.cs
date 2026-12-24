@@ -9,6 +9,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Objects;
+using TombEditor.Triggers;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -250,7 +251,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         if (name != oldName)
         {
             // The event set editor renames in the same way: the node chains of the sets of the list follow the new name.
-            EditorActions.ReplaceEventSetNames(list, oldName, name);
+            EventSetNames.Replace(list, oldName, name);
             set.Name = name;
         }
 
@@ -289,7 +290,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         EventSetsSnapshot before = EventSetsSnapshot.Capture(current.Level);
         List<VolumeInstance> volumes = [.. current.Level.GetAllObjects().OfType<VolumeInstance>().Where(volume => ReferenceEquals(volume.EventSet, set))];
 
-        // The event set editor removes a set in the same way (EditorActions.DeleteEventSet): the volumes that ran it run none.
+        // The event set editor removes a set in the same way (EventSetDeletion): the volumes that ran it run none.
         list.RemoveAt(index);
 
         foreach (VolumeInstance volume in volumes)

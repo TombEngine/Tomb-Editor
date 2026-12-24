@@ -8,6 +8,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
 using TombEditor.Composition;
 using TombEditor.Rooms;
+using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
@@ -24,7 +25,7 @@ namespace TombEditor.Commands.Building;
 /// The cores of the building blocks (<see cref="IBuildingServices"/>): each one plans its block with the planners of <c>TombLib.LevelData.Building</c>, which
 /// check everything before a change, and then runs the editor operations that the low-level commands run: <see cref="AdjoiningRooms.Make"/>
 /// (<c>rooms.create-adjoining</c>), <see cref="RoomPortals.Create"/> (<c>geometry.add-portal</c>), the floor heights of an area with a geometry undo
-/// step (as <c>geometry.flatten</c>), <see cref="IObjectServices.Place"/> (<c>objects.add</c>) and <see cref="EditorActions.AddTriggers"/>. The command run
+/// step (as <c>geometry.flatten</c>), <see cref="IObjectServices.Place"/> (<c>objects.add</c>) and <see cref="TriggerPlacing"/>. The command run
 /// gathers their undo steps into one, named after the command.
 /// </summary>
 /// <remarks>
@@ -156,7 +157,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
 
         List<TriggerInstance> triggers = Triggers(arguments, area, doorInstance, openerInstance);
 
-        EditorActions.AddTriggers(openerRoom, area, triggers);
+        new TriggerPlacing(Current).Place(openerRoom, area, triggers);
 
         var book = new ObjectAddressBook(Level);
 
