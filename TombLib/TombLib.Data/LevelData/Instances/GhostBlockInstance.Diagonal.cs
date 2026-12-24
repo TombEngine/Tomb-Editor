@@ -120,7 +120,7 @@ public partial class GhostBlockInstance
             return;
         }
 
-        offsets.DiagonalSplit = wall != DiagonalSplit.None ? wall : GetExtremeCorner(offsets, highest: floor);
+        offsets.DiagonalSplit = wall != DiagonalSplit.None ? wall : offsets.GetSplitAtExtremeCorner(highest: floor);
 
         int main = offsets.GetHeight(offsets.DiagonalSplit.GetMainCorner());
         int step = offsets.GetHeight(offsets.DiagonalSplit.GetApex());
@@ -148,7 +148,7 @@ public partial class GhostBlockInstance
 
         DiagonalSplit split = Floor.DiagonalSplit != DiagonalSplit.None ? Floor.DiagonalSplit
             : Ceiling.DiagonalSplit != DiagonalSplit.None ? Ceiling.DiagonalSplit
-            : GetExtremeCorner(Floor, highest: true);
+            : Floor.GetSplitAtExtremeCorner(highest: true);
 
         Floor = WithSplit(Floor, split);
         Ceiling = WithSplit(Ceiling, split);
@@ -409,23 +409,6 @@ public partial class GhostBlockInstance
 
     private static SectorSurface WithoutSplit(SectorSurface offsets)
         => offsets.DiagonalSplit == DiagonalSplit.None ? offsets : new SectorSurface { XnZp = offsets.XnZp, XpZp = offsets.XpZp, XpZn = offsets.XpZn, XnZn = offsets.XnZn };
-
-    private static DiagonalSplit GetExtremeCorner(SectorSurface offsets, bool highest)
-    {
-        ReadOnlySpan<DiagonalSplit> splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
-        DiagonalSplit result = splits[0];
-
-        foreach (DiagonalSplit split in splits)
-        {
-            int height = offsets.GetHeight(split.GetMainCorner());
-            int extreme = offsets.GetHeight(result.GetMainCorner());
-
-            if (highest ? height > extreme : height < extreme)
-                result = split;
-        }
-
-        return result;
-    }
 
     private static SectorEdge[] GetCorners(DiagonalSplit split, SurfaceHalf half)
     {

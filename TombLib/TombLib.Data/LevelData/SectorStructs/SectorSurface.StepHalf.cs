@@ -152,6 +152,27 @@ public partial struct SectorSurface
     }
 
     /// <summary>
+    /// Gets the diagonal split whose main half stands at the highest or at the lowest corner. Among corners of the same height the first of XnZp, XpZp, XpZn and XnZn wins.
+    /// </summary>
+    /// <param name="highest">Whether to take the highest corner instead of the lowest.</param>
+    public readonly DiagonalSplit GetSplitAtExtremeCorner(bool highest)
+    {
+        ReadOnlySpan<DiagonalSplit> splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
+        DiagonalSplit result = splits[0];
+
+        foreach (DiagonalSplit split in splits)
+        {
+            int height = GetHeight(split.GetMainCorner());
+            int extreme = GetHeight(result.GetMainCorner());
+
+            if (highest ? height > extreme : height < extreme)
+                result = split;
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Detaches the step half and gives it its own heights at the two diagonal corners. The heights are kept by their place on the diagonal, so they can be
     /// set before the diagonal split is, as a file loader does; they count while the surface has a diagonal split.
     /// </summary>
