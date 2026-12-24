@@ -232,7 +232,7 @@ public sealed class LegacyUndoBridge
         => History.CountNewestUndoStepsBy(author);
 
     /// <summary>
-    /// Gets the instances of the step that the next undo plays first, or <see langword="null"/> when there is no step to undo; for a test that looks into the history.
+    /// Gets the instances of the step that the next undo plays first, or <see langword="null"/> when there is no step to undo; for a panel that asks whether its last step is still the newest one, and for tests.
     /// </summary>
     public IReadOnlyList<UndoRedoInstance>? NewestUndoStep
         => _undoEntries.Count == 0 ? null : _undoEntries[^1].NewestStep;

@@ -16,13 +16,13 @@ public partial class TransformWindowViewModel : DialogViewModel
 {
     private readonly PositionBasedObjectInstance _instance;
     private readonly Editor _editor;
+    private readonly EditorUndoRedoInstance _undoStep;
 
     private readonly Vector3 _backupPosition;
     private readonly Vector3 _backupRotation;
     private readonly Vector3 _backupScale;
 
     private bool _loading;
-    private bool _undoSaved;
     private bool _lightingUpdatePending;
     private bool _dataRestored;
 
@@ -52,6 +52,7 @@ public partial class TransformWindowViewModel : DialogViewModel
         _editor = editor ?? Editor.Instance;
         _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
+        _undoStep = _editor.UndoManager.CreateObjectTransformed(instance);
         _backupPosition = instance.Position;
         _backupScale = instance is IScaleable scaleable
             ? new Vector3(scaleable.Scale)
@@ -109,8 +110,8 @@ public partial class TransformWindowViewModel : DialogViewModel
     }
 
     // Changes apply on each numeric value change so the user sees the live result
-    // before pressing OK: every value change after construction commits to the instance
-    // (single undo entry).
+    // before pressing OK: every value change after construction commits to the instance.
+    // OK makes one undo step of all of them.
 
     partial void OnTranslationXChanged(decimal value) => CommitIfReady();
     partial void OnTranslationYChanged(decimal value) => CommitIfReady();
@@ -137,12 +138,6 @@ public partial class TransformWindowViewModel : DialogViewModel
     {
         if (_loading || !HasPendingChanges())
             return;
-
-        if (!_undoSaved)
-        {
-            _editor.UndoManager.PushObjectTransformed(_instance);
-            _undoSaved = true;
-        }
 
         SaveToInstance();
 
@@ -208,6 +203,10 @@ public partial class TransformWindowViewModel : DialogViewModel
             EditorActions.RebuildLightsForObject(_instance);
 
         _lightingUpdatePending = false;
+
+        if (_undoStep.HasChanged())
+            _editor.UndoManager.Push(_undoStep);
+
         RequestClose(true);
     }
 

@@ -260,14 +260,9 @@ namespace TombEditor.Controls.Panel3D
             }
             else if (newPicking is PickingResultGizmo gizmoPicking)
             {
-                if (_editor.SelectedObject is PositionBasedObjectInstance)
-                    _editor.UndoManager.PushObjectTransformed((PositionBasedObjectInstance)_editor.SelectedObject);
-                else if (_editor.SelectedObject is GhostBlockInstance)
-                    _editor.UndoManager.PushGhostBlockTransformed((GhostBlockInstance)_editor.SelectedObject);
-
                 // Set gizmo axis
                 // A gizmo picking comes only from the gizmo, so the gizmo exists here.
-                _gizmo?.ActivateGizmo(gizmoPicking);
+                _gizmo?.BeginDrag(gizmoPicking);
                 _gizmoEnabled = true;
             }
             else if (newPicking is PickingResultObject)

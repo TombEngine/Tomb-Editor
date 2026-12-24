@@ -54,6 +54,8 @@ namespace TombEditor
 
         internal IReadOnlyList<EditorUndoRedoInstance> Instances => _instances;
 
+        internal override bool HasChanged() => _instances.Any(instance => instance.HasChanged());
+
         private void Execute(Action action)
         {
             Parent.BeginLightingBatch();
@@ -278,6 +280,12 @@ namespace TombEditor
             };
             RedoInstance = () => new TransformObjectUndoInstance(Parent, UndoObject);
         }
+
+        internal override bool HasChanged()
+            => UndoObject.Room != Room || UndoObject.Position != Position ||
+               (UndoObject as ISizeable)?.Size != Size || (UndoObject as IScaleable)?.Scale != Scale ||
+               (UndoObject as IRotateableY)?.RotationY != RotationY || (UndoObject as IRotateableYX)?.RotationX != RotationX ||
+               (UndoObject as IRotateableYXRoll)?.Roll != Roll;
     }
 
     public class ChangeObjectPropertyUndoInstance : EditorUndoRedoInstance
@@ -471,6 +479,8 @@ namespace TombEditor
             };
             RedoInstance = () => new TransformGhostBlockUndoInstance(Parent, UndoObject);
         }
+
+        internal override bool HasChanged() => !UndoObject.Floor.Equals(Floor) || !UndoObject.Ceiling.Equals(Ceiling);
     }
 
     public class RoomPropertyUndoInstance : EditorUndoRedoInstance
@@ -960,12 +970,16 @@ namespace TombEditor
                 Push(instances);
         }
 
-        public void PushObjectTransformed(PositionBasedObjectInstance obj)
+        public void PushObjectTransformed(PositionBasedObjectInstance obj) => Push(CreateObjectTransformed(obj));
+
+        /// <summary>
+        /// Snapshots the place of an object, or of each object of a group, for a caller that pushes the step once the object really moved. Call it before the object moves.
+        /// </summary>
+        internal EditorUndoRedoInstance CreateObjectTransformed(PositionBasedObjectInstance obj)
         {
-            if (obj is ObjectGroup)
-                Push(new EditorUndoRedoBatch(this, ((ObjectGroup)obj).Select(o => new TransformObjectUndoInstance(this, o))));
-            else
-                Push(new TransformObjectUndoInstance(this, obj));
+            return obj is ObjectGroup group
+                ? new EditorUndoRedoBatch(this, group.Select(o => new TransformObjectUndoInstance(this, o)))
+                : new TransformObjectUndoInstance(this, obj);
         }
     }
 }
