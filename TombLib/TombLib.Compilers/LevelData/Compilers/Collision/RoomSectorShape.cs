@@ -39,7 +39,7 @@ internal readonly struct RoomSectorShape
     public readonly StepHalfApproximation StepHalfApproximation;
 
     /// <summary>
-    /// Gets whether the surface is a diagonal step or wall whose step half has heights of its own (see <see cref="StepHalfShape.HasOwnHeights"/>).
+    /// Gets whether the surface is a diagonal step or wall whose step half has heights of its own (see <see cref="SectorSurface.StepHalfHasOwnHeights"/>).
     /// </summary>
     public readonly bool StepHalfHasOwnHeights;
 
@@ -143,7 +143,7 @@ internal readonly struct RoomSectorShape
         DiagonalStepAtXn = heights.StepAtXn;
         DiagonalStepAtXp = heights.StepAtXp;
         StepHalfApproximation = heights.StepHalfApproximation;
-        StepHalfHasOwnHeights = StepHalfShape.HasOwnHeights(surface);
+        StepHalfHasOwnHeights = surface.StepHalfHasOwnHeights;
         HalvesCross = !isCollisionWall && !(SplitPortalFirst && SplitPortalSecond) && collision.StepHalfDetached && collision.HalvesCross;
     }
 

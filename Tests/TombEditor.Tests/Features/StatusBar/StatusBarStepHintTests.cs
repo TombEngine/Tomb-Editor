@@ -54,6 +54,19 @@ public class StatusBarStepHintTests
     }
 
     [TestMethod]
+    public void AGameWithOneSlopeSaysSoForAnUnevenStep()
+    {
+        WithBar(TRVersion.Game.TR2, static (editor, bar) =>
+        {
+            editor.SelectedSectors = Selected(2, 2, 2, 2);
+            SetStep(editor, 1, 2);
+
+            StringAssert.Contains(bar.StepHintText, "TR2 collides with one slope for both halves");
+            StringAssert.Contains(bar.StepHintTooltip, "TR2 writes one slope for a whole floor or ceiling");
+        });
+    }
+
+    [TestMethod]
     public void AnUnevenStepHasNoHintInTombEngine_AndACrossingOneHas()
     {
         WithBar(TRVersion.Game.TombEngine, static (editor, bar) =>

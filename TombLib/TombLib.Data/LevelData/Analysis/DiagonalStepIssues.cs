@@ -59,10 +59,19 @@ public static class DiagonalStepIssues
 
         SectorSurface held = rules.HasFineHeights ? surface : surface.WorldToClicks();
 
-        if (!rules.HasCrossingDiagonalSteps && held.HalvesCross)
+        // A flat step half that a sloped main half crosses is a shape of older levels. The compilers write it as a step that is uneven at the two ends.
+        if (!rules.HasCrossingDiagonalSteps && held.StepHalfDetached && held.HalvesCross)
             return DiagonalStepIssue.Crossing;
 
         (int atLowXEnd, int atHighXEnd) = held.GetStepRise();
+
+        if (!rules.HasTriangles)
+        {
+            // Two tilted halves in one plane are the one slope that such a game writes.
+            bool isOnePlane = (atLowXEnd, atHighXEnd) == (0, 0) && held.XnZp + held.XpZn == held.XpZp + held.XnZn;
+
+            return atLowXEnd != atHighXEnd || (held.StepHalfHasOwnHeights && !isOnePlane) ? DiagonalStepIssue.OneSlopeStep : DiagonalStepIssue.None;
+        }
 
         return !rules.HasUnevenDiagonalSteps && atLowXEnd != atHighXEnd ? DiagonalStepIssue.Uneven : DiagonalStepIssue.None;
     }

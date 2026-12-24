@@ -15,12 +15,12 @@ public class DiagonalStepsCheckTests
     private const int Click = 256;
 
     [TestMethod]
-    [DataRow(TRVersion.Game.TR1, 1)]
-    [DataRow(TRVersion.Game.TR2X, 1)]
-    [DataRow(TRVersion.Game.TR4, 1)]
-    [DataRow(TRVersion.Game.TRNG, 1)]
-    [DataRow(TRVersion.Game.TombEngine, 0)]
-    public void AStepOfAnotherHeightAtTheTwoEndsIsFound_ExceptInTombEngine(TRVersion.Game game, int expected)
+    [DataRow(TRVersion.Game.TR1, "(2, 2) floor, (3, 3) ceiling, (4, 4) floor has a tilted step half or a main half that slopes along the diagonal. TR1 writes one slope")]
+    [DataRow(TRVersion.Game.TR2X, "(2, 2) floor, (3, 3) ceiling is a different height")]
+    [DataRow(TRVersion.Game.TR4, "(2, 2) floor, (3, 3) ceiling is a different height at the two ends of the diagonal. TR4 holds one step")]
+    [DataRow(TRVersion.Game.TRNG, "(2, 2) floor, (3, 3) ceiling is a different height")]
+    [DataRow(TRVersion.Game.TombEngine, "")]
+    public void AStepOfAnotherHeightAtTheTwoEndsIsFound_ExceptInTombEngine(TRVersion.Game game, string expected)
     {
         var builder = new LevelBuilder(game);
         Room room = builder.AddRoom("Room", 6, 6).Room;
@@ -30,15 +30,15 @@ public class DiagonalStepsCheckTests
 
         LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
 
-        Assert.AreEqual(expected, findings.Length);
+        Assert.AreEqual(expected.Length == 0 ? 0 : 1, findings.Length);
 
-        if (expected == 0)
+        if (expected.Length == 0)
             return;
 
         Assert.AreSame(room, findings[0].Room);
         Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
-        StringAssert.Contains(findings[0].Message, "(2, 2) floor, (3, 3) ceiling is a different height");
-        Assert.IsNull(findings[0].Sector, "Two sectors are listed in the text.");
+        StringAssert.Contains(findings[0].Message, expected);
+        Assert.IsNull(findings[0].Sector, "More than one sector is listed in the text.");
     }
 
     [TestMethod]
@@ -105,7 +105,7 @@ public class DiagonalStepsCheckTests
         Assert.AreEqual(expected.Length == 0 ? 0 : 1, findings.Length);
 
         if (findings.Length > 0)
-            StringAssert.Contains(findings[0].Message, "(2, 2) floor, (2, 2) ceiling is one of a ghost block. The game of the level writes " + expected);
+            StringAssert.Contains(findings[0].Message, "(2, 2) floor, (2, 2) ceiling is one of a ghost block. " + EngineSpec.Of(game).Name + " writes " + expected);
     }
 
     [TestMethod]

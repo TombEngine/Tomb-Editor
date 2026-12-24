@@ -100,6 +100,22 @@ public partial struct SectorSurface
     }
 
     /// <summary>
+    /// Gets whether the step half of the diagonal split has heights of its own: it is detached and not flat at the height of its apex. A step half detached at the height of its apex is the flat
+    /// step and compiles as one.
+    /// </summary>
+    public readonly bool StepHalfHasOwnHeights
+    {
+        get
+        {
+            if (!StepHalfDetached || DiagonalSplit == DiagonalSplit.None)
+                return false;
+
+            int apex = GetHeight(DiagonalSplit.GetApex());
+            return GetStepDiagonal() != (apex, apex);
+        }
+    }
+
+    /// <summary>
     /// Gets how far the step half is on its own side of the main half at the two corners on the diagonal: below it on a floor, above it on a ceiling. That is also how far the halves can move
     /// toward each other there before they meet.
     /// </summary>

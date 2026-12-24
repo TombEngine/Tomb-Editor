@@ -202,6 +202,7 @@ public class DiagonalShapesLevelTests
     private static string Kind(string message)
     {
         return message.Contains("two halves that cross", StringComparison.Ordinal) ? nameof(DiagonalStepIssue.Crossing)
+            : message.Contains("tilted step half", StringComparison.Ordinal) ? nameof(DiagonalStepIssue.OneSlopeStep)
             : message.Contains("one slope for a whole", StringComparison.Ordinal) ? nameof(DiagonalStepIssue.OneSlope)
             : message.Contains("along the other line", StringComparison.Ordinal) ? nameof(DiagonalStepIssue.ReplacedDiagonal)
             : nameof(DiagonalStepIssue.Uneven);

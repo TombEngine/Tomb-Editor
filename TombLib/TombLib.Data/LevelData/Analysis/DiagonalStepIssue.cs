@@ -14,6 +14,12 @@ public enum DiagonalStepIssue
     /// <summary>The halves are a different height apart at the two ends of the diagonal, and the collision knows one step for both ends.</summary>
     Uneven,
 
+    /// <summary>
+    /// The halves are a different height apart at the two ends of the diagonal, or the step half is tilted, in a game that writes one slope for the whole surface. A flat step in such a game is no
+    /// issue: every one of them has that collision.
+    /// </summary>
+    OneSlopeStep,
+
     /// <summary>The halves cross between the two ends of the diagonal, which the collision does not know.</summary>
     Crossing,
 

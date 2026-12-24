@@ -20,8 +20,8 @@ public class DiagonalStepNotesTests
         IReadOnlyList<string>? notes = Raise(FixtureKind.Tr2);
 
         Assert.AreEqual(1, notes?.Count);
-        StringAssert.Contains(notes![0], "(6, 2) floor is a different height at the two ends");
-        StringAssert.Contains(notes[0], "TR2");
+        StringAssert.Contains(notes![0], "(6, 2) floor has a tilted step half");
+        StringAssert.Contains(notes[0], "TR2 writes one slope for a whole floor or ceiling");
         Assert.IsNull(Raise(FixtureKind.TombEngine), "Tomb Engine collides with such a step.");
     }
 

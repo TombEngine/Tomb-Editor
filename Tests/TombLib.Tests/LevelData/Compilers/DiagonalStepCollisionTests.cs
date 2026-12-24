@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.SectorEnums;
@@ -344,6 +345,82 @@ public class DiagonalStepCollisionTests
                 Assert.AreEqual(flatFloor, CompiledSurfaceText(game, room, isCeiling: false), $"{split} wall {wall}: floor");
                 Assert.AreEqual(flatCeiling, CompiledSurfaceText(game, room, isCeiling: true), $"{split} wall {wall}: ceiling");
             }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void TheLevelCheckFindsTheStepsThatTheBuildWarnsAbout(TRVersion.Game game)
+    {
+        var kinds = new HashSet<DiagonalStepIssue>();
+
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach (bool isCeiling in new[] { false, true })
+            {
+                Room room = BuildRoom(game, builder => builder.FloorCorners(X, Z, 0, 0, 0, 0, split).CeilingCorners(X, Z, 12 * Click, 12 * Click, 12 * Click, 12 * Click, split));
+
+                foreach (int[] heights in Heights())
+                    AssertAgree(room, split, isCeiling, heights);
+            }
+        }
+
+        DiagonalStepIssue[] expected = game == TRVersion.Game.TR2
+            ? [DiagonalStepIssue.None, DiagonalStepIssue.OneSlopeStep, DiagonalStepIssue.Crossing]
+            : [DiagonalStepIssue.None, DiagonalStepIssue.Uneven, DiagonalStepIssue.Crossing];
+        CollectionAssert.AreEquivalent(expected, kinds.ToArray());
+
+        // The main half at its own corner and at the two ends, and the apex; then the two ends of the step half when it has heights of its own.
+        static IEnumerable<int[]> Heights()
+        {
+            for (int shape = 0; shape < 3 * 3 * 3 * 3; shape++)
+            {
+                int[] flat = [5 + (shape % 3), 5 + (shape / 3 % 3), 5 + (shape / 9 % 3), 5 + (shape / 27)];
+                yield return flat;
+
+                for (int step = 0; step < 9; step++)
+                    yield return [.. flat, 5 + (step % 3), 5 + (step / 3)];
+            }
+        }
+
+        void AssertAgree(Room room, DiagonalSplit split, bool isCeiling, int[] heights)
+        {
+            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
+            var surface = new SectorSurface { DiagonalSplit = split };
+            surface.SetHeight(split.GetMainCorner(), heights[0] * Click);
+            surface.SetHeight(atLowXEnd, heights[1] * Click);
+            surface.SetHeight(atHighXEnd, heights[2] * Click);
+            surface.SetHeight(split.GetApex(), heights[3] * Click);
+
+            if (heights.Length > 4)
+                surface.SetStepDiagonal(heights[4] * Click, heights[5] * Click);
+
+            Sector sector = room.Sectors[X, Z];
+            (sector.Floor, sector.Ceiling) = isCeiling ? (default(SectorSurface), surface) : (surface, Level12());
+
+            string warning = CompiledSurface(game, room, isCeiling).Warnings.SingleOrDefault() ?? string.Empty;
+            DiagonalStepIssue built = warning.Contains("two halves that cross", StringComparison.Ordinal) ? DiagonalStepIssue.Crossing
+                : warning.Contains("heights of its own", StringComparison.Ordinal) ? DiagonalStepIssue.OneSlopeStep
+                : warning.Length > 0 ? DiagonalStepIssue.Uneven
+                : DiagonalStepIssue.None;
+            DiagonalStepIssue found = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: !isCeiling);
+            (int riseAtLowXEnd, int riseAtHighXEnd) = surface.GetStepRise();
+
+            // The build is silent about a flat step on a sloped sector in the games with one slope; the check names it.
+            if (game == TRVersion.Game.TR2 && built == DiagonalStepIssue.None && heights.Skip(4).All(height => height == heights[3]) && riseAtLowXEnd != riseAtHighXEnd)
+                built = DiagonalStepIssue.OneSlopeStep;
+
+            Assert.AreEqual(built, found, $"{split}, {(isCeiling ? "ceiling" : "floor")}, heights {string.Join(' ', heights)}: {warning}");
+            kinds.Add(found);
+        }
+
+        static SectorSurface Level12()
+        {
+            var surface = new SectorSurface();
+            surface.SetHeight(12 * Click);
+
+            return surface;
         }
     }
 

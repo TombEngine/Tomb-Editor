@@ -50,11 +50,7 @@ public static class DiagonalHalves
         if (!target.StepHalfDetached)
             return false;
 
-        if (sector.Type == SectorType.Wall || !target.IsPastMainHalfAtOneEnd(isFloor))
-            return true;
-
-        int apex = target.GetHeight(target.DiagonalSplit.GetApex());
-        return target.GetStepDiagonal() != (apex, apex);
+        return sector.Type == SectorType.Wall || !target.IsPastMainHalfAtOneEnd(isFloor) || target.StepHalfHasOwnHeights;
     }
 
     /// <summary>
