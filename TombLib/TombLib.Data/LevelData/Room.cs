@@ -294,7 +294,15 @@ namespace TombLib.LevelData
                 // Resize area
                 for (int z = area.Y0 + 1; z < area.Y1; ++z)
                     for (int x = area.X0 + 1; x < area.X1; ++x)
-                        Sectors[x, z].Type = SectorType.Wall;
+                    {
+                        // A full wall: with the diagonal split of a step or a diagonal wall, half of the sector would stay open.
+                        Sector sector = Sectors[x, z];
+                        sector.Type = SectorType.Wall;
+                        sector.Floor.DiagonalSplit = DiagonalSplit.None;
+                        sector.Ceiling.DiagonalSplit = DiagonalSplit.None;
+                        sector.Floor.JoinStepHalf();
+                        sector.Ceiling.JoinStepHalf();
+                    }
 
                 // Move objects
                 Vector2 start = (area.Start + new Vector2(1, 1)) * Level.SectorSizeUnit;
