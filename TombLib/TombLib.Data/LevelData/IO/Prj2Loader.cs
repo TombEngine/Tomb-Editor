@@ -1239,7 +1239,7 @@ namespace TombLib.LevelData.IO
                 LegacyRepair.SwapFacesWhereApplicable(newRooms.Values, usesLegacyFloor, usesLegacyCeiling);
             }
 
-            level.RepairMessage = LegacyRepair.ResetGhostBlocksOnDiagonalWalls(newRooms.Values, diagonalGhostBlocks);
+            level.RepairMessage = LegacyRepair.ResetGhostBlocksOnDiagonalWalls(level.ExistingRooms, diagonalGhostBlocks);
 
             if (level.RepairMessage is not null)
                 progressReporter?.ReportWarn(level.RepairMessage);

@@ -91,6 +91,54 @@ public class Prj2GhostBlockTests
     }
 
     [TestMethod]
+    public void AGhostBlockOfAFlippedRoomIsRepairedToo()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = builder.AddRoom("Ghosts", 4, 4, slot: 0).DiagonalWall(1, 1, DiagonalSplit.XpZp);
+        Room flipped = builder.AddFlipRoom(room.Room, 1).Room;
+        Level level = builder.Build();
+        flipped.AddObject(level, new GhostBlockInstance { SectorPosition = new VectorInt2(1, 1), Floor = Even(Click), Ceiling = Even(-Click) });
+
+        Level loaded = Load(AsOldFile(Save(level)), out List<string> warnings);
+
+        Room repaired = loaded.Rooms[0].AlternateRoom;
+        Assert.IsFalse(repaired.Sectors[1, 1].GhostBlock.HasOffsets);
+        StringAssert.Contains(warnings.Single(), repaired + " [1, 1]");
+    }
+
+    [TestMethod]
+    public void AGhostBlockOfTheFirstFormInAFileIsRepairedToo()
+    {
+        Level level = CreateLevel();
+        AddGhostBlock(level, 1, 1, Even(Click), Even(-Click));
+        AddGhostBlock(level, 1, 2, Even(Click), Even(-Click));
+
+        Level loaded = Load(InTheFirstForm(AsOldFile(Save(level))), out List<string> warnings);
+
+        Assert.IsFalse(GhostBlock(loaded, 1, 1).HasOffsets);
+        Assert.AreEqual(Even(Click), GhostBlock(loaded, 1, 2).Floor);
+        Assert.AreEqual(Even(-Click), GhostBlock(loaded, 1, 2).Ceiling);
+        StringAssert.EndsWith(warnings.Single(), "Ghosts [1, 1]");
+    }
+
+    [TestMethod]
+    public void ARoomWhoseNumberIsInTheFileTwiceIsRepairedToo()
+    {
+        Level level = CreateLevel();
+        AddGhostBlock(level, 1, 1, Even(Click), default);
+
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        level.Rooms[1] = builder.AddRoom("Second", 4, 4, slot: 1).DiagonalWall(1, 1, DiagonalSplit.XpZp).Room;
+        level.Rooms[1].AddObject(level, new GhostBlockInstance { SectorPosition = new VectorInt2(1, 1), Floor = Even(Click) });
+
+        Level loaded = Load(WithTheNumberOfTheFirstRoom(AsOldFile(Save(level))), out List<string> warnings);
+
+        Assert.AreEqual(2, loaded.ExistingRooms.Count);
+        Assert.IsFalse(loaded.ExistingRooms.Any(static room => room.Sectors[1, 1].GhostBlock.HasOffsets));
+        StringAssert.Contains(warnings.Single(), "Second [1, 1]");
+    }
+
+    [TestMethod]
     public void AVersionThatDoesNotKnowTheNewChunkStillShowsTheGhostBlockAndReportsUnknownData()
     {
         Level level = CreateLevel();
@@ -172,6 +220,48 @@ public class Prj2GhostBlockTests
             old[index] = (byte)'X';
 
         return old;
+    }
+
+    // The file with its ghost blocks in the first form: under the name of the current chunk without its number, and in clicks. The size and the offsets are
+    // written with more bytes than they need, so that the chunk is as long as it was. All offsets have to be one click up or down.
+    private static byte[] InTheFirstForm(byte[] file)
+    {
+        byte[] first = [.. file];
+        byte[] currentName = "TeGhost2"u8.ToArray();
+        int nameLength = currentName.Length - 1;
+
+        for (int name = first.AsSpan().IndexOf(currentName); name >= 0; name = first.AsSpan().IndexOf(currentName))
+        {
+            first[name - 1] = (byte)nameLength;
+
+            // The two bytes of the size move to the place of the number, and an empty one follows them.
+            first[name + nameLength] = first[name + nameLength + 1];
+            first[name + nameLength + 1] = (byte)(first[name + nameLength + 2] | 0x80);
+            first[name + nameLength + 2] = 0;
+
+            // The number of the object and the two of the sector, then the eight offsets.
+            for (int i = 0; i < 8; i++)
+            {
+                Span<byte> offset = first.AsSpan(name + nameLength + 6 + 2 * i, 2);
+                bool up = offset.SequenceEqual<byte>([0x80, 0x02]);
+                Assert.IsTrue(up || offset.SequenceEqual<byte>([0x80, 0x7E]), "The offset is one click.");
+                (offset[0], offset[1]) = up ? ((byte)0x81, (byte)0x00) : ((byte)0xFF, (byte)0x7F);
+            }
+        }
+
+        return first;
+    }
+
+    // The file with the number of its first room on its last room too, as a damaged file can have it.
+    private static byte[] WithTheNumberOfTheFirstRoom(byte[] file)
+    {
+        byte[] damaged = [.. file];
+        byte[] chunk = [3, .. "TeI"u8];
+        int value = chunk.Length + 1;
+
+        damaged[damaged.AsSpan().LastIndexOf(chunk) + value] = damaged[damaged.AsSpan().IndexOf(chunk) + value];
+
+        return damaged;
     }
 
     private static int CountChunks(byte[] file)
