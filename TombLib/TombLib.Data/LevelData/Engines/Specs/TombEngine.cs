@@ -81,6 +81,7 @@ internal static class TombEngine
             HasFlybys = static _ => true,
             MaxFlybySequence = CameraRules.MaxFlybyNumber,
             MaxFlybyCameras = null,
+            MaxTrackingFlybyCameras = null,
             HasFlybyVignette = true,
             DrawsFlybyVignette = false,
             CanHideLaraInFlybys = true,

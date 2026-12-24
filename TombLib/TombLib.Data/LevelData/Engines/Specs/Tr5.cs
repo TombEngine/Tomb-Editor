@@ -77,6 +77,7 @@ internal static class Tr5
             HasFlybys = static _ => true,
             MaxFlybySequence = 15,
             MaxFlybyCameras = 256,
+            MaxTrackingFlybyCameras = 16,
             HasFlybyVignette = true,
             DrawsFlybyVignette = true,
             CanHideLaraInFlybys = true,

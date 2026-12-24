@@ -81,6 +81,7 @@ internal static class Tr3
             HasFlybys = static _ => false,
             MaxFlybySequence = CameraRules.MaxFlybyNumber,
             MaxFlybyCameras = null,
+            MaxTrackingFlybyCameras = null,
             HasFlybyVignette = false,
             DrawsFlybyVignette = false,
             CanHideLaraInFlybys = false,

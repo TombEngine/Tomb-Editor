@@ -89,6 +89,7 @@ internal static class Tr4
             HasFlybys = static _ => true,
             MaxFlybySequence = 7,
             MaxFlybyCameras = 128,
+            MaxTrackingFlybyCameras = 16,
             HasFlybyVignette = false,
             DrawsFlybyVignette = false,
             CanHideLaraInFlybys = false,

@@ -63,6 +63,12 @@ public sealed record CameraRules
     /// <summary>Gets the most flyby cameras that the engine has room for in a level, or <see langword="null"/> when no limit is known.</summary>
     public required int? MaxFlybyCameras { get; init; }
 
+    /// <summary>
+    /// Gets the most cameras of a flyby sequence whose first camera has the flag 3 (a tracking camera), or <see langword="null"/> when no limit is known. The engine loads all cameras of such a
+    /// sequence at once, and those of another one a few at a time.
+    /// </summary>
+    public required int? MaxTrackingFlybyCameras { get; init; }
+
     /// <summary>Gets a value indicating whether the flag 1 of a flyby camera is the vignette. In the other engines the camera follows the position of an object with it.</summary>
     public required bool HasFlybyVignette { get; init; }
 

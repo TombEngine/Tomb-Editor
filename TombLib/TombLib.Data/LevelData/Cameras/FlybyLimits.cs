@@ -9,6 +9,8 @@ namespace TombLib.LevelData.Cameras;
 /// <summary>Says which flyby cameras of a level the game has no room for. The compilers write them all the same.</summary>
 public static class FlybyLimits
 {
+    private const int TrackingCameraFlag = 1 << 3;
+
     /// <summary>Says what is wrong with the number of a flyby sequence.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <param name="sequence">The number of the sequence.</param>
@@ -38,6 +40,14 @@ public static class FlybyLimits
         {
             if (DescribeSequence(settings, sequence.Key) is { } wrongNumber)
                 yield return wrongNumber;
+
+            int count = sequence.Count();
+
+            if (count > rules.MaxTrackingFlybyCameras && (sequence.MinBy(static camera => camera.Number)?.Flags & TrackingCameraFlag) != 0)
+            {
+                yield return $"The flyby sequence {sequence.Key} has {count} cameras, but {settings.Engine.Name} has room for {rules.MaxTrackingFlybyCameras} when the first camera has the flag \"{FlybyFlagNames.Of(3, settings.GameVersion)}\". "
+                    + "The others change other data of the game, which may crash. Take some cameras out, or turn the flag off.";
+            }
         }
     }
 }

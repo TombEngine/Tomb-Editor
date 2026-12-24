@@ -37,6 +37,7 @@ internal static class Trng
             HasMoveTimer = true,
             MaxFlybySequence = CameraRules.MaxFlybyNumber,
             MaxFlybyCameras = null,
+            MaxTrackingFlybyCameras = null,
             HasGlideOut = true,
             WritesGlideOut = true
         },
