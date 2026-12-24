@@ -95,7 +95,7 @@ A copy of `TombLib.csproj` retargeted to plain `net10.0` **builds with 0 errors*
 |---|---:|---|
 | `Utils/ImageQuantizer.cs` | 120 | `Bitmap`, `BitmapData`, `PixelFormat` (octree quantizer reads pixels through GDI+) |
 | `Utils/ImageC.cs` | 102 | decode/encode through GDI+ (PNG, BMP, JPEG, GIF, WMF), PSD via bzPSD to `Bitmap`, `ToBitmap`, `Resize`, `CalculatePalette` (ColorThief on a `Bitmap`) |
-| `LevelData/Compilers/Util/TexInfoManager.cs` | 24 | UVRotate "squeeze and duplicate" with GDI+ `HighQualityBicubic` |
+| `LevelData/Compilers/Util/ScrollingPicture.cs` | 24 | UVRotate "squeeze and duplicate" with GDI+ `HighQualityBicubic` |
 | `ResourcesC/ResourcesC.cs` | 16 | embedded PNGs decoded to `Bitmap` |
 | `Utils/LegacyInstallLocator.cs` | 12 | registry |
 | `LevelData/Compilers/TombEngine/Textures.cs` | 10 | debug-only atlas dump (`#if DEBUG`) |
@@ -427,8 +427,8 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
 ### 5.3 Determinism traps found
 
 - `Wad2.Timestamp = DateTime.Now`: pin it in G2.
-- `Parallel.For`/`ForEach` in `Prj2Writer` (per room), `Compilers/Rooms.cs` (3), `TexInfoManager` (2),
-  `Compilers/Wad.cs` (samples), `TombEngineTexInfoManager`: if any of them writes to shared ordered state, the golden will
+- `Parallel.For`/`ForEach` in `Prj2Writer` (per room), `Compilers/Rooms.cs` (3), `TextureAlpha`,
+  `Compilers/Wad.cs` (samples): if any of them writes to shared ordered state, the golden will
   flicker. Run each new golden five times in the lane that adds it.
 - `Compilers/Textures.cs` uses `new Random(31459)` (seeded, fine).
 - Floating point: `MathF` transcendental functions go to the C runtime, which differs between Windows and glibc in the
@@ -739,8 +739,10 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
    face (`TexInfoLookupRules.FindRotation`, `FaceCorners`), the ten shapes of an animation that the lookup knows
    (`AnimatedTextureVariations`), the child areas of a parent (`ChildTextureArea`), the alpha scan (`TextureAlpha`) and
    one `SpriteAllocator`. The named differences: `SpritePackingRules` (classic pages of 256 pixels, unpadded; one padded
-   TombEngine atlas) and `TexInfoLookupRules` (how close two corners must be). The parent areas, their keys and merges,
-   the texture info formats, the pages with bump maps and the atlases with normal and material maps stay per engine.
+   TombEngine atlas) and `TexInfoLookupRules` (how close two corners must be). The parent areas with
+   their search and merges (`TextureAreaCollection`, `ParentTextureArea`, `EqualPictures`) and the animations
+   (`TextureAnimations`) are shared too; the texture info formats, the pages with bump maps and the atlases with normal
+   and material maps stay per engine ([texture-packing.md](texture-packing.md)).
    Goldens of the packing with padding, overflowing pages, animations and sprites (`TexturePackingGoldenTests`) came
    first; the animated UV pages of the classic compiler (GDI+) have a golden per platform.
 6. **The compile driver**: `LevelCompilerClassicTR` and `LevelCompilerTombEngine` (about 51% alike): the order of the
@@ -775,7 +777,7 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
    (`TexturePacking/SpriteSequences`). Code that no caller reached went with it: the recursive mesh tree builder, the
    debug Wad.txt dumps, the auxiliary sectors and `tr_meshtree`. What stays per engine differs on purpose: the light
    conversion, the vertex effects, the static mesh merge, the imported geometry light, the animations, the trigger type
-   codes (TombEngine has no skeleton trigger) and the parent texture areas.
+   codes (TombEngine has no skeleton trigger).
 
 Status of section 8: done. Each step shared what the two compilers do alike, with the differences as named rules and the
 formats per engine; every golden stayed byte for byte the same at every sharing commit. The copies that are left are

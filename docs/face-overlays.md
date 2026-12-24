@@ -21,7 +21,7 @@ A sign at any place and any size is something else, see "Decals at any place" be
 Two things meet in the classic compiler:
 
 1. The packer keeps few texture infos by turning the corners of a face until its texture fits an info that exists
-   (`Result.Rotation`, `FaceCorners.Turn`). A quad is drawn as the triangles (0,1,2) and (0,2,3), so a face that is turned by one or three corners
+   (`FaceTexture.Rotation`, `FaceCorners.Turn`). A quad is drawn as the triangles (0,1,2) and (0,2,3), so a face that is turned by one or three corners
    is cut along the **other diagonal**. The two triangles then have slightly different depths than those of the base, and the faces flicker.
 2. `Decals-v2` solved that by giving the overlay the turn of the base. But the new way into the packer (`AddTexture` with `forceRotation`) goes
    straight to the list of ordinary textures. It never looks into the lists of the animations, so an animated overlay became a still picture of
@@ -186,8 +186,8 @@ those of the base and they would flicker. They need a small distance from the wa
 
 ## Order of the work
 
-1. The condition in both packers, with tests: still, frames, scrolling, turned, two-sided, triangles. The packers should be cleaned up first, see
-   [texture-packing.md](texture-packing.md).
+1. The condition in both packers, with tests: still, frames, scrolling, turned, two-sided, triangles. Where it belongs in the packers
+   is in [texture-packing.md](texture-packing.md).
 2. The list in the sector, the file, copy and paste, turn, mirror and undo.
 3. The 3D view, the switch in the tool palette, the texture tools. Decals can ship here.
 4. Textures for single cells, together with the first feature that divides a face.

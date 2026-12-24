@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -23,7 +24,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<TombEnginePortal, PortalInstance> _portalRemapping = new Dictionary<TombEnginePortal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
-        private Dictionary<WadPolygon, TombEngineTexInfoManager.Result> _mergedStaticMeshTextureInfos = new Dictionary<WadPolygon, TombEngineTexInfoManager.Result>();
+        private Dictionary<WadPolygon, FaceTexture> _mergedStaticMeshTextureInfos = new Dictionary<WadPolygon, FaceTexture>();
 		private Dictionary<Vector3, List<(TombEngineRoom room, int vertexIndex, NormalHelper poly)>> _normalGroups;
 
 		// The faces that the normal of a vertex is averaged over, for the vertices where they are more than the faces that share it.
@@ -238,7 +239,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     {
                         int vertex3Index = roomVertexMerger.GetOrAdd(face.Corner3, 3);
 
-                        var result = _textureInfoManager.AddTexture(face.FrontTexture, TextureDestination.RoomOrAggressive, false, realBlendMode);
+                        var result = _textureInfoManager.AddTexture(new TextureRequest(face.FrontTexture, TextureDestination.RoomOrAggressive, IsForTriangle: false) { SortingBlendMode = realBlendMode });
                         var poly = result.CreateTombEnginePolygon4(new int[] { vertex0Index, vertex1Index, vertex2Index, vertex3Index },
                                          realBlendMode, materialIndex, roomVertices);
                         roomPolygons.Add(poly);
@@ -248,7 +249,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         roomVertices[vertex3Index].NormalHelpers.Add(new NormalHelper(poly));
                         if (texture.DoubleSided)
                         {
-                            result = _textureInfoManager.AddTexture(face.BackTexture, TextureDestination.RoomOrAggressive, false, realBlendMode);
+                            result = _textureInfoManager.AddTexture(new TextureRequest(face.BackTexture, TextureDestination.RoomOrAggressive, IsForTriangle: false) { SortingBlendMode = realBlendMode });
                             poly = result.CreateTombEnginePolygon4(new int[] { vertex3Index, vertex2Index, vertex1Index, vertex0Index },
                                             realBlendMode, materialIndex, roomVertices);
                             roomPolygons.Add(poly);
@@ -262,7 +263,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     }
                     else
                     {
-                        var result = _textureInfoManager.AddTexture(face.FrontTexture, TextureDestination.RoomOrAggressive, true, realBlendMode);
+                        var result = _textureInfoManager.AddTexture(new TextureRequest(face.FrontTexture, TextureDestination.RoomOrAggressive, IsForTriangle: true) { SortingBlendMode = realBlendMode });
                         var poly = result.CreateTombEnginePolygon3(new int[] { vertex0Index, vertex1Index, vertex2Index },
                                         realBlendMode, materialIndex, roomVertices);
                         roomPolygons.Add(poly);
@@ -271,7 +272,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
                         if (texture.DoubleSided)
                         {
-                            result = _textureInfoManager.AddTexture(face.BackTexture, TextureDestination.RoomOrAggressive, true, realBlendMode);
+                            result = _textureInfoManager.AddTexture(new TextureRequest(face.BackTexture, TextureDestination.RoomOrAggressive, IsForTriangle: true) { SortingBlendMode = realBlendMode });
                             poly = result.CreateTombEnginePolygon3(new int[] { vertex2Index, vertex1Index, vertex0Index },
                                             realBlendMode, materialIndex, roomVertices);
                             roomPolygons.Add(poly);
@@ -402,7 +403,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                                 bool texInfoExists = _mergedStaticMeshTextureInfos.ContainsKey(key);
                                 var result = texInfoExists ? _mergedStaticMeshTextureInfos[key] :
-                                            _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, poly.IsTriangle, realBlendMode);
+                                            _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: poly.IsTriangle) { SortingBlendMode = realBlendMode });
 
                                 var face = poly.IsTriangle ?
                                     result.CreateTombEnginePolygon3(indices, realBlendMode, materialIndex, roomVertices) :
@@ -559,7 +560,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                         texture.Mirror(true);
                                     }
 
-                                    var result = _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, true, realBlendMode);
+                                    var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true) { SortingBlendMode = realBlendMode });
                                     var tri = result.CreateTombEnginePolygon3(indices, realBlendMode, materialIndex, roomVertices);
 
                                     roomPolygons.Add(tri);

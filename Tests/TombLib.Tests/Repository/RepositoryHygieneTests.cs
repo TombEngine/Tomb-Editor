@@ -40,12 +40,6 @@ public class RepositoryHygieneTests
         ["Tests/TombLib.Scripting.Wpf.Tests/ScriptEditorAdornmentsTests.cs"] = "Tests text with a zero-width character.",
     };
 
-    // Comments that match a pattern for a reason that is not a plan citation, with the reason.
-    private static readonly Dictionary<string, string> s_commentAllowList = new(StringComparer.Ordinal)
-    {
-        ["TombLib/TombLib.Compilers/LevelData/Compilers/TombEngine/TombEngineTexInfoManager.cs"] = "Phase 1 and Phase 2 name the stages of the lookup, not a plan.",
-    };
-
     // Each pattern is applied to the text of one comment. A bare letter and number (F3, Ctrl+F, [N-1]) never matches on its own: an id
     // counts only inside a parenthetical that also holds a plan word, or as one of the forms listed here.
     private static readonly (string Name, Regex Pattern)[] s_commentPatterns =
@@ -147,7 +141,7 @@ public class RepositoryHygieneTests
             if (IsExternal(file.Path) || file.Path.StartsWith("Libs/", StringComparison.Ordinal) || !HasExtension(file.Path, s_commentExtensions))
                 continue;
 
-            if (file.Path.EndsWith("RepositoryHygieneTests.cs", StringComparison.Ordinal) || s_commentAllowList.ContainsKey(file.Path))
+            if (file.Path.EndsWith("RepositoryHygieneTests.cs", StringComparison.Ordinal))
                 continue;
 
             string text = ReadText(file.Path);

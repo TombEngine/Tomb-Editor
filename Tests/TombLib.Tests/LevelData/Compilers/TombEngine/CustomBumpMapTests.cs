@@ -1,6 +1,7 @@
 using System.IO;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.Utils;
 
@@ -91,7 +92,7 @@ public sealed class CustomBumpMapTests
         var reporter = new CollectingProgressReporter();
         var manager = new TombEngineTexInfoManager(level, reporter, 256);
 
-        manager.AddTexture(face, TextureDestination.RoomOrAggressive, false, face.BlendMode);
+        manager.AddTexture(new TextureRequest(face, TextureDestination.RoomOrAggressive, false) { SortingBlendMode = face.BlendMode });
         manager.LayOutAllData();
 
         ImageC normalMap = manager.RoomsAtlas.Single().NormalMap ?? throw new AssertFailedException("The atlas has a normal map.");

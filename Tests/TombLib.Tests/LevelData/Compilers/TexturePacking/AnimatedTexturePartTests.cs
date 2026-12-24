@@ -277,7 +277,7 @@ public sealed class AnimatedTexturePartTests
                 var manager = new TombEngineTexInfoManager(level, reporter, 512);
 
                 return new Manager(
-                    (texture, isForTriangle) => manager.AddTexture(texture, TextureDestination.RoomOrAggressive, isForTriangle, texture.BlendMode).TexInfoIndex,
+                    (texture, isForTriangle) => manager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, isForTriangle)).TexInfoIndex,
                     () =>
                     {
                         manager.LayOutAllData();
@@ -289,10 +289,10 @@ public sealed class AnimatedTexturePartTests
             var classicManager = new TexInfoManager(level, reporter, 256);
 
             return new Manager(
-                (texture, isForTriangle) => classicManager.AddTexture(texture, true, isForTriangle).TexInfoIndex,
+                (texture, isForTriangle) => classicManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, isForTriangle)).TexInfoIndex,
                 () =>
                 {
-                    classicManager.LayOutAllData(level.Settings.GameVersion);
+                    classicManager.LayOutAllData();
                     return [.. classicManager.AnimatedTextures.Select(set => (set.Key, (IReadOnlyList<int>)[.. set.Value.Select(index => (int)index)]))];
                 },
                 reporter.Warnings);
