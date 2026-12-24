@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Threading;
 
 namespace WadTool.Tests.Infrastructure;
@@ -14,10 +15,17 @@ internal sealed class FileDialogAnswer : IDisposable
 
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(50) };
 
+    // A dialog takes the main window as its owner while no window is active, and the owner has to be shown. The one of the test application can be a window that another test only made.
+    private readonly Window _owner = new() { Width = 100.0, Height = 100.0, Left = -10000.0, Top = -10000.0, ShowActivated = false, ShowInTaskbar = false };
+    private readonly Window? _previousMainWindow = Application.Current.MainWindow;
+
     /// <summary>Waits for a file dialog and answers it.</summary>
     /// <param name="path">The path, or <see langword="null"/> to cancel the dialog.</param>
     public FileDialogAnswer(string? path)
     {
+        _owner.Show();
+        Application.Current.MainWindow = _owner;
+
         _timer.Tick += (_, _) => Answer(path);
         _timer.Start();
     }
@@ -26,7 +34,12 @@ internal sealed class FileDialogAnswer : IDisposable
     public bool WasAsked { get; private set; }
 
     /// <inheritdoc/>
-    public void Dispose() => _timer.Stop();
+    public void Dispose()
+    {
+        _timer.Stop();
+        Application.Current.MainWindow = _previousMainWindow;
+        _owner.Close();
+    }
 
     private void Answer(string? path)
     {
