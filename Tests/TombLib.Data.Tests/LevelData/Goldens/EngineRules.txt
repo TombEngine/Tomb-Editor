@@ -906,7 +906,7 @@ NG_SoundMapSize                                                   | 0         | 
 size of a room, in sectors                        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
 rooms                                             | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 512       | 512       | 1024
 rooms joined by floor portals                     | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
-moveables                                         | 256       | 256       | 256       | 1024      | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
+moveables                                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
 moveables without trouble                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
 lights in a room                                  | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
 vertices in a room                                | 65536     | 65536     | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none

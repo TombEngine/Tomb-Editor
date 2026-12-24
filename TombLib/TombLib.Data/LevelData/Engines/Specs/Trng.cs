@@ -14,7 +14,7 @@ internal static class Trng
         Version = TRVersion.Game.TRNG,
         Name = "TRNG",
 
-        // Rooms and script IDs of rooms have 512 places in the engine, fewer than the catalog of its game says
+        // Rooms and script IDs of rooms have 512 places in the engine, fewer than the catalog of its game says. The limits that only TR4 has do not count here.
         OwnLimits = new Dictionary<Limit, int> { [Limit.RoomMaxCount] = 512 },
 
         Rooms = Tr4.Spec.Rooms with

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -14,6 +15,9 @@ internal static class Tr4
     {
         Version = TRVersion.Game.TR4,
         Name = "TR4",
+
+        // The original game has a table of 256 moveables. The number in the catalog of the game is the one of TRNG, which made the table larger.
+        OwnLimits = new Dictionary<Limit, int> { [Limit.ItemMaxCount] = 256 },
 
         Rooms = new()
         {

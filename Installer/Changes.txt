@@ -144,6 +144,9 @@ Tomb Editor - TRNG levels:
  * Changed flip effects 77 and 80 to offer only animation slots 0 to 127, the ones that the engine can read.
  * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, and more than 512 rooms.
 
+Tomb Editor - TR1 to TR5 levels:
+ * Changed the limits of the original games to what they have room for, with a warning above them: 256 objects in TR4.
+
 Tomb Editor - TombEngine and TRX:
  * Changed level checks for TRX to use the higher limits of TRX instead of those of the old games.
  * Fixed wrong pathfinding boxes in TR3X levels with more than 255 rooms, and false portal errors for the last rooms in TRX.

@@ -24,7 +24,6 @@ original game.
 | --- | --- | --- | --- | --- |
 | 2 | TR1, TR2, TR3 | A room with more than 1500 vertices overruns a buffer. The editor allows 65536 | Limit 1500 | read (TR1: changelog of TRX) |
 | 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
-| 4 | TR4 | More than 256 moveables overrun a table. The editor names 1024 | Limit 256 for TR4 without TRNG | read |
 | 5 | TR2, TR3, TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
 | 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
 | 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |

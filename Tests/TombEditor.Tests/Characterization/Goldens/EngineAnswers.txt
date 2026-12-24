@@ -1190,7 +1190,7 @@ rules.get: the engine has the move monkeySwing                                  
 rules.get: the limit roomSize                                                    | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
 rules.get: the limit roomCount                                                   | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 512       | 512       | 1024
 rules.get: the limit verticalRoomCount                                           | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
-rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 1024      | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
+rules.get: the limit moveableCount                                               | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
 rules.get: the limit moveableSafeCount                                           | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
 rules.get: the limit roomLightCount                                              | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
 rules.get: the limit roomVertexCount                                             | 65536     | 65536     | 65536     | 65536     | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none

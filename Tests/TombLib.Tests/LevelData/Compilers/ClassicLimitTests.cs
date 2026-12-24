@@ -15,6 +15,7 @@ public sealed class ClassicLimitTests
     [DataRow(TRVersion.Game.TR1, 256)]
     [DataRow(TRVersion.Game.TR2, 256)]
     [DataRow(TRVersion.Game.TR3, 256)]
+    [DataRow(TRVersion.Game.TR4, 256)]
     [DataRow(TRVersion.Game.TR5, 256)]
     [DataRow(TRVersion.Game.TRNG, 1024)]
     [DataRow(TRVersion.Game.TRNGCE, 1024)]

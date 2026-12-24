@@ -284,6 +284,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | Kind | Before | Now |
 | --- | --- | --- |
 | fix (every engine but TombEngine) | The build warned about 256 moveables, although 256 still fit, and a saved game takes them too | It warns from 257 on. In TRNG the warning about crashes comes from 1025 on |
+| new warning (TR4 without TRNG) | The editor said that TR4 takes 1024 moveables. The game has places for 256, and more overwrite its memory | The build warns above 256 that the game may crash, and `rules.get` says 256. The level is built as before |
 
 ## WadTool
 
