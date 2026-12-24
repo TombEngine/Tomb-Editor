@@ -185,8 +185,8 @@ place where the position goes: today it is the fixed joint, plus the position fo
 
 Not now. The geometry of the largest room took 28 ms and its upload about 10; the lighting took up to 1650. Item 1 removes the
 delay that is felt. A partial build would need a new way to number the vertices, which undo, picking, the 3D view and both
-compilers rely on. If the detail geometry ([detail-geometry.md](detail-geometry.md)) multiplies the faces, measure again: its
-first phase cleans up exactly this code.
+compilers rely on. Divided and sculpted faces multiply the triangles; how a stroke
+stays fast without a partial build is in [geometry-plan.md](geometry-plan.md), section 10.
 
 ## 10. Hide and show objects, and visibility groups
 

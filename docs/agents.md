@@ -365,8 +365,7 @@ their command. No conflict checks, claims or per-agent undo are built now.
   and AG-05's independent looks): conflict checks (refusing an edit based on a stale fingerprint), claims on
   rooms, a change feed of other agents' edits, and per-agent undo. Undo with several timelines is a general problem
   and belongs in the Toolkit undo library (IDEKit), not in the suite.
-- **Detail geometry** (subdivision, sculpting, texture painting): a design sketch for after the agent work, in
-  [detail-geometry.md](detail-geometry.md).
+- **Divided faces, sculpting, texture painting, brushes**: planned with their commands in [geometry-plan.md](geometry-plan.md).
 - **Independent diagonal halves** (6 heights per split surface, smart raise of connected halves) and **non-rectangular
   selection** (cell masks, Ctrl+Shift add/remove, half-sector cells): design proposals in
   [diagonal-halves.md](diagonal-halves.md) and [selection-mask.md](selection-mask.md).

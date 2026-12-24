@@ -1,36 +1,33 @@
-# Detail geometry for Tomb Editor rooms: subdivision, sculpting, texture painting (design sketch)
+# Detail geometry for Tomb Editor rooms: facts for dividing, sculpting and painting faces
 
-Status: roadmap sketch, not an implementation plan; it comes after the agent work of [agents.md](agents.md).
-TombEngine (TEN) first. Written from the code of Tomb Editor and TombEngine, with the classic logic checked against
-TRX (LostArtefacts). The published fork was not read, so nothing here comes from it or depends on it.
-Anything marked **(guess)** has not been checked in code.
-Brushes, splits, animated textures on cut faces and painting are continued in
-[freeform-geometry.md](freeform-geometry.md); its section 8 lists what is outdated here.
+**The plan is [geometry-plan.md](geometry-plan.md).** This was the first design sketch. The plan replaces its design; what is kept here
+are the facts about the editor and TombEngine that the plan rests on, and the reasons for some choices.
+Written from the code of Tomb Editor and TombEngine, with the classic logic checked against TRX (LostArtefacts).
+Anything marked **(guess)** has not been checked in code. Line numbers are those of the time of writing.
 
 ## 1. Short answer
 
 - **This is not a backend overhaul if detail is visual only.** TEN draws room meshes as arbitrary lists of polygons
   that are separate from collision. Collision, floor data, pathfinding and triggers stay one plane pair per sector.
-  Tomb Editor already puts free meshes into the room mesh: every `ImportedGeometryInstance` is merged into the room's
-  polygons at compile time. A detail layer that sits on the sector grid, changes the rendered surface and leaves
-  collision alone needs **no TEN engine change**. The work is in the editor (data model, geometry generation, tools,
-  undo, PRJ2) and in a new path in the TEN room compiler.
+  A detail layer that changes the rendered surface and leaves collision alone needs **no TEN engine change**. Another
+  editor has shown this in the game ([freeform-geometry.md](freeform-geometry.md), section 14).
 - **Making detail change collision would be the overhaul.** TEN collision is strictly two planes per sector surface.
-  The engine has no triangle-mesh floor collision for rooms, and pathfinding, triggers and Lara's movement logic all
-  assume sectors. This sketch recommends against it. Instead, the sector corners stay the collision. Grabbing a corner edits the
-  sector height, which moves collision and visuals together. Grabbing an inner vertex moves the visuals only, within a
-  bounded and checked offset.
-- **Recommended scope:** a per-sector *surface detail patch* for floors and ceilings (2×2, 4×4 or 8×8 cells), stored on
-  the `Sector` as offsets from the sector's own surface. Edges are stitched so the build never makes a T-junction: an
-  edge that borders a wall, a step, a portal or a coarser neighbour stays at the coarse resolution. Texturing keeps
-  the sector's existing face texture, stretched over the patch. Painted layers are overlay triangles on exactly the
-  same vertices.
+  Pathfinding, triggers and Lara's movement logic all assume sectors.
 - **Decals and z-fighting:** a layer drawn on exactly the same vertices does not z-fight in TEN, as long as it uses the
-  same triangulation and is drawn after the base. TEN already relies on identical vertices giving identical depth (§8).
-  An 8-unit offset decal only z-fights very far away, beyond roughly 60 sectors. Its real costs are parallax gaps at
-  grazing angles and broken vertex wobble in "movement" rooms.
-- **Rough effort:** 12–18 agent sessions over phases 0–5 (§11). One small compiler bug should be fixed first, because
-  more vertices make it more likely to show (§7.1).
+  same triangulation and is drawn after the base (section 8). An 8-unit offset decal only z-fights very far away, beyond
+  roughly 60 sectors. Its real costs are parallax gaps at grazing angles and broken vertex wobble in "movement" rooms.
+
+What the plan changed against the sketch:
+
+| The sketch said | The plan says |
+|---|---|
+| Floors and ceilings only | walls too |
+| Offsets up and down | in all three directions |
+| Corners cannot be moved for looks | they can. The height tools still move the real corner |
+| An edge takes the lower resolution of its two sides | edges are free, and the neighbor is cut to fit |
+| No texture for a single cell | each cell can have its own |
+| One texture info for each piece, to be checked | none in TombEngine |
+| Paint as weights in the corners | masks of 128 points for each face, mixed into one picture |
 
 ## 2. What the code does today
 
@@ -52,10 +49,9 @@ Brushes, splits, animated textures on cut faces and painting are continued in
 - Lighting is editor-side and per vertex: `RoomGeometry.Relight` (`RoomGeometry.cs:1300`) ray-traces every vertex
   against every static light, then averages the colours of vertices that share a position. Its cost grows with the
   vertex count.
-- Picking: `RoomGeometry.RayIntersectsGeometry` (`RoomGeometry.cs:1353`) tests every triangle by brute force.
-  `Panel3DPicking.cs:246` calls it.
-- Editor rendering: `Dx11RenderingDrawingRoom.cs` builds its vertex buffer straight from `RoomGeometry`, with selection
-  tint per triangle from `TriangleSectorInfo`. Depth uses `LessEqual` (`Dx11RenderingDevice.cs:156`).
+- Picking: `RoomGeometry.RayIntersectsGeometry` tests boxes around blocks of 16 faces first, then the triangles in them.
+- Editor rendering: `LevelRenderer` in `TombEditor.Core/Rendering` builds its vertex buffer straight from `RoomGeometry`,
+  with selection tint per triangle from `TriangleSectorInfo`.
 - Undo: `GeometryUndoInstance` (`TombEditor/Undo.cs:464`) clones every `Sector` of the room and restores them with
   `ReplaceGeometry`, then rebuilds the room and its portal neighbours. `RoomStructureUndoInstance` covers
   split/merge/crop/rotate. Rotating and mirroring sectors goes through `Sector.Transform` (`Sector.cs:333`).
@@ -80,7 +76,7 @@ Brushes, splits, animated textures on cut faces and painting are continued in
   `FloorData.cs`), built from the `Sector` corner heights. Pathfinding (`Pathfinding*.cs`) and triggers are sector
   based.
 - Limits (`TombLib/TombLib/Catalogs/Engines/*/Limits.xml`): TEN has `RoomVertexCount`, `RoomFaceCount` and `TexInfos`
-  all at `int.MaxValue`. TR1–TR5 have `RoomFaceCount` 2800 per room, `TexInfos` 1800 (TR1) or 32767 (TR4/5), and
+  all at `int.MaxValue`. TR1-TR5 have `RoomFaceCount` 2800 per room, `TexInfos` 1800 (TR1) or 32767 (TR4/5), and
   `RoomVertexCount` 65536.
 
 ### TombEngine runtime
@@ -89,7 +85,7 @@ Brushes, splits, animated textures on cut faces and painting are continued in
   buckets of polygons. A bucket is a texture, blend mode, material and animated flag; a polygon is a quad or triangle
   with its own UVs, normals and tangents. Any triangle soup is accepted.
 - Collision (`Game/collision/floordata.h`, glossary at the top): "Surface: Floor or ceiling consisting of two
-  triangles … Only 2 per surface can exist." Each sector carries two planes per surface plus portal room numbers.
+  triangles ... Only 2 per surface can exist." Each sector carries two planes per surface plus portal room numbers.
   `RoomData::GenerateCollisionMesh` (`Game/room.cpp:81`) builds the line-of-sight mesh *from the sector planes*, not
   from the render polygons. **Render polygons and collision are fully independent.** Render geometry without collision
   is normal: merged imported geometry is exactly that.
@@ -99,14 +95,14 @@ Brushes, splits, animated textures on cut faces and painting are continued in
   smoothed by shared position in the compiler (`NormalHelpers`).
 - Vertex effects: `Move` and `Glow` wobble (`Shaders/VertexEffects.hlsli`). The phase hash comes from the *vertex
   position* (`RendererCompatibility.cpp:484-490`), and the effect strength comes from the room vertex index.
-- Depth and ordering: covered in §8.
+- Depth and ordering: covered in section 8.
 
 ### Classic engines (brief)
 
-- TR1–TR5 and TRNG also render arbitrary room face lists (TRX `src/trx/game/rooms/types.h:191-201`: `ROOM_MESH` with
+- TR1-TR5 and TRNG also render arbitrary room face lists (TRX `src/trx/game/rooms/types.h:191-201`: `ROOM_MESH` with
   int16 vertex and face counts) and also take collision from per-sector floor data. Visual-only detail is therefore
   possible in principle. In practice three things block it: Tomb Editor's own budget of about 2800 faces per room (an
-  8×8 patch alone is 128 triangles), the object-texture limits (1800 in TR1), and the lack of true alpha blending for
+  8x8 patch alone is 128 triangles), the object-texture limits (1800 in TR1), and the lack of true alpha blending for
   painted layers (only additive or semi-transparent). The classic engines' depth handling was not checked
   **(guess: older D3D and software paths have less depth precision, so only same-vertex layers would be safe)**.
 - Recommendation: TEN only at first. For classic engines the commands refuse with a clear message (the agent rule
@@ -122,174 +118,61 @@ Brushes, splits, animated textures on cut faces and painting are continued in
 | Pathfinding (boxes, overlaps, zones) | unchanged | must change with it |
 | Triggers, sector flags, portals | unchanged | unchanged, but no longer match what the player sees |
 | Lara's feet vs. visible floor | mismatch, bounded by an offset limit and checked | exact |
-| Seams with walls and neighbours | stitching in the editor generator (§6) | same |
+| Seams with walls and neighbours | stitching in the editor generator (section 6) | same |
 | Lighting | more vertices: finer light, slower relight | same |
 
-The visual-only cost is the gap between what is drawn and what is solid. It is controlled in three ways:
+The visual-only cost is the gap between what is drawn and what is solid. How it is kept small (a tint, "Fit sector to
+shape", advice): [geometry-plan.md](geometry-plan.md), section 8.
 
-1. Corners are collision. Dragging a patch corner edits the sector corner height, as the existing height tools do.
-   Only inner vertices are "visual offsets".
-2. Offsets have a soft limit per surface, e.g. ±64 units on walkable floors **(guess: needs a play test; a click is
-   256 units)**. A level check (AG-17) and a viewport tint show where the visible surface strays from collision.
-3. A "fit sector to detail" command sets the four corner heights to the best plane through the patch. This keeps
-   collision close to big sculpted shapes without any engine change.
+## 4. Alternatives that were weighed
 
-## 4. Recommended scope and alternatives
+- **A. Detail in the sector.** Chosen. It travels with the sector through copying, turning, resizing and undo.
+- **B. One lattice of points for the whole room.** Shared edges come for free, but every operation on rooms (resize,
+  split, merge, crop, rotate, mirror, copy and paste, undo) would have to learn to transform it. Rejected for cost.
+- **C. A free mesh in the editor**, an imported model stored in the `.prj2` with tools to sculpt and paint it. Any shape,
+  and the way into the compiler exists. But it has no link to the sectors: nothing is stitched, and nothing follows when
+  a sector changes.
+- **D. Full mesh rooms with mesh collision.** Engine overhaul (section 3).
+- **E. Nothing new:** export the room, sculpt in Blender, import it as geometry and make the faces below invisible. It
+  works today, but the result cannot be edited inside Tomb Editor and does not follow the sectors.
 
-**Recommended: A. Per-sector surface detail patch (TEN, floors and ceilings).**
+## 5. Why `SectorFace` does not grow
 
-- Each floor or ceiling of a normal floor sector can have a patch of 2×2, 4×4 or 8×8 cells (128 units per cell at
-  8×8). Each vertex stores a vertical offset in world units, relative to the sector's own two-triangle surface. The
-  cell diagonals follow the sector's split direction, so a patch with all offsets at zero is exactly the base surface.
-  When the user raises the sector or flips its split with the existing tools, the detail follows.
-- Edges are stitched (§6). The neighbours' geometry and all walls stay untouched, so the existing generator is
-  unchanged for every sector without detail.
-- Texture: the sector's existing `Floor`/`Floor_Triangle2` (or ceiling) `TextureArea` is spread over the patch by
-  barycentric interpolation inside each base triangle. All existing texturing tools keep working on the sector as a
-  whole.
-- Painted layers on the same vertices come later (phase 3).
-- Not included: wall detail, diagonal-split sectors, floor and ceiling portal sectors, and water surfaces. Wall and rock
-  detail stays an imported-geometry job (Blender).
+What is stored, and under which name: [geometry-plan.md](geometry-plan.md), sections 3 and 4. `SectorFace` and
+`SectorFaceIdentity` stay unchanged, and cells never become values of the enum:
 
-**Alternatives**
+- `SectorFace` names a finite set of slots with a meaning: which wall part, which direction, floor or ceiling triangle.
+  Extension methods and switches in many files rely on it (`IsWall`, the vertical parts, loops up to `SectorFace.Count`).
+  Cells are data, not names.
+- Size: 8 x 8 cells x 2 triangles x 2 surfaces are 256 pieces per sector. An entry for each in the texture dictionary and
+  in the sorted face list would cost memory, file size and time.
+- Compatibility: the `.prj2` holds the face number, and the loader casts it without a check. An older editor would load
+  new numbers **silently** as wrong faces. A new chunk is skipped and flagged (`HasUnknownData`), so the user is warned
+  before saving.
 
-- **B. Room-level detail lattice** (one vertex grid for the whole room surface). Shared edges come for free, but every
-  room-structure operation (resize, split, merge, crop, rotate, mirror, copy and paste of sectors, the undo snapshots)
-  would have to learn to transform it. Option A puts the data on `Sector`, so it travels through `Sector.Clone`,
-  `Sector.Transform`, `ReplaceGeometry`, the clipboard and `GeometryUndoInstance` with local changes. **Rejected for
-  cost.**
-- **C. Editor-native free mesh** ("detail mesh object", an imported geometry stored in the PRJ2 instead of a file,
-  with sculpt and paint tools). Any topology, walls included, and the compiler merge path already exists. It has no
-  link to the sector grid, though: no stitching, no corner-is-collision rule, no automatic follow when sectors change.
-  It would be a smaller first step **only** if the owner wants "sculpt anything". It makes a good later companion to
-  A for walls.
-- **D. Full mesh rooms with mesh collision.** Engine overhaul (§3). Not now.
-- **E. Do nothing new:** document the existing route (export the room, sculpt in Blender, import as geometry, make the
-  base faces invisible). It costs nothing and works today, but the result is not editable inside Tomb Editor and does
-  not follow sector edits.
+## 6. T-junctions
 
-## 5. Data model, face identity and PRJ2
-
-### 5.1 Model
-
-```csharp
-// TombLib/TombLib.Data/LevelData/SectorStructs/SurfaceDetail.cs (new)
-public sealed class SurfaceDetail            // null on the Sector = no detail (today's geometry)
-{
-    public byte Level;                        // 1, 2, 3 -> 2, 4, 8 cells per side
-    public short[] Offsets;                   // (n+1)^2 vertical offsets in world units, row-major, relative to the base surface
-    public List<PaintLayerWeights> Paint;     // phase 3: (layer index, byte[(n+1)^2] weights)
-    public SurfaceDetail Clone();
-    public void Transform(RectTransformation t); // index permutation for rotation and mirror
-}
-// Sector: public SurfaceDetail FloorDetail; public SurfaceDetail CeilingDetail;
-// Room or LevelSettings: List<PaintLayer> (TextureArea tile, world-projected tiling scale, blend mode)
-```
-
-- Edge values are stored on both sectors that share the edge. At build time the shared value is resolved once, as
-  the average of the two owners, so the two sides cannot crack even after a paste or a rotation. The tools write both
-  copies.
-- `Sector.Clone`, `Sector.Transform` and `Sector.ReplaceGeometry` copy and transform the detail. Paste, undo, room
-  split and resize, and rotate and mirror then work without new code paths. Memory is at most 81 shorts per surface.
-
-### 5.2 Face identity: keep `SectorFace` as it is
-
-The owner asked whether subdivision means widening the `byte` enum and bit-packing more into it. **No.** Keep
-`SectorFace` and `SectorFaceIdentity` unchanged for the base sector faces. Address the detail sub-faces with their own
-small composite identity, which is computed and never stored as a key. This confirms the coordinator's working
-assumption, with one refinement: the detail data is stored per sector (below), not as a separate per-face table.
-
-Why not widen it to `ushort`:
-
-- `SectorFace` names a finite set of semantic slots: which wall part, which direction, floor or ceiling triangle.
-  Extension methods and switches in many files rely on that meaning (`IsWall`, the vertical part mappings, loops up to
-  `SectorFace.Count`). Grid cells are data, not names. Packed values would need a filter at every switch, and every
-  `Count` loop would either skip them or break.
-- Size: 8×8 cells × 2 triangles × 2 surfaces is 256 sub-faces per sector. Making each one a texture-dictionary entry
-  on `Sector` and a `SortedList` entry in `VertexRangeLookup` would inflate memory, PRJ2 size and the insertion cost
-  of the sorted list.
-- Compatibility: PRJ2 writes the face number as LEB128 and the loader casts it with no check
-  (`Prj2Loader.cs:988`). An older editor would load the packed numbers *silently* as wrong faces. A new sub-chunk is
-  skipped and flagged through `HasUnknownData`, so the user is warned before saving.
-
-What to do instead:
-
-- The base faces `Floor` and `Floor_Triangle2` (and the ceiling pair) stay the owners of a patch. Each keeps its
-  `TextureArea` and its `VertexRangeLookup` entry. The range now covers all sub-triangles of that base triangle, a
-  multiple of 3 that is neither 3 nor 6. Selection, texturing by sector and `TriangleSectorInfo` keep working.
-- Add `FaceShape.Detail`, returned by `Room.GetFaceShape` when the sector surface has detail. Its consumers need an
-  explicit branch: about 27 call sites in 7 files (the edits of the editor, `Room.cs`, `Sector.cs`, `Level.cs`,
-  `RoomGeometryExporter.cs`, `Compilers/Rooms.cs`, `Compilers/TombEngine/Rooms.cs`), plus
-  `RoomGeometry.UpdateFaceTexture`.
-- `readonly record struct DetailFaceIdentity(SectorFaceIdentity Base, byte Column, byte Row, byte Triangle)` names one
-  sub-triangle. It is computed from the triangle's offset inside the base range (its cell and its triangle), for
-  picking, brush hits and agent answers. `RayIntersectsGeometry` returns it, plus the nearest patch vertex, through
-  an optional field of `IntersectionInfo`.
-
-### 5.3 PRJ2
-
-New sub-chunks inside the sector chunk `TeS`, next to 7–10. The ids are free byte values to pick from the gaps in
-`Prj2Chunks.cs`, and they must also be added to `Prj2Chunks.ChunkList`.
-
-- `SectorFloorDetail` / `SectorCeilingDetail`: level as LEB128, then (n+1)² offsets as zig-zag LEB128. Written only
-  when the patch exists.
-- `SectorFloorPaint` / `SectorCeilingPaint` (phase 3): a layer index, then (n+1)² weight bytes, repeated per layer
-  used.
-- At room or level-settings level: a `TePaintLayers` chunk (texture index, tile rectangle, tiling scale, blend mode).
-
-Older editors skip these chunks and warn about unknown data before saving, so the format needs no version bump.
-Round-trip tests go into the existing PRJ2 characterization (`Tests/Shared/Characterization/LevelTextDump.cs`).
-
-## 6. Geometry generation, stitching and T-junctions
-
-**Rule: the resolution of an edge is the lower of its two sides.** The coarse side counts as level 0 (corners only)
-when the edge borders a sector without detail, a wall, a step (the base surfaces do not meet), a diagonal-split
-sector, a wall portal into another room, or the room border.
-
-- Interior cells use the patch's own resolution. Cells along a coarser edge are fan-triangulated to that edge's
-  vertices (classic geomipmap stitching). The patch vertices dropped on that edge are treated as having zero offset.
-  The tools show them locked.
-- Result: **no vertex ever lies inside another face's edge.** The neighbouring sector, the walls (whose bottom edge
-  runs corner to corner) and the adjoining room are all built exactly as today. So no T-junction in the AG-27 sense
-  appears, within a room or across portals, and the portal shading of the compilers (`PortalShadeMatcher`) sees only corner vertices on portal
-  edges, as today.
-- Two detail sectors with the same level and a meeting surface share their full edge, with the averaged offsets of
-  §5.1.
-- The patch triangulation follows `SectorSurface.SplitDirectionIsXEqualsZ`, so a patch with zero offsets matches the
-  base exactly and the collision triangles keep the same fold.
-- Vertex positions are integers (1024 / 8 = 128) plus integer offsets. This matters for the duplicate removal in the
-  compilers and for exact matching in `GroupSharedVertices`.
-- **Lighting:** with no T-junctions, the light has no jumps or cracks. One visible difference remains and is not a
-  bug: a detailed sector samples the light 64 times finer than its flat neighbour, so a light pool can look sharper on
-  one side. Relighting cost grows with vertex count. Brush strokes must defer the relight until the stroke ends,
-  possibly in the background, instead of relighting on each mouse move (`Editor.ShouldRelight` path).
-- AG-27 (the seam check) should run on the new generator in its tests, to prove the rule holds.
+How edges are kept closed: [geometry-plan.md](geometry-plan.md), section 5. The seam check finds T-junctions on vertical lines at the corners of
+sectors only, inside a room and across portals. It has to learn points on any edge, and points that were moved.
 
 ## 7. Compiler and engine changes
 
-### 7.1 Prerequisite fix (pre-existing bug, low cost)
+### 7.1 Merging of vertices
 
-The TEN compiler's `GetOrAddVertex` keys a `Dictionary<int,int>` by `TombEngineVertex.GetHashCode()`, which is
-`HashCode.Combine` of the truncated position (`Compilers/TombEngine/Rooms.cs:928`, `Structs.cs:181`). It never checks
-equality, so two different positions with the same 32-bit hash are merged into one vertex. `HashCode` is also seeded
-per process, so this changes from one compile to the next. The chance per room is about n²/2³³: about 0.3% at 5,000
-vertices and about 25% at 50,000. Subdivision makes it likely. Fix: key by the integer position (or by the vertex
-itself, with equality). This is worth doing on its own merits.
+The merge of vertices by hash alone, which could join two different corners, is fixed
+(`Compilers/Geometry/TombEngineRoomVertexComparer.cs`).
 
-### 7.2 TEN compiler (phase 1)
+### 7.2 TEN compiler
 
-- In the room loop, add a branch for `FaceShape.Detail`: emit the base face's sub-triangles as `CreateTombEnginePolygon3`
-  (or quads where a cell is planar). Use the interpolated UVs, the same `TextureDestination.RoomOrAggressive` and the
-  same blend and material handling. Many small UV triangles inside one tile should be handled by
-  `TombEngineTexInfoManager`, since TEN polygons carry their own UVs **(guess: check atlas packing time and dedupe
-  with a large test room)**.
-- Vertex effects (water movement and glow) are assigned per vertex as today, so detail vertices wobble consistently.
-- Classic compilers: on a detail surface, fall back to the base two triangles and warn once per room.
+- Pieces of a face keep its texture info, see [freeform-geometry.md](freeform-geometry.md), section 5.2.
+- Vertex effects (water movement and glow) are given per vertex by its position. A moved point has to use the place where it was
+  before, or it no longer counts as "on the portal".
+- Engines without divided faces compile the plain faces, with a message for each room.
 
 ### 7.3 TEN engine
 
-- **Phases 1–3: none.**
-- Optional, phase 4: **vertex alpha for room vertices**, for soft painted blends without baking textures. That means
+- **Dividing, sculpting and painting: none.**
+- Optional: **vertex alpha for room vertices**, for soft painted blends without baking textures. That means
   `colors` becomes Vector4 in the level format (or a separate alpha stream), the renderer stops forcing alpha to 1.0
   (`RendererCompatibility.cpp:480`), and `Rooms.hlsl` multiplies the output alpha by `input.Color.w` for the
   alpha-blend buckets. This is a level-format change, coordinated with the compiler, and is small to moderate in the
@@ -329,7 +212,7 @@ Conditions:
 3. In the same room's mesh, so the effects and colour come from the same room vertex.
 
 **Decal offset by about 8 units:** with D32F, standard Z and near 32, the depth step at view distance z is about
-z²·2⁻²⁴/32 world units: about 0.2 at 10 sectors, 3 at 40 sectors, and 8 at about 64 sectors. An 8-unit offset is
+z^2 / (32 * 2^24) world units: about 0.2 at 10 sectors, 3 at 40 sectors, and 8 at about 64 sectors. An 8-unit offset is
 therefore safe from z-fighting at normal distances. It shows problems elsewhere:
 
 - visible gaps and "floating" at grazing angles and where the decal crosses an edge;
@@ -341,99 +224,12 @@ Offset decals remain the right tool over geometry whose vertices you do not cont
 statics. For layers painted on detail patches, use the same vertices. The editor's preview also uses `LessEqual`, so
 it behaves the same way if the overlays are drawn after the base.
 
-## 9. Texturing and painting
+## 9. Texturing, painting, tools and commands
 
-- **Changed since:** single cells can have their own texture, see [face-overlays.md](face-overlays.md), "Finer faces".
-- **Base texture:** one `TextureArea` per base triangle, interpolated over the patch, as today. No per-cell UV editing:
-  that is where "awkward UVs" come from, and the sector stays the unit of texturing. Strong offsets stretch the
-  texture. This is acceptable for moderate offsets, and the deviation tint (§10) makes it visible.
-- **Paint layers (phase 3):** a palette of layer textures for the level or room. Each layer has a tile and a
-  world-projected tiling: UVs from the X/Z position, one repeat per 1, 2 or 4 sectors, aligned to cell boundaries so no
-  triangle crosses a wrap in the atlas. A brush writes per-vertex weights. For each cell that has a non-zero weight,
-  the compiler emits overlay triangles on the same vertices (§8).
-  - Without the engine change, weights are thresholded per cell, so edges are hard. Soft edges must come from the
-    layer texture's own alpha, for example "transition" tiles.
-  - With TEN vertex alpha (phase 4), the weights become vertex alpha and give soft blends.
-  - Baking each painted sector into a unique generated texture is a further option. It looks good but costs atlas
-    memory (about 256 KB per painted sector at 256², uncompressed) and loses tiling and material maps. Not
-    recommended.
-- **Classic engines:** no paint layers (no alpha blend, low texture limits).
+Moved to the plan: painting is in [geometry-plan.md](geometry-plan.md), section 7, the tools and the commands in section 8, the steps in section 10. Textures for
+single cells are in [face-overlays.md](face-overlays.md), "Finer faces".
 
-## 10. Editor tools and undo
-
-- **Subdivide or clear** on the selected sectors and surface (floor or ceiling), with a level. Button and command.
-- **Sculpt brush** with modes raise, lower, smooth, flatten and noise; radius in world units and strength. Its UX
-  reuses the existing height tools (`EditorToolType` Shovel, Smooth, Flatten, Terrain in `EditorState.cs:13`): on a
-  sector with detail they work at patch resolution, otherwise as today.
-- **Grab vertex:** the pick finds the nearest patch vertex (§5.2) and a vertical drag moves it. A corner vertex edits
-  the sector corner (collision); an inner vertex edits the offset. Locked vertices (stitched edges) are shown and
-  refused.
-- **Paint brush:** choose a layer, then paint or erase weights.
-- **Viewport overlays:**
-  - a patch wireframe;
-  - a "detail deviation" tint (how far the visible surface is from collision), drawn the same per-face way as "Draw
-    illegal slopes";
-  - the AG-27 seam tint.
-- **Undo:** `GeometryUndoInstance` already clones the room's sectors, so it covers detail once `Sector.Clone` copies
-  it. One brush stroke is one undo step: capture on mouse down, push on mouse up. Snapshots of large rooms are bigger
-  but still small (at most about 2 × 81 shorts per sector).
-- **Performance:**
-  - Picking is brute force over all triangles. Add per-sector bounds or a simple grid before brushes call it on every
-    mouse move.
-  - Rebuild only the touched room and neighbours during a stroke, and relight at the end of the stroke.
-  - Cap the levels or warn on very large detailed areas. Rough figure **(guess)**: a 20×20 floor at 8×8 is 51,200
-    triangles.
-
-## 11. Fit with the agent / MCP work (`docs/agents.md`)
-
-The design is built to be addressable by id and to answer in text, as the agent rules require:
-
-- `detail.setLevel(room, area, surface, level)`, `detail.clear(...)`.
-- `detail.get(room, sector, surface)` answers the offset grid in world units, which vertices are locked, and the
-  deviation from collision. It is paged over areas.
-- `detail.setOffsets(room, sector, surface, grid)` sets exact values.
-  `detail.sculpt(room, center (world), radius, amount, mode)` and `detail.paint(room, layer, center, radius, weight)`
-  are brush strokes with the same maths as the UI. Each command is one undo step and answers what changed.
-- `detail.layers.*` covers the paint palette. All commands refuse on non-TEN levels, with an answer that says so.
-- AG-13 text views mark the detail sectors. AG-17 validation adds "deviation above limit" and "too many triangles". The
-  AG-27 seam check proves the stitching. AG-20 and AG-21 can use the finer light samples.
-
-Write the agent commands with phase 2, on the same TombLib operations as the UI, not as a separate path.
-
-## 12. Phases and rough effort (agent sessions, rough)
-
-| Phase | Content | Sessions |
-|---|---|---|
-| 0 | Compiler vertex-dedupe fix (§7.1); picking acceleration; a test room fixture; AG-27 available as a test helper | 1 |
-| 1 | `SurfaceDetail` on `Sector` (Clone, Transform, ReplaceGeometry); generator with stitching; `FaceShape.Detail` across its consumers; PRJ2 chunks and round-trip tests; TEN compiler branch; classic fallback with warning; deferred relight | 3–4 |
-| 2 | Editor tools: subdivide and clear, sculpt modes, grab vertex (corner = sector height), overlays, stroke undo; agent commands for set, get and sculpt | 3–4 |
-| 3 | Paint layers: palette, world-projected UVs, weight brush, overlay emission (hard cell edges), editor preview; agent paint commands | 3–5 |
-| 4 | Optional, needs the TEN repo: vertex alpha in the level format and renderer for soft blends; compiler writes weights as alpha | 2–3 |
-| 5 | Docs, level checks (deviation, budget), end-to-end agent test, a sample level | 1 |
-
-Total: about 12–18 sessions. Phases 1 and 2 alone give subdivision and sculpting with no engine change, and are useful
-on their own.
-
-## 13. Risks and open questions for the owner
-
-1. **The collision gap is the design's central compromise.** Is "corners are collision, inner offsets are visual only,
-   with a limit (±64?) and a fit command" acceptable? Lara's feet will sink into or float over bumps by up to the
-   limit.
-2. **Floors and ceilings only?** Walls stay with imported geometry. Is that enough for what the fork's users do?
-   Answer: no, walls are needed. See [freeform-geometry.md](freeform-geometry.md), section 14.
-3. **Maximum level:** is 8×8 (128 units) enough? The budget and relight time grow with the square of the level.
-4. **Soft paint blends need a TEN change** (vertex alpha). Is the TEN team willing? Until then, cell-hard edges plus
-   transition tiles.
-5. **Classic engines:** TEN only, or allow low levels on TRX and TR4 with a face budget?
-6. **Fork compatibility:** the fork was not read. If its levels must open in the official editor, its PRJ2 additions
-   need a review and possibly an importer. The face-identity recommendation (§5.2) deliberately avoids reusing
-   face numbers that a fork may already use.
-7. **Atlas and texinfo behaviour** with many small UV triangles in TEN is untested **(guess)**.
-8. **Relight time** on big detailed rooms. A background relight may be needed sooner than expected.
-9. **Draw-order assumption** for opaque overlays (bucket order within a room) should be confirmed in a test level
-   before relying on it. Alpha-blend overlays do not depend on it.
-
-## Owner notes (2026-12-20)
+## 10. Owner notes (2026-12-20)
 
 - **Approach:** no big-bang refactor. Clean up the geometry foundations (the geometry builder and its neighbour
   detection) as the first phase of this work, then build the detail layer on them.

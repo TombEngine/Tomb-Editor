@@ -9,7 +9,7 @@ Not repeated here:
 
 - the planned refactors: [god-files.md](god-files.md) (its section 4), [editor-state.md](editor-state.md)
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
-  [detail-geometry.md](detail-geometry.md), [freeform-geometry.md](freeform-geometry.md);
+  [geometry-plan.md](geometry-plan.md) (`Room`, `Sector`, `RoomGeometry` and the features on top of them);
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
 - the open findings of the review of the agent interface: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
@@ -370,8 +370,9 @@ references](agents) list; the entries below are wider than one command.
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
 - The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
-- Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The design is in [room-geometry-rework.md](room-geometry-rework.md). What their rework must leave behind for decals, painting, finer faces and
-  brushes is in [face-overlays.md](face-overlays.md) and [freeform-geometry.md](freeform-geometry.md), section 10. The level loaders stay as they are.
+- Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The plan for them, and for decals, divided faces, sculpting, painting and brushes, is [geometry-plan.md](geometry-plan.md); the details of the rework are in
+  [room-geometry-rework.md](room-geometry-rework.md). They wait for the speed work and the end of `Editor.cs`. The level loaders stay as they are.
+- To try in a game before divided faces are built ([geometry-plan.md](geometry-plan.md), section 12): a compiled TombEngine level in which a face with a scrolling texture shows only a part of it. Does the part scroll like the whole?
 - Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
   the plan are in [attractors.md](attractors.md).
 - An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.

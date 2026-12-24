@@ -1,6 +1,7 @@
 # Overlays: paint and decals on a face
 
-A plan for later, not for now. It belongs after the refactor of `Room`, `Sector` and `RoomGeometry`. It keeps what the branches `Nickelony/Decals`
+The detailed design of decals, and the facts for paint and for textures of single cells. The order of the work and the decisions about painting are in the plan,
+[geometry-plan.md](geometry-plan.md) (sections 7 and 10). It belongs after the rework of `Room`, `Sector` and `RoomGeometry`. It keeps what the branches `Nickelony/Decals`
 (2024) and `Nickelony/Decals-v2` (last changed in September 2025) taught. Everything here comes from reading code; nothing was tried in a game.
 
 An **overlay** is one more texture on a face that already exists, on the same corners. There are two kinds:
@@ -8,11 +9,10 @@ An **overlay** is one more texture on a face that already exists, on the same co
 | Layer, from below | What it shows | Example |
 |---|---|---|
 | Base | the texture of the face, as today | rock |
-| Paint, at most one | a picture that the editor draws from the strokes of the brush | moss that runs over several walls |
+| Paint, several coats that become one picture | textures that the user paints with a brush and a soft border | moss that runs over several walls |
 | Decal, at most one | a texture that the user picked, with a blend mode, still or animated | a waterfall that glows over the rock |
 
-So a face has at most three textures, and a waterfall needs no texture of its own for each kind of rock. The data keeps the overlays as a list with
-a kind, so a later version could allow more. The editor and the compilers allow one of each kind.
+So a waterfall needs no texture of its own for each kind of rock.
 
 A sign at any place and any size is something else, see "Decals at any place" below.
 
@@ -76,13 +76,12 @@ that the faces with soft alpha (`RendererDraw.cpp`, the render passes; `Renderer
 come before soft alpha too (`RendererSorted.cpp`, `getBlendPriority`). Paint has soft alpha. So a glowing waterfall would be drawn first, and the paint
 would cover it.
 
-The way out: **where the base stands still, the compiler mixes base and paint into one solid picture.** Then only the decal is a second face.
+The way out: **where the base stands still, the compiler mixes base and paint into one solid picture.** Then only the decal is a second face. The plan does this for **all** painted
+faces with a still base, not only for those with a decal: the other editor has shown that it works in the game, and nothing has to be sorted.
 
-- The order is right in every engine, and there is no see-through face to sort for the paint.
-- It costs space: the picture needs the size of the base texture to stay as sharp. With 256 x 256 points for each painted sector face, 2000 faces need
-  131 MB compressed, against 33 MB for paint of 128 points ([freeform-geometry.md](freeform-geometry.md), section 9.2). So mix only faces that have paint **and** a decal,
-  and leave the paint as a face of its own elsewhere.
-- Normal maps and other material maps of the base have to be mixed or repeated for that picture too, or the face looks flat.
+- The order is right in every engine.
+- It costs space: the picture needs the size of the base texture to stay as sharp. Numbers are in [geometry-plan.md](geometry-plan.md), section 7.
+- Normal maps and other material maps of the base have to be mixed for that picture too, or the face looks flat.
 - Where the base is animated, mixing is not possible. Paint and decal on it together need a small change in TombEngine (faces of one room on the same
   corners in the order of the file). Until then the editor says that the paint covers the decal.
 
@@ -94,8 +93,9 @@ The branch put the layer into the key of a face (`FaceLayerInfo`), so every piec
 Better:
 
 - `SectorFace`, `GetFaceTexture` and the textures of a sector stay as they are and mean the base.
-- Overlays are a **list of their own**, empty for nearly every owner: the name of the face, the kind (paint or decal), and the texture or the mask.
-- The list belongs to the **owner of the face**: the sector, and later the brush. It does not belong to the room or the level. Copy, paste, turn, mirror, resize,
+- Decals are a **list of their own**, empty for nearly every owner: the name of the face and the texture. Paint is kept with the division and the moved points of the face (`SurfaceDetail`), because its mask covers a
+  whole floor and not one triangle of it.
+- Both belong to the **owner of the face**: the sector (in `SectorLooks`, [room-geometry-rework.md](room-geometry-rework.md)), and later the brush. They do not belong to the room or the level. Copy, paste, turn, mirror, resize,
   split and undo of rooms work on sectors today. A list in the room would have to follow all of them by hand, and each place that is forgotten loses
   overlays or puts them elsewhere.
 - The room geometry does not hold overlays. The 3D view and the compilers go over the base faces first and then over the overlays, and an
@@ -145,19 +145,19 @@ Known problems, with the answer that looks best today. The first five can change
 
 | Problem | Answer |
 |---|---|
-| Paint would cover a glowing decal in TombEngine | Mix paint and still base into one picture, see above. |
+| Paint would cover a glowing decal in TombEngine | Paint and still base are one picture, see above. |
 | **A finer base cuts the overlay too.** An overlay must have the same triangles as its base, also when the floor is flat. A waterfall over a side of 4 x 4 cells becomes 16 pieces. | Scrolling pieces should work in TombEngine with a change in our compiler only. Pieces of an animation by frames cost one sequence each until the shader is changed (freeform-geometry.md, 5.3 and 5.4). TR4 scrolls whole tiles only: refuse, with a message. |
 | Turned corners flip the diagonal | The condition for the packer, see "The fix". |
 | A wall face disappears when heights change, and comes back later | Keep the overlay in the data like the base texture today, and do not draw it. |
-| Paint on a wall that gets higher, a sector that is split, a room that is turned | Open (freeform-geometry.md, section 13). Decals only turn and mirror like the base. |
-| A cell next to a plain neighbor leaves gaps along the edge | Stitching, detail-geometry.md, section 6. It cuts cells at the border into triangles, so a cell has 3, 4 or more corners. |
-| Light is baked in the corners, so finer faces show finer light and a border to plain ones | The switch "keep the light of the plain face" (freeform-geometry.md, section 6). A light map would need the engine. Overlays always use the light of the base. |
+| Paint on a wall that gets higher, a sector that is split, a room that is turned | The table of operations in [geometry-plan.md](geometry-plan.md), section 4. Decals only turn and mirror like the base. |
+| A cell next to a plain neighbor leaves gaps along the edge | Stitching, [geometry-plan.md](geometry-plan.md), section 5. It cuts triangles at the border, so a cell or a plain face can have more than two triangles. A decal takes the same ones. |
+| Light is baked in the corners, so finer faces show finer light and a border to plain ones | Points on the edge of a plain face take the light of this edge ([geometry-plan.md](geometry-plan.md), section 5). A light map would need the engine. Overlays always use the light of the base. |
 | The base is invisible or a portal without a texture | There is nothing to lie on. Keep the overlay, do not draw it, and list it in the level checks. |
 | The back side of a two-sided face | The overlay follows; each side needs its own turn in the compiler. |
 | Footstep sounds and bump maps | They come from the base. Moss that sounds like moss is a later wish. |
 | Old engines have few faces and texture infos | Each decal is one more face (about 2800 in a room). Count it in the statistics and warn before compiling. |
 | Tools that go over all textures: replace, remove, find, search untextured, export, agents, clean up | One function that lists every texture of a room with the name of its face and its layer. Tools use it instead of walking over sectors themselves. |
-| Copied sectors store the face as one byte | Fine while `SectorFace` does not grow. Overlays and cells get fields of their own. |
+| Copied sectors store the face as one byte | Fine while `SectorFace` does not grow. Decals and cells get fields of their own. |
 
 ## What the refactor must leave behind
 
@@ -178,8 +178,8 @@ textures, the list is not finished, and that is the moment to repair it, before 
 
 ## Painting and decals at any place
 
-**Painting the world** (freeform-geometry.md, section 9, way (b)) is the paint layer. It needs exactly this list, so decals come first and
-painting builds on them.
+**Painting the world** is described in [geometry-plan.md](geometry-plan.md), section 7. On animated ground the paint is a second face, and it needs
+what decals need. So decals come first.
 
 **Decals at any place** and of any size, such as a sign, cover parts of several faces. The editor has to cut them along the faces, so their triangles are not
 those of the base and they would flicker. They need a small distance from the wall or a depth offset in the engine, and are a tool of their own.
@@ -191,6 +191,6 @@ those of the base and they would flicker. They need a small distance from the wa
 2. The list in the sector, the file, copy and paste, turn, mirror and undo.
 3. The 3D view, the switch in the tool palette, the texture tools. Decals can ship here.
 4. Textures for single cells, together with the first feature that divides a face.
-5. The paint layer, and mixing it with a still base.
+5. Paint: mixed with a still base, a second face on an animated one.
 6. With step 3: a test level for TR4, TRNG and TombEngine: every turn of a decal on every turn of a base, still and animated. With step 5: paint and a glowing
    decal on the same face.

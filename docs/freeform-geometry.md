@@ -1,7 +1,10 @@
 # Freeform geometry: brushes, splits, sculpting and painting (design)
 
-Status: design only. Nothing is built, nothing was tried in a game. TombEngine first. It builds on
-[detail-geometry.md](detail-geometry.md) and does not replace it. Section 8 lists what changed there.
+Status: design only. Nothing is built, nothing was tried in a game. TombEngine first.
+
+**The plan is [geometry-plan.md](geometry-plan.md).** It decides the order of the work, how sculpting and painting are stored, and how paint
+is shown. This document is the design of the brushes, with the facts about textures, light, collision and painting that
+the plan rests on.
 
 How to read the marks: "TEN:" is a path inside the `TombEngine` folder of the TombEngine source, version 2.0.2. All
 other paths are in this repository. "Not checked" means: assumed, or only read and never seen in a game.
@@ -15,21 +18,26 @@ other paths are in this repository. "Not checked" means: assumed, or only read a
 - **The game can already do more than we thought.** TombEngine has "bridges". A bridge box works at any angle and any
   place: Lara stands on it, and the code finds its edges for grabbing at any angle. But it has one size per object
   slot. Brushes of any size need a small engine change.
-- **Sculpting comes after brushes.** It stays for looks only, as in detail-geometry.md.
+- **Brushes come after sculpting and painting.** Those two work without an engine change, as another editor has shown
+  (section 14). Sculpting stays for looks only.
 - **Animated textures are the hardest texture problem, not the number of texture infos.** Scrolling textures look
   solvable in the compiler alone. Animations by frames need a small shader change to be cheap.
-- **Painting the world is possible without an engine change**: a second, transparent face over the painted one, with a
-  picture that the editor makes. Save masks, not pictures, so the same work can later feed a real blending shader.
+- **Painting the world is possible without an engine change**: paint and ground are mixed into one solid picture. Save
+  masks, not pictures, so the same work can later feed a real blending shader.
 
-| Decided or recommended | Still open |
-|---|---|
-| No raised halves or quarters as sector faces | How large a brush may be, and how many per room |
-| Brush = room object, never part of `Sector` or `SectorFace` | Which stored size of the paint masks (64 or 128) |
-| Split lines per brush axis, shared by all sides | Free dragging of single corners (after boxes and wedges) |
-| One texture per cell, whole tiles | Does the TombEngine team want the brush collision |
-| Rooms and brushes are never cut automatically | How the finer light looks beside plain sectors |
-| Hidden faces are left out by the compiler only, later | Enemies on brushes |
-| TombEngine only at first | What the older engines get after that |
+| Decided or recommended |
+|---|
+| No raised halves or quarters as sector faces |
+| Brush = room object, never part of `Sector` or `SectorFace` |
+| Split lines per brush axis, shared by all sides |
+| One texture per cell, whole tiles |
+| Rooms and brushes are never cut automatically |
+| Hidden faces are left out by the compiler only, later |
+| TombEngine only at first |
+| No free dragging of corners, no limit for the number of brushes, masks of 128 points a sector, enemies ignore brushes |
+
+One question is open: does the TombEngine team want the brush collision. The reasons for the last line are in
+[geometry-plan.md](geometry-plan.md), section 9.
 
 ## 1. Short answer and honest doubts
 
@@ -55,9 +63,10 @@ turned blocks and small steps become brushes.
 today. The gain is then comfort: no Blender, textures and light from the level. Doubt 2: this is a second geometry
 system that somebody must maintain. It must stay small: no cutting, no concave shapes, no collision for sculpting.
 
-**What first?** Brushes, then splits, then collision, then sculpting, then painting. Brushes give builders what they
-asked for years about, and their core (a list of cells that is textured, lit, picked and compiled) is needed by
-sculpting and painting too.
+**What first?** Divided faces, sculpting and painting, then brushes, and the collision of brushes last. An earlier version
+of this design had brushes first. Doubt 1 speaks against that: sculpting is useful from the first day, and brushes are
+only fully useful after an engine change. The common core (cells that are textured, lit, picked and compiled) is built
+with the divided faces, so brushes get smaller.
 
 ## 2. What the user sees
 
@@ -74,8 +83,8 @@ places all lines at once. This is the usual way.
 on sectors. A new brush takes the selected texture for all sides. A copy (Ctrl+C, Ctrl+V) keeps shape, splits and
 textures.
 
-**Sculpting.** The user selects floor sectors and chooses "Subdivide 2x2, 4x4 or 8x8". The brush tools raise, lower and
-smooth the inner points. The corners stay as they are. A tint shows where the picture is far from the collision.
+**Sculpting.** The user takes a sculpting tool and drags over a floor, wall or ceiling. The face divides itself, and its
+points move. A tint shows where the picture is far from the collision.
 
 **Painting.** The user chooses a paint texture, a radius and a softness, and paints over floors, walls and brushes in
 one stroke. The faces below keep their texture.
@@ -127,8 +136,9 @@ one **unchangeable** record:
 
 Every edit makes a new record. Undo then only keeps the old one. This is simple and cannot miss a field.
 
-Free dragging of corners and edges is possible later: the shape becomes a list of corners and the build step refuses a
-shape that is not convex. It should not be in the first version. A box and a wedge cover most of the wish.
+Free dragging of corners and edges is not planned. Box, wedge and prism cover most of the wish, and sculpting covers the
+rest on sectors. It would stay possible: the shape becomes a list of corners, and the build step refuses a shape that is
+not convex.
 
 ### 4.2 Splits
 
@@ -241,7 +251,8 @@ texture starts again. **The splits are exactly these cuts.**
 - **One texture per cell**, as on sectors: no extra texture infos when cells show whole tiles. **First step.**
 - **One texture per side that repeats by size**: the same faces, only the editor places the lines. That is the command
   "Even tiles".
-- **One texture stretched over many cells**: one info per different piece. Only for sculpting.
+- **One texture stretched over many cells**: in TombEngine all pieces share the info of the whole face, see 5.2. In the
+  older engines one info per different piece. Only for sculpting.
 
 So **a brush with many splits is cheap as long as each cell shows a whole tile.** Only a cut picture costs more.
 
@@ -250,9 +261,11 @@ So **a brush with many splits is cheap as long as each cell shows a whole tile.*
 - The packers look for a texture info with the same corners, also turned (`TexInfoLookupRules.FindRotation`,
   `Compilers/TexturePacking/TexInfoLookupRules.cs`), and turn the face to fit (`FaceCorners.Turn`). So a turned piece
   shares its info. A **mirrored** piece does not, because turning cannot mirror it.
-- TombEngine: there is no limit (`Limits.xml`), and each polygon has its own coordinates in the level file. Pieces of
-  one picture share its place on the page when the face names its `ParentArea`. Cheap. The time to search for an info
-  grows with many pieces (not measured).
+- TombEngine: there is no limit (`Limits.xml`), and each polygon has its own coordinates in the level file. So the pieces
+  of a divided face need **no info of their own**. They keep the number of the info of the whole face, and each corner
+  takes its share between the corners of that info when the coordinates are written
+  (`Compilers/TombEngine/Rooms.cs`, `PrepareRoomBuckets`). The other editor does it this way, and it works in the game.
+  It also saves the search for each piece.
 - Trap: a face that is textured anew loses its `ParentArea`, unless the texture is a picked part
   (`FaceTexturing.KeepParentAreaOfPart`). A subdivided face must set it when it makes its pieces.
 
@@ -328,10 +341,12 @@ by side look different. With large, soft lights the difference is small.
 
 What limits it:
 
-- On the border to a plain neighbor there are no extra corners (the edge rule of detail-geometry.md, section 6). So
-  along the border the light is the same on both sides. There is no hard step, but the change happens within one cell.
-- A switch "keep the light of the plain face" can mix the light of the four corners over all inner points. Then a
-  subdivided sector looks like its neighbor. Cheap and safe. Recommended for sculpting, with a clear name.
+- On the border to a plain neighbor the points take the light of that edge ([geometry-plan.md](geometry-plan.md),
+  section 5). So along the border the light is the same on both sides. There is no hard step, but the change happens
+  within one cell.
+- The light of the plain corners can be mixed over all inner points. Then a divided sector looks like its neighbor.
+  Cheap and safe. It is shown during a stroke. The other editor always does it. It stays the way out if the finer light
+  looks wrong in a game.
 
 **Around a pillar.** A plain floor does not know the pillar. The options:
 
@@ -421,40 +436,31 @@ enough. If it does not, only looks and the large change remain.
 file for them with several fixes for wrong heights and invisible walls. Collision for brushes is not realistic there.
 Looks only, and only if someone asks (section 5.5). TRX could get more later, but that is TRX work.
 
-## 8. Sculpting: what changes against detail-geometry.md
+## 8. Sculpting and brushes
 
-Its results stay: corners are collision, offsets are for looks, edges take the lower resolution, `SectorFace` stays.
+How sculpting is stored, built and stitched is in [geometry-plan.md](geometry-plan.md), sections 3 to 5. Animated faces need the rules of
+section 5.5.
 
-Outdated there: drawing is now in `TombEditor.Core/Rendering` (`LevelRenderer.cs:779` builds the room mesh); picking is
-no longer brute force (`RoomGeometry.cs:1493-1507`); the vertex merge by hash (its section 7.1) is fixed
-(`Compilers/Geometry/TombEngineRoomVertexComparer.cs`); walls have tests now; line numbers have moved.
+**Do brush sides and sector faces share one "subdivided surface"?** Yes: the record of a face (`SurfaceDetail`: division,
+moved points, textures of cells, paint) and the builder that makes triangles from it. What differs is small:
 
-New: animated faces need the rules of section 5.5; "keep the light of the plain face" (section 6); brushes come first.
-
-**Do brush sides and sector surfaces share one "subdivided surface"?** Partly. Share the pure part: a grid of points,
-offsets, the cut into triangles, the light, picking and compiling. Do **not** share the storage:
-
-| | Sector floor or ceiling | Brush side |
+| | Sector face | Brush side |
 |---|---|---|
-| Lines | even: 2, 4 or 8 | free, set by the user |
-| Texture | one picture over all cells; single cells may differ | one tile for the side; single cells may differ |
-| Offsets | up and down | away from the side |
+| Lines | even: 2, 4 or 8, walls also more rows | free, set by the user |
+| Texture | one picture over all cells; single cells may differ | one tile per cell; single cells may differ |
 | Edge | stitched to the neighbor | must stay flat, or the brush opens |
 | Name of a cell | division, column, row | stored strip numbers |
 
-A single cell can have its own texture on both. [face-overlays.md](face-overlays.md) says how a cell is named and what
-happens to its texture when the division changes. This replaces "no per-cell" texturing in detail-geometry.md, section 9.
-
-One class for both would have two of everything. So: one builder function, two owners. Sculpting of brush sides is then
-possible with inner points only. Do it only if people ask. Collision stays the plain brush.
+[face-overlays.md](face-overlays.md) says how a cell is named and what happens to its texture when the division changes. Sculpting of
+brush sides is possible with inner points only. Do it only if people ask. Collision stays the plain brush.
 
 **A brush on a sculpted floor.** Lara stands on the flat collision, not on the hills. A brush should stand on the
 collision height too, or go a little into the ground. Do not make brushes follow the hills.
 
 ## 9. Painting the world
 
-Someone paints a second texture freely over the level in a modified Tomb Editor. We have seen pictures of it (section
-14), but not its code. So we do not know how it works. This is how it **can** work.
+A modified Tomb Editor paints a second texture freely over the level (section 14). It uses way (b), and mixes the ground
+into the picture. These are all ways that exist.
 
 **The trick in plain words.** Every painted surface gets its own small picture that says how strong the paint is at
 each point. The stroke is a ball in the 3D world. For each small point of each touched surface, the editor asks "is
@@ -491,7 +497,9 @@ The base face keeps its texture info and its animation. Things to know:
   is needed. The materials offer a type, four free values and normal, height, roughness and similar maps, for **one**
   texture (TEN: `Specific/Structures/MaterialData.h`). Nothing there mixes two materials. The types are default,
   reflective and sky reflective (TEN: `Shaders/Materials.hlsli:8-10`).
-- (a) and (b) are overlays. How to store them, and why animated ones stood still in an earlier try, is in
+- (b) has two forms: a transparent face above the ground, or **one solid picture with the ground mixed in**. The points
+  about sorting, order and relief above count for the first form only.
+- (a) and the first form of (b) are overlays. How to store them, and why animated ones stood still in an earlier try, is in
   [face-overlays.md](face-overlays.md).
 - For (e): the engine's decals are bullet holes and burn marks: at most 48, dark spots made by math, without a picture
   (TEN: `Game/effects/Decal.h:14`, `Shaders/Rooms.hlsl:151-179`). The editor could project a sign or a crack and cut it
@@ -508,85 +516,49 @@ distance. Compression is off by default (`Data/LevelData/LevelSettings.cs:247`).
 | 128 x 128 | 960 | 33 MB | 131 MB |
 | 256 x 256 | 225 | 131 MB | 524 MB |
 
-128 is the sensible limit. A tile of 256 points looks softer as paint than as a base texture. That is the honest
-weakness of (b). In (d) the textures stay sharp and only the border of the paint is soft.
+These are the pictures alone. Every page also has a normal map, which doubles the memory. Numbers with it, for the solid
+form, are in [geometry-plan.md](geometry-plan.md), section 7. In (d) the textures stay sharp at any size and only the border of the paint is
+soft.
 
-### 9.3 Recommendation
+### 9.3 Decision
 
-- **First step: (b), but save the mask and not the picture.** A painted surface holds up to four layers. Each layer is
-  a paint texture with a size, and a mask of 64 or 128 points. The compiler mixes them into one picture with alpha.
+- **First step: (b) as one solid picture**, and a transparent face only where the ground is animated. **The mask is saved
+  and not the picture.** Reasons, sizes and memory are in [geometry-plan.md](geometry-plan.md), section 7.
 - **Best end state: (d)** with the same saved masks. The user loses nothing when the engine learns it.
-- **Saving.** Masks are mostly empty or full, so they compress well. 128 x 128 is 16 KB per layer before that. Strokes
-  would be smaller, but the result would change with each change of the brush code or the geometry. Pictures are the
-  largest and cannot move to (d).
-- **Undo.** Masks are kept in small unchangeable blocks. A stroke keeps the old blocks. 50 touched faces need less than
-  1 MB.
-- **What happens when a wall gets higher?** Open. Bind the mask to the corners (it stretches) or to the world (it
-  stays, and new parts are empty). The second one feels right, but costs more work.
-- **Order.** After sculpting. Painting needs surfaces with a name, a corner list and coordinates. That is the shared
-  part of section 10.
+- **Saving.** Masks are mostly empty or full, so they compress well. Strokes would be smaller, but the result would change
+  with each change of the brush code or the geometry. Pictures are the largest and cannot move to (d).
+- **Undo.** Masks are never changed, only replaced. A stroke keeps the old ones. 50 touched faces need less than 1 MB.
+- **When a wall gets higher** the mask stretches with it, and the paint texture keeps its size.
 
-## 10. Shared groundwork, and the rework of `Room`, `Sector` and `RoomGeometry`
+## 10. Shared groundwork
 
-The design of that work is in [room-geometry-rework.md](room-geometry-rework.md). This is what freeform geometry needs from
-it. It needs no big rework.
+The rework of `Room`, `Sector` and `RoomGeometry` is designed in [room-geometry-rework.md](room-geometry-rework.md). Two things there matter for
+brushes: a face list whose names can lead to something else than a sector, and one clean path in both compilers for
+faces that do not come from a sector. Imported models can move there later.
 
-**Do first:**
-
-1. **Join the four near-identical wall methods** in `Data/LevelData/SectorGeometry/RoomExtensionMethods.cs` (lines 30,
-   179, 328 and 477). `RoomGeometry` uses one path for four directions already. The wall tests protect this.
-2. **A list of faces with an owner.** Today texturing, picking, light, drawing, export and compiling each walk over
-   "sector, face name, 3 or 6 corners". Give them one small list: corners, texture, owner name. `RoomGeometryFaces`
-   (`Compilers/Geometry/RoomGeometryFaces.cs`) does this for the two compilers. Extend this idea, do not invent a new
-   one.
-3. **Room objects that add faces to a room.** One clean path in both compilers for "faces that do not come from a
-   sector". Imported models can move there later.
-
-The list of what must be true at the end is in [face-overlays.md](face-overlays.md), "What the refactor must leave
-behind". Decals are the first user of the new face list and show whether it is good enough.
-
-**Leave room for, but do not build:** faces with many triangles (sculpting), names for single cells, a paint and a decal
-layer on the same corners, a second pair of coordinates per corner (masks), light mixed from the plain corners. "Leave room" means
-only: no new code may assume that a face has 3 or 6 corners, one texture, or a sector.
-
-**Must not be done yet:** new values in `SectorFace`, free geometry inside `Sector`, a general "mesh editor", partial
-rebuild of rooms, a new geometry library, empty interfaces for later features.
+**Must not be done:** new values in `SectorFace`, free geometry inside `Sector`, a general "mesh editor", partial rebuild of
+rooms, a new geometry library, empty interfaces for later features.
 
 ## 11. Steps
 
-Each step is useful alone and can be the last one.
+The order of all features is in [geometry-plan.md](geometry-plan.md), section 10. Brushes are the steps F5 to F7 there. In more detail:
 
-| Step | What | Useful because | Size |
+| Step | What | Tests | Size |
 |---|---|---|---|
-| 0 | Test level with today's bridges, turned | answers the main question, no code | small |
-| 1 | Join the wall methods; face list with owner | cleaner code | medium |
-| 1b | Decals: a second texture on a face | waterfalls over any rock; tests the face list | medium |
-| 1c | Close seams when compiling, a box per room | no cracks in water rooms without hand work | medium |
-| 2 | Box brush for looks, one texture per side, TombEngine | no Blender for simple shapes | large |
-| 3 | Splits, texture per cell, "Even tiles" | halves and quarters look right | medium |
-| 4 | Wedge, prism, baked shadow, flicker check; then hidden faces | pillars and ramps | medium |
-| 5 | Collision: engine change and level data | brushes become playable | large, two teams |
-| 6 | Animated pieces: scrolling (compiler), frames (shader) | water can be cut | medium |
-| 7 | Sculpting of floors and ceilings | natural ground | large |
-| 8 | Painting with masks, made pictures | paths, dirt, contact shadows | large |
-| 9 | Mask shader | sharp paint, less memory | large, engine team |
+| before | Test level with today's bridges, turned. Answers the main question of section 7, no code | in a game | small |
+| F5 | Box for looks, one texture per side | build function, `.prj2` round trip, mirror, undo; an old level compiles to the same bytes | large |
+| F5 | Splits, texture per cell, "Even tiles" | strip numbers and textures survive add, move, remove and undo; no T-junction inside a brush | medium |
+| F6 | Wedge, prism, baked shadow, flicker check; then recesses and hidden faces | the cases of section 4.5; in doubt a face stays | medium |
+| F7 | Collision: engine change and level data | compiled shapes against the brush, and an engine test level | large, two teams |
 
-Tests for each step:
-
-- 1: all existing goldens stay the same. 1b: every turn of a decal on every turn of a base, still and animated. 1c:
-  [seam-repair.md](seam-repair.md). 2: build function, prj2 round trip, mirror, undo; an old level compiles to the
-  same bytes. 3: strip numbers and textures survive add, move, remove and undo; no T-junction inside a brush.
-- 4: the cases of section 4.5; in doubt a face stays. 5: compiled shapes against the brush, and an engine test level.
-- 6: the number of sequences for cut faces, and a look in the game. 7: detail-geometry.md, sections 6 and 12.
-- 8: a stroke over an edge fits on both sides; mask to picture; memory count.
-
-Step 5 can move before 3 or 4 if the engine team wants it early. Step 6 must come before 8x8 sculpting.
+The scrolling pieces of section 5.4 come with the divided faces (F2). The change of the shader for frames (5.3) and the mask shader
+(9.1, d) are in F7 and do not depend on the collision.
 
 ## 12. Risks, tests in a game, questions
 
 ### Risks
 
-- **Brushes stay for looks** if the engine team does not want step 5. Builders then place bridges by hand.
+- **Brushes stay for looks** if the engine team does not want their collision. Builders then place bridges by hand.
 - **Lara at turned sides**: sinking in, snapping to the top, sliding badly. Only a game can tell.
 - **Two ways to build one thing.** New users may build whole levels from brushes, without enemy paths.
 
@@ -602,15 +574,15 @@ Step 5 can move before 3 or 4 if the engine team wants it early. Step 6 must com
 7. A scrolling texture on faces that show only a part of it, after a hand-made change in the compiler.
 8. 2000 transparent faces over a floor, to measure the drawing time.
 
-### Questions for the owner
+### Questions that are settled
 
-| Question | Recommended answer |
+| Question | Answer |
 |---|---|
-| Is a brush for looks only (step 2) useful enough to ship before collision? | Yes, if the window says "no collision". |
-| Which shapes first? | Box. Then wedge and prism. No free corners at first. |
+| Is a brush for looks only useful enough to ship before collision? | Yes, if the window says "for looks only". |
+| Which shapes first? | Box. Then wedge and prism. No free corners. |
 | Is it fine that enemies ignore brushes? | Yes, and the guide says it. |
 | Do older engines get brushes? | Not now. Refuse with a clear message. |
-| Is paint at 128 points per sector good enough as a first step? | Yes, with the mask saved for later. |
+| Is paint at 128 points per sector good enough? | The masks have 128. The picture is as sharp as the ground, up to 256. |
 
 ### Questions for the TombEngine team
 
@@ -626,9 +598,8 @@ Step 5 can move before 3 or 4 if the engine team wants it early. Step 6 must com
 
 Not decided on purpose:
 
-- **Step 0 results.** If turned bridges feel bad, sections 1 and 7 must be written again.
-- **Light around pillars and at finer faces**: look at test 5, then decide the default of "keep the light of the plain
-  face".
+- **The test level with turned bridges.** If they feel bad, sections 1 and 7 must be written again.
+- **Light around pillars and at finer faces**: look at test 5.
 - **The level with solid subdivided floors** that the owner has seen (detail-geometry.md, owner notes). Which engine
   version was it? It could change what is possible.
 - **The DEX scripts.** If someone has them, read how they do it.
@@ -642,64 +613,21 @@ Not decided on purpose:
 - **Animation**: did scrolling pieces really work without the engine? Is the shader change accepted?
 - **Hidden faces**: count them in a real level. If few, do not leave them out at all.
 - **Overlap of brushes and moving things**: doors, pushables and flipped rooms beside brushes were not looked at.
-- **Paint and geometry edits**: what happens to a mask when a wall grows, a sector is split, a room is turned or a
-  brush gets a new line.
-- **Paint and materials**: does the painted face need normal maps, and can the masks also make them?
+- **Paint on a brush that gets a new line**: the mask belongs to the whole side, so it should not notice. Check it.
 - **Export, import, undo and copy** of rooms with many brushes and masks: what is written, and how much memory.
 - **Names in the window.** "Brush" already means the paint tool and the object brush. The new object needs another word
   in the window, for example "Shape" or "Block".
 
-## 14. What a modified editor shows (pictures seen on 2026-12-24)
+## 14. The test version of Jujumanjiji
 
-A builder changed the WinForms version 2.0.2 and shared 15 pictures. All levels are for TombEngine. We have not seen the
-code, so everything about how it works is a guess.
+Jujumanjiji tried sculpting, recesses and painting in a test version of Tomb Editor 2.0.2 for TombEngine, and allows us to learn from it. It was an
+experiment and never released. It showed two things that are better than what we had planned:
 
-**What it can do**
+- A piece of a divided face keeps the texture info of the whole face and takes its share when the coordinates are written (section 5.2).
+- The coats of paint are mixed with the ground into one solid picture, which replaces the texture. So nothing has to be sorted.
 
-| Feature | In this design? |
-|---|---|
-| Divided floors, ceilings **and walls**, with bumps, a rocky noise and a round brush (radius, strength, direction) | floors and ceilings only |
-| Moving single points or a rectangle of points in X, Y and Z, with a step, scaling and soft falloff | no, only raise, lower and smooth |
-| Panels that stand out of a wall or go into it | standing out: brushes. **Going in: nothing** |
-| Painting and erasing a second texture with a soft border, over the edge from wall to floor | yes, section 9 |
-| A smooth view with thin lines, and the original slope as a wire | no |
+It also showed that both work without a change of the engine, while Lara stands on the sectors. What we take and what we do differently is in
+[geometry-plan.md](geometry-plan.md), section 2.
 
-**What it proves.** The finer mesh and the soft paint both arrive in the game: one picture shows the triangles in the
-engine's wireframe view. Its window is called "Visual gizmo", and it can show the original slope as a wire. So the
-collision probably stays on the sectors, as in this design.
-
-**How the painting probably works.** Four more pictures show it from close up. It looks like way (b) of section 9:
-
-- The soft, round border also shows on faces that are not divided. So it is not a value per corner. It is a small
-  picture per face, and the window says so: "Masque : 4 face(s)".
-- The paint texture repeats once per sector and lines up with the sector grid. A tiling texture runs on without a break,
-  also around a corner. The rock texture breaks only where its own upper and lower border meet.
-- Erasing brings the texture below back, so that one is kept. Two paint textures can lie on one face.
-- Unknown: whether the compiler mixes everything into one picture, or puts a transparent face on top. Both work without
-  an engine change. Paint over an animated texture tells: if the animation stops, it is one mixed picture.
-- A normal texture on a divided face is stretched over all its cells, as in section 8.
-
-**What looks unfinished in the pictures**
-
-- Thin dark lines at the inner edges of recessed panels, in the editor and in the game. Either gaps or texture borders.
-- Paint sometimes ends in a hard line at the edge of a face. Perhaps the stroke did not reach the next face.
-- Textures are stretched where the points move far.
-- The counter of vertices and faces hardly grows, so it seems to leave out the new ones. Ours must count them.
-
-**What changes in this design**
-
-1. **Walls are part of sculpting.** That answers question 2 in detail-geometry.md, section 13. Brushes only add shapes,
-   so a recess in a wall needs this.
-2. **Offsets have three directions**, not only up and down. A point on the edge between two faces belongs to both, so it
-   needs one stored offset for the room and not one for each face. Otherwise the edge opens. A border to another room
-   and a portal stay fixed.
-3. **Tools**: raise and lower, smooth, noise, and moving selected points with the gizmo. Show the collision as a wire.
-4. **Order**: sculpting (step 7) can move before the collision of brushes (step 5), because it needs no engine change.
-   The scrolling and frame rules of step 6 still come first, or animated faces stay undivided.
-
-**Credit.** The maintainer has asked the author for the source code. Every commit that uses this code, or an idea from it,
-names the author as a co-author (`Co-Authored-By`). This also counts for sculpting and painting code written from scratch
-after reading theirs.
-
-**To ask the author:** may we look at the code, how is it saved in the `.prj2`, does the engine need a change, and what
-does Lara stand on? Levels from the modified editor may not open correctly in ours.
+**Credit.** Every commit that uses this code, or an idea from it, names the author as a co-author, also when it is written from scratch after reading.
+The line is in [geometry-plan.md](geometry-plan.md), section 11.
