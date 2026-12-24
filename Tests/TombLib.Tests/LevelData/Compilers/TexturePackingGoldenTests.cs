@@ -18,7 +18,7 @@ namespace TombLib.Tests.LevelData.Compilers;
 /// The faces cover lookups of the same, turned and nested areas, merged parents, blend modes, alpha, bump mapping, group texturing, areas out of bounds
 /// or too large, frame animations with their turned, mirrored and slightly moved variations, the remapping of wad textures onto animations, padding
 /// of zero, the default and a wide one, and pages that overflow. The compiled output goldens lock the same code for the levels they compile; these reach
-/// the corners those levels do not.
+/// the corners those levels do not. The other scenes each have one subject and several engines and settings in one golden.
 /// </summary>
 /// <remarks>
 /// The pixels come from plain copies inside <see cref="ImageC"/> and are the same on every platform, but for the animated UV pages of the classic
@@ -26,7 +26,7 @@ namespace TombLib.Tests.LevelData.Compilers;
 /// </remarks>
 [TestClass]
 [DoNotParallelize]
-public class TexturePackingGoldenTests
+public partial class TexturePackingGoldenTests
 {
     private const int TombEnginePageSize = 512;
 
@@ -167,7 +167,13 @@ public class TexturePackingGoldenTests
     // The portable text of a classic case, and the pixels of its pages (which hold resampled GDI+ pictures when the case has an animated UV set).
     private static (string Portable, string Pages) DescribeClassic(PackingCase packingCase)
     {
-        Scene scene = Scene.Create(packingCase);
+        (string portable, string pages) = DescribeClassic(Scene.Create(packingCase));
+
+        return (packingCase.UvRotate ? portable : portable + pages, pages);
+    }
+
+    private static (string Portable, string Pages) DescribeClassic(Scene scene)
+    {
         var reporter = new CollectingProgressReporter();
         var manager = new TexInfoManager(scene.Level, reporter, 256);
         var text = new StringBuilder();
@@ -181,7 +187,7 @@ public class TexturePackingGoldenTests
                 + (result.ConvertToQuad ? " as quad" : string.Empty));
         }
 
-        manager.LayOutAllData(packingCase.Version);
+        manager.LayOutAllData(scene.Level.Settings.GameVersion);
 
         text.AppendLine("texture infos: " + Invariant.I(manager.TexInfoCount));
         text.AppendLine("uv rotate sets: " + Invariant.I(manager.UvRotateCount));
@@ -197,15 +203,14 @@ public class TexturePackingGoldenTests
         pages.AppendLine("object pages: " + Pixels(manager.ObjectsPages));
         pages.AppendLine("bump pages: " + Pixels(manager.BumpPages));
 
-        if (!packingCase.UvRotate)
-            text.Append(pages);
-
         return (text.ToString(), pages.ToString());
     }
 
     private static string DescribeTombEngine(PackingCase packingCase)
+        => DescribeTombEngine(Scene.Create(packingCase));
+
+    private static string DescribeTombEngine(Scene scene)
     {
-        Scene scene = Scene.Create(packingCase);
         var reporter = new CollectingProgressReporter();
         var manager = new TombEngineTexInfoManager(scene.Level, reporter, TombEnginePageSize);
         var text = new StringBuilder();
@@ -336,7 +341,7 @@ public class TexturePackingGoldenTests
     // the first level texture that a frame animation covers.
     private sealed class Scene
     {
-        private Scene(Level level, List<Face> faces)
+        public Scene(Level level, List<Face> faces)
         {
             Level = level;
             Faces = faces;
@@ -451,20 +456,20 @@ public class TexturePackingGoldenTests
             };
         }
 
-        private static TextureArea Quad(Texture texture, float x0, float y0, float x1, float y1, BlendMode blendMode = BlendMode.Normal)
+        public static TextureArea Quad(Texture texture, float x0, float y0, float x1, float y1, BlendMode blendMode = BlendMode.Normal)
             => Corners(texture, new(x0, y0), new(x1, y0), new(x1, y1), new(x0, y1), blendMode);
 
         private static TextureArea Corners(Texture texture, Vector2 first, Vector2 second, Vector2 third, Vector2 fourth, BlendMode blendMode = BlendMode.Normal)
             => new() { Texture = texture, TexCoord0 = first, TexCoord1 = second, TexCoord2 = third, TexCoord3 = fourth, BlendMode = blendMode };
 
-        private static TextureArea Grouped(Texture texture, Rectangle2 area, Rectangle2 parent)
+        public static TextureArea Grouped(Texture texture, Rectangle2 area, Rectangle2 parent)
         {
             TextureArea result = Quad(texture, area.X0, area.Y0, area.X1, area.Y1);
             result.ParentArea = parent;
             return result;
         }
 
-        private static TextureArea Turned(TextureArea area, int steps)
+        public static TextureArea Turned(TextureArea area, int steps)
         {
             TextureArea result = area;
 
@@ -474,7 +479,7 @@ public class TexturePackingGoldenTests
             return result;
         }
 
-        private static TextureArea Mirrored(TextureArea area)
+        public static TextureArea Mirrored(TextureArea area)
         {
             TextureArea result = area;
             result.Mirror();
@@ -482,7 +487,7 @@ public class TexturePackingGoldenTests
         }
 
         // Moves the corners right and up, so the area stays inside the picture.
-        private static TextureArea Moved(TextureArea area, float distance)
+        public static TextureArea Moved(TextureArea area, float distance)
         {
             TextureArea result = area;
 
