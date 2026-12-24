@@ -150,13 +150,14 @@ internal sealed class ParentTextureArea
 
     /// <summary>Takes in another area of the same texture with all its children, and grows around it.</summary>
     /// <param name="other">The other area, which must not be used afterwards.</param>
-    public void TakeIn(ParentTextureArea other)
+    /// <param name="backwards">Whether its children come from the last to the first.</param>
+    public void TakeIn(ParentTextureArea other, bool backwards)
     {
         GrowTo(Area.Union(other.Area));
         TakeNeedsOf(other);
 
-        foreach (ChildTextureArea child in other._children)
-            AddChild(child.RelativeTo(Area.Start));
+        for (int i = 0; i < other._children.Count; i++)
+            AddChild(other._children[backwards ? ^(i + 1) : i].RelativeTo(Area.Start));
     }
 
     /// <summary>Takes over the children of an area that shows the same picture elsewhere, so that both need one place only.</summary>

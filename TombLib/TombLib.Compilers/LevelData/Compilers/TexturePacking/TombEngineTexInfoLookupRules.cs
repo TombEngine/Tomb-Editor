@@ -13,6 +13,14 @@ namespace TombLib.LevelData.Compilers.TexturePacking;
 /// </summary>
 internal sealed class TombEngineTexInfoLookupRules : TexInfoLookupRules
 {
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Two texture files with the same picture are not the same texture, but each of them is the same as a copy of the picture without a path. So the areas
+    /// of both files can meet in one parent area, and the order of the children decides between them. Another order changes level files.
+    /// </remarks>
+    public override bool TakesInBackwards
+        => true;
+
     public override bool IsSameTexture(Texture first, Texture second)
     {
         if (ReferenceEquals(first, second))

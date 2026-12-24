@@ -24,6 +24,13 @@ internal abstract class TexInfoLookupRules
     /// <summary>Gets the rules of the TombEngine compiler: the corners of a quad within the margin together, those of a triangle each.</summary>
     public static TexInfoLookupRules TombEngine { get; } = new TombEngineTexInfoLookupRules();
 
+    /// <summary>
+    /// Gets a value that says whether a parent area takes in the children of another one from the last to the first. The order decides which texture info a
+    /// face gets when two of them show the same corners.
+    /// </summary>
+    public virtual bool TakesInBackwards
+        => false;
+
     /// <summary>Finds by how many corners the corners of a face are turned against those of a texture info.</summary>
     /// <param name="existing">The corners of the texture info: three for a triangle, four for a quad.</param>
     /// <param name="incoming">The corners of the face.</param>

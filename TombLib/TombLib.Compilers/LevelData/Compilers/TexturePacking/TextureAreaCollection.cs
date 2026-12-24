@@ -109,7 +109,7 @@ internal sealed class TextureAreaCollection(TexInfoLookupRules rules)
 
         foreach (ParentTextureArea parent in held)
         {
-            newParent.TakeIn(parent);
+            newParent.TakeIn(parent, rules.TakesInBackwards);
             _parents.Remove(parent);
         }
 
