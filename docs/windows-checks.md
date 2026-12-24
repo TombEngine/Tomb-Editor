@@ -1511,7 +1511,9 @@ Fixed after run 9:
 1. Level settings, imported geometry: Delete asks. Yes deletes the model; No, Escape and the X of the question keep it.
 2. Animation editor: type a number, save, type another one without Enter, close: it asks. Save and open again: the last number is there. Undo
    goes back one number at a time.
-3. Blend curve of WadTool: drag both handles into every corner. They stay whole and can be taken again.
+3. Blend curve of WadTool: drag both handles into every corner. They stay whole and can be taken again. Skeleton and static editors: drag
+   the gizmo, turn and scale the static, place, drag and delete a light, then Ctrl+Z step by step: each drag is one step, and the view
+   follows. Mesh editor: paint faces of two meshes, then undo: it goes back to the first mesh.
 
 The search box:
 
