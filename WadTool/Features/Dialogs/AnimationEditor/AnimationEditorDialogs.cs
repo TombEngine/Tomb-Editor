@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
-using System.Linq;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -36,9 +35,11 @@ public sealed partial class AnimationEditorDialogs
     private AnimationEditor Editor => _context.Editor;
 
     /// <summary>Opens the anim commands editor, optionally selecting the given command.</summary>
+    /// <param name="command">The command, which is added when the animation does not have it yet, or <see langword="null"/>.</param>
     public void EditAnimCommands(WadAnimCommand? command)
     {
-        if (Editor.CurrentAnim is null) return;
+        if (Editor.CurrentAnim is null)
+            return;
 
         // The window is modeless and follows the current animation live, so reuse an open one.
         if (_toolWindows.Find<AnimCommandsEditorWindowViewModel>() is { } open && _toolWindows.Activate(open))
@@ -47,13 +48,15 @@ public sealed partial class AnimationEditorDialogs
             return;
         }
 
-        var vm = new AnimCommandsEditorWindowViewModel(Editor, Editor.CurrentAnim, command);
-        _toolWindows.Show(vm, _context.Owner);
+        _toolWindows.Show(new AnimCommandsEditorWindowViewModel(Editor, Editor.CurrentAnim, command), _context.Owner);
     }
 
-    // The windows of the state changes and the commands hold copies, which they would write back over what the editor changed itself.
+    /// <summary>
+    /// Reads the open window of the state changes again after the editor changed them. It holds copies, which it would write back over the change.
+    /// </summary>
     internal void ReloadStateChanges() => _toolWindows.Find<StateChangesEditorWindowViewModel>()?.Reload();
 
+    /// <summary>Reads the open window of the commands again after the editor changed them, for the same reason.</summary>
     internal void ReloadAnimCommands() => _toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.Reload();
 
     [RelayCommand]
@@ -64,13 +67,13 @@ public sealed partial class AnimationEditorDialogs
 
     private void EditStateChanges(WadStateChange? newStateChange)
     {
-        if (Editor.CurrentAnim is null) return;
+        if (Editor.CurrentAnim is null)
+            return;
 
         if (_toolWindows.Find<StateChangesEditorWindowViewModel>() is { } open && _toolWindows.Activate(open))
             return;
 
-        var vm = new StateChangesEditorWindowViewModel(Editor, Editor.CurrentAnim, newStateChange);
-        _toolWindows.Show(vm, _context.Owner);
+        _toolWindows.Show(new StateChangesEditorWindowViewModel(Editor, Editor.CurrentAnim, newStateChange), _context.Owner);
     }
 
     [RelayCommand]
@@ -106,36 +109,30 @@ public sealed partial class AnimationEditorDialogs
     }
 
     [RelayCommand]
-    private void FixCurrentAnimation() => Fix(AnimationFixScope.Current);
+    private void FixCurrentAnimation() => Fix(Editor.CurrentAnim is null ? [] : [Editor.CurrentAnim]);
 
     [RelayCommand]
-    private void FixSelectedAnimations() => Fix(AnimationFixScope.Selected);
+    private void FixSelectedAnimations() => Fix(_list.Selection.Shown);
 
     [RelayCommand]
-    private void FixAllAnimations() => Fix(AnimationFixScope.All);
+    private void FixAllAnimations() => Fix([.. Editor.Animations]);
 
-    private void Fix(AnimationFixScope scope)
+    private void Fix(List<AnimationNode> animations)
     {
-        var animations = scope switch
-        {
-            AnimationFixScope.Current => Editor.CurrentAnim is null ? new List<AnimationNode>() : new List<AnimationNode> { Editor.CurrentAnim },
-            AnimationFixScope.Selected => _list.Selection.Shown,
-            _ => Editor.Animations.ToList()
-        };
-
         if (animations.Count == 0)
             return;
 
-        var vm = new AnimationFixerWindowViewModel(Editor, animations);
-        DialogHost.Show(vm, _context.Owner);
+        var fixer = new AnimationFixerWindowViewModel(Editor, animations);
+        DialogHost.Show(fixer, _context.Owner);
 
-        if (vm.Outcome == AnimationFixerOutcome.NothingFixed)
+        if (fixer.Outcome == AnimationFixerOutcome.NothingFixed)
         {
             _context.ShowPopup("No properties were selected or there was nothing to fix.\nNo changes were made.", PopupType.Info);
         }
-        else if (vm.Outcome == AnimationFixerOutcome.Fixed)
+        else if (fixer.Outcome == AnimationFixerOutcome.Fixed)
         {
-            var message = vm.ChangedAnimations.Length < 50 ? "Animations (" + vm.ChangedAnimations + ")" : "Multiple animations";
+            string message = fixer.ChangedAnimations.Length < 50 ? "Animations (" + fixer.ChangedAnimations + ")" : "Multiple animations";
+
             _context.ShowPopup(message + " were fixed.\nPlease save your wad under new name and thoroughly test it.", PopupType.Warning);
             _list.Show(Editor.CurrentAnim);
         }
@@ -144,10 +141,10 @@ public sealed partial class AnimationEditorDialogs
     [RelayCommand]
     private void FindReplaceAnimCommands()
     {
-        var vm = new ReplaceAnimCommandsWindowViewModel(Editor);
-        DialogHost.Show(vm, _context.Owner);
+        var replace = new ReplaceAnimCommandsWindowViewModel(Editor);
+        DialogHost.Show(replace, _context.Owner);
 
-        if (vm.EditingWasDone)
+        if (replace.EditingWasDone)
         {
             ReloadAnimCommands();
             _context.IsSaved = false;

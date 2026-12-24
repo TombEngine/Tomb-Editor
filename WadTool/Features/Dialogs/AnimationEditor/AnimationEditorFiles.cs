@@ -42,79 +42,6 @@ public sealed partial class AnimationEditorFiles
 
     private AnimationEditor Editor => _context.Editor;
 
-    [RelayCommand]
-    private void ImportAnimation()
-    {
-        if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null) return;
-        string? path = LevelFileDialog.BrowseFile(_context.Owner, "Select a file with animations", BaseGeometryImporter.AnimationFileExtensions, false);
-        if (path is null) return;
-
-        WadAnimation? animation;
-        bool containsMetadata = false;
-        try
-        {
-            if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = AnimationFilePrompts.ImportXml(_context.Notifications, path); }
-            else if (Path.GetExtension(path) == ".trw") { containsMetadata = true; animation = WadAnimationFiles.ReadTrw(path, Editor.CurrentAnim.Index); }
-            else animation = AnimationFilePrompts.ImportFromModel(_context.Configuration, _context.Notifications, _context.Owner, Editor.Moveable.Bones.Count, path);
-        }
-        catch (Exception ex)
-        {
-            s_logger.Error(ex, "Unable to load animation from '{Path}'.", path);
-            _context.ShowPopup(AnimationEditorContext.Localize("MsgLoadAnimationFailed", ex.Message), PopupType.Error);
-            return;
-        }
-
-        if (animation is null) return;
-        if (animation.Name == new WadAnimation().Name) animation.Name = Editor.CurrentAnim.WadAnimation.Name;
-        if (animation.KeyFrames[0].Angles.Count != Editor.Moveable.Bones.Count)
-        { _context.ShowPopup(AnimationEditorContext.Localize("MsgBoneCountMismatch"), PopupType.Error); return; }
-
-        Editor.CheckAnimationIntegrity(animation);
-        Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
-
-        if (containsMetadata)
-            Editor.CurrentAnim.WadAnimation = animation;
-        else
-        {
-            Editor.CurrentAnim.WadAnimation.KeyFrames.Clear();
-            Editor.CurrentAnim.WadAnimation.KeyFrames.AddRange(animation.KeyFrames);
-            Editor.CurrentAnim.WadAnimation.EndFrame = animation.EndFrame;
-        }
-
-        Editor.CurrentAnim.DirectXAnimation = Animation.FromWad2(Editor.Moveable.Bones, animation);
-        _dialogs.ReloadStateChanges();
-        _dialogs.ReloadAnimCommands();
-        _list.UpdateLabel();
-        trackBar.Value = 0;
-        _list.Show(Editor.CurrentAnim);
-        _context.Panel?.Invalidate();
-    }
-
-    [RelayCommand]
-    private void ExportAnimation()
-    {
-        if (Editor.CurrentAnim is null) return;
-        string? path = LevelFileDialog.BrowseFile(_context.Owner, "Specify file to save animation",
-            new List<FileFormat> { new FileFormat("TombEditor XML", "anim") }, true);
-        if (path is null) return;
-
-        var animationToSave = Editor.GetSavedAnimation(Editor.CurrentAnim);
-        if (!WadAnimationFiles.WriteXml(animationToSave, path))
-            _context.ShowPopup(AnimationEditorContext.Localize("MsgExportXmlFailed"), PopupType.Error);
-    }
-
-    [RelayCommand]
-    private void BatchImport()
-    {
-        if (Editor.CurrentAnim is null)
-            return;
-
-        var path = LevelFileDialog.BrowseFolder(_context.Owner, null, null, "Specify folder for batch import", null);
-
-        if (path is not null)
-            ImportFolder(path);
-    }
-
     /// <summary>Imports the numbered animation files of a folder in place of the animations with these numbers.</summary>
     /// <param name="folder">The folder.</param>
     internal void ImportFolder(string folder)
@@ -122,13 +49,12 @@ public sealed partial class AnimationEditorFiles
         if (Editor.CurrentAnim is null)
             return;
 
-        var (imported, errorCount) = _edits.Import(folder, _context.Notifications, () => UserDialogs.Show(_context.Owner,
+        (IReadOnlyList<int> imported, int errorCount) = _edits.Import(folder, _context.Notifications, () => UserDialogs.Show(_context.Owner,
             "Batch contains animations with IDs spanning beyond existing animation count.\n" +
             "Fill missing slots with empty animations (Yes) or skip missing slots (No)?", "Missing animation slots detected",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes);
 
-        _dialogs.ReloadStateChanges();
-        _dialogs.ReloadAnimCommands();
+        ReloadDialogs();
 
         if (errorCount > 0)
             _context.ShowPopup((imported.Count == 0 ? "No animations were imported.\n" : "Successfully imported " + imported.Count + " animations.\n") +
@@ -147,12 +73,96 @@ public sealed partial class AnimationEditorFiles
     }
 
     [RelayCommand]
+    private void ImportAnimation()
+    {
+        if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null)
+            return;
+
+        string? path = LevelFileDialog.BrowseFile(_context.Owner, "Select a file with animations", BaseGeometryImporter.AnimationFileExtensions, false);
+
+        if (path is null)
+            return;
+
+        // The files of animations have the parameters too, a model only the frames.
+        string extension = Path.GetExtension(path);
+        bool hasParameters = extension is ".anim" or ".trw";
+        WadAnimation? animation;
+
+        try
+        {
+            animation = extension switch
+            {
+                ".anim" => AnimationFilePrompts.ImportXml(_context.Notifications, path),
+                ".trw" => WadAnimationFiles.ReadTrw(path, Editor.CurrentAnim.Index),
+                _ => AnimationFilePrompts.ImportFromModel(_context.Configuration, _context.Notifications, _context.Owner, Editor.Moveable.Bones.Count, path)
+            };
+        }
+        catch (Exception ex)
+        {
+            s_logger.Error(ex, "Unable to load animation from '{Path}'.", path);
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgLoadAnimationFailed", ex.Message), PopupType.Error);
+            return;
+        }
+
+        if (animation is null)
+            return;
+
+        if (animation.Name == new WadAnimation().Name)
+            animation.Name = Editor.CurrentAnim.WadAnimation.Name;
+
+        if (animation.KeyFrames[0].Angles.Count != Editor.Moveable.Bones.Count)
+        {
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgBoneCountMismatch"), PopupType.Error);
+            return;
+        }
+
+        Editor.CheckAnimationIntegrity(animation);
+        Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
+
+        if (hasParameters)
+        {
+            Editor.CurrentAnim.WadAnimation = animation;
+        }
+        else
+        {
+            Editor.CurrentAnim.WadAnimation.KeyFrames.Clear();
+            Editor.CurrentAnim.WadAnimation.KeyFrames.AddRange(animation.KeyFrames);
+            Editor.CurrentAnim.WadAnimation.EndFrame = animation.EndFrame;
+        }
+
+        Editor.CurrentAnim.DirectXAnimation = Animation.FromWad2(Editor.Moveable.Bones, animation);
+        ReloadDialogs();
+        _list.UpdateLabel();
+        trackBar.Value = 0;
+        _list.Show(Editor.CurrentAnim);
+    }
+
+    [RelayCommand]
+    private void ExportAnimation()
+    {
+        if (Editor.CurrentAnim is null)
+            return;
+
+        string? path = LevelFileDialog.BrowseFile(_context.Owner, "Specify file to save animation", [new FileFormat("TombEditor XML", "anim")], true);
+
+        if (path is not null && !WadAnimationFiles.WriteXml(Editor.GetSavedAnimation(Editor.CurrentAnim), path))
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgExportXmlFailed"), PopupType.Error);
+    }
+
+    [RelayCommand]
+    private void BatchImport()
+    {
+        if (Editor.CurrentAnim is not null && LevelFileDialog.BrowseFolder(_context.Owner, null, null, "Specify folder for batch import", null) is { } folder)
+            ImportFolder(folder);
+    }
+
+    [RelayCommand]
     private void BatchExportSelected() => ExportToFolder(_list.Selection.Shown);
 
     [RelayCommand]
     private void BatchExportAll() => ExportToFolder(Editor.Animations);
 
-    private void ExportToFolder(IEnumerable<AnimationNode> animations)
+    private void ExportToFolder(IReadOnlyList<AnimationNode> animations)
     {
         if (Editor.Animations.Count == 0)
         {
@@ -160,19 +170,17 @@ public sealed partial class AnimationEditorFiles
             return;
         }
 
-        var path = LevelFileDialog.BrowseFolder(_context.Owner, null, null, "Specify folder to save animations", null);
-
-        if (path is null)
+        if (LevelFileDialog.BrowseFolder(_context.Owner, null, null, "Specify folder to save animations", null) is not { } folder)
             return;
 
-        var exportCount = 0;
-        var errorCount = 0;
+        int exportCount = 0;
+        int errorCount = 0;
 
-        foreach (var animation in animations.ToList())
+        foreach (AnimationNode animation in animations)
         {
             try
             {
-                var fileName = Path.Combine(path, WadAnimationFiles.GetExportName(animation.Index, animation.WadAnimation.Name));
+                string fileName = Path.Combine(folder, WadAnimationFiles.GetExportName(animation.Index, animation.WadAnimation.Name));
 
                 if (!WadAnimationFiles.WriteXml(Editor.GetSavedAnimation(animation), fileName))
                     throw new IOException("There was an error batch-exporting animation " + animation.WadAnimation.Name + ".");
@@ -190,5 +198,11 @@ public sealed partial class AnimationEditorFiles
             _context.ShowPopup(AnimationEditorContext.Localize("MsgExportedWithErrors", exportCount, errorCount), PopupType.Warning);
         else
             _context.ShowPopup(AnimationEditorContext.Localize("MsgExported", exportCount), PopupType.Info);
+    }
+
+    private void ReloadDialogs()
+    {
+        _dialogs.ReloadStateChanges();
+        _dialogs.ReloadAnimCommands();
     }
 }

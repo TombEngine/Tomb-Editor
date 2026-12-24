@@ -41,39 +41,27 @@ public sealed partial class AnimationEditorFrameTools
     private AnimationEditor Editor => _context.Editor;
 
     [RelayCommand]
-    private void AddFrame()
-    {
-        if (_context.TrackBar is not { } trackBar) return;
-        AddNewFrames(1);
-    }
+    private void AddFrame() => AddFrames(1);
 
     [RelayCommand]
     private void InsertFramesAfterCurrent()
     {
-        if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null)
+        if (_context.TrackBar is null || Editor.CurrentAnim is null)
             return;
 
-        var input = InputBox.Show(_context.Owner, "Add frames", "How many frames to add?", "1");
-
-        if (input is null)
-            return;
-
-        if (!int.TryParse(input, out int framesCount) || framesCount <= 0)
-        {
-            _context.ShowPopup(AnimationEditorContext.Localize("MsgNumberGreaterThanOne"), PopupType.Error);
-            return;
-        }
-
-        AddNewFrames(framesCount);
+        if (AskForNumber("Add frames", "How many frames to add?", "1", minimum: 1) is { } count)
+            AddFrames(count);
     }
 
     // Inserts copies of the current keyframe after it, or keyframes in the rest pose when there is none.
-    private void AddNewFrames(int count)
+    private void AddFrames(int count)
     {
-        if (Editor.CurrentAnim is null || _context.TrackBar is not { } trackBar) return;
+        if (Editor.CurrentAnim is null || _context.TrackBar is not { } trackBar)
+            return;
+
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
 
-        var keyFrame = Editor.CurrentKeyFrame?.ToWad() ?? KeyFrameEdits.CreateRestPose(Editor.Moveable.Bones.Count);
+        WadKeyFrame keyFrame = Editor.CurrentKeyFrame?.ToWad() ?? KeyFrameEdits.CreateRestPose(Editor.Moveable.Bones.Count);
         int index = Math.Min(trackBar.Value + 1, Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count);
 
         Editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Insert(animation, index, [.. Enumerable.Range(0, count).Select(_ => keyFrame.Clone())]));
@@ -81,91 +69,90 @@ public sealed partial class AnimationEditorFrameTools
     }
 
     [RelayCommand]
-    private void DeleteFrame() => DeleteFrames(true);
-
-    private void DeleteFrames(bool prompt)
+    private void DeleteFrame()
     {
-        if (_context.TrackBar is not { } trackBar || _context.Panel is not { } panel || !ValidAndSelected(prompt)) return;
-
-        if (prompt &&
-            UserDialogs.Show(_context.Owner, "Do you really want to delete frame" +
-                (trackBar.SelectionSize == 1 ? " " + trackBar.Value : "s " + trackBar.Selection.X + "-" + trackBar.Selection.Y) + "?",
-                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
+        if (_context.TrackBar is not { } trackBar || !RequireSelection(trackBar))
             return;
 
+        string frames = trackBar.SelectionSize == 1 ? " " + trackBar.Value : "s " + trackBar.Selection.X + "-" + trackBar.Selection.Y;
+
+        if (UserDialogs.Show(_context.Owner, "Do you really want to delete frame" + frames + "?", "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.No)
+            DeleteSelectedFrames(trackBar);
+    }
+
+    private void DeleteSelectedFrames(AnimationTrackBar trackBar)
+    {
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
 
-        int selectionStart = trackBar.Selection.X;
-        int selectionEnd = trackBar.Selection.Y;
-        int cursorPos = (trackBar.Value < trackBar.Selection.X || trackBar.Value > trackBar.Selection.Y) ? trackBar.Value : -1;
+        int start = trackBar.Selection.X;
+        int end = trackBar.Selection.Y;
+        int cursor = trackBar.Value;
 
-        Editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Delete(animation, selectionStart, selectionEnd));
+        Editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Delete(animation, start, end));
 
         trackBar.ResetSelection();
         _timeline.ReadKeyFrames();
 
-        if (Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count != 0)
-            trackBar.Value = cursorPos != -1
-                ? (cursorPos < selectionStart ? cursorPos : selectionStart + (cursorPos - selectionEnd - 1))
-                : selectionStart;
-        else
-        {
+        // The cursor stays on its frame, or goes to the first one after the deleted ones.
+        if (Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0)
             trackBar.Value = 0;
-            _timeline.StatusText = string.Empty;
-        }
-        panel.Invalidate();
+        else if (cursor < start)
+            trackBar.Value = cursor;
+        else
+            trackBar.Value = cursor > end ? start + (cursor - end - 1) : start;
+
+        _context.Panel?.Invalidate();
     }
 
     [RelayCommand]
     private void DeleteEveryNthFrame()
     {
-        if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null)
+        if (_context.TrackBar is null || Editor.CurrentAnim is null)
             return;
 
-        var input = InputBox.Show(_context.Owner, "Delete every nth frame", "Enter number", "2");
-
-        if (input is null)
+        if (AskForNumber("Delete every nth frame", "Enter number", "2", minimum: 2) is not { } step)
             return;
-
-        if (!int.TryParse(input, out int step) || step <= 1)
-        {
-            _context.ShowPopup(AnimationEditorContext.Localize("MsgNumberGreaterThanOne"), PopupType.Error);
-            return;
-        }
 
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
         Editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.DeleteEveryNth(animation, step));
-
-        _context.IsSaved = false;
-        RefreshAfterResample();
+        ShowNewFrames();
     }
 
     [RelayCommand]
     private void CutFrame()
     {
-        if (!ValidAndSelected()) return;
-        CopyFramesInternal(false);
-        DeleteFrames(false);
+        if (_context.TrackBar is not { } trackBar || !RequireSelection(trackBar))
+            return;
+
+        CopySelectedFrames(trackBar);
+        DeleteSelectedFrames(trackBar);
     }
 
     [RelayCommand]
-    private void CopyFrame() => CopyFramesInternal(true);
-
-    private void CopyFramesInternal(bool updateGUI)
+    private void CopyFrame()
     {
-        if (_context.TrackBar is not { } trackBar || !ValidAndSelected()) return;
+        if (_context.TrackBar is not { } trackBar || !RequireSelection(trackBar))
+            return;
+
+        CopySelectedFrames(trackBar);
+        trackBar.Highlight(trackBar.Selection.X, trackBar.Selection.Y);
+    }
+
+    private void CopySelectedFrames(AnimationTrackBar trackBar)
+    {
         _clipboard.Clear();
+
         for (int i = trackBar.Selection.X; i <= trackBar.Selection.Y; i++)
             _clipboard.Add(Editor.CurrentAnim.DirectXAnimation.KeyFrames[i].Clone());
-        if (updateGUI)
-            trackBar.Highlight(trackBar.Selection.X, trackBar.Selection.Y);
     }
 
     [RelayCommand]
     private void PasteFrame()
     {
-        if (_context.TrackBar is not { } trackBar || _context.Panel is not { } panel || Editor.CurrentAnim is null) return;
-        if (_clipboard.Count <= 0)
+        if (_context.TrackBar is not { } trackBar || _context.Panel is not { } panel || Editor.CurrentAnim is null)
+            return;
+
+        if (_clipboard.Count == 0)
         {
             _context.ShowPopup(AnimationEditorContext.Localize("MsgNothingToPaste"), PopupType.Warning);
             return;
@@ -173,102 +160,112 @@ public sealed partial class AnimationEditorFrameTools
 
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
 
-        int startIndex = trackBar.SelectionIsEmpty ? trackBar.Value : trackBar.Selection.X;
-        int endIndex = trackBar.SelectionIsEmpty ? trackBar.Value : trackBar.Selection.Y;
-        int cursorPos = (trackBar.SelectionIsEmpty || trackBar.Value < trackBar.Selection.X || trackBar.Value > trackBar.Selection.Y) ? trackBar.Value : -1;
+        bool replaces = !trackBar.SelectionIsEmpty;
+        int start = replaces ? trackBar.Selection.X : trackBar.Value;
+        int end = replaces ? trackBar.Selection.Y : trackBar.Value;
+        int cursor = replaces && trackBar.Value >= start && trackBar.Value <= end ? -1 : trackBar.Value;
 
         WadKeyFrame[] pasted = [.. _clipboard.Select(static keyFrame => keyFrame.ToWad())];
 
-        Editor.CurrentAnim.EditKeyFrames(trackBar.SelectionIsEmpty
-            ? animation => KeyFrameEdits.Insert(animation, startIndex, pasted)
-            : animation => KeyFrameEdits.Replace(animation, startIndex, endIndex, pasted));
+        Editor.CurrentAnim.EditKeyFrames(replaces
+            ? animation => KeyFrameEdits.Replace(animation, start, end, pasted)
+            : animation => KeyFrameEdits.Insert(animation, start, pasted));
+
         _timeline.ReadKeyFrames();
 
-        int insertEnd = startIndex + _clipboard.Count - 1;
-        if (cursorPos != -1 && cursorPos <= trackBar.Maximum)
-            trackBar.Value = cursorPos < startIndex ? cursorPos : insertEnd + (cursorPos - endIndex) + (trackBar.SelectionIsEmpty ? 1 : 0);
+        int lastPasted = start + pasted.Length - 1;
+
+        if (cursor == -1 || cursor > trackBar.Maximum)
+            trackBar.Value = lastPasted;
+        else if (cursor < start)
+            trackBar.Value = cursor;
         else
-            trackBar.Value = insertEnd;
+            trackBar.Value = lastPasted + (cursor - end) + (replaces ? 0 : 1);
 
         trackBar.ResetSelection();
-        trackBar.Highlight(startIndex, insertEnd);
+        trackBar.Highlight(start, lastPasted);
         panel.Invalidate();
     }
 
     [RelayCommand]
     private void Interpolate()
     {
-        if (_context.TrackBar is not { } trackBar || !ValidAndSelected()) return;
+        if (_context.TrackBar is not { } trackBar || !RequireSelection(trackBar))
+            return;
 
-        int numFrames;
-        var selection = MathC.Clamp(trackBar.Selection.Y - trackBar.Selection.X - 1, 0, int.MaxValue).ToString();
-        string? input = InputBox.Show(_context.Owner, "Interpolation", "Enter number of interpolated frames:", selection);
-        if (input is null) return;
-        if (!int.TryParse(input, out numFrames)) numFrames = 3;
+        string between = MathC.Clamp(trackBar.Selection.Y - trackBar.Selection.X - 1, 0, int.MaxValue).ToString();
+
+        if (InputBox.Show(_context.Owner, "Interpolation", "Enter number of interpolated frames:", between) is not { } input)
+            return;
+
+        if (!int.TryParse(input, out int count))
+            count = 3;
+
+        count = Math.Max(count, 0);
 
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
+
+        // The last frame alone leads to the first one, for an animation that repeats.
         int start = trackBar.Selection.X;
-        int end = (trackBar.SelectionSize == 1 && trackBar.Selection.Y == trackBar.Maximum) ? trackBar.Minimum : trackBar.Selection.Y;
-        InterpolateFrames(start, end, Math.Max(numFrames, 0));
-    }
+        int end = trackBar.SelectionSize == 1 && trackBar.Selection.Y == trackBar.Maximum ? trackBar.Minimum : trackBar.Selection.Y;
 
-    private void InterpolateFrames(int frameIndex1, int frameIndex2, int numFrames)
-    {
-        if (_context.TrackBar is not { } trackBar || _context.Panel is not { } panel) return;
-
-        Editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Interpolate(animation, frameIndex1, frameIndex2, numFrames));
+        Editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Interpolate(animation, start, end, count));
 
         _timeline.ReadKeyFrames();
-        trackBar.Highlight(frameIndex1, frameIndex1 + numFrames + 1);
+        trackBar.Highlight(start, start + count + 1);
         trackBar.ResetSelection();
-        trackBar.Value = frameIndex1 + numFrames + 1;
-        _context.ShowPopup(AnimationEditorContext.Localize("MsgInterpolated", numFrames, frameIndex1, frameIndex2), PopupType.Info);
+        trackBar.Value = start + count + 1;
+        _context.ShowPopup(AnimationEditorContext.Localize("MsgInterpolated", count, start, end), PopupType.Info);
     }
 
     [RelayCommand]
     private void Reverse()
     {
-        if (_context.TrackBar is not { } trackBar || _context.Panel is not { } panel || !Editor.ValidAnimationAndFrames) return;
+        if (_context.TrackBar is not { } trackBar || _context.Panel is null || !Editor.ValidAnimationAndFrames)
+            return;
+
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
 
-        int start = 0, end = Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
-        if (!Editor.SelectionIsEmpty) { start = Editor.Selection.X; end = Editor.Selection.Y; }
+        (int start, int end) = GetRange();
 
         Editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Reverse(animation, start, end)));
         _dialogs.ReloadAnimCommands();
-
-        trackBar.Highlight(start, end);
-        _timeline.SelectFrame();
+        ShowChangedFrames(trackBar, start, end);
     }
 
     [RelayCommand]
     private void Mirror()
     {
-        if (_context.TrackBar is not { } trackBar || _context.Panel is not { } panel || !Editor.ValidAnimationAndFrames) return;
+        if (_context.TrackBar is not { } trackBar || _context.Panel is not { } panel || !Editor.ValidAnimationAndFrames)
+            return;
 
-        int start = 0, end = Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
-        if (!Editor.SelectionIsEmpty) { start = Editor.Selection.X; end = Editor.Selection.Y; }
+        (int start, int end) = GetRange();
 
         Editor.CurrentAnim.StoreKeyFrames();
-        bool flipZ = KeyFrameEdits.MirrorFlipsDepth(Editor.CurrentAnim.WadAnimation.KeyFrames);
 
-        var bonePairs = panel.Model.GetBonePairs(flipZ);
-        if (bonePairs is null || bonePairs.Count == 0) { _context.ShowPopup(AnimationEditorContext.Localize("MsgNoBonesMirror"), PopupType.Error); return; }
-        if (flipZ) _context.ShowPopup(AnimationEditorContext.Localize("MsgBrokenIdentityRotation"), PopupType.Warning);
+        bool flipsDepth = KeyFrameEdits.MirrorFlipsDepth(Editor.CurrentAnim.WadAnimation.KeyFrames);
+        var bonePairs = panel.Model.GetBonePairs(flipsDepth);
+
+        if (bonePairs is null || bonePairs.Count == 0)
+        {
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgNoBonesMirror"), PopupType.Error);
+            return;
+        }
+
+        if (flipsDepth)
+            _context.ShowPopup(AnimationEditorContext.Localize("MsgBrokenIdentityRotation"), PopupType.Warning);
 
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
-
         Editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Mirror(animation, bonePairs, start, end));
 
         // HACK: bounce undo so bounding box and translation update correctly.
         Editor.UndoManager.Undo();
         Editor.UndoManager.Redo();
 
-        if (!flipZ && Editor.Moveable.Id.TypeId != 0 && Editor.Moveable.Meshes.Count > 3)
+        if (!flipsDepth && Editor.Moveable.Id.TypeId != 0 && Editor.Moveable.Meshes.Count > 3)
             _context.ShowPopup("Animation mirroring may fail on certain non-Lara models.\nPlease check animation integrity.", PopupType.Info);
 
-        trackBar.Highlight(start, end);
-        _timeline.SelectFrame();
+        ShowChangedFrames(trackBar, start, end);
     }
 
     [RelayCommand]
@@ -277,21 +274,13 @@ public sealed partial class AnimationEditorFrameTools
         if (Editor.CurrentAnim is null)
             return;
 
-        var input = InputBox.Show(_context.Owner, "Resample animation", "Enter resample multiplier (speed)", "2");
-
-        if (input is null)
+        if (AskForNumber("Resample animation", "Enter resample multiplier (speed)", "2", minimum: 2) is not { } multiplier)
             return;
-
-        if (!int.TryParse(input, out int multiplier) || multiplier <= 1)
-        {
-            _context.ShowPopup(AnimationEditorContext.Localize("MsgNumberGreaterThanOne"), PopupType.Error);
-            return;
-        }
 
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
         Editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Resample(animation, multiplier)));
         _dialogs.ReloadAnimCommands();
-        RefreshAfterResample();
+        ShowNewFrames();
     }
 
     [RelayCommand]
@@ -308,12 +297,20 @@ public sealed partial class AnimationEditorFrameTools
 
         Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
         Editor.CurrentAnim.EditKeyFrames(static animation => KeyFrameEdits.ResampleToGameFrames(animation));
-        RefreshAfterResample();
+        ShowNewFrames();
     }
 
-    private void RefreshAfterResample()
+    // The frames changed in their places.
+    private void ShowChangedFrames(AnimationTrackBar trackBar, int start, int end)
     {
-        if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null)
+        trackBar.Highlight(start, end);
+        _timeline.SelectFrame();
+    }
+
+    // The animation has other frames than before.
+    private void ShowNewFrames()
+    {
+        if (_context.TrackBar is not { } trackBar)
             return;
 
         _context.IsSaved = false;
@@ -321,17 +318,34 @@ public sealed partial class AnimationEditorFrameTools
         trackBar.Highlight();
     }
 
-    private bool ValidAndSelected(bool prompt = true)
+    // The first and the last key frame to work on: the selected ones, or all of them.
+    private (int Start, int End) GetRange()
+        => Editor.SelectionIsEmpty ? (0, Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1) : (Editor.Selection.X, Editor.Selection.Y);
+
+    private int? AskForNumber(string title, string question, string proposal, int minimum)
     {
-        if (_context.TrackBar is not { } trackBar) return false;
-        if (trackBar.SelectionIsEmpty)
-        { if (prompt) _context.ShowPopup(AnimationEditorContext.Localize("MsgNoFramesSelected"), PopupType.Error); }
-        else if (Editor.CurrentAnim is null)
-        { if (prompt) _context.ShowPopup(AnimationEditorContext.Localize("MsgNoAnimationSelected"), PopupType.Error); }
-        else if (Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0)
-        { if (prompt) _context.ShowPopup(AnimationEditorContext.Localize("MsgNoFrames"), PopupType.Error); }
-        else
-            return true;
-        return false;
+        if (InputBox.Show(_context.Owner, title, question, proposal) is not { } input)
+            return null;
+
+        if (int.TryParse(input, out int number) && number >= minimum)
+            return number;
+
+        _context.ShowPopup(AnimationEditorContext.Localize("MsgNumberGreaterThanOne"), PopupType.Error);
+
+        return null;
+    }
+
+    // Tells the user what is missing when there are no selected key frames to work on.
+    private bool RequireSelection(AnimationTrackBar trackBar)
+    {
+        string? missing = trackBar.SelectionIsEmpty ? "MsgNoFramesSelected"
+            : Editor.CurrentAnim is null ? "MsgNoAnimationSelected"
+            : Editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0 ? "MsgNoFrames"
+            : null;
+
+        if (missing is not null)
+            _context.ShowPopup(AnimationEditorContext.Localize(missing), PopupType.Error);
+
+        return missing is null;
     }
 }
