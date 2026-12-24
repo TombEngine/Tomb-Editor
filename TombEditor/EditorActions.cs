@@ -790,6 +790,7 @@ namespace TombEditor
                 _editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
             else
             {
+                using var step = _editor.UndoManager.BeginObjectStep();
                 ObjectInstance instance = data.MergeGetSingleObject(_editor);
 
                 if (instance is ISpatial)
@@ -1374,6 +1375,8 @@ namespace TombEditor
 
         public static void MakeNewRoom(int index, bool select = true)
         {
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, []);
+
             Room newRoom = new Room(_editor.Level,
                         _editor.Settings.Get(Settings.GeneralSettings.DefaultNewRoomSize),
                         _editor.Settings.Get(Settings.GeneralSettings.DefaultNewRoomSize),
@@ -1382,7 +1385,6 @@ namespace TombEditor
 
             _editor.Level.Rooms[index] = newRoom;
             _editor.RoomListChange();
-            _editor.UndoManager.PushRoomCreated(newRoom);
 
             if (select)
                 _editor.SelectRoom(newRoom);
@@ -1390,6 +1392,8 @@ namespace TombEditor
             // Make border wall grids, as in dxtre3d
             if (_editor.Settings.Get(Settings.GeneralSettings.GridNewRoom))
                 GridWallsOfNewRoom(newRoom, newRoom.LocalArea);
+
+            undo.Push();
         }
 
         /// <summary>

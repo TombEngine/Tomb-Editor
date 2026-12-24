@@ -6,6 +6,7 @@ using System;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -58,7 +59,7 @@ namespace TombEditor.Controls.Panel3D
                 if (_editor.Action is IEditorActionPlace)
                 {
                     var action = (IEditorActionPlace)_editor.Action;
-                    EditorActions.PlaceObject(_editor.SelectedRoom, newSectorPicking.Pos, action.CreateInstance(_editor.Level, _editor.SelectedRoom));
+                    ObjectPlacement.Place(_editor, action, _editor.SelectedRoom, newSectorPicking.Pos);
                     _objectPlaced = true;
                     if (!action.ShouldBeActive)
                         _editor.Action = null;

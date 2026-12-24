@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombLib;
 using TombLib.LevelData;
@@ -350,7 +351,7 @@ public class LevelSettingsUndoTests
     }
 
     [TestMethod]
-    public void PastingObjectsWithResourcesPushesNothing()
+    public void APastedObject_TakesItsImportedGeometryAwayWithIt()
     {
         ObjectClipboardData clipboard;
 
@@ -365,16 +366,29 @@ public class LevelSettingsUndoTests
 
         using var target = UndoTestSupport.CreateEditor();
 
-        var pasted = clipboard.MergeGetSingleObject(target);
-
-        // The paste changed the settings, and still it is not an undo step.
-        Assert.IsNotNull(pasted);
-        Assert.AreEqual(1, target.Level.Settings.ImportedGeometries.Count);
+        // A look at the clipboard, which tells whether the user has to choose a place.
+        Assert.IsNotNull(clipboard.MergeGetSingleObject(target, mergeSettings: false));
+        Assert.AreEqual(0, target.Level.Settings.ImportedGeometries.Count);
         Assert.IsFalse(target.UndoManager.UndoPossible);
+
+        ObjectPlacement.Place(target, new EditorActionPlace(false, (_, _) => clipboard.MergeGetSingleObject(target)), target.SelectedRoom, new VectorInt2(3, 3));
+
+        AssertPasted(1);
+        target.UndoManager.Undo();
+        AssertPasted(0);
+        Assert.IsFalse(target.UndoManager.UndoPossible);
+        target.UndoManager.Redo();
+        AssertPasted(1);
+
+        void AssertPasted(int count)
+        {
+            Assert.AreEqual(count, target.Level.Settings.ImportedGeometries.Count);
+            Assert.AreEqual(count, target.SelectedRoom.Objects.OfType<ImportedGeometryInstance>().Count(instance => instance.Model == target.Level.Settings.ImportedGeometries[0]));
+        }
     }
 
     [TestMethod]
-    public void PastingRoomsWithResourcesPushesNothing()
+    public void PastedRooms_TakeTheirTexturesAndEventSetsAwayWithThem()
     {
         RoomClipboardData clipboard;
 
@@ -383,6 +397,11 @@ public class LevelSettingsUndoTests
             var texture = AddTexture(source);
 
             PaintFace(source.SelectedRoom, 2, 2, SectorFace.Floor, texture);
+
+            var events = new VolumeEventSet { Name = "Pasted set" };
+
+            source.Level.Settings.VolumeEventSets.Add(events);
+            _ = source.SelectedRoom.AddObject(source.Level, new BoxVolumeInstance { EventSet = events });
             source.SelectRoom(source.SelectedRoom);
             clipboard = new RoomClipboardData(source);
         }
@@ -391,9 +410,19 @@ public class LevelSettingsUndoTests
 
         clipboard.MergeInto(target, new VectorInt2(20, 0));
 
-        Assert.AreEqual(2, target.Level.ExistingRooms.Count);
-        Assert.AreEqual(1, target.Level.Settings.Textures.Count);
+        AssertPasted(1);
+        target.UndoManager.Undo();
+        AssertPasted(0);
         Assert.IsFalse(target.UndoManager.UndoPossible);
+        target.UndoManager.Redo();
+        AssertPasted(1);
+
+        void AssertPasted(int count)
+        {
+            Assert.AreEqual(1 + count, target.Level.ExistingRooms.Count);
+            Assert.AreEqual(count, target.Level.Settings.Textures.Count);
+            Assert.AreEqual(count, target.Level.Settings.VolumeEventSets.Count);
+        }
     }
 
     [TestMethod]

@@ -717,6 +717,11 @@ namespace TombEditor
         public IDisposable? BeginNamedStep(string? title)
             => Bridge.BeginRun(title ?? string.Empty, AgentRunOrigin.UndoAuthor);
 
+        /// <summary>Opens a step for the placement of an object whose creation can change more of the level, such as the settings that a paste brings along. It has the name of every step of objects.</summary>
+        /// <returns>The scope, as <see cref="BeginNamedStep"/> gives it.</returns>
+        internal IDisposable? BeginObjectStep()
+            => BeginNamedStep(Bridge.Texts.Get("StepObjects"));
+
         internal void RaiseStackChanged() => RaiseUndoStackChanged();
         internal void RaiseWarning(string message) => RaiseMessageSent(message);
 
