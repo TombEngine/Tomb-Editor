@@ -143,7 +143,7 @@ public sealed class AnimationListUndoTests
             using var files = new AnimationFiles(1);
             files.Write(1, "Second");
 
-            UndoSteps.Check(editor, DescribeWhatTheListShows, () => editor.ImportAnimations(files.Folder));
+            UndoSteps.Check(editor, DescribeWhatTheListShows, () => editor.Files.ImportFolder(files.Folder));
         });
     }
 
@@ -154,7 +154,7 @@ public sealed class AnimationListUndoTests
         {
             using var files = new AnimationFiles();
 
-            editor.ImportAnimations(files.Folder);
+            editor.Files.ImportFolder(files.Folder);
 
             Assert.IsFalse(editor.UndoCommand.CanExecute(null));
             Assert.IsFalse(editor.SaveCommand.CanExecute(null), "Nothing changed, so nothing is to save.");
@@ -360,7 +360,7 @@ public sealed class AnimationListUndoTests
     private static void Import(AnimationEditorWindowViewModel editor, string folder, string fillsSlots)
     {
         using var answer = new MessageBoxAnswer(fillsSlots);
-        editor.ImportAnimations(folder);
+        editor.Files.ImportFolder(folder);
     }
 
     // A folder with animation files, as a batch export writes them.

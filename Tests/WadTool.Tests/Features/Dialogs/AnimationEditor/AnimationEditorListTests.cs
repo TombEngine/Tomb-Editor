@@ -75,8 +75,8 @@ public sealed class AnimationEditorListTests
                 editor.ListTools.DeleteSelectedAnimationsCommand, editor.FrameTools.AddFrameCommand, editor.FrameTools.InsertFramesAfterCurrentCommand, editor.FrameTools.DeleteFrameCommand, editor.FrameTools.DeleteEveryNthFrameCommand, editor.FrameTools.CutFrameCommand,
                 editor.FrameTools.CopyFrameCommand, editor.FrameTools.PasteFrameCommand, editor.FrameTools.InterpolateCommand, editor.FrameTools.ReverseCommand, editor.FrameTools.MirrorCommand, editor.FrameTools.ResampleAnimationCommand,
                 editor.FrameTools.ResampleAnimationToFramerateCommand, editor.BoundingBox.CalcBoundingBoxCommand, editor.BoundingBox.ClearBoundingBoxCommand, editor.BoundingBox.GrowBoundingBoxCommand, editor.BoundingBox.CalculateCurrentFrameBoundingBoxCommand,
-                editor.BoundingBox.DeleteCurrentFrameBoundingBoxCommand, editor.ImportAnimationCommand, editor.ExportAnimationCommand, editor.BatchImportCommand, editor.BatchExportAllCommand,
-                editor.BatchExportSelectedCommand, editor.Dialogs.FixAllAnimationsCommand, editor.Dialogs.FixCurrentAnimationCommand, editor.Dialogs.FixSelectedAnimationsCommand, editor.Dialogs.CreateAnimCommandCommand,
+                editor.BoundingBox.DeleteCurrentFrameBoundingBoxCommand, editor.Files.ImportAnimationCommand, editor.Files.ExportAnimationCommand, editor.Files.BatchImportCommand, editor.Files.BatchExportAllCommand,
+                editor.Files.BatchExportSelectedCommand, editor.Dialogs.FixAllAnimationsCommand, editor.Dialogs.FixCurrentAnimationCommand, editor.Dialogs.FixSelectedAnimationsCommand, editor.Dialogs.CreateAnimCommandCommand,
                 editor.Dialogs.CreateStateChangeCommand, editor.Dialogs.EditAnimCommandsCommand, editor.Dialogs.EditStateChangesCommand, editor.Timeline.GotoEndCommand, editor.Timeline.GotoNextCommand, editor.Timeline.GotoPrevCommand, editor.Timeline.GotoStartCommand
             })
             {
@@ -99,18 +99,18 @@ public sealed class AnimationEditorListTests
             {
                 string file = Path.Combine(folder, "walk.anim");
                 editor.Select(1);
-                trace.Do("cancel the export", () => Browse(null, () => editor.ExportAnimationCommand.Execute(null)));
-                trace.Do("export", () => Browse(file, () => editor.ExportAnimationCommand.Execute(null)));
+                trace.Do("cancel the export", () => Browse(null, () => editor.Files.ExportAnimationCommand.Execute(null)));
+                trace.Do("export", () => Browse(file, () => editor.Files.ExportAnimationCommand.Execute(null)));
                 Assert.IsTrue(File.Exists(file));
                 editor.Select(0);
                 timeline.Value = 2;
-                trace.Do("cancel the import", () => Browse(null, () => editor.ImportAnimationCommand.Execute(null)));
-                trace.Do("import", () => Browse(file, () => editor.ImportAnimationCommand.Execute(null)));
+                trace.Do("cancel the import", () => Browse(null, () => editor.Files.ImportAnimationCommand.Execute(null)));
+                trace.Do("import", () => Browse(file, () => editor.Files.ImportAnimationCommand.Execute(null)));
 
                 Assert.IsTrue(WadAnimationFiles.WriteXml(WadFixture.Animation("Short", frameRate: 1, state: 0, keyFrames: 2, boneCount: 3, nextAnimation: 0, nextFrame: 0), file));
-                trace.Do("import other bones", () => Browse(file, () => editor.ImportAnimationCommand.Execute(null)));
+                trace.Do("import other bones", () => Browse(file, () => editor.Files.ImportAnimationCommand.Execute(null)));
                 File.WriteAllText(file, "nothing");
-                trace.Do("import no animation", () => Browse(file, () => editor.ImportAnimationCommand.Execute(null)));
+                trace.Do("import no animation", () => Browse(file, () => editor.Files.ImportAnimationCommand.Execute(null)));
                 Undo(editor, trace, 1);
             }
             finally
@@ -127,7 +127,7 @@ public sealed class AnimationEditorListTests
 
             try
             {
-                trace.Do("import nothing", () => editor.ImportAnimations(folder));
+                trace.Do("import nothing", () => editor.Files.ImportFolder(folder));
 
                 foreach (int number in new[] { 0, 4 })
                 {
@@ -136,10 +136,10 @@ public sealed class AnimationEditorListTests
                 }
 
                 timeline.Value = 3;
-                trace.Do("import without the slots", () => Answer("No", null, () => editor.ImportAnimations(folder)));
+                trace.Do("import without the slots", () => Answer("No", null, () => editor.Files.ImportFolder(folder)));
                 editor.Select(1);
                 timeline.Value = 3;
-                trace.Do("import with the slots", () => Answer("Yes", null, () => editor.ImportAnimations(folder)));
+                trace.Do("import with the slots", () => Answer("Yes", null, () => editor.Files.ImportFolder(folder)));
                 Undo(editor, trace, 2);
             }
             finally

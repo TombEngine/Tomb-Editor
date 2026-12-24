@@ -38,7 +38,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private readonly WadMoveableId _moveableId;
     private readonly AnimationEditor _editor;
     private readonly AnimationEditorContext _context;
-    private readonly AnimationListEdits _listEdits;
     private readonly IMessenger _messenger;
     private readonly EditorToolWindows _toolWindows;
 
@@ -89,6 +88,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the tools that change the list of animations.</summary>
     public AnimationEditorListTools ListTools { get; }
 
+    /// <summary>Gets the import and the export of animations.</summary>
+    public AnimationEditorFiles Files { get; }
+
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
     public WadTool.Configuration Configuration { get; }
 
@@ -119,10 +121,13 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         Playback = new AnimationEditorPlayback(_context, Timeline, blend);
         AnimationList = new AnimationEditorList(_context, Parameters, KeyFrame, Timeline, Playback);
         Playback.ShowAnimation = index => AnimationList.Show(index);
+
+        var listEdits = new AnimationListEdits(_editor, AnimationList.Selection);
+
         Dialogs = new AnimationEditorDialogs(_context, AnimationList, _toolWindows);
         FrameTools = new AnimationEditorFrameTools(_context, Timeline, AnimationList, Dialogs);
-        _listEdits = new AnimationListEdits(_editor, AnimationList.Selection);
-        ListTools = new AnimationEditorListTools(_context, AnimationList, _listEdits, Dialogs);
+        ListTools = new AnimationEditorListTools(_context, AnimationList, listEdits, Dialogs);
+        Files = new AnimationEditorFiles(_context, AnimationList, listEdits, Dialogs);
         ShowTitle();
     }
 
@@ -231,6 +236,34 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     // The undo stack tells why it ignored an undo or a redo of this editor.
     private void OnUndoMessageSent(object? sender, UndoManager.UndoManagerMessageEventArgs e)
         => _context.ShowPopup(e.Message, PopupType.Warning);
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo() => _editor.UndoManager.Undo();
+
+    private bool CanUndo() => _undoPossible;
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo() => _editor.UndoManager.Redo();
+
+    private bool CanRedo() => _redoPossible;
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private void Save()
+    {
+        _editor.SaveChanges();
+        _context.IsSaved = true;
+    }
+
+    private bool CanSave() => !_context.IsSaved;
+
+    private void OnSavedChanged()
+    {
+        SaveCommand.NotifyCanExecuteChanged();
+        ShowTitle();
+    }
+
+    private void ShowTitle()
+        => Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion) + (_context.IsSaved ? "" : "*");
 
     /// <summary>Clears the mesh, bone list and timeline selections (Escape).</summary>
     public void ClearSelections()
