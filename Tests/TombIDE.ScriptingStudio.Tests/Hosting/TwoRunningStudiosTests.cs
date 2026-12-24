@@ -17,6 +17,7 @@ using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -164,6 +165,49 @@ public class TwoRunningStudiosTests
 		Assert.AreNotSame(first.Services.GetRequiredService<ProjectScope>(), second.Services.GetRequiredService<ProjectScope>());
 
 		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void ALayoutSwitchedInOneStudio_ChangesNothingInTheOther_AndEachLayoutKeepsItsOwnArrangement() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost first = rig.AddStudio("First", TRVersion.Game.TR4);
+		ScriptingStudioHost second = rig.AddStudio("Second", TRVersion.Game.TR4);
+
+		await first.Startup;
+		await second.Startup;
+
+		var firstLayouts = first.Services.GetRequiredService<StudioLayoutService>();
+		var secondLayouts = second.Services.GetRequiredService<StudioLayoutService>();
+		NamedLayoutStore store = firstLayouts.Layouts;
+
+		// The first studio works in a layout of the user that hides the outline.
+		(EditorLayoutState editors, string panels) = firstLayouts.Capture()!.Value;
+
+		Assert.IsTrue(store.Save("Mine", editors, panels));
+		Assert.IsTrue(firstLayouts.Switch("Mine"));
+		firstLayouts.Dock!.Presenter.HidePanel(StudioPaneIds.Outline);
+
+		Assert.AreEqual("Default", secondLayouts.ActiveName, "The other studio keeps its own layout.");
+
+		// The second studio switches: the arrangement of its dock belongs to no layout of the first.
+		Assert.IsTrue(secondLayouts.Switch("Classic"));
+		Assert.AreEqual("Mine", firstLayouts.ActiveName);
+		Assert.AreEqual(panels, store.Find("Mine")!.Panels, "The switch of the second studio wrote nothing into the layout of the first.");
+
+		// The first studio leaves its layout and comes back: it holds what the user arranged there.
+		Assert.IsTrue(firstLayouts.Switch("Default"));
+		Assert.IsTrue(firstLayouts.Dock.Presenter.IsPanelVisible(StudioPaneIds.Outline));
+		Assert.IsTrue(firstLayouts.Switch("Mine"));
+		Assert.IsFalse(firstLayouts.Dock.Presenter.IsPanelVisible(StudioPaneIds.Outline), "The layout kept what the user arranged in it.");
+		Assert.AreEqual("Classic", secondLayouts.ActiveName);
+
+		// A layout that another studio deletes is not made again by the studio it was in force in.
+		Assert.IsTrue(store.Delete("Mine"));
+		Assert.AreEqual("Default", firstLayouts.ActiveName);
+		Assert.IsTrue(firstLayouts.Switch("Classic"));
+		Assert.AreEqual(0, store.UserNames.Count);
 	});
 
 	[TestMethod]

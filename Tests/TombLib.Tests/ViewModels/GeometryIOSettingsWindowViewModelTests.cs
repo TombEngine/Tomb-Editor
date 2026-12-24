@@ -36,7 +36,7 @@ public class GeometryIOSettingsWindowViewModelTests
 
 		// Setup default behavior for preset service
 		_mockPresetIOService.Setup(x => x.LoadPresets(It.IsAny<string>()))
-			.Returns([]);
+			.Returns(new GeometryPresetsLoadResult([]));
 
 		_mockPresetIOService.Setup(x => x.SavePresets(It.IsAny<string>(), It.IsAny<IEnumerable<IOGeometrySettingsPreset>>()))
 			.Returns(true);
@@ -158,7 +158,7 @@ public class GeometryIOSettingsWindowViewModelTests
 		};
 
 		_mockPresetIOService.Setup(x => x.LoadPresets(TestCustomPresetPath))
-			.Returns(customPresets);
+			.Returns(new GeometryPresetsLoadResult(customPresets));
 
 		// Act
 		var viewModel = CreateViewModel();
@@ -487,6 +487,58 @@ public class GeometryIOSettingsWindowViewModelTests
 	}
 
 	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void PresetsThatCouldNotBeRead_AreToldTheUser(bool isDamaged)
+	{
+		_mockPresetIOService.Setup(x => x.LoadPresets(TestCustomPresetPath))
+			.Returns(isDamaged ? new GeometryPresetsLoadResult([], SetAsideAs: "old") : new GeometryPresetsLoadResult([], IsUnavailable: true));
+
+		_ = CreateViewModel();
+
+		VerifyError(isDamaged ? "PresetsDamaged" : "PresetsUnavailable");
+	}
+
+	[TestMethod]
+	public void SavePresetCommand_WhenTheFileCouldNotBeRead_ReadsItFirstAndKeepsWhatItHolds()
+	{
+		_mockPresetIOService.Setup(x => x.LoadPresets(TestCustomPresetPath))
+			.Returns(new GeometryPresetsLoadResult([], IsUnavailable: true));
+
+		var viewModel = CreateViewModel();
+		EnterPresetName(viewModel, "First");
+		viewModel.SavePresetCommand.Execute(null);
+
+		_mockPresetIOService.Verify(x => x.SavePresets(It.IsAny<string>(), It.IsAny<IEnumerable<IOGeometrySettingsPreset>>()), Times.Never);
+
+		_mockPresetIOService.Setup(x => x.LoadPresets(TestCustomPresetPath))
+			.Returns(new GeometryPresetsLoadResult([new("Stored", new IOGeometrySettings(), true)]));
+
+		string[] saved = [];
+		_mockPresetIOService.Setup(x => x.SavePresets(TestCustomPresetPath, It.IsAny<IEnumerable<IOGeometrySettingsPreset>>()))
+			.Callback<string, IEnumerable<IOGeometrySettingsPreset>>((_, presets) => saved = [.. presets.Select(static preset => preset.Name)])
+			.Returns(true);
+
+		EnterPresetName(viewModel, "Second");
+		viewModel.SavePresetCommand.Execute(null);
+
+		CollectionAssert.AreEquivalent(new[] { "First", "Second", "Stored" }, saved);
+	}
+
+	[TestMethod]
+	public void SavePresetCommand_WhenTheSaveFails_ShowsAnError()
+	{
+		_mockPresetIOService.Setup(x => x.SavePresets(It.IsAny<string>(), It.IsAny<IEnumerable<IOGeometrySettingsPreset>>()))
+			.Returns(false);
+
+		var viewModel = CreateViewModel();
+		EnterPresetName(viewModel, "New Preset");
+		viewModel.SavePresetCommand.Execute(null);
+
+		VerifyError("PresetsNotSaved");
+	}
+
+	[TestMethod]
 	public void DeletePresetCommand_WithBuiltInPreset_CannotExecute()
 	{
 		// Arrange
@@ -496,6 +548,14 @@ public class GeometryIOSettingsWindowViewModelTests
 		// Act & Assert
 		Assert.IsFalse(viewModel.DeletePresetCommand.CanExecute(null));
 	}
+
+	private void EnterPresetName(GeometryIOSettingsWindowViewModel viewModel, string name)
+		=> _mockDialogService.Setup(x => x.ShowDialogAsync(viewModel, It.IsAny<IDialogViewModel<bool>>(), It.IsAny<DialogOptions?>()))
+			.Callback<INotifyPropertyChanged?, IDialogViewModel<bool>, DialogOptions?>((_, vm, _) => ((InputBoxWindowViewModel)vm).Value = name)
+			.ReturnsAsync(true);
+
+	private void VerifyError(string text)
+		=> _mockMessageService.Verify(x => x.ShowError(text, It.IsAny<string>()), Times.Once);
 
 	#endregion Command Tests
 

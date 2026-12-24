@@ -392,7 +392,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         => first.XnZn == second.XnZn && first.XpZn == second.XpZn && first.XpZp == second.XpZp && first.XnZp == second.XnZp;
 
     // Pushes one step of the object and changes it, when anything changes.
-    private void Change(PositionBasedObjectInstance instance, List<string> changed, Func<Action> capture, Action apply)
+    private void Change(PositionBasedObjectInstance instance, List<string> changed, Func<ObjectState> capture, Action apply)
     {
         if (changed.Count == 0)
             return;

@@ -17,10 +17,36 @@ namespace TombEditor
         private readonly Editor _editor;
         private readonly Func<Panel3DSettings> _view;
 
+        // What the drag changes, as it was at the press; null once the drag has pushed it.
+        private EditorUndoRedoInstance? _undoStep;
+
         internal Gizmo(Editor editor, Func<Panel3DSettings> view)
         {
             _editor = editor;
             _view = view;
+        }
+
+        /// <summary>Starts a drag of the selected object. The drag is one undo step, which is pushed when the object changes for the first time: a click on the gizmo leaves none.</summary>
+        /// <param name="picking">The picked part of the gizmo.</param>
+        internal void BeginDrag(PickingResultGizmo picking)
+        {
+            _undoStep = _editor.SelectedObject switch
+            {
+                PositionBasedObjectInstance instance => _editor.UndoManager.CreateObjectTransformed(instance),
+                GhostBlockInstance ghost => new TransformGhostBlockUndoInstance(_editor.UndoManager, ghost),
+                _ => null
+            };
+
+            ActivateGizmo(picking);
+        }
+
+        protected override void GizmoDragged()
+        {
+            if (_undoStep is not { } step || !step.HasChanged())
+                return;
+
+            _undoStep = null;
+            _editor.UndoManager.Push(step);
         }
 
         protected override void GizmoMove(Vector3 newPos)

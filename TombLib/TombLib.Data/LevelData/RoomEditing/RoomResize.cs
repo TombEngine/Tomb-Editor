@@ -55,12 +55,12 @@ public static class RoomResize
         return (low - fromLow, high - (excess - fromLow));
     }
 
-    /// <summary>Tells whether an area is at least as large as the engine takes on an axis, for which the window warns.</summary>
+    /// <summary>Tells whether an area is larger than the engine takes on an axis, for which the window warns.</summary>
     /// <param name="area">The new area of the room (<see cref="NewArea"/>).</param>
     /// <param name="recommended">The size that the engine takes.</param>
     /// <returns><see langword="true"/> when the area is too large for the engine.</returns>
     public static bool IsOversized(RectangleInt2 area, int recommended)
-        => area.Width >= recommended || area.Height >= recommended;
+        => area.Width + 1 > recommended || area.Height + 1 > recommended;
 }
 
 /// <summary>How far each side of a room moves in a resize, in sectors: a positive number grows the room on that side and a negative one shrinks it.</summary>

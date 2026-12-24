@@ -7,6 +7,7 @@ using TombLib.Input;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using WadTool.Controls;
+using WadTool.Editors;
 using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.StaticEditor;
@@ -23,6 +24,7 @@ public partial class StaticEditorWindow : DialogView
         InitializeComponent();
 
         TypedNumber.CommitWithoutKeyboard(this);
+        EditorHistory.Attach(this, () => _vm?.History);
 
         _panel = new PanelRenderingStaticEditor();
         _panel.MouseDoubleClick += OnPanelMouseDoubleClick;

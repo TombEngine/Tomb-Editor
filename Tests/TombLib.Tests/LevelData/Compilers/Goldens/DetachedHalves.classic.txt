@@ -38,7 +38,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=24e016735f64d0be
+    Sectors: n=143 fnv=fb00e7f9d37b3d28
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -59,7 +59,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=64875328efe537ec
+    Sectors: n=25 fnv=b5f73aa19dfc3ee5
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -80,7 +80,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=1cb9d1a2f9adba87
+    Sectors: n=25 fnv=22bc18c1fe429f7f
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -115,9 +115,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=c23a26663a288fb0
-overlaps: n=162 fnv=6c5a37436d54ee63
-zones: n=30 fnv=e50562952141c0d7
+boxes: n=35 fnv=70db2a7c3c516dc9
+overlaps: n=204 fnv=76995bf517fc2f0a
+zones: n=35 fnv=b68a73d85e3914c4
 items: n=1 fnv=78dfc4666eb1aed4
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 256 entries, used: 
@@ -164,7 +164,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=24e016735f64d0be
+    Sectors: n=143 fnv=fb00e7f9d37b3d28
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -185,7 +185,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=64875328efe537ec
+    Sectors: n=25 fnv=b5f73aa19dfc3ee5
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -206,7 +206,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=1cb9d1a2f9adba87
+    Sectors: n=25 fnv=22bc18c1fe429f7f
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -241,9 +241,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=c23a26663a288fb0
-overlaps: n=162 fnv=6c5a37436d54ee63
-zones: n=30 fnv=e50562952141c0d7
+boxes: n=35 fnv=70db2a7c3c516dc9
+overlaps: n=204 fnv=76995bf517fc2f0a
+zones: n=35 fnv=b68a73d85e3914c4
 items: n=1 fnv=78dfc4666eb1aed4
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 370 entries, used: 
@@ -281,7 +281,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=71ade132d6778d42
+    Sectors: n=143 fnv=9dbc815c58102f59
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -302,7 +302,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=4e09df7647244d6d
+    Sectors: n=25 fnv=b65a8d0c6627c065
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -323,7 +323,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=c9279930543bb808
+    Sectors: n=25 fnv=d8217cf52b9053c4
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -358,9 +358,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=c23a26663a288fb0
-overlaps: n=162 fnv=6c5a37436d54ee63
-zones: n=30 fnv=e50562952141c0d7
+boxes: n=33 fnv=99a8ae1b99abc9b2
+overlaps: n=188 fnv=147385285664fa9d
+zones: n=33 fnv=9c1e934d869ac496
 items: n=1 fnv=78dfc4666eb1aed4
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 370 entries, used: 
@@ -399,7 +399,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=71ade132d6778d42
+    Sectors: n=143 fnv=9dbc815c58102f59
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -420,7 +420,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=4e09df7647244d6d
+    Sectors: n=25 fnv=b65a8d0c6627c065
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -441,7 +441,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=c9279930543bb808
+    Sectors: n=25 fnv=d8217cf52b9053c4
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -476,9 +476,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=714e5c816cabbc39
-overlaps: n=168 fnv=9a90bbbf6b1b4d19
-zones: n=30 fnv=14bfb135e75cbd9b
+boxes: n=33 fnv=8770b4d90f410d7e
+overlaps: n=194 fnv=b8097e807638f4f3
+zones: n=33 fnv=eb6395cb8cf8ecda
 items: n=1 fnv=9c5d6bc794a3371c
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 370 entries, used: 
@@ -518,7 +518,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=71ade132d6778d42
+    Sectors: n=143 fnv=9dbc815c58102f59
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -539,7 +539,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=4e09df7647244d6d
+    Sectors: n=25 fnv=b65a8d0c6627c065
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -560,7 +560,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=c9279930543bb808
+    Sectors: n=25 fnv=d8217cf52b9053c4
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -595,9 +595,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=714e5c816cabbc39
-overlaps: n=168 fnv=9a90bbbf6b1b4d19
-zones: n=30 fnv=14bfb135e75cbd9b
+boxes: n=33 fnv=8770b4d90f410d7e
+overlaps: n=194 fnv=b8097e807638f4f3
+zones: n=33 fnv=eb6395cb8cf8ecda
 items: n=3 fnv=4e066bb83b8f33cb
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 450 entries, used: 
@@ -649,7 +649,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=24e016735f64d0be
+    Sectors: n=143 fnv=fb00e7f9d37b3d28
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -670,7 +670,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=64875328efe537ec
+    Sectors: n=25 fnv=b5f73aa19dfc3ee5
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -691,7 +691,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=1cb9d1a2f9adba87
+    Sectors: n=25 fnv=22bc18c1fe429f7f
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -726,9 +726,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=c23a26663a288fb0
-overlaps: n=162 fnv=6c5a37436d54ee63
-zones: n=30 fnv=e50562952141c0d7
+boxes: n=35 fnv=70db2a7c3c516dc9
+overlaps: n=204 fnv=76995bf517fc2f0a
+zones: n=35 fnv=b68a73d85e3914c4
 items: n=1 fnv=78dfc4666eb1aed4
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 256 entries, used: 
@@ -788,7 +788,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=24e016735f64d0be
+    Sectors: n=143 fnv=fb00e7f9d37b3d28
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -809,7 +809,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=64875328efe537ec
+    Sectors: n=25 fnv=b5f73aa19dfc3ee5
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -830,7 +830,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=1cb9d1a2f9adba87
+    Sectors: n=25 fnv=22bc18c1fe429f7f
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -865,9 +865,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=c23a26663a288fb0
-overlaps: n=162 fnv=6c5a37436d54ee63
-zones: n=30 fnv=e50562952141c0d7
+boxes: n=35 fnv=70db2a7c3c516dc9
+overlaps: n=204 fnv=76995bf517fc2f0a
+zones: n=35 fnv=b68a73d85e3914c4
 items: n=1 fnv=78dfc4666eb1aed4
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 370 entries, used: 
@@ -915,7 +915,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=71ade132d6778d42
+    Sectors: n=143 fnv=9dbc815c58102f59
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -936,7 +936,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=4e09df7647244d6d
+    Sectors: n=25 fnv=b65a8d0c6627c065
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -957,7 +957,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=c9279930543bb808
+    Sectors: n=25 fnv=d8217cf52b9053c4
     AmbientIntensity: 7136
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -992,9 +992,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=c23a26663a288fb0
-overlaps: n=162 fnv=6c5a37436d54ee63
-zones: n=30 fnv=e50562952141c0d7
+boxes: n=33 fnv=99a8ae1b99abc9b2
+overlaps: n=188 fnv=147385285664fa9d
+zones: n=33 fnv=9c1e934d869ac496
 items: n=1 fnv=78dfc4666eb1aed4
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 370 entries, used: 
@@ -1043,7 +1043,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=71ade132d6778d42
+    Sectors: n=143 fnv=9dbc815c58102f59
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -1064,7 +1064,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=4e09df7647244d6d
+    Sectors: n=25 fnv=b65a8d0c6627c065
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -1085,7 +1085,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=c9279930543bb808
+    Sectors: n=25 fnv=d8217cf52b9053c4
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -1120,9 +1120,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=714e5c816cabbc39
-overlaps: n=168 fnv=9a90bbbf6b1b4d19
-zones: n=30 fnv=14bfb135e75cbd9b
+boxes: n=33 fnv=8770b4d90f410d7e
+overlaps: n=194 fnv=b8097e807638f4f3
+zones: n=33 fnv=eb6395cb8cf8ecda
 items: n=1 fnv=9c5d6bc794a3371c
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 2048 entries, used: 
@@ -1162,7 +1162,7 @@ rooms: 3
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
-    Sectors: n=143 fnv=71ade132d6778d42
+    Sectors: n=143 fnv=9dbc815c58102f59
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -1183,7 +1183,7 @@ rooms: 3
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=4e09df7647244d6d
+    Sectors: n=25 fnv=b65a8d0c6627c065
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -1204,7 +1204,7 @@ rooms: 3
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}]}
     NumZSectors: 5
     NumXSectors: 5
-    Sectors: n=25 fnv=c9279930543bb808
+    Sectors: n=25 fnv=d8217cf52b9053c4
     AmbientIntensity: 2105376
     LightMode: 0
     Lights: n=0 fnv=cbf29ce484222325
@@ -1239,9 +1239,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 cameras: n=0 fnv=cbf29ce484222325
 flyby cameras: n=0 fnv=cbf29ce484222325
 sound sources: n=0 fnv=cbf29ce484222325
-boxes: n=30 fnv=714e5c816cabbc39
-overlaps: n=168 fnv=9a90bbbf6b1b4d19
-zones: n=30 fnv=14bfb135e75cbd9b
+boxes: n=33 fnv=8770b4d90f410d7e
+overlaps: n=194 fnv=b8097e807638f4f3
+zones: n=33 fnv=eb6395cb8cf8ecda
 items: n=1 fnv=9c5d6bc794a3371c
 ai items: n=0 fnv=cbf29ce484222325
 sound map: 2048 entries, used: 

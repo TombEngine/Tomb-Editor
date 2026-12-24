@@ -40,6 +40,29 @@ public class EnemyReachTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4, "FloorBridge", 256)]
+    [DataRow(TRVersion.Game.TR4, "CeilingBridge", 0)]
+    [DataRow(TRVersion.Game.TombEngine, "FloorBridge", 256)]
+    [DataRow(TRVersion.Game.TombEngine, "CeilingBridge", 0)]
+    public void AnEnemyCrossesAPitOnGhostBlocksThatCloseItsPortal(TRVersion.Game version, string roomName, int rise)
+    {
+        Level level = PathfindingLevels.Build("GhostBridges", version);
+        PathfindingPreview preview = PathfindingPreview.Build(level);
+        Room room = level.ExistingRooms.Single(room => room.Name == roomName);
+
+        EnemyReachResult across = EnemyReach.Find(preview, EnemyZone.Basic, false, new EnemyPlace(room, 1, 2), new EnemyPlace(room, 8, 2));
+
+        Assert.AreEqual(EnemyReachOutcome.Reachable, across.Outcome);
+        Assert.AreEqual(rise, across.MaxRise);
+        Assert.AreEqual(rise, across.MaxDrop);
+        Assert.AreEqual(0, across.Jumps);
+
+        // The lane beside the bridge is the pit, too deep to step out of.
+        EnemyReachResult fromThePit = EnemyReach.Find(preview, EnemyZone.Basic, false, new EnemyPlace(room, 3, 4), new EnemyPlace(room, 8, 2));
+        Assert.AreEqual(EnemyReachOutcome.OtherZone, fromThePit.Outcome);
+    }
+
+    [TestMethod]
     public void APathOverAPitCountsItsJump()
     {
         Level level = PathfindingLevels.Build("Jumps", TRVersion.Game.TombEngine);

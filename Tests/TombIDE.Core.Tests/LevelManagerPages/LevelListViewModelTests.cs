@@ -1,5 +1,6 @@
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Tests.Shell;
+using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
@@ -72,6 +73,21 @@ public class LevelListViewModelTests
 		Assert.IsTrue(page.List.Items[1].HasProblem);
 		Assert.AreEqual("TombIDE.Shell.LevelManager.Health.FolderMissing", page.List.Items[1].ProblemText);
 		Assert.AreEqual(3, FileOrder(session).Length);
+	}
+
+	[TestMethod]
+	public async Task ALevelThatTheScanRepairsIsToldOnce()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		string prj2 = Prj2Fixtures.Write(Path.Combine(session.Session.Project.LevelsDirectory, "Fresh Cave", "Fresh Cave.prj2"));
+
+		Prj2Fixtures.AddGhostBlockOfAnOlderVersion(prj2);
+
+		await page.List.ReloadAsync(scan: true);
+		await page.List.ReloadAsync(scan: true);
+
+		StringAssert.StartsWith(_parts.Prompts.Information.Single(), "Fresh Cave.prj2:");
+		StringAssert.Contains(_parts.Prompts.Information[0], "[2, 3]");
 	}
 
 	[TestMethod]

@@ -116,36 +116,39 @@ public static class MeshTextures
     /// <param name="texture">The texture that is replaced.</param>
     /// <param name="replacement">The texture that replaces it.</param>
     public static void Replace(WadMesh mesh, Texture texture, Texture replacement)
-    {
-        for (int i = 0; i < mesh.Polys.Count; i++)
-        {
-            if (mesh.Polys[i].Texture.Texture != texture)
-                continue;
+        => Replace([(mesh, FindFaces(mesh, texture))], replacement);
 
-            var face = mesh.Polys[i];
-            face.Texture.Texture = replacement;
-            mesh.Polys[i] = face;
-        }
-    }
-
-    /// <summary>Makes every face of every mesh of a wad (the meshes and skins of the moveables and the meshes of the statics) that uses one texture use another.</summary>
+    /// <summary>Finds the faces of the meshes of a wad (the meshes and skins of the moveables and the meshes of the statics) that use a texture.</summary>
     /// <param name="wad">The wad.</param>
-    /// <param name="texture">The texture that is replaced.</param>
-    /// <param name="replacement">The texture that replaces it.</param>
-    public static void Replace(Wad2 wad, Texture texture, Texture replacement)
+    /// <param name="texture">The texture.</param>
+    /// <returns>Each mesh with such faces once, with the indices of the faces.</returns>
+    public static IReadOnlyList<(WadMesh Mesh, int[] Faces)> FindUses(Wad2 wad, Texture texture)
     {
-        foreach (var moveable in wad.Moveables.Values)
-        {
-            foreach (var mesh in moveable.Meshes)
-                Replace(mesh, texture, replacement);
+        var meshes = wad.Moveables.Values.SelectMany(static moveable => moveable.Skin is null ? moveable.Meshes : moveable.Meshes.Append(moveable.Skin))
+            .Concat(wad.Statics.Values.Select(static staticMesh => staticMesh.Mesh))
+            .Distinct();
 
-            if (moveable.Skin is not null)
-                Replace(moveable.Skin, texture, replacement);
-        }
-
-        foreach (var staticMesh in wad.Statics.Values)
-            Replace(staticMesh.Mesh, texture, replacement);
+        return [.. meshes.Select(mesh => (mesh, FindFaces(mesh, texture))).Where(static use => use.Item2.Length > 0)];
     }
+
+    /// <summary>Gives faces another texture, with the same texture area.</summary>
+    /// <param name="uses">The meshes with the indices of the faces, as <see cref="FindUses"/> gives them.</param>
+    /// <param name="replacement">The texture.</param>
+    public static void Replace(IEnumerable<(WadMesh Mesh, int[] Faces)> uses, Texture replacement)
+    {
+        foreach (var (mesh, faces) in uses)
+        {
+            foreach (int index in faces)
+            {
+                var face = mesh.Polys[index];
+                face.Texture.Texture = replacement;
+                mesh.Polys[index] = face;
+            }
+        }
+    }
+
+    private static int[] FindFaces(WadMesh mesh, Texture texture)
+        => [.. Enumerable.Range(0, mesh.Polys.Count).Where(index => mesh.Polys[index].Texture.Texture == texture)];
 
     private static void AddFaceTextures(List<Texture> list, WadMesh mesh)
     {

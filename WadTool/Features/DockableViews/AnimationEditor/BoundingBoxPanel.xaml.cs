@@ -14,8 +14,6 @@ public partial class BoundingBoxPanel : UserControl
         InitializeComponent();
 
         TypedNumber.CommitWithoutKeyboard(this);
-        AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnParameterLostFocus), true);
+        PanelHelper.EndEditsWithTheirField(this);
     }
-
-    private void OnParameterLostFocus(object sender, KeyboardFocusChangedEventArgs e) => PanelHelper.ResetUndoCoalescing(this);
 }

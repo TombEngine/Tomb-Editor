@@ -55,11 +55,13 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Animated textures: a change left the level without the mark for unsaved changes, so closing the editor lost it without a question. The same for a custom bump file that was picked or removed | Closing asks |
 | behaves differently | A project whose number for the game version names no engine was opened with wrong rules | It is refused with a message, in the editor and in a batch build |
 | behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
+| fix | A default texture, a color of the palette, a favorite of the content browser and the name that "Copy Lua name to clipboard" gives an object were lost when you closed the level without another change, because nothing asked to save | Each of them marks the level as changed. The new Lua name can be undone |
 
 ### Rooms, objects and selection
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| fix | Shape tools (ramp, pyramid, pipes and so on) and the terrain tool: while you dragged with the mouse, some heights did not come back when the mouse did. With Alt, a detached half of a diagonal step stayed down (or up on a ceiling), and so did the floor that a ceiling had pushed down. An extra split that the drag had just made jumped to height 0 | What you see depends only on where the mouse is now. Back at the start, everything is as it was before the drag |
 | fix | Several rows selected in the object list: only one object was selected | All are selected, moved and deleted together, with one undo |
 | fix | Objects, sectors and rooms could not be pasted | They can, also in another window and after the first one was closed. A pasted flyby camera gets the next number |
 | behaves differently | - | Copy and paste between this build and an older one that is open beside it does not work: the clipboard holds another format |
@@ -67,7 +69,20 @@ is here; changes that only an AI agent sees are summed up at the end.
 | behaves differently | Copying several ghost blocks copied only one | A message says that it is not possible |
 | fix | A deleted room 0 came back as a new room | The slot stays empty |
 | fix | Raising several selected ghost blocks moved only the first one, without an undo step | All move, with one undo |
+| fix | Turning a diagonal step or a sector turned its ghost block too, but Undo left the ghost block turned | Undo brings the ghost block back |
+| new | A ghost block on a diagonal wall had no effect, and "Add ghost blocks to selected area" left such walls out | It moves the floor and ceiling in front of the wall, in the game too. It has three handles for each, none in the solid half. The offset of the hidden corner is kept for when the wall is removed. For ghost blocks of older levels see "Old levels" |
+| fix | Splitting an area out of the middle of a room left half of each diagonal step and diagonal wall there open in the old room | They become full walls, like the other sectors of the area |
+| behaves differently | A ghost block could be placed in a full wall, where it did nothing | A message says to make it a diagonal wall first. One that is there already keeps its offsets, shows only its marker and acts when the wall is removed |
 | fix | Walls behind a portal beside pasted sectors stayed as they were | They follow at once |
+| fix | A wall of a sector could be drawn twice in one place, when an extra split was level with the floor (or the ceiling, or the split before it) and the floor of the next sector crossed it | It is drawn once, with the texture of the last of the level splits, which was the visible one in the 3D view before |
+| fix | Beside a diagonal step or a diagonal wall with extra splits, a wall was missing where the floor lay above the sloped ceiling of the next sector (or the ceiling below its floor) | The wall is closed |
+| fix | A split of a wall under the step half of a diagonal split could stand above its floor, or below its ceiling. A split that was left on the border wall behind a portal could cover the splits of the room behind | The walls end at the floor and the ceiling, and each part is drawn once |
+| fix | When a flattened ceiling or a new diagonal step pushed the floor down, the extra splits stayed above it until the next edit, with holes and doubled walls | The splits follow at once |
+| fix | A new diagonal wall under a sloped ceiling could get a floor above its ceiling | The floor stays under it |
+| fix | Join halves could leave the step above the other half, with a hole along the diagonal | The step stops at the other half |
+| fix | Dragging the floor or the ceiling of a whole room up or down left the lower half of diagonal steps, and the corner of their splits, where they were | Everything moves together |
+| fix | The flatten brush on a ceiling removed the extra ceiling splits of every sector it touched | They get the splits of the sector where the stroke started, as on the floor |
+| fix | Average, the random tools and the flatten brush could push a floor through its ceiling, or the two halves of a diagonal split through each other, which left a hole along the diagonal | They stop there, as raising and lowering do |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |
 | new | - | One line with the jump heights below the player movement values in the level settings |
@@ -85,6 +100,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
 | fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
 | fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
+| fix (TR1, TR1X) | A new trigger on an empty puzzle hole started with the type "Trigger", because the catalog gave the four holes names that Tomb Engine does not have | It starts as a "Key" trigger |
+| fix (TR1, TR2) | A wad converted to Tomb Engine: the puzzle items, puzzle holes and filled puzzle holes of TR1 found no slot, and the first filled hole of TR2 went to the slot of the third | They go to the slot of the same kind and number |
 | fix | A new trigger for a group with, for example, a switch and a key hole took the object of the one and the type of the other: a "Key" trigger on the switch | Object and type come from the first of these objects in the group |
 | fix (TRNG) | Trigger window: after a change from one flipeffect or action to another, a list could still show the entries of the first one, and what you picked was saved as 0. Flipeffect 78 after 54, for example | The list always belongs to the chosen flipeffect or action, and what you pick is saved |
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
@@ -106,6 +123,18 @@ is here; changes that only an AI agent sees are summed up at the end.
 | looks different | The 2D map was white in every theme | Its sheet, grid, outlines, numbers and depth bar match the theme of the window. Rooms keep your view colors, and a 2D background that you set yourself is used as it is. For the old look, choose **Classic (light)** at **2D map colors** (Options, View colors) |
 | looks different | The depth bar of the 2D map had the colors of the theme on the light map: a dark bar without visible marks, and pale numbers | Marks and numbers can be read in every theme and on every background. Locked rooms have the wide stripes of the classic editor again |
 | looks different | On a dark 2D background, such as the one of the preset **Dark**, the grid was glaring and the numbers and outlines were hard to see | They fit the background, also with **Classic (light)** |
+| fix | "Delete lights in selected rooms" asked whether to delete all lights in the level | The question names the selected rooms. What the command deletes is the same |
+| fix | Moving a locked room asked "Unlock and continue?", and Yes only unlocked it | Yes unlocks the room and moves it. Undo takes back the move first, and then locks the room again. A room that you drag in the 2D map moves as far as you had dragged it when the question came |
+| fix | A part of an animated texture that a group tool had put on a face stood still when you picked it from the face and painted it on another | The painted part plays the animation too. A new selection on the texture map is a texture of its own again. Existing levels are not changed; paint the still faces again to animate them |
+| fix | "Delete all" of objects, triggers and lights, "Delete missing objects" and Delete in the search window could not be undone, and their questions said so | Each is one undo step, with the triggers that pointed at the objects. The questions no longer warn |
+| fix | Renaming an object and "Assign and copy script ID" could not be undone | Each is one undo step. The same name again is none |
+| fix | Undo of a flyby camera that you put between others left the later cameras with their raised numbers | They get their old numbers back |
+| fix | Pasting or dropping rooms could not be undone, and undo of a pasted object left the imported geometry and event sets that came with it in the level | One undo step takes all of it away, and redo brings it back |
+| fix | "Import rooms" could not be undone | One undo step takes the geometry and its objects away, also when the import failed half-way |
+| fix | Undo of a new room could not be redone | It can |
+| fix | Ctrl+drag of rooms in the 2D map left an undo step for a move that did not happen, and undo then moved the original rooms | Only a real move is a step |
+| fix | A click on the gizmo, and commands of the geometry that changed nothing (realign, smooth, flatten, set floor and others, also Y and H on a sector without a split), left an undo step that did nothing and emptied the redo list | Nothing changes: no step, redo stays, and the level is not marked as changed |
+| fix | A new default texture and a change of the palette could not be undone | Each is one undo step |
 
 ### Dialogs and event sets
 
@@ -151,6 +180,15 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Level settings: a texture, object file, sound catalog or sample path that was just added was not selected | The last new one is selected and in view |
 | fix | Animated textures, also in WadTool: the texture of a frame could not be picked in the list, which showed an empty box. Check boxes in lists turned into such a box while they were edited | The list of textures and the check boxes are shown |
 | fix | Flyby camera: closing with X keeps the changes, but lost a number typed without Enter | It keeps that number too |
+| fix | Closing the window of a moveable, a static or an imported geometry by its X kept the color that you had only tried out. Cancel took it back, but the 3D view kept showing it. The test sound of the sound source window went on after the X | The X does what Cancel does: the old color is back at once in the 3D view too, and the sound stops |
+| fix | OK or Apply in the level settings, pressed while an added wad or sound catalog was still loading, dropped it without a word | OK and Apply are available again when the files have loaded |
+| fix | The level settings closed with an error when the list of merged static meshes held one that its wad no longer had | The list names the slot of such a static mesh |
+| fix | The windows of a trigger, camera, sink, sound source, memo and sprite made no undo step, so Ctrl+Z took back the step before | OK with a change is one undo step. OK without a change does nothing |
+| fix | The windows of a moveable, a static and an imported geometry left a step after Cancel when a color was tried out, and two after OK from a double click. The transform window and the color of a light left one after Cancel as well | OK is one step and Cancel none |
+| fix | The item properties panel made no undo step | Each change is one. Changes of one property that follow within a second are one step, and so is a visit to the color picker |
+| fix | Changes in the animated textures window could not be undone | They are one undo step when the window closes, and one more each time you go back to the main window in between |
+| fix | "Remap animated textures too" in the texture remap window could not be undone | Undo brings the rooms and the animated textures back together, and the text of the box no longer warns |
+| fix | "Build level" added missing sound catalogs, sounds and sample paths to the level settings without an undo step and without marking the level as changed | It is one undo step, and closing asks to save |
 
 ### Small sizes
 
@@ -166,6 +204,26 @@ is here; changes that only an AI agent sees are summed up at the end.
 | Sector Options and Room Options | 285 wide | 290 wide |
 | All other panels | none | between 140 x 90 and 360 x 120 |
 
+### What the engines can do
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | TR1X, TR2X and TR3X: warnings at the limits of the old games, such as 256 moveables, 20 lights or 2800 faces in a room, and 1800 texture infos | The limits of TRX count: 10240 moveables, 1024 rooms, 32767 lights, vertices and faces in a room, and 32768 texture infos |
+| fix | TR1X, TR2X and TR3X: "Portal ... can't be added" for a floor or ceiling portal to one of the last rooms of a level with more than 255 rooms, although the portal works in the game | No warning. The order of the rooms in the level is as before |
+| fix | TR3X, a level with more than 255 rooms: a sector with a floor or ceiling portal to one of the last rooms had a wrong pathfinding box. Enemies went wrong ways, and the game could crash. TR1X and TR2X were right | The box is right. Build the level again to get it |
+| fix | TR1X and TR2X: the level settings said that Lara cannot crawl there | The hint of the crawl height says how it is: TRX lets her crawl by default, a player can switch crawling off or on, and `enable_crawling` under `enforced_config` in the game files decides it for your game. The check of where Lara can go still counts without crawling, as before |
+| fix | TR2X: two light effects of a room were called "Move" and "Glow & Move" | They are called "Flicker" and "Sunset", as in TR2. The level is the same |
+| fix | TombEngine: floors between two clicks and 36 degrees counted as slides in some places and not in others | Lara slides from 36 degrees on, which is a rise of 744 units over a sector, and everything in the editor says the same: the slide arrows, the mark for illegal slopes, the check of where Lara can go, and the ramps and slopes of the agent commands. Slopes in whole clicks are judged as before |
+| fix | TombEngine: a water room with the light effect "Reflection" had no caustics | It has them, unless "No caustics" is on. Build the level again to get it |
+| fix | TombEngine: "Select all but shatters" in the level settings and the category "Shatterable" of the content browser went by the slot of a static mesh | They go by the option "Shatter" that the wad gives the static mesh, as the engine does. A static mesh that shatters is no longer merged into the room by that button |
+| changed | TombEngine: the level settings offered a texture for the font, which the engine never uses | The field is off for TombEngine, as it is for TR1 to TR3. A path that is stored in the level stays there |
+| new | TombEngine: nothing said that the engine loads 8192 samples at most | The level compiler warns when a level has more |
+| fix | "Autodetect" and "From wads" in the list of the sounds of the level settings read the level as it was before the changes in the window | They read what the window shows: a wad that was just added or taken out counts, and so does another game version |
+| fix | WadTool showed the Lua properties of TR1X, TR2X and TR3X mixed for the wads of every classic game | A TR1 wad shows those of TR1X, a TR2 wad those of TR2X and a TR3 wad those of TR3X. Wads of TR4 and TR5 show none, because their engines have none. Values that a wad already holds stay in it |
+| fix | TombEngine: the flag "Vignette" of a flyby camera | It is called "Hide Lara (the vignette is not drawn yet)", because that is all it does today |
+| fix | The last flag of a flyby camera, 15, was called "Unused" | It can keep a sequence from starting. The name says on which camera of the sequence: the last one in TRX, the first one in TR5 and TombEngine |
+| fix | TRX: the reverb "Pipe" of a room | It is called "Pipe (as Large)", because TRX plays it so |
+
 ## Old levels
 
 A level compiles as before, with these exceptions:
@@ -174,15 +232,75 @@ A level compiles as before, with these exceptions:
 | --- | --- | --- |
 | fix (Tomb Engine) | A trigger that runs an event set that no longer exists could run the triggers of another sector, for example "finish level" | The sector gets no trigger; the warning is the same as before |
 | fix (TR4, Tomb Engine) | A wall textured with a group tool from an animated frame did not animate, or not in step | All parts animate in step |
+| fix | A level last saved in 2018 or earlier: a room with both mist and reflection opened with reflection only | It opens with mist, as it did up to version 1.2.8 |
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
+| fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |
+| fix | Enemies took the offsets of a ghost block for the height of the floor: on a floor that is not at height 0 of its room they saw a floor at the wrong height, and even a ghost block that had never been moved stood in their way | They see the floor that Lara stands on, the drawn floor with the offsets added. Enemies can now walk over such sectors, or no longer, so **play the places with ghost blocks where enemies walk once** |
+| fix | Enemies did not see a ghost block that closes a floor portal, a bridge over a pit that Lara can stand on: they saw the floor of the room below and did not cross | They see the bridge. The boxes of existing levels with such bridges change, and enemies can cross them after the next build, so **play the places with such bridges once** |
+| fix | A ghost block on a diagonal step or a diagonal wall closed the triangle portal of the sector, even without offsets: a hole that Lara could stand on. One that lowered only the corner of the raised half of a step by the height of the step opened the whole portal, and Lara fell through the raised half | Only offsets of the open half close the portal. A ghost block that levels a step opens the whole portal, any other one only the half that it brings into the plane of the portal. **Look at diagonal sectors with a ghost block over a floor or ceiling portal once** |
+| new message | A ghost block on a diagonal wall had no effect in the game, whatever its offsets | It moves the floor and ceiling in front of the wall. So that an old level plays as before, its ghost blocks on diagonal walls lose their offsets when the level is opened, and a message lists their rooms and sectors. TombIDE does the same when it imports the level or finds it in the levels folder, and shows the same message. The ghost blocks and the drawn sectors stay. A new level that an older Tomb Editor saves again loses these offsets too, since the older one does not know them. Ghost blocks on full walls and on diagonal steps are not touched |
+| fix (Tomb Engine) | The custom bump map of a texture (window "Bumpmaps") was never used, and every compile warned "Error while loading custom external bump map" | It is the normal map of the texture, unless the material of the texture has a normal map of its own. A file that is missing, damaged or of another size is still warned about, and the bump levels of the squares count then |
+| fix | Two texture areas of one color with the same number of pixels but another shape, for example 64 x 16 and 32 x 32, took one place on the texture page. A face with one of them showed parts of the neighbouring textures. Not in fast mode | Each shape has its own place. Only levels with such areas change |
+| fix (classic engines) | A state change to an animation that does not exist, and an animation command that only Tomb Engine knows, were left out of the level but still counted. The game then ran the state change or the command of the next animation | Only what is in the level is counted. Other levels do not change |
 | new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |
 | new warning | A trigger that the engine does not have was left out and nothing said so | "Trigger '...' was not included in the level because its type, target or values are not supported by ..." |
 | new warning | Selected sounds that no loaded sound catalog has were left out and nothing said so | A warning with their number and the names of the first ones |
-| new warning (TRNG) | Settings of animated textures exist for 40 sequences; a level with more said nothing | A warning with the number of sequences |
+| new warning (TRNG) | Settings of animated textures exist for 40 sets; a level with more said nothing | A warning with the number of sets. Sets that no face shows lose their settings first |
 | new warning | Sounds whose samples were not found were left out and nothing said so | A warning with their number and the names of the first ten |
 
 An old level can show these warnings for the first time. The level itself is the same as before.
+
+### TRNG and TRNG Community Edition
+
+Here the next build makes something else of an old level, because the engine read some values in another way than the editor
+meant them:
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | Condition 34, "Lara is touching the Static item": the engine also took the number of the static for the number of an object, and reset the timer of that object | The condition names the static only. The same goes for conditions of a plugin that name a static, a camera, a sink or a flyby camera |
+| fix. **Look through your level** | In a sector with a condition that has no extra value, such as "Present inventory item", the doors and other objects, the flip maps and the sound tracks never started. These are the conditions 1, 2, 15, 17 to 19, 26 to 28, 30, 31, 33 to 35, 46 to 51, 56 to 59, 81 and 85 to 92 | They start when the condition is true. An object, flip map or track that you left in such a sector because it did nothing works now. The code bits of the condition count too, and a trigger beside it with other bits gets a warning |
+| fix. **Look through your level** | An action whose extra value is odd (1, 3, 5 and so on) and that is the first trigger of its sector ran once and never again, and the other triggers of the sector worked once too | It runs each time, as long as Lara stands there, unless "One shot" is checked. If your level needs it once, check "One shot" |
+| fix | A negative timer in the first trigger of a sector switched "One shot" and all code bits on, so a door did not wait for its other triggers | The timer changes nothing but the time |
+| new warning | The engine reads the timer of a sector as a number from -128 to 127, so 200 is -56 for it, and 300 is 44. Nothing said so | A warning with both numbers. For a longer time add a trigger with the target type "TimerfieldNg" to the sector |
+| fix. **Look through your level** | Action 45, "Activate or Untrigger the FlyBy camera sequence", started another sequence than the one of its camera: that with the number of the camera, counted over the whole level | It starts the sequence of the camera that it names. If you picked another camera to get the right sequence, pick a camera of the sequence itself now |
+| behaves differently | Flip effects 77 and 80, "Force Animation of slot for Lara", offered every slot of the wads. The engine only reads slots up to 127: it played the animation of another slot, and often left out the other triggers of the sector | The list has the slots 0 to 127. A trigger that has a larger one stays as it is until you change it: when you open it, the list shows its first slot instead, and OK saves that |
+| new warning | Nothing said that a flip effect or an action has an extra value that the engine cannot read | A warning with the number that the engine reads |
+| behaves differently. **Look through your level** | The number of an animation range (flip effects 56, 57, 60 and 94, condition 32) counted the sequences of the finished level: every variant of a set (mirrored, additive, a part of a frame) took a number, and a set that no face shows took none | It counts the sets, as NGLE did: first those that scroll, then the others, each in the order of the "Animated textures" window. The trigger window shows the name of the set beside each number. A number that you found by trying may mean another set now |
+| fix | With more than 40 sequences, a set could play at a wrong speed, and flip effect 59, "second p-range", did nothing when the first set had several variants | Only the sets count |
+| fix. **Look through your level** | A scrolling texture that a level only shows additive or mirrored stood still, and other textures could flicker | It scrolls. If you added a plain face out of sight to make it move, you no longer need it |
+| behaves differently | A scrolling set with more than 16 textures in the finished level, where each frame counts again as additive and as mirrored, damaged data of the engine | The textures above 16 stand still, with a warning |
+| fix | More than 2048 textures in animated sequences overran a table of the engine. The parts that a group texturing tool makes get there fast: 129 parts of 16 frames are enough. The last parts could then play at a wrong speed | They play at the speed of their set |
+| behaves differently | More than 1024 animated sequences overran another table, without a warning | The last ones stand still, with a warning |
+| fix (every engine) | The warning about a sound that is too long measured its file. 20 seconds at 11 kHz and 8 bit passed without one, although they are four times as long in the level, and a long stereo file gave one for nothing | It measures the sound as it goes into the level. The limit is the same: 256 KB, which are about 6 seconds, and 32 MB for Tomb Engine |
+| new warning | TRNG has room for 512 rooms, flip rooms included. A level with more overwrites other data of the engine, and saving a game in it can crash. The editor said that 1023 are fine | The build warns above 512, and the statistics bar and `rules.get` show 512. You can still make more rooms, and the level is built as before |
+| new warning | A room in a slot above 511 cannot be found by its number in the script, and a static mesh in it can be mixed up with another one | The build names the first such room. A new room takes the lowest free slot, so a room that is copied and deleted moves down |
+
+### TR1 to TR5
+
+What the editor said about these engines was compared with their sources and with the original games. Where a level does something else after the next
+build, the row says so. The levels of TRNG and TRX stay as they were, unless a row names them.
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix (every engine but TombEngine) | The build warned about 256 moveables, although 256 still fit, and a saved game takes them too | It warns from 257 on. In TRNG the warning about crashes comes from 1025 on |
+| new warning (TR4 without TRNG) | The editor said that a room takes 65536 vertices. The game has places for 8192, and more overwrite its memory | The build warns above 8192, and the statistics bar and `rules.get` show it. The level is built as before |
+| new warning (TR4 without TRNG) | The editor said that TR4 takes 1024 moveables. The game has places for 256, and more overwrite its memory | The build warns above 256 that the game may crash, and `rules.get` says 256. The level is built as before |
+| new warning (TR1, TR2) | The editor said that a room takes 65536 vertices. The game has places for 1500, and more overwrite its memory | The build warns above 1500, with the number that the room has. The statistics bar and `rules.get` show 1500. Faces share their corners, so only a room with much imported geometry or many merged static meshes gets there. The level is built as before |
+| new warning (TR4 without TRNG, TR5) | A level could have 32767 texture infos without a warning. The faces of rooms can name 16384 of them, and a face with a higher one shows another texture | The build warns above 16384, and so do the statistics bar and `rules.get`. The level is built as before |
+| fix (TR5) | The 3D view did not find the sky object of the wad, because it looked for it in another slot | With "Horizon" on, the 3D view shows the horizon of a TR5 wad behind rooms with a sky. The level is the same |
+| fix (TR1, TR2, TR1X, TR2X, TombEngine) | The number of faces of a room in the statistics bar left out the second side of double-sided faces: in TombEngine everywhere, in the others on static meshes that are merged into the room | It counts the faces that the level gets, in the statistics bar and in the agent commands |
+| behaves differently | The editor did not agree with itself about a room of 32 sectors, the border walls included: "Resize room" and merging took it, the build said that it is "very big", and `rooms.build`, `rooms.create-adjoining` and `build.corridor` refused it. It works in the game | 32 is the largest size everywhere, also for the size of new rooms in the options. From 33 on the build says what happens: the far walls turn up on the wrong side of the room. The question before a merge names the size of the new room with its walls; it was one sector too low |
+| fix (TR1, TR2, TR4 without TRNG, TR5) | A quicksand room that a level had from another engine was hidden in the room options, and its mark went into the level, where no engine reads it. Nothing said so | The mark is left out, and the build says that the room is dry in the game. If the light effect of the room is "Default", its vertices still move like those of a water room, as before |
+| fix (TR1 to TR5) | A camera that a level had from another engine kept values in the level that the game does not read: "Glide out" in TR1 to TR5, "Locked" and "Sniper" in TR3, and the second bit of "Sniper" in TR4 | The level has what the game reads: no glide out, a plain camera in TR3, and a locked camera for a sniper camera in TR4. The project keeps its values, and the game does the same as before |
+| behaves differently (TR3, TR4 without TRNG) | The footstep sounds "Custom 1" and "Custom 2" were offered. The games have 14 sounds and no such ones: both played the sound of mud | They are not offered. A level that has them keeps them and is built as before, and the build says how many sectors have a sound that the engine does not have. The build says so for the sounds from "Custom 3" on as well, also for TR5, TRNG and TR3X |
+| behaves differently (TR1, TR2, TR3) | A trigger that flips rooms took any number. The games have room for the flip maps 0 to 9, and a higher number makes them change other data of their own | The trigger window and the agent commands offer 0 to 9. A trigger with a higher number keeps it, also when you open it and press OK, and is built as before. The build, the level check and the commands say what is wrong with it |
+| behaves differently (TR4 without TRNG) | Rooms could get the flip maps 0 to 14, and triggers any number. The game has room for 0 to 9, and a trigger with a higher number changes other data of the game | The room options, the trigger window and the agent commands offer 0 to 9. A room or a trigger with a higher number keeps it, the panel and the window still show it, and the level is built as before. The build names the rooms and the triggers |
+| behaves differently (TR1, TR2, TR3) | Rooms could get the flip maps 0 to 14, as if each could flip alone. These games flip all rooms with a flip room together, whatever the number | The room options and the agent commands offer one flip map, 0, and a tooltip says why. Triggers still have 0 to 9, because each number has its own code bits. A room with another flip map keeps it and is built as before. When the rooms of a level have several, the build says that they flip together |
+| behaves differently (TR4 without TRNG, TR5) | A flyby sequence could have any number up to 255, and a level any number of flyby cameras. TR4 has room for the sequences 0 to 7 and 128 cameras, TR5 for 0 to 15 and 256. More change other data of the game | The flyby camera window, the timeline and the agent commands offer these sequences, and a room that is pasted from another level gets a free one of them. A camera with a higher sequence keeps it, and all cameras are built as before. The build says what is above the limits |
+| new warning (TR4 without TRNG, TR5) | A flyby sequence whose first camera has the flag "Create tracking camera" could have any number of cameras. The game loads all of them at once and has room for 16; more change other data of the game | The build names such a sequence with more than 16 cameras. The level is built as before |
+| behaves differently (TR1) | Antitriggers were offered. TR1 does not have them and takes them as plain triggers, so they turn their object on, not off | They are not offered, and an antipad is there to turn something off. An antitrigger that a level has stays, also when you open it and press OK, and is built as before. The build, the level check and the agent commands say what it does in the game. TR1X has antitriggers and keeps them |
+| behaves differently (TR5) | A trigger that finishes the level had a number and a timer, as in TR4, and secret triggers were offered. TR5 always goes to the next level of its script, and does nothing with a secret trigger: its secrets are the gold roses that Lara picks up | A trigger that finishes the level offers "The next level" only, and secret triggers are not offered. Triggers that a level has stay as they are, also when you open them and press OK, and are built as before. The build, the level check and the agent commands say what the game ignores |
 
 ## WadTool
 
@@ -191,13 +309,14 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | A box typed the wrong way round was stored that way, and Lara walked through the object | The values are put in order when you press OK |
 | new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |
 | fix | Animation editor: inserting, deleting, pasting or resampling frames left a wrong end frame or moved sounds | The end frame follows the frames. Sounds follow when an animation is resampled or reversed, but not yet when key frames are inserted, deleted, pasted or interpolated. State changes follow only "Resample to the frame rate", so check them after the other edits |
+| fix | Import of an animation from a model: when the name of one bone is the start of another one ("Bone_1" and "Bone_10", "Arm" and "ArmLeft"), a bone could get the movement of the other | Each bone gets the movement with its own name. Names with a prefix or a suffix are still found. When a movement fits several bones, it is left out and the log names them; before, the first of them took it |
 | fix | Buttons at the end of a row were cut off in a narrow main window, mesh editor or animation editor | They go on in a second row |
 | behaves differently | The side columns of the main window could be 150 wide | At least 190 |
 | behaves differently | The static editor and the animation editor could not be made lower than a small screen | 700 x 500 and 906 x 600; what does not fit scrolls |
 | fix | Mesh editor: button widths changed with the mode, and "all textures of the wad" was hidden | Fixed places, all visible |
 | fix | Skeleton editor: OK after the warning about an unbalanced mesh tree dropped every edit | OK saves, Cancel goes back to the editor |
 | behaves differently | The static, sprite and skeleton editors dropped edits on Cancel or X | They ask first, if something was changed |
-| fix | Animation editor: undo after animations were deleted could overwrite another animation | Deleting an animation clears the undo steps. If a filter hides all that are left, it is cleared |
+| fix | Animation editor: undo after animations were deleted could overwrite another animation | Undo puts the deleted animations back first, with the links to them. If a filter hides all that are left, it is cleared |
 | fix | Animation editor: with the state changes or the commands window open, picking another animation wrote old values back | The windows show the new values. Rows that were not saved there are dropped when the list of animations changes |
 | behaves differently | "Convert to Tomb Engine" left out objects without a slot, animated texture sets and notes without a word, and replaced a wad with unsaved changes | It names what will be missing and asks. It also asks about unsaved changes |
 | fix | WadTool did not start when the remembered reference project was damaged or in use | It starts and names the file |
@@ -207,12 +326,22 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | Animation editor: undo of a change to an animation that the filter hides did not show it | The filter is cleared and the animation is selected |
 | fix | Slot window: a search took the selection away, and it did not come back | The chosen slot is selected again |
 | fix | State changes window: after Tab, a number was lost when you clicked another window, picked another animation or closed the window | It is saved when you leave its cell |
+| fix | State changes window: OK or Apply without a change left an undo step that did nothing, and the editor asked to save | Nothing changes: no step, no question, and what was undone can still be redone |
+| fix | State changes window: undo in the animation editor while a number was still typed there emptied the redo list | The number is dropped, and redo works |
 | fix | Closing the commands window of an animation with X dropped the changes without a word | It asks whether to save them |
 | fix | Closing the animation editor, also with OK, lost open changes of the commands window. A number typed without Enter was lost there too | OK saves them. X and Cancel ask |
 | fix | Skeleton, static object, sprite, mesh and animation editors: a number typed without Enter was lost when you closed the window with X, without a question | It counts, so the question about unsaved changes comes |
 | fix | The commands window selected nothing after another animation was picked | It selects the first command |
 | fix | Animation editor: Up and Down jumped to the first or last frame while a list had the keyboard | They move through the list |
 | fix | Animation editor: after a save, the next numbers typed for the same bone were lost without a question, and undo took back the saved change with them | They are a change of their own: Save is available again, closing asks, and undo goes back to what was saved |
+| fix | Animation editor: a number that "Insert (n) frames after current one", "Delete every (n)th frame" or "Resample animation" refused left an undo step that did nothing, and the editor asked to save | Nothing changes: no step, no question, and what was undone can still be redone |
+| fix | Animation editor: undo took back the name, state, numbers, collision box and root motion of an animation together, and after another step, such as "Reverse animation", a change of them had no step at all | Each change is a step of its own. What you type in one field before you leave it or press Enter stays one step |
+| fix | Animation editor: a rotation or position that was typed for one frame and then for several selected ones changed only the first of them, with the values of the other frame | It changes all of them, and is a step of its own |
+| fix | Animation editor: a change of the blend curve could not be undone, and a preset such as "Ease In" was not even saved without another change | A drag, a double click and a preset are one undo step each, and the editor asks to save |
+| fix | Animation editor: adding, pasting, splitting, deleting and cutting animations could not be undone, and deleting one dropped all undo steps. After a batch import that added animations, undo was refused | Each of them is one undo step. It brings back the list, the links between the animations and the selection, and the steps before it stay |
+| fix | Animation editor: a batch import that imported nothing left an undo step that did nothing, and the editor asked to save | Nothing changes |
+| fix | Animated textures window: what you changed there could not be undone, and an earlier undo step of the animated textures was refused after it | It is one undo step after you close the window, also when you opened it from the mesh editor and cancel that |
+| new | Sprite sequence editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Adding, deleting, moving, replacing and aligning sprites are one step each, and so is each alignment field that you type in. The number of steps is the setting of the animation editor |
 | fix | Animation editor: a click on the timeline left the keyboard in the number box that was edited last | The timeline takes it, so its keys work at once |
 | behaves differently | Animation editor: Shift changed rotations, velocities and the collision box in steps of 10 | Steps of 5, and of 16 for positions, as in the classic version |
 | fix | Animation editor: the tooltips of the collision box, transform and blending controls were missing | They are back |
@@ -221,12 +350,25 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | Skeleton editor: the tooltips of the buttons were missing | They are back |
 | fix | Mesh editor: after picking a vertex to remap you had to click the number box first | You can type the number at once |
 | fix | The round handles of a blend curve were drawn over the border and the controls beside it, for example with "Ease In". In the classic version they were cut off there and nearly gone in a corner | The curve keeps a small distance to the border, so a handle is whole and can be grabbed anywhere, also in a corner |
+| new | Skeleton editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Every change of a bone, its mesh or the skin is one step, and so is a drag or what you type in one field. Undoing a deletion brings the angles in the key frames back |
+| fix | Skeleton editor: "Set to all" left out the bones that you had added since you opened the window, and so did "Hide unskinned meshes" | They reach every bone |
+| new | Static editor: no undo. Only Cancel took changes back, and then all of them | Ctrl+Z and Ctrl+Y, and two buttons at the bottom left. Every change of the boxes, the transform, the lights, the mesh and the shattering is one step, and so is a drag or what you type in one field |
+| fix | Skeleton and static editors: "Edit mesh" that you closed with OK and no change counted as a change, so closing the window asked to save | It counts only when the mesh changed |
+| behaves differently | Static editor: vertex colours that "Recalculate normals" changed did not count, so closing the window dropped them without a question | It asks |
+| fix | Mesh editor: selecting another mesh dropped the undo steps of the one before | The steps stay. Undo and redo select the mesh that they change |
+| fix | Mesh editor: hiding a mesh, and replacing a texture in all meshes, could not be undone | Each is one undo step |
+| fix | Mesh editor: when objects share a mesh, undo changed it only in the object that was selected | It changes the mesh in all of them, as the edit did |
 | fix | Mesh editor: the backslash key did not rotate the texture on a US keyboard | It does, with Shift it mirrors |
 | fix | Shift with an arrow key did not extend the selection in the object lists | It does |
 | fix | Shift and a click over a closed group also selected the objects hidden in it, and Delete removed them | Only the rows that you see are selected |
 | fix | The question before a deletion did not say how many objects are selected | It names the number |
 | fix | Sprite sequence editor: sprites could not be dragged to another place | They can, several at once too |
 | fix | Content browser: a search that hid the selected objects took the selection away, and the editor went to the first object of the wads | They stay selected and are shown again after the search |
+| fix | Save wrote over a wad that another program, or a second WadTool, had changed on disk since it was opened, without a word | It asks first. No saves nothing, so you can use Save As and keep both. An agent is refused until you agree |
+| fix | Skeleton editor: setting the light type of a bone and then editing its mesh put the old light type back, and the view did not show the light type | Both are kept and shown |
+| behaves differently | Skeleton editor, Lara with a skin: "Edit mesh" on a bone that shows a part of the skin opened that part, and OK wrote it into Lara | It opens the mesh of the bone itself, usually the placeholder. The skin stays in the view until the mesh of the bone changes |
+| fix | The window that asks for a slot opened without the keyboard in its search box | You can type the search at once |
+| fix | When a wad could not be saved, only a popup with a long technical text told it, and it went away by itself | A message box says which file could not be saved and why, and stays until you close it. The technical details are in the log file |
 
 ## TombIDE
 
@@ -249,6 +391,7 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | List of the logo button: a search lost the selected row, Escape in the empty search box did nothing, and the hint named the wrong key for the projects in the Command Center | The row is selected again, Escape closes the list, and the hint names `project ` |
 | fix | Start page: a search selected the first project that it found, so "Open Selected Project" opened another project than the one you had selected | A search selects nothing. While it hides the selected project the button is off. After the search the project is selected again |
 | fix | Script catalog and problems: the selected row was lost after a search | It is selected again |
+| fix | With two projects open, choosing a layout in the Scripting Studio of one could save its panels over your own layout that was in use in the other | Each project has its own active layout. A project that is opened for the first time still starts in the layout you chose last |
 
 ## All tools
 
@@ -280,6 +423,13 @@ An old level can show these warnings for the first time. The level itself is the
 | fix | SoundTool: the tooltips of the sound parameters were missing | They are back |
 | looks different | The search icon and the cross of a search box were thicker and smaller than the icons of the buttons, and a notice had round outlined signs | They are the same icons as everywhere else |
 | fix | The search icon of the box in the title bar or menu bar was cut off when the window was narrow | It is shown whole |
+| fix | Import and export of models: when the file with your own presets was damaged or in use, they were gone from the list without a word, and saving a new preset overwrote the file | A message says so. A damaged file is kept under another name (`.corrupt-` and the time), and a file in use stays as it is until it can be read |
+| fix | A preset that could not be saved was lost without a word | A message says so |
+| fix | A save replaced the old file before the new one was complete, or wrote straight over it. A full disk, a crash or an error at that moment left a broken file or none. This went for levels, wads, compiled levels, sound catalogs, `.anim` files and the lists of the batch build | The old file stays as it is until the new one is written completely. When a save fails, nothing of the new file is left behind. Only a crash can leave a file whose name ends in `.tmp` |
+| behaves differently | Saving a level or a wad through a symbolic link replaced the link with a file | The link stays, and the file that it points to is replaced |
+| behaves differently | The file of a level or a wad got the access rights of its folder with every save | It keeps its own |
+| behaves differently | A sound catalog or an `.anim` file could be saved into a folder where you may change files but not create any. When the file had a second name (a hard link), the other name showed the change too | Saving needs the right to create a file in the folder, as for levels and wads before. The other name keeps the old content |
+| fix | SoundTool forgot its place when its window was on a monitor left of the main one or above it | The window opens where you left it, and comes back onto the screen when that monitor is gone |
 
 ## Undocked panels and several monitors
 

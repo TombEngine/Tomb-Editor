@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Placeables;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -242,7 +243,6 @@ public partial class ContentBrowserViewModel : ObservableObject
         var previousFilterName = SelectedFilter?.DisplayName;
 
         var gameVersion = settings.GameVersion;
-        bool hasShatterOnStatics = settings.Engine.Wads.HasShatterOnStatics;
 
         _gameVersion = gameVersion;
         _hideInternalObjects = hideInternalObjects;
@@ -316,14 +316,7 @@ public partial class ContentBrowserViewModel : ObservableObject
                 if (!string.IsNullOrEmpty(catalogCategory))
                     item.EffectiveCategories.Add(catalogCategory);
 
-                // Determine if this static is shatterable.
-                // WadStatic.Shatter flag takes priority for TombEngine, otherwise fall back to TrCatalog.IsStaticShatterable.
-                bool isShatterable = TrCatalog.IsStaticShatterable(gameVersion, staticMesh.Id.TypeId);
-
-                if (hasShatterOnStatics && staticMesh.Shatter)
-                    isShatterable = true;
-
-                if (isShatterable && !item.EffectiveCategories.Contains("Shatterable"))
+                if (PlaceableCategories.IsShatterable(gameVersion, staticMesh) && !item.EffectiveCategories.Contains("Shatterable"))
                     item.EffectiveCategories.Add("Shatterable");
 
                 // Also tolerate catalog category string "Shatterable" even if no shatterable flag.

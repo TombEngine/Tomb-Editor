@@ -35,7 +35,7 @@ namespace TombLib.LevelData.IO
             using (var fileStream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 // Nothing can write the file while it is open here.
-                LevelFileStamp file = LevelFileStamp.Read(filename);
+                DiskFileStamp file = DiskFileStamp.Read(filename);
                 Level level = LoadFromPrj2(filename, fileStream, progressReporter,cancelToken, loadSettings);
 
                 level.KnownFile = file;
@@ -809,6 +809,7 @@ namespace TombLib.LevelData.IO
 
             List<KeyValuePair<long, Action<ObjectInstance>>> objectLinkActions = new List<KeyValuePair<long, Action<ObjectInstance>>>();
             Dictionary<long, ObjectInstance> newObjects = new Dictionary<long, ObjectInstance>();
+            var diagonalGhostBlocks = new HashSet<GhostBlockInstance>();
 
             progressReporter?.ReportInfo("Loading rooms");
 
@@ -1120,7 +1121,7 @@ namespace TombLib.LevelData.IO
                         // Comment: this was VERY bad design choice to keep MistLevel/ReflectionLevel separately.
                         // Let's hope people won't be confused on opening their old prj2s.
 
-                        if (val > 0 && room.Properties.LightEffect != RoomLightEffect.Glow)
+                        if (val > 0 && room.Properties.LightEffect != RoomLightEffect.Mist)
                         {
                             room.Properties.LightEffect = RoomLightEffect.Reflection;
                             room.Properties.LightEffectStrength = val;
@@ -1180,7 +1181,7 @@ namespace TombLib.LevelData.IO
                             }));
                     }
                     else if (LoadObjects(chunkIO, id2, levelSettingsIds, obj => room.AddObjectAndSingularPortal(level, obj),
-                            newObjects, room, roomLinkActions, objectLinkActions))
+                            newObjects, room, roomLinkActions, objectLinkActions, diagonalGhostBlocks))
                         return true;
                     else
                         return false;
@@ -1238,6 +1239,11 @@ namespace TombLib.LevelData.IO
                 LegacyRepair.SwapFacesWhereApplicable(newRooms.Values, usesLegacyFloor, usesLegacyCeiling);
             }
 
+            level.RepairMessage = LegacyRepair.ResetGhostBlocksOnDiagonalWalls(level.ExistingRooms, diagonalGhostBlocks);
+
+            if (level.RepairMessage is not null)
+                progressReporter?.ReportWarn(level.RepairMessage);
+
             // Now build the real geometry and update geometry buffers
             ParallelOptions parallelOptions = new ParallelOptions()
             {
@@ -1251,7 +1257,7 @@ namespace TombLib.LevelData.IO
         private static bool LoadObjects(ChunkReader chunkIO, ChunkId idOuter, LevelSettingsIds levelSettingsIds,
             Action<ObjectInstance> addObject, Dictionary<long, ObjectInstance> newObjects,
             Room room, List<KeyValuePair<long, Action<Room>>> roomLinkActions,
-            List<KeyValuePair<long, Action<ObjectInstance>>> objectLinkActions)
+            List<KeyValuePair<long, Action<ObjectInstance>>> objectLinkActions, HashSet<GhostBlockInstance>? diagonalGhostBlocks = null)
         {
             if (idOuter != Prj2Chunks.Objects)
                 return false;
@@ -1811,6 +1817,15 @@ namespace TombLib.LevelData.IO
 
                     addObject(instance);
                     newObjects.TryAdd(objectID, instance);
+                }
+                else if (id3 == Prj2Chunks.ObjectGhostBlockDiagonal)
+                {
+                    if (newObjects.GetValueOrDefault(objectID) is GhostBlockInstance ghostBlock)
+                        diagonalGhostBlocks?.Add(ghostBlock);
+
+                    // Other flags are data of a newer version.
+                    if (LEB128.ReadLong(chunkIO.Raw) != 0)
+                        chunkIO.ReportUnknownData();
                 }
                 else if (id3 == Prj2Chunks.ObjectTrigger)
                 {

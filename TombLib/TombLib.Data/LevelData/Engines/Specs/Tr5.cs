@@ -1,5 +1,7 @@
 #nullable enable
 
+using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -15,6 +17,9 @@ internal static class Tr5
         Version = TRVersion.Game.TR5,
         Name = "TR5",
 
+        // The game reads 14 bits of the texture info of a room face, and 15 bits of that of an object. The catalog says 32767.
+        OwnLimits = new Dictionary<Limit, int> { [Limit.TexInfos] = 16384 },
+
         Rooms = new()
         {
             Types = [RoomType.Normal, RoomType.Water],
@@ -24,13 +29,15 @@ internal static class Tr5
             HasVertexEffects = true,
             HasReverb = true,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
+            PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 14,
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = true,
             HasCold = false,
             HasDamage = false,
-            HasCausticsSwitch = false
+            HasCausticsSwitch = false,
+            HasVerticalPortalsToEveryRoom = false
         },
 
         Sectors = new()
@@ -48,7 +55,8 @@ internal static class Tr5
 
         Lara = new()
         {
-            CanCrawl = true
+            CanCrawl = true,
+            StartsWithCrawling = true
         },
 
         Lights = new()
@@ -66,11 +74,17 @@ internal static class Tr5
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked, CameraInstanceMode.Sniper],
             HasMoveTimer = false,
             HasGlideOut = false,
+            WritesGlideOut = false,
             HasFlybys = static _ => true,
+            MaxFlybySequence = 15,
+            MaxFlybyCameras = 256,
+            MaxTrackingFlybyCameras = 16,
             HasFlybyVignette = true,
+            DrawsFlybyVignette = true,
             CanHideLaraInFlybys = true,
             HasFlybyFadeIn = true,
             HasFlybyFadeOut = true,
+            FlybyStopCamera = FlybyStopCamera.First,
             HasSmoothPause = false,
             HasDepthOfField = false
         },
@@ -87,6 +101,7 @@ internal static class Tr5
             HasBumpMaps = false,
             GetsBumpMaps = true,
             HasDoubleSidedFaces = true,
+            HasFaceForEachSide = false,
             HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static _ => TextureRules.ClassicBlendModes,
@@ -144,7 +159,7 @@ internal static class Tr5
         Wads = new()
         {
             HasTombEngineSlots = false,
-            HorizonSlot = 459,
+            HorizonSlot = 454,
             WaterfallSlots = [410, 411, 412, 413, 414, 415],
             OpticsSlots = [456, 457],
             HasSkinnedMeshes = false,
@@ -166,7 +181,9 @@ internal static class Tr5
         Triggers = new()
         {
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Skeleton, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
-            TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
+            TargetTypes = [.. TriggerRules.ClassicTargetTypes.Where(static type => type != TriggerTargetType.Secret), TriggerTargetType.FlyByCamera],
+            IgnoredTargetTypes = [TriggerTargetType.Secret],
+            MaxFlipMap = null,
             FlipEffects = FlipEffectSet.AnyNumber,
             HasFloodSound = false,
             HasPlugins = false,
@@ -174,7 +191,9 @@ internal static class Tr5
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasFinishTimer = true,
+            HasSignedTimer = false,
+            HasFinishTimer = false,
+            FinishesToNextLevelOnly = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },

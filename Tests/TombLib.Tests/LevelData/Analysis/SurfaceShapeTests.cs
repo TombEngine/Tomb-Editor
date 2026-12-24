@@ -6,6 +6,7 @@ using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.Texturing;
 
 namespace TombLib.Tests.LevelData.Analysis;
 
@@ -126,10 +127,10 @@ public class SurfaceShapeTests
                 surface.SetStepDiagonal(0, sign * 3 * Level.FullClickHeight);
                 SurfaceShape threeClicks = SurfaceShape.Of(surface);
 
-                Assert.IsFalse(level.IsSteep, name);
-                Assert.IsFalse(twoClicks.IsSteep, name + ": two clicks is walkable.");
-                Assert.IsTrue(threeClicks.IsSteep, name + ": three clicks slides, although the main half is level.");
-                Assert.IsTrue(surface.HasSlope(), name + ", as the editor shows it.");
+                Assert.IsFalse(level.IsSteep(Sector.SlopeCalculationMode.Legacy), name);
+                Assert.IsFalse(twoClicks.IsSteep(Sector.SlopeCalculationMode.Legacy), name + ": two clicks is walkable.");
+                Assert.IsTrue(threeClicks.IsSteep(Sector.SlopeCalculationMode.Legacy), name + ": three clicks slides, although the main half is level.");
+                Assert.IsTrue(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), name + ", as the editor shows it.");
                 Assert.AreEqual(sign < 0 ? -768 : 0, threeClicks.Min, name);
                 Assert.AreEqual(sign < 0 ? 0 : 768, threeClicks.Max, name);
             }
@@ -155,6 +156,25 @@ public class SurfaceShapeTests
         Assert.AreEqual(new StepHalfHeights(0, 2 * Click), cell.Floor.StepHalf, "The offsets of the corners of the lower X and Z and of the higher X and Z.");
         Assert.AreEqual(Click, cell.Floor.FlatPartHeight, "The apex is offset by its own corner.");
         Assert.AreEqual(Click, cell.FloorAt(0.25f, 0.75f) - room.Room.Position.Y, 0.01f, "The step half is the plane through its three offset corners.");
+    }
+
+    [TestMethod]
+    public void AGhostBlockWithUnevenOffsetsTiltsTheFlatStepHalfThatLaraCollidesWith()
+    {
+        const int Click = Level.FullClickHeight;
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder room = builder.AddRoom("Ghost", 4, 4)
+            .FloorCorners(1, 1, xnZp: 4 * Click, xpZp: 4 * Click, xpZn: 0, xnZn: 4 * Click, split: DiagonalSplit.XnZp);
+
+        room.GhostBlock(1, 1, new SectorSurface { XnZp = 0, XpZp = 2 * Click, XpZn = Click, XnZn = 3 * Click }, default);
+        SurfaceShape collision = SurfaceShape.CollisionFloor(room.Room.Sectors[1, 1]);
+
+        Assert.AreEqual(new StepHalfHeights(3 * Click, 2 * Click), collision.StepHalf);
+        Assert.AreEqual(Click, collision.FlatPartHeight);
+        Assert.AreEqual(7 * Click, collision.XnZn);
+
+        // The drawn floor is as it was.
+        Assert.IsNull(SurfaceShape.Of(room.Room.Sectors[1, 1].Floor).StepHalf);
     }
 
     [TestMethod]
@@ -220,8 +240,40 @@ public class SurfaceShapeTests
 
         foreach ((SectorSurface surface, bool steep, string name) in floors)
         {
-            Assert.AreEqual(steep, SurfaceShape.Of(surface).IsSteep, name);
-            Assert.AreEqual(steep, surface.HasSlope(), name + ", as the editor shows it.");
+            // In whole clicks the two rules agree.
+            foreach (Sector.SlopeCalculationMode rule in new[] { Sector.SlopeCalculationMode.Legacy, Sector.SlopeCalculationMode.TombEngine })
+            {
+                Assert.AreEqual(steep, SurfaceShape.Of(surface).IsSteep(rule), $"{name}, {rule}");
+                Assert.AreEqual(steep, surface.HasSlope(rule), $"{name}, {rule}, as the editor shows it.");
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(600, 0, true, false)]
+    [DataRow(0, -743, true, false)]
+    [DataRow(744, 0, true, true)]
+    [DataRow(768, 0, true, true)]
+    [DataRow(500, 600, true, true)]
+    [DataRow(512, 512, false, false)]
+    [DataRow(530, 530, true, true)]
+    public void EveryReaderOfASlideFollowsTheRuleOfTheEngine(int riseX, int riseZ, bool slidesByClicks, bool slidesByAngle)
+    {
+        foreach ((TRVersion.Game game, bool slides) in new[] { (TRVersion.Game.TR4, slidesByClicks), (TRVersion.Game.TombEngine, slidesByAngle) })
+        {
+            var builder = new LevelBuilder(game);
+            RoomBuilder room = builder.AddRoom("Slope", 3, 3);
+            room.FloorCorners(1, 1, riseZ, riseX + riseZ, riseX, 0);
+            builder.Build();
+
+            Sector.SlopeCalculationMode rule = room.Room.Level.Settings.Engine.Sectors.SlideRule;
+            SurfaceTriangles triangles = SurfaceTriangles.Of(room.Room, 1, 1, floor: true)!;
+            int steepFaces = FaceSelector.Select(room.Room, new RectangleInt2(1, 1, 1, 1), new FaceRule(FaceSurfaces.Floor, FaceSlope.Steep)).Count;
+
+            Assert.AreEqual(slides, room.Room.Sectors[1, 1].Floor.HasSlope(rule), $"{game}: the surface.");
+            Assert.AreEqual(slides, MovementRules.IsSlope(new RoomCell(room.Room, 1, 1)), $"{game}: the routes of Lara.");
+            Assert.AreEqual(slides, triangles.First.IsSteep && triangles.Second.IsSteep, $"{game}: the triangles.");
+            Assert.AreEqual(slides, steepFaces > 0, $"{game}: the steep faces to texture.");
         }
     }
 }

@@ -10,6 +10,7 @@
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:vm="clr-namespace:WadTool.Features.Dialogs.SpriteSequenceEditor"
+	xmlns:wadControls="clr-namespace:WadTool.Controls"
 	d:DataContext="{d:DesignInstance Type=vm:SpriteSequenceEditorWindowViewModel}"
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
@@ -18,23 +19,24 @@
 
 	<DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
-		<!--  OK / Cancel  -->
-		<spaced:SpacedStackPanel
-			DockPanel.Dock="Bottom"
-			Margin="0,8,0,0"
-			HorizontalAlignment="Right"
-			Orientation="Horizontal"
-			Spacing="{StaticResource Metric_MediumThicknessWidth}">
-			<Button
-				Width="80"
-				Command="{Binding ConfirmCommand}"
-				Content="{tombLib:Localize ~Common.OK}" />
-			<Button
-				Width="80"
-				Command="{Binding CancelCommand}"
-				Content="{tombLib:Localize ~Common.Cancel}"
-				IsCancel="True" />
-		</spaced:SpacedStackPanel>
+		<!--  Undo / Redo, OK / Cancel  -->
+		<DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" LastChildFill="False">
+			<wadControls:UndoButtons DataContext="{Binding History}" />
+			<spaced:SpacedStackPanel
+				DockPanel.Dock="Right"
+				Orientation="Horizontal"
+				Spacing="{StaticResource Metric_MediumThicknessWidth}">
+				<Button
+					Width="80"
+					Command="{Binding ConfirmCommand}"
+					Content="{tombLib:Localize ~Common.OK}" />
+				<Button
+					Width="80"
+					Command="{Binding CancelCommand}"
+					Content="{tombLib:Localize ~Common.Cancel}"
+					IsCancel="True" />
+			</spaced:SpacedStackPanel>
+		</DockPanel>
 
 		<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}" ColumnDefinitions="*,Auto">
 			<!--  ========================  LEFT: sprite preview  ========================  -->
@@ -188,6 +190,7 @@
 						PreviewMouseMove="OnSpritesMouseMove"
 						RowHeight="50"
 						SelectedItem="{Binding SelectedSprite, Mode=TwoWay}"
+						SelectionChanged="OnSpritesSelectionChanged"
 						SelectionMode="Extended"
 						SelectionUnit="FullRow">
 						<DataGrid.InputBindings>

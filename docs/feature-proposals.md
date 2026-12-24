@@ -14,12 +14,13 @@ phases and a design that the owner approves first.
 | 1 | Fast lighting in large rooms | medium | yes | now, no refactor needed |
 | 2 | Animation import fault, then animation and whole model export | small, then medium | yes | now |
 | 3 | A panel with the problems of the level | medium | yes | now |
-| 4 | Ghost blocks on diagonal walls | small | yes | after the engine rules |
+| 4 | Ghost blocks on diagonal walls | small | yes | done |
 | 5 | Ghost blocks that are diagonal steps or walls themselves | medium | yes | after 4 |
 | 6 | Fog in the 3D view | medium | yes | after the engine rules |
 | 7 | Animated textures in the 3D view | medium | yes | after the engine rules |
 | 8 | Position keyframes for every mesh | medium here, small in the engine | not yet: the engine has no support | backlog (owner decision, 2026-12-22) |
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now | with the detail geometry, if at all |
+| 10 | Hide and show objects, one by one or as a named group | small, then medium | yes | after the refactor of `EditorActions` |
 
 "The engine rules" is the planned refactor that puts the differences between the engines in one place. Items 4 to 8 change
 the compilers or behave differently per engine, so they would add to the scattered version checks or collide with that work.
@@ -107,21 +108,21 @@ visible crack ([agent-bridge-report-2.md](agent-bridge-report-2.md), 7); a panel
 
 ## 4 and 5. Diagonal ghost blocks (#774)
 
-**What happens today** (read in the code, not tried in the game). On a diagonal *step* a ghost block can be placed, drawn and compiled, but it moves both halves
-together. On a diagonal *wall* it is refused (`ObjectServices.AddGhostBlocks`, `GhostBlockInstance.Editable`), although the
-compiler code for the open half already adds its heights. A ghost block on a plain sector cannot be diagonal at all.
+**What works:** on a diagonal *step* a ghost block moves both halves together. On a diagonal *wall* it moves the floor and
+ceiling of the open half; the offset of the corner in the solid half is kept without effect
+(`GhostBlockInstance.IsHiddenCorner`). Full walls are refused. A ghost block on a plain sector cannot be diagonal at all.
 
-**Step 4, small:** allow ghost blocks on sectors with a diagonal wall; they move the open half. Full walls stay refused.
+A level file marks a ghost block with offsets on a diagonal wall with the chunk `TeGhostDiag` beside `TeGhost2`. Without the mark
+the file is from a version where it had no effect, and the loader sets its offsets to zero with a message
+(`LegacyRepair.ResetGhostBlocksOnDiagonalWalls`). The flags of the chunk are the place for the diagonal of its own below.
 
 **Step 5, medium:** give the ghost block a diagonal of its own, with separate heights for the two halves and the choice of a
 wall for one of them. The collision formats of all engines can hold it, because it is what a real diagonal step compiles
-to. It needs a new chunk in the level file (older editors would lose it, so the old chunk is still written when no diagonal is
-used), handles for the two corners on the diagonal, undo, the transform of rooms, and the agent commands.
+to. It needs flags and data in the chunk `TeGhostDiag` of the level file (older editors show the ghost block without it),
+handles for the two corners on the diagonal, undo, the transform of rooms, and the agent commands.
 
-**Fix along with it:** the pathfinding generator reads the offsets of a ghost block as heights
-([pathfinding.md](pathfinding.md), quirk 1).
-
-**Question:** when the sector is already split along the other diagonal, the engines cannot hold both. Refuse it?
+**Decided:** when the sector is already split along the other diagonal, the engines cannot hold both. It is allowed, with a warning.
+The diagonal buttons and the context menu work on a selected ghost block as they do on a floor, a ceiling and a wall.
 
 ## 6. Fog (#42, #702)
 
@@ -185,13 +186,41 @@ delay that is felt. A partial build would need a new way to number the vertices,
 compilers rely on. If the detail geometry ([detail-geometry.md](detail-geometry.md)) multiplies the faces, measure again: its
 first phase cleans up exactly this code.
 
+## 10. Hide and show objects, and visibility groups
+
+The owner wants both together (2026-12-23), after the example of the visgroups of the Hammer editor. Today only whole kinds of
+objects can be hidden, and imported geometry with a switch of its own.
+
+**Phase 1, hide and show** (#891, small). "Hide selected", "Hide unselected" and "Show all", in the menu, as commands with
+shortcuts and in the right-click menu. View state only: nothing is saved, and it is no undo step.
+
+**Phase 2, groups** (medium).
+
+- **A small panel "Visibility groups"** that docks like the others: a list with a check box, the name, a color and the number of
+  objects. One click hides or shows a group. Double click selects its objects. New, rename and delete are there too.
+- **Adding objects** goes by the selection: right-click, "Add to group", with the names and "New group...", or dropping the
+  selection on a group. A field in the windows of the objects can follow; it would have to be in every one of them, so it is not
+  the main way.
+- **An object can be in several groups**, as in Hammer. It is hidden when one of its groups is hidden.
+- **Hidden objects** are not drawn, not clicked, and not caught by a selection rectangle. The object list shows them grayed out.
+  Selecting one there, or by a search, shows it for as long as it is selected.
+- **Hidden is not left out.** A hidden object is compiled as always, so nobody loses objects by forgetting a check box. #787 asks for
+  groups that are left out of the level; that is a second switch of the group, "Not in the game", with a line in the compile log.
+- **Saved in the level:** the groups, their members and which are hidden, in a chunk that is written only when there are groups, so
+  all other levels keep their bytes. An older editor skips the chunk and says that it found data it does not know; saving there
+  loses the groups.
+- Changing the groups is an undo step, hiding and showing is not. Copied objects stay in their groups within one level.
+- Agents get the groups as commands: list, create, add, remove, show and hide.
+
+**Questions for the owner:** should rooms go into the groups too, as Hammer does with everything in the map? And does the state
+"hidden" belong in the level, or only to the computer of the person who hid it?
+
 ## Other improvements for level designers
 
 From the open issues and from what is missing next to the ideas above.
 
 **Worth doing before a refactor** (contained, no dependency):
 
-- **Hide and show objects** (#891): hide the selected ones, show all again. View state only, nothing is saved. Small.
 - **Direction of an object** (#1290): an arrow for rolling balls and the hinge side of trapdoors. Small.
 - **Import only the frames of an animation** (#662), keeping state changes and commands. Small; fits item 2.
 - **Resize a model** in WadTool (#917). Medium: meshes, joints, keyframes and collision together.
@@ -201,7 +230,7 @@ From the open issues and from what is missing next to the ideas above.
 **After the refactor of `Room`:**
 
 - **Linked rooms** (#1105): rooms that are always drawn together. Needs the engine too.
-- **Moving objects to another room** (#46) and **grouping objects** (#787).
+- **Moving objects to another room** (#46) and **grouping objects** (#787), as far as item 10 does not cover it.
 - **Play from here:** start the game at the selected sector. "Build and play" of Tomb Editor and `level.play` already start TombEngine
   straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled with Lara at the
   selected sector needs no change of the engine. Large value for every test of a level. Medium. It does not have to wait for

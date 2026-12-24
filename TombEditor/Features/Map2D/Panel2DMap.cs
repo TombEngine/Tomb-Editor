@@ -55,6 +55,7 @@ namespace TombEditor.Features.Map2D
         private VectorInt2 _insertionCurrentOffset;
         private Point _startMousePosition;
         private VectorInt3 _overallDelta;
+        private VectorInt3 _movedDelta; // How far the rooms really moved: a drag with Ctrl moves no room, it copies them.
         private bool _viewInitialized;
 
         // Keyboard navigation (replicates the previous MovementTimer acceleration).

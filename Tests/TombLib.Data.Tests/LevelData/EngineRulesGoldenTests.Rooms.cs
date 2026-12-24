@@ -2,7 +2,9 @@ using System.IO;
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
+using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.Lighting;
@@ -110,11 +112,14 @@ public partial class EngineRulesGoldenTests
             RoomBuilder room = RoomIn(game).Floor(new RectangleInt2(2, 2, 2, 2), 128);
             return new WholeClicksCheck().Run(room.Room.Level).Any();
         });
+        table.Ask("does the engine let Lara crawl", static game => EngineSpec.Of(game).Lara.CanCrawl);
         table.Ask("can Lara crawl", static game => MovementProfile.Default.ForGame(game).CanCrawl);
         table.Ask("lowest passage that Lara gets through, in units", static game => MovementProfile.Default.ForGame(game).LeastHeight);
 
         table.Section("Slides: the smallest rise over one sector, in units, that counts as a slide");
-        table.Ask("asked of the surface of a sector", static game => SmallestSlide(game, static (room, _) => room.Sectors[1, 1].Floor.HasSlope()));
+        table.Ask("asked of the surface of a sector", static game => SmallestSlide(game, static (room, _) => room.Sectors[1, 1].Floor.HasSlope(room.Level.Settings.Engine.Sectors.SlideRule)));
+        table.Ask("asked of the shape that Lara collides with", static game => SmallestSlide(game, static (room, _) => MovementRules.IsSlope(new RoomCell(room, 1, 1))));
+        table.Ask("asked of a triangle of the floor", static game => SmallestSlide(game, static (room, _) => SurfaceTriangles.Of(room, 1, 1, floor: true)!.First.IsSteep));
         table.Ask("asked by the mark for illegal slopes, against a wall", static game => SmallestSlide(game, static (room, _) => room.IsIllegalSlope(1, 1)));
         table.AskEach("asked of the direction of a slide, by the rule {0}", Enum.GetValues<Sector.SlopeCalculationMode>(),
             static (game, mode) => SmallestSlide(game, (room, _) => room.Sectors[1, 1].GetFloorTriangleSlopeDirections(mode).Any(static direction => direction != Direction.None)));

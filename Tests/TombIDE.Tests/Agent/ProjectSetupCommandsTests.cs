@@ -88,7 +88,7 @@ public class ProjectSetupCommandsTests
 			if (!opens)
 				File.Delete(result.Project.FilePath);
 
-			return result with { BackupFolder = "The Backup", Prj2FilesUpdated = 3, Failures = [new Prj2UpdateFailure("Locked.prj2", "It is in use.")] };
+			return result with { BackupFolder = "The Backup", Prj2FilesUpdated = 3, Failures = [new Prj2UpdateFailure("Locked.prj2", "It is in use.")], Repairs = [new Prj2Repair("Old.prj2", "It was changed.")] };
 		});
 
 		using var runner = new AgentCommandRunner(new ProjectSetupCommands(_parts.Shell, importer, new ProjectFolderService(_parts.Documents), _parts.StatusBar, _parts.Text));
@@ -98,6 +98,7 @@ public class ProjectSetupCommandsTests
 			ImportProjectAnswer imported = await runner.ReadAsync<ImportProjectAnswer>(AgentCommandIds.ImportProject, new ImportProjectArguments(game.Root), cancellation.Token);
 
 			Assert.AreEqual("The Backup", imported.BackupFolder);
+			CollectionAssert.AreEqual(new[] { "Old.prj2: It was changed." }, imported.Repairs.ToArray());
 			Assert.AreEqual(_parts.Shell.ActiveSession?.ProjectFile, imported.Project.ProjectFile);
 
 			return;
@@ -108,6 +109,7 @@ public class ProjectSetupCommandsTests
 		StringAssert.Contains(refusal, "The Backup");
 		StringAssert.Contains(refusal, "3 .prj2 files were changed");
 		StringAssert.Contains(refusal, "Locked.prj2: It is in use.");
+		StringAssert.Contains(refusal, "Old.prj2: It was changed.");
 		StringAssert.Contains(refusal, "projects.open");
 	}
 

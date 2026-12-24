@@ -27,27 +27,13 @@ namespace TombLib.LevelData.IO
             public bool FilterLevelSettings;
         }
 
-        public static void SaveToPrj2(string filename, Level level, Filter? filter = null)
+        public static void SaveToPrj2(string filename, Level level)
         {
-            // We save first to a temporary memory stream
+            // The chunk writer goes back for the size of every chunk, which is slow in a file, so the level is put together in memory.
             using (var stream = new MemoryStream())
             {
                 SaveToPrj2(stream, level);
-
-                // Save to temporary file as well, so original prj2 won't vanish in case of crash
-                var tempName = filename + ".tmp";
-                if (File.Exists(tempName)) File.Delete(tempName);
-
-                stream.Seek(0, SeekOrigin.Begin);
-                using (var writer = new BinaryWriter(new FileStream(tempName, FileMode.Create, FileAccess.Write, FileShare.None)))
-                {
-                    var buffer = stream.ToArray();
-                    writer.Write(buffer, 0, buffer.Length);
-                }
-
-                // Save successful, write temp file over original (if exists)
-                if (File.Exists(filename)) File.Delete(filename);
-                File.Move(tempName, filename);
+                SafeFileWriter.Write(filename, stream.WriteTo);
             }
         }
 
@@ -866,10 +852,11 @@ namespace TombLib.LevelData.IO
                                 chunkIO.Raw.Write(instance.Properties.ReflectLights);
                             }
                         });
-                    else if (o is GhostBlockInstance)
+                    else if (o is GhostBlockInstance ghostBlock)
+                    {
                         using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectGhostBlock2, LEB128.MaximumSize2Byte))
                         {
-                            var instance = (GhostBlockInstance)o;
+                            var instance = ghostBlock;
                             LEB128.Write(chunkIO.Raw, objectInstanceLookup.TryGetOrDefault(instance, -1));
                             LEB128.Write(chunkIO.Raw, instance.Area.X0);
                             LEB128.Write(chunkIO.Raw, instance.Area.Y0);
@@ -882,6 +869,17 @@ namespace TombLib.LevelData.IO
                             LEB128.Write(chunkIO.Raw, instance.Ceiling.XpZn);
                             LEB128.Write(chunkIO.Raw, instance.Ceiling.XpZp);
                         }
+
+                        // Files without this chunk are from versions where a ghost block on a diagonal wall had no effect (see LegacyRepair).
+                        if (ghostBlock.HasOffsets && ghostBlock.Sector.IsDiagonalWall)
+                        {
+                            using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectGhostBlockDiagonal, LEB128.MaximumSize1Byte))
+                            {
+                                LEB128.Write(chunkIO.Raw, objectInstanceLookup.TryGetOrDefault(ghostBlock, -1));
+                                LEB128.Write(chunkIO.Raw, 0);
+                            }
+                        }
+                    }
                     else if (o is VolumeInstance)
                         using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectTriggerVolume4, LEB128.MaximumSize2Byte))
                         {

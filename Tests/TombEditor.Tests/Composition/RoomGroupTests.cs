@@ -282,7 +282,7 @@ public class RoomGroupTests
             (RoomCommandIds.Merge, "{\"rooms\": [0, 3]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
             (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 0, \"z0\": 2, \"x1\": 0, \"z1\": 4}, \"depth\": 100000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
             (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 254}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 30}", Characterization.Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 29"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 31}", Characterization.Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 30"),
             (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 100}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
             (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"down\", \"depth\": 1000000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
             (RoomCommandIds.Delete, "{\"rooms\": []}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one room"),
@@ -702,12 +702,12 @@ public class RoomGroupTests
         Assert.IsFalse(noMoved);
         Assert.IsTrue(noLocked);
 
-        // The question answered with Yes: the room is unlocked and the command ends, as it always did; the next move goes.
+        // The question answered with Yes: the room is unlocked and moves.
         (string[] yesToasts, int yesQuestions, bool yesMoved, bool yesLocked) = RunLockedMove(small: false, answer: MessageBoxOutcome.Yes);
 
         Assert.AreEqual(0, yesToasts.Length, string.Join("; ", yesToasts));
         Assert.AreEqual(1, yesQuestions);
-        Assert.IsFalse(yesMoved, "Unlocking ends the command.");
+        Assert.IsTrue(yesMoved, "The question says that the command continues.");
         Assert.IsFalse(yesLocked);
     }
 

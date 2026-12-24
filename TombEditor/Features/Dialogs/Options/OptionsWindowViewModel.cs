@@ -361,7 +361,7 @@ namespace TombEditor.Features.Dialogs.Options
                     Num("Opt_Editor_UndoDepth", GeneralSettings.UndoDepth, 1, 1000)),
                 Group(Loc("Group_Defaults"),
                     Combo("Opt_Editor_DefaultProjectGameVersion", GeneralSettings.DefaultGameVersion, gameVersions),
-                    Num("Opt_Editor_DefaultNewRoomSize", GeneralSettings.DefaultNewRoomSize, 3, 31),
+                    Num("Opt_Editor_DefaultNewRoomSize", GeneralSettings.DefaultNewRoomSize, 3, 32),
                     Bool("Opt_Editor_GridNewRoom", GeneralSettings.GridNewRoom),
                     Bool("Opt_Editor_RespectFlybyPatchOnPrjImport", GeneralSettings.RespectFlybyPatchOnPrjImport),
                     Bool("Opt_Editor_UseHalfPixelCorrectionOnPrjImport", GeneralSettings.UseHalfPixelCorrectionOnPrjImport)),

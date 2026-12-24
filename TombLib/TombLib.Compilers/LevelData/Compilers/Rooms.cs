@@ -26,6 +26,8 @@ namespace TombLib.LevelData.Compilers
         private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<tr_room_portal, PortalInstance> _portalRemapping = new Dictionary<tr_room_portal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
+        private int _unknownFootstepSectors;
+        private Room _firstUnknownFootstepRoom;
 
         private void BuildRooms()
         {
@@ -42,10 +44,26 @@ namespace TombLib.LevelData.Compilers
                 _roomUnmapping.Add(room);
             }
 
+            if (_fileEngine.OwnLimits.TryGetValue(Limit.RoomMaxCount, out int maxRooms))
+            {
+                if (_roomUnmapping.Count > maxRooms)
+                    _progressReporter.ReportWarn("Level has " + _roomUnmapping.Count + " rooms, but " + _fileEngine.Name + " has room for " + maxRooms + ". The game may crash, above all when it is saved.");
+
+                var highRooms = _sortedRooms.Skip(maxRooms).Where(r => r != null).ToList();
+
+                if (highRooms.Count > 0)
+                    _progressReporter.ReportWarn("Level has " + highRooms.Count + " rooms in slots above " + (maxRooms - 1) + ", the first of them is '" + highRooms[0] + "'. A script that names such a room, or a trigger or a script that names a static mesh in it, may find another one.");
+            }
+
+            ReportFlipMaps();
+
             _staticsTable = new Dictionary<StaticInstance, int>(ReferenceEqualityComparer.Instance);
 
             foreach (var room in _roomRemapping.Keys)
                 _tempRooms.Add(room, BuildRoom(room));
+
+            if (_unknownFootstepSectors > 0)
+                _progressReporter.ReportWarn(_unknownFootstepSectors + " sectors have a footstep sound that " + _level.Settings.Engine.Name + " does not have, the first of them in room '" + _firstUnknownFootstepRoom + "'. The game plays another sound there. Give their textures a sound that the Texture sounds window offers.");
 
             // Remove WaterScheme values for water rooms
             Parallel.ForEach(_tempRooms.Values, (tr_room trRoom) => { if ((trRoom.Flags & 0x0001) != 0) trRoom.WaterScheme = 0; });
@@ -147,8 +165,9 @@ namespace TombLib.LevelData.Compilers
             tr_color roomAmbientColor = PackColorTo24Bit(room.Properties.AmbientLight);
 
             int maxDimensions = _limits[Limit.RoomDimensions];
-            if (room.NumXSectors >= maxDimensions || room.NumZSectors >= maxDimensions)
-                _progressReporter.ReportWarn("Room '" + room + "' is very big! Rooms bigger than " + maxDimensions + " sectors per side may cause trouble with rendering.");
+            if (room.NumXSectors > maxDimensions || room.NumZSectors > maxDimensions)
+                _progressReporter.ReportWarn("Room '" + room + "' has " + room.NumXSectors + " by " + room.NumZSectors + " sectors, but " + _level.Settings.Engine.Name + " has room for " + maxDimensions +
+                    " on a side, the border walls included. In the game its far walls turn up on the wrong side of the room. Make the room smaller or split it.");
 
             var newRoom = new tr_room
             {
@@ -199,7 +218,11 @@ namespace TombLib.LevelData.Compilers
                     newRoom.Flags |= 0x0001;
                     break;
                 case RoomType.Quicksand:
-                    newRoom.Flags |= _format.QuicksandRoomFlag;
+                    // TRX has quicksand in games whose file format is the one of an engine without it
+                    if (_level.Settings.Engine.Rooms.Types.Contains(RoomType.Quicksand))
+                        newRoom.Flags |= _format.QuicksandRoomFlag;
+                    else
+                        _progressReporter.ReportWarn("Room '" + room + "' is a quicksand room, but " + _level.Settings.Engine.Name + " has no quicksand. Lara moves in it as in a dry room. Choose another room type.");
                     break;
                 case RoomType.Rain:
                     if (roomRules.Types.Contains(RoomType.Rain)) newRoom.Flags |= 0x0800;
@@ -578,10 +601,6 @@ namespace TombLib.LevelData.Compilers
 
                 // Check for the limits reached
 
-                int maxVertexCount = _limits[Limit.RoomVertexCount];
-                if (roomVertices.Count >= maxVertexCount)
-                    _progressReporter.ReportWarn("Room '" + room.Name + "' has too many vertices (limit is " + maxVertexCount + ")! Try to remove some imported geometry objects.");
-
                 int maxPolyCount = _limits[Limit.RoomFaceCount];
                 int numPolygons  = roomQuads.Count + roomTriangles.Count;
                 if (numPolygons > maxPolyCount)
@@ -757,6 +776,12 @@ namespace TombLib.LevelData.Compilers
                         });
                     }
 
+                // The sprites have vertices too, so this limit is checked behind them
+                int maxVertexCount = _limits[Limit.RoomVertexCount];
+                if (roomVertices.Count > maxVertexCount)
+                    _progressReporter.ReportWarn("Room '" + room.Name + "' has " + roomVertices.Count + " vertices, but " + _level.Settings.Engine.Name + " has room for " + maxVertexCount +
+                        ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it.");
+
                 newRoom.Vertices = roomVertices;
                 newRoom.Quads = roomQuads;
                 newRoom.Triangles = roomTriangles;
@@ -915,6 +940,25 @@ namespace TombLib.LevelData.Compilers
                 _progressReporter.ReportWarn("Room '" + room + "' has more than " + lightLimit + " dynamic lights (count is " + lightCount + "). This may cause crashes.");
         }
 
+        private void ReportFlipMaps()
+        {
+            if (_level.Settings.Engine.Triggers.MaxFlipMap is not { } maxFlipMap)
+                return;
+
+            if (_level.Settings.Engine.Rooms.MaxFlipGroup(_level.Settings) == 0)
+            {
+                int flipMaps = _roomUnmapping.Where(room => room.AlternateRoom != null).Select(room => room.AlternateGroup).Distinct().Count();
+
+                if (flipMaps > 1)
+                    _progressReporter.ReportWarn("The rooms have " + flipMaps + " different flip maps, but " + _level.Settings.Engine.Name + " flips all rooms with a flip room together. Plan the level so that they can all flip at once.");
+
+                return;
+            }
+
+            foreach (Room room in _roomUnmapping.Where(room => room.AlternateRoom != null && room.AlternateGroup > maxFlipMap))
+                _progressReporter.ReportWarn("Room '" + room + "' has the flip map " + room.AlternateGroup + ", but " + _level.Settings.Engine.Name + " has room for 0 to " + maxFlipMap + " only. The trigger that flips it changes other data of the game. Give the room and its triggers a flip map from 0 to " + maxFlipMap + ".");
+        }
+
         private void ConvertSectors(Room room, tr_room newRoom)
         {
             newRoom.Sectors = new tr_room_sector[room.NumXSectors * room.NumZSectors];
@@ -927,7 +971,16 @@ namespace TombLib.LevelData.Compilers
                     var compiledSector = new tr_room_sector();
 
                     if (_format.SharesBoxWithFootStepSound)
-                        compiledSector.BoxIndex = (ushort)(0x7ff0 | (0xf & (short)SectorFootstep.Of(room, x, z)));
+                    {
+                        TextureFootStep.Type sound = SectorFootstep.Of(room, x, z);
+                        compiledSector.BoxIndex = (ushort)(0x7ff0 | (0xf & (short)sound));
+
+                        if (sound > _level.Settings.Engine.Textures.LastFootStepSound && !sector.IsAnyWall)
+                        {
+                            _unknownFootstepSectors++;
+                            _firstUnknownFootstepRoom ??= room;
+                        }
+                    }
                     else
                         compiledSector.BoxIndex = 0xffff;
                     compiledSector.FloorDataIndex = 0;

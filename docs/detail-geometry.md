@@ -4,6 +4,8 @@ Status: roadmap sketch, not an implementation plan; it comes after the agent wor
 TombEngine (TEN) first. Written from the code of Tomb Editor and TombEngine, with the classic logic checked against
 TRX (LostArtefacts). The published fork was not read, so nothing here comes from it or depends on it.
 Anything marked **(guess)** has not been checked in code.
+Brushes, splits, animated textures on cut faces and painting are continued in
+[freeform-geometry.md](freeform-geometry.md); its section 8 lists what is outdated here.
 
 ## 1. Short answer
 
@@ -341,6 +343,7 @@ it behaves the same way if the overlays are drawn after the base.
 
 ## 9. Texturing and painting
 
+- **Changed since:** single cells can have their own texture, see [face-overlays.md](face-overlays.md), "Finer faces".
 - **Base texture:** one `TextureArea` per base triangle, interpolated over the patch, as today. No per-cell UV editing:
   that is where "awkward UVs" come from, and the sector stays the unit of texturing. Strong offsets stretch the
   texture. This is acceptable for moderate offsets, and the deviation tint (§10) makes it visible.
@@ -417,6 +420,7 @@ on their own.
    with a limit (±64?) and a fit command" acceptable? Lara's feet will sink into or float over bumps by up to the
    limit.
 2. **Floors and ceilings only?** Walls stay with imported geometry. Is that enough for what the fork's users do?
+   Answer: no, walls are needed. See [freeform-geometry.md](freeform-geometry.md), section 14.
 3. **Maximum level:** is 8×8 (128 units) enough? The budget and relight time grow with the square of the level.
 4. **Soft paint blends need a TEN change** (vertex alpha). Is the TEN team willing? Until then, cell-hard edges plus
    transition tiles.

@@ -202,7 +202,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		s_logger.Info("An agent created the level {0} in {1}.", result.Level.Name, session.Name);
 
-		return await FinishAsync(session, result.Project, result.Level, result.Registration, []).ConfigureAwait(true);
+		return await FinishAsync(session, result.Project, result.Level, result.Registration, [], []).ConfigureAwait(true);
 	}
 
 	private async Task<LevelChangeResult> ImportAsync(ImportLevelArguments arguments, CommandContext context, CancellationToken cancellationToken)
@@ -249,14 +249,15 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		s_logger.Info("An agent imported the level {0} into {1}.", result.Level.Name, session.Name);
 
 		string[] failures = [.. result.Failures.Select(static failure => Path.GetFileName(failure.FilePath) + ": " + failure.Message)];
+		string[] repairs = [.. result.Repairs.Select(static repair => Path.GetFileName(repair.FilePath) + ": " + repair.Message)];
 
-		return await FinishAsync(session, result.Project, result.Level, result.Registration, failures).ConfigureAwait(true);
+		return await FinishAsync(session, result.Project, result.Level, result.Registration, failures, repairs).ConfigureAwait(true);
 	}
 
 	// The level is there whatever the scripts do: a studio that cannot register it is said in the answer, as the page tells the user and keeps the level. For the same reason a cancellation that
 	// comes now neither leaves the scripts out nor hides the answer.
 	// The Level Manager lists it before the answer, as after the pages, so that a command that follows (levels.build) finds its row.
-	private static async Task<LevelChangeResult> FinishAsync(ProjectSessionViewModel session, Project project, ProjectLevel level, ScriptRegistration? registration, IReadOnlyList<string> failures)
+	private static async Task<LevelChangeResult> FinishAsync(ProjectSessionViewModel session, Project project, ProjectLevel level, ScriptRegistration? registration, IReadOnlyList<string> failures, IReadOnlyList<string> repairs)
 	{
 		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
 			await page.List.ReloadFromAsync(project, level.Directory).ConfigureAwait(true);
@@ -286,7 +287,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		LevelScriptResult script = await ReadScriptOrNothingAsync(session, level.Name, CancellationToken.None).ConfigureAwait(true);
 
-		return new LevelChangeResult(DescribeIn(project, level), script, problem, failures, AgentProjects.Fingerprint(project));
+		return new LevelChangeResult(DescribeIn(project, level), script, problem, failures, repairs, AgentProjects.Fingerprint(project));
 	}
 
 	private async Task<LevelRenameAnswer> RenameAsync(RenameLevelArguments arguments, CommandContext context, CancellationToken cancellationToken)

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Wad.Catalog;
 
@@ -13,11 +14,16 @@ internal static class Trng
         Version = TRVersion.Game.TRNG,
         Name = "TRNG",
 
+        // Rooms and script IDs of rooms have 512 places in the engine, fewer than the catalog of its game says. The limits that only TR4 has do not count here.
+        OwnLimits = new Dictionary<Limit, int> { [Limit.RoomMaxCount] = 512 },
+
         Rooms = Tr4.Spec.Rooms with
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand, RoomType.Rain, RoomType.Snow],
             HasCold = true,
-            HasDamage = true
+            HasDamage = true,
+            MaxFlipGroup = static _ => 14,
+            MaxFlipGroupInRoomPanel = 14
         },
 
         Lights = Tr4.Spec.Lights with
@@ -27,12 +33,19 @@ internal static class Trng
 
         Cameras = Tr4.Spec.Cameras with
         {
+            ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),
             HasMoveTimer = true,
-            HasGlideOut = true
+            MaxFlybySequence = CameraRules.MaxFlybyNumber,
+            MaxFlybyCameras = null,
+            MaxTrackingFlybyCameras = null,
+            HasGlideOut = true,
+            WritesGlideOut = true
         },
 
         Textures = Tr4.Spec.Textures with
         {
+            // FLEP gives the last two their sounds.
+            LastFootStepSound = TextureFootStep.Type.Custom2,
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate, AnimatedTextureAnimationType.PFrames],
             HasScriptedUvRotate = true,
             MaxAnimatedFrames = 16
@@ -60,12 +73,14 @@ internal static class Trng
         {
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.ConditionNg],
             TargetTypes = [.. Tr4.Spec.Triggers.TargetTypes, TriggerTargetType.ActionNg, TriggerTargetType.FmvNg, TriggerTargetType.TimerfieldNg],
+            MaxFlipMap = null,
             FlipEffects = FlipEffectSet.Extended,
             HasPlugins = true,
             HasExtraValue = true,
             HasScriptText = true,
             NamesObjectsByScriptId = true,
             KeepsTimerOfEffects = true,
+            HasSignedTimer = true,
             HasOneShotEffects = true
         },
 

@@ -29,6 +29,21 @@ public class TriggerCheckTests
     }
 
     [TestMethod]
+    public void AValueThatTheEngineDoesNotTakeAsItIsMeantIsAWarning()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR2);
+        rig.Add(TriggerTargetType.FlipMap, target: new TriggerParameterUshort(9));
+        rig.Add(TriggerTargetType.FlipMap, target: new TriggerParameterUshort(12), area: new RectangleInt2(2, 2, 2, 2));
+
+        LevelFinding finding = rig.Run().Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        Assert.AreEqual(new VectorInt2(2, 2), finding.Sector);
+        StringAssert.Contains(finding.Message, "names the flip map 12, but TR2 has room for 0 to 9");
+        StringAssert.Contains(finding.Suggestion, "from 0 to 9");
+    }
+
+    [TestMethod]
     public void ATriggerWhoseEventSetIsGoneIsAnError_AndOneWithItsSetPasses()
     {
         Rig rig = Rig.Create(TRVersion.Game.TombEngine);
@@ -115,6 +130,58 @@ public class TriggerCheckTests
         rig.Add(TriggerTargetType.Secret, TriggerType.Pad);
 
         Assert.AreEqual(0, rig.Run().Length, "A secret does not use the timer.");
+    }
+
+    [TestMethod]
+    [DataRow((ushort)200, "is 200, but TRNG reads it as -56")]
+    [DataRow((ushort)0xFF00, "is -256, but TRNG reads it as 0")]
+    public void ATimerThatTrngReadsAsAnotherNumberIsAWarning(ushort timer, string message)
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TRNG);
+        TriggerInstance trigger = rig.Add(TriggerTargetType.Object, timer: timer, area: new RectangleInt2(2, 2, 4, 4));
+
+        LevelFinding finding = rig.Run().Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        Assert.AreEqual(new VectorInt2(2, 2), finding.Sector);
+        StringAssert.Contains(finding.Message, message);
+
+        trigger.Timer = new TriggerParameterUshort(127);
+
+        Assert.AreEqual(0, rig.Run().Length);
+    }
+
+    [TestMethod]
+    public void AnExtraValueThatTrngReadsAsAnotherNumberIsAWarning()
+    {
+        NgCatalogLoader.EnsureLoaded();
+
+        Rig rig = Rig.Create(TRVersion.Game.TRNG);
+        TriggerInstance trigger = rig.Add(TriggerTargetType.FlipEffect, timer: 5, target: new TriggerParameterUshort(77));
+        trigger.Extra = new TriggerParameterUshort(200);
+
+        StringAssert.Contains(rig.Run().Single().Message, "is 200, but TRNG reads it as 72");
+
+        trigger.Extra = new TriggerParameterUshort(127);
+
+        Assert.AreEqual(0, rig.Run().Length);
+    }
+
+    [TestMethod]
+    public void CodeBitsBesideAConditionAreNamed_WhenTheConditionHasNoExtraValueInTheirPlace()
+    {
+        NgCatalogLoader.EnsureLoaded();
+
+        Rig rig = Rig.Create(TRVersion.Game.TRNG);
+        TriggerInstance condition = rig.Add(TriggerTargetType.ParameterNg, TriggerType.ConditionNg, timer: 2, target: new TriggerParameterUshort(190));
+        rig.Add(TriggerTargetType.Object, codeBits: 0b00001);
+
+        StringAssert.Contains(rig.Run().Single().Message, "the code bits 1 (the game uses 31)");
+
+        condition.Timer = new TriggerParameterUshort(3);
+        condition.Extra = new TriggerParameterUshort(1);
+
+        Assert.AreEqual(0, rig.Run().Length, "The engine sets all five bits for a condition with an extra value.");
     }
 
     // A level of one room whose triggers cover the sector (2, 2) unless a test says otherwise.

@@ -1,5 +1,7 @@
 #nullable enable
 
+using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -15,6 +17,9 @@ internal static class Tr1
         Version = TRVersion.Game.TR1,
         Name = "TR1",
 
+        // The renderer of the original game turns the vertices of a room into a table of 1500 places. The catalog of the game says 65536.
+        OwnLimits = new Dictionary<Limit, int> { [Limit.RoomVertexCount] = 1500 },
+
         Rooms = new()
         {
             Types = [RoomType.Normal, RoomType.Water],
@@ -24,13 +29,15 @@ internal static class Tr1
             HasVertexEffects = false,
             HasReverb = false,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
-            MaxFlipGroup = static _ => 14,
-            MaxFlipGroupInRoomPanel = 14,
+            PlaysPipeAsLarge = false,
+            MaxFlipGroup = static _ => 0,
+            MaxFlipGroupInRoomPanel = 0,
             HasSkyAndOutsideInRoomPanel = false,
             HasLensFlareSwitch = false,
             HasCold = false,
             HasDamage = false,
-            HasCausticsSwitch = false
+            HasCausticsSwitch = false,
+            HasVerticalPortalsToEveryRoom = false
         },
 
         Sectors = new()
@@ -48,7 +55,8 @@ internal static class Tr1
 
         Lara = new()
         {
-            CanCrawl = false
+            CanCrawl = false,
+            StartsWithCrawling = false
         },
 
         Lights = new()
@@ -66,11 +74,17 @@ internal static class Tr1
             Modes = [CameraInstanceMode.Default],
             HasMoveTimer = true,
             HasGlideOut = false,
+            WritesGlideOut = false,
             HasFlybys = static _ => false,
+            MaxFlybySequence = CameraRules.MaxFlybyNumber,
+            MaxFlybyCameras = null,
+            MaxTrackingFlybyCameras = null,
             HasFlybyVignette = false,
+            DrawsFlybyVignette = false,
             CanHideLaraInFlybys = false,
             HasFlybyFadeIn = false,
             HasFlybyFadeOut = false,
+            FlybyStopCamera = FlybyStopCamera.None,
             HasSmoothPause = false,
             HasDepthOfField = false
         },
@@ -87,6 +101,7 @@ internal static class Tr1
             HasBumpMaps = false,
             GetsBumpMaps = false,
             HasDoubleSidedFaces = false,
+            HasFaceForEachSide = true,
             HasMaterials = false,
             HasAlphaBlending = false,
             BlendModes = static settings => settings.GameEnableExtraBlendingModes == true ? TextureRules.ClassicBlendModes : [BlendMode.Normal],
@@ -161,8 +176,10 @@ internal static class Tr1
 
         Triggers = new()
         {
-            Types = TriggerRules.ClassicTypes,
+            Types = [.. TriggerRules.ClassicTypes.Where(static type => type != TriggerType.Antitrigger)],
+            MisreadTypes = [TriggerType.Antitrigger],
             TargetTypes = TriggerRules.ClassicTargetTypes,
+            MaxFlipMap = 9,
             FlipEffects = FlipEffectSet.AnyNumber,
             HasFloodSound = false,
             HasPlugins = false,
@@ -170,7 +187,9 @@ internal static class Tr1
             HasScriptText = false,
             NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
+            HasSignedTimer = false,
             HasFinishTimer = false,
+            FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },

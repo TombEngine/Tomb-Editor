@@ -27,7 +27,15 @@ public sealed class AnimatedTexturePartTests
         => CatalogSetup.EnsureLoaded();
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR3)]
     [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
     [DataRow(TRVersion.Game.TombEngine)]
     public void EveryPartOfAFrameIsAnimated_AndTheSamePartIsShared(TRVersion.Game version)
     {
@@ -59,7 +67,15 @@ public sealed class AnimatedTexturePartTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR3)]
     [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
     [DataRow(TRVersion.Game.TombEngine)]
     public void TrianglesAndTurnedFacesHaveAnimatedPartsToo(TRVersion.Game version)
     {

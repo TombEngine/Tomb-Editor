@@ -69,11 +69,10 @@ public interface IObjectServices
     /// <param name="room">The room that receives it, or <see langword="null"/> for none (a refusal).</param>
     void MoveToRoom(PositionBasedObjectInstance target, Room? room);
 
-    /// <summary>Sets the Lua name of an object.</summary>
+    /// <summary>Sets the Lua name of an object, as one undo step.</summary>
     /// <param name="target">The object.</param>
     /// <param name="name">The name; empty clears it.</param>
-    /// <param name="withUndoStep">Whether the change is an undo step. The commands of an agent make one, so a batch can take the name back; the rename of the editor makes none.</param>
-    void Rename(ObjectInstance target, string name, bool withUndoStep = false);
+    void Rename(ObjectInstance target, string name);
 
     /// <summary>Refuses a kind of object that the game version of the level does not have.</summary>
     /// <param name="kind">The kind.</param>
@@ -99,13 +98,13 @@ public interface IObjectServices
     /// <returns>The new object.</returns>
     ObjectInstance Add(Room room, VectorInt2 sector, AddableObjectKind kind, int? itemId, ObjectInstance? after);
 
-    /// <summary>Places an object in a sector of a room, with the checks of the editor (no moveable in a flipped room, one ghost block a sector).</summary>
+    /// <summary>Places an object in a sector of a room, with the checks of the editor (no moveable in a flipped room, one ghost block a sector and none in a full wall).</summary>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector.</param>
     /// <param name="instance">The object, which is not part of a room yet.</param>
     void Place(Room room, VectorInt2 sector, ObjectInstance instance);
 
-    /// <summary>Adds ghost blocks to the sectors of a region that have none and are no wall.</summary>
+    /// <summary>Adds ghost blocks to the sectors of a region that have none and are no full wall.</summary>
     /// <param name="room">The room.</param>
     /// <param name="region">The sectors, in the coordinates of the room.</param>
     /// <returns>The number of ghost blocks that were added.</returns>
@@ -117,11 +116,10 @@ public interface IObjectServices
     /// <returns>The Lara object.</returns>
     MoveableInstance MoveLara(Room room, VectorInt2 sector);
 
-    /// <summary>Gives an object a script id when it has none.</summary>
+    /// <summary>Gives an object a script id when it has none, as one undo step.</summary>
     /// <param name="target">The object, or <see langword="null"/> when nothing is selected (a refusal).</param>
-    /// <param name="withUndoStep">Whether the change is an undo step. The commands of an agent make one, so a batch can take the id back; the command of the editor makes none.</param>
     /// <returns>The script id of the object.</returns>
-    uint AssignScriptId(ObjectInstance? target, bool withUndoStep = false);
+    uint AssignScriptId(ObjectInstance? target);
 
     /// <summary>Gives every object that supports a Lua name and has none a generated name, as one undo step.</summary>
     /// <returns>The number of objects that were offered a name.</returns>

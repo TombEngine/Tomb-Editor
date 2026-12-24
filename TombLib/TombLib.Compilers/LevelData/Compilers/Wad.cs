@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -235,11 +237,11 @@ namespace TombLib.LevelData.Compilers
 				ISet<WadStaticId> placedStatics = new HashSet<WadStaticId>();
 				foreach (var room in l.ExistingRooms) {
 					foreach (var o in room.Objects) {
-						if (o is MoveableInstance) {
-							placedMoveables.Add((o as MoveableInstance).WadObjectId);
+						if (o is MoveableInstance moveable) {
+							placedMoveables.Add(moveable.WadObjectId);
 						}
-						if (o is StaticInstance) {
-							placedStatics.Add((o as StaticInstance).WadObjectId);
+						if (o is StaticInstance placedStatic) {
+							placedStatics.Add(placedStatic.WadObjectId);
 						}
 					}
 				}
@@ -384,7 +386,6 @@ namespace TombLib.LevelData.Compilers
                     newAnimation.FrameEnd = unchecked((ushort)(realFrameBase + (frameCount == 0 ? 0 : frameCount - 1)));
                     newAnimation.AnimCommand = checked((ushort)_animCommands.Count);
                     newAnimation.StateChangeOffset = checked((ushort)_stateChanges.Count);
-                    newAnimation.NumAnimCommands = checked((ushort)oldAnimation.AnimCommands.Count);
                     newAnimation.NumStateChanges = checked((ushort)oldAnimation.StateChanges.Count);
                     newAnimation.NextFrame = oldAnimation.NextFrame;
                     newAnimation.StateID = oldAnimation.StateId;
@@ -399,13 +400,12 @@ namespace TombLib.LevelData.Compilers
                     else
                         newAnimation.NextAnimation = checked((ushort)(oldAnimation.NextAnimation + lastAnimation));
 
-                    // Add anim commands
-                    foreach (var command in oldAnimation.AnimCommands)
-                    {
-                        // Ignore TEN animcommands for legacy engines.
-                        if (command.Type > WadAnimCommandType.FlipEffect)
-                            continue;
+                    // Add anim commands. TEN animcommands are ignored for legacy engines.
+                    var animCommands = oldAnimation.AnimCommands.Where(command => command.Type <= WadAnimCommandType.FlipEffect).ToList();
+                    newAnimation.NumAnimCommands = checked((ushort)animCommands.Count);
 
+                    foreach (var command in animCommands)
+                    {
                         _animCommands.Add((short)command.Type);
 
                         switch (command.Type)
@@ -442,7 +442,6 @@ namespace TombLib.LevelData.Compilers
 
                         newStateChange.AnimDispatch = checked((ushort)lastAnimDispatch);
                         newStateChange.StateID = stateChange.StateId;
-                        newStateChange.NumAnimDispatches = checked((ushort)stateChange.Dispatches.Count);
 
                         foreach (var dispatch in stateChange.Dispatches)
                         {
@@ -466,6 +465,7 @@ namespace TombLib.LevelData.Compilers
                             lastAnimDispatch++;
                         }
 
+                        newStateChange.NumAnimDispatches = checked((ushort)(lastAnimDispatch - newStateChange.AnimDispatch));
                         _stateChanges.Add(newStateChange);
                     }
 

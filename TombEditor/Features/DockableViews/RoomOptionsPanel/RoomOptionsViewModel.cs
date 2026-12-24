@@ -288,8 +288,7 @@ public partial class RoomOptionsViewModel : ObservableObject
             if (!room.Alternated)
                 return 0;
 
-            int index = room.AlternateGroup + 1;
-            return index >= 0 && index < FlipMaps.Count ? index : -1;
+            return room.AlternateGroup == _keptFlipMap ? FlipMaps.Count - 1 : room.AlternateGroup + 1;
         }
         set
         {
@@ -302,7 +301,7 @@ public partial class RoomOptionsViewModel : ObservableObject
                 return;
             }
 
-            short alternateGroupIndex = (short)(value - 1);
+            short alternateGroupIndex = _keptFlipMap is { } kept && value == FlipMaps.Count - 1 ? kept : (short)(value - 1);
 
             if (room.Alternated)
             {
@@ -428,8 +427,15 @@ public partial class RoomOptionsViewModel : ObservableObject
     public ICommand HideRoomCommand { get; }
     public ICommand EditAmbientLightCommand { get; }
 
+    // A flip map that the panel does not offer for the engine, which the selected room has from another one. It stands behind the others, so that the box is not empty.
+    private short? _keptFlipMap;
+
     private IReadOnlyList<string> _flipMaps = [];
     public IReadOnlyList<string> FlipMaps => _flipMaps;
+
+    /// <summary>Gets the reason why there is one flip map only, or <see langword="null"/> in an engine with several.</summary>
+    public string? FlipMapsTooltip
+        => _editor.Level.Settings.Engine is { Rooms.MaxFlipGroupInRoomPanel: 0 } engine ? _localizationService.Format("FlipmapOnlyOneTooltip", engine.Name) : null;
 
     public RoomOptionsViewModel(Editor editor, ILocalizationService? localizationService = null)
     {
@@ -582,7 +588,7 @@ public partial class RoomOptionsViewModel : ObservableObject
     private IReadOnlyList<string> BuildReverbValues(LevelSettings settings)
     {
         if (settings.Engine.Rooms.ReverbCount(settings) == ReverbTypeKeys.Count)
-            return LocalizeKeys(ReverbTypeKeys);
+            return LocalizeKeys(settings.Engine.Rooms.PlaysPipeAsLarge ? [.. ReverbTypeKeys.SkipLast(1), "ReverbPipeAsLarge"] : ReverbTypeKeys);
 
         IReadOnlyList<string> localizedExtraReverbs = LocalizeKeys(ExtraReverbTypeKeys);
         int customPresetCount = StringEnums.ExtraReverberationTypes.Count - ExtraReverbTypeKeys.Count;
@@ -601,9 +607,14 @@ public partial class RoomOptionsViewModel : ObservableObject
     private IReadOnlyList<string> LocalizeKeys(IReadOnlyList<string> keys)
         => [.. keys.Select(key => _localizationService[key])];
 
+    private short? FindKeptFlipMap()
+        => _editor.SelectedRoom is { Alternated: true } room && room.AlternateGroup > _editor.Level.Settings.Engine.Rooms.MaxFlipGroupInRoomPanel ? room.AlternateGroup : null;
+
     private void RepopulateFlipMaps()
     {
         int flipmapCount = _editor.Level.Settings.Engine.Rooms.MaxFlipGroupInRoomPanel + 1;
+
+        _keptFlipMap = FindKeptFlipMap();
 
         _flipMaps =
         [
@@ -611,7 +622,11 @@ public partial class RoomOptionsViewModel : ObservableObject
             .. Enumerable.Range(0, flipmapCount).Select(static i => i.ToString())
         ];
 
+        if (_keptFlipMap is { } kept)
+            _flipMaps = [.. _flipMaps, kept.ToString()];
+
         OnPropertyChanged(nameof(FlipMaps));
+        OnPropertyChanged(nameof(FlipMapsTooltip));
         OnPropertyChanged(nameof(SelectedFlipMap));
     }
 
@@ -744,6 +759,9 @@ public partial class RoomOptionsViewModel : ObservableObject
         {
             if (obj is Editor.SelectedRoomChangedEvent)
                 OnPropertyChanged(nameof(SelectedRoom));
+
+            if (_keptFlipMap != FindKeptFlipMap())
+                RepopulateFlipMaps();
 
             NotifySelectedRoomPropertiesChanged();
             RefreshSelectedRoomLockState();

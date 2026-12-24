@@ -20,7 +20,7 @@ namespace TombEditor.Commands.LevelGuide;
 /// The text names a movement limit in double braces, by the name that <c>rules.get</c> answers it under, such as <c>{{stepHeight}}</c>; <see cref="Render"/>
 /// writes the value of the limit there, so the guide follows the movement setting of the level. A height reads as units and clicks (<c>384 units (1.5 clicks)</c>),
 /// a gap as sectors. <c>{{name:clicksUp}}</c> and <c>{{name:clicksDown}}</c> give a height in whole clicks, rounded up (the room to build for a least height) or
-/// down (the most to build for a highest one). A crawl height of a game without crawling reads as none.
+/// down (the most to build for a highest one). The crawl height of a level without crawling reads as none.
 /// </para>
 /// <para>
 /// The sections are the second-level headings of the text (<c>## </c>), named by their title in lower case with dashes.
@@ -168,7 +168,7 @@ public sealed class LevelBuildingGuide
     {
         return format switch
         {
-            null => "none (this engine has no crawling)",
+            null => "none (this level is judged without crawling)",
             "clicksUp" or "clicksDown" => "none",
             _ => throw UnknownFormat(name, format)
         };

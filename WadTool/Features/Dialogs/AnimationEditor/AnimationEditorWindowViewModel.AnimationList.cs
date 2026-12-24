@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.Graphics;
 using TombLib.WPF;
+using WadTool.Editors;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -72,8 +73,32 @@ public partial class AnimationEditorWindowViewModel
         }
     }
 
+    // An undo step put the list back, and shows the animation that was the current one then.
+    private void OnAnimationListChanged(AnimationListChangedMessage message)
+    {
+        ReloadStateChangesWindow();
+        ShowMatchingAnimations();
+
+        if (message.Current is null)
+            SelectAnimation(null);
+        else
+            SelectedAnim = FindOrUnfilter(message.Current);
+
+        ListSelection.Select(message.Selected);
+        UpdateStatusLabel();
+    }
+
+    // An undo step shows the animation that it changed, also when the filter hides it.
+    private AnimListItem? FindOrUnfilter(AnimationNode animation)
+    {
+        if (Animations.All(item => item.Node.Index != animation.Index))
+            FilterText = string.Empty;
+
+        return Animations.FirstOrDefault(item => item.Node.Index == animation.Index);
+    }
+
     /// <summary>Allows the next parameter edit to push a fresh undo step.</summary>
-    public void ResetUndoCoalescing() => _editor.MadeChanges = false;
+    public void ResetUndoCoalescing() => _editor.Edit.End();
 
     /// <summary>Refreshes the transform fields from the current keyframe, e.g. while a gizmo is being dragged.</summary>
     public void RefreshTransformUI() => UpdateTransformUI();
@@ -83,14 +108,7 @@ public partial class AnimationEditorWindowViewModel
     /// <summary>Handles an animation replaced by undo/redo: swaps the list item for the new node and optionally selects it.</summary>
     private void ReplaceAnimationItem(AnimationNode animation, bool focus)
     {
-        var item = Animations.FirstOrDefault(entry => entry.Node.Index == animation.Index);
-
-        // An undo step shows the animation that it changed.
-        if (item is null && focus)
-        {
-            FilterText = string.Empty;
-            item = Animations.FirstOrDefault(entry => entry.Node.Index == animation.Index);
-        }
+        var item = focus ? FindOrUnfilter(animation) : Animations.FirstOrDefault(entry => entry.Node.Index == animation.Index);
 
         if (item is null)
             return;
@@ -148,7 +166,6 @@ public partial class AnimationEditorWindowViewModel
         if (UserDialogs.Show(Owner, L("MsgConfirmDeleteSelected"), "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
 
-        for (int i = 0; i < nodes.Count; i++)
-            DeleteAnimationCore(nodes[i], i == nodes.Count - 1);
+        DeleteAnimations(nodes);
     }
 }

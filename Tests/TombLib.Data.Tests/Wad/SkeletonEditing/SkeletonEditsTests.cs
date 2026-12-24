@@ -47,6 +47,20 @@ public sealed class SkeletonEditsTests
     }
 
     [TestMethod]
+    public void ARestoredBoneGetsItsRotationsBack_AndAKeyFrameThatHadNoneStaysAsItWas()
+    {
+        var bones = new List<string> { "root", "spine", "head" };
+        var animation = Animation(3, 1);
+
+        var rotations = SkeletonEdits.Remove(bones, 1, [animation]);
+        SkeletonEdits.Restore(bones, 1, "spine", rotations, [animation]);
+
+        CollectionAssert.AreEqual(new[] { "root", "spine", "head" }, bones);
+        AssertYaws(animation, 0, 10, 20, 30);
+        AssertYaws(animation, 1, 10);
+    }
+
+    [TestMethod]
     public void SwappedBonesKeepTheirRotations()
     {
         var bones = new List<string> { "root", "spine", "head" };

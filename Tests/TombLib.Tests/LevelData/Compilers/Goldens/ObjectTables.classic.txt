@@ -29,8 +29,8 @@ sinks table: 2
   SinkInstance in Hall at (6656,256,3584) -> 3
   SinkInstance in Vault at (3584,256,4608) -> 4
 cameras: 5
-  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
-  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=0}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=1}
   {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
   {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
   {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
@@ -84,8 +84,8 @@ sinks table: 2
   SinkInstance in Hall at (6656,256,3584) -> 3
   SinkInstance in Vault at (3584,256,4608) -> 4
 cameras: 5
-  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
-  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=0}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=1}
   {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
   {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
   {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
@@ -141,9 +141,9 @@ sinks table: 2
   SinkInstance in Hall at (6656,256,3584) -> 3
   SinkInstance in Vault at (3584,256,4608) -> 4
 cameras: 5
-  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
-  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
-  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=0}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=0}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=0}
   {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
   {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
 flyByCameras: 5
@@ -197,9 +197,9 @@ sinks table: 2
   SinkInstance in Hall at (6656,256,3584) -> 3
   SinkInstance in Vault at (3584,256,4608) -> 4
 cameras: 5
-  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
-  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
-  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=0}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=1}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=1}
   {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
   {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
 flyByCameras: 5
@@ -261,8 +261,8 @@ sinks table: 2
   SinkInstance in Hall at (6656,256,3584) -> 3
   SinkInstance in Vault at (3584,256,4608) -> 4
 cameras: 5
-  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
-  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=0}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=1}
   {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
   {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
   {X=24064 Y=-256 Z=4608 Room=5 Flags=1}

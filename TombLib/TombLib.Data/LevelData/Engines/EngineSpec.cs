@@ -69,15 +69,21 @@ public sealed record EngineSpec
     public EngineSpec LevelFileEngine
         => Version.IsTRX() ? Of(Version.Native()) : this;
 
-    /// <summary>Gets the limits that a level is built against, read from the engine catalogs, which must be loaded. A limit that the engine does not have is <see langword="null"/>.</summary>
-    public EngineLimits Limits
-        => EngineLimits.Read(Version);
+    /// <summary>
+    /// Gets the limits that the spec names itself. They count before the number of the engine catalogs, whose files are not edited here: <see cref="TrCatalog.GetLimit"/> gives a TRX game the
+    /// limits of its classic game where the catalog of TRX has none.
+    /// </summary>
+    public IReadOnlyDictionary<Limit, int> OwnLimits { get; init; } = new Dictionary<Limit, int>();
 
-    /// <summary>Gets a limit as the number that the engine catalogs hold, for code that compares with it or checks sizes against it.</summary>
+    /// <summary>Gets the limits that a level is built against: <see cref="OwnLimits"/>, and the engine catalogs for the rest, which must be loaded. A limit that the engine does not have is <see langword="null"/>.</summary>
+    public EngineLimits Limits
+        => EngineLimits.Read(this);
+
+    /// <summary>Gets a limit as a number, from <see cref="OwnLimits"/> or else from the engine catalogs, for code that compares with it or checks sizes against it.</summary>
     /// <param name="limit">The limit.</param>
-    /// <returns>The number; <see cref="int.MaxValue"/> where the catalog of the engine writes that there is none.</returns>
+    /// <returns>The number; <see cref="int.MaxValue"/> where the engine has none.</returns>
     public int LimitOf(Limit limit)
-        => TrCatalog.GetLimit(Version, limit);
+        => OwnLimits.TryGetValue(limit, out int own) ? own : TrCatalog.GetLimit(Version, limit);
 
     /// <summary>Tells whether the objects of a wad get other slots in a wad of this engine: those of Tomb Engine that the catalog names for them.</summary>
     /// <param name="source">The game version of the wad that the objects come from.</param>

@@ -8,7 +8,7 @@ namespace TombLib.LevelData.Engines;
 /// <remarks>The numbers and names of the flip effects, actions and conditions are in the catalog of the extended trigger set (<c>NgCatalog.xml</c>), and those of a plugin in its own file.</remarks>
 public sealed record TriggerRules
 {
-    /// <summary>The types that every engine has, in the order they are offered. An engine puts its own after them.</summary>
+    /// <summary>The types of the old engines, in the order they are offered. An engine puts its own after them; TR1 has all but the antitrigger.</summary>
     public static IReadOnlyList<TriggerType> ClassicTypes { get; } =
     [
         TriggerType.Trigger,
@@ -23,7 +23,7 @@ public sealed record TriggerRules
         TriggerType.Antitrigger
     ];
 
-    /// <summary>The target types that every engine has, in the order they are offered. An engine puts its own after them.</summary>
+    /// <summary>The target types of the old engines, in the order they are offered. An engine puts its own after them; TR5 has all but the secret.</summary>
     public static IReadOnlyList<TriggerTargetType> ClassicTargetTypes { get; } =
     [
         TriggerTargetType.Object,
@@ -43,10 +43,34 @@ public sealed record TriggerRules
     public required IReadOnlyList<TriggerType> Types { get; init; }
 
     /// <summary>
+    /// Gets the types that the editor does not offer, because the engine takes them as another one, but that the compiler still writes, with a warning
+    /// (<see cref="TombLib.LevelData.Triggers.TriggerMisreads"/>). A type that is in neither list is left out of the level.
+    /// </summary>
+    public IReadOnlyList<TriggerType> MisreadTypes { get; init; } = [];
+
+    /// <summary>
     /// Gets the target types that a trigger can have, in the order they are offered. <see cref="TriggerTargetType.FlyByCamera"/> also depends on the level (<see cref="CameraRules.HasFlybys"/>),
     /// and a trigger of the type <see cref="TriggerType.ConditionNg"/> has a target type of its own.
     /// </summary>
     public required IReadOnlyList<TriggerTargetType> TargetTypes { get; init; }
+
+    /// <summary>
+    /// Gets the target types that the editor does not offer, because the engine does nothing with them, but that the compiler still writes, with a warning
+    /// (<see cref="TombLib.LevelData.Triggers.TriggerMisreads"/>). A target type that is in neither list is left out of the level.
+    /// </summary>
+    public IReadOnlyList<TriggerTargetType> IgnoredTargetTypes { get; init; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether the engine always goes to the next level of its script, whatever number a trigger that finishes the level has. The editor offers no other number then. TR3
+    /// ignores the number too, but there the editor still offers any.
+    /// </summary>
+    public required bool FinishesToNextLevelOnly { get; init; }
+
+    /// <summary>
+    /// Gets the highest flip map that a trigger can name, or <see langword="null"/> for any number. The editor offers no higher one; a trigger that has one keeps it, and the compiler writes it with a
+    /// warning. In the engines where all rooms flip together, each number still has its own code bits.
+    /// </summary>
+    public required int? MaxFlipMap { get; init; }
 
     /// <summary>Gets which flip effects a trigger can name.</summary>
     public required FlipEffectSet FlipEffects { get; init; }
@@ -70,6 +94,9 @@ public sealed record TriggerRules
     /// Gets a value indicating whether a flip effect, an action or a condition keeps its timer as a value of its own. Otherwise the timer of the sector is its timer.
     /// </summary>
     public required bool KeepsTimerOfEffects { get; init; }
+
+    /// <summary>Gets a value indicating whether the byte that a sector has for its timer has a sign, so that a timer goes from -128 to 127 and not from 0 to 255.</summary>
+    public required bool HasSignedTimer { get; init; }
 
     /// <summary>Gets a value indicating whether a trigger that finishes the level has a timer, which is the start position of the next level.</summary>
     public required bool HasFinishTimer { get; init; }

@@ -81,7 +81,7 @@ public sealed partial class EngineAnswersTests
         table.Ask("skeleton editor: shows the skin mesh", engine => OfSkeleton(bench, engine, null, WadFixture.RichMoveableId, static (editor, _) => editor.SkinVisible));
 
         table.Ask("skeleton editor: the slot whose meshes stand for the empty meshes of Lara", engine => OfSkeleton(bench, engine, FillWithSkins, 0,
-            static (_, panel) => panel.Skeleton[0].Mesh.Name));
+            static (_, panel) => panel.Skeleton[0].DisplayMesh.Name));
 
         table.Ask("static editor: the shatter option can be changed", engine => OfStaticEditor(bench, engine, static editor => editor.ShatterControlsEnabled));
         table.Ask("static editor: the sound of the shatter can be chosen", engine => OfStaticEditor(bench, engine, static editor => editor.SoundEnabled));

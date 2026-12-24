@@ -1,6 +1,11 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using TombEditor.Settings;
+using TombLib.LevelData;
+using TombLib.Services;
+using TombLib.Utils;
+using TombLib.WPF;
 
 namespace TombEditor.Commands.LevelFiles;
 
@@ -40,5 +45,20 @@ internal static class LevelFileInteractiveCommands
             return;
 
         LevelFileServices.For(args.Editor).CreateLevel(args.Editor.Settings.Get(GeneralSettings.DefaultGameVersion));
+    }
+
+    /// <summary>Makes a level that Open of the menu has read the level of the editor, and shows the user what was wrong with its file and what was repaired in it.</summary>
+    /// <param name="owner">The window that the dialog belongs to.</param>
+    /// <param name="editor">The editor.</param>
+    /// <param name="level">The level.</param>
+    /// <param name="path">The full path of the file that it was read from.</param>
+    public static void InstallOpened(IWindowOwner owner, Editor editor, Level level, string path)
+    {
+        foreach (string warning in LevelFileServices.For(editor).Install(level, path))
+            editor.SendMessage(warning, PopupType.Warning);
+
+        // The list of sectors is longer than a popup can hold.
+        if (level.RepairMessage is { } repair)
+            UserDialogs.Show(owner, repair, "Open level", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 }

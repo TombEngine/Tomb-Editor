@@ -34,7 +34,7 @@ public class MaterialEditorStorageTests
             }
 
             Assert.AreEqual("Original sidecar", File.ReadAllText(sidecarPath));
-            Assert.AreEqual(0, Directory.GetFiles(directory, ".material-*.xml").Length);
+            CollectionAssert.AreEqual(new[] { sidecarPath }, Directory.GetFiles(directory));
         }
         finally
         {

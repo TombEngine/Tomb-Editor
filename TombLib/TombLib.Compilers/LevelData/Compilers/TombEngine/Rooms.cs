@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
@@ -26,6 +25,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private readonly List<Room> _roomUnmapping = new List<Room>();
         private Dictionary<WadPolygon, TombEngineTexInfoManager.Result> _mergedStaticMeshTextureInfos = new Dictionary<WadPolygon, TombEngineTexInfoManager.Result>();
 		private Dictionary<Vector3, List<(TombEngineRoom room, int vertexIndex, NormalHelper poly)>> _normalGroups;
+
+		// The faces that the normal of a vertex is averaged over, for the vertices where they are more than the faces that share it.
+		private readonly Dictionary<TombEngineVertex, List<NormalHelper>> _smoothedFaces = new Dictionary<TombEngineVertex, List<NormalHelper>>(ReferenceEqualityComparer.Instance);
+
         private Dictionary<Room, VectorInt2> _roomsMinFloorMaxCeilingCache = new Dictionary<Room, VectorInt2>();
         
 		private void BuildRooms(CancellationToken cancelToken)
@@ -129,8 +132,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private TombEngineRoom BuildRoom(Room room)
         {
             int maxDimensions = _limits[Limit.RoomDimensions];
-            if (room.NumXSectors >= maxDimensions || room.NumZSectors >= maxDimensions)
-                _progressReporter.ReportWarn("Room '" + room + "' is very big! Rooms bigger than " + maxDimensions + " sectors per side may cause trouble with rendering.");
+            if (room.NumXSectors > maxDimensions || room.NumZSectors > maxDimensions)
+                _progressReporter.ReportWarn("Room '" + room + "' has " + room.NumXSectors + " by " + room.NumZSectors + " sectors, but " + _level.Settings.Engine.Name + " has room for " + maxDimensions +
+                    " on a side, the border walls included. In the game its far walls turn up on the wrong side of the room. Make the room smaller or split it.");
 
             if (room.Position.X <= -1 || room.Position.Z <= -1)
                 _progressReporter.ReportWarn("Room '" + room + "' is out of map bounds. Collision and AI errors may occur. Move room back into the map if it's reachable.");
@@ -201,10 +205,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 case RoomLightEffect.Glow:
                 case RoomLightEffect.Mist:
                     newRoom.Flags |= 0x0100;
-                    break;
-
-                case RoomLightEffect.Reflection:
-                    newRoom.Flags |= 0x0200;
                     break;
             }
 
@@ -427,6 +427,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Add geometry imported objects
 
+                var importedVertices = new TombEngineImportedGeometryVertices(roomVertices);
+
                 foreach (var geometry in room.Objects.OfType<ImportedGeometryInstance>())
                 {
                     if (geometry.Model?.LoadedModel == null)
@@ -437,6 +439,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                          Matrix4x4.CreateScale(geometry.Scale) *
                                          Matrix4x4.CreateTranslation(geometry.Position);
                     var normalTransform = geometry.RotationMatrix;
+                    int firstGeometryVertex = roomVertices.Count;
                     var indexList = new List<int>();
                     int baseIndex = 0;
 
@@ -498,36 +501,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                             trVertex.Color = NormalizeColorRange(room.Properties.AmbientLight * geometry.Color);
                                         }
 
-                                        // HACK: Find a vertex with same coordinates and merge with it.
-                                        // This is needed to overcome disjointed vertices bug buried deep in geometry importer AND assimp's own
-                                        // strange behavior which splits imported geometry based on materials.
-                                        // We still preserve sharp edges if explicitly specified by flag though.
-
-                                        int existingIndex;
-                                        if (geometry.SharpEdges)
-                                        {
-                                            existingIndex = roomVertices.Count;
-                                            roomVertices.Add(trVertex);
-                                        }
-                                        else
-                                        {
-                                            existingIndex = -1;
-											var span = CollectionsMarshal.AsSpan(roomVertices);
-                                            for (int i = 0; (uint)i < (uint)span.Length; i++)
-                                                if (span[i].Position == trVertex.Position &&
-                                                    span[i].Color == trVertex.Color &&
-                                                    span[i].DoubleSided == trVertex.DoubleSided)
-                                                {
-                                                    existingIndex = i;
-                                                    break;
-                                                }
-                                            if (existingIndex == -1)
-                                            {
-                                                existingIndex = roomVertices.Count;
-                                                roomVertices.Add(trVertex);
-                                            }
-                                        }
-
+                                        int existingIndex = geometry.SharpEdges ? importedVertices.Add(trVertex) : importedVertices.GetOrAdd(trVertex, mesh.HasFileNormals);
                                         indexList.Add(existingIndex);
                                         tempIndices[k] = existingIndex;
                                         currentMeshIndexCount++;
@@ -598,6 +572,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                         baseIndex += currentMeshIndexCount;
                     }
+
+                    if (!geometry.SharpEdges)
+                        importedVertices.SmoothAcrossColors(firstGeometryVertex, _smoothedFaces);
                 }
 
                 newRoom.Vertices = roomVertices;
@@ -1174,7 +1151,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
 					if (helpers.Count == 0)
 						continue;
 
-					foreach (var helper in helpers)
+					var smoothedFaces = _smoothedFaces.GetValueOrDefault(vertex, helpers);
+
+					foreach (var helper in smoothedFaces)
 						normalSum += helper.Polygon.Normal;
 
 					var finalNormal = -Vector3.Normalize(normalSum);
@@ -1182,8 +1161,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 					if (float.IsNaN(finalNormal.X) || float.IsNaN(finalNormal.Y) || float.IsNaN(finalNormal.Z))
 					{
 						finalNormal = Vector3.Zero;
-						var reference = helpers[0].Polygon.Normal;
-						foreach (var helper in helpers)
+						var reference = smoothedFaces[0].Polygon.Normal;
+						foreach (var helper in smoothedFaces)
 						{
 							var n = helper.Polygon.Normal;
 							if (Vector3.Dot(reference, n) < 0)

@@ -120,15 +120,15 @@ internal static class GeometryInteractiveCommands
         Editor editor = args.Editor;
         int amount = editor.IncrementReference * clicks;
 
+        // A step height of zero (a hand-edited option) is a change of nothing: the command does nothing, and records no step.
+        if (amount == 0)
+            return;
+
         if (editor.HighlightedSplit != 0)
             part = GetHighlightedPart(editor, part);
 
         if (editor.LastSelection == LastSelectionType.Sector && editor.Mode == EditorMode.Geometry && editor.SelectedSectors.Valid)
         {
-            // A step height of zero (a hand-edited option) is a change of nothing: the command does nothing, and records no step.
-            if (amount == 0)
-                return;
-
             SectorSelection selection = editor.SelectedSectors;
 
             if (!SectorSelectionArguments.TryGetCells(editor, selection, out IReadOnlyList<SectorRect>? cells) || !TryGetHalves(editor, selection, part, smooth, out IReadOnlyList<SectorHalfArgument>? halves))
@@ -385,7 +385,10 @@ internal static class GeometryInteractiveCommands
         else if (editor.SelectedObject is GhostBlockInstance)
         {
             // No group holds ghost blocks, so several of them are selected beside each other.
-            GhostBlockInstance[] ghostBlocks = [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>()];
+            GhostBlockInstance[] ghostBlocks = [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>().Where(static ghostBlock => ghostBlock.Editable)];
+
+            if (ghostBlocks.Length == 0)
+                return;
 
             editor.UndoManager.Push([.. ghostBlocks.Select(ghostBlock => new TransformGhostBlockUndoInstance(editor.UndoManager, ghostBlock))]);
 

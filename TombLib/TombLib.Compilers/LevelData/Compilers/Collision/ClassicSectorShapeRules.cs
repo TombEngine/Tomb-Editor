@@ -24,7 +24,10 @@ internal sealed class ClassicSectorShapeRules : SectorShapeRules
         (int riseAtXn, int riseAtXp) = StepHalfShape.RiseOverMainHalf(surface);
         bool ownHeights = StepHalfShape.HasOwnHeights(surface);
 
-        if (riseAtXn == riseAtXp && !(wall && ownHeights))
+        // Offsets on one surface only: the other one is written as without the ghost block.
+        bool offset = ghost.Min != 0 || ghost.Max != 0;
+
+        if (riseAtXn == riseAtXp && !(wall && (ownHeights || offset)))
             return WithStep(heights, surface.DiagonalSplit, riseAtXn, StepHalfApproximation.None);
 
         // On a diagonal wall the main half is the wall: it is raised out of reach whatever its shape, so the corner values can describe the walkable step

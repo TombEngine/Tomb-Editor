@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
 
 namespace TombLib.LevelData.Engines.Specs;
@@ -11,19 +12,31 @@ internal static class Tr3X
     {
         Version = TRVersion.Game.TR3X,
         Name = "TR3X",
+        OwnLimits = TrxLimits.OfTr3X,
 
         Rooms = Tr3.Spec.Rooms with
         {
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
+            MaxFlipGroupInRoomPanel = 14,
             HasCold = true,
-            HasDamage = true
+            HasDamage = true,
+            HasVerticalPortalsToEveryRoom = true,
+            PlaysPipeAsLarge = true
         },
 
         Cameras = Tr3.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),
+            WritesGlideOut = true,
             HasMoveTimer = true,
-            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
+            FlybyStopCamera = FlybyStopCamera.Last
+        },
+
+        Textures = Tr3.Spec.Textures with
+        {
+            LastFootStepSound = TextureFootStep.Type.Custom2
         },
 
         Options = Tr3.Spec.Options with
@@ -46,7 +59,8 @@ internal static class Tr3X
         Triggers = Tr3.Spec.Triggers with
         {
             Types = [.. Tr3.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
-            TargetTypes = [.. Tr3.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera]
+            TargetTypes = [.. Tr3.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
+            MaxFlipMap = null
         },
 
         Sounds = Tr3.Spec.Sounds with

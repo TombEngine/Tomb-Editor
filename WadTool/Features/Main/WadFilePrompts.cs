@@ -75,6 +75,15 @@ public sealed class WadFilePrompts : IWadFilePrompts
     }
 
     /// <inheritdoc />
+    public bool ConfirmReplaceChangedFile(string path)
+        => UserDialogs.Show(_slot.Owner, string.Format(AppLocalization.Instance["WadTool.WadFiles.MsgChangedFile"], path), AppLocalization.Instance["WadTool.WadFiles.ChangedFileCaption"],
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes;
+
+    /// <inheritdoc />
+    public void ShowSaveError(string path, string reason)
+        => UserDialogs.Show(_slot.Owner, string.Format(AppLocalization.Instance["WadTool.WadFiles.MsgSaveFailed"], path, reason), AppLocalization.Instance["WadTool.WadFiles.SaveFailedCaption"], MessageBoxIcon.Error);
+
+    /// <inheritdoc />
     public TRVersion.Game? PickNewWadGameVersion()
     {
         var viewModel = new NewWad2WindowViewModel();

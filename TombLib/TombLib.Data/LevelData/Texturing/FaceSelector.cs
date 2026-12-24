@@ -23,8 +23,6 @@ namespace TombLib.LevelData.Texturing;
 /// </remarks>
 public static class FaceSelector
 {
-    // Tan of the steepest tilt that is not a slope: two clicks (512 units) across one sector (1024 units).
-    private const float SteepTangent = 0.5f;
     private const float Tolerance = 0.001f;
 
     private static readonly SectorFace[] s_walls = [.. SectorFaceExtensions.GetWalls()];
@@ -68,9 +66,10 @@ public static class FaceSelector
     /// Tells the slope of a drawn face from the positions of its vertices.
     /// </summary>
     /// <param name="vertices">The positions of the vertices of the face, at least three, in world units.</param>
+    /// <param name="slideRule">The rule of the engine for a slope that Lara slides on (<see cref="Engines.SectorRules.SlideRule"/>).</param>
     /// <returns><see cref="FaceSlope.Flat"/>, <see cref="FaceSlope.Sloped"/> or <see cref="FaceSlope.Steep"/>.</returns>
     /// <exception cref="ArgumentException">There are fewer than three vertices.</exception>
-    public static FaceSlope Classify(IReadOnlyList<Vector3> vertices)
+    public static FaceSlope Classify(IReadOnlyList<Vector3> vertices, Sector.SlopeCalculationMode slideRule)
     {
         if (vertices.Count < 3)
             throw new ArgumentException("A face has at least three vertices.", nameof(vertices));
@@ -86,9 +85,11 @@ public static class FaceSelector
         if (Math.Abs(normal.Y) <= Tolerance)
             return FaceSlope.Steep;
 
-        float tangent = Math.Max(Math.Abs(normal.X / normal.Y), Math.Abs(normal.Z / normal.Y));
+        // Heights are whole units, so rounding takes the error of the vertex positions off.
+        double riseX = Math.Round(normal.X / normal.Y * Level.SectorSizeUnit);
+        double riseZ = Math.Round(normal.Z / normal.Y * Level.SectorSizeUnit);
 
-        return tangent > SteepTangent + Tolerance ? FaceSlope.Steep : FaceSlope.Sloped;
+        return SectorSurface.IsSlide(riseX, riseZ, slideRule) ? FaceSlope.Steep : FaceSlope.Sloped;
     }
 
     /// <summary>
@@ -152,7 +153,7 @@ public static class FaceSelector
         if (!room.RoomGeometry.VertexRangeLookup.TryGetValue(new SectorFaceIdentity(x, z, face), out VertexRange range) || range.Count < 3)
             return null;
 
-        return Classify(room.RoomGeometry.VertexPositions.GetRange(range.Start, range.Count));
+        return Classify(room.RoomGeometry.VertexPositions.GetRange(range.Start, range.Count), room.Level.Settings.Engine.Sectors.SlideRule);
     }
 
     private static bool IsTaken(SectorFace face, FaceRule rule)

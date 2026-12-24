@@ -54,4 +54,23 @@ internal static class SectorTriggers
                                         ") was not included in the level because its type, target or values are not supported by " + settings.GameVersion + ".");
         }
     }
+
+    /// <summary>Warns once about each timer that the game reads as another number (<see cref="SectorTimer"/>) and each value of a trigger that it does not take as it is meant (<see cref="TriggerMisreads"/>).</summary>
+    /// <param name="settings">The level settings.</param>
+    /// <param name="rooms">The rooms in the order of the level file.</param>
+    /// <param name="progressReporter">Takes the warnings.</param>
+    public static void ReportMisreadValues(LevelSettings settings, IEnumerable<Room> rooms, IProgressReporter progressReporter)
+    {
+        foreach (Room room in rooms)
+        {
+            foreach (SectorTimer timer in SectorTimer.MisreadIn(settings, room))
+                progressReporter.ReportWarn(timer.Describe(settings) + " It is at sector (" + timer.Sector.X + "," + timer.Sector.Y + ") of room " + room + ".");
+
+            foreach (TriggerInstance trigger in room.Triggers.Where(trigger => TriggerSlots.IsValid(settings, trigger)))
+            {
+                foreach (TriggerMisread misread in TriggerMisreads.Of(settings, trigger))
+                    progressReporter.ReportWarn(misread.Problem + " It is at sector (" + trigger.Area.X0 + "," + trigger.Area.Y0 + ") of room " + room + ". " + misread.Advice);
+            }
+        }
+    }
 }

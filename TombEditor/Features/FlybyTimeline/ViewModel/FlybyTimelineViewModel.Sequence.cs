@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Features.FlybyTimeline.Sequence;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
 namespace TombEditor.Features.FlybyTimeline.ViewModel;
@@ -23,7 +24,9 @@ public partial class FlybyTimelineViewModel
     {
         var availableSequences = new HashSet<ushort>(AvailableSequences);
 
-        for (int newIndex = 0; newIndex <= ushort.MaxValue; newIndex++)
+        EngineSpec engine = _editor.Level.Settings.Engine;
+
+        for (int newIndex = 0; newIndex <= engine.Cameras.MaxFlybySequence; newIndex++)
         {
             ushort sequence = (ushort)newIndex;
 
@@ -36,7 +39,7 @@ public partial class FlybyTimelineViewModel
             return;
         }
 
-        _editor.SendMessage("Maximum amount of flyby sequences reached.", PopupType.Error);
+        _editor.SendMessage($"All flyby sequences from 0 to {engine.Cameras.MaxFlybySequence} are used, and {engine.Name} has no more.", PopupType.Error);
     }
 
     /// <summary>

@@ -242,7 +242,7 @@ moveables: n=2 fnv=af58a71c00c2d10d
 static meshes: n=2 fnv=132d7c513c1de497
 sprite textures: n=2 fnv=6c684c3919a3d35b
 sprite sequences: n=1 fnv=78e9140efe6c63d4
-cameras: n=2 fnv=74ce4178f12d618c
+cameras: n=2 fnv=5362eecc6dd2e9c1
 flyby cameras: n=2 fnv=e1fde8fd9a49e787
 sound sources: n=1 fnv=39fca4d37d4edd36
 boxes: n=4 fnv=2f75ab2f67081cab
@@ -342,7 +342,7 @@ samples: bytes=11068 fnv=7624d96f2c243ca6
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TR5 ==
-warnings: 8
+warnings: 9
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -350,6 +350,7 @@ warnings: 8
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
   Sound (Empty) for sound source in room 'Start' at '<5632, 256, 2560>' is missing.
+  The trigger 'Trigger [Secret] #1 (Timer: 0) in 'Annex'' has the target type Secret, but TR5 does nothing with it, so no secret is counted. It is at sector (1,5) of room Annex. Delete the trigger. A secret of TR5 is a gold rose (slot 223) that Lara picks up.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 rooms: 2
   0 Start:

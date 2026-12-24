@@ -102,6 +102,11 @@ public partial class EngineRulesGoldenTests
             ? null
             : WarningsBeside(new ProbeLevel(AddPlainRooms, fillGameFolder: (level, folder) => AddSamples(level, folder, count)).For(game), plain.For(game)));
 
+        // The other engines have no sound numbers for so many.
+        table.AskEach("warnings of Tomb Engine with {0} samples", [8192, 8196], (game, count) => game != TRVersion.Game.TombEngine
+            ? null
+            : WarningsBeside(new ProbeLevel(AddPlainRooms, fillGameFolder: (level, folder) => AddSamples(level, folder, count)).For(game), plain.For(game)));
+
         table.Section("Compiled files");
         table.Ask("first four bytes of the file", game => Convert.ToHexString(plain.For(game).Output.File.AsSpan()[..4]));
         table.Ask("does the file end with the header of TRNG", game => Encoding.ASCII.GetString(plain.For(game).Output.File.AsSpan()[^8..^4]) == "NGLE");
@@ -174,7 +179,7 @@ public partial class EngineRulesGoldenTests
             room.Add(new MoveableInstance { WadObjectId = new WadMoveableId(CompileLevels.SecondMoveableId), Position = Center(1, 1) });
 
         string file = Path.Combine(s_pictureFolder, "items.out");
-        using LevelCompiler compiler = game == TRVersion.Game.TombEngine ? new LevelCompilerTombEngine(builder.Level, file, reporter) : new LevelCompilerClassicTR(builder.Level, file, reporter);
+        LevelCompiler compiler = game == TRVersion.Game.TombEngine ? new LevelCompilerTombEngine(builder.Level, file, reporter) : new LevelCompilerClassicTR(builder.Level, file, reporter);
 
         ((IDictionary)CompilerStateText.RequiredField(compiler, "_roomRemapping")).Add(room.Room, 0);
 

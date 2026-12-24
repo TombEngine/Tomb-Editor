@@ -89,13 +89,13 @@ public class PanelRenderingSkeleton : RenderingPanel
 
     private Vector3 GetCenter(WadMeshBoneNode node, Matrix4x4 transform)
     {
-        if (node.Mesh is null)
+        if (node.DisplayMesh is null)
             return Vector3.Zero;
 
-        if (_viewport is not null && _viewport.Objects.TryGetMeshBounds(node.Mesh, out var bounds))
+        if (_viewport is not null && _viewport.Objects.TryGetMeshBounds(node.DisplayMesh, out var bounds))
             return Vector3.Transform(bounds.Center, transform);
 
-        return Vector3.Transform(node.Mesh.BoundingBox.Center, transform);
+        return Vector3.Transform(node.DisplayMesh.BoundingBox.Center, transform);
     }
 
     public Matrix4x4 GizmoTransform
@@ -168,7 +168,7 @@ public class PanelRenderingSkeleton : RenderingPanel
         {
             _displayedTransforms[node] = node.GlobalTransform;
 
-            if (node.Mesh is { Polys.Count: > 0 } mesh)
+            if (node.DisplayMesh is { Polys.Count: > 0 } mesh)
                 viewport.Objects.QueueLitMesh(mesh, node.GlobalTransform);
         }
 
@@ -179,7 +179,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         if (SelectedNode is { } selected)
         {
-            if (viewport.Objects.TryGetMeshBounds(selected.Mesh, out var bounds))
+            if (viewport.Objects.TryGetMeshBounds(selected.DisplayMesh, out var bounds))
                 viewport.Lines.AddBox(bounds, selected.GlobalTransform, 0xFF00FF00);
 
             var anchor = SelectedCenter - Vector3.UnitY * 128.0f;
@@ -237,7 +237,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         foreach (var node in Skeleton)
         {
-            if (node.Mesh is not null && _viewport.Objects.TryPickMesh(node.Mesh, GetDisplayedTransform(node), ray, ref distance))
+            if (node.DisplayMesh is not null && _viewport.Objects.TryPickMesh(node.DisplayMesh, GetDisplayedTransform(node), ray, ref distance))
                 nearest = node;
         }
 

@@ -10,10 +10,10 @@ using System.Windows.Threading;
 using TestSupport;
 using TombLib.Wad;
 using TombLib.WPF.Features.AnimatedTextures;
-using TombLib.WPF.Services;
 using WadTool.Controls;
 using WadTool.Sessions;
 using WadTool.Tests.Characterization;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs.AnimatedTextures;
 
@@ -26,10 +26,9 @@ public sealed class AnimatedTexturesGridTests
     public void TheTextureOfAFrameIsPickedInItsCell()
         => StaUiThread.Run(() =>
         {
-            IServiceProvider? previous = ServiceLocator.Current;
             using var host = new WadToolTestHost();
+            using var services = new LocatedServices(host.Provider);
 
-            ServiceLocator.Configure(host.Provider);
             host.Wads.Destination = WadFixture.Create();
 
             WadSession session = host.Workspace.Destination ?? throw new AssertFailedException("The destination was opened.");
@@ -66,9 +65,6 @@ public sealed class AnimatedTexturesGridTests
             finally
             {
                 window.Close();
-
-                // Configure takes no null, and a later test must not find the disposed container.
-                typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current))?.SetValue(null, previous);
             }
         });
 

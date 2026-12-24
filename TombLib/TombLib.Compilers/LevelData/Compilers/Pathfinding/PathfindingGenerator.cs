@@ -409,8 +409,8 @@ public sealed class PathfindingGenerator
         if (!FindFloor(x, z, out Room sectorRoom, out Room room, out Sector? sector))
             return _rules.NoHeight;
 
-        // Ghost blocks replace the floor for enemies.
-        SectorSurface surface = sector.HasGhostBlock ? sector.GhostBlock.Floor : sector.Floor;
+        // Enemies stand on the floor of the collision, which a ghost block moves.
+        SectorSurface surface = sector.GetCollisionSurface(floor: true);
         int xnZp = _rules.Height(surface.XnZp);
         int xpZp = _rules.Height(surface.XpZp);
         int xpZn = _rules.Height(surface.XpZn);
@@ -418,7 +418,7 @@ public sealed class PathfindingGenerator
 
         int average = _rules.Average(xnZp + xpZp + xpZn + xnZn);
         int floor = average + _rules.Height(room.Position.Y);
-        int ceiling = _rules.Height(sector.HasGhostBlock ? sector.GhostBlock.Ceiling.Max : sector.Ceiling.Max) + _rules.Height(room.Position.Y);
+        int ceiling = _rules.Height(sector.GetCollisionSurface(floor: false).Max) + _rules.Height(room.Position.Y);
         bool waterRoom = room.Properties.Type == RoomType.Water;
 
         if (_underwater && waterRoom && sector.CeilingPortal is not null && _rules.SurfaceOver(ceiling, average, floor) is WaterSurface waterSurface)
@@ -503,7 +503,9 @@ public sealed class PathfindingGenerator
         }
 
         sectorRoom = room;
-        var connection = room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ));
+
+        // The portals are those of the collision: a ghost block can close one, and enemies then stand on it as Lara does.
+        var connection = room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true);
 
         while (sector.FloorPortal is not null && connection.TraversableType != Room.RoomConnectionType.NoPortal)
         {
@@ -520,7 +522,7 @@ public sealed class PathfindingGenerator
             localX = x - room.Position.X;
             localZ = z - room.Position.Z;
             sector = room.Sectors[localX, localZ];
-            connection = room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ));
+            connection = room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true);
         }
 
         floorRoom = room;

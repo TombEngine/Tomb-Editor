@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombLib.LevelData.Cameras;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -115,7 +116,8 @@ namespace TombLib.LevelData.Compilers
             int texInfoLimit = _limits[Limit.TexInfos];
 
             if (_textureInfoManager.TexInfoCount > texInfoLimit)
-                _progressReporter.ReportWarn("TexInfo number overflow, maximum is " + texInfoLimit + ". Please reduce level complexity.");
+                _progressReporter.ReportWarn("Level has " + _textureInfoManager.TexInfoCount + " texture infos, but " + _level.Settings.Engine.Name + " has room for " + texInfoLimit +
+                    ". Some faces, above all those of rooms, may show wrong textures. Cut the textures into fewer different areas, or use fewer objects and animated textures.");
 
             cancelToken.ThrowIfCancellationRequested();
 
@@ -136,15 +138,14 @@ namespace TombLib.LevelData.Compilers
 
             _progressReporter.ReportInfo("\nWriting level file...\n");
 
-            //Write the level
-            WriteLevel(ngVersion);
+            // A cancel that comes while the file is written keeps the old file.
+            SafeFileWriter.Write(_dest, stream =>
+            {
+                WriteLevel(stream, ngVersion);
+                cancelToken.ThrowIfCancellationRequested();
+            });
 
-            cancelToken.ThrowIfCancellationRequested();
-
-            // Needed to make decision about backup (delete or restore)
-            _compiledSuccessfully = true;
-
-            _progressReporter.ReportInfo("\nOutput file: " + _finalDest);
+            _progressReporter.ReportInfo("\nOutput file: " + _dest);
 
             // Return statistics
             return new CompilerStatistics
@@ -223,11 +224,10 @@ namespace TombLib.LevelData.Compilers
                 tr_room tempRoom = _tempRooms[instance.Room];
                 EnginePosition position = EnginePosition.Of(instance);
 
-                ushort boxIndex;
+                ushort boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
+
                 if (_format.SharesBoxWithFootStepSound)
-                    boxIndex = (ushort)((tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex & 0x7FF0) >> 4);
-                else
-                    boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
+                    boxIndex = SectorBoxWord.BoxOf(boxIndex);
 
                 _cameras.Add(new tr_camera
                 {
@@ -265,23 +265,29 @@ namespace TombLib.LevelData.Compilers
             _flyByCameras.Sort(new tr4_flyby_camera.ComparerFlyBy());
             FlybyCameraEntry.ReportDuplicates(_flyByCameras.Select(camera => ((int)camera.Sequence, (int)camera.Index)), _progressReporter);
 
+            foreach (string problem in FlybyLimits.Describe(_level.Settings, [.. _cameraTables.FlybyCameras.Keys]))
+                _progressReporter.ReportWarn(problem);
+
             ReportProgress(47, "    Number of cameras: " + _cameraTables.Cameras.Count);
             ReportProgress(47, "    Number of flyby cameras: " + _flyByCameras.Count);
             ReportProgress(47, "    Number of sinks: " + _cameraTables.Sinks.Count);
         }
 
-        // A sniper camera is locked and has no glide out; the others are locked or not and may glide out.
-        private static ushort CameraFlags(CameraInstance instance)
+        // A sniper camera is locked and has no glide out; the others are locked or not and may glide out. Values of another engine that this one does not read are left out.
+        private ushort CameraFlags(CameraInstance instance)
         {
-            if (instance.CameraMode == CameraInstanceMode.Sniper)
+            CameraRules rules = _level.Settings.Engine.Cameras;
+            CameraInstanceMode mode = rules.ModesInFile.TryGetValue(instance.CameraMode, out CameraInstanceMode inFile) ? inFile : instance.CameraMode;
+
+            if (mode == CameraInstanceMode.Sniper)
                 return 0x3;
 
             ushort flags = 0x0;
 
-            if (instance.CameraMode == CameraInstanceMode.Locked)
+            if (mode == CameraInstanceMode.Locked)
                 flags = 0x1;
 
-            if (instance.GlideOut)
+            if (instance.GlideOut && rules.WritesGlideOut)
                 flags |= 0x4;
 
             return flags;
@@ -399,10 +405,10 @@ namespace TombLib.LevelData.Compilers
             int maxSafeItemCount = _limits[Limit.ItemSafeCount];
             int maxItemCount     = _limits[Limit.ItemMaxCount];
 
-            if (_items.Count >= maxItemCount)
+            if (_items.Count > maxItemCount)
                 _progressReporter.ReportWarn("Level has more than " + maxItemCount + " moveables. This may lead to crash.");
 
-            if (_items.Count >= maxSafeItemCount)
+            if (_items.Count > maxSafeItemCount)
                 _progressReporter.ReportWarn("Moveable count is beyond " + maxSafeItemCount + ", which may lead to savegame handling issues.");
         }
 

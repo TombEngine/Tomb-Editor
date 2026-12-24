@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Win32;
+using NLog;
 using System;
 using TombLib.GeometryIO;
 using TombLib.Services;
@@ -18,6 +19,8 @@ namespace WadTool.Services;
 /// </summary>
 public static class MeshFilePrompts
 {
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
     /// <summary>Asks for a 3D file and its import settings, and reads its meshes merged into one mesh.</summary>
     /// <param name="wad">The wad that the mesh goes into: the dialog starts in its folder, and its first texture is the placeholder of untextured polygons.</param>
     /// <param name="configuration">The configuration, which remembers the preset that was used last.</param>
@@ -56,6 +59,7 @@ public static class MeshFilePrompts
         }
         catch (Exception ex)
         {
+            s_logger.Warn(ex, "Unable to import the mesh of '{0}'.", fileName);
             notifications.Notify("There was an error importing 3D model.\nException: " + ex.Message, PopupType.Error);
             return null;
         }

@@ -52,7 +52,7 @@ public sealed class MainTextureMapView : WpfTextureMapView
             var setDefault = new MenuItem { Header = setLabel };
             setDefault.Click += (_, _) =>
             {
-                settings.DefaultTexture = _editor.SelectedTexture;
+                _editor.SetDefaultTexture(_editor.SelectedTexture);
                 InvalidateVisual();
             };
             menu.Items.Add(setDefault);
@@ -63,7 +63,7 @@ public sealed class MainTextureMapView : WpfTextureMapView
             var clearDefault = new MenuItem { Header = clearLabel };
             clearDefault.Click += (_, _) =>
             {
-                settings.DefaultTexture = TextureArea.None;
+                _editor.SetDefaultTexture(TextureArea.None);
                 InvalidateVisual();
             };
             menu.Items.Add(clearDefault);

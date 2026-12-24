@@ -12,10 +12,34 @@ namespace TombLib.NG
 {
     public static class NgParameterInfo
     {
-        public static IEnumerable<TriggerType> GetTriggerTypeRange(LevelSettings levelSettings)
-            => levelSettings.Engine.Triggers.Types;
+        // The condition and the flip effects whose target, timer or extra value is the number of an animated texture set
+        private const ushort AnimationRangeCondition = 32;
+        private const ushort AnimationRangeExtraFlipEffect = 94;
+        private static readonly ushort[] _animationRangeTimerFlipEffects = [56, 57, 60];
 
-        public static IEnumerable<TriggerTargetType> GetTargetTypeRange(LevelSettings levelSettings, TriggerType triggerType)
+        // The only target of a trigger that finishes the level, where the engine does not read its number
+        private static readonly NgParameterRange _nextLevel = new(new SortedDictionary<ushort, TriggerParameterUshort> { [0] = new TriggerParameterUshort(0, "The next level") });
+
+        // One list for all ranges of plain numbers, because two ranges are the same only when they share it
+        private static readonly List<NgLinearParameter> _plainNumber = [new NgLinearParameter { Factor = 1 }];
+
+        /// <summary>Gets the types that a trigger of a level can have.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="existing">The trigger as the level has it, when one is changed. It keeps a type that is not offered for a new trigger but still written.</param>
+        /// <returns>The types.</returns>
+        public static IEnumerable<TriggerType> GetTriggerTypeRange(LevelSettings levelSettings, TriggerInstance existing = null)
+        {
+            TriggerRules rules = levelSettings.Engine.Triggers;
+
+            return existing is not null && rules.MisreadTypes.Contains(existing.TriggerType) ? rules.Types.Append(existing.TriggerType) : rules.Types;
+        }
+
+        /// <summary>Gets the target types that a trigger of a level can have.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="triggerType">The type of the trigger.</param>
+        /// <param name="existing">The trigger as the level has it, when one is changed. It keeps a target type that is not offered for a new trigger but still written.</param>
+        /// <returns>The target types.</returns>
+        public static IEnumerable<TriggerTargetType> GetTargetTypeRange(LevelSettings levelSettings, TriggerType triggerType, TriggerInstance existing = null)
         {
             if (triggerType == TriggerType.ConditionNg)
                 return [TriggerTargetType.ParameterNg];
@@ -23,7 +47,9 @@ namespace TombLib.NG
             EngineSpec engine = levelSettings.Engine;
             bool hasFlybys = engine.Cameras.HasFlybys(levelSettings);
 
-            return engine.Triggers.TargetTypes.Where(targetType => targetType != TriggerTargetType.FlyByCamera || hasFlybys);
+            IEnumerable<TriggerTargetType> offered = engine.Triggers.TargetTypes.Where(targetType => targetType != TriggerTargetType.FlyByCamera || hasFlybys);
+
+            return existing is not null && engine.Triggers.IgnoredTargetTypes.Contains(existing.TargetType) ? offered.Append(existing.TargetType) : offered;
         }
 
         public static NgParameterRange ToParameterRange(this IEnumerable @this)
@@ -34,8 +60,16 @@ namespace TombLib.NG
             return new NgParameterRange(sortedDictionary);
         }
 
+        /// <summary>Gets what the target of a trigger takes.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="triggerType">The type of the trigger.</param>
+        /// <param name="targetType">The target type of the trigger.</param>
+        /// <param name="timer">The timer of the trigger, which the range of a TRNG action or condition depends on.</param>
+        /// <param name="plugin">The TRNG plugin of the trigger.</param>
+        /// <param name="existing">The trigger as the level has it, when one is changed. It keeps a target that is not offered for a new trigger but still written.</param>
+        /// <returns>The range.</returns>
         public static NgParameterRange GetTargetRange(LevelSettings levelSettings, TriggerType triggerType,
-            TriggerTargetType targetType, ITriggerParameter timer, ITriggerParameter plugin)
+            TriggerTargetType targetType, ITriggerParameter timer, ITriggerParameter plugin, TriggerInstance existing = null)
         {
             string trgFilePath = TryGetTRGFilePath(levelSettings, plugin);
             TRGFile trgFile = trgFilePath is not null ? new TRGFile(trgFilePath) : null;
@@ -49,8 +83,9 @@ namespace TombLib.NG
 
                     if (isTombNextGeneration)
                     {
-                        NgTriggerSubtype conditionSubtriggerType = NgCatalog.Instance.ConditionTrigger.MainList.TryGetOrDefault(((TriggerParameterUshort)timer).Key);
-                        return conditionSubtriggerType?.Target ?? new NgParameterRange(NgParameterKind.Empty);
+                        ushort condition = ((TriggerParameterUshort)timer).Key;
+                        NgParameterRange conditionTarget = NgCatalog.Instance.ConditionTrigger.MainList.TryGetOrDefault(condition)?.Target ?? new NgParameterRange(NgParameterKind.Empty);
+                        return condition == AnimationRangeCondition ? NameAnimationRanges(levelSettings, conditionTarget) : conditionTarget;
                     }
                     else
                         return trgFile.GetParameterRange(TriggerField.ConditionNg, ((TriggerParameterUshort)timer).Key, ListPrefix.ObjectToTrigger);
@@ -74,6 +109,17 @@ namespace TombLib.NG
 
                         case TriggerTargetType.FlyByCamera:
                             return new NgParameterRange(NgParameterKind.FlybyCamerasInLevel);
+
+                        case TriggerTargetType.FlipMap:
+                        case TriggerTargetType.FlipOn:
+                        case TriggerTargetType.FlipOff:
+                            if (levelSettings.Engine.Triggers.MaxFlipMap is not { } maxFlipMap)
+                                return new NgParameterRange(NgParameterKind.AnyNumber);
+
+                            return WithNumberOf(Numbers(0, (ushort)maxFlipMap), maxFlipMap, existing is not null && existing.NamesFlipMap() ? existing.Target : null);
+
+                        case TriggerTargetType.FinishLevel when levelSettings.Engine.Triggers.FinishesToNextLevelOnly:
+                            return WithNumberOf(_nextLevel, 0, existing?.TargetType == TriggerTargetType.FinishLevel ? existing.Target : null);
 
                         case TriggerTargetType.FlipEffect:
                             if (levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended)
@@ -150,8 +196,9 @@ namespace TombLib.NG
 
                             if (isTombNextGeneration)
                             {
-                                NgTriggerSubtype flipEffectSubtriggerType = NgCatalog.Instance.FlipEffectTrigger.MainList.TryGetOrDefault(((TriggerParameterUshort)target).Key);
-                                return flipEffectSubtriggerType?.Timer ?? new NgParameterRange(NgParameterKind.Empty);
+                                ushort flipEffect = ((TriggerParameterUshort)target).Key;
+                                NgParameterRange flipEffectTimer = NgCatalog.Instance.FlipEffectTrigger.MainList.TryGetOrDefault(flipEffect)?.Timer ?? new NgParameterRange(NgParameterKind.Empty);
+                                return _animationRangeTimerFlipEffects.Contains(flipEffect) ? NameAnimationRanges(levelSettings, flipEffectTimer) : flipEffectTimer;
                             }
                             else
                                 return trgFile.GetParameterRange(TriggerField.FlipEffect, ((TriggerParameterUshort)target).Key, ListPrefix.Timer);
@@ -214,7 +261,13 @@ namespace TombLib.NG
                             if (isTombNextGeneration)
                             {
                                 NgTriggerSubtype flipEffectSubtriggerType = NgCatalog.Instance.FlipEffectTrigger.MainList.TryGetOrDefault(((TriggerParameterUshort)target).Key);
-                                return flipEffectSubtriggerType?.Extra ?? new NgParameterRange(NgParameterKind.Empty);
+                                NgParameterRange flipEffectExtra = flipEffectSubtriggerType?.Extra ?? new NgParameterRange(NgParameterKind.Empty);
+
+                                if (((TriggerParameterUshort)target).Key == AnimationRangeExtraFlipEffect)
+                                    return NameAnimationRanges(levelSettings, flipEffectExtra);
+
+                                // The engine finds only the slots that fit into the extra value.
+                                return flipEffectExtra.Kind == NgParameterKind.WadSlots ? new NgParameterRange(NgParameterKind.LowWadSlots) : flipEffectExtra;
                             }
                             else
                                 return trgFile.GetParameterRange(TriggerField.FlipEffect, ((TriggerParameterUshort)target).Key, ListPrefix.Extra, out isButtons);
@@ -236,6 +289,16 @@ namespace TombLib.NG
                     }
             }
         }
+
+        // The numbers that are offered, and behind them a higher one that a trigger already has
+        private static NgParameterRange WithNumberOf(NgParameterRange offered, int highest, ITriggerParameter existing)
+            => existing is TriggerParameterUshort number && number.Key > highest ? new NgParameterRange([offered, Numbers(number.Key, number.Key)]) : offered;
+
+        private static NgParameterRange Numbers(ushort first, ushort last)
+            => new(new NgLinearModel { Parameters = _plainNumber, Start = first, EndInclusive = last });
+
+        private static NgParameterRange NameAnimationRanges(LevelSettings levelSettings, NgParameterRange range)
+            => levelSettings.Engine.Triggers.FlipEffects == FlipEffectSet.Extended ? range.AsAnimationRanges() : range;
 
         private static string TryGetTRGFilePath(LevelSettings levelSettings, ITriggerParameter plugin)
         {
@@ -262,9 +325,9 @@ namespace TombLib.NG
 
         public static bool TriggerIsValid(LevelSettings levelSettings, TriggerInstance trigger)
         {
-            if (!GetTriggerTypeRange(levelSettings).Contains(trigger.TriggerType))
+            if (!GetTriggerTypeRange(levelSettings, trigger).Contains(trigger.TriggerType))
                 return false;
-            if (!GetTargetTypeRange(levelSettings, trigger.TriggerType).Contains(trigger.TargetType))
+            if (!GetTargetTypeRange(levelSettings, trigger.TriggerType, trigger).Contains(trigger.TargetType))
                 return false;
             if (!GetTargetRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Timer, trigger.Plugin).ParameterMatches(trigger.Target, false))
                 return false;

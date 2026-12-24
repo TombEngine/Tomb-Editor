@@ -76,7 +76,7 @@ namespace TombLib.LevelData.Compilers
         private void WriteSectorBoxes(PathfindingData pathfinding)
         {
             bool withSound = _format.SharesBoxWithFootStepSound;
-            int noBox = withSound ? 0x7FF : 0xFFFF;
+            int noBox = withSound ? SectorBoxWord.NoBox : 0xFFFF;
 
             foreach (Room room in pathfinding.Rooms)
             {
@@ -90,7 +90,7 @@ namespace TombLib.LevelData.Compilers
                         int value = box == PathfindingData.NoBox ? noBox : box;
                         ref tr_room_sector sector = ref tempRoom.Sectors[tempRoom.NumZSectors * x + z];
 
-                        sector.BoxIndex = withSound ? (ushort)((sector.BoxIndex & 0x0F) | (value << 4)) : (ushort)value;
+                        sector.BoxIndex = withSound ? SectorBoxWord.WithBox(sector.BoxIndex, value) : (ushort)value;
                     }
                 }
             }

@@ -179,7 +179,8 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
     private void SaveChanges()
     {
-        if (_initializing)
+        // A number that is committed late belongs to no animation when an undo step just replaced the one it was typed for.
+        if (_initializing || !_editor.Animations.Contains(_animation))
             return;
 
         _initializing = true;
@@ -192,6 +193,15 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
             BlendFrames = (ushort)row.BlendFrames,
             BlendCurve = row.BlendCurve
         })));
+
+        // The same rows in the same groups change nothing.
+        var before = WadStateChangeEdits.Group(_animation.WadAnimation.StateChanges.SelectMany(static change => change.Dispatches.Select(dispatch => ((int)change.StateId, dispatch))));
+
+        if (WadStateChangeEdits.Same(before, StateChanges, hasBlending: true))
+        {
+            _initializing = false;
+            return;
+        }
 
         // Undo
         _editor.UndoManager.PushAnimationChanged(_editor, _animation);

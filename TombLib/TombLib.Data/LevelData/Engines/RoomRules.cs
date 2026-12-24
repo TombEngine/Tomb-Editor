@@ -42,7 +42,13 @@ public sealed record RoomRules
     /// </summary>
     public required Func<LevelSettings, int> ReverbCount { get; init; }
 
-    /// <summary>Gets the highest flip group that a command takes and lists for a level. The groups are numbered from 0.</summary>
+    /// <summary>Gets a value indicating whether the engine plays the reverb "Pipe" as "Large", because it has no reverb of its own for it.</summary>
+    public required bool PlaysPipeAsLarge { get; init; }
+
+    /// <summary>
+    /// Gets the highest flip group that a command takes and lists for a level. The groups are numbered from 0. It is 0 where a trigger flips all rooms with a flip room together, whatever its number
+    /// (<see cref="TriggerRules.MaxFlipMap"/>).
+    /// </summary>
     public required Func<LevelSettings, int> MaxFlipGroup { get; init; }
 
     /// <summary>
@@ -67,6 +73,12 @@ public sealed record RoomRules
 
     /// <summary>Gets a value indicating whether a room can turn its caustics off.</summary>
     public required bool HasCausticsSwitch { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether floor and ceiling portals can lead to every room. In the other engines the sector has one byte for the room, so only the first rooms can be reached, up to
+    /// <see cref="TombLib.Wad.Catalog.Limit.RoomSafeCount"/>. TRX has the same byte in its level file and gets the rooms above it beside the file.
+    /// </summary>
+    public required bool HasVerticalPortalsToEveryRoom { get; init; }
 
     /// <summary>Gives the highest strength of a room of a type.</summary>
     /// <param name="type">The room type.</param>

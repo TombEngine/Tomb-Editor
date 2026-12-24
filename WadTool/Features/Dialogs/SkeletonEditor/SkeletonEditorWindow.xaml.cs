@@ -10,6 +10,7 @@ using TombLib.Input;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using WadTool.Controls;
+using WadTool.Editors;
 using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.SkeletonEditor;
@@ -33,6 +34,7 @@ public partial class SkeletonEditorWindow : DialogView
         renderingHost.Child = _panel;
 
         TypedNumber.CommitWithoutKeyboard(this);
+        EditorHistory.Attach(this, () => _vm?.History);
 
         treeSkeleton.SelectedItemChanged += OnTreeSelectedItemChanged;
         DataContextChanged += OnDataContextChanged;

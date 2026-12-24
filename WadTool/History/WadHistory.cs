@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Documents;
@@ -142,9 +143,20 @@ public sealed class WadHistory : IDisposable
         return Finish(change, operation);
     }
 
+    /// <summary>Records the step of an editor that changed the animated texture sets in place. The history is free for other changes while the editor runs.</summary>
+    /// <param name="step">The key of the text of the step.</param>
+    /// <param name="before">Copies of the sets that the wad had before the editor ran.</param>
+    /// <returns><see langword="true"/> when a step was recorded; <see langword="false"/> when the sets are the same.</returns>
+    public bool RecordAnimatedTextures(string step, IReadOnlyList<AnimatedTextureSet> before)
+    {
+        using var change = new WadChange(this, _session.Wad, Text(step), meshes: null, WadMeshParts.None, before);
+
+        return change.Commit();
+    }
+
     /// <summary>
     /// Runs an operation that may change the wad in a way that the history does not record (an editor), and ends the history when it did: when the wad was marked unsaved while it ran,
-    /// which every change of the wad does (<see cref="WadDocumentState.NotifyChanged"/>).
+    /// which every change of the wad does (<see cref="WadDocumentState.NotifyChanged"/>). A step that was recorded while it ran does not end the history.
     /// </summary>
     /// <param name="barrier">The key of the text of the barrier in the localization file of the commands: what the operation is.</param>
     /// <param name="operation">The operation.</param>
@@ -254,11 +266,12 @@ public sealed class WadHistory : IDisposable
         if (message.Session != _session)
             return;
 
-        if (message.HasUnsavedChanges)
-            _unsavedMarks++;
-
+        // The history gave the mark itself, for a step that it holds.
         if (_suppressed > 0)
             return;
+
+        if (message.HasUnsavedChanges)
+            _unsavedMarks++;
 
         if (!message.HasUnsavedChanges)
         {
@@ -266,7 +279,7 @@ public sealed class WadHistory : IDisposable
         }
         else if (_recording == 0)
         {
-            // Something changed the wad that no step records (the notes, the game version, the animated textures): the mark stays set whatever the history does, so an undo back
+            // Something changed the wad that no step records (the notes, the game version): the mark stays set whatever the history does, so an undo back
             // to the saved point cannot clear it over those changes.
             History.MarkUnsaved();
         }

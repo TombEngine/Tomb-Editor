@@ -57,7 +57,7 @@ namespace TombLib.LevelData.Compilers.Util
         // UVRotate count should be placed after anim texture data to identify how many first anim seqs
         // should be processed using UVRotate engine function
 
-        public int UvRotateCount => _actualAnimTextures.Count(seq => seq.Origin.IsUvRotate);
+        public int UvRotateCount => _animTextureSequences.Count(seq => seq.Origin.IsUvRotate);
 
         // List of parent textures should contain all "ancestor" texture areas in which all variations
         // are placed, including mirrored and rotated ones.
@@ -95,10 +95,10 @@ namespace TombLib.LevelData.Compilers.Util
 
         private SortedDictionary<int, ObjectTexture> _objectTextures;
 
-        // Precompiled anim texture indices are kept separately to avoid
+        // The sequences that the level file lists are kept separately to avoid
         // messing up after texture page cleanup.
 
-        private List<List<ushort>> _animTextureIndices;
+        private List<AnimatedSequence> _animTextureSequences = [];
 
         // Expose the latter publicly, because TRNG compiler needs it
         public ReadOnlyCollection<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<ushort>>> AnimatedTextures
@@ -106,9 +106,9 @@ namespace TombLib.LevelData.Compilers.Util
             get
             {
                 var result = new List<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<ushort>>>();
-                for (int i = 0; i < _animTextureIndices.Count; i++)
+                foreach (var sequence in _animTextureSequences)
                     result.Add(new KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<ushort>>
-                        (_actualAnimTextures[i].Origin, _animTextureIndices[i].AsReadOnly()));
+                        (sequence.Origin, sequence.Frames.Select(frame => (ushort)frame.TexInfoIndex).ToList().AsReadOnly()));
                 return result.AsReadOnly();
             }
         }
@@ -805,19 +805,20 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void CleanUp(ref List<ParentTextureArea> textures)
         {
-            var result = new Dictionary<Hash, ParentTextureArea>();
+            var result = new Dictionary<(Hash, int Width, int Height), ParentTextureArea>();
 
             foreach (var tex in textures) // Do not parallelize this. For some reason it breaks everything.
             {
-                var bmpHash = Hash.FromByteArray(tex.Texture.Image.ToByteArray(tex.Area));
+                // The pixels alone do not tell the shape: areas of one color with 64x16 and 32x32 pixels hold the same bytes.
+                var picture = (Hash.FromByteArray(tex.Texture.Image.ToByteArray(tex.Area)), (int)tex.Area.Width, (int)tex.Area.Height);
 
-                if (result.ContainsKey(bmpHash))
+                if (result.ContainsKey(picture))
                 {
-                    tex.Children.ForEach(child => tex.MoveChildWithoutRepositioning(child, result[bmpHash]));
-                    if (tex.TopmostAndUnpadded) result[bmpHash].TopmostAndUnpadded = true;
+                    tex.Children.ForEach(child => tex.MoveChildWithoutRepositioning(child, result[picture]));
+                    if (tex.TopmostAndUnpadded) result[picture].TopmostAndUnpadded = true;
                 }
                 else
-                    result.TryAdd(bmpHash, tex);
+                    result.TryAdd(picture, tex);
             }
 
             textures = result.Select(entry => entry.Value).ToList();
@@ -1120,35 +1121,56 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void PrepareAnimatedTextures()
         {
-            // Put UVRotate sequences first and the parts of frames last, because TRNG has settings for the first sequences only
+            // Put UVRotate sequences first, as the engine counts them, and the parts of frames last
             _actualAnimTextures = _actualAnimTextures.OrderBy(item => !item.Origin.IsUvRotate).ThenBy(item => item.ShowsPart).ToList();
 
-            // Build index table
-            _animTextureIndices = new List<List<ushort>>();
-            foreach (var compiledAnimatedTexture in _actualAnimTextures)
-            {
-                var list = new List<ushort>();
-                var orderedFrameList = compiledAnimatedTexture.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TexInfoIndex).ToList();
-                foreach (var frame in orderedFrameList)
-                    list.Add((ushort)frame.TexInfoIndex);
+            _animTextureSequences = ListSequences(_actualAnimTextures);
 
-                _animTextureIndices.Add(list);
+            if (ClassicFileFormat.Of(_level.Settings.GameVersion).IsTrng)
+            {
+                AddPlainScrollingTextures();
+                _animTextureSequences = TrngScrollingTextures.Fit(TrngAnimationTables.Fit(_animTextureSequences, _progressReporter.ReportWarn), _progressReporter.ReportWarn);
             }
+        }
+
+        private static List<AnimatedSequence> ListSequences(IEnumerable<ParentAnimatedTexture> animations)
+            => [.. animations.Select(animation => new AnimatedSequence(animation.Origin, [.. animation.CompiledAnimation.SelectMany(parent => parent.Children).OrderBy(child => child.TexInfoIndex)]))];
+
+        // Gives a set that scrolls, but that the level only shows additive or mirrored, a sequence of one plain texture that no face shows
+
+        private void AddPlainScrollingTextures()
+        {
+            var added = new List<ParentAnimatedTexture>();
+
+            foreach (var set in _animTextureSequences.Where(sequence => sequence.Origin.IsUvRotate).GroupBy(sequence => sequence.Origin, ReferenceEqualityComparer.Instance))
+            {
+                if (TrngScrollingTextures.FindFrameForPlainSequence(set) is not { } frame)
+                    continue;
+
+                var parent = _actualAnimTextures.SelectMany(animation => animation.CompiledAnimation).First(area => area.Children.Contains(frame));
+                var plainParent = new ParentTextureArea(parent.Area, parent.Texture, parent.IsForRoom) { SqueezeAndDuplicate = parent.SqueezeAndDuplicate };
+
+                plainParent.AddChild(TrngScrollingTextures.PlainAreaOf(frame, parent.Texture), GetNewTexInfoIndex(), false, parent.TopmostAndUnpadded);
+                added.Add(new ParentAnimatedTexture((AnimatedTextureSet)set.Key) { CompiledAnimation = [plainParent] });
+            }
+
+            _actualAnimTextures = [.. added, .. _actualAnimTextures];
+            _animTextureSequences = ListSequences(_actualAnimTextures);
         }
 
         public void WriteAnimatedTextures(BinaryWriterEx writer)
         {
             int numAnimatedTextures = 1;
-            foreach (var list in _animTextureIndices)
-                numAnimatedTextures += list.Count + 1;
+            foreach (var sequence in _animTextureSequences)
+                numAnimatedTextures += sequence.Frames.Count + 1;
             writer.Write((uint)numAnimatedTextures);
 
-            writer.Write((ushort)_animTextureIndices.Count);
-            foreach (var list in _animTextureIndices)
+            writer.Write((ushort)_animTextureSequences.Count);
+            foreach (var sequence in _animTextureSequences)
             {
-                writer.Write((ushort)(list.Count - 1));
-                foreach (var frame in list)
-                    writer.Write((ushort)frame);
+                writer.Write((ushort)(sequence.Frames.Count - 1));
+                foreach (var frame in sequence.Frames)
+                    writer.Write((ushort)frame.TexInfoIndex);
             }
         }
 

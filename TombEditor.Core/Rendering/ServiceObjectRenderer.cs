@@ -507,7 +507,8 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
             foreach (var ghost in ghosts)
             {
-                if (highlighted?.Contains(ghost) == true)
+                // The handles of a selected ghost block take the place of its marker; in a full wall it has none.
+                if (highlighted?.Contains(ghost) == true && ghost.Editable)
                     continue;
 
                 var center = ghost.Center(true);

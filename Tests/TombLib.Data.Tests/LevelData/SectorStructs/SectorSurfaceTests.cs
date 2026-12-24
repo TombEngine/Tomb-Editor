@@ -211,10 +211,10 @@ public class SectorSurfaceTests
     {
         SectorSurface surface = new() { DiagonalSplit = DiagonalSplit.XpZn };
 
-        Assert.IsFalse(surface.HasSlope(), "A flat surface.");
+        Assert.IsFalse(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "A flat surface.");
 
         surface.SetStepDiagonal(0, 0);
-        Assert.IsFalse(surface.HasSlope(), "A step half with heights of its own that is still flat.");
+        Assert.IsFalse(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "A step half with heights of its own that is still flat.");
 
         surface.SetHeight(SectorEdge.XnZn, SurfaceHalf.Step, -4 * Click);
 
@@ -222,14 +222,14 @@ public class SectorSurfaceTests
         Assert.AreEqual(0, surface.Max);
         Assert.AreEqual(-4 * Click, surface.GetActualMin(SectorEdge.XnZn), "The low end of the diagonal has two heights.");
         Assert.AreEqual(0, surface.GetActualMax(SectorEdge.XnZn));
-        Assert.IsTrue(surface.HasSlope(), "The step half tilts four clicks over the sector.");
+        Assert.IsTrue(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "The step half tilts four clicks over the sector.");
 
         surface.SetHeight(SectorEdge.XnZn, SurfaceHalf.Step, -2 * Click);
-        Assert.IsFalse(surface.HasSlope(), "Two clicks over a sector is walkable.");
+        Assert.IsFalse(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "Two clicks over a sector is walkable.");
 
         surface.SetHeight(SectorEdge.XpZp, SurfaceHalf.Step, 3 * Click);
         Assert.AreEqual(3 * Click, surface.Max, "The highest point is on the step half.");
-        Assert.IsTrue(surface.HasSlope(), "The step half tilts three clicks between the apex and the high end of the diagonal.");
+        Assert.IsTrue(surface.HasSlope(Sector.SlopeCalculationMode.Legacy), "The step half tilts three clicks between the apex and the high end of the diagonal.");
     }
 
     [TestMethod]
@@ -282,6 +282,63 @@ public class SectorSurfaceTests
         surface.Offset(2 * Click);
 
         Assert.AreEqual(before, surface);
+    }
+
+    [TestMethod]
+    public void OffsetsMoveBothHalvesAtEachCornerTheyHave()
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach (bool detached in new[] { false, true })
+            {
+                var surface = new SectorSurface { XnZp = Click, XpZp = 2 * Click, XpZn = 3 * Click, XnZn = 5 * Click, DiagonalSplit = split };
+                var offsets = new SectorSurface { XnZp = 7 * Click, XpZp = 11 * Click, XpZn = 13 * Click, XnZn = 17 * Click };
+
+                if (detached)
+                    surface.SetStepDiagonal(19 * Click, 23 * Click);
+
+                SectorSurface moved = surface.WithOffsets(offsets);
+                Assert.AreEqual(split, moved.DiagonalSplit);
+
+                foreach (SectorEdge corner in s_corners)
+                {
+                    foreach (SurfaceHalf half in Enum.GetValues<SurfaceHalf>())
+                        Assert.AreEqual(surface.GetHeight(corner, half) + offsets.GetHeight(corner), moved.GetHeight(corner, half), $"{split}, detached {detached}, {corner} of {half}");
+                }
+            }
+        }
+    }
+
+    [TestMethod]
+    public void AFlatStepHalfStaysFlatUnderOffsetsThatAreTheSameAtItsThreeCorners()
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            var surface = new SectorSurface { XnZp = Click, XpZp = 2 * Click, XpZn = 3 * Click, XnZn = 5 * Click, DiagonalSplit = split };
+            var offsets = new SectorSurface { XnZp = Click, XpZp = Click, XpZn = Click, XnZn = Click };
+            offsets.SetHeight(s_named[split], 9 * Click);
+
+            Assert.IsFalse(surface.WithOffsets(offsets).StepHalfDetached, split.ToString());
+            Assert.IsFalse(surface.WithOffsets(default).StepHalfDetached, split.ToString());
+        }
+    }
+
+    [TestMethod]
+    public void OffsetsDoNotTurnTheDirectionOfTheSplit()
+    {
+        SectorSurface[] shapes = [default, new() { XnZp = Click }, new() { XpZp = Click }, new() { XnZp = Click, XpZn = 2 * Click }, new() { XnZn = -Click, XpZp = Click }];
+
+        foreach (SectorSurface surface in shapes)
+        {
+            foreach (SectorSurface offsets in shapes)
+            {
+                foreach (bool toggled in new[] { false, true })
+                {
+                    SectorSurface drawn = surface with { SplitDirectionToggled = toggled };
+                    Assert.AreEqual(drawn.SplitDirectionIsXEqualsZ, drawn.WithOffsets(offsets).SplitDirectionIsXEqualsZ);
+                }
+            }
+        }
     }
 
     [TestMethod]

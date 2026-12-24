@@ -25,7 +25,7 @@ public partial class EngineAnswersTests
         table.Ask("level settings window: the detected sounds of a level with a flood flip effect",
             engine => DetectedSounds(OpenWithAFlood(bench, engine), engine, static window => window.AutodetectSoundsCommand.Execute(null)));
 
-        // The engine that the user picked in the window counts for some of the sounds, and the engine of the open level for the others.
+        // The engine that the user picked in the window counts, not the one of the open level.
         table.Ask("level settings window: the detected sounds of a TR4 level with a flood flip effect, after a change to the engine in the window",
             engine => DetectedSounds(OpenWithAFlood(bench, TRVersion.Game.TR4), engine, static window => window.AutodetectSoundsCommand.Execute(null)));
 

@@ -100,6 +100,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         current.UndoManager.PushSectorObjectCreated(trigger);
 
         NoteWalls(room, area, notes);
+        NoteMisreadValues(room, trigger, notes);
 
         return Describe(trigger, ["area", "type", "targetType", "target", "timer", "extra", "plugin", "oneShot", "codeBits"], notes);
     }
@@ -146,6 +147,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         current.RoomSectorPropertiesChange(room);
 
         NoteWalls(room, trigger.Area, notes);
+        NoteMisreadValues(room, trigger, notes);
 
         return Describe(trigger, changed, notes);
     }
@@ -163,19 +165,19 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         TriggerValue? pluginValue,
         TriggerInstance? existing)
     {
-        EnsureType(type);
-        EnsureTargetType(type, targetType);
+        EnsureType(type, existing);
+        EnsureTargetType(type, targetType, existing);
 
         ITriggerParameter? plugin = pluginValue is { } given ? Plugin(given) : existing?.Plugin ?? new TriggerParameterUshort(0);
         ITriggerParameter? rawTarget = targetValue is { } target ? Raw(target, "target") : null;
         ITriggerParameter? rawTimer = timerValue is { } timer ? Raw(timer, "timer") : null;
 
         // The range of the target of a TRNG action depends on the timer, and the range of the timer of a flip effect on the target: the values that the trigger will have decide both.
-        TriggerSlots first = TriggerSlots.For(Settings, type, targetType, rawTarget ?? existing?.Target, rawTimer ?? existing?.Timer, plugin);
+        TriggerSlots first = TriggerSlots.For(Settings, type, targetType, rawTarget ?? existing?.Target, rawTimer ?? existing?.Timer, plugin, existing);
         ITriggerParameter? settledTarget = Settle(first.Target, targetValue, rawTarget, existing?.Target, "target", type, targetType);
         ITriggerParameter? settledTimer = Settle(first.Timer, timerValue, rawTimer, existing?.Timer, "timer", type, targetType);
 
-        TriggerSlots slots = TriggerSlots.For(Settings, type, targetType, settledTarget, settledTimer, plugin);
+        TriggerSlots slots = TriggerSlots.For(Settings, type, targetType, settledTarget, settledTimer, plugin, existing);
         ITriggerParameter? rawExtra = extraValue is { } extra ? Raw(extra, "extra") : null;
         ITriggerParameter? settledExtra = Settle(slots.Extra, extraValue, rawExtra, existing?.Extra, "extra", type, targetType);
 
@@ -281,17 +283,17 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
             throw new CommandInvalidArgumentsException($"The level has no {kind.ToString().ToLowerInvariant()} event set named '{text.Value}' for the {name}; eventSets.list lists them.");
     }
 
-    private void EnsureType(TriggerType type)
+    private void EnsureType(TriggerType type, TriggerInstance? existing = null)
     {
-        IReadOnlyList<TriggerType> types = TriggerSlots.TypesOf(Settings);
+        IReadOnlyList<TriggerType> types = TriggerSlots.TypesOf(Settings, existing);
 
         if (!types.Contains(type))
             throw new CommandRefusedException($"{Settings.GameVersion} has no {EnumNames.Of(type)} triggers; it has {string.Join(", ", types.Select(EnumNames.Of))}.", PopupType.Info);
     }
 
-    private void EnsureTargetType(TriggerType type, TriggerTargetType targetType)
+    private void EnsureTargetType(TriggerType type, TriggerTargetType targetType, TriggerInstance? existing = null)
     {
-        IReadOnlyList<TriggerTargetType> targetTypes = TriggerSlots.TargetTypesOf(Settings, type);
+        IReadOnlyList<TriggerTargetType> targetTypes = TriggerSlots.TargetTypesOf(Settings, type, existing);
 
         if (!targetTypes.Contains(targetType))
             throw new CommandRefusedException($"A {EnumNames.Of(type)} trigger in {Settings.GameVersion} has no target type {EnumNames.Of(targetType)}; it has {string.Join(", ", targetTypes.Select(EnumNames.Of))}.", PopupType.Info);
@@ -323,6 +325,13 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
                 notes.Add($"The object {parameter} got the script id {scripted.ScriptId}, which TRNG triggers name it by; the undo of the trigger keeps the id.");
             }
         }
+    }
+
+    private void NoteMisreadValues(Room room, TriggerInstance trigger, List<string> notes)
+    {
+        notes.AddRange(SectorTimer.MisreadIn(Settings, room).Where(timer => timer.Setup == trigger).Select(timer => timer.Describe(Settings)));
+
+        notes.AddRange(TriggerMisreads.Of(Settings, trigger).Select(static misread => misread.Problem + " " + misread.Advice));
     }
 
     private static void NoteWalls(Room room, RectangleInt2 area, List<string> notes)

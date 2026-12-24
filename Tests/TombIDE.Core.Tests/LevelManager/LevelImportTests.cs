@@ -144,6 +144,20 @@ public class LevelImportTests
 		StringAssert.Contains(result.Failures[0].Message, wad);
 	}
 
+	[TestMethod]
+	public async Task ALevelThatIsRepairedInItsCopyIsReported()
+	{
+		(_, Project project) = CreateProject();
+		string source = CreateExternalLevel();
+
+		Prj2Fixtures.AddGhostBlockOfAnOlderVersion(Path.Combine(source, "Main.prj2"));
+
+		LevelImportResult result = await _importer.ImportAsync(project, Request(source, LevelImportMode.CopySpecifiedFile));
+
+		Assert.AreEqual(Path.Combine(result.Level.Directory, "Main.prj2"), result.Repairs.Single().FilePath);
+		StringAssert.Contains(result.Repairs[0].Message, "[2, 3]");
+	}
+
 	private static string OwnWad => Path.Combine(LevelSettings.VariableCreate(VariableType.LevelDirectory), "own.wad2");
 
 	// Gives a level file a wad that lies beside it, or in its game folder when the path says so, which is the folder of the level then.

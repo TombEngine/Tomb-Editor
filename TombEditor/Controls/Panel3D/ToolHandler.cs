@@ -3,6 +3,7 @@
 using System;
 using System.Drawing;
 using System.Linq;
+using TombEditor.SectorEditing;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib;
@@ -15,14 +16,9 @@ namespace TombEditor.Controls.Panel3D
     {
         private class ToolHandler
         {
-            private class ReferenceCell
-            {
-                public readonly int[,] Heights = new int[9, 4];
-                public bool Processed = false;
-            }
-
             private readonly Panel3D _parent;
-            private ReferenceCell[,] _actionGrid;
+            private bool[,] _processedSectors = new bool[0, 0];
+            private RoomHeightsSnapshot? _heightsBeforeDrag;
             private Point _referencePosition;
             private Point _newPosition;
 
@@ -129,31 +125,6 @@ namespace TombEditor.Controls.Panel3D
             public ToolHandler(Panel3D parent)
             {
                 _parent = parent;
-            }
-
-            private void PrepareActionGrid()
-            {
-                _actionGrid = new ReferenceCell[ReferenceRoom.NumXSectors, ReferenceRoom.NumZSectors];
-                for (int x = 0; x < _actionGrid.GetLength(0); x++)
-                    for (int z = 0; z < _actionGrid.GetLength(1); z++)
-                    {
-                        _actionGrid[x, z] = new ReferenceCell();
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
-                            if (ReferencePicking.BelongsToFloor)
-                            {
-                                _actionGrid[x, z].Heights[0, (int)edge] = ReferenceRoom.Sectors[x, z].Floor.GetHeight(edge);
-
-                                for (int i = 0; i < ReferenceRoom.Sectors[x, z].ExtraFloorSplits.Count; i++)
-                                    _actionGrid[x, z].Heights[i + 1, (int)edge] = ReferenceRoom.Sectors[x, z].GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), edge);
-                            }
-                            else
-                            {
-                                _actionGrid[x, z].Heights[0, (int)edge] = ReferenceRoom.Sectors[x, z].Ceiling.GetHeight(edge);
-
-                                for (int i = 0; i < ReferenceRoom.Sectors[x, z].ExtraCeilingSplits.Count; i++)
-                                    _actionGrid[x, z].Heights[i + 1, (int)edge] = ReferenceRoom.Sectors[x, z].GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), edge);
-                            }
-                    }
             }
 
             private void GenerateNewTerrain()
@@ -333,7 +304,8 @@ namespace TombEditor.Controls.Panel3D
                         RelocatePicking();
 
                     // Initialize data structures
-                    PrepareActionGrid();
+                    _processedSectors = new bool[ReferenceRoom.NumXSectors, ReferenceRoom.NumZSectors];
+                    _heightsBeforeDrag = new RoomHeightsSnapshot(ReferenceRoom);
 
                     int randomHeightMapSize = 1;
                     while (randomHeightMapSize < Math.Max(ReferenceRoom.NumXSectors, ReferenceRoom.NumZSectors))
@@ -359,9 +331,9 @@ namespace TombEditor.Controls.Panel3D
 
             public bool Process(int x, int y)
             {
-                if ((_parent._editor.SelectedSectors.Valid && _parent._editor.SelectedSectors.Region.Contains(x, y) || _parent._editor.SelectedSectors.Empty) && !_actionGrid[x, y].Processed)
+                if ((_parent._editor.SelectedSectors.Valid && _parent._editor.SelectedSectors.Region.Contains(x, y) || _parent._editor.SelectedSectors.Empty) && !_processedSectors[x, y])
                 {
-                    _actionGrid[x, y].Processed = true;
+                    _processedSectors[x, y] = true;
                     return true;
                 }
                 else
@@ -390,33 +362,8 @@ namespace TombEditor.Controls.Panel3D
                     return null;
             }
 
-            public void DiscardEditedGeometry(bool autoUpdate = false)
-            {
-                for (int x = 0; x < ReferenceRoom.NumXSectors; x++)
-                    for (int z = 0; z < ReferenceRoom.NumZSectors; z++)
-                    {
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
-                        {
-                            if (ReferencePicking.BelongsToFloor)
-                            {
-                                ReferenceRoom.Sectors[x, z].Floor.SetHeight(edge, _actionGrid[x, z].Heights[0, (int)edge]);
-
-                                for (int i = 0; i < ReferenceRoom.Sectors[x, z].ExtraFloorSplits.Count; i++)
-                                    ReferenceRoom.Sectors[x, z].SetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), edge, _actionGrid[x, z].Heights[i + 1, (int)edge]);
-                            }
-                            else
-                            {
-                                ReferenceRoom.Sectors[x, z].Ceiling.SetHeight(edge, _actionGrid[x, z].Heights[0, (int)edge]);
-
-                                for (int i = 0; i < ReferenceRoom.Sectors[x, z].ExtraCeilingSplits.Count; i++)
-                                    ReferenceRoom.Sectors[x, z].SetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), edge, _actionGrid[x, z].Heights[i + 1, (int)edge]);
-                            }
-                        }
-                    }
-
-                if (autoUpdate)
-                    EditorActions.SmartBuildGeometry(ReferenceRoom, ReferenceRoom.LocalArea);
-            }
+            public void DiscardEditedGeometry()
+                => _heightsBeforeDrag?.Restore();
         }
     }
 }

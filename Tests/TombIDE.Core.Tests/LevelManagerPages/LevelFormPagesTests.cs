@@ -416,6 +416,21 @@ public class LevelFormPagesTests
 	}
 
 	[TestMethod]
+	public async Task ALevelThatTheImportRepairsIsToldInTheWordsOfTheLevelEditor()
+	{
+		(_, _, ImportLevelPageViewModel page, string folder) = await OpenImportAsync(EngineIds.Trle, "Glass Observatory.prj2");
+
+		Prj2Fixtures.AddGhostBlockOfAnOlderVersion(Path.Combine(folder, "Glass Observatory.prj2"));
+
+		await page.ImportCommand.ExecuteAsync(null);
+
+		string message = _parts.Prompts.Information.Single();
+
+		StringAssert.StartsWith(message, "Glass Observatory.prj2:");
+		StringAssert.Contains(message, "[2, 3]");
+	}
+
+	[TestMethod]
 	public async Task ImportingTheSelectedFilesCopiesOnlyThoseAndKeepingInPlaceListsAnExternalLevel()
 	{
 		(ProjectSessionViewModel session, LevelManagerPageViewModel levels, ImportLevelPageViewModel page, string folder) = await OpenImportAsync(EngineIds.Trle, "Glass Observatory.prj2", "Glass Observatory night.prj2");

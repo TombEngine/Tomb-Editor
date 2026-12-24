@@ -134,8 +134,8 @@ Every command is a workbench descriptor; there is no legacy table to retire:
   `StaticLighting` of TombLib.Data with the editors.
 - `WadLibraryCommandContributor`: what belongs to a wad as a whole: `wad.convertToTombEngine` over `WadFileService`,
   `animatedSets.*` over `WadMeshService`, and `reference.open` and `reference.sounds` over `IReferenceLevelService`.
-  A step of the history holds copies of the animated texture sets when a command changed them; the window of the
-  animated textures still records no step.
+  A step of the history holds copies of the animated texture sets when a command or the window of the animated
+  textures changed them.
 - `WadToolUndoContributor`: `edit.undo` and `edit.redo` over the Toolkit `UndoTracker`; every command run is one
   group, a `run_batch` one step.
 - `WadToolShell` (`WadTool/Features/Main/WadToolShell.cs`): the operations of the main window. Its interactive half
@@ -155,10 +155,10 @@ barrier when the editor reported a change (`WadToolShell.cs:170-203`).
 | Editor | Opened for | Working copy | Commit | Own undo |
 |---|---|---|---|---|
 | Animation (`AnimationEditor.cs`, view model 2,621 lines in 8 partials) | a moveable of the destination | its animations, cloned (`AnimationEditor.cs:124-129`) | rewrites `Moveable.Animations` of the wad's instance in place (`:192-208`) | hub `UndoManager` |
-| Skeleton (702 lines) | a moveable | the moveable, cloned (`SkeletonEditorWindowViewModel.cs:66`) | replaces the instance in the wad (`:694`) | none |
-| Static (680 lines) | a static | the static, cloned (`StaticEditorWindowViewModel.cs:90`) | replaces the instance (`:498-506`) | none |
-| Sprite sequence (351 lines) | a sprite sequence | rows over the wad's instance | rewrites `Sprites` in place (`:241-250`) | none |
-| Mesh, tree mode (1,552 lines) | the whole destination wad, on a focus object | none: edits the meshes of the wad | live, in place | hub `UndoManager`, cleared per mesh |
+| Skeleton (702 lines) | a moveable | the moveable, cloned (`SkeletonEditorWindowViewModel.cs:66`) | replaces the instance in the wad (`:694`) | a stack of its own (`EditorStateHistory`) |
+| Static (680 lines) | a static | the static, cloned (`StaticEditorWindowViewModel.cs:90`) | replaces the instance (`:498-506`) | a stack of its own (`EditorStateHistory`) |
+| Sprite sequence (351 lines) | a sprite sequence | rows over the wad's instance | rewrites `Sprites` in place (`:241-250`) | a stack of its own (`EditorStateHistory`) |
+| Mesh, tree mode (1,552 lines) | the whole destination wad, on a focus object | none: edits the meshes of the wad | live, in place | hub `UndoManager`; each step names its mesh |
 | Mesh, single mesh | a mesh that the static or skeleton editor gives (`StaticEditorWindowViewModel.cs:617`, `SkeletonEditorWindowViewModel.cs:565`) | the clone it was given | returns `SelectedMesh` to its parent | hub `UndoManager` |
 | Mesh, chooser | the wad (`SkeletonEditorWindowViewModel.cs:523`, `:550`) | none | returns a mesh to its parent | none |
 | Lua properties, animated textures | the destination wad | | in place | none |

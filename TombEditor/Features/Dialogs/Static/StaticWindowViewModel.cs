@@ -168,19 +168,25 @@ public partial class StaticWindowViewModel : DialogViewModel
             return;
         }
 
-        _editor.UndoManager.PushObjectPropertyChanged(_staticMesh);
         _staticMesh.Ocb = ocb;
         RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
+        => RequestClose(false);
+
+    /// <summary>
+    /// Takes back the color that was tried out when the window closes without confirmation.
+    /// </summary>
+    public override void OnClosed()
     {
-        _staticMesh.Color = _originalColor;
-        RequestClose(false);
+        if (DialogResult is not true && _staticMesh.Color != _originalColor)
+            EditorActions.ApplyObjectColor(_staticMesh, _originalColor);
     }
 
+    // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
     [RelayCommand]
     private void PickColor()
-        => EditorActions.EditColor(null, _staticMesh, newColor => DisplayColor = newColor.ToWPFColor());
+        => EditorActions.EditColor(null, _staticMesh, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
 }

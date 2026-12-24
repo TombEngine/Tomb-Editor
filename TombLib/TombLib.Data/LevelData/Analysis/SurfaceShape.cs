@@ -35,19 +35,19 @@ public readonly record struct SurfaceShape(int XnZp, int XpZp, int XpZn, int XnZ
         => new(surface.XnZp, surface.XpZp, surface.XpZn, surface.XnZn, surface.DiagonalSplit, surface.SplitDirectionIsXEqualsZWithDiagonalSplit, StepHalfHeights.Of(surface));
 
     /// <summary>
-    /// Gets the floor of a sector that Lara collides with: the floor with the offsets of a ghost block added, the way the level compiler writes it. The
-    /// diagonal stays the one of the floor.
+    /// Gets the floor of a sector that Lara collides with: the floor with the offsets of a ghost block added, the way the level compiler writes it
+    /// (<see cref="Sector.GetCollisionSurface"/>). The diagonal stays the one of the floor.
     /// </summary>
     /// <param name="sector">The sector.</param>
     /// <returns>The floor.</returns>
     public static SurfaceShape CollisionFloor(Sector sector)
-        => WithGhost(Of(sector.Floor), sector.HasGhostBlock && sector.GhostBlock.Valid ? sector.GhostBlock.Floor : null);
+        => Of(sector.GetCollisionSurface(floor: true));
 
     /// <summary>Gets the ceiling of a sector that Lara collides with, like <see cref="CollisionFloor"/>.</summary>
     /// <param name="sector">The sector.</param>
     /// <returns>The ceiling.</returns>
     public static SurfaceShape CollisionCeiling(Sector sector)
-        => WithGhost(Of(sector.Ceiling), sector.HasGhostBlock && sector.GhostBlock.Valid ? sector.GhostBlock.Ceiling : null);
+        => Of(sector.GetCollisionSurface(floor: false));
 
     /// <summary>Gets the lowest corner, the corners of a detached step half included.</summary>
     public int Min
@@ -70,26 +70,22 @@ public readonly record struct SurfaceShape(int XnZp, int XpZp, int XpZn, int XnZ
     }
 
     /// <summary>
-    /// Gets whether the surface is steep enough for Lara to slide on: a triangle of it tilts by more than two clicks along X or along Z, the rule of
-    /// <see cref="SectorSurface.IsSlide"/>. The step half of a diagonal step does not tilt unless it is detached; a detached step half is tested as a plane
-    /// of its own, as <see cref="SectorSurface.HasSlope"/> does.
+    /// Gets whether the surface is steep enough for Lara to slide on, by the rule of <see cref="SectorSurface.HasSlope"/>. The step half of a diagonal step does
+    /// not tilt unless it is detached; a detached step half is tested as a plane of its own.
     /// </summary>
-    public bool IsSteep
+    /// <param name="rule">The rule of the engine (<see cref="Engines.SectorRules.SlideRule"/>).</param>
+    /// <returns><see langword="true"/> when Lara slides on the surface.</returns>
+    public bool IsSteep(Sector.SlopeCalculationMode rule)
     {
-        get
-        {
-            const int maxTilt = 2 * Level.FullClickHeight;
+        if (SectorSurface.IsSlide(XnZp, XpZp, XpZn, XnZn, DiagonalSplit, SplitXEqualsZ, rule))
+            return true;
 
-            if (SectorSurface.IsSlide(XnZp, XpZp, XpZn, XnZn, DiagonalSplit, SplitXEqualsZ, maxTilt))
-                return true;
+        if (DetachedStepHalf is null)
+            return false;
 
-            if (DetachedStepHalf is null)
-                return false;
-
-            // The step half is the main half of the opposite split along the same diagonal.
-            SurfaceShape step = StepTriangle();
-            return SectorSurface.IsSlide(step.XnZp, step.XpZp, step.XpZn, step.XnZn, DiagonalSplit.GetOpposite(), SplitXEqualsZ, maxTilt);
-        }
+        // The step half is the main half of the opposite split along the same diagonal.
+        SurfaceShape step = StepTriangle();
+        return SectorSurface.IsSlide(step.XnZp, step.XpZp, step.XpZn, step.XnZn, DiagonalSplit.GetOpposite(), SplitXEqualsZ, rule);
     }
 
     /// <summary>Gets the height of a corner.</summary>
@@ -210,28 +206,4 @@ public readonly record struct SurfaceShape(int XnZp, int XpZp, int XpZn, int XnZ
         SectorEdge.XpZn => this with { XpZn = height },
         _ => this with { XnZn = height }
     };
-
-    // A ghost block offsets each corner; a corner on the diagonal is offset in both halves, as the compilers do.
-    private static SurfaceShape WithGhost(SurfaceShape shape, SectorSurface? ghost)
-    {
-        if (ghost is not { } offsets)
-            return shape;
-
-        StepHalfHeights? stepHalf = shape.StepHalf;
-
-        if (shape.DetachedStepHalf is { } step)
-        {
-            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = shape.DiagonalSplit.GetDiagonalCorners();
-            stepHalf = new StepHalfHeights(step.AtLowXEnd + offsets.GetHeight(atLowXEnd), step.AtHighXEnd + offsets.GetHeight(atHighXEnd));
-        }
-
-        return shape with
-        {
-            XnZp = shape.XnZp + offsets.XnZp,
-            XpZp = shape.XpZp + offsets.XpZp,
-            XpZn = shape.XpZn + offsets.XpZn,
-            XnZn = shape.XnZn + offsets.XnZn,
-            StepHalf = stepHalf
-        };
-    }
 }

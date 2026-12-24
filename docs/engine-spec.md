@@ -39,7 +39,11 @@ int groups = engine.Rooms.MaxFlipGroup(level.Settings);
 | --- | --- | --- |
 | The engine alone decides | A room can be quicksand | A property of the spec |
 | The engine and the level decide | The highest flip group of TRX depends on `TrxUseAlternateGroups` | A property that is a function of the level settings |
-| A number of the catalog | Rooms, objects, boxes | `Limits.xml`, read through the spec: `Limits` with an empty value for no limit, `LimitOf` for the number as the file has it |
+| A number of the catalog | Rooms, objects, boxes | `Limits.xml`, read through the spec: `Limits` with an empty value for no limit, `LimitOf` for the number |
+
+A spec can name a limit itself (`OwnLimits`), which then counts before the catalog. The catalogs are curated outside this repository, and
+`TrCatalog` gives a TRX game the limits of its classic game where its own catalog has none. The specs of TRX name all of them (`TrxLimits`), so a new limit of a
+classic game does not reach TRX.
 
 TRX mixes the first engines, and many of its features are options. The player can change them, and a level builder can fix them in the
 game flow file (`enforced_config`). Such a feature gets two answers, whether the engine has it and whether it is on by default. The

@@ -48,7 +48,10 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
 
         if (arguments.Group is { } only)
         {
-            CheckGroup(only, maxGroup);
+            // A pair or a trigger can still have a group from another engine that is no longer offered.
+            if (!used.Contains(only))
+                CheckGroup(level, only);
+
             used = used.Where(group => group == only);
         }
 
@@ -70,7 +73,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         Level level = Level;
         Room room = RoomLookup.Get(level, arguments.Room);
 
-        CheckGroup(arguments.Group, level.Settings.Engine.Rooms.MaxFlipGroup(level.Settings));
+        CheckGroup(level, arguments.Group);
 
         if (room.Alternated)
         {
@@ -112,7 +115,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         Level level = Level;
         Room room = RoomLookup.Get(level, arguments.Room);
 
-        CheckGroup(arguments.Group, level.Settings.Engine.Rooms.MaxFlipGroup(level.Settings));
+        CheckGroup(level, arguments.Group);
 
         if (!room.Alternated || room.AlternateOpposite is not { } opposite)
             throw new CommandRefusedException($"Room {arguments.Room} has no flip room; flipMaps.add-room gives it one.", PopupType.Info);
@@ -136,10 +139,16 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         return new FlipRoomResult(Pair(level, baseRoom), true);
     }
 
-    private static void CheckGroup(int group, int maxGroup)
+    private static void CheckGroup(Level level, int group)
     {
-        if (group < 0 || group > maxGroup)
-            throw new CommandInvalidArgumentsException($"The flip group {group} is out of range; give from 0 to {maxGroup}.");
+        int maxGroup = level.Settings.Engine.Rooms.MaxFlipGroup(level.Settings);
+
+        if (group >= 0 && group <= maxGroup)
+            return;
+
+        throw new CommandInvalidArgumentsException(maxGroup == 0
+            ? $"The flip group {group} is out of range: {level.Settings.GameVersion} flips all rooms with a flip room together, so give 0."
+            : $"The flip group {group} is out of range; give from 0 to {maxGroup}.");
     }
 
     private static FlipPairInfo Pair(Level level, Room baseRoom)

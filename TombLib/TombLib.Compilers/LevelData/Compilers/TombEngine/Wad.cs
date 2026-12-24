@@ -560,6 +560,14 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // Step 3: load samples
             var loadedSamples = WadSample.CompileSamples(_finalSoundInfosList, _level.Settings, false, _progressReporter);
             _finalSamplesList = loadedSamples.Values.ToList();
+
+            int maxSampleCount = _limits[Limit.SoundSampleCount];
+
+            if (_finalSamplesList.Count > maxSampleCount)
+            {
+                _progressReporter.ReportWarn($"Level contains {_finalSamplesList.Count} samples, while maximum is {maxSampleCount}. " +
+                    "The engine doesn't load the rest, and the level may crash. Turn off some sounds to prevent that.");
+            }
         }
 
         private void WriteSoundMetadata(BinaryWriter writer)

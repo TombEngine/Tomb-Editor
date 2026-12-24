@@ -103,7 +103,8 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         if (GetIncompatibility(level) is { } reason)
             throw new CommandRefusedException(reason, PopupType.Error);
 
-        return Install(level, fullPath);
+        IReadOnlyList<string> warnings = Install(level, fullPath);
+        return level.RepairMessage is { } repair ? [.. warnings, repair] : warnings;
     }
 
     /// <inheritdoc />
@@ -212,7 +213,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
             throw;
         }
 
-        level.KnownFile = LevelFileStamp.Read(path);
+        level.KnownFile = DiskFileStamp.Read(path);
         GC.Collect();
 
         if (isOtherFile)
@@ -233,15 +234,10 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
             throw new CommandRefusedException(UnsavedChangesMessage, PopupType.Warning);
     }
 
-    // A file that is gone holds nothing that a save could replace.
     private void RequireUnchanged(string file)
     {
-        LevelFileStamp? known = Current.Level.KnownFile;
-
-        if (!File.Exists(file) || (known is not null && AgentFilePaths.AreSameFile(known.Path, file) && known == LevelFileStamp.Read(known.Path)))
-            return;
-
-        throw new CommandRefusedException("The file \"" + file + "\"" + ChangedFileMessage, PopupType.Warning);
+        if (DiskFileStamp.IsChanged(file, Current.Level.KnownFile))
+            throw new CommandRefusedException("The file \"" + file + "\"" + ChangedFileMessage, PopupType.Warning);
     }
 
     // An agent's level.open cannot be cancelled and holds the UI thread for the whole load: the level-file commands are synchronous, and the loader is not safe off the UI thread

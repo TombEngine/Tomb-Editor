@@ -207,7 +207,7 @@ public partial class EngineRulesGoldenTests
             ["TR1X"] = Path.Combine("TRX Property Catalogs", "TR1X"),
             ["TR2X"] = Path.Combine("TRX Property Catalogs", "TR2X"),
             ["TR3X"] = Path.Combine("TRX Property Catalogs", "TR3X"),
-            ["TR1X, TR2X and TR3X mixed"] = "TRX Property Catalogs"
+            ["none"] = "no such folder"
         };
 
         return folders.Single(folder => ContentOf(LuaPropertyCatalog.LoadCatalog(Path.Combine(root, folder.Value), game)) == found).Key;

@@ -56,11 +56,13 @@ internal sealed record ImportPlanResult(
 /// <param name="BackupFolder">The folder of the backup.</param>
 /// <param name="Prj2FilesUpdated">How many level files were changed.</param>
 /// <param name="Failures">The level files that were not changed.</param>
+/// <param name="Repairs">The level files whose level was repaired.</param>
 internal sealed record ImportProjectAnswer(
 	[property: Description("The imported project, open and in front, as project.get reads it.")] ProjectInfo Project,
 	[property: Description("The full path of the folder with the backup of the .prj2 files, or nothing when none was made.")] string? BackupFolder,
 	[property: Description("The number of .prj2 files whose game settings were changed.")] int Prj2FilesUpdated,
-	[property: Description("The .prj2 files that could not be changed, each with the reason; the import went on without them.")] IReadOnlyList<string> Failures);
+	[property: Description("The .prj2 files that could not be changed, each with the reason; the import went on without them.")] IReadOnlyList<string> Failures,
+	[property: Description("The .prj2 files of an older Tomb Editor whose level was changed when it was read, each with what was changed and where. Tell the user: the files are written, so Tomb Editor does not say it again.")] IReadOnlyList<string> Repairs);
 
 /// <summary>The arguments of <c>project.setFolder</c>.</summary>
 /// <param name="Kind">Which folder.</param>

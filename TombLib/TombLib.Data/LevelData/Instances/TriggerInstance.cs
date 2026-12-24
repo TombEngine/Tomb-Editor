@@ -162,6 +162,11 @@ namespace TombLib.LevelData
             : base(area)
         { }
 
+        /// <summary>Tells whether the target of the trigger is the number of a flip map.</summary>
+        /// <returns><see langword="true"/> for the target types that flip rooms.</returns>
+        public bool NamesFlipMap()
+            => TargetType is TriggerTargetType.FlipMap or TriggerTargetType.FlipOn or TriggerTargetType.FlipOff;
+
         public static TriggerInstance Default = new TriggerInstance(RectangleInt2.Zero)
         { OneShot = false, CodeBits = 0x1F, Timer = new TriggerParameterUshort(0) };
 

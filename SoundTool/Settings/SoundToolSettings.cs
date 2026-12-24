@@ -59,10 +59,10 @@ public sealed record SoundToolSettings
 }
 
 /// <summary>
-/// The place and size of the main window, in device-independent units, as it was when the window closed.
+/// The place of the main window in the pixels of the virtual desktop, and its size in device-independent units, as they were when the window closed.
 /// </summary>
-/// <param name="Left">The left edge, or <see langword="null"/> when the window never closed, so the system chooses the place.</param>
-/// <param name="Top">The top edge, or <see langword="null"/> when the window never closed.</param>
+/// <param name="Left">The left edge, negative on a monitor left of the main one, or <see langword="null"/> when the window never closed, so the system chooses the place.</param>
+/// <param name="Top">The top edge, negative on a monitor above the main one, or <see langword="null"/> when the window never closed.</param>
 /// <param name="Width">The width of the window in its normal state.</param>
 /// <param name="Height">The height of the window in its normal state.</param>
 /// <param name="IsMaximized">Whether the window was maximized.</param>

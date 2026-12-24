@@ -26,12 +26,19 @@ namespace TombLib.LevelData
         /// <summary>
         /// The level file as it was when this level was read from it or saved to it last, or null when neither happened. Backups do not count.
         /// </summary>
-        public LevelFileStamp KnownFile { get; set; }
+        public DiskFileStamp KnownFile { get; set; }
 
         /// <summary>
         /// Whether parts of the file that this level was read from could not be read. They are missing from the level, so a save over the file loses them for good.
         /// </summary>
         public bool HasDamagedData { get; set; }
+
+#nullable enable
+        /// <summary>
+        /// What the loader changed in this level because the version that saved it used it differently, as a text for the user, or <see langword="null"/> when it changed nothing.
+        /// </summary>
+        public string? RepairMessage { get; set; }
+#nullable restore
 
         public List<Room> ExistingRooms => Rooms.Where(r => r != null).ToList();
         public List<Room> VerticallyConnectedRooms => ExistingRooms.Where(r => r.Portals.Any(p => p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)).ToList();
@@ -498,7 +505,7 @@ namespace TombLib.LevelData
             }
 
             // Warn user if portal count is beyond absolute limit
-            if (VerticallyConnectedRooms.Count >= limit)
+            if (VerticallyConnectedRooms.Count >= limit && !Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom)
                 progressReporter?.ReportWarn("Level contains " + VerticallyConnectedRooms.Count + " vertically connected rooms, while maximum is " + limit + ". Some vertical portals won't be added.");
 
             // Put all vertically connected rooms to the beginning of the list

@@ -11,6 +11,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using TombLib.Utils;
+using TombLib.WPF;
 
 namespace SoundTool.Tests;
 
@@ -105,6 +106,32 @@ public class SoundToolSettingsTests
         string[] many = [.. Enumerable.Range(0, 15).Select(index => @"C:\Sounds\" + index + ".xml")];
 
         Assert.AreEqual(10, SoundToolSettingsMigration.FromLegacy(new Configuration(), many).RecentFiles.Count);
+    }
+
+    [TestMethod]
+    [DataRow(-1920, 60)]
+    [DataRow(40, -1000)]
+    [DataRow(-1, 60)]
+    public void TheMigrationKeepsAPlaceLeftOfTheMainMonitorOrAboveIt(int left, int top)
+    {
+        var settings = SoundToolSettingsMigration.FromLegacy(new Configuration { Window_FormMain_Position = new Point(left, top) }, null);
+
+        Assert.AreEqual((left, top), (settings.Window.Left, settings.Window.Top));
+    }
+
+    [TestMethod]
+    public void APlaceLeftOfTheMainMonitorIsGivenToTheWindow_AndKeptAgain()
+    {
+        var settings = new MemorySoundToolSettings(new SoundToolSettings { Window = new SoundToolWindowPlacement(-1500, -40, 900, 650) });
+        var store = new SettingsWindowPlacementStore(settings);
+
+        Assert.AreEqual(new StoredWindowPlacement(new Point(-1500, -40), new Size(900, 650), false), store.Read("Main"));
+
+        store.Write("Main", new StoredWindowPlacement(new Point(-1400, -30), new Size(910, 660), false));
+        Assert.AreEqual(new SoundToolWindowPlacement(-1400, -30, 910, 660), settings.Current.Window);
+
+        store.Write("Main", new StoredWindowPlacement(null, null, true));
+        Assert.AreEqual(new SoundToolWindowPlacement(-1400, -30, 910, 660, true), settings.Current.Window, "A maximized window keeps the place that it returns to.");
     }
 
     [TestMethod]

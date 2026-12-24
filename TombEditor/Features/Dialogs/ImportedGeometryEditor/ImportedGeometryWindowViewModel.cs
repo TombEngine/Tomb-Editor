@@ -39,6 +39,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         private readonly ImportedGeometryListEditor _geometryListEditor;
         private readonly ILocalizationService _localizationService;
         private readonly Vector3 _oldColor;
+        private readonly WpfColor _oldShownColor;
         private ImportedGeometry.UniqueIDType? _currentModel;
 
         public LevelSettingsData OldLevelSettings { get; }
@@ -91,7 +92,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             _oldColor = instance.Color;
 
             _lightingModel = instance.LightingModel;
-            _color = (instance.Color * 0.5f).ToWPFColor();
+            _color = _oldShownColor = (instance.Color * 0.5f).ToWPFColor();
             _sharpEdges = instance.SharpEdges;
             _hidden = instance.Hidden;
             _useAlphaTest = HasAlphaTest && instance.UseAlphaTestInsteadOfAlphaBlend;
@@ -147,8 +148,9 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         [RelayCommand]
         private void DeleteImportedGeometry() => _geometryListEditor.Delete(SelectedGeometries);
 
+        // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
         [RelayCommand]
-        private void PickColor() => EditorActions.EditColor(Owner, _instance, pickedColor => Color = pickedColor.ToWPFColor());
+        private void PickColor() => EditorActions.EditColor(Owner, _instance, pickedColor => Color = pickedColor.ToWPFColor(), recordUndo: false);
 
         [RelayCommand]
         private void EditMaterials()
@@ -174,7 +176,11 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         {
             _instance.Model = OldLevelSettings.ImportedGeometryFromID(_currentModel) ?? NewLevelSettings.ImportedGeometryFromID(_currentModel);
             _instance.LightingModel = LightingModel;
-            _instance.Color = new Vector3(Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f) * 2.0f;
+
+            // The shown color has fewer digits than the one of the object, which stays as it is until another one is picked.
+            if (Color != _oldShownColor)
+                _instance.Color = new Vector3(Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f) * 2.0f;
+
             _instance.SharpEdges = SharpEdges;
             _instance.Hidden = Hidden;
             _instance.UseAlphaTestInsteadOfAlphaBlend = UseAlphaTest;
@@ -183,9 +189,15 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
 
         [RelayCommand]
         private void Cancel()
+            => RequestClose(false);
+
+        /// <summary>
+        /// Takes back the color that was tried out when the window closes without confirmation.
+        /// </summary>
+        public override void OnClosed()
         {
-            _instance.Color = _oldColor;
-            RequestClose(false);
+            if (DialogResult is not true && _instance.Color != _oldColor)
+                EditorActions.ApplyObjectColor(_instance, _oldColor);
         }
 
         private static IWindowOwner Owner => WPFUtils.GetWindowOwner();

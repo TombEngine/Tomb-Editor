@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 43 of them fixed, 5 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 76 of them fixed, 7 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -18,9 +18,9 @@ Details: [across-shipping.md](across-shipping.md)
 | 5 | A file opened while the tool runs can vanish without a message | serious | S | **fixed** |
 | 6 | A damaged user.config stops Tomb Editor at every start | serious | S | **fixed** |
 | 7 | A sound catalog .txt that is in use breaks the level settings and the compile | serious | S | **fixed** |
-| 8 | Saving a level or a wad deletes the old file before the new one is in place | serious | S | open |
-| 9 | XML files of the user are written in place | serious | S | open |
-| 10 | A damaged file of geometry presets is replaced without a word | minor | S | open |
+| 8 | Saving a level or a wad deletes the old file before the new one is in place | serious | S | **fixed** |
+| 9 | XML files of the user are written in place | serious | S | **fixed** |
+| 10 | A damaged file of geometry presets is replaced without a word | minor | S | **fixed** |
 | 11 | The clean-up of autosaves can delete the backups of another level | minor | S | **fixed** |
 | 12 | The autosave reads the level while the user edits it | minor | S | open |
 | 13 | Closing Tomb Editor during an autosave can end in a crash | minor | S | open |
@@ -45,7 +45,7 @@ Details: [across-structure.md](across-structure.md)
 | 2 | `ShowConfirmation` throws when its box is closed with the X, also inside the crash handler | serious | S | **fixed** |
 | 3 | A failed room export ends Tomb Editor | serious | S | **fixed** |
 | 4 | The backup is written from the live level on another thread | minor | S to M | open |
-| 5 | Saving deletes the old project before it moves the new one in place | minor | S | open |
+| 5 | Saving deletes the old project before it moves the new one in place | minor | S | **fixed** |
 | 6 | Failed background tasks are noticed only in TombIDE; four programs report a crash in four ways | minor | S to M | open |
 | 7 | Two message box libraries behind three APIs | minor | M to L | open |
 | 8 | 29 interfaces with one implementation, one user and no test | cleanup | M | open |
@@ -81,14 +81,14 @@ Details: [tombeditor-views.md](tombeditor-views.md)
 | 2 | A click on a folder in the event set editor takes the event set away from the volume | serious | S | **fixed** |
 | 3 | The event set editor hides the activators and the volume options when they are needed | serious | S | **fixed** |
 | 4 | Undo of a room move in the depth bar moves the room by the wrong height | serious | S | **fixed** |
-| 5 | Ctrl+drag in the 2D map leaves an undo step for a move that did not happen | minor | S | open |
-| 6 | Changes that are stored in the level but do not mark it as changed | minor | S | open |
-| 7 | Five object dialogs and the item properties panel make no undo step | minor | M | open |
+| 5 | Ctrl+drag in the 2D map leaves an undo step for a move that did not happen | minor | S | **fixed** |
+| 6 | Changes that are stored in the level but do not mark it as changed | minor | S | **fixed** |
+| 7 | Five object dialogs and the item properties panel make no undo step | minor | M | **fixed** |
 | 8 | Cancel in the event set editor restores the wrong volume | minor | S | **fixed** |
-| 9 | Closing a dialog by its X keeps the color that was tried out | minor | S | open |
+| 9 | Closing a dialog by its X keeps the color that was tried out | minor | S | **fixed** |
 | 10 | Null reference on imported geometry without a model | minor | S | open |
 | 11 | The clipboard is written directly in nine places | minor | S | open |
-| 12 | OK in the level settings while wads load drops them | minor | S | open |
+| 12 | OK in the level settings while wads load drops them | minor | S | **fixed** |
 | 13 | The flatten tool drops extra ceiling splits | minor | S | open |
 | 14 | The texture map stops listening once it is unloaded | minor | S | open |
 | 15 | Small wrong results | minor |  | open |
@@ -121,18 +121,18 @@ Details: [tombeditor-commands.md](tombeditor-commands.md)
 |---|---|---|---|---|
 | 1 | A room export that cannot write its file ends the whole editor | serious | S | **fixed** |
 | 2 | Cut deletes what Copy refused | serious | S | **fixed** |
-| 3 | The edit dialogs of camera, sink, sound source, memo, sprite and trigger make no undo step | serious | S to M | open |
-| 4 | "Import rooms" changes the level without marking it unsaved and without undo | serious | M | in part: no undo step yet |
-| 5 | Pasting or dropping rooms makes no undo step | minor | M | open |
-| 6 | The "delete all" and "delete missing" commands, and Delete in the Search window, cannot be undone | minor | M | open |
-| 7 | "Do you want to delete all lights in level?" deletes only the lights of the selected rooms | minor | S | open |
-| 8 | Cancelling the colour picker of a light leaves an empty undo step and drops the redo list | minor | S | open |
+| 3 | The edit dialogs of camera, sink, sound source, memo, sprite and trigger make no undo step | serious | S to M | **fixed** |
+| 4 | "Import rooms" changes the level without marking it unsaved and without undo | serious | M | **fixed** |
+| 5 | Pasting or dropping rooms makes no undo step | minor | M | **fixed** |
+| 6 | The "delete all" and "delete missing" commands, and Delete in the Search window, cannot be undone | minor | M | **fixed** |
+| 7 | "Do you want to delete all lights in level?" deletes only the lights of the selected rooms | minor | S | **fixed** |
+| 8 | Cancelling the colour picker of a light leaves an empty undo step and drops the redo list | minor | S | **fixed** |
 | 9 | A failed background load is swallowed, and its undo step is recorded as if it had worked | minor | S | open |
 | 10 | "Convert all textures to PNG" stops halfway without telling the views | minor | S | open |
 | 11 | A second start with a `.prj` file does nothing | minor | S | open |
-| 12 | "Unlock and continue?" unlocks but does not continue | minor | S | open |
-| 13 | Undo of a new room has no redo and drops the redo list | minor | S to M | open |
-| 14 | Realign and convert to quads push an empty undo step when nothing changes | minor | S | open |
+| 12 | "Unlock and continue?" unlocks but does not continue | minor | S | **fixed** |
+| 13 | Undo of a new room has no redo and drops the redo list | minor | S to M | **fixed** |
+| 14 | Realign and convert to quads push an empty undo step when nothing changes | minor | S | **fixed** |
 | 15 | Two block-and-reset pairs are not safe against an exception | minor | S | open |
 | 16 | A failed undo step warns and then also throws into the old command | minor | S | open |
 | 17 | SetPortalOpacity marks the level as changed when nothing changed | minor | S | open |
@@ -207,23 +207,23 @@ Details: [wadtool.md](wadtool.md)
 | 5 | The search of the mesh editor selects nothing in a closed branch, and nothing is scrolled into view | serious | S | **fixed** |
 | 6 | Conversion to Tomb Engine drops data and says nothing | serious | S to M | in part: the losses are named, not avoided |
 | 7 | Convert to Tomb Engine replaces the open wad without asking about unsaved changes | minor | S | in part: a Tomb Engine wad can still be converted |
-| 8 | The skeleton editor keeps two meshes per bone, and changes to one are lost | serious | M | open |
-| 9 | A wad that changed on disk is overwritten without a question | serious | M | open |
+| 8 | The skeleton editor keeps two meshes per bone, and changes to one are lost | serious | M | **fixed** |
+| 9 | A wad that changed on disk is overwritten without a question | serious | M | **fixed** |
 | 10 | Static, sprite and skeleton editors close without asking | serious | M | **fixed** |
 | 11 | The names with an exported offset are parsed in a second, unsafe way | minor | S | open |
 | 12 | "Next frame" check of the animation editor reads old key frames | minor | S | open |
 | 13 | Batch import exists twice, and the one of the window has no limit | minor | M | open |
 | 14 | The animation import fails for `.ANIM` and for a file without key frames | minor | S | open |
-| 15 | Rejected input leaves an empty undo step and an unsaved mark | minor | S | open |
+| 15 | Rejected input leaves an empty undo step and an unsaved mark | minor | S | in part: "Insert (n) frames after current one" still says that the number must be greater than 1 |
 | 16 | Replace animation commands reports a wrong number of animations | minor | S | open |
 | 17 | Changing a command with a negative value to Play sound shows an exception | minor | S | open |
 | 18 | Remap vertex marks the wad unsaved before the editor is accepted | minor | S | open |
 | 19 | A damaged image shows the raw exception box in the mesh editor | minor | S | open |
 | 20 | Replace all bones from file has no error handling of its own | minor | S | open |
-| 21 | Export of an animation deletes the old file before it writes the new one | minor | S | open |
-| 22 | Small wrong results in the editors, one line each | minor | S | open |
+| 21 | Export of an animation deletes the old file before it writes the new one | minor | S | **fixed** |
+| 22 | Small wrong results in the editors, one line each | minor | S | in part: "Set to all" and "Set skin" of the skeleton editor, and OK without an edit in the state changes window |
 | 23 | Selection conversions leave out the skin mesh | minor | S | open |
-| 24 | A save that failed is shown in a popup that goes away | minor | S | open |
+| 24 | A save that failed is shown in a popup that goes away | minor | S | **fixed** |
 | 25 | The animation editor is one large object over several files | cleanup | L | open |
 | 26 | List rules of animations exist twice | cleanup | M | open |
 | 27 | `WadToolShell` holds operations without any dialog | cleanup | S to M | open |
@@ -244,19 +244,19 @@ Details: [soundtool-and-shared-ui.md](soundtool-and-shared-ui.md)
 |---|---|---|---|---|
 | 1 | NumericUpDown rounds a value that nobody edited | serious | S | **fixed** |
 | 2 | A second start loses the file while an agent relay runs, or when the path has certain characters | serious | S | **fixed** |
-| 3 | Saving a sound catalog can destroy the only copy | serious | S | open |
-| 4 | Custom geometry presets vanish without a word | serious | S | open |
+| 3 | Saving a sound catalog can destroy the only copy | serious | S | **fixed** |
+| 4 | Custom geometry presets vanish without a word | serious | S | **fixed** |
 | 5 | WadTreeView edits wads that should be read only | minor | S | open |
 | 6 | Undo overwrites a sound in a catalog with duplicate ids | minor | S | open |
 | 7 | A sound file that cannot be read opens silently as nothing | minor | S | in part: only .txt catalogs |
 | 8 | The sample folders are searched again on every keystroke | minor | S | open |
 | 9 | Stop does not stop a rewound sound | minor | S | open |
-| 10 | The window place is forgotten on a monitor left of or above the main one | minor | S | open |
+| 10 | The window place is forgotten on a monitor left of or above the main one | minor | S | **fixed** |
 | 11 | Unpack MAIN.SFX overwrites samples without asking | minor | S | open |
 | 12 | A Yes/No box closed without an answer may throw | minor |  | **fixed** |
 | 13 | Two message boxes in one suite | cleanup | M | open |
 | 14 | The settings store exists twice | cleanup | M | open |
-| 15 | Four own ways to write a file safely | cleanup | S | open |
+| 15 | Four own ways to write a file safely | cleanup | S | in part: `SuiteThemeFile` keeps its own |
 | 16 | BrowseFolderDialog: 254 lines of COM for a class that .NET has | cleanup | S | open |
 | 17 | MainViewModel of SoundTool has several jobs | cleanup | M | open |
 | 18 | One sound, five mappings | cleanup | S | open |
@@ -292,8 +292,8 @@ Details: [tomblib-data.md](tomblib-data.md)
 | 3 | A sound catalog in .txt format that cannot be read leads to a crash later | serious | S | **fixed** |
 | 4 | Paste does nothing when one trigger target is gone | minor | S | **fixed** |
 | 5 | A trigger target that is not in the copied rooms is written as object 0 | minor | S | **fixed** |
-| 6 | XML files are written straight over the old file | minor | S | open |
-| 7 | Level and wad save each have their own "temp file, delete, move" | minor | S | open |
+| 6 | XML files are written straight over the old file | minor | S | **fixed** |
+| 7 | Level and wad save each have their own "temp file, delete, move" | minor | S | **fixed** |
 | 8 | `PathC.TryFindFile` joins paths with `Union` (scout bug: CONFIRMED) | minor | S | **fixed** |
 | 9 | Metasequoia export turns the brightest vertices black | minor | S | open |
 | 10 | Room export mixes up two textures with the same file name | minor | S | open |
@@ -306,7 +306,7 @@ Details: [tomblib-data.md](tomblib-data.md)
 | 17 | The function list of the event editor can lose functions of a script | minor | S | open |
 | 18 | Decrypting a TRNG level writes next to the user's file | minor | S | open |
 | 19 | Negative numbers in the level file can get a wrong size | minor | S | open |
-| 20 | Old levels with mist and reflection get reflection instead of mist | minor | S | open |
+| 20 | Old levels with mist and reflection get reflection instead of mist | minor | S | **fixed** |
 | 21 | Extra textures with an upper-case ending cannot be loaded | minor | S | open |
 | 22 | The hand-written SIMD in `ImageC` replaces what the runtime does | cleanup | S to M | open |
 | 23 | Dialog types and unused reporters in the data library | cleanup | M | open |
@@ -335,17 +335,17 @@ Details: [compilers.md](compilers.md)
 |---|---|---|---|---|
 | 1 | The size of the room geometry is cut to 16 bits | serious | S | **fixed** |
 | 2 | A cancelled classic compile can be reported as a success | serious | S | **fixed** |
-| 3 | Texture areas with equal pixels but another shape are merged | serious | S | open |
-| 4 | Counts of dispatches and animation commands include entries that are left out | serious | S | open |
+| 3 | Texture areas with equal pixels but another shape are merged | serious | S | **fixed** |
+| 4 | Counts of dispatches and animation commands include entries that are left out | serious | S | **fixed** |
 | 5 | Every TombEngine compile warns that the engine is too old | minor | S | open |
 | 6 | Large TombEngine levels stop at 65,535 trigger words although the format allows more | minor | S | open |
 | 7 | Floor data over the classic limit: silent wrap or a message nobody understands | minor | S | open |
 | 8 | Other limits end in a bare overflow message | minor | M | open |
 | 9 | A room with more than 65,536 vertices only gets a warning | minor | S | open |
-| 10 | The new level file does not replace the old one in one step | minor | S | open |
+| 10 | The new level file does not replace the old one in one step | minor | S | **fixed** |
 | 11 | Objects in several wads: the last Lua properties win, the editor shows the first | minor | S | open |
 | 12 | A TRX sound with 16 or more samples breaks the sound block | minor | S | open |
-| 13 | A custom bump map never loads in the TombEngine compiler | minor | S | open |
+| 13 | A custom bump map never loads in the TombEngine compiler | minor | S | **fixed** |
 | 14 | A merged static without normals ends the compile with an index error | minor | S | open |
 | 15 | Pictures larger than a page are placed cut, without a message | minor | S | open |
 | 16 | Cancel reacts slowly | minor | S | open |
@@ -417,7 +417,7 @@ Details: [studio-and-workbench.md](studio-and-workbench.md)
 | # | Finding | Severity | Effort | State |
 |---|---|---|---|---|
 | 1 | Two GameFlow builds share one compiler folder with no turn | serious | S to M | **fixed** |
-| 2 | The active layout is shared by all open projects, so a named layout can be overwritten | serious | S | open |
+| 2 | The active layout is shared by all open projects, so a named layout can be overwritten | serious | S | **fixed** |
 | 3 | A setting changed in one open project does not reach the others | minor | S | open |
 | 4 | The studio of a closed project stays in memory (the scout's suspicion is right) | minor | S | open |
 | 5 | The limit on watcher restarts never trips, in a class that hand-makes what the Toolkit has | minor | S | open |

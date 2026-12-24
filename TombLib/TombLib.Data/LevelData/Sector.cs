@@ -91,8 +91,20 @@ namespace TombLib.LevelData
 
         public bool IsFullWall => Type == SectorType.BorderWall || (Type == SectorType.Wall && Floor.DiagonalSplit == DiagonalSplit.None);
         public bool IsAnyWall => Type != SectorType.Floor;
+        public bool IsDiagonalWall => IsAnyWall && !IsFullWall;
         public bool IsAnyPortal => FloorPortal != null || CeilingPortal != null || WallPortal != null;
         public bool HasGhostBlock => GhostBlock != null;
+
+        /// <summary>
+        /// Gets the floor or the ceiling that the game collides with: the drawn surface, moved by the offsets of the ghost block of the sector.
+        /// </summary>
+        /// <param name="floor">Whether to get the floor instead of the ceiling.</param>
+        /// <returns>The surface, in world units.</returns>
+        public SectorSurface GetCollisionSurface(bool floor)
+        {
+            SectorSurface surface = floor ? Floor : Ceiling;
+            return HasGhostBlock ? surface.WithOffsets(GhostBlock.GetActingOffsets(floor)) : surface;
+        }
 
         public bool SetFaceTexture(SectorFace face, TextureArea texture)
         {
@@ -174,6 +186,22 @@ namespace TombLib.LevelData
             ExtraCeilingSplits.Clear();
             ExtraCeilingSplits.AddRange(replacement.ExtraCeilingSplits);
         }
+
+        /// <summary>
+        /// Tells whether this sector and another one agree in everything that <see cref="ReplaceGeometry"/> takes over: kind, flags, heights, splits and face textures.
+        /// </summary>
+        public bool HasSameGeometry(Sector other)
+        {
+            return Type == other.Type && Flags == other.Flags && ForceFloorSolid == other.ForceFloorSolid &&
+                Floor.Equals(other.Floor) && Ceiling.Equals(other.Ceiling) &&
+                HaveSameHeights(ExtraFloorSplits, other.ExtraFloorSplits) && HaveSameHeights(ExtraCeilingSplits, other.ExtraCeilingSplits) &&
+                _faceTextures.Count == other._faceTextures.Count &&
+                _faceTextures.All(entry => other._faceTextures.TryGetValue(entry.Key, out TextureArea texture) && texture == entry.Value);
+        }
+
+        private static bool HaveSameHeights(List<SectorSplit> splits, List<SectorSplit> others)
+            => splits.Select(split => (split.XnZp, split.XpZp, split.XpZn, split.XnZn))
+                .SequenceEqual(others.Select(split => (split.XnZp, split.XpZp, split.XpZn, split.XnZn)));
 
         public int GetHeight(SectorVerticalPart vertical, SectorEdge edge)
         {
@@ -498,62 +526,86 @@ namespace TombLib.LevelData
             }
         }
 
+        /// <summary>
+        /// Puts the heights of the sector in order: the floor is not above the ceiling, a detached step half is not past its main half, the extra floor splits go down from the floor and the
+        /// extra ceiling splits go up from the ceiling. The floor gives way to the ceiling. One call is enough: a second one changes nothing.
+        /// </summary>
+        /// <param name="vertical">A part of the floor or of the ceiling to put only that surface and its splits in order, or <see langword="null"/> for both.</param>
+        /// <param name="snapHeight">The step that the heights are rounded to, in world units; zero or less does not round.</param>
         public void FixHeights(SectorVerticalPart? vertical = null, int snapHeight = 0)
         {
-            for (SectorEdge i = 0; i < SectorEdge.Count; i++)
-                FixHeight(i, vertical, snapHeight);
+            // A diagonal ceiling is compared with the highest corner of the floor, so all of the floor comes first.
+            if (vertical is null || vertical.Value.IsOnFloor())
+            {
+                for (SectorEdge i = 0; i < SectorEdge.Count; i++)
+                    FixFloorHeight(i, snapHeight);
+            }
+
+            if (vertical is null || vertical.Value.IsOnCeiling())
+            {
+                for (SectorEdge i = 0; i < SectorEdge.Count; i++)
+                    FixCeilingHeight(i, snapHeight);
+            }
         }
 
         public void FixHeight(SectorEdge edge, SectorVerticalPart? vertical = null, int snapHeight = 0)
         {
             if (vertical is null || vertical.Value.IsOnFloor())
-            {
-                for (int i = 0; i < ExtraFloorSplits.Count; i++)
-                {
-                    SectorVerticalPart splitVertical = SectorVerticalPartExtensions.GetExtraFloorSplit(i);
-                    SectorVerticalPart lastSectorVertical = i == 0 ? SectorVerticalPart.QA : SectorVerticalPartExtensions.GetExtraFloorSplit(i - 1);
-                    int newHeight = Math.Min(GetHeight(splitVertical, edge), GetHeight(lastSectorVertical, edge));
-
-                    if (snapHeight > 0)
-                        newHeight = (int)Math.Round((double)newHeight / snapHeight) * snapHeight;
-
-                    SetHeight(splitVertical, edge, newHeight);
-                }
-
-                int floorHeight = Floor.DiagonalSplit != DiagonalSplit.None
-                    ? Math.Min(Floor.GetHeight(edge), Ceiling.Min)
-                    : Math.Min(Floor.GetHeight(edge), Ceiling.GetHeight(edge));
-
-                if (snapHeight > 0)
-                    floorHeight = (int)Math.Round((double)floorHeight / snapHeight) * snapHeight;
-
-                Floor.SetHeight(edge, floorHeight);
-                FixStepHeight(ref Floor, edge, isFloor: true, snapHeight);
-            }
+                FixFloorHeight(edge, snapHeight);
 
             if (vertical is null || vertical.Value.IsOnCeiling())
+                FixCeilingHeight(edge, snapHeight);
+        }
+
+        private void FixFloorHeight(SectorEdge edge, int snapHeight)
+        {
+            int floorHeight = Floor.DiagonalSplit != DiagonalSplit.None
+                ? Math.Min(Floor.GetHeight(edge), Ceiling.Min)
+                : Math.Min(Floor.GetHeight(edge), Ceiling.GetHeight(edge));
+
+            if (snapHeight > 0)
+                floorHeight = (int)Math.Round((double)floorHeight / snapHeight) * snapHeight;
+
+            Floor.SetHeight(edge, floorHeight);
+            FixStepHeight(ref Floor, edge, isFloor: true, snapHeight);
+
+            // The splits go down from the floor, so they come after it.
+            for (int i = 0; i < ExtraFloorSplits.Count; i++)
             {
-                for (int i = 0; i < ExtraCeilingSplits.Count; i++)
-                {
-                    SectorVerticalPart splitVertical = SectorVerticalPartExtensions.GetExtraCeilingSplit(i);
-                    SectorVerticalPart lastSectorVertical = i == 0 ? SectorVerticalPart.WS : SectorVerticalPartExtensions.GetExtraCeilingSplit(i - 1);
-                    int newHeight = Math.Max(GetHeight(splitVertical, edge), GetHeight(lastSectorVertical, edge));
-
-                    if (snapHeight > 0)
-                        newHeight = (int)Math.Round((double)newHeight / snapHeight) * snapHeight;
-
-                    SetHeight(splitVertical, edge, newHeight);
-                }
-
-                int ceilingHeight = Ceiling.DiagonalSplit != DiagonalSplit.None
-                    ? Math.Max(Ceiling.GetHeight(edge), Floor.Max)
-                    : Math.Max(Ceiling.GetHeight(edge), Floor.GetHeight(edge));
+                SectorVerticalPart splitVertical = SectorVerticalPartExtensions.GetExtraFloorSplit(i);
+                SectorVerticalPart lastSectorVertical = i == 0 ? SectorVerticalPart.QA : SectorVerticalPartExtensions.GetExtraFloorSplit(i - 1);
+                int newHeight = Math.Min(GetHeight(splitVertical, edge), GetHeight(lastSectorVertical, edge));
 
                 if (snapHeight > 0)
-                    ceilingHeight = (int)Math.Round((double)ceilingHeight / snapHeight) * snapHeight;
+                    newHeight = (int)Math.Round((double)newHeight / snapHeight) * snapHeight;
 
-                Ceiling.SetHeight(edge, ceilingHeight);
-                FixStepHeight(ref Ceiling, edge, isFloor: false, snapHeight);
+                SetHeight(splitVertical, edge, newHeight);
+            }
+        }
+
+        private void FixCeilingHeight(SectorEdge edge, int snapHeight)
+        {
+            int ceilingHeight = Ceiling.DiagonalSplit != DiagonalSplit.None
+                ? Math.Max(Ceiling.GetHeight(edge), Floor.Max)
+                : Math.Max(Ceiling.GetHeight(edge), Floor.GetHeight(edge));
+
+            if (snapHeight > 0)
+                ceilingHeight = (int)Math.Round((double)ceilingHeight / snapHeight) * snapHeight;
+
+            Ceiling.SetHeight(edge, ceilingHeight);
+            FixStepHeight(ref Ceiling, edge, isFloor: false, snapHeight);
+
+            // The splits go up from the ceiling, so they come after it.
+            for (int i = 0; i < ExtraCeilingSplits.Count; i++)
+            {
+                SectorVerticalPart splitVertical = SectorVerticalPartExtensions.GetExtraCeilingSplit(i);
+                SectorVerticalPart lastSectorVertical = i == 0 ? SectorVerticalPart.WS : SectorVerticalPartExtensions.GetExtraCeilingSplit(i - 1);
+                int newHeight = Math.Max(GetHeight(splitVertical, edge), GetHeight(lastSectorVertical, edge));
+
+                if (snapHeight > 0)
+                    newHeight = (int)Math.Round((double)newHeight / snapHeight) * snapHeight;
+
+                SetHeight(splitVertical, edge, newHeight);
             }
         }
 
@@ -658,7 +710,7 @@ namespace TombLib.LevelData
 
             var slopeDirections = new Direction[2] { Direction.None, Direction.None };
 
-            if (!Floor.HasSlope())
+            if (!Floor.HasSlope(mode))
                 return slopeDirections;
 
             if (Floor.StepHalfDetached)
@@ -761,7 +813,7 @@ namespace TombLib.LevelData
 
                 // TEN does additional slope angle calculation to account for sub-click geometry.
 
-                if (Math.Acos(Vector3.Dot(normal, Vector3.UnitY)) * 180.0 / Math.PI > 36.0f)
+                if (SectorSurface.IsSlide(scaledNormal.X * Level.SectorSizeUnit, scaledNormal.Z * Level.SectorSizeUnit, mode))
                 {
                     if (tilt.X > 2)
                         direction = Direction.NegativeX;

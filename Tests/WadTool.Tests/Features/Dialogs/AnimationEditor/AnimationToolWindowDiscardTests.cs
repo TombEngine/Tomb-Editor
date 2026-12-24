@@ -181,6 +181,52 @@ public class AnimationToolWindowDiscardTests
     }
 
     [TestMethod]
+    public void ANumberThatIsCommittedAfterAnUndoReplacedItsAnimation_LeavesTheUndoSteps()
+    {
+        using var scope = new ToolScope();
+        global::WadTool.AnimationEditor editor = Edit(scope);
+        AnimationNode shown = editor.Animations[1];
+
+        editor.UndoManager.PushAnimationChanged(editor, shown);
+        shown.WadAnimation.Name = "Changed";
+
+        var window = new StateChangesEditorWindowViewModel(editor, shown, localizationService: new LocalizationService());
+
+        window.CommitRequested += () =>
+        {
+            window.Rows[0].StateId = 77;
+            window.NotifyRowEdited();
+        };
+
+        editor.UndoManager.Undo();
+        editor.Messenger.Send(new CurrentAnimationChangedMessage(shown, editor.Animations[1]));
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(editor.Animations[1].WadAnimation.StateChanges.Any(static state => state.StateId == 77));
+
+        window.Detach();
+    }
+
+    [TestMethod]
+    public void AcceptingTheAnimCommandsWindowOfADeletedAnimation_IsNoUndoStep()
+    {
+        using var scope = new ToolScope();
+        global::WadTool.AnimationEditor editor = Edit(scope);
+        AnimationNode deleted = editor.Animations[1];
+        int before = deleted.WadAnimation.AnimCommands.Count;
+        var window = new AnimCommandsEditorWindowViewModel(editor, deleted);
+
+        editor.Animations.Clear();
+        window.AddRowCommand.Execute(null);
+        window.ConfirmCommand.Execute(null);
+        window.Detach();
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.AreEqual(before, deleted.WadAnimation.AnimCommands.Count);
+    }
+
+    [TestMethod]
     public void SelectingAnotherAnimation_KeepsTheSavedStateChanges_AndTheOnesTheEditorChanged()
     {
         using var scope = new ToolScope();

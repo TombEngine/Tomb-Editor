@@ -128,6 +128,9 @@ public readonly struct SectorWallData
 				int yNextSplitStart = ExtraFloorSplits[extraSplitIndex + 1].StartY,
 					yNextSplitEnd = ExtraFloorSplits[extraSplitIndex + 1].EndY;
 
+				if (yStartA == yNextSplitStart && yStartB == yNextSplitEnd)
+					continue; // The next split has the same heights, so it draws this part of the wall
+
 				if ((canHaveNonDiagonalFloorPart || isQaFullyAboveMaxY) && (yNextSplitStart > QA.StartY || yNextSplitEnd > QA.EndY))
 					continue; // Skip it, since it's above the flat, walkable triangle of a diagonal wall
 
@@ -197,6 +200,9 @@ public readonly struct SectorWallData
 			{
 				int yNextSplitStart = ExtraCeilingSplits[extraSplitIndex + 1].StartY,
 					yNextSplitEnd = ExtraCeilingSplits[extraSplitIndex + 1].EndY;
+
+				if (yStartA == yNextSplitStart && yStartB == yNextSplitEnd)
+					continue; // The next split has the same heights, so it draws this part of the wall
 
 				if ((canHaveNonDiagonalCeilingPart || isWsFullyBelowMinY) && (yNextSplitStart < WS.StartY || yNextSplitEnd < WS.EndY))
 					continue; // Skip it, since it's below the flat ceiling triangle
@@ -291,9 +297,18 @@ public readonly struct SectorWallData
 
 		if (!isFloorSplitInFloorVoid)
 		{
+			WallSplitData previousSplit = QA;
+
 			for (int i = 0; i < ExtraFloorSplits.Count; i++)
 			{
-				WallSplitData normalizedSplit = NormalizeFloorSplit(ExtraFloorSplits[i], diagonalFloorSplit, out isFloorSplitInFloorVoid);
+				WallSplitData split = ExtraFloorSplits[i];
+
+				// The step half of a diagonal split and the sector behind a portal can leave a split above the one before it, which then takes its place
+				if (split.StartY > previousSplit.StartY || split.EndY > previousSplit.EndY)
+					split = previousSplit;
+
+				previousSplit = split;
+				WallSplitData normalizedSplit = NormalizeFloorSplit(split, diagonalFloorSplit, out isFloorSplitInFloorVoid);
 
 				if (isFloorSplitInFloorVoid)
 					break; // Stop the loop, since the rest of the splits will also be in the void, therefore not rendered
@@ -304,9 +319,18 @@ public readonly struct SectorWallData
 
 		if (!isCeilingSplitInCeilingVoid)
 		{
+			WallSplitData previousSplit = WS;
+
 			for (int i = 0; i < ExtraCeilingSplits.Count; i++)
 			{
-				WallSplitData normalizedSplit = NormalizeCeilingSplit(ExtraCeilingSplits[i], diagonalCeilingSplit, out isCeilingSplitInCeilingVoid);
+				WallSplitData split = ExtraCeilingSplits[i];
+
+				// The step half of a diagonal split and the sector behind a portal can leave a split below the one before it, which then takes its place
+				if (split.StartY < previousSplit.StartY || split.EndY < previousSplit.EndY)
+					split = previousSplit;
+
+				previousSplit = split;
+				WallSplitData normalizedSplit = NormalizeCeilingSplit(split, diagonalCeilingSplit, out isCeilingSplitInCeilingVoid);
 
 				if (isCeilingSplitInCeilingVoid)
 					break; // Stop the loop, since the rest of the splits will also be in the void, therefore not rendered
@@ -342,17 +366,12 @@ public readonly struct SectorWallData
 
 		// Full walls can't have overdraw, so if either point is in void, then snap it to ceiling
 		// Diagonal walls are an exception, since, even though they are walls, they have a flat floor bit, so we can allow overdraw
-		if ((isEitherPointAboveCeiling && (!CanOverdraw || isQaFullyAboveMaxY) && !canHaveNonDiagonalFloorPart) || areBothPointsAboveCeiling)
+		// If QA is fully above the ceiling, then it is snapped to it, so every split that reaches above has to be snapped with it
+		if ((isEitherPointAboveCeiling && (isQaFullyAboveMaxY || (!CanOverdraw && !canHaveNonDiagonalFloorPart))) || areBothPointsAboveCeiling)
 		{
 			// Snap points to ceiling
 			startY = Start.MaxY;
 			endY = End.MaxY;
-		}
-		else if (startY > QA.StartY || endY > QA.EndY) // If either split point is above QA
-		{
-			// Snap points to the heights of QA
-			startY = QA.StartY;
-			endY = QA.EndY;
 		}
 
 		return new WallSplitData(startY, endY);
@@ -382,17 +401,12 @@ public readonly struct SectorWallData
 
 		// Full walls can't have overdraw, so if either point is in void, then snap it to floor
 		// Diagonal walls are an exception, since, even though they are walls, they have a flat ceiling bit, so we can allow overdraw
-		if ((isEitherPointBelowFloor && (!CanOverdraw || isWsFullyBelowMinY) && !canHaveNonDiagonalCeilingPart) || areBothPointsBelowFloor)
+		// If WS is fully below the floor, then it is snapped to it, so every split that reaches below has to be snapped with it
+		if ((isEitherPointBelowFloor && (isWsFullyBelowMinY || (!CanOverdraw && !canHaveNonDiagonalCeilingPart))) || areBothPointsBelowFloor)
 		{
 			// Snap points to floor
 			startY = Start.MinY;
 			endY = End.MinY;
-		}
-		else if (startY < WS.StartY || endY < WS.EndY) // If either split point is below WS
-		{
-			// Snap points to the heights of WS
-			startY = WS.StartY;
-			endY = WS.EndY;
 		}
 
 		return new WallSplitData(startY, endY);
