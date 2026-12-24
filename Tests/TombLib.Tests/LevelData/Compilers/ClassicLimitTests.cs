@@ -41,6 +41,7 @@ public sealed class ClassicLimitTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, 1500)]
     [DataRow(TRVersion.Game.TR2, 1500)]
+    [DataRow(TRVersion.Game.TR4, 8192)]
     public void MoreVerticesInARoomThanTheEngineHasPlacesFor_AreAWarning(TRVersion.Game version, int places)
     {
         Assert.AreEqual(0, WarningsWithVertices(version, places).Count, "They just fit.");

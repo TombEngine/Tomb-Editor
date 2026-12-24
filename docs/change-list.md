@@ -284,6 +284,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | Kind | Before | Now |
 | --- | --- | --- |
 | fix (every engine but TombEngine) | The build warned about 256 moveables, although 256 still fit, and a saved game takes them too | It warns from 257 on. In TRNG the warning about crashes comes from 1025 on |
+| new warning (TR4 without TRNG) | The editor said that a room takes 65536 vertices. The game has places for 8192, and more overwrite its memory | The build warns above 8192, and the statistics bar and `rules.get` show it. The level is built as before |
 | new warning (TR4 without TRNG) | The editor said that TR4 takes 1024 moveables. The game has places for 256, and more overwrite its memory | The build warns above 256 that the game may crash, and `rules.get` says 256. The level is built as before |
 | new warning (TR1, TR2) | The editor said that a room takes 65536 vertices. The game has places for 1500, and more overwrite its memory | The build warns above 1500, with the number that the room has. The statistics bar and `rules.get` show 1500. Faces share their corners, so only a room with much imported geometry or many merged static meshes gets there. The level is built as before |
 

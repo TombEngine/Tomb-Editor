@@ -16,8 +16,14 @@ internal static class Tr4
         Version = TRVersion.Game.TR4,
         Name = "TR4",
 
-        // The original game has a table of 256 moveables. The number in the catalog of the game is the one of TRNG, which made the table larger.
-        OwnLimits = new Dictionary<Limit, int> { [Limit.ItemMaxCount] = 256 },
+        OwnLimits = new Dictionary<Limit, int>
+        {
+            // The original game has a table of 256 moveables. The number in the catalog of the game is the one of TRNG, which made the table larger.
+            [Limit.ItemMaxCount] = 256,
+
+            // The clip flags of the vertices of a room have a table of 8192 places. The catalog says 65536.
+            [Limit.RoomVertexCount] = 8192
+        },
 
         Rooms = new()
         {
