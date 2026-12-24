@@ -1886,7 +1886,7 @@
             "List": "List imported geometry",
             "ListDescription": "Lists the imported geometry models of the level: index, name, path, import scale, whether it loaded (and why not), its triangles and the number of objects that place it, with the names of the import presets. Filtered by a text in the name or path; paged: 50 by default, at most 200, with the number that remain. The answer has a fingerprint of every model, the same for each page. Changes nothing.",
             "Load": "Load imported geometry",
-            "LoadDescription": "Loads a model file into the level without a dialog, with an import preset (the first by default), an import scale and a name. A file that is already a model, or that cannot be read, is refused and nothing changes. Answers the model with its index. One undo step.",
+            "LoadDescription": "Loads a model file into the level without a dialog, with an import preset (the first by default), an import scale and a name. A file that is already a model, or that cannot be read, is refused and nothing changes. Answers the model with its index and its size: compare it with Lara, who stands 762 units tall (a real metre is about 420 units, not a sector). One undo step.",
             "Remove": "Remove imported geometry",
             "RemoveDescription": "Removes a model from the level by its index, checked with the fingerprint of importedGeometry.list, as the level settings window removes it. The objects that placed it stay in their rooms without a model. The later models move down by one index. Answers the removed model, the number of objects that lost it and the first page of the list after the removal. One undo step.",
             "Add": "Add imported geometry",

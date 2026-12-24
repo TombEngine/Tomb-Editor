@@ -1,10 +1,13 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.Numerics;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
 using TombEditor.Tests.Characterization;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
 using TombLib.Wad;
@@ -68,6 +71,28 @@ public class PlaceablesQueryTests
 
         Assert.AreEqual(("WOLF", PlaceableCategory.Enemy), (byName.Objects.Single().Name, byName.Objects.Single().Category), "The name filter ignores case.");
         Assert.AreEqual((PlaceableKind.Static, 9u, 1), (statics.Objects.Single().Kind, statics.Objects.Single().ItemId, statics.Total));
+        Assert.IsNull(statics.Objects.Single().Size, "A mesh without a vertex has no size.");
+    }
+
+    [TestMethod]
+    public void TheSizeOfAStaticMeshIsListed_AndThatOfAPlacedOneHasItsScale()
+    {
+        var staticId = new WadStaticId(9);
+
+        (PlaceableListResult offered, ObjectDetailsResult placed) = WithWads(editor =>
+        {
+            editor.Level.Settings.Wads[0].Wad.Statics[staticId].Mesh.VertexPositions.AddRange([new Vector3(0.0f, 0.0f, 0.0f), new Vector3(200.0f, 381.0f, 100.0f)]);
+
+            var instance = new StaticInstance { WadObjectId = staticId, Scale = 2.0f };
+            editor.SelectedRoom.AddObject(editor.Level, instance);
+
+            var book = new ObjectAddressBook(editor.Level);
+
+            return (Run(editor, "{\"kind\": \"static\"}"), ObjectDetailsReader.Read(editor.Level, book, book.Find(instance)!));
+        });
+
+        Assert.AreEqual(new MeasuredSize(200, 381, 100, 0.5f), offered.Objects.Single().Size);
+        Assert.AreEqual(new MeasuredSize(400, 762, 200, 1.0f), placed.Size);
     }
 
     [TestMethod]

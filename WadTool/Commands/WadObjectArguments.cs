@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text.Json.Serialization;
+using TombLib.Graphics;
 using TombLib.LevelData.Analysis;
 using TombLib.Wad;
 
@@ -209,6 +210,7 @@ public sealed record LuaPropertyInfo(
 /// <param name="Sprites">The sprites of a sprite sequence, or <see langword="null"/>.</param>
 /// <param name="LuaProperties">The Lua properties that are set.</param>
 /// <param name="AvailableLuaProperties">The Lua properties that the catalogs define for the object.</param>
+/// <param name="Size">The size of a moveable or a static, or <see langword="null"/>.</param>
 /// <param name="Warning">What the game gets wrong because the object reaches too far from its origin (<see cref="ObjectReach"/>), or <see langword="null"/>.</param>
 public sealed record ObjectDetails(
     [property: Description("The wad of the object: destination or source.")] string Area,
@@ -219,6 +221,9 @@ public sealed record ObjectDetails(
     [property: Description("The sprites of a sprite sequence; null for another kind.")] IReadOnlyList<SpriteSummary>? Sprites,
     [property: Description("The Lua properties that are set on the object (for TombEngine and TRX), as Lua text.")] IReadOnlyList<LuaPropertyValue> LuaProperties,
     [property: Description("The Lua properties that the property catalogs define for the object; empty when the game version or the object has none.")] IReadOnlyList<LuaPropertyInfo> AvailableLuaProperties,
+    [property: Description("The size of a static, and of a moveable in its first key frame; left out for an object without a mesh.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    MeasuredSize? Size = null,
     [property: Description("What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Warning = null) : WadEditAnswer;

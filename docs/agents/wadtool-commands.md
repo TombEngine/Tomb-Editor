@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import, static.setProperties and static.setLights. wad.convertToTombEngine makes a Tomb Engine wad of the destination (it refuses unsaved changes as wad.open does). Skeletons: skeleton.setBones writes the names, links and offsets of bones, and skeleton.addBone, skeleton.removeBone and skeleton.moveBone change the list of the bones together with the rotations of all animations; pass the bonesFingerprint of object.get. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. mesh.getFaces and mesh.getVertices page through one mesh, with filters to choose by; mesh.setFaces writes the texture, blend mode, shine and double-sided flag of the faces that you name, mesh.setVertices the shade, glow, move and bone weights of vertices, and mesh.setProperties the hidden flag, the bounding sphere and the normals; an index belongs to the fingerprint of its read. animatedSets.list, animatedSets.add, animatedSets.edit and animatedSets.remove work on the animated textures of the wad, which only Tomb Engine plays from a wad. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. reference.sounds lists the sounds of the reference level (reference.open loads a level project), whose ids a playSound command takes; with a reference level the answers warn about a sound that it does not have. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. animation.export writes .anim files, and animation.importBatch reads a folder of numbered ones back. Key frames: animation.getFrames pages through the poses of an animation (the root position and the bounding box in world units, the rotations of the bones in degrees) with a framesFingerprint, and animation.setFrames, animation.insertFrames, animation.deleteFrames and animation.interpolateFrames edit them; animation.resample, animation.mirror, animation.reverse and animation.split work on a whole animation. Each of them moves the end frame, the animation commands, the state changes and the links of other animations along, so do not correct these afterwards. animation.setBoundingBoxes calculates the collision boxes from the meshes after a pose or a mesh changed, and animation.fix repairs broken links. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Before saving, wad.validate checks the wad against its game version and lists what the level compiler would drop or cut (broken animation links and frame ranges, key frames for another skeleton, slots the game does not have, meshes and sprites the compiler fixes up or leaves out). Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Sizes are in world units, 1024 to a sector of the level. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). Lara, the enemies and the vehicles look along +Z, and an object for a wall has its back at +Z. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import, static.setProperties and static.setLights. wad.convertToTombEngine makes a Tomb Engine wad of the destination (it refuses unsaved changes as wad.open does). Skeletons: skeleton.setBones writes the names, links and offsets of bones, and skeleton.addBone, skeleton.removeBone and skeleton.moveBone change the list of the bones together with the rotations of all animations; pass the bonesFingerprint of object.get. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. mesh.getFaces and mesh.getVertices page through one mesh, with filters to choose by; mesh.setFaces writes the texture, blend mode, shine and double-sided flag of the faces that you name, mesh.setVertices the shade, glow, move and bone weights of vertices, and mesh.setProperties the hidden flag, the bounding sphere and the normals; an index belongs to the fingerprint of its read. animatedSets.list, animatedSets.add, animatedSets.edit and animatedSets.remove work on the animated textures of the wad, which only Tomb Engine plays from a wad. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. reference.sounds lists the sounds of the reference level (reference.open loads a level project), whose ids a playSound command takes; with a reference level the answers warn about a sound that it does not have. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. animation.export writes .anim files, and animation.importBatch reads a folder of numbered ones back. Key frames: animation.getFrames pages through the poses of an animation (the root position and the bounding box in world units, the rotations of the bones in degrees) with a framesFingerprint, and animation.setFrames, animation.insertFrames, animation.deleteFrames and animation.interpolateFrames edit them; animation.resample, animation.mirror, animation.reverse and animation.split work on a whole animation. Each of them moves the end frame, the animation commands, the state changes and the links of other animations along, so do not correct these afterwards. animation.setBoundingBoxes calculates the collision boxes from the meshes after a pose or a mesh changed, and animation.fix repairs broken links. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Before saving, wad.validate checks the wad against its game version and lists what the level compiler would drop or cut (broken animation links and frame ranges, key frames for another skeleton, slots the game does not have, meshes and sprites the compiler fixes up or leaves out). Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -245,6 +245,11 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -527,7 +532,7 @@ Answers a page of the animated texture sets of either wad with their kind, speed
 
 **Replace a mesh from a 3D file**. Action, recommended: Auto runs it without asking.
 
-Replaces the mesh of a static, or of one bone of a moveable, of the destination wad with the meshes of a 3D file merged into one. The boxes of a static follow the new mesh unless fitBoxes is false. The scale and the axes come from a preset of the 3D import window.
+Replaces the mesh of a static, or of one bone of a moveable, of the destination wad with the meshes of a 3D file merged into one. The boxes of a static follow the new mesh unless fitBoxes is false. The axes and the scale come from a preset of the 3D import window. Compare the size in the answer with Lara, as for static.import.
 
 **Arguments**
 
@@ -540,6 +545,7 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `bone` | integer or null | no |  | For a moveable, the index of the bone whose mesh is replaced, as object.get lists the bones; leave it out for a static. |
 | `preset` | string or null | no |  | The name of an import preset of the 3D import window, for example "Normal scale to TR scale"; without it the preset that the user used last, or the first one. |
 | `fitBoxes` | boolean | no | `true` | For a static: whether its visibility and collision boxes become the bounds of the new mesh, as the static editor does (the default). |
+| `scale` | number or null | no |  | World units per unit of the file, as for static.import. |
 
 **Answer**
 
@@ -636,6 +642,11 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2324,6 +2335,11 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2529,6 +2545,11 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2536,7 +2557,7 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 
 **Import a 3D model as a static**. Action, recommended: Auto runs it without asking.
 
-Imports the meshes of a 3D file, merged into one, as a new static of the destination wad, in the slot that is given or the first free one. Its visibility and collision boxes are the bounds of the mesh. The scale and the axes come from a preset of the 3D import window.
+Imports the meshes of a 3D file, merged into one, as a new static of the destination wad, in the slot that is given or the first free one. Its visibility and collision boxes are the bounds of the mesh. The axes and the scale come from a preset of the 3D import window. Compare the size in the answer with Lara, who stands 762 units tall: a real metre is about 420 units, not a sector.
 
 **Arguments**
 
@@ -2545,6 +2566,7 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `path` | string | yes |  | The full path of the 3D file to import (for example .obj, .fbx, .dae, .gltf or .mqo); its textures are read from the paths that the file names. |
 | `slot` | integer or null | no |  | The slot (type id) of the new static in the destination wad, which must be free; without it the first free slot. |
 | `preset` | string or null | no |  | The name of an import preset of the 3D import window, which sets the scale and the axes, for example "Normal scale to TR scale"; without it the preset that the user used last, or the first one. |
+| `scale` | number or null | no |  | World units per unit of the file, 420 for a model of a real thing in metres. Without it that of the preset, which is 1024 (a sector) for most of them. |
 
 **Answer**
 
@@ -2641,6 +2663,11 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2772,6 +2799,11 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2891,6 +2923,11 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -3011,6 +3048,11 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -3136,6 +3178,11 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -3250,6 +3297,11 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -3365,6 +3417,11 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+| `size` | object or null | The size of a static, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
+| `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 

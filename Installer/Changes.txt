@@ -185,6 +185,7 @@ Tomb Editor - AI agents:
  * Added notes for AI agents: tell them about your game on the "AI agents" page of the level settings, or for the whole project in TombIDE.
  * Added level checks for agents, such as missing Lara, bad portals, unreachable rooms, keys that cannot be reached and enemy pathfinding.
  * Added hints for agents that a wad is not saved yet in WadTool, or has not changed when Tomb Editor loads it again.
+ * Added the size of objects next to Lara to the answers for agents, and a scale for the 3D models that they import into a wad.
 
 WadTool:
  * Added undo and redo for actions on wads, for adding, pasting, splitting and deleting animations, and for the blend curve.

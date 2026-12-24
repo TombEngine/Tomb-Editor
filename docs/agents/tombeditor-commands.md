@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, and angles are in degrees. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -3567,10 +3567,11 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `color.g` | number | The green component, from 0; 1 is the full color. |
 | `color.b` | number | The blue component, from 0; 1 is the full color. |
 | `scale` | number or null | The scale, where 1 is the normal size (a sphere volume: 1 per 128 units of diameter); null for an object that does not scale. |
-| `size` | object or null | The size in world units, for a box volume; otherwise null. |
-| `size.x` | number | The size along x, in world units (1024 units are a sector). |
-| `size.y` | number | The size upwards, in world units (256 units are a click). |
+| `size` | object or null | The size, before the rotation, of a box volume, a moveable (in its first key frame), a static mesh or an imported geometry, with its scale; null for an object without a size. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
 | `item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
 | `item.itemName` | string | The name of that id in the catalog of the game version of the level. |
@@ -4339,10 +4340,11 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.color.g` | number | The green component, from 0; 1 is the full color. |
 | `object.color.b` | number | The blue component, from 0; 1 is the full color. |
 | `object.scale` | number or null | The scale, where 1 is the normal size (a sphere volume: 1 per 128 units of diameter); null for an object that does not scale. |
-| `object.size` | object or null | The size in world units, for a box volume; otherwise null. |
-| `object.size.x` | number | The size along x, in world units (1024 units are a sector). |
-| `object.size.y` | number | The size upwards, in world units (256 units are a click). |
+| `object.size` | object or null | The size, before the rotation, of a box volume, a moveable (in its first key frame), a static mesh or an imported geometry, with its scale; null for an object without a size. |
+| `object.size.x` | number | The size along x, in world units. |
+| `object.size.y` | number | The height, in world units. |
 | `object.size.z` | number | The size along z, in world units. |
+| `object.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `object.item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
 | `object.item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
 | `object.item.itemName` | string | The name of that id in the catalog of the game version of the level. |
@@ -4716,6 +4718,11 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 | `objects[].wad` | integer | The index of the wad that the level takes the object from (the first loaded wad that has it), as level.summary lists the wads. |
 | `objects[].wadCount` | integer | How many loaded wads have the object; the level uses the one of the first of them. |
 | `objects[].frames` | integer or null | The number of sprites of a sprite sequence, or null for a moveable or a static mesh. |
+| `objects[].size` | object or null | The size of a static mesh, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `objects[].size.x` | number | The size along x, in world units. |
+| `objects[].size.y` | number | The height, in world units. |
+| `objects[].size.z` | number | The size along z, in world units. |
+| `objects[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `total` | integer | The number of objects of the loaded wads that match the filters, on all pages. 0 when the level has no loaded wad. |
 | `offset` | integer | The position of the first object of this page among the matches, from 0. |
 | `remaining` | integer | The number of matching objects after this page; ask again with a larger offset to read them. |
@@ -7746,6 +7753,11 @@ Lists the imported geometry models of the level: index, name, path, import scale
 | `models[].error` | string or null | Why the model did not load, or null. |
 | `models[].triangles` | integer | The number of triangles of a loaded model; 0 otherwise. |
 | `models[].objects` | integer | The number of objects in the rooms that place the model. |
+| `models[].size` | object or null | The size of a loaded model at scale 1; left out otherwise. |
+| `models[].size.x` | number | The size along x, in world units. |
+| `models[].size.y` | number | The height, in world units. |
+| `models[].size.z` | number | The size along z, in world units. |
+| `models[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `presets` | array of string | The names of the import presets that importedGeometry.load takes. |
 | `total` | integer | The number of models that the filter keeps; without a filter, the number of models of the level. |
 | `offset` | integer | The number of models skipped before the page. |
@@ -7756,7 +7768,7 @@ Lists the imported geometry models of the level: index, name, path, import scale
 
 **Load imported geometry**. Action, recommended: Auto runs it without asking.
 
-Loads a model file into the level without a dialog, with an import preset (the first by default), an import scale and a name. A file that is already a model, or that cannot be read, is refused and nothing changes. Answers the model with its index. One undo step.
+Loads a model file into the level without a dialog, with an import preset (the first by default), an import scale and a name. A file that is already a model, or that cannot be read, is refused and nothing changes. Answers the model with its index and its size: compare it with Lara, who stands 762 units tall (a real metre is about 420 units, not a sector). One undo step.
 
 **Arguments**
 
@@ -7764,7 +7776,7 @@ Loads a model file into the level without a dialog, with an import preset (the f
 |---|---|---|---|---|
 | `path` | string | yes |  | The full path of the model file (obj, fbx, dae, 3ds, mqo, ply and the other formats of the import window), or a path relative to the folder of a saved level. |
 | `preset` | string or null | no |  | The import preset by name, as importedGeometry.list lists them; left out, the first one ('Normal scale to TR scale'). |
-| `scale` | number or null | no |  | The scale of the import: world units per unit of the file. Left out, that of the preset. |
+| `scale` | number or null | no |  | The scale of the import: world units per unit of the file, 420 for a model of a real thing in metres. Left out, that of the preset, which is 1024 (a sector) for most of them. |
 | `name` | string or null | no |  | The name of the model in the level; left out, the file name without its extension. |
 
 **Answer**
@@ -7780,6 +7792,11 @@ Loads a model file into the level without a dialog, with an import preset (the f
 | `model.error` | string or null | Why the model did not load, or null. |
 | `model.triangles` | integer | The number of triangles of a loaded model; 0 otherwise. |
 | `model.objects` | integer | The number of objects in the rooms that place the model. |
+| `model.size` | object or null | The size of a loaded model at scale 1; left out otherwise. |
+| `model.size.x` | number | The size along x, in world units. |
+| `model.size.y` | number | The height, in world units. |
+| `model.size.z` | number | The size along z, in world units. |
+| `model.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `fingerprint` | string | The fingerprint of importedGeometry.list after the load. |
 
 ### `importedGeometry.remove`
@@ -7808,6 +7825,11 @@ Removes a model from the level by its index, checked with the fingerprint of imp
 | `removed.error` | string or null | Why the model did not load, or null. |
 | `removed.triangles` | integer | The number of triangles of a loaded model; 0 otherwise. |
 | `removed.objects` | integer | The number of objects in the rooms that place the model. |
+| `removed.size` | object or null | The size of a loaded model at scale 1; left out otherwise. |
+| `removed.size.x` | number | The size along x, in world units. |
+| `removed.size.y` | number | The height, in world units. |
+| `removed.size.z` | number | The size along z, in world units. |
+| `removed.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `objectsWithoutModel` | integer | The number of imported geometry objects in the rooms that placed the model. They stay in their rooms without a model and are not compiled; give them another model with importedGeometry.edit or delete them with objects.delete. |
 | `list` | object | The first page of importedGeometry.list after the removal: the later models moved down one index, and its fingerprint is new. |
 | `list.models` | array of object | The models of the page, in the order of their indexes. |
@@ -7819,6 +7841,7 @@ Removes a model from the level by its index, checked with the fingerprint of imp
 | `list.models[].error` | string or null | Why the model did not load, or null. |
 | `list.models[].triangles` | integer | The number of triangles of a loaded model; 0 otherwise. |
 | `list.models[].objects` | integer | The number of objects in the rooms that place the model. |
+| `list.models[].size` | same shape as removed.size | The size of a loaded model at scale 1; left out otherwise. |
 | `list.presets` | array of string | The names of the import presets that importedGeometry.load takes. |
 | `list.total` | integer | The number of models that the filter keeps; without a filter, the number of models of the level. |
 | `list.offset` | integer | The number of models skipped before the page. |
@@ -8393,7 +8416,7 @@ Carves a straight corridor between two rooms that face each other across a gap a
 |---|---|---|---|---|
 | `from` | integer | yes |  | The slot of the first room. Not a flip room: the portals reach the flip rooms by themselves. |
 | `to` | integer | yes |  | The slot of the second room, which must face the first across a gap along X or Z (rooms that touch already take build.connect-rooms). Not a flip room. |
-| `width` | integer | no | `1` | The width of the corridor across its way, in sectors; default 1 (two metres). |
+| `width` | integer | no | `1` | The width of the corridor across its way, in sectors; default 1. |
 | `height` | integer | no | `1024` | The room between the floor and the ceiling of the corridor, in world units (256 per click); default 1024 (four clicks). Less than Lara's headroom (762 by default, rules.get gives the level's) makes a crawlspace, where the level is judged with crawling (rules.get moves.crawl). |
 | `floor` | integer or null | no |  | The world height of the flat floor of the corridor (Y up, 256 per click); without it the floor of the first room in front of the corridor. At each end the floor may differ from the room's by at most Lara's climb. |
 | `at` | integer or null | no |  | The first sector of the corridor across its way, in the sector coordinates of the first room: its Z for a corridor along X, its X for one along Z. Without it the corridor is in the middle of where the rooms face each other. |

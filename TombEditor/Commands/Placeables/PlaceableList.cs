@@ -2,6 +2,8 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
 
@@ -17,6 +19,7 @@ namespace TombEditor.Commands.Placeables;
 /// <param name="Wad">The index of the wad that the level takes the object from.</param>
 /// <param name="WadCount">How many loaded wads have the object.</param>
 /// <param name="Frames">The number of sprites of a sprite sequence.</param>
+/// <param name="Size">The size of a moveable or a static mesh, or <see langword="null"/>.</param>
 public sealed record PlaceableEntry(
     [property: Description("The kind of the object: moveable, static or spriteSequence. Sprite sequences are listed for information only, because objects.add kind sprite cannot choose the sequence or the frame.")] PlaceableKind Kind,
     [property: Description("The slot id of the object in its kind: the itemId that objects.add takes to place a moveable or a static mesh, and the itemId that objects.get answers for a placed one.")] uint ItemId,
@@ -26,7 +29,10 @@ public sealed record PlaceableEntry(
     [property: Description("The Tomb Engine slot that the catalog maps the object of a classic engine to, for example DOOR_TYPE1, or null in a Tomb Engine level and when the catalog maps none. The category is read from this slot.")] string? TombEngineSlot,
     [property: Description("The index of the wad that the level takes the object from (the first loaded wad that has it), as level.summary lists the wads.")] int Wad,
     [property: Description("How many loaded wads have the object; the level uses the one of the first of them.")] int WadCount,
-    [property: Description("The number of sprites of a sprite sequence, or null for a moveable or a static mesh.")] int? Frames);
+    [property: Description("The number of sprites of a sprite sequence, or null for a moveable or a static mesh.")] int? Frames,
+    [property: Description("The size of a static mesh, and of a moveable in its first key frame; left out for an object without a mesh.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    MeasuredSize? Size = null);
 
 /// <summary>The number of objects of the loaded wads in one category.</summary>
 /// <param name="Category">The category.</param>

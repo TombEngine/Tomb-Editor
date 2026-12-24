@@ -305,7 +305,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
     }
 
     private ObjectDetails ImportStatic(ImportStaticArguments arguments)
-        => DescribeDestination(_content.ImportStatic(arguments.Path, arguments.Slot, arguments.Preset));
+        => DescribeDestination(_content.ImportStatic(arguments.Path, arguments.Slot, arguments.Preset, arguments.Scale));
 
     private ObjectDetails SetStaticProperties(SetStaticPropertiesArguments arguments)
     {
@@ -328,7 +328,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
     {
         var id = WadAnswers.ToId(arguments.Id);
 
-        _content.ImportMesh(id, arguments.Bone, arguments.Path, arguments.Preset, arguments.FitBoxes);
+        _content.ImportMesh(id, arguments.Bone, arguments.Path, arguments.Preset, arguments.FitBoxes, arguments.Scale);
 
         return DescribeDestination(id);
     }

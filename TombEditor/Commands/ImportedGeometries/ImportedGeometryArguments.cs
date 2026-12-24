@@ -23,7 +23,7 @@ public sealed record ImportedGeometryListArguments(
 public sealed record LoadImportedGeometryArguments(
     [property: Description("The full path of the model file (obj, fbx, dae, 3ds, mqo, ply and the other formats of the import window), or a path relative to the folder of a saved level.")] string Path,
     [property: Description("The import preset by name, as importedGeometry.list lists them; left out, the first one ('Normal scale to TR scale').")] string? Preset = null,
-    [property: Description("The scale of the import: world units per unit of the file. Left out, that of the preset.")] float? Scale = null,
+    [property: Description("The scale of the import: world units per unit of the file, 420 for a model of a real thing in metres. Left out, that of the preset, which is 1024 (a sector) for most of them.")] float? Scale = null,
     [property: Description("The name of the model in the level; left out, the file name without its extension.")] string? Name = null);
 
 /// <summary>A model of the level, by its index or its name.</summary>

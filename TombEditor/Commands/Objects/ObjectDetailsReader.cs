@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.ObjectProperties;
@@ -37,7 +38,7 @@ internal static class ObjectDetailsReader
             Rotation(instance),
             instance is IColorable colorable ? ToColor(colorable.Color) : null,
             instance is IScaleable scaleable ? scaleable.Scale : null,
-            instance is ISizeable sizeable ? new ObjectSize(sizeable.Size.X, sizeable.Size.Y, sizeable.Size.Z) : null,
+            SizeOf(instance, level.Settings),
             instance is ItemInstance item ? Item(item, version) : null,
             instance is LightInstance light ? Light(light) : null,
             instance is VolumeInstance volume ? Volume(volume, level.Settings) : null,
@@ -55,6 +56,17 @@ internal static class ObjectDetailsReader
 
         return details with { StateFingerprint = QueryFingerprint.Of(details) };
     }
+
+    // The size as the object stands in the room, before its rotation.
+    private static MeasuredSize? SizeOf(ObjectInstance instance, LevelSettings settings)
+        => instance switch
+        {
+            ISizeable sizeable => MeasuredSize.Of(sizeable.Size),
+            StaticInstance staticMesh => MeasuredSize.OfMeshes(settings.WadTryGetStatic(staticMesh.WadObjectId), staticMesh.Scale),
+            MoveableInstance moveable => MeasuredSize.OfMeshes(settings.WadTryGetMoveable(moveable.WadObjectId)),
+            ImportedGeometryInstance { Model: { } model } geometry => MeasuredSize.OfModel(model, geometry.Scale),
+            _ => null
+        };
 
     /// <summary>Reads the settings of a light.</summary>
     /// <param name="light">The light.</param>

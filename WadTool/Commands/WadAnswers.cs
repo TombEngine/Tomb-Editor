@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
@@ -153,6 +154,7 @@ internal static class WadAnswers
             wadObject is WadSpriteSequence sequence ? DescribeSprites(sequence) : null,
             lua is null ? [] : [.. lua.GetAll().OrderBy(static pair => pair.Key, StringComparer.OrdinalIgnoreCase).Select(static pair => new LuaPropertyValue(pair.Key, pair.Value))],
             [.. definitions.Select(DescribeDefinition)],
+            MeasuredSize.OfMeshes(wadObject),
             ReachProblem(EngineSpec.OfOrUnknown(wad.GameVersion), wadObject));
     }
 
