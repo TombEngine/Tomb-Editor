@@ -38,26 +38,5 @@ public sealed class NotificationService : INotificationService
         => Announce(new NotificationsClearedMessage());
 
     private void Announce<TMessage>(TMessage message) where TMessage : class
-    {
-        if (_dispatcher is null || _dispatcher.CheckAccess())
-        {
-            _messenger.Send(message);
-            return;
-        }
-
-        bool isDelivered = false;
-
-        try
-        {
-            _dispatcher.Invoke(() =>
-            {
-                isDelivered = true;
-                _messenger.Send(message);
-            });
-        }
-        catch (OperationCanceledException) when (!isDelivered)
-        {
-            // The UI thread has ended with the program, so nobody is left to read the message.
-        }
-    }
+        => _dispatcher.RunOnUiThread(() => _messenger.Send(message));
 }

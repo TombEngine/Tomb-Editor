@@ -53,6 +53,27 @@ public sealed class LevelDocumentTests
     }
 
     [TestMethod]
+    public void AChangeFromAnotherThreadIsAnnouncedOnTheUiThread_BeforeItsCallerGoesOn()
+    {
+        using var uiThread = new UiThread();
+        using var rig = new DocumentsRig(dispatcher: uiThread);
+        var threads = new List<int>();
+        var service = new object();
+        var view = new object();
+
+        rig.Messenger.RegisterInSession<object, RoomListChangedMessage>(service, rig.Host.Current!, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
+        rig.Messenger.Register<object, RoomListChangedMessage>(view, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
+
+        rig.Document.AnnounceRoomListChange();
+
+        CollectionAssert.AreEqual(new[] { uiThread.Id, uiThread.Id }, threads);
+
+        uiThread.Invoke(rig.Document.AnnounceRoomListChange);
+
+        Assert.AreEqual(4, threads.Count);
+    }
+
+    [TestMethod]
     public void AChangeReachesOnlyTheServicesOfItsOwnSession()
     {
         using var rig = new DocumentsRig();

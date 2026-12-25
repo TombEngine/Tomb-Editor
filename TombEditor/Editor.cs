@@ -183,43 +183,31 @@ namespace TombEditor
         // This is invoked if the loaded wads changed for the level.
         public class LoadedWadsChangedEvent : IEditorEvent { }
         public void LoadedWadsChange(bool updateLevelSettingsFileWatcher = true)
-        {
-            AnnounceChange(new LoadedWadsChangedMessage(updateLevelSettingsFileWatcher));
-        }
+            => _document?.AnnounceLoadedWadsChange(updateLevelSettingsFileWatcher);
 
         public class LoadedSoundsCatalogsChangedEvent : IEditorEvent { }
         public void LoadedSoundsCatalogsChange(bool updateLevelSettingsFileWatcher = true)
-        {
-            AnnounceChange(new LoadedSoundCatalogsChangedMessage(updateLevelSettingsFileWatcher));
-        }
+            => _document?.AnnounceLoadedSoundCatalogsChange(updateLevelSettingsFileWatcher);
 
         // This is invoked if the loaded textures changed for the level.
         public class LoadedTexturesChangedEvent : IEditorEvent { public LevelTexture NewToSelect { get; set; } = null; }
         public void LoadedTexturesChange(LevelTexture newToSelect = null, bool updateLevelSettingsFileWatcher = true)
-        {
-            AnnounceChange(new LoadedTexturesChangedMessage(newToSelect, updateLevelSettingsFileWatcher));
-        }
+            => _document?.AnnounceLoadedTexturesChange(newToSelect, updateLevelSettingsFileWatcher);
 
         // This is invoked if the loaded imported geometries changed for the level.
         public class LoadedImportedGeometriesChangedEvent : IEditorEvent { }
         public void LoadedImportedGeometriesChange(bool updateLevelSettingsFileWatcher = true)
-        {
-            AnnounceChange(new LoadedImportedGeometriesChangedMessage(updateLevelSettingsFileWatcher));
-        }
+            => _document?.AnnounceLoadedImportedGeometriesChange(updateLevelSettingsFileWatcher);
 
         // This is invoked if the loaded script has changed for the level.
         public class LoadedScriptsChangedEvent : IEditorEvent { }
         public void LoadedScriptsChange()
-        {
-            AnnounceChange(new LoadedScriptsChangedMessage());
-        }
+            => _document?.AnnounceLoadedScriptsChange();
 
         // This is invoked if the animated texture sets changed for the level.
         public class AnimatedTexturesChangedEvent : IEditorEvent { }
         public void AnimatedTexturesChange()
-        {
-            AnnounceChange(new AnimatedTexturesChangedMessage());
-        }
+            => _document?.AnnounceAnimatedTexturesChange();
 
         // This is invoked when the settings object of the level was replaced by another one, for example by an undo, by the level
         // settings window or by the removal of resources. A tool that keeps a list of the settings must drop it or close when it
@@ -233,37 +221,27 @@ namespace TombEditor
         // This is invoked if volume triggers were changed for the level.
         public class EventSetsChangedEvent : IEditorEvent { }
         public void EventSetsChange()
-        {
-            AnnounceChange(new EventSetsChangedMessage());
-        }
+            => _document?.AnnounceEventSetsChange();
 
         // This is invoked if merged static list was changed for the level.
         public class MergedStaticsChangedEvent : IEditorEvent { }
         public void MergedStaticsChange()
-        {
-            AnnounceChange(new MergedStaticsChangedMessage());
-        }
+            => _document?.AnnounceMergedStaticsChange();
 
         // This is invoked if the animated texture sets changed for the level.
         public class TextureSoundsChangedEvent : IEditorEvent { }
         public void TextureSoundsChange()
-        {
-            AnnounceChange(new TextureSoundsChangedMessage());
-        }
+            => _document?.AnnounceTextureSoundsChange();
 
         // This is invoked if the animated texture sets changed for the level.
         public class BumpmapsChangedEvent : IEditorEvent { }
         public void BumpmapsChange()
-        {
-            AnnounceChange(new BumpmapsChangedMessage());
-        }
+            => _document?.AnnounceBumpmapsChange();
 
         // This is invoked if game version is changed for the level.
         public class GameVersionChangedEvent : IEditorEvent { }
         public void GameVersionChange()
-        {
-            AnnounceChange(new GameVersionChangedMessage());
-        }
+            => _document?.AnnounceGameVersionChange();
 
         // This is invoked after an autosave
         public class AutosaveEvent : IEditorEvent
@@ -280,9 +258,7 @@ namespace TombEditor
             public Room Room { get; internal set; }
         }
         public void RoomTextureChange(Room room)
-        {
-            AnnounceChange(new RoomTextureChangedMessage(room));
-        }
+            => _document?.AnnounceRoomTextureChange(room);
 
         // This is invoked when ever the geometry of the room changed. (eg the room is moved, individual sectors are moved up or down, ...)
         // This is not invoked when other the properties of the room change
@@ -292,9 +268,7 @@ namespace TombEditor
             public Room Room { get; internal set; }
         }
         public void RoomGeometryChange(Room room)
-        {
-            AnnounceChange(new RoomGeometryChangedMessage(room));
-        }
+            => _document?.AnnounceRoomGeometryChange(room);
 
         public class RoomLightingChangedEvent : IEditorRoomEvent
         {
@@ -307,9 +281,7 @@ namespace TombEditor
             public Room Room { get; internal set; }
         }
         public void RoomPositionChange(Room room)
-        {
-            AnnounceChange(new RoomPositionChangedMessage(room));
-        }
+            => _document?.AnnounceRoomPositionChange(room);
 
         // This is invoked when the level is saved an the file name changed.
         public class LevelFileNameChangedEvent : IEditorEvent { }
@@ -322,9 +294,7 @@ namespace TombEditor
         // "null" can be passed, if it is not determinable what room changed.
         public class RoomListChangedEvent : IEditorEvent { }
         public void RoomListChange()
-        {
-            AnnounceChange(new RoomListChangedMessage());
-        }
+            => _document?.AnnounceRoomListChange();
 
         // This is invoked for all changes to room flags, "Reverbration", ...
         // "null" can be passed, if it is not determinable what room changed.
@@ -333,11 +303,7 @@ namespace TombEditor
             public Room Room { get; internal set; }
         }
         public void RoomPropertiesChange(Room room)
-        {
-            if (room == null)
-                throw new ArgumentNullException();
-            AnnounceChange(new RoomPropertiesChangedMessage(room));
-        }
+            => _document?.AnnounceRoomPropertiesChange(room);
 
         // This is invoked for all changes to sectors. (eg setting a trigger, adding a portal, setting a sector to monkey, ...)
         // "null" can be passed, if it is not determinable what room changed.
@@ -346,11 +312,7 @@ namespace TombEditor
             public Room Room { get; internal set; }
         }
         public void RoomSectorPropertiesChange(Room room)
-        {
-            if (room == null)
-                throw new ArgumentNullException();
-            AnnounceChange(new RoomSectorPropertiesChangedMessage(room));
-        }
+            => _document?.AnnounceRoomSectorPropertiesChange(room);
 
         // This is invoked for all changes to objects. (eg changing a light, changing a moveable, moving a static, ...)
         // "null" can be passed, if it is not determinable what object changed.
@@ -361,30 +323,13 @@ namespace TombEditor
             public ObjectChangeType ChangeType { get; internal set; }
         }
         public void ObjectChange(ObjectInstance @object, ObjectChangeType changeType)
-        {
-            ObjectChange(@object, changeType, @object.Room);
-        }
+            => _document?.AnnounceObjectChange(@object, changeType);
         public void ObjectChange(ObjectInstance @object, ObjectChangeType changeType, Room room)
-        {
-            if (room == null || @object == null)
-                throw new ArgumentNullException();
-
-            if (@object is ObjectGroup)
-                foreach (var o in ((ObjectGroup)@object).ToList())
-                    AnnounceChange(new ObjectChangedMessage(room, o, changeType));
-            else
-                AnnounceChange(new ObjectChangedMessage(room, @object, changeType));
-        }
+            => _document?.AnnounceObjectChange(@object, changeType, room);
         public void ObjectChange(IEnumerable<ObjectInstance> objects, ObjectChangeType changeType)
-        {
-            foreach (ObjectInstance @object in objects)
-                ObjectChange(@object, changeType, @object.Room);
-        }
+            => _document?.AnnounceObjectChange(objects, changeType);
         public void ObjectChange(IEnumerable<ObjectInstance> objects, ObjectChangeType changeType, Room room)
-        {
-            foreach (ObjectInstance @object in objects)
-                ObjectChange(@object, changeType, room);
-        }
+            => _document?.AnnounceObjectChange(objects, changeType, room);
 
         // This is invoked when level statistics change.
         public class StatisticsChangedEvent : IEditorEvent { }

@@ -34,7 +34,8 @@ public interface ILevelDocument
     /// <summary>
     /// Announces a change of the level, which leaves the level with changes that were not saved. The level is marked as changed first (<see cref="MarkChanged"/>), then the message
     /// of the change is sent on the channel of the level session, where the services of the session that follow the level hear it, and then to every other recipient, the views
-    /// among them (<see cref="LevelSessionChannel"/>).
+    /// among them (<see cref="LevelSessionChannel"/>). A change that work in the background made is announced on the UI thread, and the caller goes on when everybody heard it.
+    /// <see cref="LevelDocumentNotices"/> has a method for each change.
     /// </summary>
     /// <typeparam name="TChange">
     /// The type of the message, a change of the level (<see cref="ILevelChange"/>) such as <see cref="RoomGeometryChangedMessage"/> or <see cref="ObjectChangedMessage"/>; the

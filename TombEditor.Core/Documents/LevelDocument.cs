@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using TombEditor.Lighting;
@@ -19,6 +20,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     private readonly ISettings _settings;
     private readonly ILevelLighting _lighting;
     private readonly IMessenger _messenger;
+    private readonly IUiDispatcher? _dispatcher;
 
     private volatile bool _hasUnsavedChanges;
     private bool _isDisposed;
@@ -30,12 +32,14 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     /// <param name="settings">The settings, which give the step height and the quality of the light preview.</param>
     /// <param name="lighting">The lighting of the session, which lights the rooms again when new level settings give the lights another quality.</param>
     /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
-    public LevelDocument(LevelSession session, ISettings settings, ILevelLighting lighting, IMessenger messenger)
+    /// <param name="dispatcher">The dispatcher of the UI thread, on which the changes are announced; without one, they are announced on the thread that announces them.</param>
+    public LevelDocument(LevelSession session, ISettings settings, ILevelLighting lighting, IMessenger messenger, IUiDispatcher? dispatcher = null)
     {
         _session = session;
         _settings = settings;
         _lighting = lighting;
         _messenger = messenger;
+        _dispatcher = dispatcher;
     }
 
     /// <inheritdoc/>
@@ -62,6 +66,18 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
     /// <inheritdoc/>
     public void Announce<TChange>(TChange change) where TChange : class, ILevelChange
+    {
+        if (_dispatcher.IsUiThread())
+            AnnounceHere(change);
+        else
+            AnnounceOnUiThread(change);
+    }
+
+    // A method of its own, because the lambda makes an object as soon as its method is entered.
+    private void AnnounceOnUiThread<TChange>(TChange change) where TChange : class, ILevelChange
+        => _dispatcher.RunOnUiThread(() => AnnounceHere(change));
+
+    private void AnnounceHere<TChange>(TChange change) where TChange : class, ILevelChange
     {
         if (_isDisposed)
             return;

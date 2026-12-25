@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using System.IO;
 using System.Windows.Threading;
 using TestSupport;
@@ -26,7 +28,8 @@ public sealed class ResourceReplacementTests
             Editor? previousEditor = Editor.Instance;
             DirectoryInfo folder = Directory.CreateTempSubdirectory("ResourceReplacementTests");
             ISettings settings = TestSettings.Quiet();
-            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent()).AddTombEditorState()
+                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             var context = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
             using var editor = new Editor(context, settings, Level.CreateSimpleLevel(), EditorServices.From(services));
 

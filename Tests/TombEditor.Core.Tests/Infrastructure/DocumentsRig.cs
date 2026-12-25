@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Lighting;
@@ -19,9 +20,12 @@ internal sealed class DocumentsRig : IDisposable
     private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
     private readonly ServiceProvider _services;
 
-    public DocumentsRig(Level? level = null)
+    public DocumentsRig(Level? level = null, IUiDispatcher? dispatcher = null)
     {
         var services = new ServiceCollection();
+
+        if (dispatcher is not null)
+            services.AddSingleton(dispatcher);
 
         services.AddSingleton(Settings);
         _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
@@ -80,6 +84,33 @@ internal sealed class DocumentsRig : IDisposable
         Register<LoadedWadsChangedMessage>(messages);
         Register<LoadedSoundCatalogsChangedMessage>(messages);
         Register<AnimatedTexturesChangedMessage>(messages);
+        Register<MergedStaticsChangedMessage>(messages);
+        Register<GameVersionChangedMessage>(messages);
+
+        return messages;
+    }
+
+    // Records every change of the level (ILevelChange), in the order in which they are announced.
+    public List<object> RecordEveryChange()
+    {
+        var messages = new List<object>();
+
+        Register<ObjectChangedMessage>(messages);
+        Register<RoomListChangedMessage>(messages);
+        Register<RoomPropertiesChangedMessage>(messages);
+        Register<RoomSectorPropertiesChangedMessage>(messages);
+        Register<RoomGeometryChangedMessage>(messages);
+        Register<RoomTextureChangedMessage>(messages);
+        Register<RoomPositionChangedMessage>(messages);
+        Register<LoadedWadsChangedMessage>(messages);
+        Register<LoadedSoundCatalogsChangedMessage>(messages);
+        Register<LoadedTexturesChangedMessage>(messages);
+        Register<LoadedImportedGeometriesChangedMessage>(messages);
+        Register<LoadedScriptsChangedMessage>(messages);
+        Register<AnimatedTexturesChangedMessage>(messages);
+        Register<TextureSoundsChangedMessage>(messages);
+        Register<BumpmapsChangedMessage>(messages);
+        Register<EventSetsChangedMessage>(messages);
         Register<MergedStaticsChangedMessage>(messages);
         Register<GameVersionChangedMessage>(messages);
 

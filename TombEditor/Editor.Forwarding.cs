@@ -110,11 +110,8 @@ public partial class Editor
         }
     }
 
-    // The change notices of the editor (RoomGeometryChange and the others) announce their change through the level document of the current level session, which marks the level
-    // and sends the message; the message comes back here as the legacy event. A notice from another thread is announced on the thread of the editor, where the legacy events
-    // were raised. Nothing is announced before the first level.
-    private void AnnounceChange<TChange>(TChange change) where TChange : class, ILevelChange
-        => SynchronizationContext.Send(_ => _document?.Announce(change), null);
+    // The change notices of the editor (RoomGeometryChange and the others) are the ones of the level document of the current level session (LevelDocumentNotices), which marks the level
+    // and sends the message; the subscribers of the events hear it as the legacy event. Nothing is announced before the first level.
 
     /// <summary>Applies new settings to the level (<see cref="ILevelDocument.UpdateLevelSettings"/> of the current level session); nothing happens before the first level.</summary>
     /// <param name="newSettings">The settings, or <see langword="null"/> to apply nothing.</param>
