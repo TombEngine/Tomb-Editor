@@ -22,6 +22,7 @@ public static class LevelChecks
         new PortalCheck(),
         new ReachabilityCheck(),
         new MissingObjectCheck(),
+        new SleepingObjectsCheck(),
         new StaticMeshCheck(),
         new SoundCheck(),
         new TriggerCheck(),
@@ -42,7 +43,7 @@ public static class LevelChecks
     /// <summary>Runs checks on a level.</summary>
     /// <param name="level">The level, which the checks read and do not change.</param>
     /// <param name="checks">The checks to run, or <see langword="null"/> for every check of <see cref="All"/>.</param>
-    /// <returns>The findings: the errors before the warnings, each of them in the order of the checks, and within a check in the order it found them.</returns>
+    /// <returns>The findings: the errors before the warnings and the information, each of them in the order of the checks, and within a check in the order it found them.</returns>
     public static IReadOnlyList<LevelFinding> Run(Level level, IEnumerable<ILevelCheck>? checks = null)
         => [.. (checks ?? All).SelectMany(check => check.Run(level)).OrderBy(static finding => finding.Severity)];
 }

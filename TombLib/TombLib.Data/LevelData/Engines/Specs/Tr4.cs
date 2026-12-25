@@ -150,6 +150,7 @@ internal static class Tr4
             HasMoveableOcb = true,
             HasAiObjects = true,
             SlotsWithHolsterForHead = [3, 4, 5],
+            SleepingMoveables = SleepingSlots.OfTr4,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,

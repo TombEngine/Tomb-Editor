@@ -287,7 +287,8 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
             check.Id,
             check.Description,
             findings.Count(finding => finding.Check == check.Id && finding.Severity == LevelFindingSeverity.Error),
-            findings.Count(finding => finding.Check == check.Id && finding.Severity == LevelFindingSeverity.Warning)))];
+            findings.Count(finding => finding.Check == check.Id && finding.Severity == LevelFindingSeverity.Warning),
+            findings.Count(finding => finding.Check == check.Id && finding.Severity == LevelFindingSeverity.Information)))];
     }
 
     private static LevelFindingEntry Entry(Level level, LevelFinding finding)

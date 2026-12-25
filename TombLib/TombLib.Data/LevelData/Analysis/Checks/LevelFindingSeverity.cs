@@ -9,5 +9,8 @@ public enum LevelFindingSeverity
     Error,
 
     /// <summary>The level plays, but probably not as meant; the builder may have done it on purpose.</summary>
-    Warning
+    Warning,
+
+    /// <summary>A fact about the level that the builder may want to know. Nothing has to be done about it.</summary>
+    Information
 }
