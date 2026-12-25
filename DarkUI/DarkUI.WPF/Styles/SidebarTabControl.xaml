@@ -131,9 +131,11 @@
                                     HorizontalScrollBarVisibility="Disabled"
                                     Style="{DynamicResource {x:Type ScrollViewer}}"
                                     VerticalScrollBarVisibility="Auto">
+                                    <!--  One tab stop, as the TabPanel of WPF is: without a group of its own, each item would come after the content, because the index is not inherited  -->
                                     <StackPanel
                                         IsItemsHost="True"
-                                        KeyboardNavigation.TabIndex="1" />
+                                        KeyboardNavigation.TabIndex="1"
+                                        KeyboardNavigation.TabNavigation="Once" />
                                 </controls:PageListScrollViewer>
                             </Border>
 

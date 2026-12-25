@@ -2,6 +2,7 @@
 
 using DrawingPoint = System.Drawing.Point;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -205,9 +206,17 @@ public partial class RenderingPanel
                 // TranslateMessage has made the character message of the key already, so it is eaten while the key is dispatched too (a command that pumps messages, such as one that opens a
                 // modal dialog, delivers it from inside the dispatch), and afterwards only if the key was handled: or the default procedure of the window beeps for Alt and a letter,
                 // as HwndSource avoids with its own flag.
+                // The ones in the queue are taken out of it meanwhile, because WPF gives them to the element with the focus before they reach this window: Enter in the command palette pressed the
+                // default button of the dialog that it had just opened.
+                List<MSG> characters = TakeCharMessages(hwnd);
+
                 _eatCharMessages = true;
                 DispatchKey((int)wParam, true, TakeRoutedKey(message, wParam, lParam), ref handled);
                 _eatCharMessages = handled;
+
+                if (!handled)
+                    ReturnCharMessages(characters);
+
                 break;
             case 0x0101:
             case 0x0105:
@@ -263,6 +272,23 @@ public partial class RenderingPanel
         }
 
         return base.WndProc(hwnd, message, wParam, lParam, ref handled);
+    }
+
+    // Takes the character messages of the key that is dispatched out of the queue of the window. The ranges leave out the key messages between them.
+    private static List<MSG> TakeCharMessages(IntPtr hwnd)
+    {
+        List<MSG> characters = [];
+
+        while (PeekMessage(out MSG message, hwnd, 0x0102, 0x0103, 1) || PeekMessage(out message, hwnd, 0x0106, 0x0107, 1))
+            characters.Add(message);
+
+        return characters;
+    }
+
+    private static void ReturnCharMessages(List<MSG> characters)
+    {
+        foreach (MSG character in characters)
+            _ = PostMessage(character.hwnd, (uint)character.message, character.wParam, character.lParam);
     }
 
     private void BeginPress(IntPtr hwnd, PointerButtons button, IntPtr state, IntPtr point, bool doubleClick)
@@ -418,6 +444,14 @@ public partial class RenderingPanel
         public IntPtr Window;
         public uint HoverTime;
     }
+
+    [DllImport("user32.dll", EntryPoint = "PeekMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PeekMessage(out MSG message, IntPtr window, uint first, uint last, uint options);
+
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll")]
     private static extern IntPtr SetFocus(IntPtr window);

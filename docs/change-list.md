@@ -92,6 +92,10 @@ is here; changes that only an AI agent sees are summed up at the end.
 | new | - | One line with the jump heights below the player movement values in the level settings |
 | looks different | "New room up" and "New room down" had no icon | They have one |
 | looks different | "Move room up", "Move room down", "Add portal" and "Add trigger" had an icon on their button but not in the menu | They have it in the menu too |
+| fix | In the level settings and in the options of all programs, Tab after the last field of a page went to the first page and opened it | It goes to the buttons and then around, and the page stays. The list of the pages is one stop; the arrow keys change the page. Shift+Tab goes the other way |
+| fix | The statistics bar was counted in the background while the level changed. A count could fail, or show numbers of a room that was half changed, and the log of a day had dozens of warnings about it | The objects and the room are counted between two changes, and the numbers are those of the level as it is. A change that comes meanwhile is counted next |
+| fix | With monitors of different scales, the menu of a right click could open away from the pointer. So could the function list of the event sets, the preview beside a path in the level settings, and the messages in the corner of a view | They open where they belong, also on a monitor left of or above the first one. A window that does not fit there stays on the monitor of the pointer |
+| fix | A window that the command palette opened closed at once, as if with OK, when the 3D view had the keyboard before; the level settings were applied that way | The Enter of the palette opens the window and does nothing more, also while it is held. In TombIDE the same |
 | new | The command palette (Ctrl+Shift+P) showed names only | Commands that have an icon in the menu, the toolbar or a panel show it beside the name, also the ones that add a light |
 | fix | The lists of event sets and functions were white in the dark theme | Dark |
 | fix | A sprite whose picture is in no wad of the level was invisible and could not be clicked | It shows the marker of a missing object |
@@ -111,6 +115,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
 | fix | OK in the window of a static set its OCB to 0 | The OCB is shown and kept |
 | fix | In the event set editor, a click on a folder took the event set from the volume, and deleting a folder gave it another one | The volume keeps its set. Picking or finding another set, deleting the set itself and "Unassign" change it, as before |
+| fix | The box "Enable" of the event set editor was always empty and did nothing, so an event that is on looked off and could not be switched off | It shows and switches the event, with OK, Cancel and undo as for the rest of the event |
 | fix | Cancel in the event set editor could switch a volume off | Every volume is as before |
 | behaves differently | The options of a volume and the activators showed only when the editor was opened from a volume | The activators show for every volume event set. The options show as soon as a volume is selected |
 | fix | Undo after dragging a room in the depth bar put it at a wrong height | At the old height |

@@ -1736,3 +1736,19 @@ Each level in a folder of its own, one room or two and Lara. Say which program p
 
 14. Look at the notes boxes and at the 3D view of a selected ghost block with a diagonal: are the handles easy to hit, and is it clear which
     half moves?
+
+## Run 13: the window faults of run 12
+
+What a test under Wine cannot show. [change-list.md](change-list.md) says what each fix does.
+
+1. Two monitors with different scales (100 and 150 percent), the second one also left of the first. On each of them: a right click in the 3D
+   view, on a selected sector and in the 2D map opens its menu under the pointer, also at the right and the bottom edge. The same for the
+   function list of a node in the event sets, for the preview beside a path in the level settings, and for the messages in the corner of the
+   3D view.
+2. Click into the 3D view, Ctrl+Shift+P, "level settings", Enter, ten times, once with Enter held. The window stays open and the level is not
+   marked as changed. The same with "editor options" and with the quick pick of TombIDE.
+3. Type a letter with an accent key, such as ^ and e, into the palette over the 3D view. It arrives once.
+4. `EngineTriggerWindowTests` alone with `dotnet test`, five times. The test program ends within some seconds. Before, the data binding could be
+   taken away under the UI thread at the end; Wine shows an exception there, not a hang.
+5. Work with a large level for some time. The log has no warning of `LevelStatisticsService`, and the statistics bar shows the numbers of the
+   level after a quick row of undo and redo.

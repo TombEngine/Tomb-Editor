@@ -127,6 +127,42 @@ public class EventSetEditorWindowTests
             Assert.AreEqual(0, Application.Current.Windows.OfType<FunctionListWindow>().Count());
         });
 
+    [TestMethod]
+    [DataRow(EventSetMode.NodeEditor)]
+    [DataRow(EventSetMode.LevelScript)]
+    public void TheEnableBox_ShowsAndSwitchesTheEvent_AndOkMakesItOneUndoStep(EventSetMode mode)
+        => Run((view, viewModel) =>
+        {
+            Event entry = viewModel.CurrentEvent ?? throw new InvalidOperationException("The set has an event.");
+            Editor editor = Editor.Instance;
+
+            viewModel.IsLevelScriptMode = mode is EventSetMode.LevelScript;
+            viewModel.IsNodeEditorMode = mode is EventSetMode.NodeEditor;
+            ShownView.Pump();
+            editor.HasUnsavedChanges = false;
+
+            CheckBox box = ShownView.Find<CheckBox>(view).Single(static box => box.IsVisible && box.GetBindingExpression(ToggleButton.IsCheckedProperty)
+                is { ParentBinding.Path.Path: "DataContext.CurrentEventEnabled" });
+
+            Assert.IsTrue(entry.Enabled, "An event is on when it is made.");
+            Assert.AreEqual(true, box.IsChecked, "The box shows an event that is on.");
+
+            box.IsChecked = false;
+            Assert.IsFalse(entry.Enabled, "The box switches the event off.");
+
+            viewModel.OkCommand.Execute(null);
+            viewModel.OnWindowClosed();
+
+            Assert.IsTrue(editor.HasUnsavedChanges, "The level has to be saved.");
+            Assert.IsFalse(entry.Enabled);
+
+            editor.UndoManager.Undo();
+            Assert.IsTrue(entry.Enabled);
+
+            editor.UndoManager.Redo();
+            Assert.IsFalse(entry.Enabled);
+        });
+
     private static NodeEditorViewModel NodesOf(EventSetEditorWindowViewModel viewModel)
         => viewModel.NodeEditor ?? throw new InvalidOperationException("The event has nodes.");
 

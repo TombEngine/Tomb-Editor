@@ -62,7 +62,7 @@ public class GhostBlockContextMenuTests
 
     private static MenuItem[] Open(Editor editor, GhostBlockInstance ghostBlock)
     {
-        ContextMenu menu = MaterialObjectWpfContextMenu.Show(editor, null!, ghostBlock, default);
+        ContextMenu menu = MaterialObjectWpfContextMenu.Show(editor, null!, ghostBlock, null);
         menu.IsOpen = false;
 
         return [.. menu.Items.OfType<MenuItem>()];

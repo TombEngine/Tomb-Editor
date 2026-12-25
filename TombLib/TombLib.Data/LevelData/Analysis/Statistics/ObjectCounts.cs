@@ -28,7 +28,7 @@ public sealed record ObjectCounts(int Moveables, int Statics, int Triggers, int 
     /// <returns>The counts.</returns>
     public static ObjectCounts Of(Room room, TRVersion.Game game)
     {
-        int moveables = 0, statics = 0, triggers = 0, lights = 0, dynamicLights = 0, cameras = 0, flybys = 0;
+        int moveables = 0, statics = 0, lights = 0, dynamicLights = 0, cameras = 0, flybys = 0;
 
         foreach (PositionBasedObjectInstance instance in room.Objects)
         {
@@ -60,13 +60,27 @@ public sealed record ObjectCounts(int Moveables, int Statics, int Triggers, int 
             }
         }
 
-        foreach (SectorBasedObjectInstance instance in room.SectorObjects)
+        return new ObjectCounts(moveables, statics, CountTriggers(room), lights, dynamicLights, cameras, flybys);
+    }
+
+    // A trigger is in every sector of its area, so it counts in the first one. This looks at every sector of a level, so it gathers nothing.
+    private static int CountTriggers(Room room)
+    {
+        int triggers = 0;
+
+        for (int x = 0; x < room.NumXSectors; x++)
         {
-            if (instance is TriggerInstance)
-                triggers++;
+            for (int z = 0; z < room.NumZSectors; z++)
+            {
+                foreach (TriggerInstance trigger in room.Sectors[x, z].Triggers)
+                {
+                    if (trigger.Area.X0 == x && trigger.Area.Y0 == z)
+                        triggers++;
+                }
+            }
         }
 
-        return new ObjectCounts(moveables, statics, triggers, lights, dynamicLights, cameras, flybys);
+        return triggers;
     }
 
     /// <summary>Adds the counts of two rooms.</summary>

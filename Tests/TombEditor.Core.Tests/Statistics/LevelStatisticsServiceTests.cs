@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using System.Collections.Concurrent;
 using System.Numerics;
+using System.Runtime.ExceptionServices;
 using TestSupport;
 using TombEditor.Composition;
 using TombEditor.Documents;
@@ -16,7 +18,7 @@ namespace TombEditor.Tests.Statistics;
 
 /// <summary>
 /// The statistics of a level session: counted when the session starts, when the selected rooms change and when the level document announces a change of what they count,
-/// on the pool from what the level held when the count was asked for, announced on the thread that asked, merged while a count runs, kept with what the last compile made,
+/// from what the level held when the count started, also when the level changes meanwhile, announced on the thread that asked, merged while a count runs, kept with what the last compile made,
 /// and silent while the bar is hidden or once the session ended.
 /// </summary>
 [TestClass]
@@ -104,6 +106,54 @@ public sealed class LevelStatisticsServiceTests
 
         CollectionAssert.AreEqual(new[] { 1, 2 }, rig.Announced.Select(static message => message.Current.RoomCount).ToArray());
         Assert.AreEqual(2, statistics.Current.RoomCount);
+    }
+
+    [TestMethod]
+    public void ALevelThatChangesWhileACountRuns_IsCountedAsItWas_WithoutAFailure()
+    {
+        using var rig = new Rig();
+        Level level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0];
+        var failures = new ConcurrentQueue<Exception>();
+
+        for (int i = 0; i < 2000; i++)
+            room.AddObject(level, new CameraInstance { Position = Center(1, 1) });
+
+        ILevelStatistics statistics = rig.OpenAndCount(level);
+
+        AppDomain.CurrentDomain.FirstChanceException += Note;
+
+        try
+        {
+            for (int round = 0; round < 50; round++)
+            {
+                int asked = rig.Announced.Count;
+                int cameras = room.Objects.Count;
+
+                statistics.CompilationCompleted(s_compiled);
+
+                // The count that was just asked for runs now.
+                for (int i = 0; i < 20; i++)
+                    room.RemoveObject(level, room.Objects[^1]);
+
+                rig.PumpUntil(() => rig.Announced.Count > asked);
+
+                Assert.AreEqual(cameras, rig.Announced[asked].Current.LevelObjects.Cameras, "Round " + round);
+            }
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Note;
+        }
+
+        Assert.AreEqual(0, failures.Count, failures.TryPeek(out Exception? first) ? first.ToString() : null);
+
+        // The statistics of the level, not the assertions of the other tests or of this one.
+        void Note(object? sender, FirstChanceExceptionEventArgs e)
+        {
+            if (e.Exception is ArgumentOutOfRangeException or InvalidOperationException)
+                failures.Enqueue(e.Exception);
+        }
     }
 
     [TestMethod]
