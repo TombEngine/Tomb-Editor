@@ -56,6 +56,11 @@ internal readonly record struct RoomLighting(RoomLightEffect Effect, byte WaterS
         };
     }
 
+    /// <summary>Gets whether a room is filled with water or quicksand.</summary>
+    /// <param name="properties">The properties of the room.</param>
+    public static bool HoldsLiquid(RoomProperties properties)
+        => properties.Type is RoomType.Water or RoomType.Quicksand;
+
     // A dry room above water whose effect is the default, mist or reflection takes its scheme from the first water room below it. Otherwise the
     // strength of the effect gives it. The scheme is a row of the water table of the engines (init_water_table). Row 1 has a negative brightness in an
     // unsigned byte, which draws the vertices white, so row 2 stands in for it. Rows 2 to 4 are a rising shimmer without a movement. Row 8 is the next

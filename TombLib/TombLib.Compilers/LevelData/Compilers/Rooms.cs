@@ -235,8 +235,6 @@ namespace TombLib.LevelData.Compilers
 
             RoomLighting lighting = RoomLighting.Of(room, room.Portals, waterGlows: !roomRules.GlowsWaterItself);
             RoomLightEffect lightEffect = lighting.Effect;
-            RoomLightInterpolationMode interpMode = lighting.InterpolationMode;
-            List<PortalInstance> waterPortals = lighting.WaterPortals;
 
             // Light effect
             // WARNING: DO NOT use raw value of 1 in WaterScheme ever with classic tomb engines,
@@ -360,8 +358,8 @@ namespace TombLib.LevelData.Compilers
                                 if (j < wadStatic.Mesh.VertexColors.Count)
                                 {
                                     var luma = wadStatic.Mesh.VertexColors[j].GetLuma();
-                                    if (luma < 0.5f) lightingEffect = 0x2000;   // Movement
-                                    else if (luma < 1.0f) lightingEffect = 0x4000; // Glow
+                                    if (luma < 0.5f) lightingEffect = ClassicVertexEffects.Movement;   // Movement
+                                    else if (luma < 1.0f) lightingEffect = ClassicVertexEffects.Glow; // Glow
                                 }
                             }
                             else
@@ -376,10 +374,10 @@ namespace TombLib.LevelData.Compilers
                                 if (roomRules.HasVertexEffects && wadStatic.Mesh.HasAttributes)
                                 {
                                     if (wadStatic.Mesh.VertexAttributes[j].Move > 0)
-                                        lightingEffect |= 0x2000; // Movement
+                                        lightingEffect |= ClassicVertexEffects.Movement; // Movement
 
                                     if (wadStatic.Mesh.VertexAttributes[j].Glow > 0)
-                                        lightingEffect |= 0x4000; // Glow
+                                        lightingEffect |= ClassicVertexEffects.Glow; // Glow
                                 }
                             }
                             Vector3 color;
@@ -599,153 +597,7 @@ namespace TombLib.LevelData.Compilers
                 if (numPolygons > maxPolyCount)
                     _progressReporter.ReportWarn("Room '" + room.Name + "' has " + numPolygons + " polygons, while limit is around " + maxPolyCount + ". Try to unmerge statics or remove some imported geometry objects.");
 
-                // Assign vertex effects
-
-                List<PortalSurface> portalSurfaces = [.. room.Portals.Select(portal => new PortalSurface(portal))];
-
-                for (int i = 0; i < roomVertices.Count; ++i)
-                {
-                    var trVertex = roomVertices[i];
-                    ushort flags = 0x0000;
-
-                    bool allowMovement = true;
-                    bool allowGlow = true;
-
-                    var position = new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z);
-
-                    foreach (PortalSurface surface in portalSurfaces)
-                    {
-                        PortalInstance portal = surface.Portal;
-                        Room roomBehind = surface.RoomBehind;
-
-                        var xv = trVertex.Position.X / (int)Level.SectorSizeUnit;
-                        var zv = trVertex.Position.Z / (int)Level.SectorSizeUnit;
-
-                        RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(roomBehind.Properties);
-
-                        // Check for imported geometry out of room bounds
-                        if (xv > 0 && zv > 0 && xv < room.NumXSectors && zv < room.NumZSectors)
-                        {
-                            PortalCorner corner = PortalCorner.Of(room, portal.Direction, xv, zv);
-                            bool isTraversablePortal = corner.IsTraversable;
-
-                            // A bit complex but working code for water surface movement.
-                            // Works better than winroomedit as it takes adjacent portals into account.
-                            if (waterPortals.Contains(portal) && surface.IsLevelOffEdge(position))
-                            {
-                                // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
-                                if (corner.IsOpenSurface)
-                                {
-                                    flags |= 0x2000;
-                                }
-                            }
-
-                            if (lightEffect == RoomLightEffect.Mist && portal.Direction == PortalDirection.Floor && isTraversablePortal)
-                            {
-                                // Assign mist, if set, for vertices inside portal
-                                if (surface.ContainsInside(position))
-                                {
-                                    flags |= 0x4000;
-                                    break;
-                                }
-                            }
-                            else if (lightEffect == RoomLightEffect.Reflection && portal.Direction == PortalDirection.Floor &&
-                                ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (roomBehind.Properties.Type == RoomType.Water || roomBehind.Properties.Type == RoomType.Quicksand)))
-                            {
-                                // Assign reflection, if set, for all enclosed portal faces
-                                if (surface.Contains(position))
-                                {
-                                    flags |= 0x4000;
-                                    break;
-                                }
-                            }
-                            else if ((lightEffect == RoomLightEffect.Movement || lightEffect == RoomLightEffect.GlowAndMovement)
-                                    || _format.HasNoMovementFlagInRoomVertices) // Always check portal edges where the 0x8000 "no movement" flag is written
-                            {
-                                // Disable movement for portal faces
-                                if (surface.Contains(position))
-                                {
-                                    // Still allow movement, if adjoining room has very same properties
-                                    if (!(otherRoomLightEffect == lightEffect &&
-                                          roomBehind.Properties.LightEffectStrength == room.Properties.LightEffectStrength))
-                                        allowMovement = false;
-                                }
-                            }
-
-                            if (lightEffect == RoomLightEffect.Glow || lightEffect == RoomLightEffect.GlowAndMovement)
-                            {
-                                // Apply effect on all faces, if room light interp mode is sharp-cut
-                                if (interpMode != RoomLightInterpolationMode.NoInterpolate)
-                                {
-                                    // Disable glow for portal faces
-                                    if (surface.Contains(position))
-                                    {
-                                        // Still allow glow, if adjoining room has very same properties
-                                        if (!((otherRoomLightEffect == RoomLightEffect.Glow ||
-                                               otherRoomLightEffect == RoomLightEffect.GlowAndMovement) &&
-                                               roomBehind.Properties.LightEffectStrength == room.Properties.LightEffectStrength))
-                                            allowGlow = false;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (allowMovement && (lightEffect == RoomLightEffect.Movement || lightEffect == RoomLightEffect.GlowAndMovement))
-                        flags |= 0x2000;
-                    if (allowGlow     && (lightEffect == RoomLightEffect.Glow     || lightEffect == RoomLightEffect.GlowAndMovement))
-                        flags |= 0x4000;
-
-                    // Remap vertex flags to LightEffect intensity for TR2.
-                    // FIXME: In original TR2 winroomedit and Dxtre3d, intensity value was based on dummy light object
-                    // placed in a room. As we don't have this mechanism yet, just assign effect to whole room.
-
-                    if (_format.HasLightStrengthInRoomVertices)
-                    {
-                        bool glowMapped = (flags & 0x4000) == 0x4000;
-                        bool moveMapped = (flags & 0x2000) == 0x2000;
-
-                        // Clear existing flags
-                        flags = 0x0000;
-
-                        // Force remap if sunset effect is used.
-                        // Also prevent hard edges on room transitions which was happening in original TR2 by checking allowMovement flag.
-                        if (room.Properties.LightEffect == RoomLightEffect.Sunset)
-                        {
-                            if (allowMovement)
-                                flags = (ushort)(17 + room.Properties.LightEffectStrength * 3.25f); // Closest to max. value of 30
-                            else
-                                flags = (ushort)16;
-                        }
-                        else if (room.Properties.LightEffect != RoomLightEffect.None)
-                        {
-                            // Remap TR3+ glow / movement to TR2 glow / flicker
-                            if (glowMapped || moveMapped)
-                                flags = (ushort)(16 - room.Properties.LightEffectStrength * 3.0f); // Closest to max. value of 15
-                            else
-                                flags = (ushort)16;
-                        }
-                    }
-
-                    // Additionally set "no movement" flag for water rooms. This feature is present in TR2-3, in later games
-                    // 0x8000 flag is broken.
-                    if (_format.HasNoMovementFlagInRoomVertices && !allowMovement)
-                        flags |= 0x8000;
-
-                    if (lightEffect == RoomLightEffect.None && trVertex.Attributes != 0x0000)
-                    {
-                        // Workaround for desynced water reflections (possibly make it an option in TombEngine?)
-                        // If vertex already has attribute assigned (e.g. merged statics), only apply it in case room has no
-                        // global vertex effect. It is necessary because if original vertex effect is different from global room vertex
-                        // effect, and (possibly) vertex count doesn't match seed, vertex effect seed may become desynced.
-                        // This is original TR renderer bug and should be resolved in TombEngine DX11 renderer.
-                        // Do not remove this condition.
-                    }
-                    else
-                        trVertex.Attributes = flags;
-
-                    roomVertices[i] = trVertex;
-                }
+                ClassicVertexEffects.Assign(room, lighting, _format, roomVertices);
 
                 // Add sprites and dummy vertices for them
 
