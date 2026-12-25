@@ -17,7 +17,6 @@ using TombLib.Icons;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Wad;
-using TombLib.Wad.Catalog;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
@@ -54,6 +53,7 @@ public partial class MainWindow : Window, IWadToolWindow
     private readonly PopUpInfo _popup = new PopUpInfo();
 
     private readonly PanelRenderingMainPreview _panel3D;
+    private readonly MainObjectView _objectView;
     private readonly WadTreeView _treeDestWad;
     private readonly WadTreeView _treeSourceWad;
 
@@ -102,6 +102,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
         _panel3D = previewFactory.Create(_configuration);
         panel3DHost.Child = _panel3D;
+        _objectView = new MainObjectView(_panel3D);
 
         _treeDestWad = treeDestWad;
         _treeDestWad.ReadOnly = false;
@@ -148,6 +149,9 @@ public partial class MainWindow : Window, IWadToolWindow
 
     /// <inheritdoc />
     DependencyObject IWadToolWindow.DestinationTree => _treeDestWad;
+
+    /// <inheritdoc />
+    IObjectPreview IWadToolWindow.ObjectPreview => _objectView;
 
     /// <inheritdoc />
     void IWadToolWindow.SelectDestination(IReadOnlyList<IWadObjectId> ids)
@@ -307,7 +311,7 @@ public partial class MainWindow : Window, IWadToolWindow
         var mainSelection = _workspace.MainSelection;
         if (mainSelection is null || _workspace.Get(mainSelection.Value.WadArea)?.Wad is not { } wad)
         {
-            _panel3D.CurrentObject = null;
+            _objectView.ShowObject(null, null);
 
             butEditAnimations.Visibility = Visibility.Collapsed;
             butEditSkeleton.Visibility = Visibility.Collapsed;
@@ -316,30 +320,14 @@ public partial class MainWindow : Window, IWadToolWindow
         }
         else
         {
-            // Display the object (or set it to Lara's skin instead if it's Lara)
-            if (mainSelection.Value.Id is WadMoveableId)
-            {
-                var skin = wad.TryGet(new WadMoveableId(TrCatalog.GetMoveableSkin(wad.GameVersion, ((WadMoveableId)mainSelection.Value.Id).TypeId)));
-                var msh = wad.TryGet(mainSelection.Value.Id);
-                if (skin is not null && skin != msh)
-                    _panel3D.CurrentObject = (msh as WadMoveable)?.ReplaceDummyMeshes((WadMoveable)skin);
-                else
-                    _panel3D.CurrentObject = msh;
-            }
-            else
-                _panel3D.CurrentObject = wad.TryGet(mainSelection.Value.Id);
+            _objectView.ShowObject(wad, wad.TryGet(mainSelection.Value.Id));
 
             // Update the toolbar below the rendering area
             butEditAnimations.Visibility = (mainSelection.Value.Id is WadMoveableId) ? Visibility.Visible : Visibility.Collapsed;
             butEditSkeleton.Visibility = (mainSelection.Value.Id is WadMoveableId) ? Visibility.Visible : Visibility.Collapsed;
             butEditStaticModel.Visibility = (mainSelection.Value.Id is WadStaticId) ? Visibility.Visible : Visibility.Collapsed;
             butEditSpriteSequence.Visibility = (mainSelection.Value.Id is WadSpriteSequenceId) ? Visibility.Visible : Visibility.Collapsed;
-
-            _panel3D.ResetCamera();
-            _panel3D.Invalidate();
         }
-
-        _panel3D.Invalidate();
     }
 
     private void ShowReferenceLevel()

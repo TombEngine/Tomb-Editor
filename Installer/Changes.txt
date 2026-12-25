@@ -192,7 +192,7 @@ Tomb Editor - TombEngine and TRX:
 WadTool:
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
- * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, and the way back to the original size.
+ * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview, and the way back to the original size.
  * Static editor: the scale handles can stretch a static along one axis, and a static can get smaller too.
  * Static and animation editor: a button points the arrows of the gizmo along the turned object instead of the grid.
  * While you drag a gizmo, the 3D view tells how far you have moved, turned or scaled since you pressed the button.

@@ -1826,6 +1826,9 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     build a level and play it: it walks without sliding, its shadow and its collision fit, and one undo in WadTool brings the old size back.
     Then open the saved wad again: the window shows the factors and the original size, "Reset" and "Resize" give the first size back, and the
     enemy walks and jumps as it did at first. The same for a static that was scaled in the static editor.
+    The window opens beside the 3D view and can be moved, also with WadTool maximized and on a second monitor with another scaling. The view shows
+    every change of a number at once, also while an arrow is held on a large model, and the camera does not move. Lara keeps her skin. Cancel, Escape and
+    the close button show the old size again; "Resize" keeps the picture without a flash. The title shows no unsaved change before "Resize".
 16. Static editor: scale with the handles, with "Keep proportions" on and off. The static stretches along its own axis also when it is turned,
     the light on it stays right, and OK writes what the view showed.
 17. Static and animation editor: turn the static or the root, press the button with the three arrows and drag each arrow. The object follows the

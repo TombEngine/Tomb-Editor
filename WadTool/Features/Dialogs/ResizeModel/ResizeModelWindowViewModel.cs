@@ -9,10 +9,11 @@ using TombLib.Wad.ModelEditing;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Operations;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.ResizeModel;
 
-/// <summary>Asks for the factors of a resize of a moveable or a static, counted from its original size, and shows the size that it gets.</summary>
+/// <summary>Asks for the factors of a resize of a moveable or a static, counted from its original size, and shows the size that it gets, also in the 3D view of the main window.</summary>
 public partial class ResizeModelWindowViewModel : DialogViewModel
 {
     private readonly Wad2 _wad;
@@ -36,11 +37,13 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
     /// <param name="wadObject">The moveable or the static.</param>
     /// <param name="resize">Resizes the object to the factors of its original size, with or without its movement, and throws an <see cref="ArgumentException"/> when they do not fit it.</param>
     /// <param name="localizationService">The texts.</param>
-    public ResizeModelWindowViewModel(Wad2 wad, IWadObject wadObject, Action<Vector3, bool> resize, ILocalizationService localizationService)
+    /// <param name="preview">Shows the object at the size of the factors, or <see langword="null"/> to show none. Whoever opens the window ends the preview.</param>
+    public ResizeModelWindowViewModel(Wad2 wad, IWadObject wadObject, Action<Vector3, bool> resize, ILocalizationService localizationService, IObjectPreview? preview = null)
     {
         _wad = wad;
         _wadObject = wadObject;
         _resize = resize;
+        Preview = preview;
         _text = localizationService.WithKeysFor(this);
         _size = WadModelResize.GetSize(wad, wadObject, Vector3.One);
         HasMovement = wadObject is WadMoveable { Animations.Count: > 0 };
@@ -54,8 +57,11 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
         ResizesMovement = note is not null && HasMovement ? note.ResizedMovement : wadObject is not WadMoveable moveable || moveable.Id != WadMoveableId.Lara;
         _opened = (_factors, ResizesMovement);
 
-        ShowResult();
+        _ = TryShowResult();
     }
+
+    /// <summary>Gets the preview, beside whose 3D view the window opens.</summary>
+    internal IObjectPreview? Preview { get; }
 
     /// <summary>Gets the smallest factor.</summary>
     public static double Minimum => 0.01;
@@ -106,10 +112,15 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
         OnPropertyChanged(nameof(X));
         OnPropertyChanged(nameof(Y));
         OnPropertyChanged(nameof(Z));
-        ShowResult();
+
+        // The size of a large model takes time too, so it waits together with the picture while a key is held. Factors that do not fit keep the last picture.
+        if (Preview is not null)
+            Preview.Show(() => TryShowResult() ? WadModelResize.TryCreatePreview(_wad, _wadObject, factors) : null);
+        else
+            _ = TryShowResult();
     }
 
-    private void ShowResult()
+    private bool TryShowResult()
     {
         try
         {
@@ -119,10 +130,14 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
                 Whole(_size.X), Whole(_size.Y), Whole(_size.Z), Whole(size.X), Whole(size.Y), Whole(size.Z), Whole(_originalSize.X), Whole(_originalSize.Y), Whole(_originalSize.Z)]);
             Notes = string.Join(Environment.NewLine, WadModelResize.Describe(_wad, _wadObject, _factors, true));
             Problem = string.Empty;
+
+            return true;
         }
         catch (ArgumentException exception)
         {
             Problem = exception.Message;
+
+            return false;
         }
 
         static object Whole(float value) => (int)MathF.Round(value);

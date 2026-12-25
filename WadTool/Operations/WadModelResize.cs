@@ -79,6 +79,41 @@ internal static class WadModelResize
         return resized;
     }
 
+    /// <summary>Makes what a 3D view shows of an object after a resize to factors of its original size.</summary>
+    /// <param name="wad">The wad of the object.</param>
+    /// <param name="wadObject">The moveable, of which the view shows the first key frame, or the static.</param>
+    /// <param name="factors">The factors.</param>
+    /// <returns>The resized copy, the object itself when it has this size, or <see langword="null"/> when it does not fit the files of the games.</returns>
+    public static IWadObject? TryCreatePreview(Wad2 wad, IWadObject wadObject, Vector3 factors)
+    {
+        var shown = wadObject;
+
+        // The other key frames are left out: a large model has thousands of them.
+        if (wadObject is WadMoveable moveable)
+        {
+            var copy = new WadMoveable(moveable.Id) { Skin = moveable.Skin, ScaleNote = moveable.ScaleNote };
+            copy.Bones.AddRange(moveable.Bones);
+
+            if (moveable.Animations.Count > 0)
+            {
+                var animation = new WadAnimation();
+                animation.KeyFrames.AddRange(moveable.Animations[0].KeyFrames.Take(1));
+                copy.Animations.Add(animation);
+            }
+
+            shown = copy;
+        }
+
+        try
+        {
+            return Resize(wad, shown, factors, false, ofOriginal: true) ?? wadObject;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Gets the size that an object gets, as the game shows it at first.</summary>
     /// <param name="wad">The wad of the object.</param>
     /// <param name="wadObject">The moveable, which stands in its first key frame, or the static.</param>

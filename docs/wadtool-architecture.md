@@ -138,6 +138,8 @@ Every command is a workbench descriptor; there is no legacy table to retire:
   A resized object keeps a `WadScaleNote`: its factors since the original size, and the numbers that rounding would lose. Only
   a resize reads it; everything else sees a normal model. `WadScaleMemory` makes the original from it, every resize starts from
   that, and the static editor writes the same note. The wad2 has it in the optional chunk `W2Scale`.
+  While its window is open, `IObjectPreview` shows a resized copy in the 3D view of the main window. `MainObjectView` implements it
+  and decides everything that the view shows; it makes only the newest copy, and the wad does not change.
 - `WadLibraryCommandContributor`: what belongs to a wad as a whole: `wad.convertToTombEngine` over `WadFileService`,
   `animatedSets.*` over `WadMeshService`, and `reference.open` and `reference.sounds` over `IReferenceLevelService`.
   A step of the history holds copies of the animated texture sets when a command or the window of the animated
