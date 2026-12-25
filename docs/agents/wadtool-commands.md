@@ -2379,7 +2379,7 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 
 **Copy objects into the destination wad**. Action, recommended: Auto runs it without asking.
 
-Copies objects of the source wad (or of the destination wad itself) into the destination wad, each into its own slot or the slot that is given; this is how objects are imported from and exported to other wads. A moveable of an older game that goes into a TombEngine wad takes its compatible slot and is converted. An occupied slot is replaced only with replace. One undo step.
+Copies objects of the source wad (or of the destination wad itself) into the destination wad, each into its own slot or the slot that is given; this is how objects are imported from and exported to other wads. A moveable of an older game that goes into a TombEngine wad takes its compatible slot and is converted, and one of TombEngine that goes into a wad of an older game takes the slot that this game has for it. An occupied slot is replaced only with replace. One undo step.
 
 **Arguments**
 
@@ -2389,7 +2389,7 @@ Copies objects of the source wad (or of the destination wad itself) into the des
 | `objects[].id` | object | yes |  | The object to copy, in the wad that from names. |
 | `objects[].id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `objects[].id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `objects[].to` | object or null | no |  | The slot in the destination wad, of the same kind. Without it the object keeps its slot, or a moveable of an older game that goes into a TombEngine wad takes its compatible slot; a moveable with several compatible slots or with none needs it. |
+| `objects[].to` | object or null | no |  | The slot in the destination wad, of the same kind. Without it the object keeps its slot, or a moveable that goes from an older game into a TombEngine wad, or the other way round, takes its compatible slot; a moveable with several compatible slots or with none needs it. |
 | `objects[].to.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `objects[].to.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `from` | string or null | no |  | The wad to copy from: source (the default) or destination, which copies an object of the destination wad into another slot of it. |

@@ -232,6 +232,15 @@ namespace TombLib.Wad.Catalog
 			return moveable.Value.TombEngineSlots;
 		}
 
+		/// <summary>Finds the moveables of a classic game that lead to a slot of Tomb Engine, the other way round than <see cref="GetMoveableTombEngineSlots"/>.</summary>
+		/// <param name="version">The classic game.</param>
+		/// <param name="tombEngineSlot">The slot in Tomb Engine.</param>
+		/// <returns>The slots in the classic game, the lowest first. There can be none or several.</returns>
+		public static IReadOnlyList<uint> GetMoveableSlotsOfTombEngine(TRVersion.Game version, uint tombEngineSlot)
+			=> Games.TryGetValue(version.Native(), out Game game)
+				? game.Moveables.Where(moveable => moveable.Value.TombEngineSlots.Contains(tombEngineSlot)).Select(static moveable => moveable.Key).Order().ToList()
+				: Array.Empty<uint>();
+
 		public static uint? GetSpriteSequenceTombEngineSlot(TRVersion.Game version, uint id)
         {
             Game game;

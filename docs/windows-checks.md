@@ -1841,3 +1841,6 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
 19. Skeleton editor, "Replace all bones from file" with a model from Blender or Metasequoia that has a bone with two materials and one of quads and
     triangles, as FBX, OBJ and glTF. Each bone gets its own whole mesh, and no message speaks of another number of meshes. A model with one
     material and triangles only gives the same result as before.
+20. Copy objects of a Tomb Engine wad into new wads for TR4 and TR3: Lara, her weapon animations, an enemy, a door and a snowmobile. Each lands in the
+    slot with its own name. Only the snowmobile asks for a slot, and the message names it and the game. With "choosing the slot" every slot of the
+    game is offered.

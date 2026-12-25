@@ -26,7 +26,7 @@ public sealed record CreateObjectArguments(
 /// <param name="To">The slot in the destination wad, or <see langword="null"/> for the slot that the copy chooses.</param>
 public sealed record CopyObjectItem(
     [property: Description("The object to copy, in the wad that from names.")] WadObjectIdArgument Id,
-    [property: Description("The slot in the destination wad, of the same kind. Without it the object keeps its slot, or a moveable of an older game that goes into a TombEngine wad takes its compatible slot; a moveable with several compatible slots or with none needs it.")] WadObjectIdArgument? To = null);
+    [property: Description("The slot in the destination wad, of the same kind. Without it the object keeps its slot, or a moveable that goes from an older game into a TombEngine wad, or the other way round, takes its compatible slot; a moveable with several compatible slots or with none needs it.")] WadObjectIdArgument? To = null);
 
 /// <summary>The arguments of <c>object.copy</c>.</summary>
 /// <param name="Objects">The objects to copy.</param>

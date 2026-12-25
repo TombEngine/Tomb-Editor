@@ -70,7 +70,7 @@
   "ObjectCreate": "Create an object in a slot",
   "ObjectCreateDescription": "Creates an empty object in a free slot of the destination wad: a moveable with one bone and a placeholder cube mesh, a static with an empty mesh, or a sprite sequence without sprites. Answers the new object as object.get describes it.",
   "ObjectCopy": "Copy objects into the destination wad",
-  "ObjectCopyDescription": "Copies objects of the source wad (or of the destination wad itself) into the destination wad, each into its own slot or the slot that is given; this is how objects are imported from and exported to other wads. A moveable of an older game that goes into a TombEngine wad takes its compatible slot and is converted. An occupied slot is replaced only with replace. One undo step.",
+  "ObjectCopyDescription": "Copies objects of the source wad (or of the destination wad itself) into the destination wad, each into its own slot or the slot that is given; this is how objects are imported from and exported to other wads. A moveable of an older game that goes into a TombEngine wad takes its compatible slot and is converted, and one of TombEngine that goes into a wad of an older game takes the slot that this game has for it. An occupied slot is replaced only with replace. One undo step.",
   "ObjectSetLuaProperties": "Set Lua properties of an object",
   "ObjectSetLuaPropertiesDescription": "Sets or removes the Lua property values of a moveable or a static of the destination wad, which TombEngine applies to every object of the slot. The names and the types come from availableLuaProperties of object.get; a value is Lua text. Answers the object as object.get describes it.",
   "StaticImport": "Import a 3D model as a static",

@@ -445,6 +445,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | Animation editor: with several key frames selected and the cursor at the first of them, the modes "Smooth", "Linear" and the two symmetric ones did not change the key frame at the cursor, and the bone vanished from the view. With the cursor before the selection the first selected key frame went wrong too | The key frame at the cursor always changes in full, and so do those after it in the modes that do not fade out |
 | fix | Skeleton editor, "Replace all bones from file": a bone with several materials, or with triangles and quads, counted as several meshes, so the bones after it got the wrong ones and a message said that there are too many (#824) | Each object of the file is one mesh, whatever its materials and faces |
 | fix | A 3D file in which only some of the meshes or materials have colors at their vertices closed the import with an error | It is imported, without the colors |
+| fix | A moveable of a Tomb Engine wad that was copied into a wad of TR1 to TR5 kept its number, which belongs to another object there: only Lara and a few others arrived in the right slot (#933) | It goes to the slot that the older game has for it. When there are several, you choose among them, and when there is none, a message names the object and you choose any slot. The copy that lets you choose the slot still offers every slot |
 
 ## TombIDE
 

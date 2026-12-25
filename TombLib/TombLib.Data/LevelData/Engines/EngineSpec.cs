@@ -88,11 +88,18 @@ public sealed record EngineSpec
     public int LimitOf(Limit limit)
         => OwnLimits.TryGetValue(limit, out int own) ? own : TrCatalog.GetLimit(Version, limit);
 
-    /// <summary>Tells whether the objects of a wad get other slots in a wad of this engine: those of Tomb Engine that the catalog names for them.</summary>
-    /// <param name="source">The game version of the wad that the objects come from.</param>
-    /// <returns><see langword="true"/> for a wad of another engine when this one has the slots of Tomb Engine.</returns>
+    /// <summary>Tells whether the moveables of a wad get other slots in a wad of this engine, because only one of the two engines has the slots of Tomb Engine.</summary>
+    /// <param name="source">The game version of the wad that the moveables come from.</param>
+    /// <returns><see langword="true"/> when <see cref="FindMoveableSlots"/> tells the slots.</returns>
     public bool RemapsSlotsOf(TRVersion.Game source)
-        => Wads.HasTombEngineSlots && !OfOrUnknown(source).Wads.HasTombEngineSlots;
+        => Wads.HasTombEngineSlots != OfOrUnknown(source).Wads.HasTombEngineSlots;
+
+    /// <summary>Finds the slots of this engine that the catalogs name for a moveable of another engine, when <see cref="RemapsSlotsOf"/> is true for that engine.</summary>
+    /// <param name="source">The game version of the wad that the moveable comes from.</param>
+    /// <param name="slot">The slot of the moveable there.</param>
+    /// <returns>The slots, of which the first is the usual one. There are none when this engine has no such object.</returns>
+    public IReadOnlyList<uint> FindMoveableSlots(TRVersion.Game source, uint slot)
+        => Wads.HasTombEngineSlots ? TrCatalog.GetMoveableTombEngineSlots(source, slot) : TrCatalog.GetMoveableSlotsOfTombEngine(Version, slot);
 
     /// <summary>Tells whether a level of this engine is made for the wads of a game version. TRX takes the wads of the game that it extends, and TRNG those of TR4.</summary>
     /// <param name="wad">The game version of the wad.</param>
