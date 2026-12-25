@@ -1,7 +1,7 @@
 # Moving state out of Editor.cs - design
 
 Scope: `TombEditor/Editor.cs`, the god object reached through `Editor.Instance` (1,775 lines when this was written; now
-about 630, most of them the classes of its events, and 760 lines of forwarders in `Editor.Forwarding.cs`). Paths are relative to
+about 610, most of them the classes of its events, and 510 lines of forwarders in `Editor.Forwarding.cs`). Paths are relative to
 the repository root; line numbers are from when this was written. Counts are non-test `.cs` files (not `Tests/`, not
 `.claude/`), matched as `editor.X`, `_editor.X`, `Editor.Instance.X` or `_editor.Current.X`, so they are rough.
 Status: the level session (section 4, `TombEditor.Core/Sessions`), the selection (A and B, section 3,
@@ -13,11 +13,11 @@ the undo history (I, a service of the level session, its message in `TombEditor.
 change notices of the level (J part 2, messages that the document of a session announces, `TombEditor.Core/Documents`), the
 statistics (L, a service of the level session, `TombEditor.Core/Statistics`), the autosave (L, app-wide,
 `TombEditor/LevelAutoSave.cs`, its message and its backups in `TombEditor.Core/AutoSave`) and the lighting of the rooms
-(K, a service of the level session, `TombEditor.Core/Lighting`) and the event hub (M, `IEditorEvents`, app-wide,
-`TombEditor.Core/Events`, with the reactions of the internal handler moved into the services) are built, all forwarded by
-`TombEditor/Editor.Forwarding.cs`; the settings (H) moved to `ISettings`. `Editor` is a forwarding wrapper that holds no
-state of its own: its fields are the services that it was given and the services of the session that it took. What is
-left is in section 5, "What is left in Editor".
+(K, a service of the level session, `TombEditor.Core/Lighting`) are built, all forwarded by
+`TombEditor/Editor.Forwarding.cs`; the events (M) are the messages of these services, which every subscriber of the editor
+hears by itself (`TombEditor/Events`, section 2); the settings (H) moved to `ISettings`. `Editor` is a forwarding wrapper that holds no
+state of its own: its fields are the services that it was given, the services of the session that it took and the
+subscribers of its events. What is left is in section 5, "What is left in Editor".
 Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
 state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
 
@@ -27,7 +27,7 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
   `IEditorMode` (fly mode and camera requests as the key gate reads them, forwarded to `IViewportService` and
   `ICameraRequests`; the mode, tool and action left it for `IModeService`), `IUndoService` (the history of the current
   session), `IEditorChanges` (every `*Change` raiser and `RaiseEvent`; `SendMessage` left it for `INotificationService`, and the
-  subscribers hear the events on `IEditorEvents`),
+  subscribers hear the events on `Editor.EditorEventRaised`),
   `ILevelDocument` left for `TombEditor.Core/Documents`, where it is the level document of a session (the undo history
   takes it for the apply of level settings, the change notices through `EditorChangesSlot`, and the pause of the 3D
   view through `IShellCommands`). `IShellCommands` left for `TombEditor.Core/Shell`, where the main window implements it.
@@ -63,16 +63,16 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 | A. Sector selection | `SelectedSectors` 384-400, `HighlightedSectors` 402-419, `LastSelection` 256 (set also by Panel3DMouseDown.cs:292, read by GeometryInteractiveCommands.cs) | 132/22 (Command.cs 25, Panel3DMouseUp 22, the static methods of the time 19, Panel3DMouseMove 14, Panel3DMouseDown 13, StatusBarViewModel 7); highlight 19/5, all Panel3D |
 | B. Room/object selection | `SelectedRooms` 264-311 (validates, previous-room index, writes `Level.Settings.LastSelectedRoom`, resets sectors), `SelectedRoom` 318, `PreviousRoom` 335, `SelectedObject` 354-382 (validates against Level), `SelectRoom/SelectRooms/SelectRoomsAndResetCamera/ShowObject` 1010-1088; moved: `ISelectionService` (rooms, object and the sectors of A in one state, the room selected before by its place in the level, and the write of `LastSelectedRoom` on each change of the rooms and when the session starts), Editor forwards; the level checks stay in the forwarders | SelectedRoom 201/40, SelectedRooms 50/16, SelectedObject 237/36 |
 | C. Other picks | `SelectedTexture` 421, `ChosenItems` 171, `BookmarkedObject` 462, `LastUsedPaletteColor` 862; moved: `IPickService`, Editor forwards; the level check of the bookmark stays in the forwarder | 53/10, 21/8, 7/3, 23/6 |
-| D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251, `HighlightedSplit` 1753 (not level state: it outlives a level); moved: `IModeService` (app-wide: mode, tool, action, split; the reactions of a mode switch and a tool change run in it before its message), Editor forwards; the relight of a switch to the lighting mode stays in the bridge (K), the `Level` setter ends the action before the session changes; `ObjectBrushSettingsChange` stays (a notice of settings, not state) | Mode 50/14, Tool 182/27, Action 19/8 |
-| E. View and camera | `ResetCamera`, `MoveCameraToSector`, fly mode, camera preview, `SelectedFlybySequence`, `GetViewportCamera` (set by Panel3D.cs:178), hidden selection, `SelectTextureAndCenterView`, `SectorColoringManager` 981 (783-897); moved: `IViewportService` (app-wide: fly mode, camera preview, hidden selection, one message each), `ICameraRequests` (reset, move to sector, fly mode, preview; the 3D view attaches itself to `CameraRequests` and answers its camera; a reset is announced, `CameraResetMessage`, which the bridge raises as `ResetCameraEvent`, wherever it was asked for), `ISectorColoring` (app-wide, no level data; `SectorColoringManager` implements it over a UI timer), the flyby sequence is `IPickService.FlybySequence` (session), `SelectTextureAndCenterView` is `IShellCommands.ShowTexture`; Editor forwards, a request through the editor also raises its legacy event; the preview frames (`CameraPreviewFrameEvent`) and `FocusViewEvent` stay on the hub | CameraPreviewMode 30/13, FlyMode 13/6 |
-| F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616); moved: `IShellCommands` (app-wide; the main window implements it and attaches itself to `ShellCommands`), `Focus` became `ShellActivatedMessage` (bridged to `EditorFocusedEvent`); Editor forwards and raises the legacy event before the window acts, as the window was the last subscriber | few each |
-| G. Notifications | `SendMessage` -> `MessageEvent` 898-908; moved: `INotificationService` (`Notify`, `Clear`) sends `NotificationPostedMessage` / `NotificationsClearedMessage`, Editor forwards and bridges to `MessageEvent` | 92/29 |
+| D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251, `HighlightedSplit` 1753 (not level state: it outlives a level); moved: `IModeService` (app-wide: mode, tool, action, split; the reactions of a mode switch and a tool change run in it before its message), Editor forwards; the relight of a switch to the lighting mode is K, the opener of levels ends the action before the session changes; `ObjectBrushSettingsChange` stays (a notice of settings, not state) | Mode 50/14, Tool 182/27, Action 19/8 |
+| E. View and camera | `ResetCamera`, `MoveCameraToSector`, fly mode, camera preview, `SelectedFlybySequence`, `GetViewportCamera` (set by Panel3D.cs:178), hidden selection, `SelectTextureAndCenterView`, `SectorColoringManager` 981 (783-897); moved: `IViewportService` (app-wide: fly mode, camera preview, hidden selection, one message each), `ICameraRequests` (reset, move to sector, fly mode, preview; the 3D view attaches itself to `CameraRequests` and answers its camera; a reset and a preview are announced, `CameraResetMessage` and `CameraPreviewToggledMessage`, wherever they were asked for; a focus of the camera and a frame of the preview are requests too), `ISectorColoring` (app-wide, no level data; `SectorColoringManager` implements it over a UI timer), the flyby sequence is `IPickService.FlybySequence` (session), `SelectTextureAndCenterView` is `IShellCommands.ShowTexture`; Editor forwards, a flight that is asked for through the editor also raises its legacy event | CameraPreviewMode 30/13, FlyMode 13/6 |
+| F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616); moved: `IShellCommands` (app-wide; the main window implements it and attaches itself to `ShellCommands`), `Focus` became `ShellActivatedMessage` (`EditorFocusedEvent`); Editor forwards and raises the legacy event before the window acts, as the window was the last subscriber | few each |
+| G. Notifications | `SendMessage` -> `MessageEvent` 898-908; moved: `INotificationService` (`Notify`, `Clear`) sends `NotificationPostedMessage` / `NotificationsClearedMessage`, Editor forwards (`MessageEvent`) | 92/29 |
 | H. Configuration | `Configuration` 440-460, `ConfigurationChange` 983, config file watcher 1224-1254; moved: every reader takes `ISettings` (`Editor.Settings` forwards for the legacy callers), the configuration object, its forwarder, sync and bridge are deleted, the settings file watcher is `SettingsFileWatcher`, undo depth is followed by `EditorUndoManager`, autosave is `LevelAutoSave`, the last tool per mode is `LastToolPerMode`; `ConfigurationChange` and `ConfigurationChangedEvent` stay as the legacy notice of a change, and the level-settings watcher stays in Editor with J | 317/76 |
-| I. Undo | `UndoManager` 965 (`new EditorUndoManager(this, ...)` in the ctor), `UndoStackChanged` 974, `UpdateLevelSettingsWithUndo` 1161, `BeginResourceChange` 1204; moved: `EditorUndoManager` is a service of the level session (`AddTombEditorUndo`), made by the scope with the session, the selection, the mode service, the settings, the notifications, the messenger, the level document (`ILevelDocument`), the change notices of the editor (`IEditorChanges` through `EditorChangesSlot`, which the editor binds when it takes the session) and the requests to the main window; it sends `UndoStackChangedMessage` (Core), which the bridge raises as `UndoStackChangedEvent`; `UpdateLevelSettingsWithUndo`, `BeginResourceChange` and `EnsureNoResourceChangePending` moved into it and the blocks are `UndoBlocks` (Core); Editor forwards | 125/26 |
-| J. Level document, change notices | `Level` 92-133, `HasUnsavedChanges` 497, `UpdateLevelSettings` 1091, `Loaded*Change`, `Room*Change`, `ObjectChange` 509-770, level settings watcher, `IncrementReference`/`ShouldRelight` 1768-1773; moved: `ILevelOpener` (app-wide: every replace of the level; it ends the action, opens the session, sends `LevelOpenedMessage`, which the bridge raises as the legacy events of a new level in their order, then marks the level saved), `ILevelDocument` (session: the unsaved flag, `UpdateLevelSettings`, which sends what changed for the bridge to raise as the notices, the step height), `LevelFileWatcher` (session, TombEditor: the watcher of the level files, which follows the setting and announces a reload), Editor forwards; `ShouldRelight` forwards to the mode service; the change notices are messages (`RoomGeometryChangedMessage`, `ObjectChangedMessage`, `LoadedWadsChangedMessage` and the others, one per notice, with what it carries) that the document announces (`ILevelDocument.Announce`, which takes only these records, the implementers of `ILevelChange`: it marks the level, then sends the message on the channel of the session, `LevelSessionChannel`, then to every recipient), the `*Change` members forward and the bridge raises the legacy events; the marker interfaces are gone, the statistics, the watcher of the level files and the repair of the selection (`SelectionRepair`, M) hear the messages on the channel of the session | Level 425/83, ObjectChange 72/21, RoomSectorPropertiesChange 38/8 |
-| K. Lighting | `UpdateRoomLighting`, `UpdateRoomsLighting`, `RelightRooms` 640-700, the relight of a change of the light preview quality (`ConfigurationChange`) and of a switch to the lighting mode; moved: `ILevelLighting` (`LevelLightingService`, a service of the level session: a change is lit at once in the lighting mode and marked as outdated otherwise, a relight lights whatever the mode, `RelightPending` lights what waits for the lighting mode, `FollowPreviewQuality` updates every room when the preview quality differs from the one the rooms were lit at, which starts as the setting when the session starts; it sends `RoomsRelitMessage` with the rooms it lit, which the bridge raises as one `RoomLightingChangedEvent` per room, in order); the undo history takes it by constructor and `IEditorChanges` no longer carries the lighting; Editor forwards (marshalled to its thread, as before); the relight of a switch to the lighting mode and the call on `ConfigurationChange` stay in Editor, so their order before the views is kept | 16/5 through the editor (the static methods of the time 6, LightServices 6) |
-| L. Background work | statistics 1449-1600 (a Task reading `SelectedRoom` off the UI thread), autosave 1619-1700; moved: `ILevelStatistics` (`LevelStatisticsService`, a service of the level session: the objects of the rooms and the geometry of the selected room are counted on the UI thread, which is the one that changes them, the merged and imported meshes of that room on the pool (`RoomGeometryStatistics`), and `LevelStatisticsChangedMessage` is sent on the UI thread; it counts when its session starts, when the selected rooms change and on the change messages of J, which it hears on the channel of its session; it counts on `SettingsAppliedMessage` and takes a compile from `LevelCompiledMessage`, which the editor sends from the legacy events of a change of the configuration and of a compile before the hub delivers them), the object counts are `ObjectCounts` (TombLib.Data, `LevelData/Analysis/Statistics`), `Editor.Stats` forwards and the bridge raises `StatisticsChangedEvent`; `LevelAutoSave` is app-wide (registered by `AddTombEditorAutoSave`, started by the program: it follows its two settings through `ISettings.Subscribe`, starts its timer on `UnsavedChangesChangedMessage` and reads the unsaved flag from the document of the current session), its backups are `AutoSaveBackups` (Core) and `AutoSaveCompletedMessage` is bridged to `AutosaveEvent` | Stats 1/1 (the statistics bar) |
-| M. Event hub | `EditorEventRaised` 72, `RaiseEvent` 75-78, the internal handler `Editor_EditorEventRaised`; 64 nested event classes + SectorColoringManager.cs:16, FocusViewEvent.cs:11; moved: `IEditorEvents` (`EditorEventHub`, app-wide, `TombEditor.Core/Events`: the subscriber list and the synchronous delivery in the order of subscription; `IEditorEvent` moved to TombEditor.Core, the event classes stay nested in Editor as the payloads), `EditorEventRaised` adds to and removes from the hub and `RaiseEvent` raises on it on the thread of the editor; the reactions of the internal handler moved: the repair of the room selection with its camera reset and the deselection and unbookmarking of a removed object to `SelectionRepair` (session, on the channel), the restore of the tool on a change of the configuration to the mode service and the counts after a compile and a change of the configuration to the statistics, which hear `SettingsAppliedMessage` and `LevelCompiledMessage` that `RaiseEvent` sends before it delivers the two legacy events; the debug log of deep chains is the hub's | 82/40 (about 41 subscriber files); RaiseEvent from outside 14/7 |
+| I. Undo | `UndoManager` 965 (`new EditorUndoManager(this, ...)` in the ctor), `UndoStackChanged` 974, `UpdateLevelSettingsWithUndo` 1161, `BeginResourceChange` 1204; moved: `EditorUndoManager` is a service of the level session (`AddTombEditorUndo`), made by the scope with the session, the selection, the mode service, the settings, the notifications, the messenger, the level document (`ILevelDocument`), the change notices of the editor (`IEditorChanges` through `EditorChangesSlot`, which the editor binds when it takes the session) and the requests to the main window; it sends `UndoStackChangedMessage` (Core, `UndoStackChangedEvent`); `UpdateLevelSettingsWithUndo`, `BeginResourceChange` and `EnsureNoResourceChangePending` moved into it and the blocks are `UndoBlocks` (Core); Editor forwards | 125/26 |
+| J. Level document, change notices | `Level` 92-133, `HasUnsavedChanges` 497, `UpdateLevelSettings` 1091, `Loaded*Change`, `Room*Change`, `ObjectChange` 509-770, level settings watcher, `IncrementReference`/`ShouldRelight` 1768-1773; moved: `ILevelOpener` (app-wide: every replace of the level; it ends the action, opens the session, sends `LevelOpenedMessage`, announces the selected room, the list of rooms, the camera, the lists of resources and the file name in that order, then marks the level saved), `ILevelDocument` (session: the unsaved flag, `UpdateLevelSettings`, which announces what changed with the notices in a fixed order, the step height), `LevelFileWatcher` (session, TombEditor: the watcher of the level files, which follows the setting and announces a reload), Editor forwards; `ShouldRelight` forwards to the mode service; the change notices are messages (`RoomGeometryChangedMessage`, `ObjectChangedMessage`, `LoadedWadsChangedMessage` and the others, one per notice, with what it carries) that the document announces (`ILevelDocument.Announce`, which takes only these records, the implementers of `ILevelChange`: it marks the level, then sends the message on the channel of the session, `LevelSessionChannel`, then to every recipient), the `*Change` members forward; the marker interfaces are gone, the statistics, the watcher of the level files and the repair of the selection (`SelectionRepair`, M) hear the messages on the channel of the session | Level 425/83, ObjectChange 72/21, RoomSectorPropertiesChange 38/8 |
+| K. Lighting | `UpdateRoomLighting`, `UpdateRoomsLighting`, `RelightRooms` 640-700, the relight of a change of the light preview quality (`ConfigurationChange`) and of a switch to the lighting mode; moved: `ILevelLighting` (`LevelLightingService`, a service of the level session: a change is lit at once in the lighting mode and marked as outdated otherwise, a relight lights whatever the mode, what waits for the lighting mode is lit when the service hears the mode on the channel of its session, before the views do, `FollowPreviewQuality` updates every room when the preview quality differs from the one the rooms were lit at, which starts as the setting when the session starts, and the announcer of applied settings (`ISettingsAnnouncer`) calls it after everybody heard the settings; it sends `RoomsRelitMessage` with the rooms it lit, which a subscriber hears as one `RoomLightingChangedEvent` per room, in order); the undo history takes it by constructor and `IEditorChanges` no longer carries the lighting; Editor forwards (marshalled to its thread, as before) | 16/5 through the editor (the static methods of the time 6, LightServices 6) |
+| L. Background work | statistics 1449-1600 (a Task reading `SelectedRoom` off the UI thread), autosave 1619-1700; moved: `ILevelStatistics` (`LevelStatisticsService`, a service of the level session: the objects of the rooms and the geometry of the selected room are counted on the UI thread, which is the one that changes them, the merged and imported meshes of that room on the pool (`RoomGeometryStatistics`), and `LevelStatisticsChangedMessage` is sent on the UI thread; it counts when its session starts, when the selected rooms change and on the change messages of J, which it hears on the channel of its session; it counts on `SettingsAppliedMessage` and takes a compile from `LevelCompiledMessage`, which it hears on that channel too), the object counts are `ObjectCounts` (TombLib.Data, `LevelData/Analysis/Statistics`), `Editor.Stats` forwards; `LevelAutoSave` is app-wide (registered by `AddTombEditorAutoSave`, started by the program: it follows its two settings through `ISettings.Subscribe`, starts its timer on `UnsavedChangesChangedMessage` and reads the unsaved flag from the document of the current session), its backups are `AutoSaveBackups` (Core) and `AutoSaveCompletedMessage` is the `AutosaveEvent` | Stats 1/1 (the statistics bar) |
+| M. Event hub | `EditorEventRaised` 72, `RaiseEvent` 75-78, the internal handler `Editor_EditorEventRaised`; 64 nested event classes + SectorColoringManager.cs:16; gone: each subscriber of `EditorEventRaised` is a recipient of its own on the messenger (`EditorEventSubscriptions`, TombEditor/Events), which hears the messages of the services as the events that they were (`EditorEventTranslations`; `IEditorEvent` moved to TombEditor.Core, the event classes stay nested in Editor as the payloads), and `RaiseEvent` sends the few events that no service announces to these subscribers; the reactions of the internal handler moved: the repair of the room selection with its camera reset and the deselection and unbookmarking of a removed object to `SelectionRepair` (session, on the channel), the restore of the tool on a change of the configuration to the mode service and the counts after a compile and a change of the configuration to the statistics, which hear `SettingsAppliedMessage` and `LevelCompiledMessage` first, on the channel of the session; the debug log of deep chains is in `EditorEventSubscriptions` | 82/40 (about 41 subscriber files); RaiseEvent from outside 14/7 |
 | N. Singleton | `Editor.Instance` 1746, set in the ctor | 96/65 (incl. Tools/ViewRender 6, EditorAccessor 3) |
 
 No clipboard state lives in Editor (ClipboardHelper.cs, *ClipboardData.cs, Commands/ClipboardQuery.cs). What the editor copies implements
@@ -94,11 +94,11 @@ Cross-slice couplings (the hard part of each move):
   bookmark reset (1440).
 - Undo restores selection: Undo/RoomStructureUndoInstance.cs:56-57, 226-231; ObjectsDeletionUndoInstance.cs:107-119.
 
-## 2. Change notifications: today and target
+## 2. Change notifications
 
-Today `RaiseEvent` does `SynchronizationContext.Send(... EditorEventRaised?.Invoke(e))`: synchronous, on the UI
-thread (background callers such as statistics and autosave block until it ran), in subscription order, internal
-handler first. Every subscriber gets every event and type-switches (Panel3D.cs:238-310). Marker interfaces carried
+Before the messages, `RaiseEvent` did `SynchronizationContext.Send(... EditorEventRaised?.Invoke(e))`: synchronous, on the UI
+thread (background callers such as statistics and autosave blocked until it ran), in subscription order, internal
+handler first. Every subscriber got every event and switched by type (Panel3D.cs:238-310). Marker interfaces carried
 meaning (`IEditorEventCausesUnsavedChanges`, `IEditorRoomChangedEvent`; the change messages of J replaced them;
 `IEditorCameraEvent` is left).
 `CommandStateRelay` batches per dispatcher turn because a drag raises many events.
@@ -120,7 +120,7 @@ Rules that keep the bus healthy:
    on the internal handler running first (room change clears sectors, removed object deselected, unsaved flag) move
    into the owning service or one explicit coordinator method before the slice moves.
 5. Re-entrancy: a recipient may change state through a service (nested, synchronous, as today); setters keep their
-   equality check so chains converge; a debug depth counter on the bridge logs deep chains.
+   equality check so chains converge; the subscribers of the editor count the depth and log deep chains.
 6. Lifetime: the strong messenger keeps recipients alive. Register in the constructor, `UnregisterAll(this)` in
    `Dispose`; scoped services get `Dispose` from their scope (section 4). Nobody uses `Messenger.Default`.
 7. Dispatch is by exact type, not interface: do not recreate the marker interfaces; "unsaved" becomes an explicit
@@ -129,7 +129,12 @@ Rules that keep the bus healthy:
    and then sends the message twice: on the channel of the session (`LevelSessionChannel`, the session id as the token
    of the messenger), where the services of the session that follow the level register, and then to every recipient.
    So the state of the session has followed a change before any view hears of it, without an order among the
-   recipients of one send, and the services of another session never hear it.
+   recipients of one send, and the services of another session never hear it. The other messages that a service of the
+   session hears (the selected rooms, the mode, applied settings, a compile) go the same way (`SendThroughSession`).
+   **A service of a session registers only on the channel of its session (`RegisterInSession`), never plainly.** The
+   messenger gives the place of a recipient that left to the next one that registers, so a plain registration that ends
+   with its level would leave a place before the views, and the next tool that opens would hear a change before them.
+   `SessionServiceRegistrationTests` checks the rule for every service of a session.
 8. High-frequency messages (hover highlight, camera frames) are separate types.
 9. Tests use a real `StrongReferenceMessenger` and a recording recipient; assert one message per real change and
    none for an equal value.
@@ -138,18 +143,21 @@ Against it, plainly: no delivery order (rule 4), no polymorphic dispatch (rule 7
 unregister (rule 6), and listeners are found by searching `IRecipient<X>`. None is a blocker; rules 4 and 6 need
 review on every slice. Typed C# events per service would give order, but two mechanisms are worse than one.
 
-Migration path, both hubs side by side:
-- The legacy hub stays as it is (ordered multicast), as the service `IEditorEvents`. `RaiseEvent` is not rerouted through
-  the messenger; that would lose the order the subscribers depend on. The internal handler is gone: its reactions are
-  recipients of the messages in the services that own the state.
-- Moved slice (new -> legacy): the service sends its message; `Editor` is one recipient that raises the old event
-  (`SelectedSectorsChangedEvent`) via `RaiseEvent`, so the ~41 legacy subscribers keep working.
-- Not-yet-moved slice heard by new code (legacy -> new): define the message the slice will send once moved, and let
-  `RaiseEvent` also send it before the legacy delivery, through one mapping table in a forwarding partial
-  (`Editor.Forwarding.cs`, `SendMessageOf`), so the services that follow it act before the subscribers of the event, as
-  the internal handler did. New code depends on the message, never on Editor. When the slice moves, its row goes. No
-  echo: a message type is either bridged new->legacy or legacy->new, never both. The table holds the change of the
-  configuration (`SettingsAppliedMessage`) and the compile (`LevelCompiledMessage`).
+The subscribers of the editor and the recipients of the messages, side by side:
+- `Editor.EditorEventRaised` keeps no list of its own that the editor calls. Each `+=` makes a recipient on the
+  messenger, which hears the messages of all services and hands them to its handler as the old events; a change makes one
+  event object, which all of them get. So a subscriber has its place among all recipients, by the time at which it
+  subscribed, and a view that registers for the messages where its `+=` stood keeps that place.
+- What one change announces in several steps (a new level, applied level settings, a reloaded file) is sent by the
+  service that makes the change, one message for each step. Otherwise one view would hear all steps before the next view hears the
+  first one.
+- A handler that changes state while it hears sends a nested message, which everybody hears before the first one goes on.
+  `ViewReactionTests` holds what the views of the window rely on.
+- An exception of a handler goes to the dispatcher, as before, so the sender goes on.
+- `RaiseEvent` is left for the events that no service announces: the start of the program, the flight of the camera and
+  the requests to the main window.
+- Messages are sent on the UI thread. What works in the background passes them on first: `NotificationService` through
+  the `IUiDispatcher` of the container, the change notices of the editor through its synchronization context. The sender waits until all heard.
 - Forwarding members are the sanctioned exception to "do not add members to Editor"; each is deleted with its last
   caller.
 
@@ -211,12 +219,12 @@ register its own first (the `IClipboardQuery` precedent in the same root).
 
 Editor during the move: `SelectedSectors { get => Selection.Sectors; set => Selection.SelectSectors(value); }` where
 `Selection` is the current session's service (section 4); the same for every member of A, B and C; the fields go.
-Editor's bridge raises the legacy events from the messages. The reactions that the editor's internal handler had call the
+The subscribers of the editor hear the messages as the legacy events. The reactions that the editor's internal handler had call the
 services from where the state lives: the mode switch (`ClearSectors`) and the highlight reset run in the mode service,
-the room list repair (`SelectStartRoom`) and a removed object (`Forget` on both services) in `SelectionRepair`. A new level needs no manual reset: the bridge raises the legacy events of the object and the picks that
-differ from the previous session's when it takes the new session (before `LevelChangedEvent`, as the resets did), and
-the `Level` setter raises the room event right after `LevelChangedEvent`, because views rebuild their room lists on
-that event first.
+the room list repair (`SelectStartRoom`) and a removed object (`Forget` on both services) in `SelectionRepair`. A new level needs no manual reset: when a session replaces another, the object and the picks that differ are
+announced while the previous session still works (`SelectionHandover`, `PicksHandover`, before `LevelChangedEvent`, as
+the resets did), and the opener announces the selected room right after `LevelOpenedMessage`, because views rebuild their room lists on
+that message first.
 
 Consumers:
 - Session-scoped code (session view models, command cores resolved in the scope) takes `ISelectionService` by
@@ -256,7 +264,9 @@ Shape (borrowed from TombIDE): `LevelSession` (TombEditor.Core/Sessions/) owns o
 typed properties (it must not become the next god object). `ILevelSessionHost` (app-wide singleton) holds `Current`
 and `Open(Level)`, which replaces the current session. The caller loads the level first (a failed load never reaches
 the host, so the old session stays). Replace order: build the new session, set `Current`, send
-`LevelSessionChangedMessage(Previous, Current)` on the app messenger, then dispose the old scope.
+`LevelSessionChangedMessage(Previous, Current)` on the app messenger, make the services that follow the level from its
+start (`AddStartedWithLevelSession<T>`), announce what differs from the previous session (`ILevelSessionHandover`; not
+for the first level), then dispose the old scope.
 
 | App-wide (root singletons) | Level session (scoped) |
 |---|---|
@@ -331,18 +341,18 @@ Rules:
    of level settings comes through the level document (step 8), the pause of the 3D view through `IShellCommands`
    after its legacy event, the lighting of the rooms through the lighting of the session (K), and what only the editor
    has (the change notices of rooms, objects and settings) through `IEditorChanges`, which the editor binds to
-   `EditorChangesSlot`. The bridge raises the legacy
-   event of the new history after the ones of the picks, where the clear of the old history raised it. The callers
+   `EditorChangesSlot`. The history of a new level is announced after the picks (`UndoHistoryHandover`), where the clear
+   of the old history was heard. The callers
    keep the forwarders (`UndoManager`, `BeginResourceChange`, `UpdateLevelSettingsWithUndo`). `AddTombEditorState`
    registers the history with the rest of the state, for the program and for the editor's own small container.
 8. J + K + L in parts: document and unsaved flag, room/object change messages (replacing the marker interfaces),
    lighting, statistics, autosave, watchers. Then delete Editor, `Editor.Instance`, `EditorAccessor`, the legacy
    events and `TombEditor.Services`, and rewire the composition from the services and the session host. Done for the
    level document (section 1, row J): every replace of the level goes through `ILevelOpener`, which ends the action,
-   opens the session (the bridge raises the events of the picks and the history then), sends `LevelOpenedMessage`
-   after the old session ended (the bridge raises the level, the room, the room list, the camera, the resource lists
-   and the file name, in that order) and marks the new document saved last, so the `NewLevel` golden keeps its order.
-   The apply of level settings sends what changed, which the bridge raises as the notices before the document marks
+   opens the session (what differs from the old one is announced then), sends `LevelOpenedMessage`
+   after the old session ended, announces the room, the room list, the camera, the resource lists
+   and the file name, in that order, and marks the new document saved last, so the `NewLevel` golden keeps its order.
+   The apply of level settings announces what changed before the document marks
    the level and sends the replaced settings last; the objects that the apply changed are announced right after the
    apply instead of during it. The watcher of the level files is a service of the session and ends with it. The undo
    history takes the document, the change notices through `EditorChangesSlot` (the editor binds itself), and pauses
@@ -352,37 +362,32 @@ Rules:
    autosave is app-wide, as it saves the level that is current when it fires. Done for the change notices (section 1,
    row J): each `*Change` of the editor is a message that the document of the session announces; the document marks
    the level first, then the message reaches the services of the session on its channel (the statistics ask for a
-   count, the watcher of the level files follows a new list), then every other recipient, among them the bridge,
-   which raises the legacy event, so the internal handler (the repair of the room selection, the deselection of a
-   removed object; `SelectionRepair` on the channel since M) and the views hear it after the mark and the count, as
+   count, the watcher of the level files follows a new list), then every other recipient, so
+   the views hear it after the mark and the count, as
    before. The marker interfaces are gone. The
    autosave starts its timer on `UnsavedChangesChangedMessage` and reads the flag from the document of the current
    session; the program starts it once the first level is open. The callers keep the forwarders. Done for K (section 1,
    row K): the lighting of the rooms is a service of the level session that the undo history takes by constructor; the
    editor forwards its three members for the callers that still reach it (the classes of the areas, the command groups over
-   `EditorAccessor`, the dialogs and the ambient light editor), bridges what it lit to the legacy room lighting event,
-   and keeps the two calls whose order matters: the relight of the rooms that wait for the lighting mode before the
-   legacy mode event, and the follow of the preview quality after the legacy configuration event.
-9. M, the event hub. Done (section 1, row M): the subscriber list and the delivery are `IEditorEvents`, one hub for the
-   program; the editor's event and `RaiseEvent` forward to it, so every subscriber and raiser keeps its order. The
+   `EditorAccessor`, the dialogs and the ambient light editor). The rooms that wait for the lighting mode are lit
+   before the views hear the mode, and the preview quality is followed after the views heard the settings.
+9. M, the events. Done (section 1, row M, and section 2): there is no hub between the messages and the subscribers any more. The
    reactions of the internal handler moved into the services that own the state, each before the views as before:
    `SelectionRepair` (a service of the session) hears the room list and the removal of an object on the channel of the
    session, repairs the selected rooms (the camera frames the new selected room through `ICameraRequests`, whose
-   `CameraResetMessage` the bridge raises as the `ResetCameraEvent` that the goldens record), and forgets a removed
+   `CameraResetMessage` is the `ResetCameraEvent` that the goldens record), and forgets a removed
    object in the selection and then in the bookmark, in one method; the mode service and the statistics hear
-   `SettingsAppliedMessage` and `LevelCompiledMessage`, which `RaiseEvent` sends before it delivers the legacy events of
-   a change of the configuration and of a compile. The room selected before and the write of `LastSelectedRoom` moved
-   into the selection service, the debug log of deep chains into the hub. Editor holds no state: its fields are the
-   services it was given (the settings, the thread, the session host, the opener, the messenger, the hub, the
+   `SettingsAppliedMessage` and `LevelCompiledMessage`. The room selected before and the write of `LastSelectedRoom` moved
+   into the selection service. Editor holds no state: its fields are the
+   services it was given (the settings, the thread, the session host, the opener, the messenger, the
    notifications, the modes, the viewport, the camera and shell requests, the coloring) and the services of the session
    it took (the document, the watcher of the files, the selection, the picks, the undo history, the statistics, the
    lighting). Left: the list below.
 
 What is left in Editor, and why it is there still:
-- **The subscribers of the legacy events**, 42 files (Panel3D, the 2D map, the panels, the main window, the command states). They move
-  to the messages one file at a time: each needs its own look at the order in which it hears a change, on Windows. Some events have no
-  message yet: a new file name of the level, a frame of the camera preview, the chosen level texture, the settings of the object brush,
-  the palette, the focus of a view, the start of the window.
+- **The subscribers of the legacy events**, 41 files (Panel3D, the 2D map, the panels, the main window, the command states). They move
+  to the messages one file at a time: a view registers where its `+=` stood, which keeps its place among the others (section 2). The
+  start of the window and the flight of the camera have no message; the views read their first state when they are attached instead.
 - **The classes of the events** (`Editor.<Name>Event`) go with their last subscriber. They are not moved to files of their own before, as
   that would touch every subscriber twice.
 - **The forwarders** (`Editor.Forwarding.cs`) go with their last callers. Each has one; only tests read `HiddenSelection`.
@@ -392,8 +397,7 @@ What is left in Editor, and why it is there still:
   these views. The search for the room of the camera needs no editor and is `RoomAtPosition` in TombEditor.Core.
 - **The walls of the first room** in the constructor (the option of a grid in new rooms) are the same step as in
   `LevelFileServices.CreateLevel`; it can go when the program opens its first level through that service.
-- **The singleton** (N), with about 80 uses of `Editor.Instance`, which also moves the start of the session's own services (the
-  selection repair, the file watcher, the statistics), done by the editor when it takes a session, to whatever takes a session next.
+- **The singleton** (N), with about 80 uses of `Editor.Instance`.
 
 Risks:
 - Threading: statistics read `SelectedRoom` off the UI thread (~1500); done: a request counts the objects and
@@ -417,8 +421,7 @@ Checklist for moving one slice:
    `TombEditor.Core/<Slice>/`; no WPF, no Editor, no locator. Move side effects that others rely on into the service.
 3. Unit-test it in `Tests/TombEditor.Core.Tests/<Slice>/` on Linux, with a real messenger and scope validation.
 4. Register it (TryAdd, right lifetime) in `AddLevelSessionServices` or the slice of `AddTombEditor` it belongs to.
-5. Make Editor forward (members, message-to-legacy-event bridge, drop its row from the legacy-to-message table, drop
-   its manual reset from the `Level` setter); remove the fields. Add a parity test in TombEditor.Tests.
+5. Make Editor forward (members, a line in `EditorEventTranslations` for its message); remove the fields. Add a parity test in TombEditor.Tests.
 6. Migrate the call sites the change touches (all of them if few); no new `Editor.Instance` or Editor accessors.
 7. Comments state behaviour, not plans (RepositoryHygieneTests). Build the solution and run both test projects.
 8. Delete a forwarder in a later change once its last caller moved.
