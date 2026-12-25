@@ -1,0 +1,176 @@
+using Microsoft.Extensions.DependencyInjection;
+using System.Numerics;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Input;
+using TestSupport;
+using TombEditor.Composition;
+using TombEditor.Controls.Panel3D;
+using TombEditor.Features.Map2D;
+using TombEditor.Objects;
+using TombEditor.Rooms;
+using TombLib;
+using TombLib.Graphics;
+using TombLib.LevelData;
+
+namespace TombEditor.Tests.Surfaces;
+
+/// <summary>
+/// The views outlive a level: what they edit after another level was opened is that level, and the change is announced on it.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class SecondLevelTests
+{
+    private static readonly Matrix4x4 s_camera
+        = Matrix4x4.CreateLookAt(new Vector3(0.0f, 8000.0f, 1000.0f), Vector3.Zero, Vector3.UnitY) * Matrix4x4.CreatePerspectiveFieldOfView(1.0f, 1.0f, 10.0f, 100000.0f);
+
+    // The windows that edit a copy of the settings of one level, and are closed before another level can be opened.
+    private static readonly string[] s_windowsOfOneLevel = ["LevelSettingsWindowViewModel", "ReloadableRow"];
+
+    [TestMethod]
+    public void TheMapTheDepthBarAndTheGizmoEditTheLevelThatIsOpen() => StaUiThread.Run(() =>
+    {
+        using var rig = SurfaceRig.Create();
+        Editor editor = rig.Editor;
+        Panel3DSettings view = Panel3DSettings.Read(editor.Settings);
+        using var map = new Panel2DMap { Width = 480.0, Height = 400.0 };
+        var bar = new DepthBar(editor) { MinDepth = -100.0f, MaxDepth = 100.0f };
+        var gizmo = new Gizmo(editor, () => view);
+
+        // Each of them works on the first level, so whatever it keeps from there it keeps from now on.
+        Room first = OpenLevel(editor);
+        LightInstance firstLight = AddLight(editor);
+
+        DragOnMap(map, first);
+        DragInDepthBar(bar);
+        DragGizmo(gizmo, view, firstLight);
+
+        VectorInt3 firstPosition = first.Position;
+        Vector3 firstLightPosition = firstLight.Position;
+        Room second = OpenLevel(editor);
+        LightInstance light = AddLight(editor);
+        VectorInt3 start = second.Position;
+        Vector3 lightStart = light.Position;
+        var heard = new List<string>();
+
+        editor.EditorEventRaised += change => heard.Add(change switch
+        {
+            Editor.RoomPositionChangedEvent moved => "room " + (moved.Room == second),
+            Editor.ObjectChangedEvent changed => "object " + (changed.Object == light),
+            _ => string.Empty
+        });
+
+        DragOnMap(map, second);
+        VectorInt3 onMap = second.Position;
+        int heardOfMap = heard.Count(static change => change == "room True");
+
+        DragInDepthBar(bar);
+        VectorInt3 inBar = second.Position;
+
+        Assert.AreEqual(start + new VectorInt3(3, 0, 0), onMap);
+        Assert.AreEqual(onMap + new VectorInt3(0, Clicks.ToWorld(20), 0), inBar);
+        CollectionAssert.AreEqual(new[] { "room True" }, heard.Where(static change => change.StartsWith("room", StringComparison.Ordinal)).Distinct().ToArray());
+        Assert.IsTrue(heardOfMap > 0, "The drag on the map announced its move.");
+        Assert.IsTrue(heard.Count(static change => change == "room True") > heardOfMap, "The drag in the depth bar announced its move.");
+
+        DragGizmo(gizmo, view, light);
+
+        Assert.AreNotEqual(lightStart, light.Position);
+        CollectionAssert.AreEqual(new[] { "object True" }, heard.Where(static change => change.StartsWith("object", StringComparison.Ordinal)).Distinct().ToArray());
+
+        editor.UndoManager.Undo();
+        editor.UndoManager.Undo();
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(lightStart, light.Position);
+        Assert.AreEqual(start, second.Position);
+        Assert.AreEqual(firstPosition, first.Position, "The first level is left alone.");
+        Assert.AreEqual(firstLightPosition, firstLight.Position);
+    });
+
+    [TestMethod]
+    public void NoClassKeepsAnEditClassLongerThanItsLevel()
+    {
+        HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
+            .AddTombEditorLevelResources()
+            .Select(static service => service.ServiceType)
+            .Where(static type => type != typeof(EditorSlot))];
+
+        Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)), "The registrations are read.");
+
+        string[] keepers = [.. typeof(Editor).Assembly.GetTypes()
+            .Where(type => !edits.Contains(type) && !edits.Contains(type.DeclaringType!) && !type.Name.StartsWith('<') && !s_windowsOfOneLevel.Contains(type.Name))
+            .Where(type => type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Any(field => edits.Contains(field.FieldType)))
+            .Select(static type => type.FullName!)];
+
+        Assert.AreEqual(0, keepers.Length, "Ask for the class at each use, as the class ends with its level: " + string.Join(", ", keepers));
+    }
+
+    private static Room OpenLevel(Editor editor)
+    {
+        Level level = Level.CreateSimpleLevel();
+        var room = new Room(level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
+
+        level.Rooms[0] = room;
+        editor.Level = level;
+        editor.SelectRoom(room);
+
+        return room;
+    }
+
+    private static LightInstance AddLight(Editor editor)
+    {
+        var light = new LightInstance(LightType.Point) { Position = new Vector3(3072.0f, 512.0f, 3072.0f) };
+
+        editor.SelectedRoom.AddObject(editor.Level, light);
+
+        return light;
+    }
+
+    // Moves the room by three sectors.
+    private static void DragOnMap(Panel2DMap map, Room room)
+    {
+        map.Measure(new Size(480.0, 400.0));
+        map.Arrange(new Rect(0.0, 0.0, 480.0, 400.0));
+        map.UpdateLayout();
+        map.ViewScale = 12.0f;
+
+        var start = new Vector2(46.5f, 47.5f);
+
+        map.BeginRoomMove(room, start);
+        map.MoveRooms(map.ToVisualCoord(start + new Vector2(3.0f, 0.0f)), copyMode: false);
+        map.EndRoomMove();
+    }
+
+    // Raises the room, which stands at height 0 in the middle of the bar, by twenty clicks; five pixels are one click.
+    private static void DragInDepthBar(DepthBar bar)
+    {
+        var size = new Size(400.0, 1064.0);
+        Rect area = bar.GetBarArea(size);
+        var start = new Point(area.X + area.Width / 2.0, area.Y + area.Height / 2.0 - 25.0);
+
+        bar.MouseDown(start, MouseButton.Left, size, new Vector2(48.0f, 47.0f));
+        bar.MouseMove(start with { Y = start.Y - 100.0 }, size);
+        bar.MouseUp();
+    }
+
+    // Drags the arrow of the X axis of the light, seen from above.
+    private static void DragGizmo(Gizmo gizmo, Panel3DSettings view, LightInstance light)
+    {
+        Editor.Instance.SelectedObject = light;
+
+        Vector3 origin = light.Position + light.Room.WorldPos;
+        PickingResultGizmo arrow = gizmo.DoPicking(Down(new GizmoArrow(origin, Vector3.UnitX, view.GizmoSize, 1.0f).ShaftEnd)) ?? throw new InvalidOperationException("The gizmo has no arrow along X.");
+
+        gizmo.BeginDrag(arrow);
+
+        foreach (float distance in new[] { 4000.0f, 9000.0f })
+            _ = gizmo.MouseMoved(s_camera, Down(origin + new Vector3(distance, 0.0f, 0.0f)));
+
+        gizmo.MouseUp();
+    }
+
+    private static Ray Down(Vector3 position)
+        => new(position + new Vector3(0.0f, 20000.0f, 0.0f), -Vector3.UnitY);
+}
