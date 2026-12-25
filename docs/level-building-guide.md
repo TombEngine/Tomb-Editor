@@ -365,12 +365,14 @@ not needed for it: a trigger does it in every engine.
   with the same commands and that slot. What you change in one version later is not copied to the other, except for
   portals, which both always share.
 - **What belongs to a version**: the shape, the room type (such as water), textures, lights, static meshes and
-  triggers. A trigger that has to work in both states needs to stand in both rooms. Moveables, cameras, sinks and
-  sound sources are not copied: they stay in the base room and are there in both states, so place enemies and pickups
-  where neither shape puts them into a wall.
+  triggers. A trigger that has to work in both states needs to stand in both rooms.
+- **Never put a moveable into the flip room**: enemies, pickups, doors, switches and Lara. The engines keep the
+  moveables of the base room when the room flips, so one in the flip room would never be in the game, and the editor
+  refuses it. Those of the base room are there in both states: place them where neither shape puts them into a wall.
+  Cameras, sinks and sound sources are not copied either.
 - **Both versions share their portals.** For a mouth that opens onto a room behind it, make the portal in the finished
   room and stand closed jaws in front of it in the base room: wall sectors, or a floor and a ceiling that meet. The
-  flip room has them open.
+  flip room has them open. Only the faces of a portal (`opacity` in `objects.edit`) are set for each version.
 - **Groups.** Rooms of one group flip together (`flipMaps.set-group`), so a change across several rooms needs one
   group and one trigger. TR1, TR2 and TR3 have a single group: every flip room of the level changes at once.
 - **Set it off** with `triggers.add`, `targetType` `flipMap` and the group as `target`, where Lara walks, at a switch
@@ -386,6 +388,49 @@ not needed for it: a trigger does it in every engine.
 - **Check it by playing.** `space.route`, `level.playability` and the other checks read the level with every flip map
   off, so they say that the way through the open mouth is closed. Play that part, and tell the user when you could
   not.
+
+## Scripts and what the engine already does
+
+Write any script that the level or the user calls for. There is one thing to avoid: **do not rebuild in Lua what the
+engine already does.** Picking up items, keys and their holes, switches, doors, traps and flip maps work without a
+script, and a copy of them never plays quite the same: the player notices.
+
+- **Look for the ready-made way first**: an object (`placeables.list`), a trigger (`triggers.options`) or a flip map.
+- **The slot makes an object what it is.** A model of a key belongs in the slot of a key or puzzle item, its lock in
+  the slot of the matching hole, and a lever in the slot of a switch. Then Lara picks the key up from any side, the
+  action icon shows, the key is in the inventory and it fits its hole, all without a script.
+- **The sign of a rebuilt pickup** is a script that waits for the action key beside an object, hides the object and
+  adds an item to the inventory. In TombEngine, `Lara:Interact` takes her only within 40 degrees of the front of the
+  object unless the script says otherwise (`LaraObject.cpp`); an ordinary pickup has no front.
+- **A script can use the ready-made part and do more with it.** Leave the pickup to the engine, and let the Lua script
+  of the level play an animation of its own for it, open a door or start a scene once Lara has the item.
+- **Show the action icon where a script lets Lara use something**, or nobody finds it. Give `Lara:Interact` its last
+  argument, `Objects.InteractionType.USE` (or `PICKUP`, `TALK`); without it there is no icon. A script that does not
+  call it uses `ShowInteractionHighlight` of the moveable, in every frame in which Lara can use it.
+
+## Floors that open, and items on furniture
+
+**A model is not a floor.** Lara cannot stand on a static mesh or an ordinary moveable: its box pushes her away, and
+the box of an animated one can still block the way after it has moved aside. Where she walks on something that opens,
+such as a pane of glass over a pool, use one of these:
+
+- **The floor portal itself**, for a pane that is there and then gone. Join the rooms with the portal, make the flip
+  room of the room above (see flip maps), then set `opacity` with `objects.edit`: `solidFaces` in the base room, which
+  Lara stands on, and `none` in the flip room. Texture the solid faces with glass, or with a transparent texture when
+  a model shows the pane. The pool has one ceiling portal for both versions: it does not hold her from below.
+- **A trapdoor**, for one that is seen to open: the model in a trapdoor slot, set off by a trigger. The engine gives
+  it a floor while it is closed and takes the floor away when it opens. An animation of its own can slide it aside.
+- **A ghost block** makes a floor that is not drawn, for example under a model, and it can stand in one version only.
+  Not over a floor portal: one version with a ghost block there closes the portal in both.
+
+**An item on a table, a fountain or a pedestal needs an OCB.** With OCB 0 TombEngine puts a pickup on the floor of the
+sector when the level starts, wherever it was placed, so it ends up inside the furniture and cannot be seen. OCB 3 and
+4 keep its height and let Lara take it from a pedestal, from a high and from a low one (`InitializePickup`,
+`Game/pickup/pickup.cpp`).
+
+**One key for one lock.** When an answer was an error or did not come, read `objects.list` before you add an item
+again, and read it once more at the end: two keys at the same place look like one. `rooms.duplicate` copies the items
+of a room too.
 
 ## Lighting
 
