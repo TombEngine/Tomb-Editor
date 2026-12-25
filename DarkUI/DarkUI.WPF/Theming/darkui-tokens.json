@@ -869,6 +869,7 @@
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.Workbench.Wpf.Hosting/AgentBridge/AgentStatusIndicator.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Features/Dialogs/ResizeModel/ResizeModelWindow.xaml",
         "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml"
       ],
       "notes": "Keeps its old name; read by the hosts and the bridge only."

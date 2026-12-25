@@ -125,7 +125,7 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 103 |
+| `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 105 |
 | `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F2F2F2 | #121212 | #989898 | 16 |
 | `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 32 |
 | `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 7 |
@@ -154,7 +154,7 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 | `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 93 |
 | `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #646464 | #8C8C8C | #303030 | 46 |
 | `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 15 |
-| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 15 |
+| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 16 |
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 9 |
 | `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 2 |
 | `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #000080 | 3 |
