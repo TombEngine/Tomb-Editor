@@ -319,6 +319,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void Unbox(string source)
         {
+            bool isKnown = true;
+
             _loading = true;
             try
             {
@@ -400,9 +402,14 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                                 if (bool.TryParse(source, out bool pv))
                                     index = pv ? 1 : 0;
                                 else if (!float.TryParse(source, NumberStyles.Float, CultureInfo.InvariantCulture, out index))
+                                {
                                     index = -1;
+                                    isKnown = source.Length == 0;
+                                }
 
-                                if (index >= 0 && index < Items.Count)
+                                if (!isKnown)
+                                    item = null;
+                                else if (index >= 0 && index < Items.Count)
                                     item = Items[(int)index];
                                 else
                                     item = Items.Count > 0 ? Items[0] : null;
@@ -417,8 +424,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 _loading = false;
             }
 
-            // Write back the normalized boxed value so the model matches the editor's representation.
-            Box();
+            // Write back the normalized boxed value so the model matches the editor's representation. A name that the list does not have, such as that of a deleted object,
+            // stays in the node until the user picks another entry.
+            if (isKnown)
+                Box();
         }
 
         private double Clamp(double value) => Math.Clamp(value, Minimum, Maximum);

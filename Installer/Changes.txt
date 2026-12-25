@@ -96,6 +96,7 @@ Tomb Editor - fixes:
  * Fixed holes, double faces and missing walls beside extra splits and diagonal steps, especially under sloped ceilings and behind portals.
  * Fixed textures lying turned on the halves of diagonal steps and beside triangular portals with "Fix Texture Coordinates" on, and after such a room is rotated or mirrored.
  * Fixed slide arrows and illegal slope marks being wrong on some diagonal steps.
+ * Fixed nodes that name a deleted or renamed object silently taking the first object of the list when the event is opened.
  * Fixed Average, Random and Flatten pushing floors through ceilings, and the flatten brush removing ceiling splits.
  * Fixed levels that could not be saved when an object or event set has a very long name.
  * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.

@@ -167,6 +167,7 @@ is here; changes that only an agent sees are summed up at the end.
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| fix | A node that named an object which was deleted or renamed took the first object of the list as soon as you opened its event | The list shows nothing chosen, and the node keeps the name until you pick another object |
 | fix | The lists in the nodes of the event set editor kept the objects of the moment the window opened, so a node for a new object got another object | They follow the level |
 | fix | Event sets could be dragged into folders only | They can be dragged between others and to the end of the list; a line shows the place |
 | fix | The keys for nodes did nothing while the list of the event sets had the focus | They work. Delete and Backspace still belong to the selected event set there |
