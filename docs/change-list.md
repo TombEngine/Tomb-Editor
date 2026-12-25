@@ -157,6 +157,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Ctrl+drag of rooms in the 2D map left an undo step for a move that did not happen, and undo then moved the original rooms | Only a real move is a step |
 | fix | A click on the gizmo, and commands of the geometry that changed nothing (realign, smooth, flatten, set floor and others, also Y and H on a sector without a split), left an undo step that did nothing and emptied the redo list | Nothing changes: no step, redo stays, and the level is not marked as changed |
 | fix | A new default texture and a change of the palette could not be undone | Each is one undo step |
+| fix | Undo of the color of a room sprite left the new color | The old color comes back, and redo brings the new one |
 
 ### Dialogs and event sets
 

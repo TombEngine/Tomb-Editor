@@ -274,7 +274,7 @@ namespace TombEditor
             else if (UndoObject is SpriteInstance)
             {
                 var uo = (SpriteInstance)UndoObject;
-                _properties = [uo.Sequence, uo.Frame];
+                _properties = [uo.Sequence, uo.Frame, uo.Color];
             }
             else if (UndoObject is FlybyCameraInstance)
             {
@@ -335,6 +335,7 @@ namespace TombEditor
                     var uo = ((SpriteInstance)UndoObject);
                     uo.Sequence = (int)_properties[0];
                     uo.Frame    = (int)_properties[1];
+                    uo.Color = (Vector3)_properties[2];
                 }
                 else if (UndoObject is FlybyCameraInstance)
                 {
