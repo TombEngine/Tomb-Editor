@@ -58,6 +58,7 @@ is here; changes that only an agent sees are summed up at the end.
 | behaves differently | A project whose number for the game version names no engine was opened with wrong rules | It is refused with a message, in the editor and in a batch build |
 | behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
 | fix | A default texture, a color of the palette, a favorite of the content browser and the name that "Copy Lua name to clipboard" gives an object were lost when you closed the level without another change, because nothing asked to save | Each of them marks the level as changed. The new Lua name can be undone |
+| fix | "Build level": a sound file that is there but cannot be read, for example a damaged one, became silence in the level, and only the log file told it | The build log warns with the name of the file and the reason |
 
 ### Rooms, objects and selection
 
