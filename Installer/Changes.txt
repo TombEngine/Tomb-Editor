@@ -106,6 +106,7 @@ Tomb Editor - fixes:
  * Fixed undo of turning a sector leaving its ghost block turned.
  * Fixed turning and mirroring a room leaving the diagonals of its ghost blocks as they were.
  * Fixed turned and mirrored rooms losing their name and their flip map.
+ * Fixed the object brush and the commands that move an object or Lara putting moveables into flipped rooms, where the game never shows them.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.

@@ -166,6 +166,8 @@ public sealed class ObjectServices : IObjectServices
         if (sourceRoom == room)
             throw new CommandRefusedException("Object is already in current room", PopupType.Info);
 
+        FlipRoomObjects.Require(room, target);
+
         Editor editor = Current;
 
         editor.UndoManager.PushObjectTransformed(target);
@@ -238,7 +240,7 @@ public sealed class ObjectServices : IObjectServices
         Room? room = Current.SelectedRoom;
 
         if (!item.IsStatic && room is not null && room.Alternated && room.AlternateRoom is null)
-            throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+            throw new CommandRefusedException(FlipRoomObjects.Refusal, PopupType.Info);
 
         Current.Action = new EditorActionPlace(false, (_, _) => ItemInstance.FromItemType(item));
     }
@@ -283,8 +285,7 @@ public sealed class ObjectServices : IObjectServices
         if (instance is not ISpatial)
             return;
 
-        if (IsInvalidMoveablePlacement(room, instance))
-            throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+        FlipRoomObjects.Require(room, instance);
 
         Editor editor = Current;
 
@@ -377,6 +378,8 @@ public sealed class ObjectServices : IObjectServices
 
                 // Lara stays selected when the user had her selected: the removal clears the selection, so this is a fix-up, not a choice of the agent.
                 bool wasSelected = editor.SelectedObject == lara;
+
+                FlipRoomObjects.Require(room, lara);
 
                 editor.UndoManager.PushObjectTransformed(lara);
 
@@ -581,8 +584,7 @@ public sealed class ObjectServices : IObjectServices
             if (!float.IsFinite(placement.Height))
                 throw new CommandInvalidArgumentsException("The height must be a finite number.");
 
-            if (IsInvalidMoveablePlacement(placement.Room, source))
-                throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+            FlipRoomObjects.Require(placement.Room, source);
         }
 
         var copies = new List<PositionBasedObjectInstance>(placements.Count);
@@ -703,17 +705,6 @@ public sealed class ObjectServices : IObjectServices
         if (!supported)
             throw new CommandRefusedException(what + " is not supported in current game version.", PopupType.Info);
     }
-
-    private static bool IsInvalidMoveablePlacement(Room room, ObjectInstance instance)
-    {
-        if (!room.IsAlternate)
-            return false;
-
-        return instance is ObjectGroup group ? group.Any(IsMoveable) : IsMoveable(instance);
-    }
-
-    private static bool IsMoveable(ObjectInstance instance)
-        => instance is ItemInstance item && !item.ItemType.IsStatic;
 
     // Creates an object, and records what the creation changes in the level: a flyby camera that follows another one takes the next number.
     private ObjectInstance CreateAfter(AddableObjectKind kind, ItemType? item, ObjectInstance? after)

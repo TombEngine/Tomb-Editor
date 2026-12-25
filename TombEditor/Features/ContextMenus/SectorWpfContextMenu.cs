@@ -4,7 +4,6 @@ using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands.Objects;
-using TombEditor.Objects;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -35,7 +34,7 @@ internal static class SectorWpfContextMenu
             () =>
             {
                 if (editor.SelectedObject is PositionBasedObjectInstance obj)
-                    new ObjectTransforms(editor).MoveToSector(obj, targetRoom, targetSector);
+                    ObjectInteractiveCommands.MoveToSector(editor, obj, targetRoom, targetSector);
             },
             enabled: editor.SelectedObject is PositionBasedObjectInstance
                      && editor.SelectedObject is not ObjectGroup));

@@ -9,6 +9,7 @@ using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Features.Panel3D.ObjectBrush
 {
@@ -110,6 +111,9 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             float localX = cursorWorldPos.X - room.WorldPos.X;
             float localZ = cursorWorldPos.Z - room.WorldPos.Z;
 
+            if (editor.Tool.Tool is EditorToolType.Brush or EditorToolType.Pencil or EditorToolType.Line)
+                TellThatMoveablesAreLeftOut(editor, room);
+
             ExecuteBrushAction(editor, room, localX, localZ);
             return cursorWorldPos;
         }
@@ -150,12 +154,20 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 ? editor.SelectedSectors.Region
                 : new RectangleInt2(1, 1, selectedRoom.NumXSectors - 2, selectedRoom.NumZSectors - 2);
 
+            TellThatMoveablesAreLeftOut(editor, selectedRoom);
+
             var placed = Helpers.FillAreaWithObjects(editor, selectedRoom, editor.ChosenItems, sectorConstraint);
             if (placed.Count == 0)
                 return;
 
             NewObjectIds.Give(editor.Level, placed);
             editor.UndoManager.Push(placed.Select(o => (UndoRedoInstance)new AddRemoveObjectUndoInstance(editor.UndoManager, o, true)).ToList());
+        }
+
+        private static void TellThatMoveablesAreLeftOut(Editor editor, Room room)
+        {
+            if (room.IsAlternate && editor.ChosenItems.Any(static item => item is WadMoveable))
+                editor.SendMessage(FlipRoomObjects.Refusal, PopupType.Info);
         }
 
         public static void EndBrushStroke(Editor editor)
