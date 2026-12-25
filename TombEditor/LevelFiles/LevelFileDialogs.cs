@@ -68,6 +68,22 @@ internal sealed class LevelFileDialogs(Editor editor, IWindowOwner? owner)
 
         string? path = editor.Level.Settings.LevelFilePath;
 
+        if (!askForPath && _files.IsFileOfAnotherLevel(path))
+        {
+            switch (AskToReplace(path))
+            {
+                case MessageBoxOutcome.Yes:
+                    break;
+
+                case MessageBoxOutcome.No:
+                    askForPath = true;
+                    break;
+
+                default:
+                    return false;
+            }
+        }
+
         if (askForPath || string.IsNullOrEmpty(path))
             path = LevelFileDialog.BrowseFile(owner, null, path, "Save level", LevelSettings.FileFormatsLevel, null, true);
 
@@ -180,6 +196,10 @@ internal sealed class LevelFileDialogs(Editor editor, IWindowOwner? owner)
         if (Run("TombEngine level converter", false, true, (progress, cancellation) => converted = TombEngineConverter.Start(path, progress, cancellation)) && !string.IsNullOrEmpty(converted))
             Open(converted);
     }
+
+    private MessageBoxOutcome AskToReplace(string path)
+        => UserDialogs.Show(owner, $"The file \"{path}\" exists already, and this level was never saved to it.\nDo you want to replace it? Choose No to save to another file.",
+            "Save level", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
 
     private void Install(Level level, string path)
     {

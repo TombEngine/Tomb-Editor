@@ -306,8 +306,6 @@ references](agents) list; the entries below are wider than one command.
 
 - `level.open`, `level.import` and `level.compile` hold the UI thread until they end, since the loaders and the compiler
   read the live level; `level.open` and `level.import` cannot be cancelled.
-- After "Import TRLE level...", Save of the menu writes to the `.prj2` file of the same name beside the old file without
-  asking, also when such a file exists already. `level.save` of an agent refuses then.
 - `level.compile` answers warnings as text without room and sector, takes no output path, and `level.compile-log` does
   not know the compiles of the menu. What the compiler checks on its own is not in `level.check` (`LevelChecks`).
 - `sounds.list` answers the number of samples of a sound but not their names (small).

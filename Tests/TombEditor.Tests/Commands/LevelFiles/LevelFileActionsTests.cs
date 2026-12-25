@@ -10,6 +10,7 @@ using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Commands.LevelFiles;
 
@@ -79,6 +80,17 @@ public sealed class LevelFileActionsTests
                 Change(s);
                 s.Settings.HasUnknownData = true;
             }, static s => Files(s).Save(true));
+
+            foreach (string answer in new[] { "Yes", "Cancel", "X" })
+                log.Write($"an imported level beside a level of its name: {answer}", [answer], ImportBesideAnotherLevel, static s => Files(s).Save(false));
+
+            log.Write("an imported level twice, which asks once", ["Yes"], ImportBesideAnotherLevel, static s => Files(s).Save(false) && Files(s).Save(false));
+            log.Write("an imported level alone in its folder", [], static s =>
+            {
+                ImportBesideAnotherLevel(s);
+                File.Delete(s.PathOf("level.prj2"));
+            }, static s => Files(s).Save(false));
+            log.Write("closing an imported level beside a level of its name: Yes, then Cancel", ["Yes", "Cancel"], ImportBesideAnotherLevel, static s => Files(s).AskToSave("Exit"));
             log.Verify();
         });
 
@@ -178,7 +190,17 @@ public sealed class LevelFileActionsTests
     private static LevelFileDialogs Files(FileActionScenario s) => new(s.Editor, UndoTestSupport.Owner);
 
     private static void GiveFile(FileActionScenario s)
-        => s.Settings.LevelFilePath = s.CreateLevel("level.prj2");
+    {
+        s.Settings.LevelFilePath = s.CreateLevel("level.prj2");
+        s.Editor.Level.KnownFile = DiskFileStamp.Read(s.Settings.LevelFilePath);
+    }
+
+    // An import names the file beside the old one, which it neither reads nor writes.
+    private static void ImportBesideAnotherLevel(FileActionScenario s)
+    {
+        Change(s);
+        s.Editor.Level.KnownFile = null;
+    }
 
     // The level has a file, which is older than its last change.
     private static void Change(FileActionScenario s)

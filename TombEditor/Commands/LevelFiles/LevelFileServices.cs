@@ -4,6 +4,8 @@ using Nickelony.Toolkit.Commands;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Threading;
 using TombEditor.Composition;
 using TombEditor.Rooms;
@@ -212,6 +214,14 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         if (Current.Level.Settings.HasUnknownData)
             throw new CommandRefusedException(ReadOnlyMessage, PopupType.Warning);
     }
+
+    /// <summary>
+    /// Tells whether a file is there that the level was neither read from nor saved to. An imported level gets the name of a level file beside the old file, and a file of that name can hold other work.
+    /// </summary>
+    /// <param name="path">The file that the level names as its own, or <see langword="null"/> for a level without a file.</param>
+    /// <returns>Whether saving the level would replace the file of another level.</returns>
+    public bool IsFileOfAnotherLevel([NotNullWhen(true)] string? path)
+        => Current.Level.KnownFile is null && File.Exists(path);
 
     /// <summary>
     /// Writes the level to a file. A file other than the file of the level becomes its file and joins the recent files; the level has no unsaved changes afterwards. This is the step of

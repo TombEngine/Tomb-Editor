@@ -45,6 +45,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Converting textures to PNG stored a full path | Stored relative to the level |
 | fix | A Tomb Engine level with a very long Lua name or event set name could not be saved, autosaved or copied | It can |
 | fix | Autosaves of a level named "Palace" deleted the backups of "Lost Palace" | Only its own backups are cleaned up, and at least one stays. After a change of the date format in the options, the older backups stay for good |
+| fix | After "Import TRLE level...", Save replaced a `.prj2` file of the same name beside the old level without a question | It asks once: Yes replaces the file, No saves to another one, Cancel leaves everything as it is |
 | fix | Importing rooms did not mark the level as changed, so closing lost them without a question | Closing asks |
 | fix | Exporting a room to a file that cannot be written closed the editor, or reported success without a file (glTF, X3D) | An error message |
 | fix | A sound catalog (`sounds.txt`) that another program had open stopped the level settings and the compile | It is read, or the message names the file |
