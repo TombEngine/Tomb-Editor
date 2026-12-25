@@ -12,4 +12,10 @@ public readonly record struct FaceTexture(int TexInfoIndex, byte Rotation)
 
     /// <summary>Gets a value that says whether a triangle has to become a quad with two equal corners, because the texture info is a quad whose texture scrolls.</summary>
     public bool ConvertToQuad { get; init; }
+
+    /// <summary>
+    /// Gets the corner of the triangle that is the first one of the quad, when the triangle has to become one. The last corner of the quad shows the fourth corner of the texture, so it has to be the one
+    /// behind the right angle.
+    /// </summary>
+    public byte FirstQuadCorner { get; init; }
 }

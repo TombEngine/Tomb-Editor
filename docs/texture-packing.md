@@ -44,12 +44,7 @@ The condition for the turn ([face-overlays.md](face-overlays.md)) comes with the
 
 They change level files when they are fixed, so each needs a decision and new stored results.
 
-- **Triangles with a scrolling texture (TR4, TR5, TRNG).** The engines scroll quads only, so the packer answers with the texture info of a quad and `FaceTexture.ConvertToQuad`. Only the triangles of a
-  room respect that. With "Remap animated textures" the triangles of merged statics, of imported geometry (`Compilers/Rooms.cs`) and of objects (`Compilers/Wad.cs`) can get such an info too, and they
-  stay triangles. A turn of three corners is lost then, so the texture can lie turned on the face. Small for the rooms: the same branch in two more places. The mesh of an object counts its triangles
-  before it asks, so it needs more there.
 - **The same texture file twice in a level** counts as one texture. Areas with other bump map strengths get those of the texture that a face showed first. In TombEngine this also holds when the two
   have different bump map files. Small, in the two rules classes.
-- **A scrolling texture one pixel high ends the build** with "Parameter is not valid" (`ScrollingPicture`), because half of it has no height. Small.
 - **Equal frames of a TombEngine animation** share a place, but the others stay on the atlas and cost space. Small.
 - **A face from a group texturing tool enlarges the prepared animation**, so all later copies take the larger area too. This costs space on the pages only.

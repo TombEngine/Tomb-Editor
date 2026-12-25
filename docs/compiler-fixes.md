@@ -213,6 +213,21 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: faces that were black or showed a wrong texture show their part. Where such a corner
   lies inside of the image, its area takes one row or column less on the page. No golden changes.
 
+## Triangles with a scrolling texture scroll everywhere, however their texture is turned
+
+- Issue: none (found by reading the code).
+- Engines: TR4, TR5 and TRNG.
+- Cause: these engines scroll the texture of whole quads only, so a triangle becomes a quad with two equal corners. Only
+  the front of the triangles of a room did. The back of a double-sided triangle, the triangles of merged statics and
+  imported geometry, and those of objects with "Remap animated textures" got the texture info of a quad and stayed
+  triangles, so the turn of four corners was read as one of three. And the fourth corner was always added behind the
+  third one, which makes a quad only when the right angle of the texture is at the second corner. A triangle with a
+  texture turned to another corner matched no frame and stood still.
+- Fix: every triangle with such a texture info becomes a quad (`ClassicFaces.AddTriangle`), and the quad starts at the
+  corner before the right angle (`FaceTexture.FirstQuadCorner`).
+- What changes in existing levels: only triangles with a scrolling texture that were turned or stood still. One golden changes,
+  `ScrollingAnimations.packing`: its turned triangles share the texture info of the quad. Not tried in a game yet.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),
