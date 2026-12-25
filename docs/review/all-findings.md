@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 77 of them fixed, 9 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 77 of them fixed, 10 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -298,7 +298,7 @@ Details: [tomblib-data.md](tomblib-data.md)
 | 9 | Metasequoia export turns the brightest vertices black | minor | S | open |
 | 10 | Room export mixes up two textures with the same file name | minor | S | open |
 | 11 | The TombEngine converter skips the stopwatch and overwrites files | minor | S to M | in part: the stopwatch is added, files are still overwritten |
-| 12 | 3D import: wrong texture or an unclear error for some files | minor | M | open |
+| 12 | 3D import: wrong texture or an unclear error for some files | minor | M | in part: the strongest bones are kept |
 | 13 | A Lua text value or name can break the property script of the level | minor | S | open |
 | 14 | NG: a room number is written and read with two different counts | minor | S | open |
 | 15 | NG: the list "all extra NG strings" shows only two strings | minor | S | open |

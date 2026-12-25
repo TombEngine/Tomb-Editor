@@ -207,6 +207,7 @@ WadTool:
  * Fixed wrong end frames of animations after inserting, deleting, pasting or resampling frames, and sounds at a wrong place after resampling or reversing.
  * Fixed undo overwriting another animation after one was deleted, and open tool windows writing old values back.
  * Fixed imported animations mixing up bones with similar names, such as "Bone_1" and "Bone_10".
+ * Fixed wrong bending of imported skins where more than four bones hold a vertex.
  * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing skin meshes into Lara.
  * Fixed the skeleton editor losing all edits after OK on the "unbalanced mesh tree" warning.
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.

@@ -55,6 +55,20 @@ public sealed class ModelImportTests
     public void ASkinnedModelBecomesTheMeshOfTheGolden()
         => VerifyMeshes("Skinned", ModelFiles.WriteSkinned(_folder, s_weightsOfFourBones), new IOGeometrySettings(), false);
 
+    // A wad has room for four bones on a vertex.
+    [TestMethod]
+    public void AVertexThatFiveBonesHoldKeepsTheFourStrongest()
+    {
+        string path = ModelFiles.WriteSkinned(_folder, [[0.4f, 0.3f, 0.15f, 0.1f, 0.05f], [0.05f, 0.1f, 0.15f, 0.3f, 0.4f], [0.2f, 0.2f, 0.2f, 0.2f, 0.2f], [0.5f, 0.003f, 0.2f, 0.2f, 0.097f]]);
+        List<VertexWeight> weights = WadMesh.ImportFromExternalModel(path, new IOGeometrySettings(), true, TextureArea.None).Single().VertexWeights;
+
+        // The faces name the vertices in the order of the file. The bones stay in their order, the last one first.
+        Assert.AreEqual("3:0.1053 2:0.1579 1:0.3158 0:0.4211", Describe(weights[0]));
+        Assert.AreEqual("4:0.4211 3:0.3158 2:0.1579 1:0.1053", Describe(weights[1]));
+        Assert.AreEqual("4:0.2500 3:0.2500 2:0.2500 1:0.2500", Describe(weights[2]));
+        Assert.AreEqual("4:0.0973 3:0.2006 2:0.2006 0:0.5015", Describe(weights[3]));
+    }
+
     [TestMethod]
     public void AnAnimationIsReadAsTheGoldenSays()
         => VerifyModel("Animated", ModelFiles.WriteAnimated(_folder), new IOGeometrySettings { ProcessGeometry = false, ProcessAnimations = true });
@@ -189,7 +203,7 @@ public sealed class ModelImportTests
             Line("  positions " + string.Join(' ', mesh.VertexPositions.Select(static value => V(value, 3))));
             Line("  normals " + string.Join(' ', mesh.VertexNormals.Select(static value => V(value, 3))));
             Line("  colors " + string.Join(' ', mesh.VertexColors.Select(static value => V(value, 3))));
-            Line("  weights " + string.Join(" | ", mesh.VertexWeights.Select(static weight => string.Join(' ', weight.Index.Zip(weight.Weight, static (bone, value) => I(bone) + ":" + F(value))))));
+            Line("  weights " + string.Join(" | ", mesh.VertexWeights.Select(Describe)));
 
             foreach (WadPolygon polygon in mesh.Polys)
             {
@@ -205,6 +219,9 @@ public sealed class ModelImportTests
         void Line(string line)
             => text.Append(line).Append('\n');
     }
+
+    private static string Describe(VertexWeight weight)
+        => string.Join(' ', weight.Index.Zip(weight.Weight, static (bone, value) => I(bone) + ":" + F(value)));
 
     private static string Name(Texture? texture)
         => texture?.Image is { } image ? string.Create(CultureInfo.InvariantCulture, $"{image.Width}x{image.Height}") : "none";

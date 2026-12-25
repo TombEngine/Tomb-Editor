@@ -592,6 +592,38 @@ namespace TombLib.Wad
             return model;
         }
 
+        // Takes the bones that hold a vertex most, in the order in which the model has them, so that their strengths add up to 1.
+        private static VertexWeight StrongestWeights(List<KeyValuePair<int, float>> bones)
+        {
+            var weight = new VertexWeight();
+
+            // Discard weights below threshold, which may have been added by smooth pass.
+            // Threshold is approximately equal to lowest possible 8-bit value (1 / 255).
+            var strongest = bones
+                .Select((bone, place) => (Index: bone.Key, Strength: bone.Value, Place: place))
+                .Where(bone => !(bone.Strength < 0.004f))
+                .OrderByDescending(bone => bone.Strength)
+                .Take(weight.Index.Length)
+                .OrderBy(bone => bone.Place)
+                .ToList();
+
+            for (int i = 0; i < strongest.Count; i++)
+            {
+                weight.Index[i] = strongest[i].Index;
+                weight.Weight[i] = strongest[i].Strength;
+            }
+
+            float total = weight.Weight[0] + weight.Weight[1] + weight.Weight[2] + weight.Weight[3];
+
+            if (total != 0.0f)
+            {
+                for (int i = 0; i < weight.Weight.Length; i++)
+                    weight.Weight[i] /= total;
+            }
+
+            return weight;
+        }
+
         public static List<WadMesh> ImportFromExternalModel(string fileName, IOGeometrySettings settings, bool mergeIntoOne, TextureArea placeholderTexture)
         {
             if (placeholderTexture.TextureIsUnavailable) 
@@ -656,46 +688,7 @@ namespace TombLib.Wad
                     tmpCol.AddRange(tmpMesh.Colors.Select(v => v.To3()));
 
                 if (tmpMesh.Weights.Count == tmpMesh.Positions.Count)
-                    tmpWgt.AddRange(tmpMesh.Weights.Select(v =>
-                    {
-                        var weight = new VertexWeight();
-
-                        int addedCount = 0;
-
-                        for (int w = 0; w < v.Count; w++)
-                        {
-                            // Maximum bone weight count reached, exit conversion process.
-                            if (addedCount >= weight.Index.Length)
-                                break;
-
-                            var value = v.ElementAt(w).Value;
-
-                            // Discard weights below threshold, which may have been added by smooth pass.
-                            // Threshold is approximately equal to lowest possible 8-bit value (1 / 255).
-                            if (value < 0.004f)
-                                continue;
-
-                            weight.Index[addedCount] = v.ElementAt(w).Key;
-                            weight.Weight[addedCount] = value;
-
-                            addedCount++;
-                        }
-
-                        // Normalize weights.
-
-                        float total = weight.Weight[0] + weight.Weight[1] + weight.Weight[2] + weight.Weight[3];
-                        if (total == 0.0f)
-                        {
-                            for (int w = 0; w < 4; w++)
-                                weight.Weight[w] = 0.0f;
-                            return weight;
-                        }
-
-                        for (int w = 0; w < 4; w++)
-                            weight.Weight[w] /= total;
-
-                        return weight;
-                    }));
+                    tmpWgt.AddRange(tmpMesh.Weights.Select(StrongestWeights));
 
                 foreach (var tmpSubmesh in tmpMesh.Submeshes)
                     foreach (var tmpPoly in tmpSubmesh.Value.Polygons)
