@@ -20,16 +20,16 @@ public static class TombEditorObjectsServiceCollectionExtensions
     public static IServiceCollection AddTombEditorObjects(this IServiceCollection services)
     {
         services.TryAddScoped<GhostBlockPlacing>();
+        services.TryAddScoped<ObjectColors>();
+        services.TryAddScoped<ObjectDeletion>();
+        services.TryAddScoped<ObjectPlacing>();
+        services.TryAddScoped<ObjectRemoval>();
+        services.TryAddScoped<ObjectSearch>();
+        services.TryAddScoped<ObjectTransforms>();
 
         return services
             .AddScopedWithEditor(static editor => new GhostBlockShapeEdit(editor))
-            .AddScopedWithEditor(static editor => new ObjectColors(editor))
-            .AddScopedWithEditor(static editor => new ObjectDeletion(editor))
             .AddScopedWithEditor(static editor => new ObjectLuaProperties(editor))
-            .AddScopedWithEditor(static editor => new ObjectPlacing(editor))
-            .AddScopedWithEditor(static editor => new ObjectPropertyEdit(editor))
-            .AddScopedWithEditor(static editor => new ObjectRemoval(editor))
-            .AddScopedWithEditor(static editor => new ObjectSearch(editor))
-            .AddScopedWithEditor(static editor => new ObjectTransforms(editor));
+            .AddScopedWithEditor(static editor => new ObjectPropertyEdit(editor));
     }
 }

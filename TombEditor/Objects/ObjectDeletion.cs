@@ -2,14 +2,25 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Notifications;
 using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 
 namespace TombEditor.Objects;
 
 /// <summary>Deletes objects of the level with the triggers that point at them. It asks nothing.</summary>
-/// <param name="editor">The editor.</param>
-public sealed class ObjectDeletion(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+/// <param name="removal">Takes the objects out of their rooms.</param>
+public sealed class ObjectDeletion(
+    LevelSession session,
+    EditorUndoManager history,
+    ISelectionService selection,
+    INotificationService notifications,
+    ObjectRemoval removal)
 {
     /// <summary>Deletes objects, as one undo step.</summary>
     /// <param name="objects">The objects. A group stands for its members.</param>
@@ -20,19 +31,17 @@ public sealed class ObjectDeletion(Editor editor)
         if (objects.Count == 0)
             return;
 
-        int pointingTriggers = announceTriggers ? DeletionNotice.CountForObjects(editor.Level, objects) : 0;
+        int pointingTriggers = announceTriggers ? DeletionNotice.CountForObjects(session.Level, objects) : 0;
 
         if (recordUndo)
-            ObjectsDeletionStep.Capture(editor.UndoManager, [.. objects]).Push();
-
-        var removal = editor.Service<ObjectRemoval>();
+            ObjectsDeletionStep.Capture(history, [.. objects]).Push();
 
         foreach (ObjectInstance instance in objects)
         {
             if (instance is ObjectGroup group)
             {
                 // The group is deselected as a whole, so that no member is selected on the way.
-                editor.Service<ISelectionService>().Forget(group);
+                selection.Forget(group);
 
                 foreach (PositionBasedObjectInstance member in group.ToList())
                     removal.Remove(member);
@@ -44,6 +53,6 @@ public sealed class ObjectDeletion(Editor editor)
         }
 
         if (announceTriggers)
-            DeletionNotice.Report(editor, pointingTriggers, inOtherRooms: false, DeletionNotice.CountPointable(objects));
+            DeletionNotice.Report(notifications, pointingTriggers, inOtherRooms: false, DeletionNotice.CountPointable(objects));
     }
 }

@@ -2,6 +2,7 @@
 
 using System;
 using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Rooms;
 using TombLib.LevelData;
 
@@ -13,10 +14,12 @@ namespace TombEditor.Objects;
 /// <param name="rebuild">Builds the geometry of a room again.</param>
 public sealed class ObjectRemoval(ILevelDocument document, Action<Room> relight, Action<Room> rebuild)
 {
-    /// <summary>Initializes a new instance of the <see cref="ObjectRemoval"/> class for the level of an editor.</summary>
-    /// <param name="editor">The editor.</param>
-    public ObjectRemoval(Editor editor)
-        : this(editor.Service<ILevelDocument>(), editor.UpdateRoomLighting, editor.Service<RoomRebuild>().Rebuild)
+    /// <summary>Initializes a new instance of the <see cref="ObjectRemoval"/> class.</summary>
+    /// <param name="document">The document of the level, which announces what changed.</param>
+    /// <param name="lighting">Lights the room of a removed light again.</param>
+    /// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+    public ObjectRemoval(ILevelDocument document, ILevelLighting lighting, RoomRebuild roomRebuild)
+        : this(document, lighting.UpdateRoom, roomRebuild.Rebuild)
     { }
 
     /// <summary>Removes an object.</summary>
