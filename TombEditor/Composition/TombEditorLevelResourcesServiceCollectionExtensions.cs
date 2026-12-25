@@ -20,10 +20,10 @@ public static class TombEditorLevelResourcesServiceCollectionExtensions
     {
         services.TryAddScoped<ImportedGeometryFiles>();
         services.TryAddScoped<LevelWadFiles>();
+        services.TryAddScoped<RoomGeometryFiles>();
         services.TryAddScoped<WadAndCatalogFiles>();
 
         return services
-            .AddScopedWithEditor(static editor => new ResourceReplacement(editor))
-            .AddScopedWithEditor(static editor => new RoomGeometryFiles(editor));
+            .AddScopedWithEditor(static editor => new ResourceReplacement(editor));
     }
 }
