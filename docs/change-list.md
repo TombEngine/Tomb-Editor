@@ -63,6 +63,7 @@ is here; changes that only an agent sees are summed up at the end.
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| fix | Raising or lowering an area with a diagonal wall in it: when the room became taller, the solid half of the wall stayed, and the wall was cut in two at the old height (#723) | The whole wall moves with the floor or ceiling, as a square wall does |
 | fix | Shape tools (ramp, pyramid, pipes and so on) and the terrain tool: while you dragged with the mouse, some heights did not come back when the mouse did. With Alt, a detached half of a diagonal step stayed down (or up on a ceiling), and so did the floor that a ceiling had pushed down. An extra split that the drag had just made jumped to height 0 | What you see depends only on where the mouse is now. Back at the start, everything is as it was before the drag |
 | fix | Several rows selected in the object list: only one object was selected | All are selected, moved and deleted together, with one undo |
 | fix | Objects, sectors and rooms could not be pasted | They can, also in another window and after the first one was closed. A pasted flyby camera gets the next number |

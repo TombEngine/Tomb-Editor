@@ -333,7 +333,8 @@ It applies to whole-face QA/WS edits on selections larger than 1x1.
   - both: move all four corners, so the step is kept;
   - none: today's behaviour.
 - If moving only the step half would break the step rule, move the whole sector instead.
-- **Diagonal walls:** only the floor half can connect. When it does, its apex moves. The wall half moves with it only if that is needed to keep floor below ceiling (`FixHeights`).
+- **Diagonal walls:** only the floor half can connect. When it does, the wall half moves with it, as a full wall moves with the floor around it (#723). Left behind, it would cut the wall in two at the old
+  height when the floor is lowered or the ceiling raised.
 - **Selection border:** neighbours outside the selection never count, because they do not move. Sectors connected through portals are left out for now (single room).
 - **Sectors without a split:** unchanged.
 - **Edge and corner arrows, smooth edits (Alt), the terrain, dome and slope tools:** unchanged. Only whole-face key and drag raises use the plan.

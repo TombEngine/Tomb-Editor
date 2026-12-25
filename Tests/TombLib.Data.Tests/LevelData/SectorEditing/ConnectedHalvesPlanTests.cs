@@ -94,7 +94,7 @@ public class ConnectedHalvesPlanTests
     }
 
     [TestMethod]
-    public void TheOpenHalfOfADiagonalWallFollowsTheFloorAroundIt_AndTheSolidHalfStays()
+    public void TheOpenHalfOfADiagonalWallFollowsTheFloorAroundIt_AndTheSolidHalfMovesWithIt()
     {
         Room room = CreateRoom();
         var row = new RectangleInt2(2, 3, 4, 3);
@@ -105,9 +105,40 @@ public class ConnectedHalvesPlanTests
 
         ConnectedHalvesPlan plan = Raise(room, row, SectorVerticalPart.QA, Click);
 
-        Assert.AreEqual(ConnectedHalfMove.StepHalf, plan.MoveOf(3, 3), "The solid half meets the west floor at the same height, but a wall is no floor to follow.");
-        AssertHalves(wall.Floor, main: 0, step: Click, "the diagonal wall");
+        Assert.AreEqual(ConnectedHalfMove.WholeSurface, plan.MoveOf(3, 3), "The open half meets the east floor; the solid half goes with it as a full wall does.");
+        AssertHalves(wall.Floor, main: Click, step: Click, "the diagonal wall");
         AssertFlat(room, new RectangleInt2(4, 3, 4, 3), Click, "the floor the open half faces");
+    }
+
+    [TestMethod]
+    [DataRow(SectorVerticalPart.QA, 1)]
+    [DataRow(SectorVerticalPart.QA, -1)]
+    [DataRow(SectorVerticalPart.WS, 1)]
+    [DataRow(SectorVerticalPart.WS, -1)]
+    public void ARoomWithDiagonalWallsInItsCorners_LooksAfterARaiseAsIfItHadBeenBuiltAtThatHeight(SectorVerticalPart surface, int direction)
+    {
+        const int Presses = 8;
+        int change = direction * Click;
+
+        Room raised = CreateRoomWithDiagonalWalls();
+        var inside = new RectangleInt2(1, 1, RoomSize - 2, RoomSize - 2);
+
+        for (int press = 0; press < Presses; press++)
+            Raise(raised, inside, surface, change);
+
+        Room built = CreateRoomWithDiagonalWalls();
+
+        foreach (VectorInt2 position in new SectorRegion(inside).SectorsWidened())
+        {
+            Sector sector = built.Sectors[position.X, position.Y];
+
+            if (surface == SectorVerticalPart.QA)
+                sector.Floor.SetHeight(Presses * change);
+            else
+                sector.Ceiling.SetHeight(Room.DefaultHeight + Presses * change);
+        }
+
+        CollectionAssert.AreEqual(Triangles(built), Triangles(raised), "No step may be left at a diagonal wall.");
     }
 
     [TestMethod]
@@ -250,6 +281,42 @@ public class ConnectedHalvesPlanTests
 
         Assert.IsTrue(ConnectedHalvesPlan.Apply(sector, SectorVerticalPart.QA, ConnectedHalfMove.WholeSurface, Click));
         Assert.AreEqual(Click, sector.Floor.Min);
+    }
+
+    // A room with a diagonal wall in each corner, the solid half in the corner, and a line of two diagonal walls that stand free in the middle.
+    private static Room CreateRoomWithDiagonalWalls()
+    {
+        Room room = CreateRoom();
+        const int Last = RoomSize - 2;
+
+        foreach ((int x, int z, DiagonalSplit split) in new[]
+        {
+            (1, 1, DiagonalSplit.XnZn), (Last, 1, DiagonalSplit.XpZn), (1, Last, DiagonalSplit.XnZp), (Last, Last, DiagonalSplit.XpZp),
+            (3, 3, DiagonalSplit.XnZn), (4, 3, DiagonalSplit.XpZn)
+        })
+        {
+            Sector sector = room.Sectors[x, z];
+            sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = split;
+            sector.Ceiling.DiagonalSplit = split;
+        }
+
+        return room;
+    }
+
+    // The triangles that the room is drawn with, in an order of their own.
+    private static List<string> Triangles(Room room)
+    {
+        room.BuildGeometry();
+
+        IList<Vector3> points = room.RoomGeometry.VertexPositions;
+        var triangles = new List<string>();
+
+        for (int i = 0; i < points.Count; i += 3)
+            triangles.Add($"{points[i]} {points[i + 1]} {points[i + 2]}");
+
+        triangles.Sort(System.StringComparer.Ordinal);
+        return triangles;
     }
 
     private static Room CreateRoom()
