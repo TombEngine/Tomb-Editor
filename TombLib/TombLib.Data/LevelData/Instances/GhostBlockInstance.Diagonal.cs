@@ -185,6 +185,22 @@ public partial class GhostBlockInstance
         Ceiling = WithoutSplit(Ceiling);
     }
 
+    /// <summary>
+    /// Takes the diagonal of the floor or the ceiling off the ghost block, with a wall half, which stands in both. The other surface keeps its step; what a wall half leaves there without a step is no
+    /// diagonal any more.
+    /// </summary>
+    /// <param name="floor">Whether to take the diagonal off the floor instead of the ceiling.</param>
+    public void RemoveDiagonal(bool floor)
+    {
+        SectorSurface other = GetOffsets(!floor);
+
+        if (HasWallHalf && other.GetStepRise() == (0, 0))
+            SetOffsets(!floor, WithoutSplit(other));
+
+        _hasWallHalf = false;
+        SetOffsets(floor, WithoutSplit(GetOffsets(floor)));
+    }
+
     /// <inheritdoc />
     public override void Transform(RectTransformation transformation, VectorInt2 oldRoomSize)
     {

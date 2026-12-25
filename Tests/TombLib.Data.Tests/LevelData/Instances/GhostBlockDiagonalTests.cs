@@ -104,6 +104,37 @@ public class GhostBlockDiagonalTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TheDiagonalOfOneSurfaceIsRemovedAlone_AndAWallFromBoth(bool floor)
+    {
+        SectorSurface corners = new() { XnZp = Click, XpZp = 2 * Click, XpZn = 3 * Click, XnZn = 4 * Click };
+        GhostBlockInstance ghostBlock = Place(static _ => { }, corners, corners);
+
+        ghostBlock.SetDiagonalWall();
+        ghostBlock.RemoveDiagonal(floor);
+
+        Assert.IsFalse(ghostBlock.HasWallHalf || ghostBlock.HasDiagonal);
+        Assert.AreEqual(corners, ghostBlock.Floor);
+        Assert.AreEqual(corners, ghostBlock.Ceiling);
+
+        ghostBlock.SetDiagonalStep(floor: true);
+        ghostBlock.SetDiagonalStep(floor: false);
+        SectorSurface other = floor ? ghostBlock.Ceiling : ghostBlock.Floor;
+        ghostBlock.RemoveDiagonal(floor);
+
+        Assert.AreEqual(DiagonalSplit.None, (floor ? ghostBlock.Floor : ghostBlock.Ceiling).DiagonalSplit);
+        Assert.AreEqual(other, floor ? ghostBlock.Ceiling : ghostBlock.Floor, "The step of the other surface stays.");
+
+        // The wall takes the diagonal of the step that is left and hides one half of it.
+        ghostBlock.SetDiagonalWall();
+        ghostBlock.RemoveDiagonal(floor);
+
+        Assert.IsFalse(ghostBlock.HasWallHalf);
+        Assert.AreEqual(other, floor ? ghostBlock.Ceiling : ghostBlock.Floor, "The step comes back when the wall is gone.");
+    }
+
+    [TestMethod]
     public void EachHalfHasThreeHandles_AndAWallHalfHasNone()
     {
         GhostBlockInstance ghostBlock = Place(static _ => { }, default, default);

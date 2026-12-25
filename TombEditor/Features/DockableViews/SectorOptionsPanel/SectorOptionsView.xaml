@@ -48,10 +48,11 @@
 				Background="{Binding FloorColor, Converter={StaticResource VectorToBrushConverter}}"
 				Command="{Binding SetFloorCommand}"
 				Style="{DynamicResource ButtonWithIconOnly}"
-				ToolTip="{editor:CommandToolTip SetFloor}">
+				ToolTip="{editor:CommandToolTip SetFloor, OtherKey=GhostSetFloorTooltip, OtherWhen=ActsOnGhostBlock}">
 				<i:Interaction.Triggers>
 					<i:EventTrigger EventName="MouseEnter">
 						<i:InvokeCommandAction Command="{Binding SetSectorColoringInfoPriorityCommand}" CommandParameter="{x:Static rendering:SectorColoringType.Trigger}" />
+						<i:InvokeCommandAction Command="{Binding UpdateGhostBlockTargetCommand}" />
 					</i:EventTrigger>
 				</i:Interaction.Triggers>
 				<Image x:Name="butFloor_Image" Source="{Binding FloorIconSource}" />
@@ -62,10 +63,11 @@
 				Background="{Binding FloorColor, Converter={StaticResource VectorToBrushConverter}}"
 				Command="{Binding SetCeilingCommand}"
 				Style="{DynamicResource ButtonWithIconOnly}"
-				ToolTip="{editor:CommandToolTip SetCeiling}">
+				ToolTip="{editor:CommandToolTip SetCeiling, OtherKey=GhostSetCeilingTooltip, OtherWhen=ActsOnGhostBlock}">
 				<i:Interaction.Triggers>
 					<i:EventTrigger EventName="MouseEnter">
 						<i:InvokeCommandAction Command="{Binding SetSectorColoringInfoPriorityCommand}" CommandParameter="{x:Static rendering:SectorColoringType.Trigger}" />
+						<i:InvokeCommandAction Command="{Binding UpdateGhostBlockTargetCommand}" />
 					</i:EventTrigger>
 				</i:Interaction.Triggers>
 				<Image x:Name="butCeiling_Image" Source="{Binding CeilingIconSource}" />
@@ -287,7 +289,7 @@
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<i:Interaction.Triggers>
 				<i:EventTrigger EventName="MouseEnter">
-					<i:InvokeCommandAction Command="{Binding UpdateDiagonalTargetCommand}" />
+					<i:InvokeCommandAction Command="{Binding UpdateGhostBlockTargetCommand}" />
 				</i:EventTrigger>
 			</i:Interaction.Triggers>
 			<!--  The longest text needs a little more than its third of a panel at the smallest width.  -->

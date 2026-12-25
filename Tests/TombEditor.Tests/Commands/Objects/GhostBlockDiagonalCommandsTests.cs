@@ -50,6 +50,67 @@ public class GhostBlockDiagonalCommandsTests
     }
 
     [TestMethod]
+    [DataRow("SetFloor", "SetDiagonalFloorStep")]
+    [DataRow("SetFloor", "SetDiagonalWall")]
+    [DataRow("SetCeiling", "SetDiagonalCeilingStep")]
+    [DataRow("SetCeiling", "SetDiagonalWall")]
+    public void APlainButtonTakesTheDiagonalOffTheGhostBlocksThatWereSelectedLast(string plain, string diagonal)
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        GhostBlockInstance first = Add(editor, 4, 4);
+        GhostBlockInstance second = Add(editor, 5, 4);
+        Sector drawn = editor.Level.Rooms[0].Sectors[2, 2];
+        editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(new RectangleInt2(2, 2, 2, 2)) };
+        HostedCommands.GetCommand(diagonal, editor).Execute(null);
+        Sector stepped = drawn.Clone();
+        editor.UndoManager.Selection.SelectObjects([first, second]);
+        HostedCommands.GetCommand(diagonal, editor).Execute(null);
+        Assert.IsTrue(first.HasDiagonal && second.HasDiagonal);
+        editor.UndoManager.ClearAll();
+
+        HostedCommands.GetCommand(plain, editor).Execute(null);
+
+        Assert.IsFalse(first.HasDiagonal || first.HasWallHalf || second.HasDiagonal || second.HasWallHalf);
+        AssertDrawnShape(stepped, drawn, "The drawn sector stays.");
+
+        editor.UndoManager.Undo();
+
+        Assert.IsTrue(first.HasDiagonal && second.HasDiagonal);
+        Assert.AreEqual(diagonal == "SetDiagonalWall", first.HasWallHalf);
+        Assert.IsFalse(editor.UndoManager.UndoPossible, "It was one undo step.");
+
+        editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(new RectangleInt2(2, 2, 3, 2)) };
+        HostedCommands.GetCommand(plain, editor).Execute(null);
+
+        Assert.IsTrue(first.HasDiagonal, "The sectors were selected last.");
+        Assert.AreEqual(DiagonalSplit.None, (plain == "SetFloor" ? drawn.Floor : drawn.Ceiling).DiagonalSplit);
+    }
+
+    [TestMethod]
+    [DataRow("SetFloor", "SetDiagonalCeilingStep", "The floor of")]
+    [DataRow("SetCeiling", "SetDiagonalFloorStep", "The ceiling of")]
+    public void APlainButtonWithoutADiagonalToRemoveChangesNothing_AndTheUserIsTold(string plain, string diagonal, string start)
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        GhostBlockInstance ghostBlock = Add(editor, 4, 4);
+        Sector drawn = editor.Level.Rooms[0].Sectors[2, 2];
+        editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(new RectangleInt2(2, 2, 2, 2)) };
+        HostedCommands.GetCommand("SetDiagonalWall", editor).Execute(null);
+        editor.SelectedObject = ghostBlock;
+        HostedCommands.GetCommand(diagonal, editor).Execute(null);
+        editor.UndoManager.ClearAll();
+        var messages = new List<string>();
+        editor.EditorEventRaised += raised => messages.AddRange(raised is Editor.MessageEvent message ? [message.Message] : []);
+
+        HostedCommands.GetCommand(plain, editor).Execute(null);
+
+        Assert.IsTrue(ghostBlock.HasDiagonal);
+        Assert.AreEqual(SectorType.Wall, drawn.Type);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        StringAssert.StartsWith(messages.Single(), start);
+    }
+
+    [TestMethod]
     public void AnEditOfSeveralGhostBlocksIsOneUndoStep()
     {
         using Editor editor = UndoTestSupport.CreateEditor();
@@ -168,6 +229,9 @@ public class GhostBlockDiagonalCommandsTests
         Assert.AreEqual(place, camera.Position);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
+
+    private static void AssertDrawnShape(Sector expected, Sector actual, string message)
+        => Assert.AreEqual((expected.Type, expected.Floor, expected.Ceiling), (actual.Type, actual.Floor, actual.Ceiling), message);
 
     private static GhostBlockInstance Add(Editor editor, int x, int z)
     {

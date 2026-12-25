@@ -64,7 +64,7 @@ public partial class SectorOptionsViewModel : ObservableObject
     [ObservableProperty] private bool supportsBeetleCheckpoint;
     [ObservableProperty] private bool supportsTriggerTriggerer;
 
-    /// <summary>Whether the diagonal buttons act on the selected ghost block instead of the selected sectors; their tooltips say so.</summary>
+    /// <summary>Whether the diagonal buttons and the plain ones for the floor and the ceiling act on the selected ghost block instead of the selected sectors; their tooltips say so.</summary>
     [ObservableProperty] private bool actsOnGhostBlock;
 
     [ObservableProperty] private ImageSource triggerTriggererIcon = TriggerTriggererIconTR4;
@@ -179,7 +179,7 @@ public partial class SectorOptionsViewModel : ObservableObject
 
     // A click that selects the sectors or the ghost block that are selected already changes the target without an event, so the buttons ask when the mouse comes to them.
     [RelayCommand]
-    private void UpdateDiagonalTarget()
+    private void UpdateGhostBlockTarget()
         => ActsOnGhostBlock = GhostBlockDiagonalCommands.IsTarget(_editor);
 
     [RelayCommand]

@@ -68,7 +68,7 @@ Tomb Editor - new features:
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
  * Added diagonal steps whose two halves cross in the middle of the sector. The new wall beyond the crossing has a texture of its own.
  * Added ghost blocks on diagonal walls. They move the floor and ceiling in front of the wall.
- * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected.
+ * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected. The Floor and Ceiling buttons remove them.
  * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.

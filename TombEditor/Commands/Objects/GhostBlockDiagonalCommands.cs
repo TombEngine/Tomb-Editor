@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Selection;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
 namespace TombEditor.Commands.Objects;
@@ -62,6 +63,25 @@ internal static class GhostBlockDiagonalCommands
     /// <param name="ghostBlocks">The ghost blocks. Those without a diagonal stay as they are.</param>
     public static void Remove(Editor editor, IReadOnlyList<GhostBlockInstance> ghostBlocks)
         => Edit(editor, [.. ghostBlocks.Where(static ghostBlock => ghostBlock.HasDiagonal)], static ghostBlock => ghostBlock.RemoveDiagonal());
+
+    /// <summary>
+    /// Makes the floor or the ceiling of the selected ghost blocks plain, as the same button does it with a drawn sector: it takes off the diagonal step there, or the wall half. Tells the user when
+    /// there is neither.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="floor">Whether the floors become plain instead of the ceilings.</param>
+    public static void MakePlain(Editor editor, bool floor)
+    {
+        GhostBlockInstance[] split = [.. GetSelected(editor).Where(ghostBlock => (floor ? ghostBlock.Floor : ghostBlock.Ceiling).DiagonalSplit != DiagonalSplit.None)];
+
+        if (split.Length == 0)
+        {
+            editor.SendMessage($"The {(floor ? "floor" : "ceiling")} of the selected ghost block has no diagonal to remove. To change the sectors, select them first.", PopupType.Info);
+            return;
+        }
+
+        Edit(editor, split, ghostBlock => ghostBlock.RemoveDiagonal(floor));
+    }
 
     /// <summary>Gets the ghost blocks that a context menu acts on: every selected one when the one under the mouse is selected, and otherwise that one alone.</summary>
     /// <param name="editor">The editor.</param>

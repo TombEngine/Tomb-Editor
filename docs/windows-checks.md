@@ -1610,7 +1610,8 @@ By hand, in Tomb Editor:
 3. Raise one half with Q or Y until it is past the other at both ends: it stops there.
 4. Place a ghost block on a plain floor and select it. The tooltips of the diagonal buttons name the ghost block. Press the button for the
    floor step three times and the one for the wall once: the step appears, turns twice, then half of the sector is a wall. The drawn sector
-   does not change. Each press is one undo.
+   does not change. Each press is one undo. The buttons "Set floor" and "Set ceiling" take the step or the wall off again, and their tooltips
+   say so.
 5. Move the handles of both halves with the arrow and with the keys. Turn and remove the diagonal in the context menu.
 6. Copy the ghost block to another sector, and turn and mirror the room: the diagonal goes with it.
 7. Open the level in version 2.0: it opens, and the ghost blocks show their four corners.

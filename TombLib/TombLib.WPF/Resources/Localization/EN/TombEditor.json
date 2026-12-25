@@ -284,6 +284,8 @@
         "CeilingStepTooltip": "Set or rotate diagonal ceiling step",
         "DiagonalWall": "Diag wall",
         "DiagonalWallTooltip": "Set or rotate diagonal wall",
+        "GhostSetFloorTooltip": "Remove the diagonal step or wall from the floor of the selected ghost block",
+        "GhostSetCeilingTooltip": "Remove the diagonal step or wall from the ceiling of the selected ghost block",
         "GhostFloorStepTooltip": "Set or rotate the diagonal floor step of the selected ghost block",
         "GhostCeilingStepTooltip": "Set or rotate the diagonal ceiling step of the selected ghost block",
         "GhostDiagonalWallTooltip": "Set or rotate the diagonal wall of the selected ghost block"

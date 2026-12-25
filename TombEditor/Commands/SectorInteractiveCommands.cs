@@ -17,8 +17,8 @@ internal static class SectorInteractiveCommands
     /// <param name="table">The command table.</param>
     public static void AddTo(InteractiveCommandTable table)
     {
-        table.Add("SetFloor", "Set floor", CommandType.Sectors, args => SetKind(args, SectorKind.Floor));
-        table.Add("SetCeiling", "Set ceiling", CommandType.Sectors, args => SetKind(args, SectorKind.Ceiling));
+        table.Add("SetFloor", "Set floor", CommandType.Sectors, args => SetPlain(args, SectorKind.Floor));
+        table.Add("SetCeiling", "Set ceiling", CommandType.Sectors, args => SetPlain(args, SectorKind.Ceiling));
         table.Add("SetWall", "Set wall", CommandType.Sectors, args => SetKind(args, SectorKind.Wall));
         table.Add("SetBox", "Set box sector property", CommandType.Sectors, args => SetFlag(args, SectorFlag.Box));
         table.Add("SetDeath", "Set death sector property", CommandType.Sectors, args => SetFlag(args, SectorFlag.Death));
@@ -41,6 +41,17 @@ internal static class SectorInteractiveCommands
     /// <param name="kind">What they are set to.</param>
     public static void SetKind(CommandArgs args, SectorKind kind)
         => SectorSelectionArguments.Run(args, (services, selected) => services.SetKind(new SetSectorKindArguments(selected.Room, selected.Area, kind, selected.Cells)));
+
+    /// <summary>Makes the selected sectors plain floors or ceilings, or takes the diagonal there off the selected ghost blocks when they are the last selection.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    /// <param name="kind">The floor or the ceiling.</param>
+    public static void SetPlain(CommandArgs args, SectorKind kind)
+    {
+        if (GhostBlockDiagonalCommands.IsTarget(args.Editor))
+            GhostBlockDiagonalCommands.MakePlain(args.Editor, floor: kind == SectorKind.Floor);
+        else
+            SetKind(args, kind);
+    }
 
     /// <summary>Toggles a flag of the selected sectors.</summary>
     /// <param name="args">The arguments of the command.</param>
