@@ -17,7 +17,7 @@ phases and a design that the owner approves first.
 | 4 | Ghost blocks on diagonal walls | small | yes | done |
 | 5 | Ghost blocks that are diagonal steps or walls themselves | medium | yes | done |
 | 6 | Fog in the 3D view | medium | yes | after the engine rules |
-| 7 | Animated textures in the 3D view | medium | yes | after the engine rules |
+| 7 | Animated textures in the 3D view | medium | yes | the first feature of Tomb Editor after `Editor.cs` is gone |
 | 8 | Position keyframes for every mesh | medium here, small in the engine | not yet: the engine has no support | backlog (owner decision, 2026-12-22) |
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now | with the detail geometry, if at all |
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | yes | after the refactor of `EditorActions` |
@@ -149,7 +149,16 @@ again for each step of the animation; the rest of the room stays as it is. Two p
 
 The 3D view draws only when something changes today. With this option on it draws all the time, so it is a toggle, it stops
 when the window is not active, and it is off by default. The matching of a face to its animated set is code of the compilers
-(`TexturePacking`) and must be shared, or the preview and the game will disagree.
+(`TexturePacking`) and must be shared, or the preview and the game will disagree about what moves.
+
+**For the user** (decided by the owner, 2026-12-25):
+
+- One toggle, "Animate textures", beside the other show and hide buttons of the 3D view, in the View menu and as a command. Off by default, so nobody
+  gets movement without asking, and remembered like the others.
+- It draws only when a picture changes, and pauses when the editor is in the background or no animated face is in view.
+- **A rough preview is enough.** Use the speed that the level stores (frames per second, scroll speed) where there is one, and one typical speed where
+  the game takes it from its script. No tables of speeds per engine and no reading of scripts.
+- Pictures for agents stay still.
 
 ## 8. Position keyframes for every mesh
 
@@ -254,5 +263,5 @@ From the open issues and from what is missing next to the ideas above.
 
 1. The faults of the agent bridge review, and the import fault of item 2.
 2. The engine rules, as planned. Items 1, 2 and 3 can run beside it, because they touch other files.
-3. Fog (6), animated textures (7). Diagonal ghost blocks (4 and 5) are done.
+3. Animated textures (7) right after `Editor.cs` is gone, because that work changes the 3D view; fog (6) later. Diagonal ghost blocks (4 and 5) are done.
 4. The refactor of `Room`, then the items that wait for it.
