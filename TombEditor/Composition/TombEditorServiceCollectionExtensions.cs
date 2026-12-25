@@ -110,6 +110,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorCommandHost()
             .AddTombEditorCommandGroups()
             .AddTombEditorSurfaces()
+            .AddTombEditorViews()
             .AddTombEditorCommandPalette(paletteRecentsFile ?? TombEditorUserData.PaletteRecentsFile)
             .AddTombEditorKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile)
             .AddTombEditorAgent(AgentInstance.CreateBridgeName(AgentTools.TombEditorId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);

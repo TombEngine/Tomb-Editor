@@ -7,7 +7,6 @@ using DarkUI.WPF.AvalonDock;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
 using TombEditor.Commands.LevelFiles;
-using TombEditor.Features.Dialogs;
 using TombEditor.LevelFiles;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
@@ -29,10 +28,8 @@ using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
 using TombEditor.Notifications;
-using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
-using TombEditor.Viewport;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -168,12 +165,7 @@ public partial class MainWindow : Window, IShellCommands
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
         SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
 
-        _panel3D = new Panel3D(
-            services.GetRequiredService<ILevelSessionHost>(),
-            services.GetRequiredService<IViewportService>(),
-            services.GetRequiredService<ISectorColoring>(),
-            services.GetRequiredService<CameraRequests>(),
-            (instance, owner) => ObjectWindows.Edit(_editor, instance, owner));
+        _panel3D = services.GetRequiredService<Func<Editor, Panel3D>>()(editor);
 
         if (initializeViewports)
             _panel3D.InitializeRendering();
