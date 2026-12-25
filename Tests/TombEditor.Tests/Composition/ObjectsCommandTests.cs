@@ -16,6 +16,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LuaProperties;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
@@ -918,6 +919,61 @@ public class ObjectsCommandTests
             ObjectEditResult raw = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ocb = 8 })).ReadValue<ObjectEditResult>()!;
 
             Assert.IsTrue(raw.Object.Item!.NgFlags!.GlassTransparency, "A raw OCB still works and reads back by name.");
+        });
+    }
+
+    // By hand the palette and the color command color a room sprite in every version that has them, whatever the game makes of it.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR3)]
+    [DataRow(TRVersion.Game.TR3X)]
+    public void TheTintOfARoomSpriteIsSetWithItsFrame_AndUndoneInOneStep(TRVersion.Game game)
+    {
+        WithRig(rig =>
+        {
+            LevelSettings settings = rig.Editor.Level.Settings;
+
+            settings.GameVersion = game;
+
+            var wad = new Wad2 { GameVersion = game };
+            var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
+
+            sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red) });
+            sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Black) });
+            wad.SpriteSequences.Add(sequence.Id, sequence);
+            settings.Wads.Insert(0, InMemoryWad.Create(wad));
+
+            var sprite = new SpriteInstance { Sequence = 1 };
+
+            rig.Editor.SelectedRoom.AddObject(rig.Editor.Level, sprite);
+
+            string before = rig.Dump();
+            CommandRunResult run = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, sprite), spriteFrame = 1, color = new { r = 1.5f, g = 0.5f, b = 0.25f } }));
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+
+            ObjectEditResult edited = run.ReadValue<ObjectEditResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "spriteFrame", "color" }, edited.Changed.ToArray());
+            Assert.AreEqual((1, new Vector3(1.5f, 0.5f, 0.25f)), (sprite.Frame, sprite.Color));
+
+            rig.Editor.UndoManager.Undo();
+            Assert.AreEqual((0, Vector3.One), (sprite.Frame, sprite.Color));
+            Assert.AreEqual(before, rig.Dump());
+
+            rig.Editor.UndoManager.Redo();
+            Assert.AreEqual((1, new Vector3(1.5f, 0.5f, 0.25f)), (sprite.Frame, sprite.Color));
+
+            CommandRunResult tooBright = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, sprite), color = new { r = 3.0f, g = 1.0f, b = 1.0f } }));
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, tooBright.Outcome, tooBright.Message);
+
+            // The wads need not have the picture for its color to change.
+            settings.Wads.RemoveAt(0);
+            run = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, sprite), color = new { r = 1.0f, g = 1.0f, b = 1.0f } }));
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+            Assert.AreEqual(Vector3.One, sprite.Color);
         });
     }
 

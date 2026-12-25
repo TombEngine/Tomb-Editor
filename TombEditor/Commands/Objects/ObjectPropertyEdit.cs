@@ -24,7 +24,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     private static readonly string[] s_moveableValues = ["ocb", "codeBits", "invisible", "clearBody", "color"];
     private static readonly string[] s_staticValues = ["ocb", "ngFlags", "color", "scale"];
     private static readonly string[] s_soundSourceValues = ["soundId", "soundName", "playMode"];
-    private static readonly string[] s_spriteValues = ["spriteSequence", "spriteFrame"];
+    private static readonly string[] s_spriteValues = ["spriteSequence", "spriteFrame", "color"];
     private static readonly string[] s_memoValues = ["text", "alwaysDisplay"];
     private static readonly string[] s_portalValues = ["opacity", "mirror", "reflectLara", "reflectMoveables", "reflectStatics", "reflectSprites", "reflectLights"];
 
@@ -251,6 +251,23 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         int sequence = arguments.SpriteSequence ?? sprite.Sequence;
         int frame = arguments.SpriteFrame ?? (sequence == sprite.Sequence ? sprite.Frame : 0);
 
+        if (arguments.SpriteSequence is not null || arguments.SpriteFrame is not null)
+            CheckSprite(sequence, frame);
+
+        Vector3? color = arguments.Color is { } tint ? CheckColor(sprite, tint) : null;
+        var changed = new List<string>();
+
+        changed.AddIf("spriteSequence", sequence != sprite.Sequence);
+        changed.AddIf("spriteFrame", frame != sprite.Frame);
+        changed.AddIf("color", color is { } newColor && newColor != sprite.Color);
+
+        Change(sprite, changed, ObjectStateCaptures.Sprite(sprite), () => (sprite.Sequence, sprite.Frame, sprite.Color) = (sequence, frame, color ?? sprite.Color));
+
+        return changed;
+    }
+
+    private void CheckSprite(int sequence, int frame)
+    {
         // The ids of the wads are the numbers that objects.get answers for a sprite.
         WadSpriteSequence? found = editor.Level.Settings.WadGetAllSpriteSequences()
             .Where(pair => pair.Key.TypeId == sequence)
@@ -262,15 +279,6 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
         if (frame < 0 || frame >= found.Sprites.Count)
             throw new CommandInvalidArgumentsException($"Sprite sequence {sequence} has no frame {frame}; it has {found.Sprites.Count}, numbered from 0.");
-
-        var changed = new List<string>();
-
-        changed.AddIf("spriteSequence", sequence != sprite.Sequence);
-        changed.AddIf("spriteFrame", frame != sprite.Frame);
-
-        Change(sprite, changed, ObjectStateCaptures.Sprite(sprite), () => (sprite.Sequence, sprite.Frame) = (sequence, frame));
-
-        return changed;
     }
 
     private List<string> EditMemo(MemoInstance memo, EditObjectArguments arguments)

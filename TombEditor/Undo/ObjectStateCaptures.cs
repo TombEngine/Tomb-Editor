@@ -178,7 +178,7 @@ public static class ObjectStateCaptures
     /// <param name="sprite">The room sprite.</param>
     /// <returns>The capture.</returns>
     public static Func<ObjectState> Sprite(SpriteInstance sprite)
-        => () => ObjectState.Read(() => (sprite.Sequence, sprite.Frame), values => (sprite.Sequence, sprite.Frame) = values);
+        => () => ObjectState.Read(() => (sprite.Sequence, sprite.Frame, sprite.Color), values => (sprite.Sequence, sprite.Frame, sprite.Color) = values);
 
     /// <summary>Captures the text of a memo and whether it is always shown.</summary>
     /// <param name="memo">The memo.</param>

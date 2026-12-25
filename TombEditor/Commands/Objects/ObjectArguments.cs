@@ -186,7 +186,7 @@ public sealed record ColorStaticMeshesArguments(
 /// <param name="CodeBits">The activation code bits of a moveable.</param>
 /// <param name="Invisible">Whether a moveable starts invisible.</param>
 /// <param name="ClearBody">Whether the body of a moveable is cleared when it dies (no reflection in Tomb Engine).</param>
-/// <param name="Color">The tint of a moveable or a static mesh.</param>
+/// <param name="Color">The tint of a moveable, a static mesh or a room sprite.</param>
 /// <param name="Scale">The scale of a static mesh (Tomb Engine).</param>
 /// <param name="SoundId">The sound of a sound source, by its id.</param>
 /// <param name="SoundName">The sound of a sound source, by its name.</param>
@@ -218,7 +218,7 @@ public sealed record EditObjectArguments(
     [property: Description("Moveable: the five activation code bits as a number from 0 to 31 (bit 0 is the first switch; 31 means active from the start).")] int? CodeBits = null,
     [property: Description("Moveable: whether it starts invisible.")] bool? Invisible = null,
     [property: Description("Moveable: whether its body is cleared when it dies; in Tomb Engine this flag means no reflection.")] bool? ClearBody = null,
-    [property: Description("Moveable or static mesh: the tint, each component from 0 to 2 where 1 is the color of the model. Refused for a model that the game cannot tint (its meshes are lit by normals in the classic engines); Tomb Engine tints every moveable and static mesh.")] ColorValue? Color = null,
+    [property: Description("Moveable, static mesh or room sprite: the tint, each component from 0 to 2 where 1 is the color of the model or the picture. Refused for a model that the game cannot tint (its meshes are lit by normals in the classic engines); Tomb Engine tints every moveable and static mesh. The level keeps the tint of a sprite in every version with room sprites, but only TR3 draws it: TR1, TR2, TR1X and TR2X take one brightness from it, and TR3X draws the sprite without it.")] ColorValue? Color = null,
     [property: Description("Static mesh in Tomb Engine: the scale, greater than 0, where 1 is the size of the model. Other versions have no scale of their own (TRNG keeps it in the OCB flags).")] float? Scale = null,
     [property: Description("Sound source: the id of the sound, as the sound catalogs of the level number it. Give soundId or soundName, not both.")] int? SoundId = null,
     [property: Description("Sound source: the name of the sound in the sound catalogs of the level, case ignored, instead of its id.")] string? SoundName = null,
