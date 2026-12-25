@@ -1,7 +1,7 @@
 #nullable enable
 
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.Dialogs;

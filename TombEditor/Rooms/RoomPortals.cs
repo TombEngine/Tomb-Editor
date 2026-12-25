@@ -1,17 +1,30 @@
 #nullable enable
 
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Modes;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Rooms;
 
 /// <summary>The portals between rooms: a portal is made as one structure step of the undo history, and its opacity and its mirror are properties of the portal.</summary>
-/// <param name="editor">The editor whose level holds the rooms.</param>
-public sealed class RoomPortals(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="modes">Holds the action of the user, which a new portal ends.</param>
+/// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+public sealed class RoomPortals(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selection,
+    IModeService modes,
+    RoomRebuild roomRebuild)
 {
-    private readonly RoomRebuild _roomRebuild = new(editor);
-
     /// <summary>
     /// Makes a portal over an area of a room, also in the flip rooms of both rooms. A wall under the portal loses its extra splits, which would cover the other room.
     /// </summary>
@@ -22,29 +35,31 @@ public sealed class RoomPortals(Editor editor)
     /// <param name="resetSelection">Whether to end the action of the user and to select no sectors and no object, as the commands of the user do; the agent leaves them alone.</param>
     public void Create(Room room, RectangleInt2 area, PortalDirection direction, Room destination, bool resetSelection = true)
     {
-        using var undo = new RoomStructureUndoInstance(editor.UndoManager, [room, destination]);
+        using var undo = new RoomStructureUndoInstance(history, [room, destination]);
 
-        PortalInstance[] portals = [.. room.AddObject(editor.Level, new PortalInstance(area, direction, destination)).Cast<PortalInstance>()];
+        PortalInstance[] portals = [.. room.AddObject(session.Level, new PortalInstance(area, direction, destination)).Cast<PortalInstance>()];
 
         if (direction is not (PortalDirection.Floor or PortalDirection.Ceiling))
             ClearSplits(room, area);
 
         foreach (Room portalRoom in portals.Select(static portal => portal.Room).Distinct())
-            _roomRebuild.Rebuild(portalRoom);
+            roomRebuild.Rebuild(portalRoom);
 
         foreach (PortalInstance portal in portals)
-            editor.ObjectChange(portal, ObjectChangeType.Add);
+            document.AnnounceObjectChange(portal, ObjectChangeType.Add);
 
         if (resetSelection)
         {
-            editor.Action = null;
-            editor.SelectedSectors = SectorSelection.None;
-            editor.SelectedObject = null;
-            editor.SelectedRooms = [editor.SelectedRoom];
+            modes.SetAction(null);
+            selection.SelectSectors(SectorSelection.None);
+            selection.SelectObject(null);
+
+            if (selection.Room is { } selected)
+                selection.SelectRooms([selected]);
         }
 
-        editor.RoomSectorPropertiesChange(room);
-        editor.RoomSectorPropertiesChange(destination);
+        document.AnnounceRoomSectorPropertiesChange(room);
+        document.AnnounceRoomSectorPropertiesChange(destination);
 
         undo.Push();
     }
@@ -55,22 +70,22 @@ public sealed class RoomPortals(Editor editor)
     public void SetOpacity(PortalInstance portal, PortalOpacity opacity)
     {
         if (portal.Opacity != opacity)
-            editor.UndoManager.PushPortalPropertiesChanged(portal);
+            history.PushPortalPropertiesChanged(portal);
 
         portal.Opacity = opacity;
-        _roomRebuild.Rebuild(portal.Room);
-        editor.RoomGeometryChange(portal.Room);
-        editor.ObjectChange(portal, ObjectChangeType.Change);
+        roomRebuild.Rebuild(portal.Room);
+        document.AnnounceRoomGeometryChange(portal.Room);
+        document.AnnounceObjectChange(portal, ObjectChangeType.Change);
     }
 
     /// <summary>Makes a portal a classic mirror, or a portal without an effect when it is one.</summary>
     /// <param name="portal">The portal.</param>
     public void ToggleClassicMirror(PortalInstance portal)
     {
-        editor.UndoManager.PushPortalPropertiesChanged(portal);
+        history.PushPortalPropertiesChanged(portal);
 
         portal.Effect = portal.Effect == PortalEffectType.ClassicMirror ? PortalEffectType.None : PortalEffectType.ClassicMirror;
-        editor.ObjectChange(portal, ObjectChangeType.Change);
+        document.AnnounceObjectChange(portal, ObjectChangeType.Change);
     }
 
     private static void ClearSplits(Room room, RectangleInt2 area)

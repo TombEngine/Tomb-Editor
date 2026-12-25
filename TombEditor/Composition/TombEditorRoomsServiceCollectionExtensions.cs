@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Rooms;
 
 namespace TombEditor.Composition;
@@ -17,19 +18,20 @@ public static class TombEditorRoomsServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorRooms(this IServiceCollection services)
     {
+        services.TryAddScoped<AdjoiningRooms>();
+        services.TryAddScoped<NewRooms>();
+        services.TryAddScoped<RoomDeletion>();
+        services.TryAddScoped<RoomMoves>();
+        services.TryAddScoped<RoomPortals>();
+        services.TryAddScoped<RoomRebuild>();
+
         return services
-            .AddScopedWithEditor(static editor => new AdjoiningRooms(editor))
             .AddScopedWithEditor(static editor => new FlipRooms(editor))
             .AddScopedWithEditor(static editor => new LockedRooms(editor))
             .AddScopedWithEditor(static editor => new MatchingRooms(editor))
-            .AddScopedWithEditor(static editor => new NewRooms(editor))
             .AddScopedWithEditor(static editor => new RoomCropping(editor))
-            .AddScopedWithEditor(static editor => new RoomDeletion(editor))
             .AddScopedWithEditor(static editor => new RoomMerging(editor))
-            .AddScopedWithEditor(static editor => new RoomMoves(editor))
             .AddScopedWithEditor(static editor => new RoomNames(editor))
-            .AddScopedWithEditor(static editor => new RoomPortals(editor))
-            .AddScopedWithEditor(static editor => new RoomRebuild(editor))
             .AddScopedWithEditor(static editor => new RoomSplitting(editor))
             .AddScopedWithEditor(static editor => new RoomTransforms(editor));
     }

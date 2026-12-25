@@ -16,10 +16,11 @@ namespace TombEditor.Rooms;
 /// <param name="rebuild">Builds the geometry of a room again.</param>
 public sealed class RoomMoves(ILevelDocument document, Action<Room> rebuild)
 {
-    /// <summary>Initializes a new instance of the <see cref="RoomMoves"/> class for the rooms of an editor.</summary>
-    /// <param name="editor">The editor.</param>
-    public RoomMoves(Editor editor)
-        : this(editor.Service<ILevelDocument>(), editor.Service<RoomRebuild>().Rebuild)
+    /// <summary>Initializes a new instance of the <see cref="RoomMoves"/> class.</summary>
+    /// <param name="document">The document of the level, which announces what changed.</param>
+    /// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+    public RoomMoves(ILevelDocument document, RoomRebuild roomRebuild)
+        : this(document, roomRebuild.Rebuild)
     { }
 
     /// <summary>Moves rooms, and rebuilds the ones that a portal connects across the edge of the moved rooms.</summary>

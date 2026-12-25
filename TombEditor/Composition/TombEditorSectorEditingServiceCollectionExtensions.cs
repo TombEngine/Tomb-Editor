@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.SectorEditing;
 
 namespace TombEditor.Composition;
@@ -17,7 +18,8 @@ public static class TombEditorSectorEditingServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorSectorEditing(this IServiceCollection services)
     {
-        return services
-            .AddScopedWithEditor(static editor => new SectorGestures(editor));
+        services.TryAddScoped<SectorGestures>();
+
+        return services;
     }
 }

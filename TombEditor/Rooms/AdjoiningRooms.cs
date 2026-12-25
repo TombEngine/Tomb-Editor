@@ -2,19 +2,34 @@
 
 using System.Threading.Tasks;
 using TombEditor.Commands;
+using TombEditor.Documents;
 using TombEditor.SectorEditing;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Rooms;
 
 /// <summary>Makes a room at a side of a room, connected by a portal, as one structure step of the undo history.</summary>
-/// <param name="editor">The editor whose level holds the rooms, and whose settings say whether the new room gets a grid and a name with its place.</param>
-public sealed class AdjoiningRooms(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selectionService">The selection of the user, which moves to the new room.</param>
+/// <param name="settings">The settings, which say whether the new room gets a grid and a name with its place.</param>
+/// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+/// <param name="newRooms">Gives the walls of a new room a grid.</param>
+public sealed class AdjoiningRooms(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selectionService,
+    ISettings settings,
+    RoomRebuild roomRebuild,
+    NewRooms newRooms)
 {
-    private readonly RoomRebuild _roomRebuild = new(editor);
-
     /// <summary>Makes the room. It takes the light and the flags of the room that it is at.</summary>
     /// <param name="room">The room.</param>
     /// <param name="selection">The sectors that the new room is at, or no sectors for the whole room.</param>
@@ -31,7 +46,7 @@ public sealed class AdjoiningRooms(Editor editor)
     {
         SectorSelection inside = Check(room, selection, direction);
 
-        using var undo = new RoomStructureUndoInstance(editor.UndoManager, [room]);
+        using var undo = new RoomStructureUndoInstance(history, [room]);
 
         var plan = AdjoiningRoomPlan.At(room, selection.Bounds, inside, direction, depth);
 
@@ -40,29 +55,29 @@ public sealed class AdjoiningRooms(Editor editor)
 
         Room newRoom = MakeRoom(room, plan, direction);
 
-        if (grid && editor.Settings.Get(GeneralSettings.GridNewRoom) && plan.WallArea.Size.X > 0 && plan.WallArea.Size.Y > 0)
-            editor.Service<NewRooms>().GridWalls(newRoom, plan.WallArea);
+        if (grid && settings.Get(GeneralSettings.GridNewRoom) && plan.WallArea.Size.X > 0 && plan.WallArea.Size.Y > 0)
+            newRooms.GridWalls(newRoom, plan.WallArea);
 
-        editor.RoomListChange();
+        document.AnnounceRoomListChange();
 
         // The new portal is in the flip room too, so its geometry changes as well.
         Parallel.Invoke(
-            () => _roomRebuild.Rebuild(newRoom),
-            () => _roomRebuild.Rebuild(room),
+            () => roomRebuild.Rebuild(newRoom),
+            () => roomRebuild.Rebuild(room),
             () =>
             {
                 if (room.AlternateOpposite is { } flipRoom)
-                    _roomRebuild.Rebuild(flipRoom);
+                    roomRebuild.Rebuild(flipRoom);
             });
 
-        if (select && (editor.SelectedRoom == room || editor.SelectedRoom == room.AlternateOpposite))
+        if (select && (selectionService.Room == room || selectionService.Room == room.AlternateOpposite))
         {
-            editor.SelectedRoom = newRoom;
+            selectionService.SelectRooms([newRoom]);
         }
         else
         {
-            editor.RoomSectorPropertiesChange(room);
-            editor.RoomSectorPropertiesChange(newRoom);
+            document.AnnounceRoomSectorPropertiesChange(room);
+            document.AnnounceRoomSectorPropertiesChange(newRoom);
         }
 
         undo.Push();
@@ -89,14 +104,14 @@ public sealed class AdjoiningRooms(Editor editor)
         if (!AdjoiningRoomPlan.TouchesWall(room, inside.Bounds, direction))
             throw new CommandRefusedException("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
 
-        FreeRoomSlots.Require(editor.Level, 1);
+        FreeRoomSlots.Require(session.Level, 1);
 
         return inside;
     }
 
     private Room MakeRoom(Room room, AdjoiningRoomPlan plan, PortalDirection direction)
     {
-        Level level = editor.Level;
+        Level level = session.Level;
         var newRoom = new Room(level, plan.Size.X, plan.Size.Y, level.Settings.DefaultAmbientLight, "", plan.Height);
         int slot = level.AssignRoomToFree(newRoom);
 
@@ -112,7 +127,7 @@ public sealed class AdjoiningRooms(Editor editor)
         newRoom.Properties.FlagOutside = room.Properties.FlagOutside;
         newRoom.Properties.FlagHorizon = room.Properties.FlagHorizon;
 
-        if (editor.Settings.Get(InterfaceSettings.GenerateRoomDescriptions))
+        if (settings.Get(InterfaceSettings.GenerateRoomDescriptions))
             newRoom.Name += " (dug " + plan.Place + ")";
 
         return newRoom;
