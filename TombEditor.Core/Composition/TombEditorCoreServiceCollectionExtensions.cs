@@ -58,7 +58,7 @@ public static class TombEditorCoreServiceCollectionExtensions
 
     /// <summary>
     /// Registers the notifications (one for the program): the messages for the user belong to no level, and the parts of the program that post them outlive a level or run before
-    /// the first one.
+    /// the first one. They are announced on the UI thread when the container has an <see cref="IUiDispatcher"/>.
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
