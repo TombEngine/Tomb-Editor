@@ -56,6 +56,9 @@ public partial class MainWindow : Window
         Closing += WindowClosing;
         WindowConfiguration.ConfigureWindow(this, new SettingsWindowPlacementStore(settings), "Main");
 
+        // The last chance for a change whose write failed: the place of a minimized window is not kept, so its closing need not write anything.
+        Closed += (_, _) => settings.Flush();
+
         // A move of the keyboard focus ends the run of edits that merge into one undo step.
         PreviewGotKeyboardFocus += (_, _) => _viewModel.EndEditRun();
 

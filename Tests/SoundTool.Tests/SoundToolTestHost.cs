@@ -26,7 +26,7 @@ internal sealed class SoundToolTestHost : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "soundtool-host-test-" + Guid.NewGuid().ToString("N"));
 
-    public SoundToolTestHost(SoundToolSettings? settings = null, string? agentBridgeName = null, bool agentEnabled = false, bool realDialogs = false)
+    public SoundToolTestHost(SoundToolSettings? settings = null, string? agentBridgeName = null, bool agentEnabled = false, bool realDialogs = false, ISoundToolSettingsStore? store = null)
     {
         Directory.CreateDirectory(_folder);
 
@@ -55,7 +55,7 @@ internal sealed class SoundToolTestHost : IDisposable
         // The theme service that the program registers before the tool (WPFInitializer.InitializeWPF), which the real dialogs take: made when they are, with a theme store in memory.
         services.AddSingleton(static _ => ThemingTestHost.Create());
         AgentBridgeName = agentBridgeName ?? "t" + Guid.NewGuid().ToString("N")[..20];
-        services.AddSoundTool(Settings, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
+        services.AddSoundTool(store ?? Settings, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
 
         // A dependency cycle through the factories of the program throws with its path instead of hanging the test run, as it hangs the start of the program.
         services.GuardFactoryCycles();

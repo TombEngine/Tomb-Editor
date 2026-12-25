@@ -221,7 +221,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | A new or copied event set could get the name of another one, for example the second copy of a set. Nodes and the engine then found only the first of them, and a new name for one moved the nodes of both | Each gets a name of its own: a new set the next free number, a copy "(copy)", "(copy 2)" and so on, as rooms do. Levels that have two sets of one name already open as before |
 | fix | "Replace object": a swap with only one object chosen left the old text in the emptied field and the old choices of what to compare | The emptied field asks for an object, and the choices are those of the object that is now the source |
 | fix | Two event sets with the same name counted as one when they differed only in the activators, in the "else" nodes, in the kind, size or lock of a node, or in the names of arguments. A pasted volume then took the set that was there, and in the built Tomb Engine level a volume could run the other set | They count as one only when everything in them is the same. A pasted volume brings its own set when it differs |
-| fix | An error in a file of the node catalogs dropped the rest of its nodes without a word. | The window of the event sets warns when it opens, with the name of the file and the reason; the log has the same. |
+| fix | An error in a file of the node catalogs dropped the rest of its nodes without a word | The window of the event sets warns when it opens, with the name of the file and the reason; the log has the same |
 
 ### Small sizes
 
@@ -487,6 +487,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | behaves differently | The file of a level or a wad got the access rights of its folder with every save | It keeps its own |
 | behaves differently | A sound catalog or an `.anim` file could be saved into a folder where you may change files but not create any. When the file had a second name (a hard link), the other name showed the change too | Saving needs the right to create a file in the folder, as for levels and wads before. The other name keeps the old content |
 | fix | SoundTool forgot its place when its window was on a monitor left of the main one or above it | The window opens where you left it, and comes back onto the screen when that monitor is gone |
+| fix | A setting of SoundTool that could not be written (another program held the file) was lost when the window was closed while it was minimized | It is written again when the window closes, as in WadTool |
 
 ## Undocked panels and several monitors
 
