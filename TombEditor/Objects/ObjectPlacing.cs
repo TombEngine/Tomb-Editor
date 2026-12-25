@@ -2,15 +2,27 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using TombEditor.Documents;
 using TombEditor.Lighting;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Objects;
 
 /// <summary>Puts objects with a position into a room, on the floor of a sector, with the ids that new objects get.</summary>
-/// <param name="editor">The editor.</param>
-public sealed class ObjectPlacing(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="lighting">Lights the rooms of changed lights again.</param>
+public sealed class ObjectPlacing(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selection,
+    ILevelLighting lighting)
 {
     /// <summary>Puts one object into a room. The caller records it.</summary>
     /// <param name="room">The room.</param>
@@ -21,16 +33,16 @@ public sealed class ObjectPlacing(Editor editor)
     public void Place(Room room, Vector2 sector, PositionBasedObjectInstance instance, bool relight = true, bool select = true)
     {
         instance.Position = room.GetFloorMidpointPosition(sector.X, sector.Y);
-        room.AddObject(editor.Level, instance);
+        room.AddObject(session.Level, instance);
 
         if (relight)
-            editor.UpdateRoomsLighting(LitRooms.Of(instance));
+            lighting.UpdateRooms(LitRooms.Of(instance));
 
-        NewObjectIds.Give(editor.Level, [instance]);
-        editor.ObjectChange(instance, ObjectChangeType.Add);
+        NewObjectIds.Give(session.Level, [instance]);
+        document.AnnounceObjectChange(instance, ObjectChangeType.Add);
 
         if (select)
-            editor.SelectedObject = instance;
+            selection.SelectObject(instance);
     }
 
     /// <summary>Puts the objects of a group into a room, as an undo step. They keep their places in the group.</summary>
@@ -47,18 +59,18 @@ public sealed class ObjectPlacing(Editor editor)
 
         foreach (PositionBasedObjectInstance member in group)
         {
-            room.AddObject(editor.Level, member);
-            NewObjectIds.Give(editor.Level, [member]);
-            additions.Add(new AddRemoveObjectUndoInstance(editor.UndoManager, member, true));
+            room.AddObject(session.Level, member);
+            NewObjectIds.Give(session.Level, [member]);
+            additions.Add(new AddRemoveObjectUndoInstance(history, member, true));
         }
 
         // The views know the objects before the selection names them.
-        editor.ObjectChange((ObjectInstance)group, ObjectChangeType.Add);
-        editor.UndoManager.Push(additions);
+        document.AnnounceObjectChange((ObjectInstance)group, ObjectChangeType.Add);
+        history.Push(additions);
 
         if (select)
-            editor.SelectedObject = group;
+            selection.SelectObject(group);
 
-        editor.UpdateRoomsLighting(LitRooms.Of(group));
+        lighting.UpdateRooms(LitRooms.Of(group));
     }
 }

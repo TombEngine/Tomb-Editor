@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Texturing;
 
 namespace TombEditor.Composition;
@@ -17,9 +18,10 @@ public static class TombEditorTexturingServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorTexturing(this IServiceCollection services)
     {
-        return services
-            .AddScopedWithEditor(static editor => new FaceTextureClicks(editor))
-            .AddScopedWithEditor(static editor => new FaceTexturing(editor))
-            .AddScopedWithEditor(static editor => new LevelTextureFiles(editor));
+        services.TryAddScoped<FaceTextureClicks>();
+        services.TryAddScoped<FaceTexturing>();
+        services.TryAddScoped<LevelTextureFiles>();
+
+        return services;
     }
 }

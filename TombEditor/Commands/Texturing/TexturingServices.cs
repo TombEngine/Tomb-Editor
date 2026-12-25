@@ -59,7 +59,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         => editor.Current;
 
     private FaceTexturing Faces
-        => new(Current);
+        => Current.Service<FaceTexturing>();
 
     private Level Level
         => Current.Level;
