@@ -597,7 +597,7 @@ namespace TombEditor
             Settings = settings;
 
             // The editor starts with its settings applied: the mode service selects the tool that they keep.
-            _messenger.Send(new SettingsAppliedMessage(UpdateKeyboardShortcuts: true, UpdateLayout: false, UpdateToolbarLayout: false));
+            _messenger.SendThroughSession(new SettingsAppliedMessage(UpdateKeyboardShortcuts: true, UpdateLayout: false, UpdateToolbarLayout: false), _sessions.Current);
             Level = level;
 
             // Make border wall grids, as in dxtre3d

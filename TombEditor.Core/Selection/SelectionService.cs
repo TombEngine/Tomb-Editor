@@ -18,6 +18,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
     private static readonly IReadOnlyList<ObjectInstance> s_noObjects = Array.Empty<ObjectInstance>();
 
     private readonly IMessenger _messenger;
+    private readonly LevelSession _session;
     private readonly Level _level;
 
     private State _state;
@@ -32,6 +33,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
     public SelectionService(IMessenger messenger, LevelSession session)
     {
         _messenger = messenger;
+        _session = session;
         _level = session.Level;
         _state = State.Initial with { Rooms = FindStartRoom(_level) is { } room ? Array.AsReadOnly(new[] { room }) : s_noRooms };
 
@@ -96,7 +98,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
         Volatile.Write(ref _state, current);
         KeepStartRoom(current.Rooms);
-        _messenger.Send(new RoomSelectionChangedMessage(previous.Rooms, current.Rooms));
+        _messenger.SendThroughSession(new RoomSelectionChangedMessage(previous.Rooms, current.Rooms), _session);
 
         if (previous.Sectors != SectorSelection.None)
             _messenger.Send(new SectorSelectionChangedMessage(previous.Sectors, SectorSelection.None));

@@ -79,7 +79,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
         level.ApplyNewLevelSettings(newSettings, changedObjects.Add);
 
-        _messenger.Send(new LevelSettingsAppliedMessage(previous, level.Settings, changes, changedObjects));
+        _messenger.SendThroughSession(new LevelSettingsAppliedMessage(previous, level.Settings, changes, changedObjects), _session);
         MarkChanged();
 
         // Last, so that the tools that react to it see the state that the messages before announced.

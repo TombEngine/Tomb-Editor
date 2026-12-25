@@ -18,7 +18,7 @@ namespace TombEditor.FileWatching;
 /// <remarks>
 /// It is a service of the level session: the scope of a session makes one, which watches the files of its level from then on, and it ends with the session, which drops a reload
 /// that was still on its way. It follows the lists of the settings when new settings are applied (<see cref="LevelSettingsAppliedMessage"/>) and when the level document announces
-/// a change of a list that asks for its files to be watched (<see cref="LoadedTexturesChangedMessage.WatchFiles"/> and the like, heard on the channel of the session).
+/// a change of a list that asks for its files to be watched (<see cref="LoadedTexturesChangedMessage.WatchFiles"/> and the like), both heard on the channel of the session.
 /// </remarks>
 public sealed class LevelFileWatcher : IDisposable
 {
@@ -43,7 +43,7 @@ public sealed class LevelFileWatcher : IDisposable
         _messenger = messenger;
         _post = dispatcher is null ? null : action => dispatcher.Post(action);
 
-        _messenger.Register<LevelFileWatcher, LevelSettingsAppliedMessage>(this, static (watcher, message) => watcher.FollowAppliedSettings(message));
+        _messenger.RegisterInSession<LevelFileWatcher, LevelSettingsAppliedMessage>(this, session, static (watcher, message) => watcher.FollowAppliedSettings(message));
         _messenger.RegisterInSession<LevelFileWatcher, LoadedTexturesChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
         _messenger.RegisterInSession<LevelFileWatcher, LoadedWadsChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
         _messenger.RegisterInSession<LevelFileWatcher, LoadedSoundCatalogsChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));

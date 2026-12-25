@@ -714,11 +714,17 @@ public partial class Editor
         switch (eventObj)
         {
             case ConfigurationChangedEvent configuration:
-                _messenger.Send(new SettingsAppliedMessage(configuration.UpdateKeyboardShortcuts, configuration.UpdateLayout, configuration.UpdateToolbarLayout));
+                _messenger.SendThroughSession(
+                    new SettingsAppliedMessage(configuration.UpdateKeyboardShortcuts, configuration.UpdateLayout, configuration.UpdateToolbarLayout),
+                    _sessions.Current);
+
                 break;
 
             case LevelCompilationCompletedEvent compiled:
-                _messenger.Send(new LevelCompiledMessage(new CompiledLevelCounts(compiled.BoxCount, compiled.OverlapCount, compiled.TextureCount)));
+                _messenger.SendThroughSession(
+                    new LevelCompiledMessage(new CompiledLevelCounts(compiled.BoxCount, compiled.OverlapCount, compiled.TextureCount)),
+                    _sessions.Current);
+
                 break;
         }
     }

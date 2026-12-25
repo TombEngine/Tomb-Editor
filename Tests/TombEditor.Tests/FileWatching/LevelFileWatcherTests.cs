@@ -321,7 +321,7 @@ public sealed class LevelFileWatcherTests
             => Host.Current!.Services.GetRequiredService<LevelFileWatcher>();
 
         public void Announce(LevelSettingsAppliedMessage message)
-            => _messenger.Send(message);
+            => _messenger.SendThroughSession(message, Host.Current);
 
         public void Dispose()
             => _services.Dispose();

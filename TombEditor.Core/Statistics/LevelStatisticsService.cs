@@ -47,7 +47,7 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
     /// <param name="settings">The settings, which tell whether the statistics bar is shown.</param>
     /// <param name="messenger">
     /// The messenger of the editor, on which the statistics are announced and the changes of the selected rooms, an apply of the settings (which may show the statistics bar)
-    /// and a compile of the level are heard.
+    /// and a compile of the level are heard, on the channel of the session.
     /// </param>
     public LevelStatisticsService(LevelSession session, ISelectionService selection, ISettings settings, IMessenger messenger)
     {
@@ -56,9 +56,9 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
         _settings = settings;
         _messenger = messenger;
 
-        _messenger.Register<LevelStatisticsService, RoomSelectionChangedMessage>(this, static (service, _) => service.Recount());
-        _messenger.Register<LevelStatisticsService, SettingsAppliedMessage>(this, static (service, _) => service.Recount());
-        _messenger.Register<LevelStatisticsService, LevelCompiledMessage>(this, static (service, message) => service.CompilationCompleted(message.Counts));
+        _messenger.RegisterInSession<LevelStatisticsService, RoomSelectionChangedMessage>(this, session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, SettingsAppliedMessage>(this, session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, LevelCompiledMessage>(this, session, static (service, message) => service.CompilationCompleted(message.Counts));
         RegisterChanges();
         Recount();
     }

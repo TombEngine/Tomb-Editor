@@ -184,12 +184,12 @@ public sealed class LevelStatisticsServiceTests
         ILevelStatistics statistics = rig.Open(level);
 
         rig.ShowStatistics(true);
-        rig.Messenger.Send(new SettingsAppliedMessage(UpdateKeyboardShortcuts: false, UpdateLayout: false, UpdateToolbarLayout: false));
+        rig.Messenger.SendThroughSession(new SettingsAppliedMessage(UpdateKeyboardShortcuts: false, UpdateLayout: false, UpdateToolbarLayout: false), rig.Host.Current);
         rig.PumpUntil(() => rig.Announced.Count == 1);
 
         Assert.AreEqual(1, statistics.Current.RoomCount, "Settings that show the statistics bar count the level.");
 
-        rig.Messenger.Send(new LevelCompiledMessage(s_compiled));
+        rig.Messenger.SendThroughSession(new LevelCompiledMessage(s_compiled), rig.Host.Current);
         rig.PumpUntil(() => rig.Announced.Count == 2);
 
         Assert.AreEqual(s_compiled, statistics.Current.Compiled);

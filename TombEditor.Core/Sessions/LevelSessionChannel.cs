@@ -9,6 +9,11 @@ namespace TombEditor.Sessions;
 /// registered without a channel, the views among them. So the state of the session has followed a change before any view hears of it, whatever order the messenger delivers
 /// the recipients of one send in, and the services of another session never hear it.
 /// </summary>
+/// <remarks>
+/// A service of a session registers on this channel only, also for a message that is not a change of the level (the applied settings, a compile). The messenger gives the place of a
+/// recipient that unregistered to the next one that registers, so a service that registered without a channel would leave its place, before the views, to whatever tool window
+/// opens after the next level, and that window would hear a change before the views do.
+/// </remarks>
 public static class LevelSessionChannel
 {
     /// <summary>
@@ -26,16 +31,18 @@ public static class LevelSessionChannel
         => messenger.Register<TRecipient, TMessage, Guid>(recipient, session.Id, handler);
 
     /// <summary>
-    /// Sends a change of the level of a session: on the channel of the session first, then to every recipient that registered without a channel.
+    /// Sends a message that the services of a session follow: on the channel of the session first, then to every recipient that registered without a channel.
     /// </summary>
     /// <typeparam name="TMessage">The type of the message, which selects its recipients.</typeparam>
     /// <param name="messenger">The messenger of the editor.</param>
-    /// <param name="message">The message of the change.</param>
-    /// <param name="session">The level session whose level changed.</param>
-    internal static void SendThroughSession<TMessage>(this IMessenger messenger, TMessage message, LevelSession session)
+    /// <param name="message">The message.</param>
+    /// <param name="session">The level session, or <see langword="null"/> before the first level, when no service hears the message.</param>
+    public static void SendThroughSession<TMessage>(this IMessenger messenger, TMessage message, LevelSession? session)
         where TMessage : class
     {
-        messenger.Send(message, session.Id);
+        if (session is not null)
+            messenger.Send(message, session.Id);
+
         messenger.Send(message);
     }
 }
