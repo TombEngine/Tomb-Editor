@@ -86,7 +86,7 @@ Paths are relative to `TombLib/TombLib.Data/` unless they start with a program n
 - Kind: error. Severity: minor. Proven. When: after. Effort: S.
 - Where: `GeometryIO/RoomGeometryExporter.cs:132`. The page name is base name + x + y only.
 - Failing input: a level with `a\tex.png` and `b\tex.png`. The second page overwrites the first, so the exported room shows wrong pictures.
-- Also: the warning at `:207` and `:274` says "TexturePage is set to 0", but the code sets 1.
+- Also: **Fixed.** The warning at `:207` and `:274` says "TexturePage is set to 0", but the code sets 1.
 - Suggestion: add a number to the name only when the base name is already in use.
 - Risk: low.
 

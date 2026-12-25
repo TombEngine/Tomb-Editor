@@ -61,6 +61,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Converting a TRNG project to Tomb Engine left out three corrections that a TR4 project gets: Lara bumped into the fire rope and ANIMATING12 to ANIMATING16, which have no collision in the old engine, and the turn switch kept the box of its key frames | The objects are the same as from a TR4 project. A project that was converted before keeps the wrong boxes until it is converted again |
 | fix | Converting a project with several wads to Tomb Engine gave objects of two wads the same slot, if Tomb Engine has none for them (ANIMATING33 and up). The one of the first wad stood in the level for both | Each of them has a slot of its own. An object that several wads have keeps one slot in all of them |
 | fix | A project with a motorbike or a jeep that was converted to Tomb Engine got no stopwatch for its load and save items | The stopwatch is added, as without a vehicle |
+| fix | "Export rooms" failed with "Value cannot be null" when a texture on a face crosses the border of a 256 pixel page of a picture. With a larger picture the face showed another part of it | The rooms are exported and a warning names the face. The face shows the page with the upper left corner of its texture |
 
 ### Rooms, objects and selection
 

@@ -201,12 +201,9 @@ namespace TombLib.GeometryIO
                                 if (textureArea2.TextureIsUnavailable || textureArea2.TextureIsInvisible)
                                     continue;
 
-                                int textureAreaPage = GetTextureAreaPage(textureArea1, textureArea2);
-                                if (textureAreaPage < 0)
-                                {
-                                    result.Warnings.Add(string.Format("Quad at ({0},{1}) in Room {2} has a texture that is beyond the 256px boundary. TexturePage is set to 0", x, z, room));
-                                    textureAreaPage = 1;
-                                }
+                                int textureAreaPage = GetTextureAreaPage(textureArea1, textureArea2, out bool crossesPageBorder);
+                                if (crossesPageBorder)
+                                    result.Warnings.Add(GetPageBorderWarning(room, x, z));
 
                                 var poly = new IOPolygon(IOPolygonShape.Quad);
                                 poly.Indices.Add(lastIndex + 0);
@@ -268,12 +265,10 @@ namespace TombLib.GeometryIO
                                 var textureArea = room.RoomGeometry.TriangleTextureAreas[i / 3];
                                 if (textureArea.TextureIsUnavailable || textureArea.TextureIsInvisible || textureArea.Texture == null)
                                     continue;
-                                int textureAreaPage = GetTextureAreaPage(textureArea, null);
-                                if (textureAreaPage < 0)
-                                {
-                                    result.Warnings.Add(string.Format("Triangle at ({0},{1}) in Room {2} has a texture that is beyond the 256px boundary. TexturePage is set to 0", x, z, room));
-                                    textureAreaPage = 1;
-                                }
+                                int textureAreaPage = GetTextureAreaPage(textureArea, null, out bool crossesPageBorder);
+                                if (crossesPageBorder)
+                                    result.Warnings.Add(GetPageBorderWarning(room, x, z));
+
                                 var poly = new IOPolygon(IOPolygonShape.Triangle);
                                 poly.Indices.Add(lastIndex);
                                 poly.Indices.Add(lastIndex + 1);
@@ -328,7 +323,13 @@ namespace TombLib.GeometryIO
             return result;
         }
 
-        private static int GetTextureAreaPage(TextureArea textureArea1, TextureArea? textureArea2)
+        private static string GetPageBorderWarning(Room room, int x, int z)
+        {
+            return string.Format("The face at ({0},{1}) in room {2} has a texture that crosses the border of a page of {3} pixels. The exported face does not show all of it.", x, z, room, SplitPageSize);
+        }
+
+        // An area that crosses the border of a page belongs to the page of its upper left corner, or to the nearest one if that corner is outside of the picture.
+        private static int GetTextureAreaPage(TextureArea textureArea1, TextureArea? textureArea2, out bool crossesPageBorder)
         {
             int width = textureArea1.Texture.Image.Width;
             int height = textureArea1.Texture.Image.Height;
@@ -343,10 +344,16 @@ namespace TombLib.GeometryIO
                     Rectangle2 pageRect = new RectangleInt2(xPage * SplitPageSize, yPage * SplitPageSize, (xPage + 1) * SplitPageSize, (yPage + 1) * SplitPageSize);
                     if(pageRect.Contains(textureRect))
                     {
+                        crossesPageBorder = false;
                         return yPage * numXPages + xPage;
                     }
                 }
-            return -1;
+
+            crossesPageBorder = true;
+
+            int cornerX = Math.Clamp((int)(textureRect.Start.X / SplitPageSize), 0, numXPages - 1);
+            int cornerY = Math.Clamp((int)(textureRect.Start.Y / SplitPageSize), 0, numYPages - 1);
+            return cornerY * numXPages + cornerX;
         }
     }
 }

@@ -40,6 +40,43 @@ public sealed class RoomGeometryExporterTests
         Golden.Verify(s_goldenFolder, "RoomExport" + (inWorldCoordinates ? ".World" : ".Rooms"), Describe(result));
     }
 
+    [TestMethod]
+    [DataRow(256, 256, 224, 32, 0, 0.875f, 0.125f, DisplayName = "A picture of one page, over its right border")]
+    [DataRow(256, 256, -32, 32, 0, -0.125f, 0.125f, DisplayName = "A picture of one page, over its left border")]
+    [DataRow(512, 512, 224, 32, 0, 0.875f, 0.125f, DisplayName = "Two pages beside each other")]
+    [DataRow(512, 512, 320, 224, 1, 0.25f, 0.875f, DisplayName = "Two pages below each other")]
+    [DataRow(512, 512, 224, 224, 0, 0.875f, 0.875f, DisplayName = "Four pages")]
+    [DataRow(512, 512, 480, 480, 3, 0.875f, 0.875f, DisplayName = "The last page, over the corner of the picture")]
+    public void AnAreaOverTheBorderOfAPageIsExportedWithAWarning(int width, int height, float x, float y, int page, float u, float v)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        Room room = builder.AddRoom("Hall", 4, 3).FloorCorners(2, 1, 256, 0, 0, 0).Room;
+        Level level = builder.Build();
+        TextureArea area = Area(new PlainTexture(level.Settings, "wood.png", width, height), x, y);
+
+        room.Sectors[1, 1].SetFaceTexture(SectorFace.Floor, area);
+        room.Sectors[2, 1].SetFaceTexture(SectorFace.Floor, area);
+        room.Sectors[2, 1].SetFaceTexture(SectorFace.Floor_Triangle2, area);
+        builder.Build();
+
+        RoomExportResult result = Export(level);
+
+        Assert.AreEqual(string.Empty, string.Join('\n', result.Errors));
+        Assert.AreEqual(
+            $"The face at (1,1) in room {room} has a texture that crosses the border of a page of 256 pixels. The exported face does not show all of it.\n" +
+            $"The face at (2,1) in room {room} has a texture that crosses the border of a page of 256 pixels. The exported face does not show all of it.\n" +
+            $"The face at (2,1) in room {room} has a texture that crosses the border of a page of 256 pixels. The exported face does not show all of it.",
+            string.Join('\n', result.Warnings));
+
+        IOMesh mesh = result.Model.Meshes.Single();
+        IOSubmesh submesh = mesh.Submeshes.Values.Single();
+
+        Assert.AreEqual(page, submesh.Material.Page, "The page with the upper left corner of the area.");
+        Assert.AreEqual(3, submesh.Polygons.Count);
+        Assert.AreEqual(new Vector2(u, v), new Vector2(mesh.UV.Min(static uv => uv.X), mesh.UV.Min(static uv => uv.Y)));
+        Assert.IsTrue(File.Exists(submesh.Material.Path), "The picture of the page is written.");
+    }
+
     private static Level CreateLevel()
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
