@@ -18,7 +18,6 @@ internal static class EditorSlotRegistrations
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddScopedWithEditor<T>(this IServiceCollection services, Func<Editor, T> create) where T : class
     {
-        services.TryAddScoped<EditorSlot>();
         services.TryAddScoped(provider => create(provider.GetRequiredService<EditorSlot>().Editor));
 
         return services;

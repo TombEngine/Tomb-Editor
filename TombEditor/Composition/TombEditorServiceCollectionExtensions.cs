@@ -130,6 +130,9 @@ public static class TombEditorServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorState(this IServiceCollection services)
     {
+        // The editor binds itself to the slot of each session it takes, also while no class asks for it.
+        services.TryAddScoped<EditorSlot>();
+
         return services
             .AddTombEditorMessenger()
             .AddTombEditorNotifications()

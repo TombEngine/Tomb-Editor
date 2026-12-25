@@ -93,4 +93,51 @@ public sealed class ResourceReplacementTests
                 folder.Delete(recursive: true);
             }
         });
+
+    [TestMethod]
+    public void AFileThatIsStillReadWhenAnotherLevelIsOpened_LeavesThatLevelAlone()
+        => StaUiThread.Run(() =>
+        {
+            Editor? previousEditor = Editor.Instance;
+            DirectoryInfo folder = Directory.CreateTempSubdirectory("ResourceReplacementTests");
+            ISettings settings = TestSettings.Quiet();
+            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent()).AddTombEditorState()
+                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            using var editor = new Editor(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher), settings, Level.CreateSimpleLevel(), EditorServices.From(services));
+
+            try
+            {
+                string path = Path.Combine(folder.FullName, "tiles.png");
+                var texture = new LevelTexture(editor.Level.Settings, Path.Combine(folder.FullName, "missing.png"));
+                var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                int heard = 0;
+
+                ImageC.CreateNew(256, 256).SaveToFile(path);
+                editor.Level.Settings.Textures.Add(texture);
+
+                EditorUndoManager firstHistory = editor.UndoManager;
+
+                Assert.IsTrue(editor.Service<ResourceReplacement>().Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, path, read.SetResult));
+
+                // The thread that reads waits for this one to show its message, so the other level is opened before the file is read.
+                editor.Level = Level.CreateSimpleLevel();
+                editor.HasUnsavedChanges = false;
+                services.GetRequiredService<IMessenger>().Register<LevelTexture, LoadedTexturesChangedMessage>(texture, (_, _) => heard++);
+
+                StaUiThread.Wait(read.Task, TimeSpan.FromSeconds(30));
+                KeyBindings.UiPump.WaitUntil(firstHistory.EnsureNoResourceChangePending, "the end of the replacement");
+
+                Assert.IsNull(texture.LoadException, "The file was read.");
+                Assert.AreEqual(0, heard, "The open level has no new texture.");
+                Assert.IsFalse(editor.HasUnsavedChanges);
+                Assert.IsFalse(firstHistory.UndoPossible, "The history of the first level ended with it.");
+                Assert.IsFalse(editor.UndoManager.UndoPossible);
+                Assert.IsTrue(editor.EnsureNoResourceChangePending());
+            }
+            finally
+            {
+                Editor.Instance = previousEditor;
+                folder.Delete(recursive: true);
+            }
+        });
 }

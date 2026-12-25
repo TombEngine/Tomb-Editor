@@ -1,8 +1,12 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using System.Numerics;
+using TombEditor.Documents;
 using TombEditor.Lighting;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 
@@ -11,8 +15,19 @@ namespace TombEditor.Objects;
 /// <summary>
 /// Turns, scales and moves objects of the level. What a drag calls while the mouse moves makes no undo step, because the drag is one; everything else is a step of its own.
 /// </summary>
-/// <param name="editor">The editor.</param>
-public sealed class ObjectTransforms(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="lighting">Lights the rooms of changed lights again.</param>
+/// <param name="placing">Puts an object into another room.</param>
+public sealed class ObjectTransforms(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selection,
+    ILevelLighting lighting,
+    ObjectPlacing placing)
 {
     /// <summary>Sets the angles of an object to zero. An object that does not turn is left alone.</summary>
     /// <param name="instance">The object.</param>
@@ -22,7 +37,7 @@ public sealed class ObjectTransforms(Editor editor)
         if (instance is not (IRotateableY or IRotateableYX or IRotateableYXRoll))
             return;
 
-        editor.UndoManager.PushObjectTransformed(instance);
+        history.PushObjectTransformed(instance);
 
         foreach (RotationAxis each in axis == RotationAxis.None ? [RotationAxis.X, RotationAxis.Y, RotationAxis.Roll] : new[] { axis })
             ObjectAngles.Set(instance, each, 0.0f);
@@ -37,14 +52,14 @@ public sealed class ObjectTransforms(Editor editor)
         if (instance is not (IScaleable or ISizeable))
             return;
 
-        editor.UndoManager.PushObjectTransformed(instance);
+        history.PushObjectTransformed(instance);
 
         if (instance is IScaleable scaleable)
             scaleable.Scale = scaleable.DefaultScale;
         else if (instance is ISizeable sizeable)
             sizeable.Size = sizeable.DefaultSize;
 
-        editor.ObjectChange(instance, ObjectChangeType.Change);
+        document.AnnounceObjectChange(instance, ObjectChangeType.Change);
     }
 
     /// <summary>Turns an object by an angle, as an undo step.</summary>
@@ -55,7 +70,7 @@ public sealed class ObjectTransforms(Editor editor)
     public void TurnBy(ObjectInstance instance, RotationAxis axis, float degrees, bool aroundGroup)
     {
         if (instance is PositionBasedObjectInstance positioned)
-            editor.UndoManager.PushObjectTransformed(positioned);
+            history.PushObjectTransformed(positioned);
 
         TurnTo(instance, axis, degrees + (ObjectAngles.Get(instance, axis) ?? 0.0f), 0.0f, aroundGroup);
     }
@@ -85,7 +100,7 @@ public sealed class ObjectTransforms(Editor editor)
     public void ScaleTo(IScaleable instance, float scale, double powersOf)
     {
         instance.Scale = ObjectSizes.LimitScale(scale, powersOf);
-        editor.ObjectChange(editor.SelectedObject, ObjectChangeType.Change);
+        TellSelectedChanged();
     }
 
     /// <summary>Gives an object a size while the user drags it, and tells that the selected object changed.</summary>
@@ -95,7 +110,7 @@ public sealed class ObjectTransforms(Editor editor)
     public void ResizeTo(ISizeable instance, Vector3 size, double step)
     {
         instance.Size = ObjectSizes.LimitSize(size, step);
-        editor.ObjectChange(editor.SelectedObject, ObjectChangeType.Change);
+        TellSelectedChanged();
     }
 
     /// <summary>Gives an object a position in its room while the user drags it.</summary>
@@ -119,7 +134,7 @@ public sealed class ObjectTransforms(Editor editor)
     /// <param name="distance">The distance.</param>
     public void MoveBy(PositionBasedObjectInstance instance, Vector3 distance)
     {
-        editor.UndoManager.PushObjectTransformed(instance);
+        history.PushObjectTransformed(instance);
         MoveTo(instance, instance.Position + distance, Vector3.Zero, true);
     }
 
@@ -131,18 +146,24 @@ public sealed class ObjectTransforms(Editor editor)
     {
         Room sourceRoom = instance.Room;
 
-        editor.UndoManager.PushObjectTransformed(instance);
-        sourceRoom.RemoveObject(editor.Level, instance);
-        editor.ObjectChange(instance, ObjectChangeType.Remove, sourceRoom);
-        editor.Service<ObjectPlacing>().Place(room, sector, instance, relight: false);
+        history.PushObjectTransformed(instance);
+        sourceRoom.RemoveObject(session.Level, instance);
+        document.AnnounceObjectChange(instance, ObjectChangeType.Remove, sourceRoom);
+        placing.Place(room, sector, instance, relight: false);
 
         if (instance is LightInstance)
-            editor.UpdateRoomsLighting([sourceRoom, room]);
+            lighting.UpdateRooms([sourceRoom, room]);
+    }
+
+    private void TellSelectedChanged()
+    {
+        if (selection.Object is { } selected)
+            document.AnnounceObjectChange(selected, ObjectChangeType.Change);
     }
 
     private void TellTransformed(ObjectInstance instance)
     {
-        editor.UpdateRoomsLighting(LitRooms.Of(instance));
-        editor.ObjectChange(instance, ObjectChangeType.Change);
+        lighting.UpdateRooms(LitRooms.Of(instance).OfType<Room>());
+        document.AnnounceObjectChange(instance, ObjectChangeType.Change);
     }
 }

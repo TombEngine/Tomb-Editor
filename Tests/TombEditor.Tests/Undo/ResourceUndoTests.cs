@@ -405,7 +405,7 @@ public class ResourceUndoTests
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
 
-        using var reload = StartPendingReload(editor, texture, files.CreateImage("new.png"));
+        using var reload = StartPendingReload(editor, context, texture, files.CreateImage("new.png"));
 
         // The files are replaced and the step is not pushed yet: undo does nothing, and the older step is untouched.
         Assert.IsFalse(editor.UndoManager.UndoPossible);
@@ -438,7 +438,7 @@ public class ResourceUndoTests
 
         editor.EditorEventRaised += events.Add;
 
-        using var reload = StartPendingReload(editor, texture, files.CreateImage("new.png"));
+        using var reload = StartPendingReload(editor, context, texture, files.CreateImage("new.png"));
 
         editor.Service<LevelTextureFiles>().RemoveAll();
         editor.Service<LevelTextureFiles>().Remove(texture);
@@ -983,15 +983,26 @@ public class ResourceUndoTests
         };
 
     // A replacement of the file of a texture that has replaced the file and waits in the background, with undo blocked.
-    private static PendingReload StartPendingReload(Editor editor, LevelTexture texture, string newPath)
+    // The context is the one of the thread that starts it, as on the thread of a window, so the push of the step goes there.
+    private static PendingReload StartPendingReload(Editor editor, SynchronizationContext context, LevelTexture texture, string newPath)
     {
         var reload = new PendingReload();
+        SynchronizationContext? previousContext = SynchronizationContext.Current;
 
-        editor.Service<ResourceReplacement>().Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, newPath, () =>
+        SynchronizationContext.SetSynchronizationContext(context);
+
+        try
         {
-            reload.Reached.Set();
-            reload.Release.Wait(TimeSpan.FromSeconds(10));
-        });
+            editor.Service<ResourceReplacement>().Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, newPath, () =>
+            {
+                reload.Reached.Set();
+                reload.Release.Wait(TimeSpan.FromSeconds(10));
+            });
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
 
         Assert.IsTrue(reload.Reached.Wait(TimeSpan.FromSeconds(10)));
         return reload;

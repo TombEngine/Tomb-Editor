@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Documents;
 using TombEditor.Lighting;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -12,8 +14,11 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Objects;
 
 /// <summary>Colors objects of the level.</summary>
-/// <param name="editor">The editor.</param>
-public sealed class ObjectColors(Editor editor)
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="lighting">Lights the rooms of changed lights again.</param>
+/// <param name="viewport">Hides the frame of the selection while the user tries out colors.</param>
+public sealed class ObjectColors(ILevelDocument document, EditorUndoManager history, ILevelLighting lighting, IViewportService viewport)
 {
     /// <summary>Gives an object a color, without an undo step.</summary>
     /// <param name="instance">The object. A group gives the color to each of its objects that can have one.</param>
@@ -36,7 +41,7 @@ public sealed class ObjectColors(Editor editor)
 
         Vector3 shown = instance.Color * 0.5f;
 
-        editor.ToggleHiddenSelection(true);
+        viewport.HideSelection(true);
 
         try
         {
@@ -48,7 +53,7 @@ public sealed class ObjectColors(Editor editor)
             if (picked is { } newColor)
             {
                 if (recordUndo && instance is PositionBasedObjectInstance positioned)
-                    editor.UndoManager.PushObjectPropertyChanged(positioned);
+                    history.PushObjectPropertyChanged(positioned);
 
                 Apply(instance, newColor * 2.0f);
             }
@@ -61,7 +66,7 @@ public sealed class ObjectColors(Editor editor)
         }
         finally
         {
-            editor.ToggleHiddenSelection(false);
+            viewport.HideSelection(false);
         }
     }
 
@@ -70,7 +75,7 @@ public sealed class ObjectColors(Editor editor)
         if (colored is not ObjectInstance instance)
             return;
 
-        editor.UpdateRoomsLighting(LitRooms.Of(instance));
-        editor.ObjectChange(instance, ObjectChangeType.Change);
+        lighting.UpdateRooms(LitRooms.Of(instance).OfType<Room>());
+        document.AnnounceObjectChange(instance, ObjectChangeType.Change);
     }
 }

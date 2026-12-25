@@ -5,6 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Documents;
+using TombEditor.Rooms;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -17,8 +20,17 @@ namespace TombEditor.Commands.Objects;
 /// and a memo, the faces, the mirror and the reflections of a portal, and the corners and the diagonal of a ghost block. Each value is checked against the kind of the object and the game version before anything
 /// changes, and the change is one undo step of the object.
 /// </summary>
-/// <param name="editor">The editor whose level holds the object.</param>
-internal sealed class ObjectPropertyEdit(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="roomRebuild">Builds the geometry of the room of a changed portal again.</param>
+/// <param name="ghostBlockShape">Changes the shape of a ghost block.</param>
+internal sealed class ObjectPropertyEdit(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    RoomRebuild roomRebuild,
+    GhostBlockShapeEdit ghostBlockShape)
 {
     // The values that each kind of object takes, by the names of the arguments.
     private static readonly string[] s_moveableValues = ["ocb", "codeBits", "invisible", "clearBody", "color"];
@@ -29,10 +41,10 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     private static readonly string[] s_portalValues = ["opacity", "mirror", "reflectLara", "reflectMoveables", "reflectStatics", "reflectSprites", "reflectLights"];
 
     private TRVersion.Game Version
-        => editor.Level.Settings.GameVersion;
+        => session.Level.Settings.GameVersion;
 
     private ObjectRules Rules
-        => editor.Level.Settings.Engine.Objects;
+        => session.Level.Settings.Engine.Objects;
 
     /// <summary>Changes the values of an object that the arguments give.</summary>
     /// <param name="target">The object.</param>
@@ -87,7 +99,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance sprite => EditSprite(sprite, arguments),
             MemoInstance memo => EditMemo(memo, arguments),
             PortalInstance portal => EditPortal(portal, arguments),
-            GhostBlockInstance ghostBlock => editor.Service<GhostBlockShapeEdit>().Apply(ghostBlock, arguments, triangles),
+            GhostBlockInstance ghostBlock => ghostBlockShape.Apply(ghostBlock, arguments, triangles),
             _ => throw new InvalidOperationException("Every kind with values is edited above.")
         };
     }
@@ -200,7 +212,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
     private List<string> EditSoundSource(SoundSourceInstance soundSource, EditObjectArguments arguments)
     {
-        LevelSettings settings = editor.Level.Settings;
+        LevelSettings settings = session.Level.Settings;
         int? soundId = null;
 
         if (arguments.SoundId is not null && arguments.SoundName is not null)
@@ -269,7 +281,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     private void CheckSprite(int sequence, int frame)
     {
         // The ids of the wads are the numbers that objects.get answers for a sprite.
-        WadSpriteSequence? found = editor.Level.Settings.WadGetAllSpriteSequences()
+        WadSpriteSequence? found = session.Level.Settings.WadGetAllSpriteSequences()
             .Where(pair => pair.Key.TypeId == sequence)
             .Select(static pair => pair.Value)
             .FirstOrDefault();
@@ -330,7 +342,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             return changed;
 
         // The step of the Toggle opacity commands and the portal window: the opacity, the effect and the reflections, and a rebuild of the room when the faces change.
-        editor.UndoManager.PushPortalPropertiesChanged(portal);
+        history.PushPortalPropertiesChanged(portal);
 
         portal.Opacity = arguments.Opacity ?? portal.Opacity;
         portal.Effect = effect;
@@ -343,11 +355,11 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
         if (changed.Contains("opacity") && portal.Room is { } room)
         {
-            room.Rebuild(editor.ShouldRelight, editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-            editor.RoomGeometryChange(room);
+            roomRebuild.Rebuild(room);
+            document.AnnounceRoomGeometryChange(room);
         }
 
-        editor.ObjectChange(portal, ObjectChangeType.Change);
+        document.AnnounceObjectChange(portal, ObjectChangeType.Change);
 
         return changed;
     }
@@ -358,9 +370,9 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         if (changed.Count == 0)
             return;
 
-        editor.UndoManager.Push(new ObjectStateUndoInstance(editor.UndoManager, instance, capture));
+        history.Push(new ObjectStateUndoInstance(history, instance, capture));
         apply();
-        editor.ObjectChange(instance, ObjectChangeType.Change);
+        document.AnnounceObjectChange(instance, ObjectChangeType.Change);
     }
 
     private short CheckOcb(int ocb, bool supported, string refusal)
