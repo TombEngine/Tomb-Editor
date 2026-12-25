@@ -552,6 +552,9 @@ real agent.
   TEN, TRNG (after a crash) and TR1X (#755). A TRNG project with FLEP and a virus scanner.
 - TRNG Community Edition: the page in New Project, Install from File, a level whose NG header says 1.3.0.7, a launch
   that patches nothing, Lua and IrisScript in the studio.
+- The notes for agents, at the end of the Game page, and in the level settings of Tomb Editor: is the font easy to read,
+  and does it follow the options of the script editor in TombIDE? What does Narrator say in the box? Escape at the
+  question about an outside change, when the page is left and when TombIDE closes, goes back to both texts.
 
 ### In a game
 
