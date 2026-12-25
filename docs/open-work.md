@@ -327,7 +327,8 @@ references](agents) list; the entries below are wider than one command.
   [feature-proposals.md](feature-proposals.md)).
 - **The checks and routes read a level with every flip map off** (`space.*`, `level.playability`, `level.check`), so an
   agent has to play a way that a flip map opens. An argument for the flip groups that are on would let them follow it.
-- **Checks that are missing** in `level.check`, found by eye in a level that an agent built:
+- **Checks that are missing** in `level.check`, found by eye in a level that an agent built. To be built soon (owner, 2026-12-25), once the notes
+  about the next level that an agent is building are in, so that one list covers both levels:
   - Steps below a quarter of a click between two floors that meet at the other corner, which draw a thin strip of wall texture (small;
     the most reliable of these).
   - Holes in models: edges that only one face uses. Grass, signs and curtains have them on purpose, so the check needs the volume that
