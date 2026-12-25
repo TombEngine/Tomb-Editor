@@ -17,8 +17,9 @@ measured files and sounds are in `docs/windows-report-12/`.
 3. **A `.prj` file for a real import.** There is none on the laptop; only the dialog could be opened (item 3).
 4. Part D is decided (section 14). Only the advice in 14.7 has no answer yet.
 5. Job 3 needs nothing: the raised corners are gone from the last version of the level (section "Job 3").
-6. **One name of TR5 is left to decide**: 344, "Grappling hook" is suggested (item 2.5). The owner keeps the names of
-   135 and 413. TR3 322 can stay as it is; BLINKING_LIGHT was not tried in a game (item 2.3).
+6. **One name of TR5 is left to decide**: 344, "Grappling hook" is suggested (item 2.5). An agent has to check
+   TombEngine first. The owner keeps the names of 135 and 413. TR3 322 can stay as it is; BLINKING_LIGHT was not tried
+   in a game (item 2.3).
 7. The three sounds in doubt are decided: the owner listened to them (item 2.6).
 8. TR5 can only be looked at in TombEngine, because no engine for it is on the laptop. TR4 486 and TR5 276 and 324
    are in no original level here.
@@ -82,6 +83,9 @@ To change in the catalogs, after the decisions of the owner:
 - TR2 sound 317 CRUNCH1: 513 instead of 642.
 - TR5 344: the name "Grappling hook" instead of "Crossbow bolt" (suggested). The slot stays.
 - Nothing for TR2 210, TR5 135 and TR5 413.
+
+**For the agent, asked by the owner:** before TR5 344 is renamed, check the source code of TombEngine too, whether the
+new name can affect existing levels. What is known so far, and what to look at, is in item 2.5.
 
 To change in the sound pack of TombEngine: the recordings of 679 and 682 are swapped.
 
@@ -410,6 +414,19 @@ and white in TombEngine. A hint in the documentation would be enough.
   grappling gun, and the code of the game kept the old name. 341 "Grappling gun", 342 "Grappling type 1" and 344 are
   only in "Red Alert", and 343 is in no original level. The slot CROSSBOW_BOLT is right. Suggested name, for TR5 only:
   "Grappling hook".
+  - **Does the new name affect existing levels? Not in Tomb Editor and WadTool.** Levels and wads store the number 344
+    and not the name (`Prj2Writer.cs`, `Wad2Writer.cs`). A TR5 level with this object was saved, read again and built
+    with both names: the `.trc` files are the same, byte by byte, and the wad converts to 963 with both. In the code the
+    name of a TR5 object is used for texts and for the first trigger type (`TriggerTypeDefaults.cs` looks for "switch",
+    "pulley" and "bridge"). `TombEngineSlotTests.cs` line 162 expects "Crossbow bolt" and has to change with it.
+  - The new **slot** is another matter: it counts only when something is converted. A level converted before keeps the
+    hook in 962 CROSSBOW_AMMO3_ITEM until it is converted again or the object is moved to 963 by hand.
+  - **To check in the source code of TombEngine, by the agent:** that nothing there depends on the name that Tomb Editor
+    shows for TR5 344, and what the engine does with a hook in this slot. A quick look at the branch `develop` on
+    2026-12-25, in a few files only: the engine knows the slot as ID_CROSSBOW_BOLT (`game_object_ids.h`, and the Lua name
+    CROSSBOW_BOLT). `lara_one_gun.cpp` creates it when the crossbow shoots, and `tr5_objects.cpp` gives it
+    `CrossbowBoltControl`. The word "grappling" is in none of them. So a hook from TR5 probably flies like a bolt and
+    does not grapple; this was not tried in a game.
 - 135 "Raising block 2" **stays, decided by the owner**. It looks like four crossed beams of light in "Escape with the
   Iris", but it is a raising block.
 - 413 "Fish tank" **stays, decided by the owner**. It belongs to the fish tank and is seen when the tank is shot and the
