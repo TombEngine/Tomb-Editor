@@ -57,6 +57,20 @@ public class AgentNotesBoxTests
         });
 
     [TestMethod]
+    public void ALevelAndAProjectHaveExamplesOfTheirOwn()
+    {
+        string ofLevel = string.Empty;
+        string ofProject = string.Empty;
+
+        Run(_level, (box, _) => ofLevel = Part<TextBlock>(box, "Hint").Text);
+        Run(Path.Combine(_folder, "Game.trproj"), (box, _) => ofProject = Part<TextBlock>(box, "Hint").Text, AgentNotesOwner.Project);
+
+        StringAssert.Contains(ofLevel, "The level starts");
+        StringAssert.StartsWith(ofProject, "For example:");
+        StringAssert.Contains(ofProject, "In every level");
+    }
+
+    [TestMethod]
     public void TheTextIsLargerThanTheTextsOfTheWindowUnlessTheOwnerGivesAFont()
         => Run(_level, static (box, _) =>
         {
@@ -212,10 +226,10 @@ public class AgentNotesBoxTests
         where T : FrameworkElement
         => (T)box.FindName(name);
 
-    private static void Run(string level, Action<AgentNotesBox, AgentNotesDocument> body)
+    private static void Run(string ownerFile, Action<AgentNotesBox, AgentNotesDocument> body, AgentNotesOwner owner = AgentNotesOwner.Level)
         => WpfTestHost.Run(() =>
         {
-            var document = new AgentNotesDocument(AgentNotesOwner.Level, level);
+            var document = new AgentNotesDocument(owner, ownerFile);
             var box = new AgentNotesBox { Document = document };
             var window = new Window { Content = box, Width = 500, Height = 400, Left = -2000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
 

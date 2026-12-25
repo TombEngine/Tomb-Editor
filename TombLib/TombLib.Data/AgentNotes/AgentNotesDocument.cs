@@ -26,8 +26,6 @@ public sealed class AgentNotesDocument : INotifyPropertyChanged
     private const string LevelFiles = "*.prj2";
     private const string BackupEnding = ".backup.prj2";
 
-    private readonly AgentNotesOwner _owner;
-
     private string? _ownerFile;
     private string _text = string.Empty;
     private string _savedText = string.Empty;
@@ -40,7 +38,7 @@ public sealed class AgentNotesDocument : INotifyPropertyChanged
     /// <param name="ownerFile">The level file or the project file; empty for a level that was never saved.</param>
     public AgentNotesDocument(AgentNotesOwner owner, string? ownerFile)
     {
-        _owner = owner;
+        Owner = owner;
         _ownerFile = ownerFile;
 
         Refresh();
@@ -48,6 +46,9 @@ public sealed class AgentNotesDocument : INotifyPropertyChanged
 
     /// <inheritdoc/>
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Gets what the notes are about.</summary>
+    public AgentNotesOwner Owner { get; }
 
     /// <summary>Gets the full path of the notes, or <see langword="null"/> for a level that was never saved and so has no folder.</summary>
     public string? FilePath { get; private set; }
@@ -215,7 +216,7 @@ public sealed class AgentNotesDocument : INotifyPropertyChanged
         string? folder = Path.GetDirectoryName(FilePath);
 
         IsSharedWithLevels = AgentNotesFile.FirstFile(folder, LevelFiles, IsNoOtherLevel) is not null;
-        IsSharedWithProject = _owner == AgentNotesOwner.Level && AgentNotesFile.FindProjectIn(folder) is not null;
+        IsSharedWithProject = Owner == AgentNotesOwner.Level && AgentNotesFile.FindProjectIn(folder) is not null;
     }
 
     // The backups that Tomb Editor writes beside a level are no levels of their own.
