@@ -211,104 +211,110 @@ namespace WadTool
             return true;
         }
 
-        private delegate Quaternion RotationStrategy(int index, float weight, bool evolve);
+        // Turns the bone of a selected key frame. Without a weight the key frame gets the whole change, and otherwise that part of it.
+        private delegate Quaternion RotationStrategy(int index, float? weight);
 
         private void UpdateTransform(int meshIndex, Vector3 newPos, RotationStrategy rotStrategy)
         {
             if (CurrentAnim is null || CurrentKeyFrame is null)
                 return;
 
-            // Backup everything and push undo on first occurrence of editing
+            List<KeyFrame> frames = ActiveFrames;
+
             if (!IsTransforming)
+                BeginTransform(meshIndex, frames);
+
+            Vector3 deltaPos = newPos - _initialPos;
+
+            for (int index = 0; index < frames.Count; index++)
             {
-                _initialPos = CurrentKeyFrame.Translations[0];
-                _initialRot = CurrentKeyFrame.Rotations[meshIndex];
-                _initialQuat = CurrentKeyFrame.Quaternions[meshIndex];
+                KeyFrame keyframe = frames[index];
+                float? weight = GetTransformWeight(index, frames.Count);
 
-                _backupPos.Clear();
-                _backupRot.Clear();
-                _backupQuat.Clear();
+                Vector3 translation = _backupPos[index] + deltaPos;
 
-                ActiveFrames.ForEach(f =>
-                {
-                    _backupRot.Add(f.Rotations[meshIndex]);
-                    _backupQuat.Add(f.Quaternions[meshIndex]);
-                    _backupPos.Add(f.Translations[0]);
-                });
+                if (weight.HasValue)
+                    translation = Vector3.Lerp(_backupPos[index], translation, weight.Value);
 
-                Edit.Push(TransformSubject, () => new AnimationUndoInstance(this, CurrentAnim));
-            }
-
-            // Calculate deltas for other frames processing
-            var deltaPos = newPos - _initialPos;
-
-            // Define animation properties
-            bool evolve  = TransformMode != AnimTransformMode.Simple && ActiveFrames.Count > 1;
-            bool smooth  = TransformMode == AnimTransformMode.Smooth || TransformMode == AnimTransformMode.SmoothReverse || TransformMode == AnimTransformMode.Symmetric;
-            bool reverse = TransformMode == AnimTransformMode.LinearReverse || TransformMode == AnimTransformMode.SmoothReverse;
-            bool loop    = TransformMode == AnimTransformMode.Symmetric || TransformMode == AnimTransformMode.SymmetricLinear;
-
-            // Calculate evolution
-            float frameCount = loop || reverse ? Selection.Y - Selection.X : CurrentFrameIndex - Selection.X;
-            float currentStep = Math.Min(0, frameCount);
-
-            int index = 0;
-            foreach (var keyframe in ActiveFrames)
-            {
-                float midFrame = CurrentFrameIndex - Selection.X;
-                float bias = (currentStep <= midFrame) ? (reverse || midFrame == 0 ? 1.0f : currentStep / midFrame) : (frameCount - currentStep) / (frameCount - midFrame);
-
-                // Single-pass smoothstep doesn't look organic on fast animations, hence we're using 2-pass smootherstep here.
-                float weight = smooth ? (float)MathC.SmoothStep(0, 1, MathC.SmoothStep(0, 1, bias)) : bias;
-
-                var translation = _backupPos[index] + deltaPos;
-
-                if (evolve)
-                    translation = Vector3.Lerp(_backupPos[index], translation, weight);
-
-                if (float.IsNaN(translation.X)) translation.X = _backupPos[index].X;
-                if (float.IsNaN(translation.Y)) translation.Y = _backupPos[index].Y;
-                if (float.IsNaN(translation.Z)) translation.Z = _backupPos[index].Z;
-
+                translation = KeepNumbers(translation, _backupPos[index]);
                 keyframe.Translations[0] = translation;
                 keyframe.TranslationsMatrices[0] = Matrix4x4.CreateTranslation(translation);
 
-                var finalQuat = rotStrategy(index, weight, evolve);
-                finalQuat = Quaternion.Normalize(finalQuat);
-
-                var euler = MathC.QuaternionToEuler(finalQuat);
-                if (float.IsNaN(euler.X)) euler.X = _backupRot[index].X;
-                if (float.IsNaN(euler.Y)) euler.Y = _backupRot[index].Y;
-                if (float.IsNaN(euler.Z)) euler.Z = _backupRot[index].Z;
-
-                keyframe.Quaternions[meshIndex] = finalQuat;
-                keyframe.Rotations[meshIndex] = euler;
-
-                index++;
-                currentStep++;
-
-                if (currentStep > frameCount)
-                    currentStep = frameCount;
+                Quaternion rotation = Quaternion.Normalize(rotStrategy(index, weight));
+                keyframe.Quaternions[meshIndex] = rotation;
+                keyframe.Rotations[meshIndex] = KeepNumbers(MathC.QuaternionToEuler(rotation), _backupRot[index]);
             }
         }
 
+        // Keeps the values from before the edit, which every change of it starts from again, and pushes its undo step.
+        private void BeginTransform(int meshIndex, List<KeyFrame> frames)
+        {
+            _initialPos = CurrentKeyFrame.Translations[0];
+            _initialRot = CurrentKeyFrame.Rotations[meshIndex];
+            _initialQuat = CurrentKeyFrame.Quaternions[meshIndex];
+
+            _backupPos.Clear();
+            _backupRot.Clear();
+            _backupQuat.Clear();
+
+            foreach (KeyFrame frame in frames)
+            {
+                _backupPos.Add(frame.Translations[0]);
+                _backupRot.Add(frame.Rotations[meshIndex]);
+                _backupQuat.Add(frame.Quaternions[meshIndex]);
+            }
+
+            Edit.Push(TransformSubject, () => new AnimationUndoInstance(this, CurrentAnim));
+        }
+
+        // Gets the part of the change at the cursor that a selected key frame gets, or null when the mode does not weigh the key frames.
+        private float? GetTransformWeight(int index, int frameCount)
+        {
+            if (TransformMode == AnimTransformMode.Simple || frameCount <= 1)
+                return null;
+
+            bool reverse = TransformMode is AnimTransformMode.LinearReverse or AnimTransformMode.SmoothReverse;
+            bool symmetric = TransformMode is AnimTransformMode.Symmetric or AnimTransformMode.SymmetricLinear;
+            bool smooth = TransformMode is AnimTransformMode.Smooth or AnimTransformMode.SmoothReverse or AnimTransformMode.Symmetric;
+
+            // Counted from the first selected key frame. The forward modes do not fade out, so there the key frames after the cursor get what the one at the cursor gets.
+            float cursor = CurrentFrameIndex - Selection.X;
+            float last = reverse || symmetric ? frameCount - 1 : cursor;
+            float step = Math.Min(index, last);
+            float weight;
+
+            if (step > cursor)
+                weight = (last - step) / (last - cursor);
+            else if (reverse || cursor == 0)
+                weight = 1.0f;
+            else
+                weight = step / cursor;
+
+            // Single-pass smoothstep doesn't look organic on fast animations, hence we're using 2-pass smootherstep here.
+            return smooth ? (float)MathC.SmoothStep(0, 1, MathC.SmoothStep(0, 1, weight)) : weight;
+        }
+
+        // Puts the old number in the place of one that could not be computed.
+        private static Vector3 KeepNumbers(Vector3 value, Vector3 old)
+            => new(float.IsNaN(value.X) ? old.X : value.X, float.IsNaN(value.Y) ? old.Y : value.Y, float.IsNaN(value.Z) ? old.Z : value.Z);
+
         public void UpdateTransform(int meshIndex, Vector3 newRot, Vector3 newPos)
         {
-            Quaternion EulerStrategy(int index, float weight, bool evolve)
+            Quaternion EulerStrategy(int index, float? weight)
             {
                 var deltaRot = newRot - _initialRot;
                 var currRot = _backupRot[index] + deltaRot;
+                var dst = Quaternion.CreateFromYawPitchRoll(currRot.Y, currRot.X, currRot.Z);
 
-                if (!evolve)
-                    return Quaternion.CreateFromYawPitchRoll(currRot.Y, currRot.X, currRot.Z);
+                if (!weight.HasValue)
+                    return dst;
 
                 var src = Quaternion.CreateFromYawPitchRoll(_backupRot[index].Y, _backupRot[index].X, _backupRot[index].Z);
-                var dst = Quaternion.CreateFromYawPitchRoll(currRot.Y, currRot.X, currRot.Z);
 
                 if (Quaternion.Dot(src, dst) < 0)
                     src = Quaternion.Negate(src);
 
-                return Quaternion.Lerp(src, dst, weight);
+                return Quaternion.Lerp(src, dst, weight.Value);
             }
 
             UpdateTransform(meshIndex, newPos, EulerStrategy);
@@ -316,18 +322,18 @@ namespace WadTool
 
         public void UpdateTransform(int meshIndex, Quaternion targetQuat, Vector3 newPos)
         {
-            Quaternion QuatStrategy(int index, float weight, bool evolve)
+            Quaternion QuatStrategy(int index, float? weight)
             {
                 var deltaQuat = Quaternion.Inverse(_initialQuat) * targetQuat;
                 var destQuat = _backupQuat[index] * deltaQuat;
 
-                if (!evolve)
+                if (!weight.HasValue)
                     return destQuat;
 
                 if (Quaternion.Dot(_backupQuat[index], destQuat) < 0)
                     destQuat = Quaternion.Negate(destQuat);
 
-                return Quaternion.Slerp(_backupQuat[index], destQuat, weight);
+                return Quaternion.Slerp(_backupQuat[index], destQuat, weight.Value);
             }
 
             UpdateTransform(meshIndex, newPos, QuatStrategy);
