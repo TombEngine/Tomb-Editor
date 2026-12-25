@@ -95,6 +95,29 @@ public static class SectorFlagEdits
         }
     }
 
+    /// <summary>Sets or clears a flag of every sector of a region.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="region">The sectors.</param>
+    /// <param name="flag">The flag.</param>
+    /// <param name="isOn">Whether the sectors have the flag afterwards.</param>
+    /// <param name="probeThroughPortals">Whether a sector over a floor portal hands the flag to the lowest sector below it.</param>
+    public static void Set(Room room, SectorRegion region, SectorFlags flag, bool isOn, bool probeThroughPortals)
+    {
+        RectangleInt2 area = region.Bounds;
+
+        for (int x = area.X0; x <= area.X1; x++)
+        {
+            for (int z = area.Y0; z <= area.Y1; z++)
+            {
+                if (!region.Contains(x, z))
+                    continue;
+
+                Sector sector = room.ProbeLowestSector(x, z, probeThroughPortals).Sector;
+                sector.Flags = isOn ? sector.Flags | flag : sector.Flags & ~flag;
+            }
+        }
+    }
+
     /// <summary>Toggles the forced solid floor of each sector of a region.</summary>
     /// <param name="room">The room.</param>
     /// <param name="region">The sectors.</param>

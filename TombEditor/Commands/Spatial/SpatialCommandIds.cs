@@ -4,7 +4,7 @@ namespace TombEditor.Commands.Spatial;
 
 /// <summary>
 /// The ids of the Queries of the Space group: what is at a point, the room and the moves at a sector, how two rooms connect, a route for Lara, a jump and
-/// a line of sight. Each one reads the level with every flip map off and changes nothing.
+/// a line of sight. Each one changes nothing.
 /// </summary>
 public static class SpatialCommandIds
 {

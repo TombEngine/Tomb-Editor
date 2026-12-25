@@ -310,13 +310,15 @@ public sealed record SetSectorKindArguments(
 /// <summary>The arguments of <c>sectors.set-flag</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
-/// <param name="Flag">The flag to toggle.</param>
+/// <param name="Flag">The flag.</param>
 /// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
+/// <param name="On">Whether the sectors have the flag afterwards, or <see langword="null"/> to toggle it.</param>
 public sealed record SetSectorFlagArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
-    [property: Description("The flag to toggle: box, death, monkeyswing, climbNorth, climbEast, climbSouth, climbWest, notWalkable, beetle or triggerTriggerer (deathLava and deathElectricity are only read by sectors.get, and refused here). Beetle and triggerTriggerer need TR3 or later, monkeyswing needs TR3 or later, climbing is not in TR1.")] SectorFlag Flag,
-    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
+    [property: Description("The flag to set or toggle: box, death, monkeyswing, climbNorth, climbEast, climbSouth, climbWest, notWalkable, beetle or triggerTriggerer (deathLava and deathElectricity are only read by sectors.get, and refused here). Beetle and triggerTriggerer need TR3 or later, monkeyswing needs TR3 or later, climbing is not in TR1.")] SectorFlag Flag,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
+    [property: Description("Whether the sectors have the flag afterwards: true sets it, false clears it, on every sector. Without it the flag is toggled.")] bool? On = null);
 
 /// <summary>The arguments of <c>sectors.set-diagonal</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

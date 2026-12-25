@@ -82,13 +82,14 @@ public class TombEditorAgentRulesTests
         [FlipMapsCommandIds.RemoveRoom] = "the selected flip room is deleted, so the editor selects its base room"
     };
 
-    // The commands of the history and the view, which other tests cover (AgentUndoTests, AgentSessionQueryTests, NavigationCommandTests, LookCommandTests): what they do depends on the history,
+    // The commands of the history and the view, which other tests cover (AgentUndoTests, AgentSessionQueryTests, NavigationCommandTests, LookCommandTests, CurrentViewCommandTests): what they do depends on the history,
     // moves the selection on purpose or needs a graphics device, so the runs of the fixture and the tests of the selection leave them out.
     private static readonly HashSet<string> s_historyAndView = new(StringComparer.Ordinal)
     {
         TombEditorUndoContributor.AgentUndoId,
         AgentSessionCommandIds.Summary,
         NavigationCommandIds.Focus,
+        NavigationCommandIds.Current,
         NavigationCommandIds.Look
     };
 
@@ -153,6 +154,7 @@ public class TombEditorAgentRulesTests
         LevelSetupCommandIds.ListSounds,
         LightingAssistantCommandIds.Levels,
         LightingAssistantCommandIds.Check,
+        NavigationCommandIds.Current,
         NavigationCommandIds.Look,
         NavigationCommandIds.Selection,
         AgentSessionCommandIds.Summary

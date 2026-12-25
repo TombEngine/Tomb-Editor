@@ -21,7 +21,12 @@ internal static class WadAnimationPoses
     /// <param name="moveable">The moveable.</param>
     /// <returns>The skin, or <paramref name="moveable"/> when it has none in the wad.</returns>
     public static WadMoveable GetSkin(Wad2 wad, WadMoveable moveable)
-        => wad.Moveables.TryGetValue(new WadMoveableId(TrCatalog.GetMoveableSkin(wad.GameVersion, moveable.Id.TypeId)), out var skin) ? skin : moveable;
+    {
+        var id = new WadMoveableId(TrCatalog.GetMoveableSkin(wad.GameVersion, moveable.Id.TypeId));
+
+        // The moveable itself can be a version that the wad does not hold.
+        return id != moveable.Id && wad.Moveables.TryGetValue(id, out var skin) ? skin : moveable;
+    }
 
     /// <summary>Calculates the bounding boxes of key frames: the smallest box around the meshes of the bones in the pose of each.</summary>
     /// <param name="wad">The wad of the moveable, which may hold its skin.</param>

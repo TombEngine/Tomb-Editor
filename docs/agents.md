@@ -71,7 +71,7 @@ play-tests a small level only through agent commands, with tests that check ever
 
 Commands of the menus that no agent command repeats, on purpose:
 
-- the toggles of the 3D view and its camera (an agent has `view.focus` and `view.look`), the windows and panels, the
+- the toggles of the 3D view and its camera (an agent has `view.focus` and `view.look`, and reads the view of the user with `view.current`), the windows and panels, the
   options and the keyboard layout, starting the other tools and closing the editor;
 - modes, tools and everything that only changes the selection, bookmarks included;
 - cut, copy and paste (an agent has `objects.duplicate` and `rooms.duplicate`), the conversion of a level to

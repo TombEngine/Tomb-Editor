@@ -62,16 +62,28 @@ public sealed class LevelLookRenderer(IRhiDevice device)
         Matrix4x4 viewProjection = camera.GetViewProjectionMatrix(request.Width, request.Height);
         Room[] rooms = CollectRooms(request, camera, viewProjection);
         RenderScene scene = CreateScene(request, camera, viewProjection, rooms);
-        ImageC image = ImageC.CreateNew(request.Width, request.Height);
+        return new LookPicture(Render(scene, rooms, request.Background, request.SafeMode, request.Antialias), rooms);
+    }
 
-        using var renderer = new LevelRenderer(device, new WadSceneGeometry(), request.SafeMode);
-        using var surface = new OffscreenSurface(device, request.Width, request.Height, request.Antialias);
+    /// <summary>Draws a scene on a surface of its own, in the size of its viewport.</summary>
+    /// <param name="scene">The scene.</param>
+    /// <param name="rooms">The rooms to draw, from the farthest to the nearest.</param>
+    /// <param name="background">The color behind the rooms.</param>
+    /// <param name="safeMode">Whether the textures of the level are packed into a small atlas.</param>
+    /// <param name="antialias">Whether the edges are smoothed.</param>
+    /// <returns>The picture, opaque.</returns>
+    internal ImageC Render(RenderScene scene, Room[] rooms, Vector4 background, bool safeMode, bool antialias)
+    {
+        ImageC image = ImageC.CreateNew(scene.ViewportSize.Width, scene.ViewportSize.Height);
 
-        surface.Draw(request.Background, commands => renderer.RenderFrame(commands, scene, rooms), image.ToByteArray());
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry(), safeMode);
+        using var surface = new OffscreenSurface(device, image.Width, image.Height, antialias);
+
+        surface.Draw(background, commands => renderer.RenderFrame(commands, scene, rooms), image.ToByteArray());
 
         MakeOpaque(image.ToByteArray());
 
-        return new LookPicture(image, rooms);
+        return image;
     }
 
     private static Room[] CollectRooms(LookRequest request, Camera camera, Matrix4x4 viewProjection)

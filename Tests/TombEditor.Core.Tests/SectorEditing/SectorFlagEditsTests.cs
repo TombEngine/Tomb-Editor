@@ -49,6 +49,23 @@ public sealed class SectorFlagEditsTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void SetGivesEverySectorTheSameState_WhateverItHad(bool isOn)
+    {
+        Room room = CreateRoom(3);
+
+        foreach (Sector sector in SectorsOf(room))
+            sector.Flags |= SectorFlags.Monkey;
+
+        for (int i = 0; i < 2; i++)
+            SectorFlagEdits.Set(room, s_area, SectorFlags.Box, isOn, probeThroughPortals: false);
+
+        Assert.IsTrue(SectorsOf(room).All(sector => sector.HasFlag(SectorFlags.Box) == isOn));
+        Assert.IsTrue(SectorsOf(room).All(static sector => sector.HasFlag(SectorFlags.Monkey)), "The other flags stay.");
+    }
+
+    [TestMethod]
     public void TheForcedSolidFloorTogglesOnTheAreaOnly()
     {
         Room room = CreateRoom(0);

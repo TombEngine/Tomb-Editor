@@ -25,7 +25,7 @@ As of 25 December 2026. Work from the same row can run side by side.
 
 | # | Work | Described in |
 |---|---|---|
-| 1 | **In work:** the end of `Editor.cs`; faults of the 3D view, the compilers and the triggers from the issues; more level checks for agents, and what the user looks at; whole models, resizing and older faults of WadTool; an option of Grid Paint (#1348); the undo of several authors in the Toolkit | [editor-state.md](editor-state.md), [open-work.md](open-work.md), [agents.md](agents.md), [wadtool-architecture.md](wadtool-architecture.md) |
+| 1 | **In work:** the end of `Editor.cs`; faults of the 3D view, the compilers and the triggers from the issues; whole models, resizing and older faults of WadTool; an option of Grid Paint (#1348); the undo of several authors in the Toolkit | [editor-state.md](editor-state.md), [open-work.md](open-work.md), [agents.md](agents.md), [wadtool-architecture.md](wadtool-architecture.md) |
 | 2 | One Windows run for all of it, then the pull requests | [windows-checks.md](windows-checks.md) |
 | 3 | Clean up the building of rooms and the floor data in both compilers (packages 3 and 4), after the faults of row 1, so that no fault is recorded as right | [code-cleanup.md](code-cleanup.md) |
 | 4 | After `Editor.cs`: animated textures in the 3D view, light at portals and bright lights as in the game, a World/Local switch for the arrows of the gizmo | [feature-proposals.md](feature-proposals.md), 7, 11 and 12 |

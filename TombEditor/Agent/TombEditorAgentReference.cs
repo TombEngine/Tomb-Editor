@@ -57,8 +57,9 @@ public static class TombEditorAgentReference
         services.AddCommandGroup<TombEditorUndoContributor>();
 
         // The command groups, as AddTombEditor registers them, over services that refuse every call where a command would reach past the level: the graphics device
-        // of the view, the coloring of the sectors of the program and the recent files of the user.
+        // of the view, the 3D view itself, the coloring of the sectors of the program and the recent files of the user.
         services.AddSingleton(DescribeOnlyService.For<IGraphicsDeviceSource>());
+        services.AddSingleton(DescribeOnlyService.For<IViewReader>());
         services.AddSingleton(DescribeOnlyService.For<ISectorColoring>());
         services.AddSingleton(DescribeOnlyService.For<IRecentLevelFiles>());
 

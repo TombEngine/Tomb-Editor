@@ -56,12 +56,21 @@ public sealed class ObjectServices : IObjectServices
         => new(new EditorAccessor(() => editor), selectResults: true);
 
     /// <inheritdoc />
-    public ObjectListResult List(int room)
+    public ObjectListResult List(ListObjectsArguments arguments)
     {
-        Room found = ResolveRoom(room);
-        IReadOnlyList<ObjectInstance> objects = ObjectList.Of(found);
+        AnswerPage.Check(arguments.Offset, arguments.Limit);
 
-        return new ObjectListResult(room, ObjectList.Fingerprint(objects), [.. objects.Select((instance, index) => ObjectList.Summarize(instance, room, index, Level.Settings))]);
+        var book = new ObjectAddressBook(Level);
+        ObjectAddressBook.Entry[] matches = [.. book.ListOf<ObjectInstance>(arguments.Room)
+            .Where(entry => arguments.LuaName is not { } name || entry.Summary.LuaName?.Contains(name, StringComparison.OrdinalIgnoreCase) == true)];
+
+        if (arguments.Room is { } room)
+            return new ObjectListResult(room, book.FingerprintOf(ResolveRoom(room)), [.. matches.Select(static entry => entry.Summary)]);
+
+        (IReadOnlyList<ObjectAddressBook.Entry> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
+
+        return new ObjectListResult(null, null, [.. page.Select(static entry => entry.Summary)],
+            [.. page.DistinctBy(static entry => entry.Summary.Room).Select(static entry => new RoomFingerprint(entry.Summary.Room, entry.Fingerprint))], remaining);
     }
 
     /// <inheritdoc />

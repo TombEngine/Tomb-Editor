@@ -305,29 +305,35 @@ references](agents) list; the entries below are wider than one command.
 - `lights.check`, `textures.check` and `textures.tiles` use thresholds that were chosen by judgment
   (`LightingThresholds`) and never tuned on a real level.
 - The spatial queries, `level.playability` and `pathfinding.*` do not model everything: monkey swings, ropes, poles,
-  pushables, bridges, flip maps, timed triggers, volumes and event sets, the step and drop of single enemies.
+  pushables, bridges, timed triggers, volumes and event sets, the step and drop of single enemies.
 - Textures are given as rectangles, so a triangle of a tile cannot be chosen. One texture cannot be reloaded alone, and
   imported geometry not at all. An import setting of a geometry cannot be changed after the import.
 - `objects.add` cannot choose the sequence of a room sprite (`objects.edit` can). `rooms.list` has no fingerprint.
 - `view.look` draws no light meshes, bounding boxes or slope tints, and shows no flyby camera.
+- `view.current` names a face or an object, not a place in its texture: how a face with a bad seam meets its neighbors is
+  still asked from `textures.check` or `seams.list`. Its list of faces takes no account of the objects in front of them.
 - **A picture is brighter than the game.** The default shading `textured` draws without light. `lit` uses the light of the rooms, but
   a light above 1 adds a gray (`RoomGeometry.hlsl`: the texture plus 0.37 of the rest), where Tomb Engine multiplies the texture
   (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
   are missing in both. The formula could follow the engine; the rest needs a picture from the game (see
   [feature-proposals.md](feature-proposals.md)).
-- **The checks and routes read a level with every flip map off** (`space.*`, `level.playability`, `level.check`), so an
-  agent has to play a way that a flip map opens. An argument for the flip groups that are on would let them follow it.
-- **Checks that are missing** in `level.check`, found by eye in a level that an agent built. To be built soon (owner, 2026-12-25), once the notes
-  about the next level that an agent is building are in, so that one list covers both levels:
-  - Steps below a quarter of a click between two floors that meet at the other corner, which draw a thin strip of wall texture (small;
-    the most reliable of these).
-  - Holes in models: edges that only one face uses. Grass, signs and curtains have them on purpose, so the check needs the volume that
-    `WalkThroughStatics` measures, or it finds hundreds.
+- `rooms.resize` past a wall portal leaves the portal inside the room, as the window does; `level.check` finds it.
+- `level.check` reads a level with every flip map off. `level.playability` and the queries of `space.*` can turn some on.
+- **Checks that were left out** of `level.check`, since they would find what is ordinary. No level of a real game was there to try them on:
+  - Holes in models, as edges that only one face uses: in `TombEngine.wad2` 514 of 693 meshes have some, in 57 of the 132 moveables, since the
+    meshes of a body are open at its joints. Grass, signs and curtains have them too. The check would need the volume that `WalkThroughStatics`
+    measures.
   - Objects that reach through a wall into another room, or into each other (large). Furniture against a wall and trees through a ceiling are
     ordinary, so a limit is hard to find.
   - Openings with nothing behind them: an invisible face in a room without the horizon. Rooms whose walls are imported geometry have
     invisible faces everywhere.
-- `rooms.resize` past a wall portal leaves the portal inside the room, as the window does, and the check of the portals says nothing.
+- **A wrong value of an enum does not name the allowed ones.** The answer is made in `CommandJson.DescribeBindingFailure` of
+  `Nickelony.Toolkit.Commands`, which this repository only has as a package: it could look up the enum at the path of the error and list its
+  names. A converter in the editor would lose the list of the names in the schema of the command.
+- **Import of old levels**: the trigger of a flyby keeps the number of its sequence, which the import takes for the id of an object, so it can
+  end up at another object or at none, and only some of these are reported. The names that a conversion to Tomb Engine gives to objects can be those of
+  another slot. A texture animation with speed 0 moves after it. An import answers that all is well while its wad, texture or sound catalog is missing,
+  and no command changes the path of a level texture. The conversion of a level has no command, only a menu entry.
 - `level.playability` finds the doors of a script by their names in quotes in the script of the level. Names that a script puts together, and the
   modules that it requires, are not read.
 - Answer fields without a description: about 60 in the [reference](agents/tombeditor-commands.md) of Tomb Editor and about 140
@@ -352,6 +358,9 @@ references](agents) list; the entries below are wider than one command.
 - Saving a wad2 keeps only the textures that a mesh uses, so an animated frame with another texture is lost with a warning in
   the log. "Consolidate textures" does not update the animated sets.
 - `wad.validate` does not check the skin mesh or the slots of statics.
+- An idea: what `view.current` is in Tomb Editor for the panels of WadTool, so that an agent knows which mesh, bone or face
+  of a mesh the user looks at. The parts that carry over are `ViewCamera` (the camera from the matrix of a frame) and
+  `PointerTrail` (where the mouse rested); the picking of the panels is their own.
 
 ### TombIDE
 

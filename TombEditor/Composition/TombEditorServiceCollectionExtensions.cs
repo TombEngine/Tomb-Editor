@@ -216,11 +216,12 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
 
-        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, and the look that draws the level offscreen for an agent. A
+        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, the look that draws the level offscreen for an agent, and the read of what the user sees. A
         // caller that has no view registers a graphics device source of its own first.
         services.AddSingleton<INavigationServices, NavigationServices>();
         services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
         services.AddSingleton<ILookServices, LookServices>();
+        services.AddSingleton<ICurrentViewServices, CurrentViewServices>();
         services.AddCommandGroup<NavigationCommandContributor>();
 
         // View: the camera commands and the drawing and picking options of the 3D view, under their interactive ids.

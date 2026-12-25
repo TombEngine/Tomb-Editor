@@ -44,6 +44,37 @@ public class MeasuredSizeTests
         Assert.AreEqual(798.0f, Measure(LaraSkin).Y, "Lara stands in the first key frame of her skin.");
     }
 
+    [TestMethod]
+    public void LaraIsMeasuredAsSheStandsStill_NotAsSheRunsInHerFirstAnimation()
+    {
+        var lara = new WadMoveable(WadMoveableId.Lara);
+        var mesh = new WadMesh();
+
+        mesh.VertexPositions.AddRange([new Vector3(-100.0f, 0.0f, -50.0f), new Vector3(100.0f, 762.0f, 50.0f)]);
+        lara.Bones.Add(new WadBone { Name = "Hips", Mesh = mesh });
+        lara.Animations.Add(Pose(1, 90.0f));
+        lara.Animations.Add(Pose(2, 0.0f));
+
+        Assert.AreEqual(new MeasuredSize(200, 762, 100, 1.0f), MeasuredSize.OfMeshes(lara));
+
+        // Any other moveable stands as its first key frame has it.
+        var other = new WadMoveable(new WadMoveableId(Quad));
+
+        other.Bones.AddRange(lara.Bones);
+        other.Animations.AddRange(lara.Animations);
+
+        Assert.AreEqual(100.0f, MeasuredSize.OfMeshes(other)!.Y, 2.0f);
+    }
+
+    private static WadAnimation Pose(ushort state, float tilt)
+    {
+        var frame = new WadKeyFrame();
+
+        frame.Angles.Add(new WadKeyFrameRotation { Rotations = new Vector3(tilt, 0.0f, 0.0f) });
+
+        return new WadAnimation { StateId = state, KeyFrames = { frame } };
+    }
+
     private static MeasuredSize Measure(uint moveable)
         => MeasuredSize.OfMeshes(s_wad.Value.Moveables[new WadMoveableId(moveable)]) ?? throw new AssertFailedException("The moveable has meshes.");
 }

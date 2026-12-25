@@ -1262,6 +1262,7 @@ public sealed class LevelViewportTests
         rig.Provider.GetRequiredService<IViewportService>(),
         rig.Provider.GetRequiredService<ISectorColoring>(),
         rig.Provider.GetRequiredService<CameraRequests>(),
+        rig.Provider.GetRequiredService<ViewReader>(),
         static (_, _) => { })
     {
         public void Fail(Exception exception)
@@ -1281,6 +1282,7 @@ public sealed class LevelViewportTests
                 rig.Provider.GetRequiredService<IViewportService>(),
                 rig.Provider.GetRequiredService<ISectorColoring>(),
                 rig.Provider.GetRequiredService<CameraRequests>(),
+                rig.Provider.GetRequiredService<ViewReader>(),
                 static (_, _) => { });
             panel.InitializeRendering();
 
