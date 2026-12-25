@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.AgentBridge;
@@ -35,7 +36,7 @@ public sealed partial class AgentSwitchViewModel : ObservableObject, IDisposable
     /// An instance of the localization service for this model alone: the model keys it to <c>AgentSwitch</c> of <c>TombLib.json</c>, which changes the instance.
     /// </param>
     /// <param name="dispatcher">The UI dispatcher.</param>
-    /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="AgentSetupClipboard.TryCopy"/>.</param>
+    /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="ClipboardText.TrySetText"/>.</param>
     public AgentSwitchViewModel(
         AgentToolController controller,
         AgentBridgeUserRequest request,
@@ -49,7 +50,7 @@ public sealed partial class AgentSwitchViewModel : ObservableObject, IDisposable
         _messages = messages;
         _localization = localization.WithKeysFor(this);
         _dispatcher = dispatcher;
-        _copyText = copyText ?? AgentSetupClipboard.TryCopy;
+        _copyText = copyText ?? ClipboardText.TrySetText;
 
         _controller.Settings.Changed += HandleSettingsChanged;
     }
