@@ -76,6 +76,7 @@ namespace WadTool
                 if (animation == null || _control.SelectedMesh == null)
                     return;
 
+                // Only the root has arrows. No bone turns it, so its position is one of the world, as the delta is, whichever way the arrows point.
                 var meshIndex = model.Meshes.IndexOf(_control.SelectedMesh);
                 var translationVector = _editor.CurrentKeyFrame.Translations[meshIndex];
                 translationVector += delta;
@@ -87,6 +88,8 @@ namespace WadTool
         }
 
         protected override Vector3 Position => _control.GizmoPosition;
+        protected override Quaternion TargetRotation => _control.GizmoRotation;
+        protected override bool ArrowsFollowTarget => _configuration.Gizmo_ArrowsFollowObject;
 
         protected override float RotationY
         {

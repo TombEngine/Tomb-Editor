@@ -106,6 +106,7 @@ public static class WadToolSettingsMapper
             GizmoAnimationEditorCenterCubeSize = configuration.GizmoAnimationEditor_CenterCubeSize,
             GizmoAnimationEditorScaleCubeSize = configuration.GizmoAnimationEditor_ScaleCubeSize,
             GizmoAnimationEditorLineThickness = configuration.GizmoAnimationEditor_LineThickness,
+            GizmoArrowsFollowObject = configuration.Gizmo_ArrowsFollowObject,
             GeometryIOLastUsedGeometryImportPresetName = configuration.GeometryIO_LastUsedGeometryImportPresetName,
             GeometryIOLastUsedGeometryExportPresetName = configuration.GeometryIO_LastUsedGeometryExportPresetName,
             GeometryIOLastUsedAnimationPresetName = configuration.GeometryIO_LastUsedAnimationPresetName,
@@ -175,6 +176,7 @@ public static class WadToolSettingsMapper
         target.GizmoAnimationEditor_CenterCubeSize = settings.GizmoAnimationEditorCenterCubeSize;
         target.GizmoAnimationEditor_ScaleCubeSize = settings.GizmoAnimationEditorScaleCubeSize;
         target.GizmoAnimationEditor_LineThickness = settings.GizmoAnimationEditorLineThickness;
+        target.Gizmo_ArrowsFollowObject = settings.GizmoArrowsFollowObject;
         target.GeometryIO_LastUsedGeometryImportPresetName = settings.GeometryIOLastUsedGeometryImportPresetName;
         target.GeometryIO_LastUsedGeometryExportPresetName = settings.GeometryIOLastUsedGeometryExportPresetName;
         target.GeometryIO_LastUsedAnimationPresetName = settings.GeometryIOLastUsedAnimationPresetName;

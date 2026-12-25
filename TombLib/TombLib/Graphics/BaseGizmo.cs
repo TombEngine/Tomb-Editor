@@ -51,6 +51,7 @@ namespace TombLib.Graphics
 
         private GizmoMode _mode;
         private Vector3 _scaleBase;
+        private Vector3 _dragStart;
         private Vector3 _initialPosition;
         private float _rotationLastMouseAngle;
         private float _rotationLastMouseRadius;
@@ -93,11 +94,6 @@ namespace TombLib.Graphics
             bool upside = Orientation == GizmoOrientation.UpsideDown;
             var arrowShift = (upside ? -Size : Size) * GizmoArrow.ShaftFactor;
 
-            // Flip sizing dimensions if object is rotateable on Y axis, because the handles stay along the world while the sizes turn with the object
-            bool flippedScale = false;
-            if ((_mode == GizmoMode.ScaleX || _mode == GizmoMode.ScaleZ) && SupportRotationY && !ScaleFollowsTarget)
-                flippedScale = MathC.RadToDeg(RotationY) % 180.0f >= 45.0f;
-
             switch (_mode)
             {
                 case GizmoMode.TranslateX:
@@ -111,15 +107,15 @@ namespace TombLib.Graphics
                     break;
                 case GizmoMode.ScaleX:
                     if (TryGetHandleOffset(viewProjection, ray, 0, arrowShift, out float offsetX))
-                        ScaleAlong(flippedScale ? 2 : 0, offsetX);
+                        ScaleAlong(GetScaleAxis(), offsetX);
                     break;
                 case GizmoMode.ScaleY:
                     if (TryGetHandleOffset(viewProjection, ray, 1, arrowShift, out float offsetY))
-                        ScaleAlong(1, offsetY);
+                        ScaleAlong(GetScaleAxis(), offsetY);
                     break;
                 case GizmoMode.ScaleZ:
                     if (TryGetHandleOffset(viewProjection, ray, 2, arrowShift, out float offsetZ))
-                        ScaleAlong(flippedScale ? 0 : 2, -offsetZ);
+                        ScaleAlong(GetScaleAxis(), -offsetZ);
                     break;
                 case GizmoMode.RotateY:
                 case GizmoMode.RotateX:
@@ -176,6 +172,18 @@ namespace TombLib.Graphics
             var delta = axes.ToLocal(_initialPosition)[axis] - arrowShift;
             coordinate = axes.ToLocal(intersection)[axis] - arrowShift - delta;
             return true;
+        }
+
+        // The axis of the size that the pressed scale handle changes.
+        private int GetScaleAxis()
+        {
+            if (_mode == GizmoMode.ScaleY)
+                return 1;
+
+            // Flip sizing dimensions if object is rotateable on Y axis, because the handles stay along the world while the sizes turn with the object
+            bool flippedScale = SupportRotationY && !ScaleFollowsTarget && MathC.RadToDeg(RotationY) % 180.0f >= 45.0f;
+
+            return _mode == GizmoMode.ScaleX != flippedScale ? 0 : 2;
         }
 
         private void ScaleAlong(int axis, float offset)
@@ -376,6 +384,7 @@ namespace TombLib.Graphics
         {
             _mode = pickingResult.Mode;
 
+            _dragStart = Position;
             _scaleBase = SupportScale ? Scale : Vector3.One;
             _rotationPickAngle = SimplifyAngle(pickingResult.RotationPickAngle);
             _rotationPickAngleOffset = SimplifyAngle(
@@ -388,6 +397,27 @@ namespace TombLib.Graphics
             _frozenRotateMatrixY = RotateMatrixY;
             _frozenRotateMatrixX = RotateMatrixX;
             _frozenRotateMatrixZ = RotateMatrixZ;
+        }
+
+        /// <summary>Gets what the drag changed since the press, or <see langword="null"/> while no handle is dragged.</summary>
+        public GizmoDrag? Drag
+        {
+            get
+            {
+                if (_mode == GizmoMode.None)
+                    return null;
+
+                var drag = new GizmoDrag(_mode, 0.0f);
+
+                if (drag.IsMove)
+                    return drag with { Amount = ArrowAxes.ToLocal(Position - _dragStart)[drag.Axis] };
+
+                if (drag.IsTurn)
+                    return drag with { Amount = SimplifyAngle(_rotationLastMouseAngle - _rotationPickAngle) * (180.0f / MathF.PI) };
+
+                int axis = GetScaleAxis();
+                return drag with { Amount = _scaleBase[axis] > 0.0f ? Scale[axis] / _scaleBase[axis] : 1.0f };
+            }
         }
 
         /// <returns>If the parent should be redrawn</returns>

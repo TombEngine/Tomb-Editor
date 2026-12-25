@@ -283,7 +283,18 @@
                 <!--  Draw options  -->
                 <GroupBox>
                     <StackPanel>
-                        <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.Draw}" />
+                        <DockPanel>
+                            <ToggleButton
+                                Width="24"
+                                DockPanel.Dock="Right"
+                                IsChecked="{Binding ArrowsFollowObject, Mode=TwoWay}"
+                                IsEnabled="{Binding DrawGizmo}"
+                                Style="{DynamicResource ToggleButtonWithIconOnly}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.ArrowsFollowObject}">
+                                <Image Width="16" Height="16" Source="{tomb:Icon General/axis}" />
+                            </ToggleButton>
+                            <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.Draw}" />
+                        </DockPanel>
                         <spaced:SpacedStackPanel Margin="0,2,0,0" Orientation="Horizontal" Spacing="8">
                             <CheckBox Content="{tombLib:Localize ~WadTool.StaticEditor.Lights}" IsChecked="{Binding DrawLights, Mode=TwoWay}" />
                             <CheckBox Content="{tombLib:Localize ~WadTool.StaticEditor.Gizmo}" IsChecked="{Binding DrawGizmo, Mode=TwoWay}" />

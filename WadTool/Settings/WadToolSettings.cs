@@ -219,6 +219,9 @@ public sealed record WadToolSettings
     /// <summary>Gets the thickness of the lines of the gizmo of the animation editor.</summary>
     public float GizmoAnimationEditorLineThickness { get; init; } = 6.0f;
 
+    /// <summary>Gets a value indicating whether the arrows of a gizmo point along the axes of the object that it moves instead of those of the world.</summary>
+    public bool GizmoArrowsFollowObject { get; init; }
+
     // Geometry import and export.
 
     /// <summary>Gets the name of the preset that the last import of geometry used, or <see langword="null"/> for none.</summary>

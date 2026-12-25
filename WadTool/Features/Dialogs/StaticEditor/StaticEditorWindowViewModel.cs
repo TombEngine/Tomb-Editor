@@ -96,6 +96,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     // Draw options
     [ObservableProperty] private bool _drawGrid = true;
     [ObservableProperty] private bool _drawGizmo = true;
+    [ObservableProperty] private bool _arrowsFollowObject;
     [ObservableProperty] private bool _drawLights = true;
     [ObservableProperty] private bool _drawNormals;
     [ObservableProperty] private bool _drawVisibilityBox;
@@ -118,6 +119,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _referenceLevel = referenceLevel;
         _editors = editors;
         _wad = session.Target.Wad;
+        _arrowsFollowObject = configuration.Gizmo_ArrowsFollowObject;
         _static = staticMesh.Clone();
 
         // Clone shares the list of the lights, and its lights, with the object of the wad. The editor changes them in place, so the working copy gets lights of its own: Cancel then leaves
@@ -590,6 +592,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     partial void OnKeepProportionsChanged(bool value) => SetDrawFlag(() => _panel!.KeepProportions = value);
     partial void OnDrawGridChanged(bool value) => SetDrawFlag(() => _panel!.DrawGrid = value);
     partial void OnDrawGizmoChanged(bool value) => SetDrawFlag(() => _panel!.DrawGizmo = value);
+    partial void OnArrowsFollowObjectChanged(bool value) => SetDrawFlag(() => _configuration.Gizmo_ArrowsFollowObject = value);
     partial void OnDrawLightsChanged(bool value) => SetDrawFlag(() => _panel!.DrawLights = value);
     partial void OnDrawNormalsChanged(bool value) => SetDrawFlag(() => _panel!.DrawNormals = value);
     partial void OnDrawVisibilityBoxChanged(bool value) => SetDrawFlag(() => _panel!.DrawVisibilityBox = value);

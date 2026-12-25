@@ -411,6 +411,13 @@ public class PanelRenderingMesh : RenderingPanel
 
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _configuration.Rendering3D_FontName, _configuration.Rendering3D_FontSize, _configuration.Rendering3D_FontIsBold);
         var gizmo = sphere && DrawExtraInfo ? _gizmo : null;
+
+        if (gizmo?.Drag is { } drag)
+        {
+            string text = drag.IsMove ? $"Center: {mesh.BoundingSphere.Center}{GizmoDragText.Moved(gizmo)}" : $"Radius: {mesh.BoundingSphere.Radius:0.##}{GizmoDragText.Scaled(gizmo)}";
+            viewport.AddLabel(TextLabel.Screen(text, new Vector2(10.0f), Vector4.One, true, Vector2.Zero));
+        }
+
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
         _displayedGizmoCenter = gizmo is null ? null : mesh.BoundingSphere.Center;
     }

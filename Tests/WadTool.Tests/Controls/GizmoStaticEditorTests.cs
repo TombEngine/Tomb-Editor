@@ -1,8 +1,8 @@
 #nullable enable
 
 using System.Numerics;
+using System.Reflection;
 using TestSupport;
-using TombLib;
 using TombLib.Graphics;
 using TombLib.Wad;
 using TombLib.Wad.ModelEditing;
@@ -37,7 +37,7 @@ public sealed class GizmoStaticEditorTests
                     var place = Vector3.Transform(corner, panel.GizmoTransform);
                     var direction = Vector3.Normalize(place - panel.StaticPosition);
 
-                    Drag(gizmo, panel, s_handles[axis], direction);
+                    GizmoPointer.Drag(gizmo, s_handles[axis], direction, 300.0f);
 
                     var expected = Vector3.One;
                     expected[axis] = panel.StaticScale[axis];
@@ -56,14 +56,60 @@ public sealed class GizmoStaticEditorTests
         {
             Assert.IsTrue(panel.KeepProportions);
 
-            Drag(gizmo, panel, GizmoMode.ScaleY, Vector3.UnitY);
+            GizmoPointer.Drag(gizmo, GizmoMode.ScaleY, Vector3.UnitY, 300.0f);
             Assert.IsTrue(panel.StaticScale.Y > 1.1f && ScaleFactors.IsUniform(panel.StaticScale));
 
             panel.StaticScale = new Vector3(1.0f, 2.0f, 4.0f);
-            Drag(gizmo, panel, GizmoMode.ScaleY, Vector3.UnitY, -1.0f);
+            GizmoPointer.Drag(gizmo, GizmoMode.ScaleY, Vector3.UnitY, -300.0f);
             Assert.IsTrue(panel.StaticScale.Y < 1.9f);
             Assert.AreEqual(panel.StaticScale.X * 2.0f, panel.StaticScale.Y, 0.0001f);
             Assert.AreEqual(panel.StaticScale.X * 4.0f, panel.StaticScale.Z, 0.0001f);
+        });
+
+    [TestMethod]
+    public void TheArrowsFollowTheStaticOnlyWhenTheyAreTold_AndTheScaleHandlesAlways()
+        => Run(static (panel, gizmo) =>
+        {
+            panel.StaticRotation = new Vector3(0.0f, MathF.PI / 2.0f, 0.0f);
+
+            Assert.IsTrue(gizmo.GetPublicState().ArrowAxes.IsWorld);
+            Assert.IsFalse(gizmo.GetPublicState().ScaleAxes.IsWorld);
+
+            var before = panel.StaticPosition;
+            GizmoPointer.Drag(gizmo, GizmoMode.TranslateX, Vector3.UnitX, 100.0f);
+            Assert.AreEqual(0.0f, Vector3.Distance(new Vector3(100.0f, 0.0f, 0.0f), panel.StaticPosition - before), 0.05f);
+
+            panel.Configuration.Gizmo_ArrowsFollowObject = true;
+            before = panel.StaticPosition;
+            GizmoPointer.Drag(gizmo, GizmoMode.TranslateX, -Vector3.UnitZ, 100.0f);
+            Assert.AreEqual(0.0f, Vector3.Distance(new Vector3(0.0f, 0.0f, -100.0f), panel.StaticPosition - before), 0.05f);
+        });
+
+    [TestMethod]
+    public void TheTextTellsTheChangeOfADrag_AndIsAsBeforeWithoutOne()
+        => Run(static (panel, gizmo) =>
+        {
+            typeof(PanelRenderingStaticEditor).GetField("_gizmo", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(panel, gizmo);
+            panel.StaticScale = new Vector3(2.0f);
+
+            Assert.AreEqual($"Position: {panel.StaticPosition}\nRotation: {Vector3.Zero}\nScale: 2", panel.GetTransformText());
+
+            string text = string.Empty;
+            GizmoPointer.Drag(gizmo, GizmoMode.TranslateY, Vector3.UnitY, 64.0f, () => text = panel.GetTransformText());
+            StringAssert.Contains(text, "(moved by 64 along Y)\nRotation: ");
+
+            GizmoPointer.TurnAroundY(gizmo, -20.0f, () => text = panel.GetTransformText());
+            StringAssert.Contains(text, "(turned by -20 degrees around Y)\nScale: 2");
+            Assert.AreEqual(-20.0f, panel.StaticRotation.Y * 180.0f / MathF.PI, 0.01f);
+
+            panel.StaticRotation = Vector3.Zero;
+            GizmoPointer.Drag(gizmo, GizmoMode.ScaleY, Vector3.UnitY, 300.0f, () => text = panel.GetTransformText());
+            StringAssert.EndsWith(text, $"Scale: {panel.StaticScale.X} (scaled by {panel.StaticScale.X / 2.0f:0.###})");
+
+            panel.KeepProportions = false;
+            GizmoPointer.Drag(gizmo, GizmoMode.ScaleY, Vector3.UnitY, 300.0f, () => text = panel.GetTransformText());
+            StringAssert.EndsWith(text, " along Y)");
+            Assert.IsFalse(panel.GetTransformText().Contains('('));
         });
 
     [TestMethod]
@@ -80,36 +126,6 @@ public sealed class GizmoStaticEditorTests
 
             CollectionAssert.AreEqual(((WadStatic)WadModelResize.Resize(wad, wadStatic, panel.StaticScale, false)!).Mesh.ToByteArray(), edited.ToByteArray());
         });
-
-    // Presses the handle from the side and moves the pointer along the direction.
-    private static void Drag(GizmoStaticEditor gizmo, PanelRenderingStaticEditor panel, GizmoMode handle, Vector3 direction, float sign = 1.0f)
-    {
-        var side = Vector3.Normalize(Vector3.Cross(direction, MathF.Abs(direction.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX));
-
-        for (float distance = 1.0f; distance < 4096.0f; distance += 4.0f)
-        {
-            var point = panel.StaticPosition + (direction * distance);
-            var ray = new Ray(point + (side * 5000.0f), -side);
-
-            if (gizmo.DoPicking(ray) is not { } picked)
-                continue;
-
-            gizmo.ActivateGizmo(picked);
-
-            if (gizmo.GetPublicState().ActiveMode != handle)
-            {
-                _ = gizmo.MouseUp();
-                continue;
-            }
-
-            var view = Matrix4x4.CreateLookAt(ray.Position, point, direction);
-            _ = gizmo.MouseMoved(view, new Ray(ray.Position + (direction * sign * 300.0f), -side));
-            _ = gizmo.MouseUp();
-            return;
-        }
-
-        Assert.Fail("The handle " + handle + " is not where it was looked for.");
-    }
 
     private static void Run(Action<PanelRenderingStaticEditor, GizmoStaticEditor> body)
         => StaUiThread.Run(() =>

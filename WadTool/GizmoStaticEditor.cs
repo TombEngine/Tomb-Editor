@@ -48,6 +48,7 @@ namespace WadTool
         // The factors belong to the axes of the mesh, so each handle stands along the one that it changes.
         protected override Quaternion TargetRotation => Quaternion.CreateFromYawPitchRoll(RotationY, RotationX, RotationZ);
         protected override bool ScaleFollowsTarget => true;
+        protected override bool ArrowsFollowTarget => _configuration.Gizmo_ArrowsFollowObject;
 
         protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
 

@@ -194,6 +194,8 @@ WadTool:
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights.
  * Static editor: the scale handles can stretch a static along one axis, and a static can get smaller too.
+ * Static and animation editor: a button points the arrows of the gizmo along the turned object instead of the grid.
+ * While you drag a gizmo, the 3D view tells how far you have moved, turned or scaled since you pressed the button.
  * Added undo and redo for actions on wads, for adding, pasting, splitting and deleting animations, and for the blend curve.
  * Added undo and redo to the skeleton, static and sprite sequence editors, and undo for the animated textures window.
  * Added undo for hiding a mesh and for replacing a texture in all meshes. Undo steps of the mesh editor stay when you select another mesh.

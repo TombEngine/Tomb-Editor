@@ -102,6 +102,16 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         }
     }
 
+    /// <summary>Gets the rotation of the selected bone in the pose that is shown, with those of the bones before it.</summary>
+    internal Quaternion GizmoRotation
+    {
+        get
+        {
+            int bone = SelectedBoneIndex;
+            return bone < 0 ? Quaternion.Identity : Quaternion.CreateFromRotationMatrix(Model.AnimationTransforms[bone]);
+        }
+    }
+
     private Matrix4x4 GetDisplayedTransform(int bone)
     {
         return _viewport?.DisplayedViewProjection is not null ? _displayedTransforms[bone] : Model.AnimationTransforms[bone];
@@ -254,15 +264,31 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         if (animated && Configuration.AnimationEditor_ShowCollisionBox)
             viewport.Lines.AddBox(_editor.CurrentKeyFrame.BoundingBox, Matrix4x4.Identity, 0xFF00FF00);
 
-        if (_editor.CurrentAnim is not null && Configuration.RenderingItem_ShowDebugInfo)
-        {
-            string message = GetDebugMessage(selected);
+        string message = GetText(selected);
+
+        if (message.Length > 0)
             viewport.AddLabel(TextLabel.Screen(message, new Vector2(10.0f), Vector4.One, true, Vector2.Zero));
-        }
 
         var gizmo = selected >= 0 && Configuration.AnimationEditor_ShowGizmo ? _gizmo : null;
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, Configuration.Rendering3D_FontName, Configuration.Rendering3D_FontSize, Configuration.Rendering3D_FontIsBold);
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
+    }
+
+    // What a handle drags is told also without the other information, for as long as the drag lasts.
+    internal string GetText(int selected)
+    {
+        string text = Configuration.RenderingItem_ShowDebugInfo ? GetDebugMessage(selected) : string.Empty;
+
+        if (selected >= 0 && _editor?.ValidAnimationAndFrames == true && _gizmo?.Drag is { } drag)
+        {
+            string line = drag.IsMove
+                ? $"Position: {_editor.CurrentKeyFrame.Translations[0]}{GizmoDragText.Moved(_gizmo)}"
+                : $"Rotation in degrees: {_editor.CurrentKeyFrame.Rotations[selected] * (180.0f / MathF.PI)}{GizmoDragText.Turned(_gizmo)}";
+
+            text = text.Length > 0 ? text + "\n" + line : line;
+        }
+
+        return text;
     }
 
     private string GetDebugMessage(int selected)

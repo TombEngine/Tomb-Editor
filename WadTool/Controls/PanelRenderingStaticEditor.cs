@@ -285,11 +285,19 @@ public class PanelRenderingStaticEditor : RenderingPanel
         }
     }
 
-    private string GetTransformText()
+    // The value that a handle drags tells how far it has come since the press.
+    internal string GetTransformText()
     {
         string scale = ScaleFactors.IsUniform(StaticScale) ? $"{StaticScale.X}" : $"{StaticScale}";
 
-        return $"Position: {StaticPosition}\nRotation: {StaticRotation * (float)(180 / Math.PI)}\nScale: {scale}";
+        string text = $"Position: {StaticPosition}{GizmoDragText.Moved(_gizmo)}"
+            + $"\nRotation: {StaticRotation * (float)(180 / Math.PI)}{GizmoDragText.Turned(_gizmo)}"
+            + $"\nScale: {scale}{GizmoDragText.Scaled(_gizmo, !KeepProportions)}";
+
+        if (SelectedLight is { } light && _gizmoLight?.Drag is { } drag)
+            text += drag.IsMove ? $"\nLight position: {light.Position}{GizmoDragText.Moved(_gizmoLight)}" : $"\nLight radius: {light.Radius:0.##}{GizmoDragText.Scaled(_gizmoLight)}";
+
+        return text;
     }
 
     protected override void OnMouseLeave(EventArgs e)

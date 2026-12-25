@@ -37,6 +37,16 @@
             <Setter Property="Padding" Value="0" />
         </Style>
 
+        <Style
+            x:Key="TbToggle"
+            BasedOn="{StaticResource {x:Type ToggleButton}}"
+            TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
         <!--  Bordered icon button (standard button chrome)  -->
         <Style
             x:Key="BorderedIconBtn"

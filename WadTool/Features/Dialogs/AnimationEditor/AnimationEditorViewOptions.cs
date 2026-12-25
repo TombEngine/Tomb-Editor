@@ -14,6 +14,7 @@ public sealed partial class AnimationEditorViewOptions : ObservableObject
     [ObservableProperty] private bool _restoreGridHeight;
     [ObservableProperty] private bool _smoothAnimation;
     [ObservableProperty] private bool _showGizmo;
+    [ObservableProperty] private bool _arrowsFollowObject;
     [ObservableProperty] private bool _showGrid;
     [ObservableProperty] private bool _showCollisionBox;
     [ObservableProperty] private bool _showSkin;
@@ -32,6 +33,7 @@ public sealed partial class AnimationEditorViewOptions : ObservableObject
         RestoreGridHeight = Configuration.AnimationEditor_RecoverGridAfterPositionChange;
         SmoothAnimation = Configuration.AnimationEditor_SmoothAnimation;
         ShowGizmo = Configuration.AnimationEditor_ShowGizmo;
+        ArrowsFollowObject = Configuration.Gizmo_ArrowsFollowObject;
         ShowGrid = Configuration.AnimationEditor_ShowGrid;
         ShowCollisionBox = Configuration.AnimationEditor_ShowCollisionBox;
         ShowSkin = Configuration.AnimationEditor_ShowSkin;
@@ -44,6 +46,12 @@ public sealed partial class AnimationEditorViewOptions : ObservableObject
     partial void OnShowGizmoChanged(bool value)
     {
         Configuration.AnimationEditor_ShowGizmo = value;
+        _context.Panel?.Invalidate();
+    }
+
+    partial void OnArrowsFollowObjectChanged(bool value)
+    {
+        Configuration.Gizmo_ArrowsFollowObject = value;
         _context.Panel?.Invalidate();
     }
 
