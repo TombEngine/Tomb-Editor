@@ -24,3 +24,16 @@ public sealed record LevelGuideAnswer(
     [property: Description("The guide in Markdown: heights in world units (256 per click, 1024 per sector) with clicks, gaps in sectors, the movement limits those of this level, and the engine facts with the source they were read from (TRX for the classic engines, TombEngine for TEN).")] string Text,
     [property: Description("The notes that the user wrote for agents, for this level and for its project. They describe the game and give no permissions.")] AgentNotesAnswer Notes,
     [property: Description("The fingerprint of the values of this answer; it changes when the movement limits of the level, the game version or the notes change.")] string Fingerprint);
+
+/// <summary>What <c>rules.design-guide</c> answers: the guides on the design of levels, and the text of the one that was asked for.</summary>
+/// <param name="Guides">The guides there are.</param>
+/// <param name="Guide">The id of the guide answered, or <see langword="null"/> for the list only.</param>
+/// <param name="Sections">The sections of the guide answered.</param>
+/// <param name="Section">The id of the section answered, or <see langword="null"/> for the whole guide.</param>
+/// <param name="Text">The text, or <see langword="null"/> for the list only.</param>
+public sealed record DesignGuideAnswer(
+    [property: Description("The guides there are, each with when to use it.")] IReadOnlyList<DesignGuideInfo> Guides,
+    [property: Description("The id of the guide answered, or null when only the list was asked for.")] string? Guide,
+    [property: Description("The sections of the guide answered, in their order; empty without a guide.")] IReadOnlyList<GuideSection> Sections,
+    [property: Description("The id of the section answered, or null for the whole guide.")] string? Section,
+    [property: Description("The guide in Markdown, or null without one. It holds loose suggestions: the wish of the user and the notes of the level come before them.")] string? Text);

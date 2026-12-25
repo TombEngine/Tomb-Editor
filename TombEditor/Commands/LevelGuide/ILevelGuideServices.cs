@@ -18,4 +18,10 @@ public interface ILevelGuideServices
     /// <returns>The guide; an answer without a text when the engine has none.</returns>
     /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The guide has no section of the given id.</exception>
     EngineGuideAnswer ReadEngine(LevelGuideArguments arguments);
+
+    /// <summary>Lists the guides on how the levels of a game are designed, or reads one of them or a section of it.</summary>
+    /// <param name="arguments">The guide and the section to read.</param>
+    /// <returns>The guides, with the text of the one that was asked for.</returns>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">There is no guide or no section of the given id, or a section was asked for without a guide.</exception>
+    DesignGuideAnswer ReadDesign(DesignGuideArguments arguments);
 }

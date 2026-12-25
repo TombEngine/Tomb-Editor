@@ -8,3 +8,10 @@ namespace TombEditor.Commands.LevelGuide;
 /// <param name="Section">The id of the one section to read, or <see langword="null"/> for the whole guide.</param>
 public sealed record LevelGuideArguments(
     [property: Description("The id of one section to read on its own, as sections of the answer lists them (in rules.guide for example jumps, water or lighting); without it the whole guide.")] string? Section = null);
+
+/// <summary>The arguments of <c>rules.design-guide</c>.</summary>
+/// <param name="Guide">The id of the guide to read, or <see langword="null"/> for the list of the guides.</param>
+/// <param name="Section">The id of the one section to read, or <see langword="null"/> for the whole guide.</param>
+public sealed record DesignGuideArguments(
+    [property: Description("The id of the guide to read, as guides of the answer lists them, for example tomb-raider-4; without it the list only.")] string? Guide = null,
+    [property: Description("The id of one section to read on its own, as sections of the answer lists them; without it the whole guide.")] string? Section = null);

@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System;
+using System.Linq;
 using TombEditor.Composition;
 using TombEditor.Services;
 using TombLib.AgentGuides;
@@ -57,5 +58,25 @@ public sealed class LevelGuideServices(EditorAccessor editor) : ILevelGuideServi
         {
             throw new CommandInvalidArgumentsException(exception.Message);
         }
+    }
+
+    /// <inheritdoc />
+    public DesignGuideAnswer ReadDesign(DesignGuideArguments arguments)
+    {
+        if (arguments.Guide is not { } id)
+        {
+            return arguments.Section is null
+                ? new DesignGuideAnswer(DesignGuides.List, null, [], null, null)
+                : throw new CommandInvalidArgumentsException("A section belongs to a guide: give guide too.");
+        }
+
+        GuideText guide = DesignGuides.Find(id)
+            ?? throw new CommandInvalidArgumentsException($"There is no design guide {id}. There are {string.Join(", ", DesignGuides.List.Select(static info => info.Id))}.");
+
+        string text = arguments.Section is null
+            ? guide.Whole
+            : guide.FindSection(arguments.Section) ?? throw new CommandInvalidArgumentsException(guide.DescribeMissing(arguments.Section));
+
+        return new DesignGuideAnswer(DesignGuides.List, id, guide.Sections, arguments.Section, text);
     }
 }

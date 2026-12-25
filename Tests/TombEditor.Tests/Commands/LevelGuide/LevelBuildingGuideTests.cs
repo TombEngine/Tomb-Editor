@@ -68,6 +68,13 @@ public class LevelBuildingGuideTests
     public void EveryCommandThatAnEngineGuideNamesIsOneAnAgentCanReach(TRVersion.Game game)
         => AssertNamesReachableCommands(EngineGuide.Of(game)!.Whole, 2);
 
+    [TestMethod]
+    public void EveryCommandThatADesignGuideNamesIsOneAnAgentCanReach()
+    {
+        foreach (DesignGuideInfo guide in DesignGuides.List)
+            AssertNamesReachableCommands(DesignGuides.Find(guide.Id)!.Whole, 1);
+    }
+
     private static void AssertNamesReachableCommands(string text, int least)
     {
         string[] reachable = [.. TombEditorAgentRules.CommandIds, .. TombEditorAgentRules.FullControlOnly];

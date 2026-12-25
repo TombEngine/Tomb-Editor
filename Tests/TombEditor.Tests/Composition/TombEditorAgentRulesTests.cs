@@ -125,6 +125,7 @@ public class TombEditorAgentRulesTests
         RulesCommandIds.Get,
         LevelGuideCommandIds.Read,
         LevelGuideCommandIds.ReadEngine,
+        LevelGuideCommandIds.ReadDesign,
         RoomCommandIds.List,
         RoomCommandIds.Get,
         SectorCommandIds.Get,
@@ -612,6 +613,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(RulesCommandIds.SetOnlySquares, (Characterization.Selection.InRoom, (_, _) => "{\"onlySquares\": true}"));
         runs.TryAdd(LevelGuideCommandIds.Read, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
         runs.TryAdd(LevelGuideCommandIds.ReadEngine, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelGuideCommandIds.ReadDesign, (Characterization.Selection.InRoom, (_, _) => "{\"guide\": \"tomb-raider-4\"}"));
         runs.TryAdd(TextViewCommandIds.Map, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(TextViewCommandIds.Section, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
         runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Characterization.Selection.InRoom, (_, _) => "{\"texture\": 0}"));

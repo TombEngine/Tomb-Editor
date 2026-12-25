@@ -10,4 +10,7 @@ public static class LevelGuideCommandIds
 
     /// <summary>Reads the guide on what the engine of the level can do (<see cref="LevelGuideArguments"/>, answering <see cref="TombLib.AgentGuides.EngineGuideAnswer"/>).</summary>
     public const string ReadEngine = "rules.engine-guide";
+
+    /// <summary>Lists the guides on how the levels of a game are designed, or reads one (<see cref="DesignGuideArguments"/>, answering <see cref="DesignGuideAnswer"/>).</summary>
+    public const string ReadDesign = "rules.design-guide";
 }
