@@ -197,6 +197,7 @@ internal static class Tr5
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = false,
+            NeedsOcbForPickup = true,
             FinishesToNextLevelOnly = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true

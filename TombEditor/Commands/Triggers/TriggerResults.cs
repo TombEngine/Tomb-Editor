@@ -77,4 +77,4 @@ public sealed record TriggerOptionsResult(
 public sealed record TriggerResult(
     [property: Description("The trigger as triggers.list shows it: its room, index, sectors and the fingerprint of the object list of its room (the address for the next command), and its type, target and parameters.")] TriggerEntry Trigger,
     [property: Description("The names of what changed (area, type, targetType, target, timer, extra, plugin, oneShot, codeBits); empty when the trigger already had the values given, and then no undo step was made.")] IReadOnlyList<string> Changed,
-    [property: Description("What the agent should know about the trigger, in plain words: sectors of its area that are walls, a script id that the trigger gave its target (TRNG), and the like; empty when nothing.")] IReadOnlyList<string> Notes);
+    [property: Description("What the agent should know about the trigger, in plain words: sectors of its area that are walls, a script id that the trigger gave its target (TRNG), a switch, key or pickup trigger whose target is not the switch, the hole or the item that the sector waits for, and the like; empty when nothing.")] IReadOnlyList<string> Notes);

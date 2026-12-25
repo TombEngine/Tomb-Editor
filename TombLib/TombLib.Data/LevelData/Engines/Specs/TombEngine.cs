@@ -197,6 +197,7 @@ internal static class TombEngine
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = true,
+            NeedsOcbForPickup = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = false

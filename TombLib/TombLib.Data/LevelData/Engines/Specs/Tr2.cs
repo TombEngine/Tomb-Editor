@@ -192,6 +192,7 @@ internal static class Tr2
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
             HasFinishTimer = false,
+            NeedsOcbForPickup = false,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true

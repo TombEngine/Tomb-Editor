@@ -14,6 +14,15 @@ public class TriggerCheckTests
 {
     private const byte AllBits = 0x1F;
 
+    // Slots of Tomb Engine.
+    private const uint Wolf = 100;
+    private const uint Sarcophagus = 421;
+    private const uint PuzzleItem = 500;
+    private const uint PuzzleHole = 668;
+    private const uint Lever = 800;
+    private const uint Pulley = 830;
+    private const uint Door = 850;
+
     [TestMethod]
     public void ATriggerThatTheEngineDoesNotHaveIsOneError_HoweverManySectorsItCovers()
     {
@@ -191,6 +200,68 @@ public class TriggerCheckTests
         Assert.AreEqual(0, rig.Run().Length, "The engine sets all five bits for a condition with an extra value.");
     }
 
+    [TestMethod]
+    [DataRow(TriggerType.Switch, Lever, false)]
+    [DataRow(TriggerType.Switch, Door, true)]
+    [DataRow(TriggerType.Switch, PuzzleItem, true)]
+    [DataRow(TriggerType.Key, PuzzleHole, false)]
+    [DataRow(TriggerType.Key, Door, true)]
+    [DataRow(TriggerType.Pickup, Lever, true)]
+    [DataRow(TriggerType.Switch, Pulley, false, DisplayName = "An object of which nothing tells that it is no switch")]
+    [DataRow(TriggerType.Trigger, Door, false)]
+    public void ASectorThatWaitsForTheWrongObjectIsAWarning(TriggerType type, uint slot, bool found)
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TombEngine);
+        rig.Add(TriggerTargetType.Object, type, target: rig.Place(slot));
+
+        LevelFinding[] findings = rig.Run();
+
+        Assert.AreEqual(found ? 1 : 0, findings.Length);
+        Assert.IsTrue(!found || findings[0].Message.Contains("waits for its first target", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void AnEnemyBeforeTheSwitchIsAWarning_AndADeadEnemyThatASectorWaitsForPasses()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TombEngine);
+        rig.Add(TriggerTargetType.Object, TriggerType.Switch, target: rig.Place(Wolf), area: new RectangleInt2(2, 2, 3, 2));
+
+        Assert.AreEqual(0, rig.Run().Length);
+
+        rig.Add(TriggerTargetType.Object, target: rig.Place(Lever), area: new RectangleInt2(2, 2, 3, 2));
+
+        StringAssert.Contains(rig.Run().Single().Suggestion, "Make the switch the target");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine, PuzzleItem, 0, true)]
+    [DataRow(TRVersion.Game.TombEngine, PuzzleItem, 64, false)]
+    [DataRow(TRVersion.Game.TombEngine, PuzzleItem, 192, true)]
+    [DataRow(TRVersion.Game.TR4, 203u, 2, true)]
+    [DataRow(TRVersion.Game.TR3, 224u, 0, false)]
+    public void APickupThatItsTriggerDoesNotNoticeIsAWarning_InTheEnginesThatAskForTheOcb(TRVersion.Game version, uint slot, int ocb, bool found)
+    {
+        Rig rig = Rig.Create(version);
+        MoveableInstance item = rig.Place(slot);
+        item.Ocb = (short)ocb;
+        rig.Add(TriggerTargetType.Object, TriggerType.Pickup, target: item);
+
+        LevelFinding[] findings = rig.Run();
+
+        Assert.AreEqual(found ? 1 : 0, findings.Length);
+        Assert.IsTrue(!found || findings[0].Message.Contains("never fires", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void AnItemInASarcophagusNeedsNoOcbForItsTrigger()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TombEngine);
+        rig.Add(TriggerTargetType.Object, TriggerType.Pickup, target: rig.Place(PuzzleItem));
+        rig.Place(Sarcophagus);
+
+        Assert.AreEqual(0, rig.Run().Length);
+    }
+
     // A level of one room whose triggers cover the sector (2, 2) unless a test says otherwise.
     private sealed record Rig(Level Level, RoomBuilder Room, MoveableInstance Object)
     {
@@ -202,6 +273,9 @@ public class TriggerCheckTests
 
             return new Rig(builder.Build(), room, target);
         }
+
+        public MoveableInstance Place(uint slot)
+            => Room.Add(new MoveableInstance { WadObjectId = new WadMoveableId(slot) });
 
         public LevelFinding[] Run()
             => [.. new TriggerCheck().Run(Level)];

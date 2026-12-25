@@ -208,6 +208,7 @@ internal static class Tr4
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = true,
+            NeedsOcbForPickup = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true

@@ -199,6 +199,7 @@ internal static class Tr3
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = false,
+            NeedsOcbForPickup = false,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true
