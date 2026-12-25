@@ -1,5 +1,8 @@
 # The geometry plan: rooms, sectors, sculpting, painting, decals and brushes
 
+**On hold (owner, 2026-12-25):** everything built on the rework (closing seams, decals, divided faces, sculpting, painting, brushes) is off the queue and has no date. The plan stays as
+it is for the day they come back. The rework itself comes before the speed work now.
+
 The one plan for two things that belong together: the rework of `Room`, `Sector` and `RoomGeometry`, and the features that are built on it. Nothing is built yet. The other
 documents hold the details and are linked where they are needed. Where one of them says something else, this plan counts.
 

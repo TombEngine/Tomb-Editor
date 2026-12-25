@@ -1,6 +1,6 @@
 # Closing seams when a level is compiled
 
-A plan, nothing is built. Its place among the other features is in [geometry-plan.md](geometry-plan.md), step S. It is one box in the level settings, for people who do not want to align every corner by hand. Read in code only, nothing was tried in a game.
+A plan, nothing is built, and it is not in the queue (owner, 2026-12-25). Its place among the other features is in [geometry-plan.md](geometry-plan.md), step S. It is one box in the level settings, for people who do not want to align every corner by hand. Read in code only, nothing was tried in a game.
 
 ## The problem
 

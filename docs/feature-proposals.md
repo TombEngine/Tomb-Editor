@@ -246,6 +246,20 @@ From the open issues and from what is missing next to the ideas above.
 - **Moving along two axes at once**, with a small square between two arrows, for example to drag an object over the floor. Medium: new modes in
   `BaseGizmo`, drawing, picking and the snapping for two axes.
 
+**Without a date: where Lara slides, exactly as each engine does it.** The arrows of "Draw slide directions" and the tint of "Draw illegal slopes" are to follow
+the engines and not an estimate. Read in the sources so far:
+
+- **When she slides.** TR3, TR4, TR5 and TRX: more than two clicks along X or along Z, each for itself (`TestLaraSlide`, `Lara_Col_TestSlide`; TRX
+  leaves swamps out). Tomb Engine: a plane of 36 degrees or more. The editor has both rules (`SectorSurface.IsSlide`). TR1, TR2 and TRNG are to be read.
+- **Which way.** All of them choose one of four directions by the steeper axis, and X wins when both are equal. TR3, TR4, TR5 and TRX compare the exact
+  tilts in clicks. Tomb Engine rounds them to whole sectors first (`GetSurfaceTilt`).
+- **The fault.** For the old engines the editor compares rounded normals (`Sector.GetSlopeDirection`), so two different tilts often look equal and it
+  shows X. By calculation, 42 of the 280 steep slopes up to 16 clicks along X and Z get a wrong arrow, for example 4 clicks along X and 5 along Z.
+  With the tilts of the triangle in whole clicks, one function serves the old engines and TRX, and one Tomb Engine.
+- **Illegal slopes** (`Room.IsIllegalSlope`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
+  the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
+- Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
+
 **After the refactor of `Room`:**
 
 - **Linked rooms** (#1105): rooms that are always drawn together. Needs the engine too.
