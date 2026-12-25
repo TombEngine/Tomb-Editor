@@ -111,6 +111,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
 | fix | OK in the window of a static set its OCB to 0 | The OCB is shown and kept |
 | fix | In the event set editor, a click on a folder took the event set from the volume, and deleting a folder gave it another one | The volume keeps its set. Picking or finding another set, deleting the set itself and "Unassign" change it, as before |
+| fix | The box "Enable" of the event set editor was always empty and did nothing, so an event that is on looked off and could not be switched off | It shows and switches the event, with OK, Cancel and undo as for the rest of the event |
 | fix | Cancel in the event set editor could switch a volume off | Every volume is as before |
 | behaves differently | The options of a volume and the activators showed only when the editor was opened from a volume | The activators show for every volume event set. The options show as soon as a volume is selected |
 | fix | Undo after dragging a room in the depth bar put it at a wrong height | At the old height |

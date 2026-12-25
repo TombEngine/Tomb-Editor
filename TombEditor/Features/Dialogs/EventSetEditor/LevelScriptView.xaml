@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.EventSetEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
@@ -40,8 +41,8 @@
                 Margin="{StaticResource Metric_SmallThickness_Left}"
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize ~TombEditor.EventSetEditor.EnableEvent}"
-                IsChecked="{Binding DataContext.CurrentEventEnabled, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=Window}}"
-                IsEnabled="{Binding DataContext.HasCurrentEvent, RelativeSource={RelativeSource AncestorType=Window}}"
+                IsChecked="{Binding DataContext.CurrentEventEnabled, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
+                IsEnabled="{Binding DataContext.HasCurrentEvent, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
                 ToolTip="{tombLib:Localize ~TombEditor.EventSetEditor.EnableEventTooltip}" />
         </Grid>
 
