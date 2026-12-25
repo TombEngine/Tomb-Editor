@@ -26,6 +26,7 @@ public static class TombEditorInteractiveCommandsServiceCollectionExtensions
     public static IServiceCollection AddTombEditorInteractiveCommands(this IServiceCollection services)
     {
         // The cores of the agent as the commands of the user run them: they also select what they made. The agent has its own, which leave the selection alone.
+        services.AddScopedWithEditor(static editor => new RoomServices(new EditorAccessor(() => editor), selectResults: true));
         services.AddScopedWithEditor(SectorServices.For);
 
         services.TryAddScoped<SectorSelectionArguments>();
@@ -36,6 +37,9 @@ public static class TombEditorInteractiveCommandsServiceCollectionExtensions
         services.TryAddScoped<LightInteractiveCommands>();
         services.TryAddScoped<NavigationInteractiveCommands>();
         services.TryAddScoped<PortalInteractiveCommands>();
+        services.TryAddScoped<RoomFileInteractiveCommands>();
+        services.TryAddScoped<RoomInteractiveCommands>();
+        services.TryAddScoped<RoomStructureCommands>();
         services.TryAddScoped<SectorInteractiveCommands>();
         services.TryAddScoped<SettingsInteractiveCommands>();
         services.TryAddScoped<TexturingInteractiveCommands>();

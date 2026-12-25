@@ -1,4 +1,3 @@
-using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.MessageBox;
@@ -8,11 +7,15 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.TextViews;
+using TombEditor.Documents;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
+using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 
 namespace TombEditor.Tests.Composition;
 
@@ -190,7 +193,7 @@ public class RoomGroupTests
             Assert.IsTrue(match.Success, command.Name + ": one line in the block of the type.");
 
             if (s_wrapped.Contains(command.Name))
-                StringAssert.StartsWith(match.Groups["body"].Value, "args => For(args.Editor).", command.Name);
+                StringAssert.Matches(match.Groups["body"].Value, new Regex("^static \\(rooms, (_|args)\\) => rooms\\."), command.Name);
         }
     }
 
@@ -813,7 +816,10 @@ public class RoomGroupTests
             _ = editor.Settings.SetAsync(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, small).Result;
 
             var wrappers = new RoomInteractiveCommands(
-                editor,
+                editor.Service<ISelectionService>(),
+                editor.Service<INotificationService>(),
+                editor.Service<ILevelDocument>(),
+                editor.Service<LockedRooms>(),
                 new RoomServices(new TombEditor.Composition.EditorAccessor(() => editor)),
                 question =>
                 {

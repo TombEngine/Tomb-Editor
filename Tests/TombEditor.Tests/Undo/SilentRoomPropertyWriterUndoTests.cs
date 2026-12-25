@@ -1,7 +1,10 @@
 using Nickelony.Toolkit.MessageBox;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
@@ -56,7 +59,16 @@ public class SilentRoomPropertyWriterUndoTests
         VectorInt3 before = room.Position;
 
         room.Properties.Locked = true;
-        new RoomInteractiveCommands(editor, new RoomServices(new EditorAccessor(() => editor)), static _ => MessageBoxOutcome.Yes).MoveSelected(new VectorInt3(1, 0, 0));
+
+        var commands = new RoomInteractiveCommands(
+            editor.Service<ISelectionService>(),
+            editor.Service<INotificationService>(),
+            editor.Service<ILevelDocument>(),
+            editor.Service<LockedRooms>(),
+            new RoomServices(new EditorAccessor(() => editor)),
+            static _ => MessageBoxOutcome.Yes);
+
+        commands.MoveSelected(new VectorInt3(1, 0, 0));
 
         VectorInt3 moved = room.Position;
 
