@@ -60,7 +60,7 @@ public sealed class ModelImportTests
     public void AVertexThatFiveBonesHoldKeepsTheFourStrongest()
     {
         string path = ModelFiles.WriteSkinned(_folder, [[0.4f, 0.3f, 0.15f, 0.1f, 0.05f], [0.05f, 0.1f, 0.15f, 0.3f, 0.4f], [0.2f, 0.2f, 0.2f, 0.2f, 0.2f], [0.5f, 0.003f, 0.2f, 0.2f, 0.097f]]);
-        List<VertexWeight> weights = WadMesh.ImportFromExternalModel(path, new IOGeometrySettings(), true, TextureArea.None).Single().VertexWeights;
+        List<VertexWeight> weights = ReadMeshes(path, new IOGeometrySettings(), true).Single().VertexWeights;
 
         // The faces name the vertices in the order of the file. The bones stay in their order, the last one first.
         Assert.AreEqual("3:0.1053 2:0.1579 1:0.3158 0:0.4211", Describe(weights[0]));
@@ -83,7 +83,7 @@ public sealed class ModelImportTests
             ? ModelFiles.WriteSkinned(_folder, [[1, 0, 0, 0, 0], [0, 0.25f, 0, 0.75f, 0], [0.5f, 0, 0.25f, 0, 0.25f], [0, 0.5f, 0, 0.5f, 0], [1, 0, 0, 0, 0], [0, 0.5f, 0, 0.5f, 0], [0.5f, 0, 0.25f, 0, 0.25f]])
             : ModelFiles.WriteDoubledVertices(_folder);
         IOModel source = ReadModel(path, new IOGeometrySettings());
-        WadMesh mesh = WadMesh.ImportFromExternalModel(path, new IOGeometrySettings(), true, TextureArea.None).Single();
+        WadMesh mesh = ReadMeshes(path, new IOGeometrySettings(), true).Single();
         var expected = new List<(Vector3 Position, Vector3 Normal, Vector3 Color, string Bones)>();
         var corners = new List<int>();
 
@@ -148,10 +148,13 @@ public sealed class ModelImportTests
         => Golden.Verify(s_goldenFolder, "Model." + name, Describe(ReadModel(path, settings)));
 
     private static void VerifyMeshes(string name, string path, IOGeometrySettings settings, bool mergeIntoOne)
-        => Golden.Verify(s_goldenFolder, "Meshes." + name, Describe(WadMesh.ImportFromExternalModel(path, settings, mergeIntoOne, TextureArea.None)));
+        => Golden.Verify(s_goldenFolder, "Meshes." + name, Describe(ReadMeshes(path, settings, mergeIntoOne)));
 
     private static IOModel ReadModel(string path, IOGeometrySettings settings)
         => BaseGeometryImporter.CreateForFile(path, settings, static texture => new WadTexture(ImageC.FromFile(texture))).ImportFromFile(path);
+
+    private static List<WadMesh> ReadMeshes(string path, IOGeometrySettings settings, bool mergeIntoOne)
+        => mergeIntoOne ? [WadMeshImporter.ImportMerged(path, settings, TextureArea.None)!] : WadMeshImporter.ImportEach(path, settings, TextureArea.None)!;
 
     private static IEnumerable<IOPolygon> ReadPolygons(IOMesh mesh)
         => mesh.Submeshes.Values.SelectMany(static submesh => submesh.Polygons);
