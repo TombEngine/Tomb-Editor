@@ -28,8 +28,8 @@ internal readonly record struct RoomLighting(RoomLightEffect Effect, byte WaterS
         RoomProperties properties = room.Properties;
         RoomLightEffect effect = EffectOf(properties, waterGlows);
 
-        var waterPortals = portals.Where(p => (properties.Type == RoomType.Normal && p.Direction == PortalDirection.Floor && p.AdjoiningRoom.Properties.Type >= RoomType.Water) ||
-                                              (properties.Type >= RoomType.Water && p.Direction == PortalDirection.Ceiling && p.AdjoiningRoom.Properties.Type == RoomType.Normal)).ToList();
+        var waterPortals = portals.Where(p => (properties.Type == RoomType.Normal && p.Direction == PortalDirection.Floor && RoomBehind(p).Properties.Type >= RoomType.Water) ||
+                                              (properties.Type >= RoomType.Water && p.Direction == PortalDirection.Ceiling && RoomBehind(p).Properties.Type == RoomType.Normal)).ToList();
 
         RoomLightInterpolationMode interpolationMode = properties.LightInterpolationMode;
 
@@ -55,6 +55,26 @@ internal readonly record struct RoomLighting(RoomLightEffect Effect, byte WaterS
         };
     }
 
+    /// <summary>
+    /// Gets the room that is behind a portal while the room of the portal is in the game. A portal names the base room behind it
+    /// (<see cref="PortalInstance.AdjoiningRoom"/>), but a flip room is seen together with the flip rooms of its own group, or with all of them where the
+    /// engine flips every group at once.
+    /// </summary>
+    /// <param name="portal">The portal, in a room of the level.</param>
+    public static Room RoomBehind(PortalInstance portal)
+    {
+        Room room = portal.Room;
+        Room behind = portal.AdjoiningRoom;
+
+        if (!room.IsAlternate || behind.AlternateRoom is not { } flipRoom)
+            return behind;
+
+        LevelSettings settings = room.Level.Settings;
+        bool flipsTogether = flipRoom.AlternateGroup == room.AlternateGroup || settings.Engine.Rooms.MaxFlipGroup(settings) == 0;
+
+        return flipsTogether ? flipRoom : behind;
+    }
+
     // A dry room above water whose effect is the default, mist or reflection takes its scheme from the first water room below it. Otherwise the
     // strength of the effect gives it. The classic engines break with a raw scheme of 1, so a glow of strength 0 has none.
     private static byte WaterSchemeOf(RoomProperties properties, RoomLightEffect effect, List<PortalInstance> waterPortals)
@@ -64,7 +84,7 @@ internal readonly record struct RoomLighting(RoomLightEffect Effect, byte WaterS
         if (waterPortals.Count > 0 && properties.Type < RoomType.Water &&
             (ownEffect == RoomLightEffect.Default || ownEffect == RoomLightEffect.Reflection || ownEffect == RoomLightEffect.Mist))
         {
-            Room waterRoom = waterPortals.First().AdjoiningRoom;
+            Room waterRoom = RoomBehind(waterPortals.First());
             return (byte)((waterRoom.Properties.LightEffectStrength * 4) + properties.LightEffectStrength);
         }
 

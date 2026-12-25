@@ -403,6 +403,9 @@ not needed for it: a trigger does it in every engine.
   group and one trigger. TR1, TR2 and TR3 have a single group: every flip room of the level changes at once.
   TR1X, TR2X and TR3X do the same until `trxUseAlternateGroups` of the level settings is on; then groups 0 to 9 flip on
   their own.
+- **Water that comes or goes: flip the room above it too.** The reflection and the moving surface are stored in the
+  room above the water. If only the pool flips, the room above keeps the effect of the base state. Give both a flip
+  room in the same group.
 - **Set it off** with `triggers.add`, `targetType` `flipMap` and the group as `target`, where Lara walks, at a switch
   or at a pickup. A switch flips the room back when she pulls it again, unless the trigger has `oneShot`. An
   antitrigger flips nothing back.

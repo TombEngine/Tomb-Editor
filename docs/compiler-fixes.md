@@ -228,6 +228,20 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: only triangles with a scrolling texture that were turned or stood still. One golden changes,
   `ScrollingAnimations.packing`: its turned triangles share the texture info of the quad. Not tried in a game yet.
 
+## The water effects of a flip room follow the flip rooms around it
+
+- Issue: [TombEngine/Tomb-Editor#964](https://github.com/TombEngine/Tomb-Editor/issues/964).
+- Engines: all. The engines swap the whole room and show what the compiler stored in its vertices.
+- Cause: `PortalInstance.AdjoiningRoom` always names the base room behind a portal. The compilers asked its type and its
+  light effect also for a flip room, which is seen together with the flip rooms around it. A pool that a flip map fills
+  had no reflection and no moving surface in the flip room above it, and one that a flip map empties kept both.
+- Fix: `RoomLighting.RoomBehind` gives the flip room behind the portal when the room of the portal is a flip room of the
+  same group. Where the engine flips all groups at once (TR1, TR2, TR3), the group does not matter.
+- What stays: a room without a flip room has one set of vertices, so it shows the effect of the base state always. The
+  room above the water needs a flip room too.
+- What changes in existing levels: only flip rooms with a portal to a room whose flip room has another type, light effect
+  or strength.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),

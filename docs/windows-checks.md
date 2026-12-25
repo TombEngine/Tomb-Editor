@@ -1817,4 +1817,7 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     opens "Save as", Cancel changes nothing, Yes replaces the file.
 11. TombIDE, script editor: let an agent create a file, type into its tab, and undo the creation. If the undo goes through, the tab closes; if
     it is refused because of the typing, the tab and the text stay.
-12. All test projects once, as in step 3 of "How to run the checks".
+12. A pool with a hall above it, both with a flip room in the same group: the pool is dry, its flip room is water, the hall and its flip room
+    have the light effect "Reflection". In TR4 or TRNG and in TombEngine, let a trigger flip the group: the hall then shows the reflection of
+    the water. A second pool that is water first and dry after the flip: its reflection goes away.
+13. All test projects once, as in step 3 of "How to run the checks".

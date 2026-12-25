@@ -586,6 +586,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             // Assign vertex effects
 
+            List<(PortalInstance Portal, Room RoomBehind)> portals = [.. room.PortalsCache.Select(portal => (portal, RoomLighting.RoomBehind(portal)))];
+
             for (int i = 0; i < newRoom.Vertices.Count; ++i)
             {
                 var trVertex = newRoom.Vertices[i];
@@ -598,9 +600,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 if (xv <= 0 || zv <= 0 || xv >= room.NumXSectors || zv >= room.NumZSectors)
                     continue;
 
-                foreach (var portal in room.PortalsCache)
+                foreach ((PortalInstance portal, Room roomBehind) in portals)
                 {
-                    RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(portal.AdjoiningRoom.Properties);
+                    RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(roomBehind.Properties);
 
                     PortalCorner corner = PortalCorner.Of(room, portal.Direction, xv, zv);
                     bool isTraversablePortal = corner.IsTraversable;
@@ -634,7 +636,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         }
                     }
                     else if (lightEffect == RoomLightEffect.Reflection && portal.Direction == PortalDirection.Floor &&
-                        ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (portal.AdjoiningRoom.Properties.Type == RoomType.Water || portal.AdjoiningRoom.Properties.Type == RoomType.Quicksand)))
+                        ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (roomBehind.Properties.Type == RoomType.Water || roomBehind.Properties.Type == RoomType.Quicksand)))
                     {
                         // Assign reflection, if set, for all enclosed portal faces
                         if (portal.PositionOnPortalFast(pos, false, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y) ||
@@ -656,7 +658,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                             // Disable effect if adjoining room effect strength is different
                             if ((otherRoomLightEffect == RoomLightEffect.Glow || otherRoomLightEffect == RoomLightEffect.GlowAndMovement) &&
-                                portal.AdjoiningRoom.Properties.LightEffectStrength != room.Properties.LightEffectStrength)
+                                roomBehind.Properties.LightEffectStrength != room.Properties.LightEffectStrength)
                                 allowGlow = false;
                         }
                     }

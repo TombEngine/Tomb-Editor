@@ -601,6 +601,8 @@ namespace TombLib.LevelData.Compilers
 
                 // Assign vertex effects
 
+                List<(PortalInstance Portal, Room RoomBehind)> portals = [.. room.Portals.Select(portal => (portal, RoomLighting.RoomBehind(portal)))];
+
                 for (int i = 0; i < roomVertices.Count; ++i)
                 {
                     var trVertex = roomVertices[i];
@@ -609,12 +611,12 @@ namespace TombLib.LevelData.Compilers
                     bool allowMovement = true;
                     bool allowGlow = true;
 
-                    foreach (var portal in room.Portals)
+                    foreach ((PortalInstance portal, Room roomBehind) in portals)
                     {
                         var xv = trVertex.Position.X / (int)Level.SectorSizeUnit;
                         var zv = trVertex.Position.Z / (int)Level.SectorSizeUnit;
 
-                        RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(portal.AdjoiningRoom.Properties);
+                        RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(roomBehind.Properties);
 
                         // Check for imported geometry out of room bounds
                         if (xv > 0 && zv > 0 && xv < room.NumXSectors && zv < room.NumZSectors)
@@ -643,7 +645,7 @@ namespace TombLib.LevelData.Compilers
                                 }
                             }
                             else if (lightEffect == RoomLightEffect.Reflection && portal.Direction == PortalDirection.Floor &&
-                                ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (portal.AdjoiningRoom.Properties.Type == RoomType.Water || portal.AdjoiningRoom.Properties.Type == RoomType.Quicksand)))
+                                ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (roomBehind.Properties.Type == RoomType.Water || roomBehind.Properties.Type == RoomType.Quicksand)))
                             {
                                 // Assign reflection, if set, for all enclosed portal faces
                                 if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, false) ||
@@ -662,7 +664,7 @@ namespace TombLib.LevelData.Compilers
                                 {
                                     // Still allow movement, if adjoining room has very same properties
                                     if (!(otherRoomLightEffect == lightEffect &&
-                                          portal.AdjoiningRoom.Properties.LightEffectStrength == room.Properties.LightEffectStrength))
+                                          roomBehind.Properties.LightEffectStrength == room.Properties.LightEffectStrength))
                                         allowMovement = false;
                                 }
                             }
@@ -679,7 +681,7 @@ namespace TombLib.LevelData.Compilers
                                         // Still allow glow, if adjoining room has very same properties
                                         if (!((otherRoomLightEffect == RoomLightEffect.Glow ||
                                                otherRoomLightEffect == RoomLightEffect.GlowAndMovement) &&
-                                               portal.AdjoiningRoom.Properties.LightEffectStrength == room.Properties.LightEffectStrength))
+                                               roomBehind.Properties.LightEffectStrength == room.Properties.LightEffectStrength))
                                             allowGlow = false;
                                     }
                                 }
