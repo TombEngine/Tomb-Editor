@@ -63,6 +63,7 @@ is here; changes that only an agent sees are summed up at the end.
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| fix | While a drop-down list had the focus, for example the sequence list of the flyby timeline, Ctrl+Z, Ctrl+Y, Ctrl+S and some other keys with Ctrl did nothing | They run their commands. Lists in which you can type keep them, as text boxes do |
 | fix | A copy of a moveable or a static shared its Lua properties with the original until the level was loaded again: a change of one changed the other. So did the objects of a copied room | Each copy has its own |
 | fix | Raising or lowering an area with a diagonal wall in it: when the room became taller, the solid half of the wall stayed, and the wall was cut in two at the old height (#723) | The whole wall moves with the floor or ceiling, as a square wall does |
 | fix | Shape tools (ramp, pyramid, pipes and so on) and the terrain tool: while you dragged with the mouse, some heights did not come back when the mouse did. With Alt, a detached half of a diagonal step stayed down (or up on a ceiling), and so did the floor that a ceiling had pushed down. An extra split that the drag had just made jumped to height 0 | What you see depends only on where the mouse is now. Back at the start, everything is as it was before the drag |
