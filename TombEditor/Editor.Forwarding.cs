@@ -36,9 +36,9 @@ namespace TombEditor;
 // which the views carry out through request services. The editor holds no state of its own: its fields are the services that it was given and the services of the session
 // that it took. The members here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the
 // messages of the services are raised again as the events of the hub for the subscribers that listen there. A message type is either raised from the messenger as an event
-// here or sent from an event (a change of the configuration, a compile), never both, so no change comes back as an echo. A request to the main window, and a flight or a
-// preview of the camera, made through the editor is also raised as its legacy event, for the subscribers that still hear it there; made on its service it is not. A reset of
-// the camera is announced by its service, so it is raised as its legacy event wherever it was asked for.
+// here or sent from an event (a change of the configuration, a compile), never both, so no change comes back as an echo. A request to the main window, and a flight of
+// the camera, made through the editor is also raised as its legacy event, for the subscribers that still hear it there; made on its service it is not. A reset and a preview of
+// the camera are announced by their service, so they are raised as their legacy events wherever they were asked for.
 public partial class Editor
 {
     private ILevelDocument? _document;
@@ -308,16 +308,13 @@ public partial class Editor
     }
 
     /// <summary>
-    /// Starts or ends the preview of a camera in the 3D view (<see cref="ICameraRequests.ToggleCameraPreview"/>), then raises <see cref="ToggleCameraPreviewEvent"/>, on which the
-    /// flyby timeline plays the sequence of a flyby camera after the view did its part.
+    /// Starts or ends the preview of a camera in the 3D view (<see cref="ICameraRequests.ToggleCameraPreview"/>), whose announcement (<see cref="CameraPreviewToggledMessage"/>)
+    /// raises <see cref="ToggleCameraPreviewEvent"/>.
     /// </summary>
     /// <param name="state"><see langword="true"/> to start the preview.</param>
     /// <param name="obj">The camera whose view to show, or <see langword="null"/> for a preview that its caller feeds frame by frame.</param>
     public void ToggleCameraPreview(bool state, PositionBasedObjectInstance? obj = null)
-    {
-        _camera.ToggleCameraPreview(state, obj);
-        RaiseEvent(new ToggleCameraPreviewEvent { PreviewState = state, Object = obj });
-    }
+        => _camera.ToggleCameraPreview(state, obj);
 
     // The requests to the main window raise their legacy event first and then reach the window, which heard them last when it was a subscriber of the events.
 
@@ -529,6 +526,18 @@ public partial class Editor
             => editor.RaiseEvent(new HideSelectionEvent { HideSelection = message.Current }));
 
         _messenger.Register<Editor, CameraResetMessage>(this, static (editor, message) => editor.RaiseEvent(new ResetCameraEvent { NewCamera = message.NewCamera, Room = message.Room }));
+
+        _messenger.Register<Editor, CameraPreviewToggledMessage>(this, static (editor, message)
+            => editor.RaiseEvent(new ToggleCameraPreviewEvent { PreviewState = message.On, Object = message.Camera }));
+
+        _messenger.Register<Editor, StepHeightChangedMessage>(this, static (editor, message)
+            => editor.RaiseEvent(new StepHeightChangedEvent { Previous = message.Previous, Current = message.Current }));
+
+        _messenger.Register<Editor, ObjectBrushSettingsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new ObjectBrushSettingsChangedEvent()));
+        _messenger.Register<Editor, PaletteRestoredMessage>(this, static (editor, _) => editor.RaiseEvent(new PaletteChangedEvent()));
+
+        _messenger.Register<Editor, LevelTextureShownMessage>(this, static (editor, message)
+            => editor.RaiseEvent(new SelectedLevelTextureChangedSetEvent { Texture = message.Texture }));
 
         _messenger.Register<Editor, SettingsAppliedMessage>(this, static (editor, message) => editor.RaiseEvent(new ConfigurationChangedEvent
         {

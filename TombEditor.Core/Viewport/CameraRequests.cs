@@ -7,10 +7,11 @@ using TombLib.LevelData;
 namespace TombEditor.Viewport;
 
 /// <summary>
-/// The camera requests of the program (one instance): they reach the 3D view that is attached, the last one to attach, and do nothing while none is. A reset of the camera is
-/// announced (<see cref="CameraResetMessage"/>) after the view did it, whether a view is attached or not.
+/// The camera requests of the program (one instance): they reach the 3D view that is attached, the last one to attach, and do nothing while none is. A reset of the camera
+/// (<see cref="CameraResetMessage"/>) and the start or the end of a preview (<see cref="CameraPreviewToggledMessage"/>) are announced after the view did it, whether a view is
+/// attached or not.
 /// </summary>
-/// <param name="messenger">The messenger of the editor, on which a reset of the camera is announced.</param>
+/// <param name="messenger">The messenger of the editor, on which the requests that others follow are announced.</param>
 public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
 {
     private readonly RequestTarget<ICameraRequests> _view = new();
@@ -41,5 +42,8 @@ public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
 
     /// <inheritdoc/>
     public void ToggleCameraPreview(bool on, PositionBasedObjectInstance? camera = null)
-        => _view.Current?.ToggleCameraPreview(on, camera);
+    {
+        _view.Current?.ToggleCameraPreview(on, camera);
+        messenger.Send(new CameraPreviewToggledMessage(on, camera));
+    }
 }

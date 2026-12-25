@@ -111,7 +111,7 @@ internal static class GeneralInteractiveCommands
 
         _ = editor.Settings.SetAsync(GeneralSettings.StepHeight, next);
 
-        editor.RaiseEvent(new Editor.StepHeightChangedEvent { Previous = previous, Current = editor.Settings.Get(GeneralSettings.StepHeight) });
+        editor.StepHeightChange(previous, editor.Settings.Get(GeneralSettings.StepHeight));
     }
 
     private static int StepUp(int height)

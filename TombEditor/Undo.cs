@@ -733,6 +733,10 @@ namespace TombEditor
                 _messenger.Send(CreateStackMessage());
         }
 
+        /// <summary>Announces that a step restored the palette of the level.</summary>
+        internal void AnnouncePalette()
+            => _messenger.Send(new PaletteRestoredMessage());
+
         /// <summary>Raises the legacy event, then stops drawing the 3D view while a step rebuilds the geometry of rooms, until <see cref="ResumeRendering"/>.</summary>
         internal void SuspendRendering()
             => _shell.SuspendRendering(Changes);

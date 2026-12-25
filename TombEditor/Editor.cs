@@ -12,6 +12,7 @@ using TombEditor.Events;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Modes;
 using TombEditor.Notifications;
+using TombEditor.Picks;
 using TombEditor.Rooms;
 using TombEditor.Services;
 using TombEditor.Sessions;
@@ -52,6 +53,11 @@ namespace TombEditor
         {
             public int Previous { get; internal set; }
             public int Current { get; internal set; }
+        }
+
+        public void StepHeightChange(int previous, int current)
+        {
+            SynchronizationContext.Send(_ => _messenger.Send(new StepHeightChangedMessage(previous, current)), null);
         }
 
         public class HighlightedSplitChangedEvent : IEditorEvent
@@ -103,7 +109,7 @@ namespace TombEditor
         public class ObjectBrushSettingsChangedEvent : IEditorEvent { }
         public void ObjectBrushSettingsChange()
         {
-            RaiseEvent(new ObjectBrushSettingsChangedEvent());
+            SynchronizationContext.Send(_ => _messenger.Send(new ObjectBrushSettingsChangedMessage()), null);
         }
 
         public class SelectedRoomsChangedEvent : IEditorEvent
@@ -439,7 +445,7 @@ namespace TombEditor
         }
         public void SelectedLevelTextureChanged(LevelTexture texture)
         {
-            RaiseEvent(new SelectedLevelTextureChangedSetEvent { Texture = texture });
+            SynchronizationContext.Send(_ => _messenger.Send(new LevelTextureShownMessage(texture)), null);
         }
 
         // A message for the user, raised from the notifications (see Editor.Forwarding.cs); an empty message removes the one that is shown.
