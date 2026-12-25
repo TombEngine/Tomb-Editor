@@ -123,6 +123,7 @@ Tomb Editor - fixes:
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
  * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.
  * Fixed crash or hang when several files of a level change on the disk at the same time.
+ * Fixed errors when a script ID, Lua name, position or other text is copied while another program uses the clipboard.
  * Fixed double-sided textures showing both sides of room faces in the geometry view.
  * Fixed object color and test sound staying after the window is closed with X.
  * Fixed sphere volumes resetting to the wrong scale, and depth of field of flyby cameras not returning on undo.

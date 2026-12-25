@@ -313,14 +313,14 @@ public partial class TriggerWindowViewModel : DialogViewModel
     private void CopyToClipboard()
     {
         if (ScriptText.Length > 0)
-            Clipboard.SetText(ScriptText);
+            ClipboardText.TrySetText(ScriptText);
     }
 
     [RelayCommand]
     private void CopyWithComments()
     {
         if (!string.IsNullOrEmpty(_scriptWithComments))
-            Clipboard.SetText(_scriptWithComments);
+            ClipboardText.TrySetText(_scriptWithComments);
     }
 
     [RelayCommand]
