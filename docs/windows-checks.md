@@ -1827,4 +1827,11 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     program is in front, a click on a tool brings the editor to the front and chooses the tool; while a dialog is open, it does nothing. Drag
     them by the grip. With the option "Show side grips for
     nodes" on, the grip of a node looks the same, in the dark and in a light theme.
-14. All test projects once, as in step 3 of "How to run the checks".
+14. What the user sees, with a real agent in Tomb Editor. Give one floor and one wall a texture that is turned the wrong way. Look at
+    the floor, rest the mouse on it, go to the chat window and write "this texture is misaligned, fix it": the agent names the right face
+    and changes only that. The same with the mouse on the wall while the floor is in the middle of the view: the agent says which one it
+    takes. The same again after a look around in fly mode, through a water surface, and with an object in front of the wall. Let the agent
+    ask for the picture: it shows the same as the 3D view, with the marks on the right places. The view, the selection and the mouse do not
+    move. With the 2D map open or the window minimized the agent says that it sees no 3D view. Also `LevelViewportTests`, whose window
+    Wine cannot draw.
+15. All test projects once, as in step 3 of "How to run the checks".

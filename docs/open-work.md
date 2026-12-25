@@ -320,6 +320,8 @@ references](agents) list; the entries below are wider than one command.
   imported geometry not at all. An import setting of a geometry cannot be changed after the import.
 - `objects.add` cannot choose the sequence of a room sprite (`objects.edit` can). `rooms.list` has no fingerprint.
 - `view.look` draws no labels, light meshes, bounding boxes or slope tints, and shows no flyby camera.
+- `view.current` names a face or an object, not a place in its texture: how a face with a bad seam meets its neighbors is
+  still asked from `textures.check` or `seams.list`. Its list of faces takes no account of the objects in front of them.
 - **A picture is brighter than the game.** The default shading `textured` draws without light. `lit` uses the light of the rooms, but
   a light above 1 adds a gray (`RoomGeometry.hlsl`: the texture plus 0.37 of the rest), where Tomb Engine multiplies the texture
   (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
@@ -363,6 +365,9 @@ references](agents) list; the entries below are wider than one command.
 - Saving a wad2 keeps only the textures that a mesh uses, so an animated frame with another texture is lost with a warning in
   the log. "Consolidate textures" does not update the animated sets.
 - `wad.validate` does not check the skin mesh or the slots of statics.
+- An idea: what `view.current` is in Tomb Editor for the panels of WadTool, so that an agent knows which mesh, bone or face
+  of a mesh the user looks at. The parts that carry over are `ViewCamera` (the camera from the matrix of a frame) and
+  `PointerTrail` (where the mouse rested); the picking of the panels is their own.
 
 ### TombIDE
 
