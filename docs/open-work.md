@@ -323,6 +323,8 @@ references](agents) list; the entries below are wider than one command.
   (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
   are missing in both. The formula could follow the engine; the rest needs a picture from the game (see
   [feature-proposals.md](feature-proposals.md)).
+- **The checks and routes read a level with every flip map off** (`space.*`, `level.playability`, `level.check`), so an
+  agent has to play a way that a flip map opens. An argument for the flip groups that are on would let them follow it.
 - **Checks that are missing** in `level.check`, found by eye in a level that an agent built:
   - Steps below a quarter of a click between two floors that meet at the other corner, which draw a thin strip of wall texture (small;
     the most reliable of these).

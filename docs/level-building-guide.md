@@ -353,6 +353,40 @@ room alone. Never treat such a sector as one block:
 - `space.route` ignores doors and objects: make sure the opener is reachable before the door it opens.
   `level.playability` follows the doors and keys and says which door or hole stays shut and why.
 
+## Rooms that change: flip maps
+
+A flip map swaps a room for a second version of itself while the game runs. Think of it first whenever a room should
+change its shape, its look or its state: a giant lion's head whose mouth opens so that Lara can walk in, a floor that
+has collapsed, a hall that is flooded or drained, a room that has burnt out, a wall that is now a passage. A script is
+not needed for it: a trigger does it in every engine.
+
+- **Build it in this order.** Finish the room first: shape, portals, textures, lights and triggers. Then
+  `flipMaps.add-room` makes the flip room, a copy in a slot of its own, and you change only what should differ there,
+  with the same commands and that slot. What you change in one version later is not copied to the other, except for
+  portals, which both always share.
+- **What belongs to a version**: the shape, the room type (such as water), textures, lights, static meshes and
+  triggers. A trigger that has to work in both states needs to stand in both rooms. Moveables, cameras, sinks and
+  sound sources are not copied: they stay in the base room and are there in both states, so place enemies and pickups
+  where neither shape puts them into a wall.
+- **Both versions share their portals.** For a mouth that opens onto a room behind it, make the portal in the finished
+  room and stand closed jaws in front of it in the base room: wall sectors, or a floor and a ceiling that meet. The
+  flip room has them open.
+- **Groups.** Rooms of one group flip together (`flipMaps.set-group`), so a change across several rooms needs one
+  group and one trigger. TR1, TR2 and TR3 have a single group: every flip room of the level changes at once.
+- **Set it off** with `triggers.add`, `targetType` `flipMap` and the group as `target`, where Lara walks, at a switch
+  or at a pickup. A switch flips the room back when she pulls it again, unless the trigger has `oneShot`.
+- **The usual way is an instant flip that a camera shows.** The mouth is closed, and then it is open: nothing moves in
+  between, and players know it from the original games. Put a second trigger on the same sectors, with `targetType`
+  `camera`, a camera that sees the place and a `timer` of a few seconds, and a third with `targetType` `target` for
+  the object that the camera looks at. For more of an event, let a flyby sequence (`flyByCamera`, where
+  `triggers.options` lists it) glide slowly over what changed. Do not add a moving jaw or other animations unless the
+  user asks for them.
+- **Keep Lara out of the way**: the place where she stands when it flips has the same floor and ceiling in both
+  versions.
+- **Check it by playing.** `space.route`, `level.playability` and the other checks read the level with every flip map
+  off, so they say that the way through the open mouth is closed. Play that part, and tell the user when you could
+  not.
+
 ## Lighting
 
 - **Ambient** (`lights.set-room-ambient`): the light every face gets; the editor's default of 0.25 is a dim room.

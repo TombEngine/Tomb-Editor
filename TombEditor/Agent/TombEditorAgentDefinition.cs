@@ -22,7 +22,7 @@ public static class TombEditorAgentDefinition
         + "on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: "
         + "use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. "
         + "view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. "
-        + "Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, "
+        + "Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors), how a room changes during the game (a flip map, which needs no script) and how to light them, "
         + "with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. "
         + "Every edit you make outside a batch is one undo step named \"Agent: \" and the title of its command. A run_batch is one undo step named \"Agent: \" and the title of "
         + "the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, "
