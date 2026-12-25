@@ -520,7 +520,7 @@ public class DiagonalStepCollisionTests
         int lastFunction = -1;
 
         compiler.BuildFloorDataCollision(shapeOfSurface, oppositeExtreme, isCeiling, floorData, ref lastFunction, room, new VectorInt2(X, Z), game);
-        int height = compiler.GetBalancedRealHeight(shapeOfSurface, oppositeExtreme, isCeiling);
+        int height = LevelCompilerClassicTR.SectorHeightOf(shapeOfSurface, isCeiling);
         return ($"{height}: {string.Join(" ", floorData.Select(word => word.ToString("x4")))}", reporter.Warnings);
     }
 
@@ -620,7 +620,7 @@ public class DiagonalStepCollisionTests
         int lastFunction = -1;
 
         compiler.BuildFloorDataCollision(shape, oppositeExtreme, isCeiling, floorData, ref lastFunction, room, new VectorInt2(X, Z), game);
-        int surfaceHeight = -compiler.GetBalancedRealHeight(shape, oppositeExtreme, isCeiling);
+        int surfaceHeight = -LevelCompilerClassicTR.SectorHeightOf(shape, isCeiling);
 
         return (vertex, inside) => Click * ClassicSurfaceReader.HeightAt(surfaceHeight, floorData, isCeiling,
             vertex.X / Level.SectorSizeUnit - X, vertex.Z / Level.SectorSizeUnit - Z, inside.X, inside.Y);

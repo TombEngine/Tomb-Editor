@@ -184,7 +184,7 @@ namespace TombLib.LevelData.Compilers
                             var (floorShape, ceilingShape) = RoomSectorShape.Read(room, new VectorInt2(x, z), SectorShapeRules.Classic);
 
                             // Floor
-                            int floorHeight = -Clicks.FromWorld(room.Position.Y) - GetBalancedRealHeight(floorShape, ceilingShape.Max, false);
+                            int floorHeight = -Clicks.FromWorld(room.Position.Y) - SectorHeightOf(floorShape, isCeiling: false);
                             if (floorHeight < -heightLimit || floorHeight > heightLimit)
                             {
                                 floorHeight = MathC.Clamp(floorHeight, -heightLimit, heightLimit);
@@ -201,7 +201,7 @@ namespace TombLib.LevelData.Compilers
                             }
 
                             // Ceiling
-                            int ceilingHeight = -Clicks.FromWorld(room.Position.Y) - GetBalancedRealHeight(ceilingShape, floorShape.Min, true);
+                            int ceilingHeight = -Clicks.FromWorld(room.Position.Y) - SectorHeightOf(ceilingShape, isCeiling: true);
                             if (ceilingHeight < -heightLimit || ceilingHeight > heightLimit)
                             {
                                 ceilingHeight = MathC.Clamp(ceilingHeight, -heightLimit, heightLimit);
@@ -706,13 +706,6 @@ namespace TombLib.LevelData.Compilers
                 int t01;
                 BuildRoomSectorShape_t00_t01(shape, oppositeExtreme, isCeiling, out t00, out t01);
 
-                // Equalize height for maximum step size
-                /*{
-                    int average = (t00 + t01) / 2;
-                    t00 -= average;
-                    t01 -= average;
-                }*/
-
                 int t10;
                 int t11;
                 int t12;
@@ -886,30 +879,24 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        internal int GetBalancedRealHeight(RoomSectorShape shape, int oppositeExtreme, bool isCeiling)
+        /// <summary>Gets the height that a sector has in the level file: the highest corner of its floor, or the lowest corner of its ceiling.</summary>
+        /// <param name="shape">The shape of the floor or ceiling.</param>
+        /// <param name="isCeiling">Whether the shape is that of the ceiling.</param>
+        internal static int SectorHeightOf(RoomSectorShape shape, bool isCeiling)
         {
             int heightXnZn = shape.HeightXnZn;
             int heightXnZp = shape.HeightXnZp;
             int heightXpZn = shape.HeightXpZn;
             int heightXpZp = shape.HeightXpZp;
+
             if (shape.SplitDirectionIsXEqualsZ)
                 heightXpZn -= DiagonalStep(shape);
             else
                 heightXpZp -= DiagonalStep(shape);
-            int result = isCeiling ?
-                Math.Min(Math.Min(heightXnZn, heightXnZp), Math.Min(heightXpZn, heightXpZp)) :
-                Math.Max(Math.Max(heightXnZn, heightXnZp), Math.Max(heightXpZn, heightXpZp));
 
-            // Equalize height for maximum step size
-            if (shape.IsSplit)
-            {
-                int t00;
-                int t01;
-                BuildRoomSectorShape_t00_t01(shape, oppositeExtreme, isCeiling, out t00, out t01);
-                int average = (t00 + t01) / 2;
-                //result += isCeiling ? average : -average;
-            }
-            return result;
+            return isCeiling
+                ? Math.Min(Math.Min(heightXnZn, heightXnZp), Math.Min(heightXpZn, heightXpZp))
+                : Math.Max(Math.Max(heightXnZn, heightXnZp), Math.Max(heightXpZn, heightXpZp));
         }
     }
 }
