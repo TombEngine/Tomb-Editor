@@ -33,7 +33,7 @@ public class AssimpImporter(IOGeometrySettings settings, BaseGeometryImporter.Ge
         if (_settings.ProcessGeometry)
         {
             Dictionary<int, Texture> textures = ReadMaterials(scene, filename, model);
-            ReadMeshes(scene, textures, new AssimpFileNormals(context, filename), model);
+            ReadMeshes(scene, textures, new AssimpFileNormals(context, filename), FindObjects(scene, filename), model);
         }
 
         if (_settings.ProcessAnimations && scene.HasAnimations && scene.AnimationCount > 0)
@@ -140,13 +140,50 @@ public class AssimpImporter(IOGeometrySettings settings, BaseGeometryImporter.Ge
         return Path.GetExtension(filename).ToLower() == ".obj" ? (int)(material.Shininess * 1023.0f) : (int)material.Shininess;
     }
 
-    private void ReadMeshes(Scene scene, Dictionary<int, Texture> textures, AssimpFileNormals fileNormals, IOModel model)
+    /// <summary>
+    /// Finds out which meshes are one object of the file. Assimp makes a mesh for each material of an object, and splits it again into faces with three and with more corners.
+    /// </summary>
+    /// <returns>The number of the object for each mesh of the scene. Meshes with the same number belong together.</returns>
+    private static int[] FindObjects(Scene scene, string filename)
+    {
+        int[] objects = [.. Enumerable.Range(0, scene.MeshCount)];
+        var assigned = new HashSet<int>();
+
+        // The root node is an object in glTF files. Elsewhere it can hold the meshes of a file that has no objects, and only the name tells what belongs together.
+        bool isRootAnObject = Path.GetExtension(filename).ToLowerInvariant() is ".gltf" or ".glb";
+
+        JoinMeshes(scene.RootNode);
+
+        return objects;
+
+        void JoinMeshes(Node node)
+        {
+            var firstMeshes = new Dictionary<string, int>();
+
+            // Several nodes can show the same mesh, which stays one.
+            foreach (int index in node.MeshIndices.Where(assigned.Add))
+            {
+                string name = node.Parent is not null || isRootAnObject ? string.Empty : scene.Meshes[index].Name;
+
+                if (!firstMeshes.TryAdd(name, index))
+                    objects[index] = firstMeshes[name];
+            }
+
+            foreach (Node child in node.Children)
+                JoinMeshes(child);
+        }
+    }
+
+    private void ReadMeshes(Scene scene, Dictionary<int, Texture> textures, AssimpFileNormals fileNormals, int[] objects, IOModel model)
     {
         List<string> boneNames = GetLinearizedBoneList(scene);
         var meshes = new List<IOMesh>();
+        var firstMeshes = new Dictionary<int, IOMesh>();
 
-        foreach (Mesh source in scene.Meshes)
+        for (int i = 0; i < scene.MeshCount; i++)
         {
+            Mesh source = scene.Meshes[i];
+
             if (!HasUsableFaces(source))
                 continue;
 
@@ -168,6 +205,9 @@ public class AssimpImporter(IOGeometrySettings settings, BaseGeometryImporter.Ge
             ReadVertices(source, texture, mesh);
             ReadWeights(source, boneNames, mesh);
             ReadFaces(source, submesh);
+
+            if (!firstMeshes.TryAdd(objects[i], mesh))
+                mesh.PartOf = firstMeshes[objects[i]];
 
             meshes.Add(mesh);
         }

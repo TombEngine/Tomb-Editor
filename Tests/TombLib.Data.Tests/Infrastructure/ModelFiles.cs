@@ -80,6 +80,50 @@ internal static class ModelFiles
     }
 
     /// <summary>
+    /// Writes a model of three bones: one of a square and a triangle, one with two materials, of which the second has the first name of all, and one with a square and a triangle in each of its two
+    /// materials.
+    /// </summary>
+    /// <param name="folder">The folder of the files.</param>
+    /// <returns>The path of the model.</returns>
+    public static string WriteBones(string folder)
+    {
+        WritePictures(folder);
+        File.WriteAllText(Path.Combine(folder, "bones.mtl"), "newmtl Skin\nmap_Kd first.png\nnewmtl A_Glass\nmap_Kd second.png\n");
+
+        return Write(folder, "bones.obj",
+            """
+            mtllib bones.mtl
+            v 0 0 0
+            v 64 0 0
+            v 64 64 0
+            v 0 64 0
+            v 32 96 0
+            vt 0 0
+            vt 1 0
+            vt 1 1
+            vt 0 1
+            vn 0 0 1
+            o Bone_1
+            usemtl Skin
+            f 1/1/1 2/2/1 3/3/1 4/4/1
+            f 4/1/1 3/2/1 5/3/1
+            o Bone_2
+            usemtl Skin
+            f 1/1/1 2/2/1 3/3/1
+            usemtl A_Glass
+            f 1/1/1 3/2/1 4/3/1
+            f 4/1/1 3/2/1 5/3/1
+            o Bone_10
+            usemtl Skin
+            f 1/1/1 2/2/1 3/3/1 4/4/1
+            f 4/1/1 3/2/1 5/3/1
+            usemtl A_Glass
+            f 4/1/1 3/2/1 2/3/1 1/4/1
+            f 5/1/1 3/2/1 4/3/1
+            """);
+    }
+
+    /// <summary>
     /// Writes a model in which many vertices lie at the same place: a wall of squares that each show the whole picture, folded so that some of the doubled ones differ in the normal or in the color,
     /// and some lie on both sides of zero by less than the importer keeps.
     /// </summary>

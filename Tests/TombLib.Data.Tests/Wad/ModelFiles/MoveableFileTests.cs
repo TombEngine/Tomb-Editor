@@ -125,6 +125,29 @@ public sealed class MoveableFileTests
     }
 
     [TestMethod]
+    [DataRow("gltf")]
+    [DataRow("fbx")]
+    [DataRow("dae")]
+    [DataRow("obj")]
+    [DataRow("mqo")]
+    public void EachBoneComesBackAsOneMesh(string extension)
+    {
+        var moveable = CreateChain();
+        string path = Path.Combine(_folder, "chain." + extension);
+        MoveableFile.Write(path, "Chain", moveable, [], s_originalScale);
+
+        var names = MoveableSceneBuilder.GetBoneNames(moveable.Bones).Where((_, i) => moveable.Bones[i].Mesh.Polys.Count > 0).ToList();
+        var read = WadMeshImporter.ImportEach(path, IOSettingsPresets.GeometryImportSettingsPresets[1].Settings, default);
+
+        Assert.IsNotNull(read);
+        Assert.AreEqual(names.Count, read.Count, string.Join(" | ", read.Select(static mesh => mesh.Name)));
+
+        // Some formats put a number behind the name.
+        for (int i = 0; i < names.Count; i++)
+            StringAssert.StartsWith(read[i].Name, names[i]);
+    }
+
+    [TestMethod]
     [DataRow("obj")]
     [DataRow("mqo")]
     [DataRow("x3d")]

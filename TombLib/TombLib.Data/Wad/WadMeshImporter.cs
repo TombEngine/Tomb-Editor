@@ -24,7 +24,7 @@ public static class WadMeshImporter
     public static WadMesh? ImportMerged(string fileName, IOGeometrySettings settings, TextureArea placeholderTexture)
         => Import(fileName, settings, true, placeholderTexture)?.FirstOrDefault();
 
-    /// <summary>Reads each mesh of a file.</summary>
+    /// <summary>Reads each object of a file as a mesh, also when it has several materials.</summary>
     /// <param name="fileName">The path of the file, whose extension chooses the importer.</param>
     /// <param name="settings">What is turned, scaled and kept.</param>
     /// <param name="placeholderTexture">The texture for faces without one.</param>
@@ -40,23 +40,23 @@ public static class WadMeshImporter
         if (!TryReadModel(fileName, settings, out IOModel? model, out bool recalculateNormals))
             return null;
 
-        var meshes = new List<WadMesh>();
-        ImportedWadMesh? mesh = null;
+        if (mergeIntoOne)
+            return model.Meshes.Count == 0 ? [] : [CreateMesh(model.Meshes[0], model.Meshes, 0)];
 
-        for (int i = 0; i < model.Meshes.Count; i++)
+        // Meshes can be sorted by name, so the parts of an object are not always beside each other.
+        ILookup<IOMesh, IOMesh> parts = model.Meshes.ToLookup(static mesh => mesh.PartOf ?? mesh);
+
+        return [.. model.Meshes.Where(static mesh => mesh.PartOf is null).Select((first, i) => CreateMesh(first, parts[first], i))];
+
+        WadMesh CreateMesh(IOMesh first, IEnumerable<IOMesh> sources, int number)
         {
-            IOMesh source = model.Meshes[i];
+            var mesh = new ImportedWadMesh(string.IsNullOrEmpty(first.Name) ? "ImportedMesh" + number : first.Name, settings.MappedUV, placeholderTexture);
 
-            if (mesh is null || !mergeIntoOne)
-                mesh = new ImportedWadMesh(string.IsNullOrEmpty(source.Name) ? "ImportedMesh" + i : source.Name, settings.MappedUV, placeholderTexture);
+            foreach (IOMesh source in sources)
+                mesh.Add(source);
 
-            mesh.Add(source);
-
-            if (!mergeIntoOne || i == model.Meshes.Count - 1)
-                meshes.Add(mesh.Finish(recalculateNormals));
+            return mesh.Finish(recalculateNormals);
         }
-
-        return meshes;
     }
 
     private static bool TryReadModel(string fileName, IOGeometrySettings settings, [NotNullWhen(true)] out IOModel? model, out bool recalculateNormals)

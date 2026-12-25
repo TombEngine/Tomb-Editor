@@ -1835,3 +1835,9 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     pointer along the arrow. The rings do the same as before. The button keeps its state after a restart of WadTool.
 18. While a handle is dragged, the 3D view of the static, animation, skeleton and mesh editor tells the change, and the words go away with the
     release. They are readable on a screen with 150 % scaling.
+
+### WadTool: 3D files and copies between the engines
+
+19. Skeleton editor, "Replace all bones from file" with a model from Blender or Metasequoia that has a bone with two materials and one of quads and
+    triangles, as FBX, OBJ and glTF. Each bone gets its own whole mesh, and no message speaks of another number of meshes. A model with one
+    material and triangles only gives the same result as before.

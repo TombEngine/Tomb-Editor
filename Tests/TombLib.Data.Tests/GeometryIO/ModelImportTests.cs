@@ -48,6 +48,17 @@ public sealed class ModelImportTests
         => VerifyMeshes("Parts." + settings + (mergeIntoOne ? ".Merged" : string.Empty), ModelFiles.WriteParts(_folder), Settings(settings), mergeIntoOne);
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void EachObjectOfAFileIsOneMesh_WhateverItsMaterialsAndFaces(bool sortByName)
+    {
+        List<WadMesh> meshes = ReadMeshes(ModelFiles.WriteBones(_folder), new IOGeometrySettings { SortByName = sortByName }, false);
+
+        // The faces are named by the number of their corners.
+        Assert.AreEqual("Bone_1:34 Bone_2:333 Bone_10:3434", string.Join(' ', meshes.Select(static mesh => mesh.Name + ":" + string.Concat(mesh.Polys.Select(static polygon => CornersOf(polygon).Count())))));
+    }
+
+    [TestMethod]
     public void ASkinnedModelIsReadAsTheGoldenSays()
         => VerifyModel("Skinned", ModelFiles.WriteSkinned(_folder, s_weightsOfFourBones), new IOGeometrySettings());
 
