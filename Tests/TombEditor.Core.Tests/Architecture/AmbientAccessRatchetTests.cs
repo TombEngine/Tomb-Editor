@@ -22,8 +22,9 @@ public sealed class AmbientAccessRatchetTests
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
         ["TombEditor: Editor.Instance"] = 2,
+        ["TombEditor: Editor.Service"] = 12,
         ["TombEditor: ServiceLocator"] = 19,
-        ["TombEditor: Service lookup"] = 23,
+        ["TombEditor: Service lookup"] = 16,
         ["TombEditor: Mutable static state"] = 4,
 
         ["TombEditor/Agent: EditorAccessor"] = 5,
@@ -68,7 +69,7 @@ public sealed class AmbientAccessRatchetTests
 
         ["TombEditor.Core/Selection: Service lookup"] = 2,
 
-        ["TombEditor.Core/Sessions: Service lookup"] = 1,
+        ["TombEditor.Core/Sessions: Service lookup"] = 2,
 
         ["TombEditor.Core/Settings: Service lookup"] = 1,
     };
@@ -86,6 +87,11 @@ public sealed class AmbientAccessRatchetTests
             "mentions of EditorAccessor, which hands the editor to the services of the container",
             "Take the service of the state by injection; where the state still lives in Editor, read it through the accessor that the class already has, in one place (docs/editor-state.md, section 6).",
             static source => AmbientAccessScan.FindNames(source, "EditorAccessor")),
+        new(
+            "Editor.Service",
+            "services asked of the editor",
+            "A class takes the service by constructor; this way through the editor is for the callers that were not moved yet (docs/editor-state.md, section 6).",
+            static source => AmbientAccessScan.FindCalls(source, "Service")),
         new(
             "ServiceLocator",
             "uses of the service locator of TombLib.WPF",

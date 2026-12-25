@@ -10,6 +10,7 @@ using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Events;
 using TombEditor.Modes;
+using TombEditor.Navigation;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Rooms;
@@ -413,52 +414,24 @@ namespace TombEditor
             _settingsAnnouncer.AnnounceApplied(updateKeyboardShortcuts, updateLayout, updateToolbarLayout);
         }
 
-        // Select a room and (optonally) center the camera
+        // The ways to rooms and objects go through the navigation of the current level session (RoomNavigation).
         public void SelectRoom(Room newRoom)
-        {
-            if (SelectedRoom == newRoom)
-                return;
-            Selection.ClearSectors();
-            SelectedRoom = newRoom;
+            => Service<RoomNavigation>().SelectRoom(newRoom);
 
-            if (Settings.Get(ViewportSettings.ResetCameraOnRoomSwitch))
-                ResetCamera(true);
-        }
-
-        // Select rooms
         public void SelectRooms(IEnumerable<Room> newRooms, bool prioritizeCurrentRoom = false)
         {
-            var firstRoom = SelectedRoom;
-
-            if (newRooms?.FirstOrDefault() != null)
-            {
-                if (prioritizeCurrentRoom && firstRoom != null && newRooms.Contains(firstRoom))
-                    SelectedRooms = newRooms.OrderBy(r => r != firstRoom).ToList();
-                else
-                    SelectedRooms = newRooms.ToList();
-            }
+            if (newRooms != null)
+                Service<RoomNavigation>().SelectRooms(newRooms, prioritizeCurrentRoom);
         }
 
-        // Select rooms and center the camera
         public void SelectRoomsAndResetCamera(IEnumerable<Room> newRooms)
         {
-            if (newRooms == null)
-                return;
-
-            Room oldRoom = SelectedRoom;
-            SelectRooms(newRooms);
-            Room newRoom = SelectedRoom;
-            if (oldRoom != newRoom)
-                ResetCamera(true);
+            if (newRooms != null)
+                Service<RoomNavigation>().SelectRoomsAndResetCamera(newRooms);
         }
 
-        // Show an object by going to the room it, selecting it and centering the camera appropriately.
         public void ShowObject(ObjectInstance objectInstance)
-        {
-            if (!SelectedRooms.Contains(objectInstance.Room))
-                SelectRoom(objectInstance.Room);
-            SelectedObject = objectInstance;
-        }
+            => Service<RoomNavigation>().ShowObject(objectInstance);
 
         public class LevelCompilationCompletedEvent : IEditorEvent { }
 
@@ -506,12 +479,12 @@ namespace TombEditor
             _coloring = services.Coloring;
             _settingsAnnouncer = services.SettingsAnnouncer;
             _subscriptions = new EditorEventSubscriptions(_messenger, synchronizationContext);
-            _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, message) => editor.TakeSession(message.Current));
+            _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, _) => editor.TakeSession());
 
             // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the services of that
             // session now.
-            if (_sessions.Current is { } session)
-                TakeSession(session);
+            if (_sessions.Current is not null)
+                TakeSession();
 
             Settings = settings;
 

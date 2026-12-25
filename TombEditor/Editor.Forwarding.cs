@@ -454,6 +454,15 @@ public partial class Editor
     public bool SelectedRoomsContains(Room room)
         => SelectedRooms.Contains(room);
 
+    /// <summary>
+    /// Gets a service of the current level session, for the callers that still reach their services through the editor. New code takes the service by constructor.
+    /// </summary>
+    /// <typeparam name="T">The service.</typeparam>
+    /// <returns>The service. It ends with its session, so it is asked for again for each piece of work.</returns>
+    /// <exception cref="InvalidOperationException">No level is open yet.</exception>
+    public T Service<T>() where T : class
+        => (_sessions.Current ?? throw new InvalidOperationException("The editor has no level yet.")).Services.GetRequiredService<T>();
+
     private ILevelDocument Document
         => _document ?? throw new InvalidOperationException("The editor has no level yet.");
 
@@ -478,16 +487,16 @@ public partial class Editor
 
     // Binds the forwarders to the services of the session, before the host announces what differs from the session before: who hears a difference reads the new state here. The undo
     // history announces what it restored through the change notices of the editor.
-    private void TakeSession(LevelSession session)
+    private void TakeSession()
     {
-        session.Services.GetRequiredService<EditorChangesSlot>().Bind(this);
+        Service<EditorChangesSlot>().Bind(this);
 
-        _document = session.Services.GetRequiredService<ILevelDocument>();
-        _files = session.Services.GetRequiredService<LevelFileWatcher>();
-        _selection = session.Services.GetRequiredService<ISelectionService>();
-        _picks = session.Services.GetRequiredService<IPickService>();
-        _undo = session.Services.GetRequiredService<EditorUndoManager>();
-        _statistics = session.Services.GetRequiredService<ILevelStatistics>();
-        _lighting = session.Services.GetRequiredService<ILevelLighting>();
+        _document = Service<ILevelDocument>();
+        _files = Service<LevelFileWatcher>();
+        _selection = Service<ISelectionService>();
+        _picks = Service<IPickService>();
+        _undo = Service<EditorUndoManager>();
+        _statistics = Service<ILevelStatistics>();
+        _lighting = Service<ILevelLighting>();
     }
 }

@@ -7,6 +7,7 @@ using System;
 using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombEditor.Modes;
+using TombEditor.Navigation;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
@@ -102,13 +103,15 @@ public static class TombEditorCoreServiceCollectionExtensions
 
     /// <summary>
     /// Registers the level session host (one for the program) and the services that hold the state of one level (one per session): the session itself, which the services of the
-    /// session take for its level, the selection and the picks, which announce what is no longer selected and picked when another level replaces the open one.
+    /// session take for its level, the selection and the picks, which announce what is no longer selected and picked when another level replaces the open one. Code that lives as long
+    /// as the program takes a handle on a service of the open session (<see cref="ICurrent{T}"/>).
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddLevelSessionServices(this IServiceCollection services)
     {
         services.TryAddSingleton<ILevelSessionHost, LevelSessionHost>();
+        services.TryAddSingleton(typeof(ICurrent<>), typeof(CurrentSessionService<>));
         services.AddSessionSlot<LevelSession>();
         services.TryAddScoped<ISelectionService, SelectionService>();
         services.TryAddScoped<IPickService, PickService>();
@@ -130,6 +133,21 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.TryAddScoped<SelectionRepair>();
 
         return services.AddStartedWithLevelSession<SelectionRepair>();
+    }
+
+    /// <summary>
+    /// Registers the way to the rooms and objects of a level (<see cref="RoomNavigation"/>, one per level session): it selects them and frames them with the camera.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the requests to the 3D view of <see cref="AddTombEditorMessenger"/>,
+    /// <see cref="AddLevelSessionServices"/> and <see cref="AddTombEditorViewport"/>, and the settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorRoomNavigation(this IServiceCollection services)
+    {
+        services.TryAddScoped<RoomNavigation>();
+
+        return services;
     }
 
     /// <summary>

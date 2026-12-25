@@ -158,6 +158,25 @@ public sealed class LevelSessionHostTests
     }
 
     [TestMethod]
+    public void AHandleOfTheProgramGivesTheServiceOfTheLevelThatIsOpenNow_AndNoneBeforeTheFirstLevel()
+    {
+        using ServiceProvider services = CreateServices();
+        var host = services.GetRequiredService<ILevelSessionHost>();
+        var selection = services.GetRequiredService<ICurrent<ISelectionService>>();
+
+        _ = Assert.ThrowsException<InvalidOperationException>(() => selection.Value);
+
+        LevelSession first = host.Open(Level.CreateSimpleLevel());
+
+        Assert.AreSame(first.Services.GetRequiredService<ISelectionService>(), selection.Value);
+
+        LevelSession second = host.Open(Level.CreateSimpleLevel());
+
+        Assert.AreSame(second.Services.GetRequiredService<ISelectionService>(), selection.Value);
+        Assert.AreSame(selection, second.Services.GetRequiredService<ICurrent<ISelectionService>>(), "The program has one handle on a service.");
+    }
+
+    [TestMethod]
     public void DisposingTheContainerEndsTheCurrentSession()
     {
         LevelSession session;
