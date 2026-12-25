@@ -41,6 +41,15 @@
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
             <wadControls:UndoButtons DataContext="{Binding History}" />
+            <ToggleButton
+                Width="24"
+                Margin="4,0,0,0"
+                IsChecked="{Binding ArrowsFollowObject, Mode=TwoWay}"
+                IsEnabled="{Binding DrawGizmo}"
+                Style="{DynamicResource ToggleButtonWithIconOnly}"
+                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.ArrowsFollowObject}">
+                <Image Width="16" Height="16" Source="{tomb:Icon General/axis}" />
+            </ToggleButton>
             <spaced:SpacedGrid
                 Width="260"
                 DockPanel.Dock="Right"
@@ -283,18 +292,7 @@
                 <!--  Draw options  -->
                 <GroupBox>
                     <StackPanel>
-                        <DockPanel>
-                            <ToggleButton
-                                Width="24"
-                                DockPanel.Dock="Right"
-                                IsChecked="{Binding ArrowsFollowObject, Mode=TwoWay}"
-                                IsEnabled="{Binding DrawGizmo}"
-                                Style="{DynamicResource ToggleButtonWithIconOnly}"
-                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.ArrowsFollowObject}">
-                                <Image Width="16" Height="16" Source="{tomb:Icon General/axis}" />
-                            </ToggleButton>
-                            <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.Draw}" />
-                        </DockPanel>
+                        <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.Draw}" />
                         <spaced:SpacedStackPanel Margin="0,2,0,0" Orientation="Horizontal" Spacing="8">
                             <CheckBox Content="{tombLib:Localize ~WadTool.StaticEditor.Lights}" IsChecked="{Binding DrawLights, Mode=TwoWay}" />
                             <CheckBox Content="{tombLib:Localize ~WadTool.StaticEditor.Gizmo}" IsChecked="{Binding DrawGizmo, Mode=TwoWay}" />

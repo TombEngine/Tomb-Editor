@@ -1818,3 +1818,15 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
 11. TombIDE, script editor: let an agent create a file, type into its tab, and undo the creation. If the undo goes through, the tab closes; if
     it is refused because of the typing, the tab and the text stay.
 12. All test projects once, as in step 3 of "How to run the checks".
+13. WadTool, "Selection > Export 3D model..." with Lara as glTF, all animations. Open the file in Blender and, if there is one, 3ds Max: the
+    size, the texture and the running animation look as in WadTool. The same with FBX and Collada.
+14. Move some key frames of that file in Blender, export it as glTF and bring it back with "Import frames only..." of the animation editor. The
+    animation keeps its state, its commands and its links, one undo takes the import back, and the feet do not slide.
+15. "Selection > Resize..." for an enemy with 1.5, and for another one with a different factor for each axis. Play its animations in WadTool, save,
+    build a level and play it: it walks without sliding, its shadow and its collision fit, and one undo in WadTool brings the old size back.
+16. Static editor: scale with the handles, with "Keep proportions" on and off. The static stretches along its own axis also when it is turned,
+    the light on it stays right, and OK writes what the view showed.
+17. Static and animation editor: turn the static or the root, press the button with the three arrows and drag each arrow. The object follows the
+    pointer along the arrow. The rings do the same as before. The button keeps its state after a restart of WadTool.
+18. While a handle is dragged, the 3D view of the static, animation, skeleton and mesh editor tells the change, and the words go away with the
+    release. They are readable on a screen with 150 % scaling.

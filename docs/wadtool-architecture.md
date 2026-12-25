@@ -132,6 +132,9 @@ Every command is a workbench descriptor; there is no legacy table to retire:
   `mesh.getFaces` to `mesh.setProperties`, `static.setLights`) over `WadMeshService`, whose edits are in
   `WadSkeletonEdits` and `WadMeshEdits`. They share `SkeletonEdits`, `MeshFaceEdits`, `MeshVertexEdits` and
   `StaticLighting` of TombLib.Data with the editors.
+- `WadModelCommandContributor`: the commands over a whole model, `model.export` and `model.resize`, over `WadModelService`.
+  The menus use the same service. The file is written by `MoveableFile` and the new size by `MeshTransform`, both of TombLib.Data;
+  what a size changes beside the meshes (bones, key frames, speeds, boxes, animation commands) is in `WadModelResize`.
 - `WadLibraryCommandContributor`: what belongs to a wad as a whole: `wad.convertToTombEngine` over `WadFileService`,
   `animatedSets.*` over `WadMeshService`, and `reference.open` and `reference.sounds` over `IReferenceLevelService`.
   A step of the history holds copies of the animated texture sets when a command or the window of the animated
