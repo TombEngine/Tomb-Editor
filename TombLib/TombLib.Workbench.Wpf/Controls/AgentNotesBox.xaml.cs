@@ -4,7 +4,9 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using TombLib.AgentNotes;
@@ -54,6 +56,10 @@ public partial class AgentNotesBox : UserControl
         Surface.TextArea.SelectionBorder = null;
         Surface.TextArea.SelectionCornerRadius = 0;
 
+        // The text area has the focus, so a screen reader asks it for the name and the help, not the editor around it.
+        FollowSurface(AutomationProperties.NameProperty);
+        FollowSurface(AutomationProperties.HelpTextProperty);
+
         Loaded += (_, _) => Follow();
         Unloaded += (_, _) => StopWatching();
     }
@@ -74,6 +80,9 @@ public partial class AgentNotesBox : UserControl
 
     /// <summary>Gets the editor of the text.</summary>
     public ICSharpCode.AvalonEdit.TextEditor Editor => Surface;
+
+    private void FollowSurface(DependencyProperty property)
+        => Surface.TextArea.SetBinding(property, new Binding { Source = Surface, Path = new PropertyPath(property) });
 
     private void OnDocumentChanged(AgentNotesDocument? previous, AgentNotesDocument? next)
     {

@@ -5,6 +5,7 @@ using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.NativeIcons;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -118,6 +119,31 @@ public class GamePageViewTests
 			{
 				window.Close();
 				WpfTestHost.Flush();
+			}
+		});
+	}
+
+	[TestMethod]
+	public void AScreenReaderGetsTheNameOfTheDetailsButtonOfEverySectionAndTheSectionThatItIsFor()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			GamePageView view = ShowPage(harness, page);
+
+			foreach (GameSectionViewModel section in page.VisibleSections)
+			{
+				AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(ById<ToggleButton>(view, "SectionDetails." + section.Id));
+
+				Assert.AreEqual("Show the details", peer.GetName(), section.Id);
+				Assert.AreEqual(section.Title, peer.GetHelpText());
+
+				section.IsDetailsOpen = true;
+				WpfTestHost.Flush();
+
+				Assert.AreEqual("Hide the details", peer.GetName(), section.Id);
 			}
 		});
 	}

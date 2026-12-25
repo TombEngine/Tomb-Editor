@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -173,6 +174,16 @@ public class AgentNotesBoxTests
                 window.Close();
                 WpfTestHost.Flush();
             }
+        });
+
+    [TestMethod]
+    public void AScreenReaderGetsTheNameAndTheHelpOfTheBoxFromTheTextThatHasTheFocus()
+        => Run(_level, static (box, _) =>
+        {
+            AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(box.Editor.TextArea);
+
+            Assert.AreEqual("Notes for agents", peer.GetName());
+            Assert.AreEqual("Your agent reads these notes before it builds. You can also ask it to write them for you.", peer.GetHelpText());
         });
 
     private static T Part<T>(AgentNotesBox box, string name)
