@@ -57,6 +57,7 @@
                 <MenuItem Command="{Binding ListTools.PasteAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Paste}"><MenuItem.Icon><Image Source="{tomb:Icon General/paste}" /></MenuItem.Icon></MenuItem>
                 <Separator />
                 <MenuItem Command="{Binding Files.ImportAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Import}"><MenuItem.Icon><Image Source="{tomb:Icon General/Import}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding Files.ImportFramesCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ImportFrames}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ImportFramesTooltip}" />
                 <MenuItem Command="{Binding Files.ExportAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Export}"><MenuItem.Icon><Image Source="{tomb:Icon General/Export}" /></MenuItem.Icon></MenuItem>
                 <MenuItem Command="{Binding Files.ExportModelCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ExportModel}" />
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Batch}">

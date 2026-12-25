@@ -474,7 +474,7 @@ public sealed class WadAnimationService(WadContentService content, Configuration
             for (int i = 0; i < missing; i++)
                 filled = WadAnimationEdits.WithAdded(filled, WadAnimationEdits.CreateRestPose(filled, "Empty animation " + filled.Animations.Count));
 
-            return WadAnimationImport.With(filled, entry, index, null, Path.GetFileNameWithoutExtension(file));
+            return WadAnimationImport.With(filled, entry, index, null, Path.GetFileNameWithoutExtension(file), false, []);
         }
     }
 

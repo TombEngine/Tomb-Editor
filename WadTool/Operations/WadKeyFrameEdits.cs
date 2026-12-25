@@ -126,7 +126,7 @@ internal static class WadKeyFrameEdits
             if (AnimationFrameLinks.MoveRanges(animation, map) is var emptied and > 0)
                 warnings.Add(emptied + " state changes had only frames that are gone, and keep the one frame that took their place: check them with animation.get.");
 
-            linksMoved = MoveLinks(copy, index, other => AnimationFrameLinks.MoveLinks(other, index, map));
+            linksMoved = MoveLinks(copy, index, map);
         }
 
         return !linksMoved && Describe(original) == Describe(animation) ? null : copy;
@@ -257,6 +257,14 @@ internal static class WadKeyFrameEdits
 
         return copy;
     }
+
+    /// <summary>Moves the links to the frames of an animation that was edited.</summary>
+    /// <param name="copy">The copy of the moveable, which gets copies of the animations whose links move.</param>
+    /// <param name="index">The index of the edited animation.</param>
+    /// <param name="map">Where its game frames went.</param>
+    /// <returns><see langword="true"/> when a link moved.</returns>
+    public static bool MoveLinks(WadMoveable copy, int index, GameFrameMap map)
+        => MoveLinks(copy, index, other => AnimationFrameLinks.MoveLinks(other, index, map));
 
     // Moves the links of the animations that lead to one animation. An animation that changes is a copy of the one in the wad: the old one stays in the old moveable.
     private static bool MoveLinks(WadMoveable copy, int target, Func<WadAnimation, bool> move)

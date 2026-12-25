@@ -135,6 +135,15 @@ public sealed class GameFrameMap
         return new GameFrameMap(lastFrame, lastFrame, frameRate, frame => frame < start || frame > end ? frame : start + end - frame, isReversed: true);
     }
 
+    /// <summary>Makes the map of an edit that keeps the numbers of the game frames in an animation of another length. A frame past the new last one goes to the last one.</summary>
+    /// <param name="keyFrameCount">The number of key frames before the edit.</param>
+    /// <param name="frameRate">The game frames per key frame before the edit.</param>
+    /// <param name="newKeyFrameCount">The number of key frames after the edit.</param>
+    /// <param name="newFrameRate">The game frames per key frame after the edit.</param>
+    /// <returns>The map.</returns>
+    internal static GameFrameMap FromLengths(int keyFrameCount, int frameRate, int newKeyFrameCount, int newFrameRate)
+        => new(LastFrame(keyFrameCount, frameRate), LastFrame(newKeyFrameCount, newFrameRate), Math.Max(frameRate, 1), static frame => frame);
+
     /// <summary>Gets the last game frame of an animation.</summary>
     /// <param name="keyFrameCount">The number of key frames.</param>
     /// <param name="frameRate">The game frames per key frame.</param>

@@ -242,6 +242,8 @@
         "Copy": "Copy",
         "Paste": "Paste",
         "Import": "Import...",
+        "ImportFrames": "Import frames only...",
+        "ImportFramesTooltip": "Replaces the frames of the current animation with those of a file.\nIts name, state, speeds, state changes, commands and links stay.",
         "Export": "Export...",
         "ExportModel": "Export 3D model with animations...",
         "Batch": "Batch",

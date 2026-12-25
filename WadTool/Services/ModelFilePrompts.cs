@@ -13,6 +13,7 @@ using TombLib.Wad;
 using TombLib.Wad.ModelFiles;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
 using WadTool.Features.Dialogs.ExportModel;
 using WadTool.Notifications;
 using WadTool.Operations;
@@ -39,7 +40,7 @@ internal static class ModelFilePrompts
             return;
         }
 
-        var viewModel = new ExportModelWindowViewModel(wad, moveable, selected, configuration.GeometryIO_LastUsedGeometryExportPresetName);
+        var viewModel = new ExportModelWindowViewModel(wad, moveable, selected, configuration.GeometryIO_LastUsedGeometryExportPresetName, new LocalizationService());
 
         DialogHost.Show(viewModel, owner);
 

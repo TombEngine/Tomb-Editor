@@ -225,7 +225,7 @@ From the open issues and from what is missing next to the ideas above.
 **Worth doing before a refactor** (contained, no dependency):
 
 - **Direction of an object** (#1290): an arrow for rolling balls and the hinge side of trapdoors. Small.
-- **Import only the frames of an animation** (#662), keeping state changes and commands. Small; fits item 2.
+- **Import only the frames of an animation** (#662), keeping state changes and commands. Done.
 - **Resize a model** in WadTool (#917). Medium: meshes, joints, keyframes and collision together.
 - **Another object as a reference in the animation editor** (#1295). Medium.
 - **Pathfinding boxes in the 3D view** (#884). The preview data exists for agents; the drawing is missing. Medium.

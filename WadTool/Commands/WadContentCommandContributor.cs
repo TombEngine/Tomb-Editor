@@ -431,7 +431,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
     private ImportAnimationResult ImportAnimation(ImportAnimationArguments arguments)
     {
         var id = WadAnswers.ToId(arguments.Id);
-        var request = new AnimationImportRequest(arguments.Path, arguments.FileAnimationIndex, arguments.FileAnimationName, arguments.Replace, arguments.Name, arguments.Preset);
+        var request = new AnimationImportRequest(arguments.Path, arguments.FileAnimationIndex, arguments.FileAnimationName, arguments.Replace, arguments.Name, arguments.Preset, arguments.FramesOnly);
         var outcome = _content.ImportAnimation(id, request, arguments.Fingerprint);
         var edit = DescribeAnimationEdit(id, outcome.Index);
 
@@ -441,7 +441,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
             edit.Count,
             arguments.Replace is not null,
             CommandNames.CamelName(outcome.Format),
-            outcome.Source.HasProperties,
+            outcome.Source.HasProperties && !arguments.FramesOnly,
             DescribeFileAnimation(outcome.Source),
             outcome.Warnings);
     }

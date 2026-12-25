@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Wad;
+using TombLib.Wad.AnimationEditing;
 using TombLib.Wad.AnimationFiles;
 
 namespace WadTool.Operations;
@@ -15,7 +16,8 @@ namespace WadTool.Operations;
 /// <param name="Replace">The index of the animation of the moveable to replace, or <see langword="null"/> to add one at the end.</param>
 /// <param name="Name">The name of the animation in the moveable, or <see langword="null"/> for the default.</param>
 /// <param name="Preset">The animation preset of the 3D importer, or <see langword="null"/> for the default.</param>
-public sealed record AnimationImportRequest(string? Path, int? FileAnimationIndex, string? FileAnimationName, int? Replace, string? Name, string? Preset);
+/// <param name="FramesOnly">Whether only the key frames of the file are taken, so that the replaced animation keeps everything else.</param>
+public sealed record AnimationImportRequest(string? Path, int? FileAnimationIndex, string? FileAnimationName, int? Replace, string? Name, string? Preset, bool FramesOnly = false);
 
 /// <summary>What an animation import did.</summary>
 /// <param name="Index">The index of the imported animation in the moveable.</param>
@@ -39,23 +41,30 @@ internal static class WadAnimationImport
     /// <param name="replace">The index of the animation to replace, or <see langword="null"/> to add the animation at the end.</param>
     /// <param name="name">The name of the animation in the moveable, or <see langword="null"/> for the name of the file or of the replaced animation.</param>
     /// <param name="fileName">The name of the file without its extension, which names a new animation that the file does not name.</param>
+    /// <param name="framesOnly">Whether only the key frames of the file are taken, so that the replaced animation keeps everything else.</param>
+    /// <param name="warnings">Gets what an import of key frames changed besides them, in words.</param>
     /// <returns>The copy.</returns>
     /// <exception cref="ArgumentException">The index or the name is not valid, or the animation has no key frames or another number of bones than the moveable.</exception>
     /// <remarks>
-    /// An animation with parameters (XML and TRW) is taken whole; an animation of a model file has only key frames, so in place of an animation it keeps the parameters of the replaced
-    /// one, and its end frame moves to the last key frame at the frame rate that stays.
+    /// An animation with parameters (XML and TRW) is taken whole, unless <paramref name="framesOnly"/> is set. An animation of a model file has only key frames, so in place of an animation it
+    /// always keeps the parameters of the replaced one (<see cref="KeyFrameImport"/>).
     /// </remarks>
-    public static WadMoveable With(WadMoveable moveable, AnimationFileEntry source, int? replace, string? name, string fileName)
+    public static WadMoveable With(WadMoveable moveable, AnimationFileEntry source, int? replace, string? name, string fileName, bool framesOnly, ICollection<string> warnings)
     {
         if (replace is { } index)
             WadAnimationEdits.RequireIndex(moveable, index);
+        else if (framesOnly)
+            throw new ArgumentException("Only the frames of an animation can be imported in place of an animation: name it with replace.");
 
         if (name is not null && string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("The name of an animation must not be empty.");
 
         RequireSkeleton(moveable, source);
 
-        var animation = source.HasProperties || replace is null ? source.Animation : WithKeyFrames(moveable.Animations[replace.Value], source.Animation);
+        if (replace is { } target && (framesOnly || !source.HasProperties))
+            return WithKeyFrames(moveable, target, source, name, warnings);
+
+        var animation = source.Animation;
 
         if (name is not null)
             animation.Name = name.Trim();
@@ -64,12 +73,53 @@ internal static class WadAnimationImport
 
         var copy = WadObjectEdits.CopyMoveable(moveable);
 
-        if (replace is { } target)
-            copy.Animations[target] = animation;
+        if (replace is { } place)
+            copy.Animations[place] = animation;
         else
             copy.Animations.Add(animation);
 
         return copy;
+    }
+
+    /// <summary>Checks that an animation is not too long with the key frames of another one.</summary>
+    /// <param name="animation">The animation that gets the key frames.</param>
+    /// <param name="source">The animation with the key frames.</param>
+    /// <param name="hasTiming">Whether the frame rate of <paramref name="source"/> is real.</param>
+    /// <exception cref="ArgumentException">The animation would be too long.</exception>
+    public static void RequireLength(WadAnimation animation, WadAnimation source, bool hasTiming)
+        => WadKeyFrameEdits.RequireLength(source.KeyFrames.Count, KeyFrameImport.GetFrameRate(animation, source, hasTiming));
+
+    /// <summary>Tells in words what an import of key frames changed besides the key frames.</summary>
+    /// <param name="report">What the import changed.</param>
+    /// <param name="linksMoved">Whether a link of an animation led to a frame past the new end.</param>
+    /// <returns>The sentences; empty when the new key frames fit the old ones.</returns>
+    public static IReadOnlyList<string> Describe(KeyFrameImportReport report, bool linksMoved)
+    {
+        List<string> notes = [];
+        var map = report.Map;
+
+        if (map.NewLast != map.OldLast)
+        {
+            notes.Add("The animation has " + (map.NewLast + 1) + " game frames now instead of " + (map.OldLast + 1) + ". Its commands and state changes keep their frame numbers"
+                + (map.NewLast > map.OldLast ? "; a state change that covered the whole animation still does." : "."));
+        }
+
+        if (report.MovedCommands > 0)
+            notes.Add("Commands past the new end, now at the last frame: " + report.MovedCommands + ".");
+
+        if (report.ShortenedRanges > 0)
+            notes.Add("State changes past the new end, now ending at the last frame: " + report.ShortenedRanges + ".");
+
+        if (linksMoved)
+            notes.Add("Animations that led to a frame past the new end lead to the last frame now.");
+
+        if (report.FrameRate != report.OldFrameRate)
+            notes.Add("The frame rate is " + report.FrameRate + " now instead of " + report.OldFrameRate + ", as in the file.");
+
+        if (report.KeepsOldBoxes)
+            notes.Add("The collision boxes are still the ones from before, because the file has none.");
+
+        return notes;
     }
 
     /// <summary>Lists what refers to an animation or a frame that the moveable does not have, as the animation editor warns after an import.</summary>
@@ -127,14 +177,28 @@ internal static class WadAnimationImport
             + "animation from a model with " + bones + " bones. Nothing was changed.");
     }
 
-    private static WadAnimation WithKeyFrames(WadAnimation replaced, WadAnimation source)
+    private static WadMoveable WithKeyFrames(WadMoveable moveable, int index, AnimationFileEntry source, string? name, ICollection<string> warnings)
     {
-        var animation = replaced.Clone();
+        KeyFrameImportReport? report = null;
 
-        animation.KeyFrames.Clear();
-        animation.KeyFrames.AddRange(source.KeyFrames);
-        animation.EndFrame = (ushort)Math.Clamp(animation.GetRealNumberOfFrames() - 1, 0, WadAnimationEdits.MaxEndFrame);
+        RequireLength(moveable.Animations[index], source.Animation, source.HasProperties);
 
-        return animation;
+        var copy = WadKeyFrameEdits.With(moveable, index, animation =>
+        {
+            report = KeyFrameImport.Import(animation, source.Animation, source.HasProperties);
+
+            if (name is not null)
+                animation.Name = name.Trim();
+
+            // The import moved the commands and the ranges of the animation itself.
+            return null;
+        }, warnings) ?? WadObjectEdits.CopyMoveable(moveable);
+
+        bool linksMoved = WadKeyFrameEdits.MoveLinks(copy, index, report!.Map);
+
+        foreach (string note in Describe(report, linksMoved))
+            warnings.Add(note);
+
+        return copy;
     }
 }

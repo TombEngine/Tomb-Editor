@@ -627,11 +627,12 @@ public sealed class WadContentService
         int index = request.Replace ?? moveable.Animations.Count;
         var contents = WadAnimationFiles.Read(request.Path, request.Preset, _configuration.GeometryIO_LastUsedAnimationPresetName, index);
         var source = AnimationFile.Choose(contents, request.FileAnimationIndex, request.FileAnimationName);
-        var replacement = WadAnimationImport.With(moveable, source, request.Replace, request.Name, Path.GetFileNameWithoutExtension(request.Path) ?? string.Empty);
+        List<string> warnings = [.. contents.Warnings];
+        var replacement = WadAnimationImport.With(moveable, source, request.Replace, request.Name, Path.GetFileNameWithoutExtension(request.Path) ?? string.Empty, request.FramesOnly, warnings);
 
         Commit("StepImportAnimation", wad, replacement);
 
-        return new AnimationImportOutcome(index, contents.Format, source, [.. contents.Warnings, .. WadAnimationImport.CheckReferences(replacement, index)]);
+        return new AnimationImportOutcome(index, contents.Format, source, [.. warnings, .. WadAnimationImport.CheckReferences(replacement, index)]);
     }
 
     private static WadSprite LoadSprite(string? path, SpriteAlignment alignment)

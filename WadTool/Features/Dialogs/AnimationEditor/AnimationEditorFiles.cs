@@ -74,7 +74,13 @@ public sealed partial class AnimationEditorFiles
     }
 
     [RelayCommand]
-    private void ImportAnimation()
+    private void ImportAnimation() => ImportAnimation(false);
+
+    /// <summary>Takes only the key frames of a file, so that the current animation keeps its name, state, speeds, state changes, commands and links.</summary>
+    [RelayCommand]
+    private void ImportFrames() => ImportAnimation(true);
+
+    private void ImportAnimation(bool framesOnly)
     {
         if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null)
             return;
@@ -85,7 +91,7 @@ public sealed partial class AnimationEditorFiles
             return;
 
         // The files of animations have the parameters too, a model only the frames.
-        string extension = Path.GetExtension(path);
+        string extension = Path.GetExtension(path).ToLowerInvariant();
         bool hasParameters = extension is ".anim" or ".trw";
         WadAnimation? animation;
 
@@ -117,25 +123,41 @@ public sealed partial class AnimationEditorFiles
             return;
         }
 
-        Editor.CheckAnimationIntegrity(animation);
-        Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
+        IReadOnlyList<string> notes = [];
+        bool takesAll = hasParameters && !framesOnly;
 
-        if (hasParameters)
+        if (!takesAll)
         {
+            try
+            {
+                WadAnimationImport.RequireLength(Editor.CurrentAnim.WadAnimation, animation, hasParameters);
+            }
+            catch (ArgumentException exception)
+            {
+                _context.ShowPopup(exception.Message, PopupType.Error);
+                return;
+            }
+        }
+
+        if (takesAll)
+        {
+            Editor.CheckAnimationIntegrity(animation);
+            Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
             Editor.CurrentAnim.WadAnimation = animation;
+            Editor.CurrentAnim.DirectXAnimation = Animation.FromWad2(Editor.Moveable.Bones, animation);
         }
         else
         {
-            Editor.CurrentAnim.WadAnimation.KeyFrames.Clear();
-            Editor.CurrentAnim.WadAnimation.KeyFrames.AddRange(animation.KeyFrames);
-            Editor.CurrentAnim.WadAnimation.EndFrame = animation.EndFrame;
+            notes = _edits.ImportFrames(Editor.CurrentAnim, animation, hasParameters);
         }
 
-        Editor.CurrentAnim.DirectXAnimation = Animation.FromWad2(Editor.Moveable.Bones, animation);
         ReloadDialogs();
         _list.UpdateLabel();
         trackBar.Value = 0;
         _list.Show(Editor.CurrentAnim);
+
+        if (notes.Count > 0)
+            _context.ShowPopup(string.Join("\n", notes), PopupType.Info);
     }
 
     [RelayCommand]

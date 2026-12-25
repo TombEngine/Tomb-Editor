@@ -10,7 +10,6 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.ModelFiles;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Operations;
 
@@ -46,10 +45,10 @@ public partial class ExportModelWindowViewModel : DialogViewModel
     /// <param name="moveable">The moveable with all its animations.</param>
     /// <param name="selected">The animations that the user has selected, which the window offers first, or an empty list.</param>
     /// <param name="lastUsedScale">The name of the export preset that was used last.</param>
-    /// <param name="localizationService">The texts, or <see langword="null"/> for those of the program.</param>
-    public ExportModelWindowViewModel(Wad2 wad, WadMoveable moveable, IReadOnlyList<WadAnimation> selected, string? lastUsedScale, ILocalizationService? localizationService = null)
+    /// <param name="localizationService">The texts.</param>
+    public ExportModelWindowViewModel(Wad2 wad, WadMoveable moveable, IReadOnlyList<WadAnimation> selected, string? lastUsedScale, ILocalizationService localizationService)
     {
-        var text = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        var text = localizationService.WithKeysFor(this);
 
         _wad = wad;
         _moveable = moveable;

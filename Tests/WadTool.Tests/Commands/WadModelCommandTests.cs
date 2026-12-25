@@ -7,7 +7,7 @@ using WadTool.Operations;
 
 namespace WadTool.Tests.Commands;
 
-/// <summary>The commands on whole models: the export to a 3D file.</summary>
+/// <summary>The commands on whole models: the export to a 3D file, and the way back of its animations.</summary>
 /// <remarks>The moveable of the fixture has four bones, a skin and the animations Stand (rate 2, four key frames), Walk (rate 1, six) and Jump (rate 3, three).</remarks>
 [TestClass]
 [DoNotParallelize]
@@ -81,5 +81,47 @@ public sealed class WadModelCommandTests : WadCommandTestBase
         Assert.AreEqual("Model of WadTool, original TR scale", WadMeshFiles.GetDefaultAnimationPreset("a.glb", "Model of WadTool, original TR scale"));
         Assert.AreEqual("3dsmax COLLADA", WadMeshFiles.GetDefaultAnimationPreset("a.dae", "3dsmax COLLADA"));
         Assert.AreEqual(AnimationFileFormat.Model, AnimationFile.GetFormat("a.gltf"));
+    }
+
+    [TestMethod]
+    public void AnImportOfFramesOnlyKeepsEverythingElse()
+    {
+        var stand = Wad.Moveables[new(WadFixture.RichMoveableId)].Animations[0];
+        string before = Dump();
+        string path = Path.Combine(_folder, "walk.anim");
+
+        Assert.IsTrue(WadAnimationFiles.WriteXml(Wad.Moveables[new(WadFixture.RichMoveableId)].Animations[1], path));
+
+        var result = Get<ImportAnimationResult>(WadToolCommandIds.AnimationImport, new ImportAnimationArguments(s_lara, path, Replace: 0, FramesOnly: true));
+        var after = Wad.Moveables[new(WadFixture.RichMoveableId)].Animations[0];
+
+        Assert.IsFalse(result.PropertiesFromFile);
+        Assert.AreEqual((6, 1), (after.KeyFrames.Count, after.FrameRate));
+        Assert.AreEqual((stand.Name, stand.StateId, stand.NextAnimation, stand.NextFrame), (after.Name, after.StateId, after.NextAnimation, after.NextFrame));
+        Assert.AreEqual((stand.AnimCommands.Count, stand.StateChanges.Count), (after.AnimCommands.Count, after.StateChanges.Count));
+        Assert.IsTrue(result.Warnings.Any(static warning => warning.Contains("frame rate is 1", StringComparison.Ordinal)), string.Join(" ", result.Warnings));
+        AssertOneStep(before);
+
+        AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.AnimationImport, new ImportAnimationArguments(s_lara, path, FramesOnly: true));
+    }
+
+    [TestMethod]
+    public void AModelThatIsExportedAndImportedAgainChangesNoNumberOfItsAnimations()
+    {
+        string path = Path.Combine(_folder, "lara.gltf");
+        var before = Wad.Moveables[new(WadFixture.RichMoveableId)].Animations.ToList();
+
+        Get<ExportModelResult>(WadToolCommandIds.ModelExport, new ExportModelArguments(s_lara, path));
+
+        for (int i = 0; i < before.Count; i++)
+        {
+            var result = Get<ImportAnimationResult>(WadToolCommandIds.AnimationImport, new ImportAnimationArguments(s_lara, path, FileAnimationName: before[i].Name, Replace: i));
+            var after = Wad.Moveables[new(WadFixture.RichMoveableId)].Animations[i];
+
+            Assert.AreEqual(1, result.Warnings.Count, "Only the collision boxes are told: " + string.Join(" ", result.Warnings));
+            Assert.AreEqual((before[i].FrameRate, before[i].EndFrame, before[i].KeyFrames.Count), (after.FrameRate, after.EndFrame, after.KeyFrames.Count));
+            CollectionAssert.AreEqual(before[i].AnimCommands.Select(static command => command.Parameter1).ToArray(), after.AnimCommands.Select(static command => command.Parameter1).ToArray());
+            CollectionAssert.AreEqual(before[i].KeyFrames.Select(static frame => frame.BoundingBox).ToArray(), after.KeyFrames.Select(static frame => frame.BoundingBox).ToArray());
+        }
     }
 }
