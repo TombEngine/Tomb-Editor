@@ -1,12 +1,7 @@
-using System.Collections;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using System.IO;
-using System.Reflection;
-using System.Text;
-using System.Windows;
 using TestSupport;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -84,56 +79,4 @@ public sealed class PanelReactionTests
             SurfaceRig.Pump();
         }
     });
-
-    private sealed class ReactionLog
-    {
-        private readonly StringBuilder _text = new();
-
-        private string? _last;
-        private int _count;
-
-        public void Begin(string step)
-        {
-            Flush();
-            _text.Append(_text.Length == 0 ? string.Empty : "\n").Append("== ").Append(step).Append('\n');
-        }
-
-        public void Add(string reaction)
-        {
-            if (_text.Length == 0)
-                return;
-
-            if (reaction != _last)
-                Flush();
-
-            (_last, _count) = (reaction, _count + 1);
-        }
-
-        public void Follow(string panel, object? model)
-        {
-            Assert.IsNotNull(model, panel);
-            ((INotifyPropertyChanged)model).PropertyChanged += (_, e) => Add(panel + "." + e.PropertyName);
-
-            foreach (PropertyInfo property in model.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public).Where(static property => typeof(IEnumerable).IsAssignableFrom(property.PropertyType)))
-            {
-                if (property.GetValue(model) is INotifyCollectionChanged list)
-                    list.CollectionChanged += (_, e) => Add(panel + "." + property.Name + " " + e.Action);
-            }
-        }
-
-        public override string ToString()
-        {
-            Flush();
-
-            return _text.ToString();
-        }
-
-        private void Flush()
-        {
-            if (_last is not null)
-                _text.Append(_last).Append(_count > 1 ? " x" + _count : string.Empty).Append('\n');
-
-            (_last, _count) = (null, 0);
-        }
-    }
 }

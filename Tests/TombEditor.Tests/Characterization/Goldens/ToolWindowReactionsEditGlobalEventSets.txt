@@ -1,0 +1,229 @@
+== another room is selected
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== sectors are selected
+event SelectedSectorsChangedEvent
+
+== a static is selected
+event SelectedObjectChangedEvent
+
+== a volume is selected
+event SelectedObjectChangedEvent
+
+== a light is selected
+event SelectedObjectChangedEvent
+
+== nothing is selected
+event SelectedObjectChangedEvent
+
+== an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== an object changes
+event ObjectChangedEvent
+
+== an object is removed
+event ObjectChangedEvent
+
+== a room is added
+event RoomListChangedEvent
+
+== a room is removed
+event RoomListChangedEvent
+
+== the properties of a room change
+event RoomPropertiesChangedEvent
+
+== the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== a texture of a room changes
+event RoomTextureChangedEvent
+
+== a texture is picked
+event SelectedLevelTextureChangedSetEvent
+event SelectedTexturesChangedEvent
+
+== the settings are applied
+event ConfigurationChangedEvent
+
+== the wads are loaded again
+event LoadedWadsChangedEvent
+
+== the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== the textures are loaded again
+event LoadedTexturesChangedEvent
+
+== the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== the script is loaded again
+event LoadedScriptsChangedEvent
+
+== the event sets change
+EventSetEditorWindow.HasTreeNodes
+EventSetEditorWindow.TreeRoots Reset
+EventSetEditorWindow.HasTreeNodes
+EventSetEditorWindow.TreeRoots Add
+EventSetEditorWindow.SelectedNode
+EventSetEditorWindow.Name
+EventSetEditorWindow.SelectedEventTooltip
+EventSetEditorWindow.SelectedEventType
+EventSetEditorWindow.NodeEditor
+EventSetEditorWindow.HasCurrentEvent
+EventSetEditorWindow.CurrentEventEnabled
+EventSetEditorWindow.IsNodeEditorMode
+EventSetEditorWindow.IsLevelScriptMode
+EventSetEditorWindow.IsNodeEditorShown
+EventSetEditorWindow.CurrentEvent
+EventSetEditorWindow.HasSelectedSet
+EventSetEditorWindow.HasDeletableSelection
+EventSetEditorWindow.CloneSetCommand True
+EventSetEditorWindow.DeleteSetCommand True
+EventSetEditorWindow.UnassignSetCommand True
+EventSetEditorWindow.SelectedSet
+event EventSetsChangedEvent
+
+== the animated textures change
+event AnimatedTexturesChangedEvent
+
+== the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== a second level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+EventSetEditorWindow.DialogResult
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+
+== the second level: another room is selected
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== the second level: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== the second level: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== the second level: sectors are selected
+event SelectedSectorsChangedEvent
+
+== the second level: a static is selected
+event SelectedObjectChangedEvent
+
+== the second level: a volume is selected
+event SelectedObjectChangedEvent
+
+== the second level: a light is selected
+event SelectedObjectChangedEvent
+
+== the second level: nothing is selected
+event SelectedObjectChangedEvent
+
+== the second level: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== the second level: an object changes
+event ObjectChangedEvent
+
+== the second level: an object is removed
+event ObjectChangedEvent
+
+== the second level: a room is added
+event RoomListChangedEvent
+
+== the second level: a room is removed
+event RoomListChangedEvent
+
+== the second level: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== the second level: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== the second level: a texture of a room changes
+event RoomTextureChangedEvent
+
+== the second level: a texture is picked
+event SelectedTexturesChangedEvent
+
+== the second level: the settings are applied
+event ConfigurationChangedEvent
+
+== the second level: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== the second level: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== the second level: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== the second level: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== the second level: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== the second level: the event sets change
+event EventSetsChangedEvent
+
+== the second level: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== the second level: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== the second level: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== a third level opens, which is almost empty
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent

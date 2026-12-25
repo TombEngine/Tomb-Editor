@@ -1,0 +1,1793 @@
+== LevelSettingsWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== LevelSettingsWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== LevelSettingsWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== LevelSettingsWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== LevelSettingsWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== LevelSettingsWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== LevelSettingsWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== LevelSettingsWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== LevelSettingsWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== LevelSettingsWindow: an object changes
+event ObjectChangedEvent
+
+== LevelSettingsWindow: an object is removed
+event ObjectChangedEvent
+
+== LevelSettingsWindow: a room is added
+event RoomListChangedEvent
+
+== LevelSettingsWindow: a room is removed
+event RoomListChangedEvent
+
+== LevelSettingsWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== LevelSettingsWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== LevelSettingsWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== LevelSettingsWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== LevelSettingsWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== LevelSettingsWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== LevelSettingsWindow: the sound catalogs are loaded again
+LevelSettingsWindow.SoundInfos Reset
+LevelSettingsWindow.SoundInfos Add x2
+LevelSettingsWindow.SoundStatistics
+LevelSettingsWindow.HasMissingSounds
+LevelSettingsWindow.RemoveMissingSoundsCommand True
+event LoadedSoundsCatalogsChangedEvent
+
+== LevelSettingsWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+LevelSettingsWindow.Textures item Preview
+LevelSettingsWindow.Textures item 
+event LoadedTexturesChangedEvent
+
+== LevelSettingsWindow: the imported geometry is loaded again
+LevelSettingsWindow.ImportedGeometries item 
+event LoadedImportedGeometriesChangedEvent
+
+== LevelSettingsWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== LevelSettingsWindow: the event sets change
+event EventSetsChangedEvent
+
+== LevelSettingsWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== LevelSettingsWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== LevelSettingsWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== LevelSettingsWindow: it closes
+
+== OptionsWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== OptionsWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== OptionsWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== OptionsWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== OptionsWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== OptionsWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== OptionsWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== OptionsWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== OptionsWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== OptionsWindow: an object changes
+event ObjectChangedEvent
+
+== OptionsWindow: an object is removed
+event ObjectChangedEvent
+
+== OptionsWindow: a room is added
+event RoomListChangedEvent
+
+== OptionsWindow: a room is removed
+event RoomListChangedEvent
+
+== OptionsWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== OptionsWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== OptionsWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== OptionsWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== OptionsWindow: the settings are applied
+event ConfigurationChangedEvent
+OptionsWindow Opt_Editor_AllowMultipleInstances.Value
+
+== OptionsWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== OptionsWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== OptionsWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== OptionsWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== OptionsWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== OptionsWindow: the event sets change
+event EventSetsChangedEvent
+
+== OptionsWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== OptionsWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== OptionsWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== OptionsWindow: it closes
+
+== TextureRemapWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== TextureRemapWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== TextureRemapWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== TextureRemapWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== TextureRemapWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== TextureRemapWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== TextureRemapWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== TextureRemapWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== TextureRemapWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== TextureRemapWindow: an object changes
+event ObjectChangedEvent
+
+== TextureRemapWindow: an object is removed
+event ObjectChangedEvent
+
+== TextureRemapWindow: a room is added
+event RoomListChangedEvent
+
+== TextureRemapWindow: a room is removed
+event RoomListChangedEvent
+
+== TextureRemapWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== TextureRemapWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== TextureRemapWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== TextureRemapWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== TextureRemapWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== TextureRemapWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== TextureRemapWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== TextureRemapWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== TextureRemapWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== TextureRemapWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== TextureRemapWindow: the event sets change
+event EventSetsChangedEvent
+
+== TextureRemapWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== TextureRemapWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== TextureRemapWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== TextureRemapWindow: it closes
+
+== ResizeRoomWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== ResizeRoomWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== ResizeRoomWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== ResizeRoomWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== ResizeRoomWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== ResizeRoomWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== ResizeRoomWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== ResizeRoomWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== ResizeRoomWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== ResizeRoomWindow: an object changes
+event ObjectChangedEvent
+
+== ResizeRoomWindow: an object is removed
+event ObjectChangedEvent
+
+== ResizeRoomWindow: a room is added
+event RoomListChangedEvent
+
+== ResizeRoomWindow: a room is removed
+event RoomListChangedEvent
+
+== ResizeRoomWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== ResizeRoomWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== ResizeRoomWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== ResizeRoomWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== ResizeRoomWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== ResizeRoomWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== ResizeRoomWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== ResizeRoomWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== ResizeRoomWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== ResizeRoomWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== ResizeRoomWindow: the event sets change
+event EventSetsChangedEvent
+
+== ResizeRoomWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== ResizeRoomWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== ResizeRoomWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== ResizeRoomWindow: it closes
+
+== SelectRoomByTagsWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== SelectRoomByTagsWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== SelectRoomByTagsWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== SelectRoomByTagsWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== SelectRoomByTagsWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== SelectRoomByTagsWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== SelectRoomByTagsWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== SelectRoomByTagsWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== SelectRoomByTagsWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== SelectRoomByTagsWindow: an object changes
+event ObjectChangedEvent
+
+== SelectRoomByTagsWindow: an object is removed
+event ObjectChangedEvent
+
+== SelectRoomByTagsWindow: a room is added
+event RoomListChangedEvent
+
+== SelectRoomByTagsWindow: a room is removed
+event RoomListChangedEvent
+
+== SelectRoomByTagsWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== SelectRoomByTagsWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== SelectRoomByTagsWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== SelectRoomByTagsWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== SelectRoomByTagsWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== SelectRoomByTagsWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== SelectRoomByTagsWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== SelectRoomByTagsWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== SelectRoomByTagsWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== SelectRoomByTagsWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== SelectRoomByTagsWindow: the event sets change
+event EventSetsChangedEvent
+
+== SelectRoomByTagsWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== SelectRoomByTagsWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== SelectRoomByTagsWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== SelectRoomByTagsWindow: it closes
+
+== TriggerWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== TriggerWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== TriggerWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== TriggerWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== TriggerWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== TriggerWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== TriggerWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== TriggerWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== TriggerWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== TriggerWindow: an object changes
+event ObjectChangedEvent
+
+== TriggerWindow: an object is removed
+event ObjectChangedEvent
+
+== TriggerWindow: a room is added
+event RoomListChangedEvent
+
+== TriggerWindow: a room is removed
+event RoomListChangedEvent
+
+== TriggerWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== TriggerWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== TriggerWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== TriggerWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== TriggerWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== TriggerWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== TriggerWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== TriggerWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== TriggerWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== TriggerWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== TriggerWindow: the event sets change
+event EventSetsChangedEvent
+
+== TriggerWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== TriggerWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== TriggerWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== TriggerWindow: it closes
+
+== TransformWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== TransformWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== TransformWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== TransformWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== TransformWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== TransformWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== TransformWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== TransformWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== TransformWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== TransformWindow: an object changes
+event ObjectChangedEvent
+
+== TransformWindow: an object is removed
+event ObjectChangedEvent
+
+== TransformWindow: a room is added
+event RoomListChangedEvent
+
+== TransformWindow: a room is removed
+event RoomListChangedEvent
+
+== TransformWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== TransformWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== TransformWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== TransformWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== TransformWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== TransformWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== TransformWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== TransformWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== TransformWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== TransformWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== TransformWindow: the event sets change
+event EventSetsChangedEvent
+
+== TransformWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== TransformWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== TransformWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== TransformWindow: it closes
+
+== MoveableWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== MoveableWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== MoveableWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== MoveableWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== MoveableWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== MoveableWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== MoveableWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== MoveableWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== MoveableWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== MoveableWindow: an object changes
+event ObjectChangedEvent
+
+== MoveableWindow: an object is removed
+event ObjectChangedEvent
+
+== MoveableWindow: a room is added
+event RoomListChangedEvent
+
+== MoveableWindow: a room is removed
+event RoomListChangedEvent
+
+== MoveableWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== MoveableWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== MoveableWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== MoveableWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== MoveableWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== MoveableWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== MoveableWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== MoveableWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== MoveableWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== MoveableWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== MoveableWindow: the event sets change
+event EventSetsChangedEvent
+
+== MoveableWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== MoveableWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== MoveableWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== MoveableWindow: it closes
+
+== StaticWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== StaticWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== StaticWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== StaticWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== StaticWindow: a static is selected
+
+== StaticWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== StaticWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== StaticWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== StaticWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== StaticWindow: an object changes
+event ObjectChangedEvent
+
+== StaticWindow: an object is removed
+event ObjectChangedEvent
+
+== StaticWindow: a room is added
+event RoomListChangedEvent
+
+== StaticWindow: a room is removed
+event RoomListChangedEvent
+
+== StaticWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== StaticWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== StaticWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== StaticWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== StaticWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== StaticWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== StaticWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== StaticWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== StaticWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== StaticWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== StaticWindow: the event sets change
+event EventSetsChangedEvent
+
+== StaticWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== StaticWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== StaticWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== StaticWindow: it closes
+
+== SpriteWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== SpriteWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== SpriteWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== SpriteWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== SpriteWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== SpriteWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== SpriteWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== SpriteWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== SpriteWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== SpriteWindow: an object changes
+event ObjectChangedEvent
+
+== SpriteWindow: an object is removed
+event ObjectChangedEvent
+
+== SpriteWindow: a room is added
+event RoomListChangedEvent
+
+== SpriteWindow: a room is removed
+event RoomListChangedEvent
+
+== SpriteWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== SpriteWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== SpriteWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== SpriteWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== SpriteWindow: the settings are applied
+event ConfigurationChangedEvent
+SpriteWindow.PreviewBackground
+
+== SpriteWindow: the wads are loaded again
+SpriteWindow.Sprites Reset
+event LoadedWadsChangedEvent
+
+== SpriteWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== SpriteWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== SpriteWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== SpriteWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== SpriteWindow: the event sets change
+event EventSetsChangedEvent
+
+== SpriteWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== SpriteWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== SpriteWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== SpriteWindow: it closes
+
+== CameraWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== CameraWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== CameraWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== CameraWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== CameraWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== CameraWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== CameraWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== CameraWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== CameraWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== CameraWindow: an object changes
+event ObjectChangedEvent
+
+== CameraWindow: an object is removed
+event ObjectChangedEvent
+
+== CameraWindow: a room is added
+event RoomListChangedEvent
+
+== CameraWindow: a room is removed
+event RoomListChangedEvent
+
+== CameraWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== CameraWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== CameraWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== CameraWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== CameraWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== CameraWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== CameraWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== CameraWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== CameraWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== CameraWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== CameraWindow: the event sets change
+event EventSetsChangedEvent
+
+== CameraWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== CameraWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== CameraWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== CameraWindow: it closes
+
+== FlybyCameraWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== FlybyCameraWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== FlybyCameraWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== FlybyCameraWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== FlybyCameraWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== FlybyCameraWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== FlybyCameraWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== FlybyCameraWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== FlybyCameraWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== FlybyCameraWindow: an object changes
+event ObjectChangedEvent
+
+== FlybyCameraWindow: an object is removed
+event ObjectChangedEvent
+
+== FlybyCameraWindow: a room is added
+event RoomListChangedEvent
+
+== FlybyCameraWindow: a room is removed
+event RoomListChangedEvent
+
+== FlybyCameraWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== FlybyCameraWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== FlybyCameraWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== FlybyCameraWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== FlybyCameraWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== FlybyCameraWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== FlybyCameraWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== FlybyCameraWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== FlybyCameraWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== FlybyCameraWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== FlybyCameraWindow: the event sets change
+event EventSetsChangedEvent
+
+== FlybyCameraWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== FlybyCameraWindow: the engine changes
+event MessageEvent
+event ToggleCameraPreviewEvent
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== FlybyCameraWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== FlybyCameraWindow: it closes
+FlybyCameraWindow.DialogResult
+
+== SinkWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== SinkWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== SinkWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== SinkWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== SinkWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== SinkWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== SinkWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== SinkWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== SinkWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== SinkWindow: an object changes
+event ObjectChangedEvent
+
+== SinkWindow: an object is removed
+event ObjectChangedEvent
+
+== SinkWindow: a room is added
+event RoomListChangedEvent
+
+== SinkWindow: a room is removed
+event RoomListChangedEvent
+
+== SinkWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== SinkWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== SinkWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== SinkWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== SinkWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== SinkWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== SinkWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== SinkWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== SinkWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== SinkWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== SinkWindow: the event sets change
+event EventSetsChangedEvent
+
+== SinkWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== SinkWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== SinkWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== SinkWindow: it closes
+
+== SoundSourceWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== SoundSourceWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== SoundSourceWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== SoundSourceWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== SoundSourceWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== SoundSourceWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== SoundSourceWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== SoundSourceWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== SoundSourceWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== SoundSourceWindow: an object changes
+event ObjectChangedEvent
+
+== SoundSourceWindow: an object is removed
+event ObjectChangedEvent
+
+== SoundSourceWindow: a room is added
+event RoomListChangedEvent
+
+== SoundSourceWindow: a room is removed
+event RoomListChangedEvent
+
+== SoundSourceWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== SoundSourceWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== SoundSourceWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== SoundSourceWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== SoundSourceWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== SoundSourceWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== SoundSourceWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== SoundSourceWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== SoundSourceWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== SoundSourceWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== SoundSourceWindow: the event sets change
+event EventSetsChangedEvent
+
+== SoundSourceWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== SoundSourceWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== SoundSourceWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== SoundSourceWindow: it closes
+
+== MemoWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== MemoWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== MemoWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== MemoWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== MemoWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== MemoWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== MemoWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== MemoWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== MemoWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== MemoWindow: an object changes
+event ObjectChangedEvent
+
+== MemoWindow: an object is removed
+event ObjectChangedEvent
+
+== MemoWindow: a room is added
+event RoomListChangedEvent
+
+== MemoWindow: a room is removed
+event RoomListChangedEvent
+
+== MemoWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== MemoWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== MemoWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== MemoWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== MemoWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== MemoWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== MemoWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== MemoWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== MemoWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== MemoWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== MemoWindow: the event sets change
+event EventSetsChangedEvent
+
+== MemoWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== MemoWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== MemoWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== MemoWindow: it closes
+
+== ImportedGeometryWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== ImportedGeometryWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== ImportedGeometryWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== ImportedGeometryWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== ImportedGeometryWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== ImportedGeometryWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== ImportedGeometryWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== ImportedGeometryWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== ImportedGeometryWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== ImportedGeometryWindow: an object changes
+event ObjectChangedEvent
+
+== ImportedGeometryWindow: an object is removed
+event ObjectChangedEvent
+
+== ImportedGeometryWindow: a room is added
+event RoomListChangedEvent
+
+== ImportedGeometryWindow: a room is removed
+event RoomListChangedEvent
+
+== ImportedGeometryWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== ImportedGeometryWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== ImportedGeometryWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== ImportedGeometryWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== ImportedGeometryWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== ImportedGeometryWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== ImportedGeometryWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== ImportedGeometryWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== ImportedGeometryWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+ImportedGeometryWindow.Geometries item 
+
+== ImportedGeometryWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== ImportedGeometryWindow: the event sets change
+event EventSetsChangedEvent
+
+== ImportedGeometryWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== ImportedGeometryWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== ImportedGeometryWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== ImportedGeometryWindow: it closes
+
+== TriggerWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== TriggerWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== TriggerWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== TriggerWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== TriggerWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== TriggerWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== TriggerWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== TriggerWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== TriggerWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== TriggerWindow: an object changes
+event ObjectChangedEvent
+
+== TriggerWindow: an object is removed
+event ObjectChangedEvent
+
+== TriggerWindow: a room is added
+event RoomListChangedEvent
+
+== TriggerWindow: a room is removed
+event RoomListChangedEvent
+
+== TriggerWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== TriggerWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== TriggerWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== TriggerWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== TriggerWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== TriggerWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== TriggerWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== TriggerWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== TriggerWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== TriggerWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== TriggerWindow: the event sets change
+event EventSetsChangedEvent
+
+== TriggerWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== TriggerWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== TriggerWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== TriggerWindow: it closes
+
+== PortalWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== PortalWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== PortalWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== PortalWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== PortalWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== PortalWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== PortalWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== PortalWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== PortalWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== PortalWindow: an object changes
+event ObjectChangedEvent
+
+== PortalWindow: an object is removed
+event ObjectChangedEvent
+
+== PortalWindow: a room is added
+event RoomListChangedEvent
+
+== PortalWindow: a room is removed
+event RoomListChangedEvent
+
+== PortalWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== PortalWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== PortalWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== PortalWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== PortalWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== PortalWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== PortalWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== PortalWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== PortalWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== PortalWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== PortalWindow: the event sets change
+event EventSetsChangedEvent
+
+== PortalWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== PortalWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== PortalWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== PortalWindow: it closes
+
+== BumpMapsWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== BumpMapsWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== BumpMapsWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== BumpMapsWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== BumpMapsWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== BumpMapsWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== BumpMapsWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== BumpMapsWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== BumpMapsWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== BumpMapsWindow: an object changes
+event ObjectChangedEvent
+
+== BumpMapsWindow: an object is removed
+event ObjectChangedEvent
+
+== BumpMapsWindow: a room is added
+event RoomListChangedEvent
+
+== BumpMapsWindow: a room is removed
+event RoomListChangedEvent
+
+== BumpMapsWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== BumpMapsWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== BumpMapsWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== BumpMapsWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== BumpMapsWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== BumpMapsWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== BumpMapsWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== BumpMapsWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== BumpMapsWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== BumpMapsWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== BumpMapsWindow: the event sets change
+event EventSetsChangedEvent
+
+== BumpMapsWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== BumpMapsWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== BumpMapsWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== BumpMapsWindow: it closes
+
+== FootStepSoundsWindow: another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== FootStepSoundsWindow: a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== FootStepSoundsWindow: the first room is selected again
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== FootStepSoundsWindow: sectors are selected
+event SelectedSectorsChangedEvent
+
+== FootStepSoundsWindow: a static is selected
+event SelectedObjectChangedEvent
+
+== FootStepSoundsWindow: a volume is selected
+event SelectedObjectChangedEvent
+
+== FootStepSoundsWindow: a light is selected
+event SelectedObjectChangedEvent
+
+== FootStepSoundsWindow: nothing is selected
+event SelectedObjectChangedEvent
+
+== FootStepSoundsWindow: an object is added
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+
+== FootStepSoundsWindow: an object changes
+event ObjectChangedEvent
+
+== FootStepSoundsWindow: an object is removed
+event ObjectChangedEvent
+
+== FootStepSoundsWindow: a room is added
+event RoomListChangedEvent
+
+== FootStepSoundsWindow: a room is removed
+event RoomListChangedEvent
+
+== FootStepSoundsWindow: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== FootStepSoundsWindow: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== FootStepSoundsWindow: a texture of a room changes
+event RoomTextureChangedEvent
+
+== FootStepSoundsWindow: a texture is picked
+event SelectedTexturesChangedEvent
+
+== FootStepSoundsWindow: the settings are applied
+event ConfigurationChangedEvent
+
+== FootStepSoundsWindow: the wads are loaded again
+event LoadedWadsChangedEvent
+
+== FootStepSoundsWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== FootStepSoundsWindow: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== FootStepSoundsWindow: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== FootStepSoundsWindow: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== FootStepSoundsWindow: the event sets change
+event EventSetsChangedEvent
+
+== FootStepSoundsWindow: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== FootStepSoundsWindow: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== FootStepSoundsWindow: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== FootStepSoundsWindow: it closes

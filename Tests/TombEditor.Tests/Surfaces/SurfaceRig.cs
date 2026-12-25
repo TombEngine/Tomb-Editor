@@ -9,6 +9,7 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Features.Dialogs;
 using TombEditor.Features.Toolbar;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
@@ -18,6 +19,7 @@ using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -44,7 +46,7 @@ internal sealed class SurfaceRig : IDisposable
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-surface-rig-" + Guid.NewGuid().ToString("N"));
 
-    private SurfaceRig(FixtureKind kind)
+    private SurfaceRig(FixtureKind kind, Action<IServiceCollection>? configure)
     {
         // The posted callbacks of the editor wait for the pump, as they do on the UI thread of the program: a callback that runs at once would let the statistics bar rebuild inside its own rebuild.
         s_context = Context = new QueuedSynchronizationContext();
@@ -56,12 +58,14 @@ internal sealed class SurfaceRig : IDisposable
         var services = new ServiceCollection();
 
         services.AddSingleton(settings);
+        services.AddDialogHost(EditorDialogCatalog.Register);
         services.AddSingleton<ILocalizationService>(static _ => new LocalizationService());
         services.AddSingleton(new Mock<IMessageService>().Object);
         services.AddSingleton(new Mock<IDialogService>().Object);
         services.AddSingleton(new Mock<IColorPickerService>().Object);
         services.AddSingleton<IClipboardQuery>(Clipboard);
         services.AddTombEditor(() => Editor, Path.Combine(_folder, "TombEditorKeyBindings.json"));
+        configure?.Invoke(services);
 
         Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         ServiceLocator.Configure(Provider);
@@ -129,8 +133,9 @@ internal sealed class SurfaceRig : IDisposable
 
     /// <summary>Creates the rig.</summary>
     /// <param name="kind">The game version of the fixture level.</param>
-    public static SurfaceRig Create(FixtureKind kind = FixtureKind.TombEngine)
-        => new(kind);
+    /// <param name="configure">Adds the services that a test needs besides, or <see langword="null"/>.</param>
+    public static SurfaceRig Create(FixtureKind kind = FixtureKind.TombEngine, Action<IServiceCollection>? configure = null)
+        => new(kind, configure);
 
     /// <summary>Runs what the dispatcher has queued, so the notices of the relay reach the items.</summary>
     public static void Pump()
