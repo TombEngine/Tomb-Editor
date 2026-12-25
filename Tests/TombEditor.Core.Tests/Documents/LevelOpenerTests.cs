@@ -24,11 +24,16 @@ public sealed class LevelOpenerTests
         var place = new EditorActionPlace(false, static (_, _) => new SinkInstance());
         Level? levelWhenActionEnded = null;
         bool? previousEndedWhenAnnounced = null;
+        Room? roomWhenAnnounced = null;
         Level level = Level.CreateSimpleLevel();
 
         rig.Modes.SetAction(place);
         rig.Messenger.Register<DocumentsRig, ActionChangedMessage>(rig, (_, _) => levelWhenActionEnded = rig.Host.Current!.Level);
-        rig.Messenger.Register<DocumentsRig, LevelOpenedMessage>(rig, (_, _) => previousEndedWhenAnnounced = previous.IsClosed);
+        rig.Messenger.Register<DocumentsRig, LevelOpenedMessage>(rig, (_, _) =>
+        {
+            previousEndedWhenAnnounced = previous.IsClosed;
+            roomWhenAnnounced = rig.Selection.Room;
+        });
 
         List<object> messages = rig.RecordAll();
         LevelSession session = rig.Opener.Open(level);
@@ -45,6 +50,7 @@ public sealed class LevelOpenerTests
         Assert.AreSame(level, session.Level);
         Assert.AreSame(previous.Level, levelWhenActionEnded, "The subscribers of the action still see the old level.");
         Assert.IsTrue(previousEndedWhenAnnounced);
+        Assert.AreSame(level.Rooms[0], roomWhenAnnounced, "Who reads the selected room when the level is announced reads the one of the new level.");
         Assert.IsNull(rig.Modes.Action);
     }
 
