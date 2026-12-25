@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using TestSupport;
 using TombEditor.Features.Dialogs.Search;
+using TombEditor.Objects;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
@@ -49,6 +50,34 @@ public class SearchWindowTests
 
             Assert.AreEqual(2, grid.SelectedItems.Count);
             Assert.AreSame(rig.Handles.Sink, rig.Editor.SelectedObject);
+        });
+
+    [TestMethod]
+    public void AnObjectThatIsDeletedElsewhereLeavesTheResults_AndNoOtherResultIsShownInstead()
+        => Run((rig, viewModel, grid) =>
+        {
+            grid.SelectedItem = RowOf(viewModel, rig.Handles.Light);
+            ShownView.Pump();
+
+            Assert.AreSame(rig.Handles.Light, rig.Editor.SelectedObject);
+
+            new ObjectDeletion(rig.Editor).Delete([rig.Handles.Light]);
+            SurfaceRig.Pump();
+
+            Assert.IsFalse(viewModel.Rows.Any(row => ReferenceEquals(row.Target, rig.Handles.Light)));
+            Assert.IsNull(viewModel.SelectedRow);
+            Assert.IsNull(rig.Editor.SelectedObject, "The selection of the editor is empty, and the results do not fill it again.");
+
+            SearchWindowViewModel.SearchResultRow selected = RowOf(viewModel, rig.Handles.Camera);
+
+            grid.SelectedItem = selected;
+            ShownView.Pump();
+            new ObjectDeletion(rig.Editor).Delete([rig.Handles.Sink]);
+            SurfaceRig.Pump();
+
+            Assert.IsFalse(viewModel.Rows.Any(row => ReferenceEquals(row.Target, rig.Handles.Sink)));
+            Assert.AreSame(selected, grid.SelectedItem);
+            Assert.AreSame(rig.Handles.Camera, rig.Editor.SelectedObject);
         });
 
     private static SearchWindowViewModel.SearchResultRow RowOf(SearchWindowViewModel viewModel, ObjectInstance target)

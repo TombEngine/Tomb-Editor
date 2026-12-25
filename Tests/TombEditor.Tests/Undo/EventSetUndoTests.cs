@@ -710,6 +710,35 @@ public class EventSetUndoTests
         GC.KeepAlive(viewModel);
     }
 
+    [TestMethod]
+    public void AnotherLevelClosesTheEditorOfAVolume_AndNeitherLevelGetsItsEditsBackOrAStep()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        Level first = editor.Level;
+        VolumeEventSet set = AddVolumeSet(editor, "First");
+        BoxVolumeInstance volume = AddVolume(editor, set);
+
+        editor.SelectedObject = volume;
+
+        var viewModel = new EventSetEditorWindowViewModel(editor, false, volume) { Name = "Renamed" };
+        Level second = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+
+        // The volume is deselected before the editor hears of the new level, which must leave the set of the volume alone.
+        editor.Level = second;
+
+        Assert.AreEqual(true, viewModel.DialogResult);
+
+        viewModel.OnWindowClosed();
+
+        Assert.AreEqual("Renamed", set.Name);
+        Assert.AreSame(set, volume.EventSet);
+        CollectionAssert.AreEqual(new[] { set }, first.Settings.VolumeEventSets);
+        Assert.AreEqual(0, second.Settings.VolumeEventSets.Count);
+        Assert.IsFalse(editor.HasUnsavedChanges, "The new level is as it was opened.");
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
     private static void Close(EventSetEditorWindowViewModel viewModel, bool accept)
     {
         if (accept)

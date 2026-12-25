@@ -134,6 +134,45 @@ public class AnimatedTexturesWindowTests
             Assert.AreNotEqual(rotation, viewModel.UvRotateCaption);
         });
 
+    [TestMethod]
+    public void ReplacedSettingsCloseTheWindow_AndItsEditsStayInTheSettingsThatItEdited()
+        => Run((rig, viewModel, _) =>
+        {
+            var edited = rig.Editor.Level.Settings;
+            var replaced = edited.Clone();
+
+            viewModel.Frames[0].Repeat = 9;
+
+            // The new settings have other textures too, so the window hears of the textures before it hears of the settings.
+            replaced.Textures.Add(new LevelTexture(replaced, string.Empty));
+            rig.Editor.UpdateLevelSettings(replaced);
+
+            Assert.AreEqual(true, viewModel.DialogResult);
+            Assert.AreEqual(9, edited.AnimatedTextureSets[0].Frames[0].Repeat);
+            Assert.AreEqual(1, rig.Editor.Level.Settings.AnimatedTextureSets[0].Frames[0].Repeat);
+        });
+
+    [TestMethod]
+    public void AnotherLevelClosesTheWindow_AndGetsNoUndoStepOfTheEdits()
+        => StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            using var context = new TombEditorAnimatedTexturesContext(rig.Editor);
+            var levels = new List<Level>();
+
+            context.OnContextInvalidated = () => levels.Add(rig.Editor.Level);
+            context.AnimatedTextureSets.Clear();
+
+            Level opened = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+
+            rig.Editor.Level = opened;
+            context.RecordChanges();
+
+            Assert.AreSame(opened, levels.Distinct().Single(), "The window closes when the new level is open already.");
+            Assert.IsFalse(rig.Editor.UndoManager.UndoPossible);
+            Assert.IsFalse(rig.Editor.HasUnsavedChanges);
+        });
+
     private static AnimatedTexturesWindow? s_view;
 
     private static NumericUpDown SpeedOf(AnimatedTexturesWindowViewModel viewModel)
