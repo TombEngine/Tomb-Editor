@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Compilers.Util;
 
 namespace TombLib.LevelData.Compilers.Lighting;
 
@@ -23,7 +24,7 @@ internal sealed class PortalSurface
     public PortalSurface(PortalInstance portal)
     {
         Portal = portal;
-        RoomBehind = RoomLighting.RoomBehind(portal);
+        RoomBehind = PortalNeighbors.RoomBehind(portal);
         _roomHeight = portal.Room.Position.Y;
 
         if (portal.Direction is PortalDirection.Floor or PortalDirection.Ceiling)

@@ -235,7 +235,7 @@ engines it affects and what changes in an existing level when it is compiled aga
 - Cause: `PortalInstance.AdjoiningRoom` always names the base room behind a portal. The compilers asked its type and its
   light effect also for a flip room, which is seen together with the flip rooms around it. A pool that a flip map fills
   had no reflection and no moving surface in the flip room above it, and one that a flip map empties kept both.
-- Fix: `RoomLighting.RoomBehind` gives the flip room behind the portal when the room of the portal is a flip room of the
+- Fix: `PortalNeighbors.RoomBehind` gives the flip room behind the portal when the room of the portal is a flip room of the
   same group. Where the engine flips all groups at once (TR1, TR2, TR3), the group does not matter.
 - What stays: a room without a flip room has one set of vertices, so it shows the effect of the base state always. The
   room above the water needs a flip room too.
