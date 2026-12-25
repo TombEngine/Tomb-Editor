@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombEditor.Notifications;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
@@ -25,9 +26,17 @@ internal static class InteractiveChecks
     /// <param name="feature">The name of the feature, as the start of the message.</param>
     /// <returns><paramref name="isSupported"/>.</returns>
     public static bool IsSupported(Editor editor, bool isSupported, string feature)
+        => IsSupported(editor.Service<INotificationService>(), isSupported, feature);
+
+    /// <summary>Checks that the game version of the level has a feature.</summary>
+    /// <param name="notifications">Shows the message.</param>
+    /// <param name="isSupported">Whether the game has the feature.</param>
+    /// <param name="feature">The name of the feature, as the start of the message.</param>
+    /// <returns><paramref name="isSupported"/>.</returns>
+    public static bool IsSupported(INotificationService notifications, bool isSupported, string feature)
     {
         if (!isSupported)
-            editor.SendMessage(feature + " is not supported in current game version.", PopupType.Info);
+            notifications.NotifyOrClear(feature + " is not supported in current game version.", PopupType.Info);
 
         return isSupported;
     }

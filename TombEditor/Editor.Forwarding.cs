@@ -37,8 +37,7 @@ namespace TombEditor;
 // and tool, the state of the 3D view and the autosave of the program; and the requests to the 3D view and the main window, which the views carry out through request services. The
 // editor holds no state of its own: its fields are the services that it was given, the services of the session that it took and the subscribers of its events. The members here
 // forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor. The subscribers of the events hear the messages
-// of the services themselves (EditorEventSubscriptions); the editor passes none on. A request to the main window, and a flight of the camera, made through the editor is also raised
-// as its event, for the subscribers that still hear it there; made on its service it is not.
+// of the services themselves (EditorEventSubscriptions); the editor passes none on.
 public partial class Editor
 {
     private ILevelDocument? _document;

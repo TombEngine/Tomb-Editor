@@ -152,7 +152,8 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorLights()
             .AddTombEditorObjects()
             .AddTombEditorTexturing()
-            .AddTombEditorLevelResources();
+            .AddTombEditorLevelResources()
+            .AddTombEditorInteractiveCommands();
     }
 
     /// <summary>

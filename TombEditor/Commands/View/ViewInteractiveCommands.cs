@@ -1,8 +1,13 @@
 #nullable enable
 
+using TombEditor.Modes;
+using TombEditor.Notifications;
+using TombEditor.Selection;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.View;
 
@@ -11,87 +16,110 @@ namespace TombEditor.Commands.View;
 /// the toolbar, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
-/// The camera commands reach the 3D view through the requests of the editor, which raise the legacy events after the view; the draw and picking toggles flip a viewport setting and tell the views that
+/// The camera commands reach the 3D view through its requests (<see cref="ICameraRequests"/>); the draw and picking toggles flip a viewport setting and tell the views that
 /// the configuration changed.
 /// </remarks>
-internal static class ViewInteractiveCommands
+/// <param name="selection">The selection of the user.</param>
+/// <param name="modes">The mode, the tool and the action of the editor.</param>
+/// <param name="settings">The settings of the editor.</param>
+/// <param name="announcer">Tells the views that the settings changed.</param>
+/// <param name="camera">The requests to the 3D view.</param>
+/// <param name="viewport">The state of the 3D view.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+internal sealed class ViewInteractiveCommands(
+    ISelectionService selection,
+    IModeService modes,
+    ISettings settings,
+    ISettingsAnnouncer announcer,
+    ICameraRequests camera,
+    IViewportService viewport,
+    INotificationService notifications)
 {
     /// <summary>
     /// Adds the entries of the type <see cref="CommandType.View"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The command table.</param>
-    public static void AddTo(InteractiveCommandTable table)
+    /// <param name="commands">The command table.</param>
+    public static void AddTo(InteractiveCommandTable commands)
     {
-        table.Add("ResetCamera", "Reset camera position", CommandType.View, args => args.Editor.ResetCamera());
-        table.Add("RelocateCamera", "Relocate camera", CommandType.View, args => args.Editor.Action = new EditorActionRelocateCamera());
-        table.Add("PreviewCamera", "Preview camera or flyby sequence", CommandType.View, args => PreviewCamera(args.Editor));
-        table.Add("DrawPortals", "Draw portals", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowPortals));
-        table.Add("DrawHorizon", "Draw horizon", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowHorizon));
-        table.Add("DrawRoomNames", "Draw room names", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowRoomNames));
-        table.Add("DrawIllegalSlopes", "Draw illegal slopes", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowIllegalSlopes));
-        table.Add("DrawSeamCracks", "Draw seam cracks", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowSeamCracks));
-        table.Add("DrawMoveables", "Draw moveables", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowMoveables));
-        table.Add("DrawStatics", "Draw statics", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowStatics));
-        table.Add("DrawImportedGeometry", "Draw imported geometry", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowImportedGeometry));
-        table.Add("DrawGhostBlocks", "Draw ghost blocks", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowGhostBlocks));
-        table.Add("DrawVolumes", "Draw volumes", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowVolumes));
-        table.Add("DrawBoundingBoxes", "Draw bounding boxes", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowBoundingBoxes));
-        table.Add("DrawOtherObjects", "Draw other objects", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowOtherObjects));
-        table.Add("DrawLightRadius", "Draw light radius", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowLightRadius));
-        table.Add("DrawSlideDirections", "Draw slide directions", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowSlideDirections));
-        table.Add("DrawExtraBlendingModes", "Draw extra blending modes", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowExtraBlendingModes));
-        table.Add("HideTransparentFaces", "Toggle in-editor transparency", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.HideTransparentFaces));
-        table.Add("BilinearFilter", "Toggle bilinear filtering", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.BilinearFilter));
-        table.Add("DrawWhiteTextureLightingOnly", "Draw untextured in Lighting Mode", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowLightingWhiteTextureOnly));
-        table.Add("ShowRealTintForObjects", "Show real tint for objects", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowRealTintForObjects));
-        table.Add("DisableGeometryPicking", "Disable geometry picking", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.DisablePickingForImportedGeometry));
-        table.Add("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.DisablePickingForHiddenRooms));
-        table.Add("DrawAllRooms", "Draw all rooms", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowAllRooms));
-        table.Add("DrawCardinalDirections", "Draw cardinal directions", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowCardinalDirections));
+        InteractiveCommandTable<ViewInteractiveCommands> table = commands.For<ViewInteractiveCommands>();
+
+        table.Add("ResetCamera", "Reset camera position", CommandType.View, static (view, _) => view.ResetCamera());
+        table.Add("RelocateCamera", "Relocate camera", CommandType.View, static (view, _) => view.RelocateCamera());
+        table.Add("PreviewCamera", "Preview camera or flyby sequence", CommandType.View, static (view, _) => view.PreviewCamera());
+        table.Add("DrawPortals", "Draw portals", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowPortals));
+        table.Add("DrawHorizon", "Draw horizon", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowHorizon));
+        table.Add("DrawRoomNames", "Draw room names", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRoomNames));
+        table.Add("DrawIllegalSlopes", "Draw illegal slopes", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowIllegalSlopes));
+        table.Add("DrawSeamCracks", "Draw seam cracks", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowSeamCracks));
+        table.Add("DrawMoveables", "Draw moveables", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowMoveables));
+        table.Add("DrawStatics", "Draw statics", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowStatics));
+        table.Add("DrawImportedGeometry", "Draw imported geometry", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowImportedGeometry));
+        table.Add("DrawGhostBlocks", "Draw ghost blocks", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowGhostBlocks));
+        table.Add("DrawVolumes", "Draw volumes", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowVolumes));
+        table.Add("DrawBoundingBoxes", "Draw bounding boxes", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowBoundingBoxes));
+        table.Add("DrawOtherObjects", "Draw other objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowOtherObjects));
+        table.Add("DrawLightRadius", "Draw light radius", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowLightRadius));
+        table.Add("DrawSlideDirections", "Draw slide directions", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowSlideDirections));
+        table.Add("DrawExtraBlendingModes", "Draw extra blending modes", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowExtraBlendingModes));
+        table.Add("HideTransparentFaces", "Toggle in-editor transparency", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.HideTransparentFaces));
+        table.Add("BilinearFilter", "Toggle bilinear filtering", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.BilinearFilter));
+        table.Add("DrawWhiteTextureLightingOnly", "Draw untextured in Lighting Mode", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowLightingWhiteTextureOnly));
+        table.Add("ShowRealTintForObjects", "Show real tint for objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRealTintForObjects));
+        table.Add("DisableGeometryPicking", "Disable geometry picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForImportedGeometry));
+        table.Add("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForHiddenRooms));
+        table.Add("DrawAllRooms", "Draw all rooms", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowAllRooms));
+        table.Add("DrawCardinalDirections", "Draw cardinal directions", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowCardinalDirections));
     }
+
+    private void Toggle(SettingDescriptor<bool> setting)
+        => SettingToggle.Toggle(settings, announcer, setting);
+
+    private void ResetCamera()
+        => camera.ResetCamera();
+
+    private void RelocateCamera()
+        => modes.SetAction(new EditorActionRelocateCamera());
 
     /// <summary>
     /// Turns the fly mode of the camera of the 3D view on or off, after a message that tells the keys that move the camera and end the fly mode. The entry is of the type
     /// <see cref="CommandType.General"/> (<see cref="Modes.GeneralInteractiveCommands"/>); the View group claims it with the other camera commands.
     /// </summary>
-    /// <param name="editor">The editor.</param>
-    public static void ToggleFlyMode(Editor editor)
+    public void ToggleFlyMode()
     {
-        editor.SendMessage("Push WASD keys to move around.\nPush ESC to exit fly mode.", PopupType.Info);
-        editor.ToggleFlyMode(!editor.FlyMode);
+        notifications.NotifyOrClear("Push WASD keys to move around.\nPush ESC to exit fly mode.", PopupType.Info);
+        camera.ToggleFlyMode(!viewport.FlyMode);
     }
 
     /// <summary>
     /// Ends the camera preview that runs; otherwise starts the preview of the selected flyby camera (its sequence) or of the selected camera. Fly mode and a selection of anything else are refused
     /// with a message.
     /// </summary>
-    /// <param name="editor">The editor.</param>
-    private static void PreviewCamera(Editor editor)
+    private void PreviewCamera()
     {
-        if (editor.CameraPreviewMode != CameraPreviewType.None)
+        if (viewport.CameraPreview != CameraPreviewType.None)
         {
-            editor.ToggleCameraPreview(false);
+            camera.ToggleCameraPreview(false);
             return;
         }
 
-        if (editor.FlyMode)
+        if (viewport.FlyMode)
         {
-            editor.SendMessage("Cannot preview camera or flyby sequence while in fly mode.", PopupType.Info);
+            notifications.NotifyOrClear("Cannot preview camera or flyby sequence while in fly mode.", PopupType.Info);
             return;
         }
 
         // Determine which preview to start from selected object.
-        if (editor.SelectedObject is FlybyCameraInstance flyby)
+        if (selection.Object is FlybyCameraInstance flyby)
         {
-            editor.ToggleCameraPreview(true, flyby);
+            camera.ToggleCameraPreview(true, flyby);
         }
-        else if (editor.SelectedObject is CameraInstance cam)
+        else if (selection.Object is CameraInstance cam)
         {
-            editor.ToggleCameraPreview(true, cam);
+            camera.ToggleCameraPreview(true, cam);
         }
         else
         {
-            editor.SendMessage("Select a camera or flyby sequence first to preview.", PopupType.Info);
+            notifications.NotifyOrClear("Select a camera or flyby sequence first to preview.", PopupType.Info);
         }
     }
 }

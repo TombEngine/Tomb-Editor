@@ -9,10 +9,16 @@ namespace TombEditor.Commands;
 /// its group (<see cref="RoomInteractiveCommands.AddTo"/>), and the static constructor of the table passes it this table.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The table sorts its entries by type with a stable sort, so the entries of a family keep the order in which the family adds them, wherever the family is added among the others: the keyboard
 /// layout dialog and the default hotkeys list the commands of a type in that order.
+/// </para>
+/// <para>
+/// The class that holds the body of a command is a service of the level session. An entry names it, and the table asks the session that is open for it each time the command runs: the table is built
+/// once for the program, without an editor, and must not keep the class of a level that closed.
+/// </para>
 /// </remarks>
-internal sealed class InteractiveCommandTable
+internal class InteractiveCommandTable
 {
     private readonly Action<string, string, CommandType, Action<CommandArgs>> _add;
 
@@ -23,7 +29,13 @@ internal sealed class InteractiveCommandTable
     public InteractiveCommandTable(Action<string, string, CommandType, Action<CommandArgs>> add)
         => _add = add;
 
-    /// <summary>Adds a command to the table.</summary>
+    /// <summary>Gives this table to a family whose commands have their bodies in one class, so that its entries need not name the class.</summary>
+    /// <typeparam name="TCommands">The class of the bodies, a service of the level session.</typeparam>
+    /// <returns>The table of the family.</returns>
+    public InteractiveCommandTable<TCommands> For<TCommands>() where TCommands : class
+        => new(_add);
+
+    /// <summary>Adds a command whose body needs no service of the level session, such as one that opens a window.</summary>
     /// <param name="name">The name: the id that the menu, the toolbar, the keys and the command host use.</param>
     /// <param name="friendlyName">The title that the menu and the keyboard layout dialog show.</param>
     /// <param name="type">The family of the command.</param>
@@ -31,4 +43,30 @@ internal sealed class InteractiveCommandTable
     /// <exception cref="InvalidOperationException">The table holds a command of that name already.</exception>
     public void Add(string name, string friendlyName, CommandType type, Action<CommandArgs> body)
         => _add(name, friendlyName, type, body);
+
+    /// <summary>Adds a command whose body is in a service of the level session.</summary>
+    /// <typeparam name="TCommands">The class of the body.</typeparam>
+    /// <param name="name">The name: the id that the menu, the toolbar, the keys and the command host use.</param>
+    /// <param name="friendlyName">The title that the menu and the keyboard layout dialog show.</param>
+    /// <param name="type">The family of the command.</param>
+    /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
+    /// <exception cref="InvalidOperationException">The table holds a command of that name already.</exception>
+    public void Add<TCommands>(string name, string friendlyName, CommandType type, Action<TCommands, CommandArgs> body) where TCommands : class
+        => _add(name, friendlyName, type, args => body(args.Editor.Service<TCommands>(), args));
+}
+
+/// <summary>The interactive command table for a family whose commands have their bodies in one class (<see cref="InteractiveCommandTable.For"/>).</summary>
+/// <typeparam name="TCommands">The class of the bodies, a service of the level session.</typeparam>
+/// <param name="add">Adds an entry to the table: the name, the friendly name, the type and the body.</param>
+internal sealed class InteractiveCommandTable<TCommands>(Action<string, string, CommandType, Action<CommandArgs>> add) : InteractiveCommandTable(add)
+    where TCommands : class
+{
+    /// <summary>Adds a command whose body is in the class of the family.</summary>
+    /// <param name="name">The name: the id that the menu, the toolbar, the keys and the command host use.</param>
+    /// <param name="friendlyName">The title that the menu and the keyboard layout dialog show.</param>
+    /// <param name="type">The family of the command.</param>
+    /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
+    /// <exception cref="InvalidOperationException">The table holds a command of that name already.</exception>
+    public void Add(string name, string friendlyName, CommandType type, Action<TCommands, CommandArgs> body)
+        => Add<TCommands>(name, friendlyName, type, body);
 }

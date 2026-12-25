@@ -34,7 +34,7 @@ internal static class EditInteractiveCommands
         table.Add("DeleteAllObjects", "Delete objects in selected rooms", CommandType.Edit, ObjectDeletionCommands.DeleteAllObjects);
         table.Add("DeleteAllTriggers", "Delete triggers in selected rooms", CommandType.Edit, ObjectDeletionCommands.DeleteAllTriggers);
         table.Add("SelectAll", "Select all", CommandType.Edit, ObjectInteractiveCommands.SelectAll);
-        table.Add("WidenHalfSelection", "Widen half selection to whole sectors", CommandType.Edit, NavigationInteractiveCommands.WidenHalfSelection);
+        table.Add("WidenHalfSelection", "Widen half selection to whole sectors", CommandType.Edit, static (NavigationInteractiveCommands navigation, CommandArgs _) => navigation.WidenHalfSelection());
         table.Add("Search", "Search...", CommandType.Edit, search);
         table.Add("EditVolumeEventSets", "Edit volume event sets...", CommandType.Edit, args => editEventSets(args, false));
         table.Add("EditGlobalEventSets", "Edit global event sets...", CommandType.Edit, args => editEventSets(args, true));
