@@ -158,6 +158,16 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   gone. It takes an edit without an undo step to get there, such as the trigger window (`ObjectWindows.Edit`): make a room, let an
   old trigger point at it in that window, press Ctrl+Z. `RoomStructureSnapshot.CanRestore` could refuse, as the undo of a new room did
   before it had a redo.
+- **The content browser shows nothing selected after a wad was loaded**, although an item is chosen: it hears which item the item browser
+  chose while its own list is still the one of the wads before (`ContentBrowserViewModel`). To see it: load the first wad of a level while
+  the content browser is open.
+- **Imported geometry that can no longer be picked stays selected**, and a selected model is deselected when picking is allowed again
+  (`MainWindow.ApplyConfigurationToPanel3D`): the condition with `DisablePickingForImportedGeometry` is the wrong way round. Read in the
+  code; not tried in the program.
+- **A texture map that was taken off the window and shown again** (a panel that floats, another layout) no longer follows the settings and
+  a new default texture until something else draws it (`WpfTextureMapView` unsubscribes in `Unloaded` and never subscribes again).
+- **`level.compile-log` answers with the log of the level before** after another level was opened, and the number of the compile goes on
+  (`LevelBuildServices` keeps both for the program and not for the level).
 - **Closing after the command palette**: `SC_CLOSE` did not reach the window. A hook in `MainWindow.Shell.cs` answers
   it; why the message is lost is not known.
 
