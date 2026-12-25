@@ -1817,4 +1817,4 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     opens "Save as", Cancel changes nothing, Yes replaces the file.
 11. TombIDE, script editor: let an agent create a file, type into its tab, and undo the creation. If the undo goes through, the tab closes; if
     it is refused because of the typing, the tab and the text stay.
-12. All test projects once, as at the end of "How to run the checks".
+12. All test projects once, as in step 3 of "How to run the checks".
