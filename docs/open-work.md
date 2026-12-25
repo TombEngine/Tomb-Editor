@@ -168,8 +168,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A sprite that is too large still counts in its sequence** (`TexturePacking/SpriteSequences.cs`, both compilers). It
   gets no texture, but the offset of every later sequence includes it, so they point past their own sprites. Left
   because what the engines expect of the count was not proven.
-- **Faults of the texture packers** that change level files when they are fixed: scrolling triangles in merged statics,
-  imported geometry and objects, the same texture file twice in a level, and three smaller ones
+- **Faults of the texture packers** that change level files when they are fixed: the same texture file twice in a level, and two smaller ones
   ([texture-packing.md](texture-packing.md), "Known faults").
 - **Two textures with the same hash code count as one** (`TexturePacking/TexInfoLookupRules.cs` and its two rules). It takes
   two paths with an equal hash code, which is very unlikely; the same file twice is the case that happens.

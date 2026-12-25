@@ -238,6 +238,9 @@ A level compiles as before, with these exceptions:
 | --- | --- | --- |
 | fix (Tomb Engine) | A trigger that runs an event set that no longer exists could run the triggers of another sector, for example "finish level" | The sector gets no trigger; the warning is the same as before |
 | fix (TR4, Tomb Engine) | A wall textured with a group tool from an animated frame did not animate, or not in step | All parts animate in step |
+| fix (TR4, TR5, TRNG) | A scrolling texture stood still on a triangle whose texture was turned in the editor, while the faces around it scrolled | It scrolls |
+| fix (TR4, TR5, TRNG) | Triangles of merged statics, imported geometry and objects, and the back of double-sided triangles, could show a scrolling texture turned to the wrong side | They show it as in the editor |
+| fix | A picture at the right or lower edge of its image that a group tool spread over several faces could be black on some faces, or show another texture, for example 64 x 64 pixels over 7 sectors. The same happened to parts of animated frames | All faces show their part |
 | fix | A level last saved in 2018 or earlier: a room with both mist and reflection opened with reflection only | It opens with mist, as it did up to version 1.2.8 |
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
 | fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
@@ -417,6 +420,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | A number that was typed without Enter went to another object when you then right-clicked a bone, turned the wheel over the timeline, searched the next sound or clicked in another window. Ctrl+S saved without it (WadTool, SoundTool) | It goes to the object that it was typed for, and is saved |
 | fix | The texture maps of Tomb Editor and WadTool had no scroll bars | They have, as in the classic tools |
 | fix | After Enter in the search of a drop-down list, the list opened again when it was closed | It closes at the first try |
+| fix | When Tab went to an entry of an open drop-down list while the mouse rested, Enter could take the entry that was marked before | Tab marks the entry that it goes to, and Enter takes that one |
 | looks different | The entry that the arrow keys reached in an open drop-down list was hard to see | It has a background |
 | behaves differently | A search for one letter that no entry contains showed every entry | It shows none |
 | fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |

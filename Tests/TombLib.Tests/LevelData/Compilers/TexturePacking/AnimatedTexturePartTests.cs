@@ -207,6 +207,111 @@ public sealed class AnimatedTexturePartTests
         AssertCorners(frames[3], new(192.0f, 0.0f), new(192.0f, 16.0f), new(160.0f, 16.0f), new(160.0f, 0.0f));
     }
 
+    [TestMethod]
+    public void ThePartsOfAFrameAtTheEdgeOfThePictureStayInThePicture()
+    {
+        const int Edge = 832;
+        var outside = new List<string>();
+
+        for (int frameSize = 16; frameSize <= 256; frameSize += 16)
+        {
+            var set = new AnimatedTextureSet { AnimationType = AnimatedTextureAnimationType.Frames };
+            var texture = new MemoryTexture(new LevelSettings(), "edge.png", ImageC.CreateNew(Edge, Edge));
+
+            // Both frames end at the lower right corner of the picture, or at its lower edge.
+            foreach (float right in new[] { Edge, Edge - frameSize })
+            {
+                var frame = new AnimatedTextureFrame { Texture = texture };
+                SetCorners(frame, new(right - frameSize, Edge - frameSize), new(right, Edge - frameSize), new(right, Edge), new(right - frameSize, Edge));
+                set.Frames.Add(frame);
+            }
+
+            var whole = new Rectangle2(Edge - (2 * frameSize), Edge - frameSize, Edge - frameSize, Edge);
+
+            var face = new TextureArea
+            {
+                Texture = texture,
+                TexCoord0 = whole.TopLeft,
+                TexCoord1 = whole.TopRight,
+                TexCoord2 = whole.BottomRight,
+                TexCoord3 = whole.BottomLeft
+            };
+
+            for (int count = 2; count <= 12; count++)
+            {
+                var area = new RectangleInt2(1, 1, count, count);
+
+                for (int x = area.X0; x <= area.X1; x++)
+                {
+                    for (int z = area.Y0; z <= area.Y1; z++)
+                    {
+                        TextureArea shown = TextureSpan.ForSector(face, area, new VectorInt2(x, z));
+                        AnimatedTexturePart part = AnimatedTexturePart.Find([set], shown, false, 5.0f) ?? throw new AssertFailedException("The parent area is a frame.");
+
+                        foreach (TextureArea cut in part.CutFrames(false))
+                        {
+                            if (cut.ParentArea.X1 > Edge || cut.ParentArea.Y1 > Edge)
+                                outside.Add($"{frameSize} pixels in {count} parts, part {x},{z}: ends at {cut.ParentArea.End}, corners {cut.TexCoord2:R}");
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.AreEqual(0, outside.Count, $"{outside.Count} parts reach out of the picture, so nothing of them is copied to a page: {string.Join("; ", outside.Take(5))}");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AStandingPictureAtTheEdgeSpreadOverSeveralFacesIsUsed(TRVersion.Game version)
+    {
+        var level = new Level();
+        level.Settings.GameVersion = version;
+        var texture = new MemoryTexture(level.Settings, "edge.png", TexturePictures.ColoredTiles(832, 832, 16, seed: 5));
+        level.Settings.Textures.Add(texture);
+
+        var reporter = new CollectingProgressReporter();
+        var area = new RectangleInt2(1, 1, 7, 7);
+        TextureArea face = Quad(level, new Rectangle2(768.0f, 768.0f, 832.0f, 832.0f));
+
+        // Only the parts at the edge, because the picture of the other ones is used in any case.
+        TextureArea[] shown =
+        [
+            .. Enumerable.Range(1, 7).SelectMany(x => Enumerable.Range(1, 7).Select(z => TextureSpan.ForSector(face, area, new VectorInt2(x, z))))
+                .Where(part => part.GetRect().X1 > 832.0f || part.GetRect().Y1 > 832.0f)
+        ];
+
+        Assert.AreNotEqual(0, shown.Length, "A corner misses the edge of the picture by a rounding error.");
+
+        if (version == TRVersion.Game.TombEngine)
+        {
+            var manager = new TombEngineTexInfoManager(level, reporter, 512);
+
+            foreach (TextureArea part in shown)
+                manager.AddTexture(new TextureRequest(part, TextureDestination.RoomOrAggressive, false));
+
+            manager.LayOutAllData();
+            Assert.IsTrue(HasPicture(manager.RoomsAtlas[0].ColorMap), "The picture is on the atlas.");
+        }
+        else
+        {
+            var manager = new TexInfoManager(level, reporter, 256);
+
+            foreach (TextureArea part in shown)
+                manager.AddTexture(new TextureRequest(part, TextureDestination.RoomOrAggressive, false));
+
+            manager.LayOutAllData();
+            Assert.IsTrue(HasPicture(manager.RoomPages), "The picture is on the pages.");
+        }
+
+        Assert.AreEqual(0, reporter.Warnings.Count, string.Join(Environment.NewLine, reporter.Warnings));
+
+        // The border around a picture is drawn on its own, so only the number of pixels tells whether the picture itself is there.
+        static bool HasPicture(ImageC page)
+            => Enumerable.Range(0, page.Width * page.Height).Count(i => page.GetPixel(i % page.Width, i / page.Width) is { A: 255 } pixel && pixel.R + pixel.G + pixel.B > 0) >= 64 * 64;
+    }
+
     private static void AssertCorners(TextureArea actual, params Vector2[] expected)
     {
         for (int i = 0; i < expected.Length; i++)

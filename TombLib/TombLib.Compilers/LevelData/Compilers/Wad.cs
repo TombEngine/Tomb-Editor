@@ -124,28 +124,11 @@ namespace TombLib.LevelData.Compilers
                 }
             }
 
-            short numQuads = 0;
-            short numTriangles = 0;
+            // The number of quads and the number of triangles.
+            currentMeshSize += 4;
 
-            foreach (var poly in oldMesh.Polys)
-            {
-                if (poly.Shape == WadPolygonShape.Quad)
-                    numQuads += (short)(poly.Texture.DoubleSided ? 2 : 1);
-                else
-                    numTriangles += (short)(poly.Texture.DoubleSided ? 2 : 1);
-            }
-
-            newMesh.NumTexturedQuads = numQuads;
-            currentMeshSize += 2;
-
-            newMesh.NumTexturedTriangles = numTriangles;
-            currentMeshSize += 2;
-
-            int lastQuad = 0;
-            int lastTriangle = 0;
-
-            newMesh.TexturedQuads = new tr_face4[numQuads];
-            newMesh.TexturedTriangles = new tr_face3[numTriangles];
+            var quads = new List<tr_face4>();
+            var triangles = new List<tr_face3>();
 
             for (int j = 0; j < oldMesh.Polys.Count; j++)
             {
@@ -189,15 +172,19 @@ namespace TombLib.LevelData.Compilers
                     if (doubleSided) Array.Reverse(indices);
 
                     if (poly.IsTriangle)
-                        newMesh.TexturedTriangles[lastTriangle++] = result.CreateFace3(indices, false, lightingEffect);
+                        result.AddTriangle(indices, false, lightingEffect, quads, triangles);
                     else
-                        newMesh.TexturedQuads[lastQuad++] = result.CreateFace4(indices, false, lightingEffect);
-
-                    var size = _format.HasMeshFaceEffects ? 10 : 8;
-                    if (!poly.IsTriangle) size += 2;
-                    currentMeshSize += size;
+                        quads.Add(result.CreateFace4(indices, false, lightingEffect));
                 }
             }
+
+            int triangleSize = _format.HasMeshFaceEffects ? 10 : 8;
+            currentMeshSize += (triangles.Count * triangleSize) + (quads.Count * (triangleSize + 2));
+
+            newMesh.TexturedQuads = [.. quads];
+            newMesh.TexturedTriangles = [.. triangles];
+            newMesh.NumTexturedQuads = (short)quads.Count;
+            newMesh.NumTexturedTriangles = (short)triangles.Count;
 
             if (!_format.HasMeshFaceEffects)
                 currentMeshSize += 4; // Num colored quads and triangles

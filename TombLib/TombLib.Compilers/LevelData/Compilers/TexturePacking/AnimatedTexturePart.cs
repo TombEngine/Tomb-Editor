@@ -91,7 +91,7 @@ internal readonly record struct AnimatedTexturePart(AnimatedTextureSet Origin, A
             bool isShown = frame.Equals(ShownFrame);
 
             for (int i = 0; i < cornerCount; i++)
-                part.SetTexCoord(i, isShown ? Shown.GetTexCoord(i) : GetPointAt(frame, places[i]));
+                part.SetTexCoord(i, PixelSnap.Snap(isShown ? Shown.GetTexCoord(i) : GetPointAt(frame, places[i])));
 
             if (isForTriangle)
                 part.TexCoord3 = part.TexCoord2;

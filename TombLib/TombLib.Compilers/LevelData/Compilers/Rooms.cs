@@ -314,18 +314,12 @@ namespace TombLib.LevelData.Compilers
 
                         var result = _textureInfoManager.AddTexture(new TextureRequest(face.FrontTexture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
 
-                        if (result.ConvertToQuad)
-                            roomQuads.Add(result.CreateFace4(new ushort[] { vertex0Index, vertex1Index, vertex2Index, vertex2Index },
-                                            doubleSided, 0));
-                        else
-                            roomTriangles.Add(result.CreateFace3(new ushort[] { vertex0Index, vertex1Index, vertex2Index },
-                                            doubleSided, 0));
+                        result.AddTriangle(new ushort[] { vertex0Index, vertex1Index, vertex2Index }, doubleSided, 0, roomQuads, roomTriangles);
 
                         if (copyFace)
                         {
                             result = _textureInfoManager.AddTexture(new TextureRequest(face.BackTexture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                            roomTriangles.Add(result.CreateFace3(new ushort[] { vertex2Index, vertex1Index, vertex0Index },
-                                            doubleSided, 0));
+                            result.AddTriangle(new ushort[] { vertex2Index, vertex1Index, vertex0Index }, doubleSided, 0, roomQuads, roomTriangles);
                         }
                     }
                 }
@@ -442,8 +436,7 @@ namespace TombLib.LevelData.Compilers
                             if (poly.IsTriangle)
                             {
                                 var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                                tr_face3 tri = result.CreateFace3(new ushort[] { index0, index1, index2 }, doubleSided, 0);
-                                roomTriangles.Add(tri);
+                                result.AddTriangle(new ushort[] { index0, index1, index2 }, doubleSided, 0, roomQuads, roomTriangles);
                             }
                             else
                             {
@@ -458,8 +451,7 @@ namespace TombLib.LevelData.Compilers
                                 {
                                     texture.Mirror(true);
                                     var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                                    tr_face3 tri = result.CreateFace3(new ushort[] { index2, index1, index0 }, doubleSided, 0);
-                                    roomTriangles.Add(tri);
+                                    result.AddTriangle(new ushort[] { index2, index1, index0 }, doubleSided, 0, roomQuads, roomTriangles);
                                 }
                                 else
                                 {
@@ -585,13 +577,13 @@ namespace TombLib.LevelData.Compilers
                                 var copyFace    = !hasDoubleSidedFaces && texture.DoubleSided;
 
                                 var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                                roomTriangles.Add(result.CreateFace3(new ushort[] { index0, index1, index2 }, doubleSided, 0));
+                                result.AddTriangle(new ushort[] { index0, index1, index2 }, doubleSided, 0, roomQuads, roomTriangles);
 
                                 if (copyFace)
                                 {
                                     texture.Mirror(true);
                                     result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                                    roomTriangles.Add(result.CreateFace3(new ushort[] { index2, index1, index0 }, doubleSided, 0));
+                                    result.AddTriangle(new ushort[] { index2, index1, index0 }, doubleSided, 0, roomQuads, roomTriangles);
                                 }
                             }
                         }

@@ -609,6 +609,39 @@ public class SearchableComboBoxTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
+    public void Tab_MarksTheEntryItGoesTo_WhileTheMouseRests(bool searching)
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            using var bench = new Bench();
+
+            bench.Open();
+
+            if (searching)
+                bench.Search("lion");
+
+            _ = Bench.Press(Key.Tab);
+
+            // The arrow key moves the mark on and the focus back to the search box.
+            _ = Bench.Press(Key.Down);
+            Assert.IsTrue(bench.SearchBox.IsKeyboardFocused);
+            _ = Bench.Press(Key.Tab);
+
+            var entry = Keyboard.FocusedElement as ComboBoxItem;
+
+            Assert.IsNotNull(entry, $"The focus is on {Keyboard.FocusedElement}.");
+            Assert.IsTrue(entry.IsHighlighted, "The entry with the focus is marked.");
+
+            object item = entry.Content;
+
+            _ = Bench.Press(Key.Enter);
+            Assert.AreEqual(item, bench.List.SelectedItem);
+        });
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
     public void Tab_GoesFromTheSearchToTheEntries_AndEnterTakesTheOneItIsOn(bool searching)
     {
         DarkUiTestHost.Run(() =>
