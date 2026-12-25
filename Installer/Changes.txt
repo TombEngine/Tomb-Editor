@@ -141,6 +141,7 @@ Tomb Editor - level compiler:
  * Fixed hard and smooth edges of imported geometry in TEN, which now stay as they are in the file.
  * Fixed custom bump maps of textures not being used with the TEN target.
  * Fixed triggers for a deleted event set running the triggers of another sector with the TEN target.
+ * Fixed values of a node moving to other arguments when a newer version has removed or renamed one of its arguments.
  * Fixed puzzle items and holes of TR1 and TR2 wads getting lost or mixed up when converting to TEN.
  * Fixed many objects, sprites and sounds of TR1 to TR5 getting lost or becoming other ones when converting to TEN.
  * Fixed "Remove unused objects" removing objects that TR1, TR2 and TR3 make themselves, such as mutants from pods and keys in the inventory.

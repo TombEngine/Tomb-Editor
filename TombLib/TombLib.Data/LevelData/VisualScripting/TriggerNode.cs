@@ -82,24 +82,28 @@ namespace TombLib.LevelData.VisualScripting
             return hash;
         }
 
+        /// <summary>
+        /// Gives the node the arguments of its function, in the order of the function. An argument keeps its value by its name; one that the node does not have yet
+        /// gets its default, and one that the function does not have any more is dropped.
+        /// </summary>
         public void FixArguments(NodeFunction reference)
         {
-            var argumentOrder = new List<int>();
-            var newArguments  = new List<TriggerNodeArgument>();
+            var remaining = new List<TriggerNodeArgument>(Arguments);
+            var newArguments = new List<TriggerNodeArgument>();
 
-            foreach (var arg in Arguments)
+            foreach (var layout in reference.Arguments)
             {
-                int index = reference.Arguments.FindIndex(a => a.Name == arg.Name);
+                int index = remaining.FindIndex(a => a.Name == layout.Name);
+
                 if (index >= 0)
-                    argumentOrder.Add(index);
-            }
-
-            for (int i = 0; i < reference.Arguments.Count; i++)
-            {
-                if (argumentOrder.Contains(i))
-                    newArguments.Add(Arguments[argumentOrder.IndexOf(i)]);
+                {
+                    newArguments.Add(remaining[index]);
+                    remaining.RemoveAt(index);
+                }
                 else
-                    newArguments.Add(new TriggerNodeArgument() { Name = reference.Arguments[i].Name, Value = reference.Arguments[i].DefaultValue });
+                {
+                    newArguments.Add(new TriggerNodeArgument() { Name = layout.Name, Value = layout.DefaultValue });
+                }
             }
 
             Arguments = newArguments;
