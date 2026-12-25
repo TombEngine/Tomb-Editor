@@ -5,6 +5,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.Documents;
+using TombEditor.Notifications;
+using TombEditor.Picks;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
@@ -18,21 +22,22 @@ namespace TombEditor.Texturing;
 /// </summary>
 /// <remarks>
 /// Each change of the textures is one undo step. A change waits for no other change of the resources of the level: it does nothing while one is pending
-/// (<see cref="Editor.EnsureNoResourceChangePending"/>). The methods that take a window owner ask the user (a file dialog, a confirmation, a retry); the others ask nothing.
+/// (<see cref="EditorUndoManager.EnsureNoResourceChangePending"/>). The methods that take a window owner ask the user (a file dialog, a confirmation, a retry); the others ask nothing.
 /// </remarks>
-public sealed class LevelTextureFiles
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="picks">Holds the texture that painting applies.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+public sealed class LevelTextureFiles(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    IPickService picks,
+    INotificationService notifications)
 {
-    private readonly Editor _editor;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="LevelTextureFiles"/> class.
-    /// </summary>
-    /// <param name="editor">The editor whose level holds the textures.</param>
-    public LevelTextureFiles(Editor editor)
-        => _editor = editor;
-
     private LevelSettings Settings
-        => _editor.Level.Settings;
+        => session.Level.Settings;
 
     /// <summary>
     /// Loads image files as level textures, as one undo step. A file that cannot be read asks the user to retry, to skip it (with several files) or to cancel the whole load.
@@ -42,7 +47,7 @@ public sealed class LevelTextureFiles
     /// <returns>The loaded textures; none when the user loaded nothing or cancelled.</returns>
     public IReadOnlyList<LevelTexture> Add(IWindowOwner? owner, IEnumerable<string>? paths = null)
     {
-        if (!_editor.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             return [];
 
         LevelSettings settings = Settings;
@@ -85,10 +90,10 @@ public sealed class LevelTextureFiles
 
         List<LevelTexture> loaded = [.. results.OfType<LevelTexture>()];
 
-        using var undo = _editor.BeginResourceChange(changed => changed.Textures.AddRange(loaded));
+        using var undo = history.BeginResourceChange(changed => changed.Textures.AddRange(loaded));
 
         settings.Textures.AddRange(loaded);
-        _editor.LoadedTexturesChange(loaded.FirstOrDefault());
+        document.AnnounceLoadedTexturesChange(loaded.FirstOrDefault());
 
         return loaded;
     }
@@ -110,15 +115,15 @@ public sealed class LevelTextureFiles
     /// </summary>
     public void UnloadAll()
     {
-        if (!_editor.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             return;
 
-        using var undo = _editor.BeginResourceChange();
+        using var undo = history.BeginResourceChange();
 
         foreach (LevelTexture texture in Settings.Textures)
             texture.SetPath(Settings, null);
 
-        _editor.LoadedTexturesChange();
+        document.AnnounceLoadedTexturesChange();
     }
 
     /// <summary>
@@ -141,7 +146,7 @@ public sealed class LevelTextureFiles
     /// </summary>
     public void RemoveAll()
     {
-        if (!_editor.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             return;
 
         // The replacement settings are applied like the level settings window does, which strips the faces, frames and the
@@ -151,8 +156,8 @@ public sealed class LevelTextureFiles
         settings.Textures.Clear();
         settings.AnimatedTextureSets.Clear();
 
-        _editor.SelectedTexture = TextureArea.None;
-        _editor.UpdateLevelSettingsWithUndo(settings);
+        picks.SelectTexture(TextureArea.None);
+        history.UpdateLevelSettingsWithUndo(settings);
     }
 
     /// <summary>
@@ -177,18 +182,18 @@ public sealed class LevelTextureFiles
     /// <param name="texture">The texture.</param>
     public void Remove(LevelTexture texture)
     {
-        if (!_editor.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             return;
 
         LevelSettings settings = Settings.Clone();
 
         settings.Textures.RemoveAll(item => item.UniqueID == texture.UniqueID);
 
-        if (_editor.SelectedTexture.Texture == texture)
-            _editor.SelectedTexture = TextureArea.None;
+        if (picks.Texture.Texture == texture)
+            picks.SelectTexture(TextureArea.None);
 
-        _editor.UpdateLevelSettingsWithUndo(settings);
-        _editor.LoadedTexturesChange(Settings.Textures.FirstOrDefault());
+        history.UpdateLevelSettingsWithUndo(settings);
+        document.AnnounceLoadedTexturesChange(Settings.Textures.FirstOrDefault());
     }
 
     /// <summary>
@@ -200,7 +205,7 @@ public sealed class LevelTextureFiles
         foreach (LevelTexture texture in Settings.Textures)
             texture.Reload(Settings);
 
-        _editor.LoadedTexturesChange();
+        document.AnnounceLoadedTexturesChange();
     }
 
     /// <summary>
@@ -213,22 +218,22 @@ public sealed class LevelTextureFiles
     /// </remarks>
     public void ConvertAllToPng(IWindowOwner? owner)
     {
-        if (_editor.Level is null || Settings.Textures.Count == 0)
+        if (Settings.Textures.Count == 0)
         {
-            _editor.SendMessage("No texture loaded. Nothing to convert.", PopupType.Error);
+            notifications.NotifyOrClear("No texture loaded. Nothing to convert.", PopupType.Error);
             return;
         }
 
-        if (!_editor.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             return;
 
-        using var undo = _editor.BeginResourceChange();
+        using var undo = history.BeginResourceChange();
 
         foreach (LevelTexture texture in Settings.Textures)
         {
             if (texture.LoadException is not null)
             {
-                _editor.SendMessage("The texture that should be converted to *.png could not be loaded. " + texture.LoadException.Message, PopupType.Error);
+                notifications.NotifyOrClear("The texture that should be converted to *.png could not be loaded. " + texture.LoadException.Message, PopupType.Error);
                 return;
             }
 
@@ -244,10 +249,10 @@ public sealed class LevelTextureFiles
 
             texture.Image.SaveToFile(pngFilePath);
 
-            _editor.SendMessage("TGA texture map was converted to PNG without errors and saved at \"" + pngFilePath + "\".", PopupType.Info);
+            notifications.NotifyOrClear("TGA texture map was converted to PNG without errors and saved at \"" + pngFilePath + "\".", PopupType.Info);
             texture.SetPath(Settings, Settings.MakeRelative(pngFilePath, VariableType.LevelDirectory));
         }
 
-        _editor.LoadedTexturesChange();
+        document.AnnounceLoadedTexturesChange();
     }
 }
