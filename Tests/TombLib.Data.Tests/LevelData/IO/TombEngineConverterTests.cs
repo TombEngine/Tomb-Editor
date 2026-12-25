@@ -15,9 +15,6 @@ namespace TombLib.Data.Tests.LevelData.IO;
 /// The conversion of a whole project to TombEngine, compared with goldens: the log, what changes in each object of each wad, and what changes in the level. The projects, their wads and the reference
 /// wad are small and made in code, so the goldens do not depend on the wad that ships with the editors.
 /// </summary>
-/// <remarks>
-/// Recorded as it is, although it is wrong: the wad with vehicles and the load and save items gets no stopwatch.
-/// </remarks>
 [TestClass]
 [DoNotParallelize]
 public class TombEngineConverterTests
@@ -113,6 +110,7 @@ public class TombEngineConverterTests
         Golden.Verify(s_goldenFolder, "TombEngineConversion.TR4.TwoWads", Describe(builder.Build(), front, back));
     }
 
+    // The load and save items need the stopwatch of the reference wad, also when a vehicle has taken its own objects from there before.
     [TestMethod]
     public void AProjectWithVehiclesIsConvertedAsTheGoldenSays()
     {

@@ -4,8 +4,9 @@ log
   MOTORBIKE -> [65] MOTORBIKE
       Adding motorbike animations for motorbike
   JEEP -> [63] JEEP
-      Adding jeep animations for motorbike
+      Adding jeep animations for jeep
   MEMCARD_LOAD_INV_ITEM -> [990] PC_LOAD_INV_ITEM
+      Adding STOPWATCH from reference Wad2
   MEMCARD_SAVE_INV_ITEM -> [991] PC_SAVE_INV_ITEM
   Saving <folder>/wad0.wad2 to <folder>/wad0_TombEngine.wad2
    
@@ -25,6 +26,7 @@ moveable 62 JEEP_LARA_ANIMS: from the reference wad
 moveable 63 JEEP: was 32
 moveable 64 MOTORBIKE_LARA_ANIMS: from the reference wad
 moveable 65 MOTORBIKE: was 31
+moveable 987 STOPWATCH_ITEM: from the reference wad
 moveable 990 PC_LOAD_INV_ITEM: was 376
 moveable 991 PC_SAVE_INV_ITEM: was 377
 

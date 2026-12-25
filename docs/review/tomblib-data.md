@@ -93,12 +93,12 @@ Paths are relative to `TombLib/TombLib.Data/` unless they start with a program n
 ### 11. The TombEngine converter skips the stopwatch and overwrites files
 - Kind: error. Severity: minor. Proven. When: after. Effort: S to M.
 - Where: `LevelData/IO/TombEngineConverter.cs`.
-- (a) `:449` and `:458`: the motorbike and jeep branches set `addedTimex = true` (copied line). A wad with a motorbike or jeep (slots 31 and 32) comes past there before the load and save items (slot 376 on), so the stopwatch is never added.
+- (a) **Fixed.** `:449` and `:458`: the motorbike and jeep branches set `addedTimex = true` (copied line). A wad with a motorbike or jeep (slots 31 and 32) comes past there before the load and save items (slot 376 on), so the stopwatch is never added.
 - (b) `:535-538` and `:644`: the output `<name>_TombEngine.wad2` and `.prj2` overwrite existing files without a question. Two wads with the same file name in different folders write the same file, so both references end at the second wad.
 - (c) `:394`: a wad that is missing on disk gives `wadRef.Wad == null`, and the user reads "Object reference not set to an instance of an object".
 - (d) `:650`: the general catch also swallows the cancel exception, so a cancel shows as an error.
 - (e) Text `:40` says "ANIMATING above 16", the code uses ANIMATING33. `newFileName` is never used.
-- Suggestion: remove the two lines, choose free names, name the missing wad, let the cancel through.
+- Suggestion: choose free names, name the missing wad, let the cancel through.
 - Risk: low.
 
 ### 12. 3D import: wrong texture or an unclear error for some files
