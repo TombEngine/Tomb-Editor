@@ -67,6 +67,29 @@ to write them, write the file at the path that the answer names, also when it do
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.
 
+## Platforming and the style of the level
+
+A suggestion, not a rule: what the user and the notes of the builder ask for comes first.
+
+**Ask what kind of level it is** when the request does not tell. In a standard Tomb Raider level, moving through the
+place is the game: the player looks at a room, works out a way through it, and then jumps, climbs and shimmies along
+it. Puzzles, enemies and secrets sit along that way. Other levels are made for walking around and looking, such as
+Lara's home, or tell a story. They need no platforming, and jumps forced into them feel wrong.
+
+For a level where platforming is the game:
+
+- **Plan the way before the rooms**: which moves lead from the entrance to the exit, where the hard place is, where Lara
+  can rest. Then build the rooms around it.
+- **Let the player find the way.** Show the goal early, out of reach, and let light, a ledge or a pickup hint at the
+  next move. A way that leads around, above or back through a room is worth more than a straight line of jumps.
+- **Vary the moves**, and chain them: a running jump to a ledge, a shimmy around a corner, a climb, a slide with a jump at
+  its end. `rules.get` tells which moves the engine has.
+- **Platforms belong to the place**: broken floors, beams, pillars, rock ledges, roofs, balconies. Blocks that
+  float in a room for no reason look built for the jump.
+- **Start easy and get harder.** Keep most jumps clearly inside the limits (`space.jump`) and save the longest ones
+  for the few places that are meant to be hard.
+- **Decide what a miss costs**: a short way back, a climb, damage or death. Lara must never be stuck alive.
+
 ## Sizes of objects
 
 Rooms in these games are larger than life, objects are not. A sector is about 2.4 metres and a real metre about 420
