@@ -189,7 +189,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        new ObjectColors(editor).Apply(light, new Vector3(1.0f, 0.5f, 0.25f));
+        editor.Service<ObjectColors>().Apply(light, new Vector3(1.0f, 0.5f, 0.25f));
 
         Assert.IsTrue(room.PendingRelight);
         Assert.AreEqual(0, lightingEventCount);
@@ -229,7 +229,7 @@ public class EditorLightingGatewayTests
         };
 
         var color = new Vector3(1.0f, 0.5f, 0.25f);
-        new ObjectColors(editor).Apply(group, color);
+        editor.Service<ObjectColors>().Apply(group, color);
 
         Assert.AreEqual(color, sourceLight.Color);
         Assert.AreEqual(color, destinationLight.Color);
@@ -396,7 +396,7 @@ public class EditorLightingGatewayTests
                 lightingEvents.Add(lightingEvent);
         };
 
-        new ObjectTransforms(editor).MoveToSector(firstLight, destinationRoom, new VectorInt2(1, 1));
+        editor.Service<ObjectTransforms>().MoveToSector(firstLight, destinationRoom, new VectorInt2(1, 1));
 
         Assert.AreSame(destinationRoom, firstLight.Room);
         Assert.IsFalse(sourceRoom.PendingRelight);
@@ -455,7 +455,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        new ObjectTransforms(editor).MoveToSector(camera, destinationRoom, new VectorInt2(1, 1));
+        editor.Service<ObjectTransforms>().MoveToSector(camera, destinationRoom, new VectorInt2(1, 1));
 
         Assert.AreSame(destinationRoom, camera.Room);
         Assert.IsFalse(sourceRoom.PendingRelight);
@@ -560,7 +560,7 @@ public class EditorLightingGatewayTests
                 geometryEventCount++;
         };
 
-        new ObjectRemoval(editor).Remove(light);
+        editor.Service<ObjectRemoval>().Remove(light);
 
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(1, lightingEventCount);
@@ -578,7 +578,7 @@ public class EditorLightingGatewayTests
         editor.Mode = EditorMode.Lighting;
 
         var undo = new AddRemoveObjectUndoInstance(editor.UndoManager, light, created: false);
-        new ObjectRemoval(editor).Remove(light);
+        editor.Service<ObjectRemoval>().Remove(light);
 
         var lightingEventCount = 0;
 
@@ -616,7 +616,7 @@ public class EditorLightingGatewayTests
                 objectChangeCount++;
         };
 
-        new LightEdits(editor).Set(light, false, static (currentLight, value) => currentLight.IsDynamicallyUsed == value,
+        editor.Service<LightEdits>().Set(light, false, static (currentLight, value) => currentLight.IsDynamicallyUsed == value,
             static (currentLight, value) => currentLight.IsDynamicallyUsed = value, recordUndo: false, relight: false);
 
         Assert.IsFalse(room.PendingRelight);
@@ -636,7 +636,7 @@ public class EditorLightingGatewayTests
 
         editor.SelectedObject = light;
 
-        new LightEdits(editor).Set(light, false, static (currentLight, value) => currentLight.IsStaticallyUsed == value,
+        editor.Service<LightEdits>().Set(light, false, static (currentLight, value) => currentLight.IsStaticallyUsed == value,
             static (currentLight, value) => currentLight.IsStaticallyUsed = value, recordUndo: false);
 
         Assert.IsTrue(room.PendingRelight);
@@ -667,7 +667,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        new ObjectTransforms(editor).ResetRotation(light);
+        editor.Service<ObjectTransforms>().ResetRotation(light);
 
         Assert.AreEqual(0.0f, light.RotationX);
         Assert.AreEqual(0.0f, light.RotationY);
@@ -698,7 +698,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        new ObjectTransforms(editor).ResetRotation(light);
+        editor.Service<ObjectTransforms>().ResetRotation(light);
 
         Assert.AreEqual(0.0f, light.RotationY);
         Assert.IsTrue(room.PendingRelight);
@@ -729,7 +729,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        new ObjectTransforms(editor).ResetRotation(staticInstance);
+        editor.Service<ObjectTransforms>().ResetRotation(staticInstance);
 
         Assert.AreEqual(0.0f, staticInstance.RotationY);
         Assert.IsFalse(room.PendingRelight);
@@ -776,7 +776,7 @@ public class EditorLightingGatewayTests
 
         group.RotationY = 45.0f;
 
-        new ObjectTransforms(editor).ResetRotation(group);
+        editor.Service<ObjectTransforms>().ResetRotation(group);
 
         Assert.AreEqual(0.0f, group.RotationY);
         Assert.AreEqual(30.0f, sourceLight.RotationY);
@@ -812,19 +812,19 @@ public class EditorLightingGatewayTests
 
         Assert.AreEqual(room.RoomGeometry.VertexPositions.Count, room.RoomGeometry.RelitVertexCount, "Entering the lighting mode lights the whole room.");
 
-        AssertPartial("moving a light", () => new ObjectTransforms(editor).MoveBy(light, new Vector3(1024.0f, 0.0f, 0.0f)));
+        AssertPartial("moving a light", () => editor.Service<ObjectTransforms>().MoveBy(light, new Vector3(1024.0f, 0.0f, 0.0f)));
         AssertPartial("undoing the move", editor.UndoManager.Undo);
         AssertPartial("redoing the move", editor.UndoManager.Redo);
-        AssertPartial("changing a value", () => new LightEdits(editor).Set(light, 0.8f, static (l, value) => l.Intensity == value, static (l, value) => l.Intensity = value));
+        AssertPartial("changing a value", () => editor.Service<LightEdits>().Set(light, 0.8f, static (l, value) => l.Intensity == value, static (l, value) => l.Intensity = value));
         AssertPartial("undoing the value", editor.UndoManager.Undo);
-        AssertPartial("placing a light", () => new ObjectPlacing(editor).Place(room, new VectorInt2(20, 20), added));
-        AssertPartial("deleting a light", () => new ObjectRemoval(editor).Remove(added));
+        AssertPartial("placing a light", () => editor.Service<ObjectPlacing>().Place(room, new VectorInt2(20, 20), added));
+        AssertPartial("deleting a light", () => editor.Service<ObjectRemoval>().Remove(added));
 
         AssertPartial("raising a sector", () =>
         {
             editor.UndoManager.PushGeometryChanged(room);
             room.Sectors[24, 24].Floor.SetHeight(1024);
-            new RoomRebuild(editor).RebuildArea(room, area);
+            editor.Service<RoomRebuild>().RebuildArea(room, area);
         });
 
         AssertPartial("undoing the sector", editor.UndoManager.Undo);

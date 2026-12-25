@@ -41,7 +41,7 @@ public sealed class AdjoiningRooms(Editor editor)
         Room newRoom = MakeRoom(room, plan, direction);
 
         if (grid && editor.Settings.Get(GeneralSettings.GridNewRoom) && plan.WallArea.Size.X > 0 && plan.WallArea.Size.Y > 0)
-            new NewRooms(editor).GridWalls(newRoom, plan.WallArea);
+            editor.Service<NewRooms>().GridWalls(newRoom, plan.WallArea);
 
         editor.RoomListChange();
 

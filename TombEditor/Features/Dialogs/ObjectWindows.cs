@@ -52,7 +52,7 @@ internal static class ObjectWindows
         {
             case MoveableInstance moveable:
                 if (moveable.CanBeColored() && wantsColor)
-                    new ObjectColors(editor).Pick(moveable);
+                    editor.Service<ObjectColors>().Pick(moveable);
                 else
                     ObjectWindowEditing.Edit(editor, moveable, new MoveableWindowViewModel(moveable), owner);
 
@@ -61,7 +61,7 @@ internal static class ObjectWindows
             case StaticInstance staticMesh:
                 // The window of a static mesh holds the OCB and the color, so an engine without an OCB for them needs the color picker alone.
                 if (staticMesh.CanBeColored() && (!rules.HasStaticOcb || wantsColor))
-                    new ObjectColors(editor).Pick(staticMesh);
+                    editor.Service<ObjectColors>().Pick(staticMesh);
                 else if (rules.HasStaticOcb)
                     ObjectWindowEditing.Edit(editor, staticMesh, new StaticWindowViewModel(staticMesh), owner);
                 else
@@ -96,7 +96,7 @@ internal static class ObjectWindows
                 break;
 
             case ImportedGeometryInstance geometry when wantsColor:
-                new ObjectColors(editor).Pick(geometry);
+                editor.Service<ObjectColors>().Pick(geometry);
                 break;
 
             case ImportedGeometryInstance geometry:
@@ -108,7 +108,7 @@ internal static class ObjectWindows
             // The color that is edited is the one of the selected light, whichever light was given.
             case LightInstance:
                 if (editor.SelectedObject is LightInstance selected)
-                    new LightEdits(editor).PickColor(selected);
+                    editor.Service<LightEdits>().PickColor(selected);
 
                 break;
 

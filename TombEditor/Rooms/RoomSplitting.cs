@@ -52,7 +52,7 @@ public sealed class RoomSplitting(Editor editor)
         changed.Add(room);
         changed.Add(newRoom);
         Room.FixupNeighborPortals(level, [room, newRoom], [room, newRoom], ref changed);
-        Parallel.ForEach(changed, new RoomRebuild(editor).Rebuild);
+        Parallel.ForEach(changed, editor.Service<RoomRebuild>().Rebuild);
 
         if ((editor.SelectedRoom == room || editor.SelectedRoom == room.AlternateOpposite) && editor.SelectedSectors.Valid)
             editor.SelectedSectors = SectorSelection.None;

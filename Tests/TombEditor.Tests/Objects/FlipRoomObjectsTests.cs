@@ -124,7 +124,7 @@ public class FlipRoomObjectsTests
         _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushDensity, 1.0f).Result;
 
         room = editor.Level.Rooms[0];
-        new FlipRooms(editor).Make(room, 0);
+        editor.Service<FlipRooms>().Make(room, 0);
         flipRoom = room.AlternateRoom;
 
         return editor;

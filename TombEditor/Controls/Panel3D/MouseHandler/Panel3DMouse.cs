@@ -296,7 +296,7 @@ namespace TombEditor.Controls.Panel3D
                             continue;
                         }
 
-                        new ImportedGeometryFiles(_editor).Place(this, newSectorPicking.Pos, file);
+                        _editor.Service<ImportedGeometryFiles>().Place(this, newSectorPicking.Pos, file);
                     }
                 }
             }

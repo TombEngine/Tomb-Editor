@@ -116,7 +116,7 @@ public sealed class RoomServices : IRoomServices
         if (slot < 0)
             throw new CommandRefusedException(FreeRoomSlots.FullLevelMessage, PopupType.Error);
 
-        new NewRooms(_editor.Current).Make(slot, _selectResults);
+        _editor.Current.Service<NewRooms>().Make(slot, _selectResults);
 
         return new RoomResult(slot);
     }
@@ -134,7 +134,7 @@ public sealed class RoomServices : IRoomServices
         int[] slots = [.. versions.Select(GetSlot).Order()];
         int triggers = DeletionNotice.CountForRooms(Level, versions);
 
-        new RoomDeletion(_editor.Current).Delete(rooms, announceTriggers: false);
+        _editor.Current.Service<RoomDeletion>().Delete(rooms, announceTriggers: false);
 
         return new DeleteRoomsResult(slots, triggers);
     }
@@ -142,7 +142,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Duplicate(RoomArguments arguments)
     {
-        Room copy = new NewRooms(_editor.Current).Copy(RoomLookup.Get(Level, arguments.Room));
+        Room copy = _editor.Current.Service<NewRooms>().Copy(RoomLookup.Get(Level, arguments.Room));
 
         if (_selectResults)
             _editor.Current.SelectedRoom = copy;
@@ -187,7 +187,7 @@ public sealed class RoomServices : IRoomServices
         }
 
         _editor.Current.UndoManager.PushRoomsMoved(all, delta);
-        new RoomMoves(_editor.Current).Move(all, delta);
+        _editor.Current.Service<RoomMoves>().Move(all, delta);
 
         return new RoomsResult(GetSlots(all));
     }
@@ -207,7 +207,7 @@ public sealed class RoomServices : IRoomServices
             _ => throw new CommandInvalidArgumentsException($"The transformation {arguments.Transformation} is not known.")
         };
 
-        IReadOnlyList<Room>? transformed = new RoomTransforms(_editor.Current).Transform(
+        IReadOnlyList<Room>? transformed = _editor.Current.Service<RoomTransforms>().Transform(
             rooms,
             transformation,
             portals =>
@@ -239,7 +239,7 @@ public sealed class RoomServices : IRoomServices
         if (rooms.Select(static room => room.AlternateBaseRoom ?? room).Distinct().Count() < 2)
             throw new CommandRefusedException("Select at least 2 rooms to merge them.", PopupType.Info);
 
-        Room merged = new RoomMerging(_editor.Current).Merge(
+        Room merged = _editor.Current.Service<RoomMerging>().Merge(
                 rooms,
                 priority => ConfirmOverlap(arguments, priority),
                 (size, maxSize) => ConfirmOversize(arguments, size, maxSize))
@@ -253,7 +253,7 @@ public sealed class RoomServices : IRoomServices
     {
         Room room = RoomLookup.Get(Level, arguments.Room);
         RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
-        Room split = new RoomSplitting(_editor.Current).Split(room, area);
+        Room split = _editor.Current.Service<RoomSplitting>().Split(room, area);
 
         return new SplitRoomResult(GetSlot(split), split.AlternateOpposite is { } flip ? GetSlot(flip) : null);
     }
@@ -274,7 +274,7 @@ public sealed class RoomServices : IRoomServices
                 PopupType.Warning);
         }
 
-        new RoomCropping(_editor.Current).Crop(room, area, arguments.UseFloor);
+        _editor.Current.Service<RoomCropping>().Crop(room, area, arguments.UseFloor);
 
         return new RoomResult(arguments.Room);
     }
@@ -304,7 +304,7 @@ public sealed class RoomServices : IRoomServices
                 PopupType.Warning);
         }
 
-        new RoomCropping(_editor.Current).Crop(room, area, arguments.UseFloor);
+        _editor.Current.Service<RoomCropping>().Crop(room, area, arguments.UseFloor);
 
         return new RoomResizeResult(arguments.Room, room.NumXSectors, room.NumZSectors, sides.West, sides.South, RoomResize.IsOversized(area, recommended));
     }
@@ -367,7 +367,7 @@ public sealed class RoomServices : IRoomServices
             ? new SectorSelection { Region = rectangle.ToArea(arguments.Room, room) }
             : SectorSelection.None;
 
-        return new RoomResult(GetSlot(new AdjoiningRooms(_editor.Current).Make(room, selection, direction, true, depth, _selectResults)));
+        return new RoomResult(GetSlot(_editor.Current.Service<AdjoiningRooms>().Make(room, selection, direction, true, depth, _selectResults)));
     }
 
     /// <inheritdoc />
@@ -530,7 +530,7 @@ public sealed class RoomServices : IRoomServices
         if (arguments.Name is null)
             throw new CommandInvalidArgumentsException("The name of the room is missing.");
 
-        new RoomNames(_editor.Current).Rename(RoomLookup.Get(Level, arguments.Room), arguments.Name);
+        _editor.Current.Service<RoomNames>().Rename(RoomLookup.Get(Level, arguments.Room), arguments.Name);
 
         return new RoomResult(arguments.Room);
     }
@@ -557,7 +557,7 @@ public sealed class RoomServices : IRoomServices
             _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
         };
 
-        return new RoomsResult(GetSlots(new MatchingRooms(_editor.Current).Select(isOfKind)));
+        return new RoomsResult(GetSlots(_editor.Current.Service<MatchingRooms>().Select(isOfKind)));
     }
 
     /// <inheritdoc />
@@ -569,7 +569,7 @@ public sealed class RoomServices : IRoomServices
         // A tag that is named twice is one tag, or a room could never have all of them.
         string[] tags = [.. arguments.Tags.Distinct(StringComparer.Ordinal)];
 
-        return new RoomsResult(GetSlots(new MatchingRooms(_editor.Current).Select(room => RoomTags.Match(room.Properties.Tags, tags, arguments.All))));
+        return new RoomsResult(GetSlots(_editor.Current.Service<MatchingRooms>().Select(room => RoomTags.Match(room.Properties.Tags, tags, arguments.All))));
     }
 
     /// <inheritdoc />

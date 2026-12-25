@@ -109,13 +109,13 @@ internal static class TexturingInteractiveCommands
     /// <param name="editor">The editor.</param>
     /// <param name="type">The floors, the ceilings or the walls.</param>
     public static void TextureSelection(Editor editor, SectorFaceType type)
-        => new FaceTexturing(editor).TexturizeAll(editor.SelectedRoom, editor.SelectedSectors, editor.SelectedTexture, type);
+        => editor.Service<FaceTexturing>().TexturizeAll(editor.SelectedRoom, editor.SelectedSectors, editor.SelectedTexture, type);
 
     /// <summary>Removes the textures of the floors, the ceilings and the walls of the selected sectors, or of the selected room; each kind of face is its own undo step.</summary>
     /// <param name="editor">The editor.</param>
     public static void ClearSelection(Editor editor)
     {
-        var texturing = new FaceTexturing(editor);
+        var texturing = editor.Service<FaceTexturing>();
         var emptyTexture = new TextureArea() { Texture = null };
 
         texturing.TexturizeAll(editor.SelectedRoom, editor.SelectedSectors, emptyTexture, SectorFaceType.Floor);
@@ -126,7 +126,7 @@ internal static class TexturingInteractiveCommands
     /// <summary>Removes the textures of every face of the level.</summary>
     /// <param name="editor">The editor.</param>
     public static void ClearLevel(Editor editor)
-        => new FaceTexturing(editor).ClearAll(editor.Level);
+        => editor.Service<FaceTexturing>().ClearAll(editor.Level);
 
     /// <summary>Opens the window of the animated texture sets, or brings it to the front.</summary>
     /// <param name="editor">The editor.</param>
@@ -167,28 +167,28 @@ internal static class TexturingInteractiveCommands
     /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the dialogs.</param>
     public static void Add(Editor editor, IWindowOwner? owner)
-        => new LevelTextureFiles(editor).Add(owner);
+        => editor.Service<LevelTextureFiles>().Add(owner);
 
     /// <summary>Asks the user, then removes every texture.</summary>
     /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the confirmation.</param>
     public static void RemoveAll(Editor editor, IWindowOwner? owner)
-        => new LevelTextureFiles(editor).RemoveAll(owner);
+        => editor.Service<LevelTextureFiles>().RemoveAll(owner);
 
     /// <summary>Asks the user, then unloads every texture.</summary>
     /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the confirmation.</param>
     public static void UnloadAll(Editor editor, IWindowOwner? owner)
-        => new LevelTextureFiles(editor).UnloadAll(owner);
+        => editor.Service<LevelTextureFiles>().UnloadAll(owner);
 
     /// <summary>Reads every texture file again.</summary>
     /// <param name="editor">The editor.</param>
     public static void ReloadAll(Editor editor)
-        => new LevelTextureFiles(editor).ReloadAll();
+        => editor.Service<LevelTextureFiles>().ReloadAll();
 
     /// <summary>Converts every texture to a PNG file.</summary>
     /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the confirmations.</param>
     public static void ConvertAllToPng(Editor editor, IWindowOwner? owner)
-        => new LevelTextureFiles(editor).ConvertAllToPng(owner);
+        => editor.Service<LevelTextureFiles>().ConvertAllToPng(owner);
 }

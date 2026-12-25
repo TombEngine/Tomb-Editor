@@ -113,13 +113,13 @@ public sealed class LightActionsTests
     {
         using var services = new DialogServiceScope { TriedColor = tried, PickedColor = picked };
 
-        new LightEdits(s.Editor).PickColor(s.Light);
+        s.Editor.Service<LightEdits>().PickColor(s.Light);
     }
 
     private static object SetIntensity(RoomStructureScenario s, float? intensity, bool pushUndo, bool relight)
     {
         if (intensity is { } value)
-            new LightEdits(s.Editor).Set(s.Light, value, static (light, value) => light.Intensity == value, static (light, value) => light.Intensity = value, pushUndo, relight);
+            s.Editor.Service<LightEdits>().Set(s.Light, value, static (light, value) => light.Intensity == value, static (light, value) => light.Intensity = value, pushUndo, relight);
 
         return s.Light.Intensity;
     }

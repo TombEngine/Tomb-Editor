@@ -14,14 +14,14 @@ internal static class PortalInteractiveCommands
     /// <param name="editor">The editor.</param>
     /// <param name="opacity">The opacity.</param>
     public static void SetOpacity(Editor editor, PortalOpacity opacity)
-        => Change(editor, portal => new RoomPortals(editor).SetOpacity(portal, opacity));
+        => Change(editor, portal => editor.Service<RoomPortals>().SetOpacity(portal, opacity));
 
     /// <summary>Makes the selected portal a classic mirror, or no mirror when it is one, in a game that has the effect.</summary>
     /// <param name="editor">The editor.</param>
     public static void ToggleClassicMirror(Editor editor)
     {
         if (InteractiveChecks.IsSupported(editor, editor.Level.Settings.Engine.Objects.HasPortalMirror, "Classic mirror effect"))
-            Change(editor, new RoomPortals(editor).ToggleClassicMirror);
+            Change(editor, editor.Service<RoomPortals>().ToggleClassicMirror);
     }
 
     private static void Change(Editor editor, Action<PortalInstance> change)

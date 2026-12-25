@@ -143,10 +143,8 @@ namespace TombEditor.Controls.Panel3D
         // Overall state
         private readonly Editor _editor;
 
-        // The edits that the mouse makes, held by the view so that a drag makes none of them again.
+        // The edits that the mouse makes. The view outlives the level, so it asks for the ones of the open level at each use.
         private readonly SectorServices _sectors;
-        private readonly SectorGestures _sectorGestures;
-        private readonly RoomRebuild _roomRebuild;
 
         // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
         private readonly ILevelSessionHost _sessions;
@@ -228,8 +226,6 @@ namespace TombEditor.Controls.Panel3D
             {
                 _editor = Editor.Instance;
                 _sectors = SectorServices.For(_editor);
-                _sectorGestures = new SectorGestures(_editor);
-                _roomRebuild = new RoomRebuild(_editor);
                 _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
                 RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
                 _editor.EditorEventRaised += EditorEventRaised;

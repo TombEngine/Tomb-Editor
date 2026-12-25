@@ -25,8 +25,8 @@ public class LegacyUndoBridgeTests
         using var editor = UndoTestSupport.CreateEditor();
         var bridge = editor.UndoManager.Bridge;
 
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Hall");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Hall");
 
         CollectionAssert.AreEqual(new[] { "Change room properties", "Change room properties" }, bridge.History.UndoDescriptions.ToArray());
         Assert.AreEqual(2, CountUndoSteps(editor));
@@ -452,7 +452,7 @@ public class LegacyUndoBridgeTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
 

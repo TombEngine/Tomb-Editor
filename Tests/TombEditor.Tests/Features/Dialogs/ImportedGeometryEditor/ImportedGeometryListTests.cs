@@ -195,7 +195,7 @@ public class ImportedGeometryListTests
             settings.ImportedGeometryUpdate(geometry, ImportedGeometryInfo.Default with { Name = "Model", Path = "missing.obj" });
             settings.ImportedGeometries.Add(geometry);
 
-            ObservableCollection<ImportedGeometryRow> rows = [new ImportedGeometryRow(settings, geometry, new ResourceReplacement(rig.Editor))];
+            ObservableCollection<ImportedGeometryRow> rows = [new ImportedGeometryRow(settings, geometry, rig.Editor.Service<ResourceReplacement>())];
             var messages = new AnsweringMessageService(yes);
 
             new ImportedGeometryListEditor(settings, rows, rig.Editor, new Mock<IDialogService>().Object, messages).Delete(rows.ToList());

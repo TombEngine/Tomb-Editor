@@ -160,7 +160,7 @@ public partial class LightingViewModel : ObservableObject
     private void EditLightColor()
     {
         if (_editor.SelectedObject is LightInstance light)
-            new LightEdits(_editor).PickColor(light);
+            _editor.Service<LightEdits>().PickColor(light);
     }
 
     private void EditorEventRaised(IEditorEvent obj)
@@ -218,7 +218,7 @@ public partial class LightingViewModel : ObservableObject
     private void Update<T>(T value, Func<LightInstance, T, bool> has, Action<LightInstance, T> set, bool updateLighting = true)
     {
         if (_editor.SelectedObject is LightInstance light)
-            new LightEdits(_editor).Set(light, value, has, set, relight: updateLighting);
+            _editor.Service<LightEdits>().Set(light, value, has, set, relight: updateLighting);
     }
 
     private static bool CompareRounded(float first, float second, int decimalPlaces)

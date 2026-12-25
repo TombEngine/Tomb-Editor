@@ -79,10 +79,10 @@ internal static class ObjectInteractiveCommands
         table.Add("StampObject", "Stamp object", CommandType.Objects, args => Stamp(args.Editor, args.Editor.SelectedObject));
         table.Add("BookmarkObject", "Bookmark object", CommandType.Objects, args => Bookmark(args.Editor, args.Editor.SelectedObject));
         table.Add("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, SelectBookmarked);
-        table.Add("AddWad", "Add wad...", CommandType.Objects, args => new LevelWadFiles(args.Editor).Add(args.Window));
-        table.Add("RemoveWads", "Remove all wads", CommandType.Objects, args => new LevelWadFiles(args.Editor).RemoveAll(args.Window));
-        table.Add("ReloadWads", "Reload all wads", CommandType.Objects, args => new WadAndCatalogFiles(args.Editor.Service<ILevelDocument>()).ReloadWads(new GraphicalDialogHandler(args.Window)));
-        table.Add("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, args => new WadAndCatalogFiles(args.Editor.Service<ILevelDocument>()).ReloadSoundCatalogs(new GraphicalDialogHandler(args.Window)));
+        table.Add("AddWad", "Add wad...", CommandType.Objects, args => args.Editor.Service<LevelWadFiles>().Add(args.Window));
+        table.Add("RemoveWads", "Remove all wads", CommandType.Objects, args => args.Editor.Service<LevelWadFiles>().RemoveAll(args.Window));
+        table.Add("ReloadWads", "Reload all wads", CommandType.Objects, args => args.Editor.Service<WadAndCatalogFiles>().ReloadWads(new GraphicalDialogHandler(args.Window)));
+        table.Add("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, args => args.Editor.Service<WadAndCatalogFiles>().ReloadSoundCatalogs(new GraphicalDialogHandler(args.Window)));
         table.Add("AddCamera", "Add camera", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.Camera));
         table.Add("AddSprite", "Add room sprite", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.Sprite));
         table.Add("AddFlybyCamera", "Add flyby camera", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.FlybyCamera));
@@ -132,7 +132,7 @@ internal static class ObjectInteractiveCommands
     public static void EditColor(CommandArgs args)
     {
         if (args.Editor.SelectedObject.CanBeColored())
-            new ObjectColors(args.Editor).Pick((IColorable)args.Editor.SelectedObject);
+            args.Editor.Service<ObjectColors>().Pick((IColorable)args.Editor.SelectedObject);
     }
 
     /// <summary>Rotates the selected object.</summary>
@@ -314,7 +314,7 @@ internal static class ObjectInteractiveCommands
         {
             ItemType item = ObjectServices.For(editor).GetChosenItem();
 
-            if (!new ObjectSearch(editor).ShowNext(instance => instance is ItemInstance found && found.ItemType == item))
+            if (!editor.Service<ObjectSearch>().ShowNext(instance => instance is ItemInstance found && found.ItemType == item))
                 editor.SendMessage("No object of the selected item type found.", PopupType.Info);
         });
 
@@ -326,7 +326,7 @@ internal static class ObjectInteractiveCommands
         if (geometry is null)
             return;
 
-        if (!new ObjectSearch(editor).ShowNext(instance => instance is ImportedGeometryInstance found && found.Model?.UniqueID == geometry.UniqueID))
+        if (!editor.Service<ObjectSearch>().ShowNext(instance => instance is ImportedGeometryInstance found && found.Model?.UniqueID == geometry.UniqueID))
             editor.SendMessage("No such imported geometry found.", PopupType.Info);
     }
 
@@ -354,7 +354,7 @@ internal static class ObjectInteractiveCommands
         => CommandRefusedException.ReportOn(editor, () =>
         {
             FlipRoomObjects.Require(room, instance);
-            new ObjectTransforms(editor).MoveToSector(instance, room, sector);
+            editor.Service<ObjectTransforms>().MoveToSector(instance, room, sector);
         });
 
     /// <summary>Colors the static meshes of the selected rooms.</summary>
@@ -418,7 +418,7 @@ internal static class ObjectInteractiveCommands
             EventSet = editor.Level.Settings.VolumeEventSets.FirstOrDefault()
         };
 
-        new ObjectPlacing(editor).Place(editor.SelectedRoom, (Vector2)(area.Start + area.End) / 2.0f, box);
+        editor.Service<ObjectPlacing>().Place(editor.SelectedRoom, (Vector2)(area.Start + area.End) / 2.0f, box);
         box.Position += new Vector3(0.0f, Level.HalfSectorSizeUnit, 0.0f); // The box stands on the floor.
         editor.UndoManager.PushObjectCreated(box);
 

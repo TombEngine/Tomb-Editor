@@ -62,9 +62,9 @@ public class WpfTextureMapView : TextureMapBase
             var current = base.VisibleTexture as LevelTexture;
 
             if (current is not null)
-                new ResourceReplacement(_editor).Ask(owner, _editor.Level.Settings, current);
+                _editor.Service<ResourceReplacement>().Ask(owner, _editor.Level.Settings, current);
             else
-                new LevelTextureFiles(_editor).Add(owner);
+                _editor.Service<LevelTextureFiles>().Add(owner);
 
             return;
         }

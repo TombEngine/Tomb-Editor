@@ -33,7 +33,7 @@ public class GhostBlockGeometryUndoTests
     [DataRow(false)]
     [DataRow(true)]
     public void TurningASectorWithTheMouseIsUndoneTogetherWithItsGhostBlock(bool floor)
-        => AssertTheTurnIsUndone(_ => { }, editor => new SectorGestures(editor).Turn(editor.Level.Rooms[0], new RectangleInt2(s_place, s_place), floor));
+        => AssertTheTurnIsUndone(_ => { }, editor => editor.Service<SectorGestures>().Turn(editor.Level.Rooms[0], new RectangleInt2(s_place, s_place), floor));
 
     [TestMethod]
     public void AGhostBlockThatTheEditLeavesAloneIsNotAnnounced()

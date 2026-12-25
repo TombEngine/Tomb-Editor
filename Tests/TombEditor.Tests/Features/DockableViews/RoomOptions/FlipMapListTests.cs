@@ -18,7 +18,7 @@ public class FlipMapListTests
         editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
 
         Room room = editor.SelectedRoom;
-        new FlipRooms(editor).Make(room, 12);
+        editor.Service<FlipRooms>().Make(room, 12);
 
         var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
 

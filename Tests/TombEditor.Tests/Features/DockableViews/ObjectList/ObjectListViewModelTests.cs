@@ -122,7 +122,7 @@ public class ObjectListViewModelTests
         var list = new ObjectListViewModel(scenario.Editor);
 
         list.SelectRows(Rows(list, ghost, scenario.Light));
-        new ObjectDeletion(scenario.Editor).Delete([scenario.Light]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Light]);
 
         CollectionAssert.AreEqual(new ObjectInstance[] { ghost }, Selected(list));
         CollectionAssert.AreEqual(new ObjectInstance[] { ghost }, scenario.Editor.UndoManager.Selection.GetSingleObjects().ToArray());
@@ -140,7 +140,7 @@ public class ObjectListViewModelTests
         list.SelectRows(Rows(list, scenario.Light, otherLight, scenario.Camera));
 
         // The context menu of the 3D view deletes the clicked object alone.
-        new ObjectDeletion(scenario.Editor).Delete([scenario.Light]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Light]);
         scenario.Editor.UndoManager.ClearAll();
 
         CollectionAssert.AreEquivalent(new ObjectInstance[] { otherLight, scenario.Camera }, Selected(list));
@@ -161,7 +161,7 @@ public class ObjectListViewModelTests
         var list = new ObjectListViewModel(scenario.Editor);
 
         list.SelectRows(Rows(list, scenario.Light, otherLight));
-        new ObjectDeletion(scenario.Editor).Delete([scenario.Light]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Light]);
 
         CollectionAssert.AreEqual(new ObjectInstance[] { otherLight }, Selected(list));
         Assert.AreSame(otherLight, scenario.Editor.SelectedObject, "The lighting panel shows the light only when it is selected as itself.");
@@ -180,7 +180,7 @@ public class ObjectListViewModelTests
             if (raised is Editor.SelectedObjectChangedEvent change)
                 selected.Add(change.Current);
         };
-        new ObjectDeletion(scenario.Editor).Delete(scenario.Editor.UndoManager.Selection.Objects);
+        scenario.Editor.Service<ObjectDeletion>().Delete(scenario.Editor.UndoManager.Selection.Objects);
 
         CollectionAssert.AreEqual(new ObjectInstance[] { null }, selected);
     }

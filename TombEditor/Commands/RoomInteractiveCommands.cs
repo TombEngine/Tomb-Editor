@@ -120,7 +120,7 @@ internal sealed class RoomInteractiveCommands
     /// <param name="rooms">The rooms.</param>
     /// <param name="owner">The window that asks, or <see langword="null"/> to delete without a question.</param>
     public static void Delete(Editor editor, IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
-        => new RoomDeletion(editor).Delete(rooms, confirm: owner is null ? null
+        => editor.Service<RoomDeletion>().Delete(rooms, confirm: owner is null ? null
             : question => UserDialogs.Show(owner, question, "Delete rooms?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == MessageBoxOutcome.Yes);
 
     /// <summary>Deletes the flip room of a room after a question that says how many triggers go with it.</summary>
@@ -132,7 +132,7 @@ internal sealed class RoomInteractiveCommands
         if (UserDialogs.Show(owner, DeletionNotice.FlipRoomQuestion(editor.Level, room.AlternateBaseRoom ?? room),
             "Delete flipped room", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes)
         {
-            new FlipRooms(editor).Delete(room);
+            editor.Service<FlipRooms>().Delete(room);
         }
     }
 
@@ -148,7 +148,7 @@ internal sealed class RoomInteractiveCommands
     /// <param name="transformation">The turn or the mirror.</param>
     /// <param name="owner">The window that asks.</param>
     public static void Transform(Editor editor, RectTransformation transformation, IWindowOwner? owner)
-        => new RoomTransforms(editor).Transform(editor.SelectedRooms, transformation, portals => UserDialogs.Show(
+        => editor.Service<RoomTransforms>().Transform(editor.SelectedRooms, transformation, portals => UserDialogs.Show(
             owner,
             "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside?  Portals to remove: " + string.Join("\n", portals),
             "Outside portals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes);
@@ -158,7 +158,7 @@ internal sealed class RoomInteractiveCommands
     /// <param name="rooms">The rooms.</param>
     /// <param name="owner">The window that asks.</param>
     public static void Merge(Editor editor, IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
-        => CommandRefusedException.ReportOn(editor, () => new RoomMerging(editor).Merge(
+        => CommandRefusedException.ReportOn(editor, () => editor.Service<RoomMerging>().Merge(
             rooms,
             priority => UserDialogs.Show(
                 owner,
@@ -198,7 +198,7 @@ internal sealed class RoomInteractiveCommands
         if (delta == VectorInt3.Zero)
             return;
 
-        if (new LockedRooms(_editor).StopMove([.. _editor.SelectedRooms.SelectMany(static room => room.Versions).Distinct()], _askToUnlock ?? (static question => AskToUnlock(null, question))))
+        if (_editor.Service<LockedRooms>().StopMove([.. _editor.SelectedRooms.SelectMany(static room => room.Versions).Distinct()], _askToUnlock ?? (static question => AskToUnlock(null, question))))
             return;
 
         CommandRefusedException.ReportOn(_editor, () => _services.Move(new MoveRoomsArguments(GetSlots(_editor.SelectedRooms), delta.X, delta.Y, delta.Z)));

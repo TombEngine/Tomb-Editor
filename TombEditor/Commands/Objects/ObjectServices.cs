@@ -152,12 +152,12 @@ public sealed class ObjectServices : IObjectServices
         if (!CanRotate(target, axis))
             throw new CommandRefusedException($"The object cannot be rotated around the {axis} axis.", PopupType.Warning);
 
-        new ObjectTransforms(Current).TurnBy(target, ToLegacy(axis), degrees, KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
+        Current.Service<ObjectTransforms>().TurnBy(target, ToLegacy(axis), degrees, KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
     }
 
     /// <inheritdoc />
     public void Move(PositionBasedObjectInstance target, Vector3 delta)
-        => new ObjectTransforms(Current).MoveBy(target, delta);
+        => Current.Service<ObjectTransforms>().MoveBy(target, delta);
 
     /// <inheritdoc />
     public void MoveToRoom(PositionBasedObjectInstance target, Room? room)
@@ -293,11 +293,11 @@ public sealed class ObjectServices : IObjectServices
 
         if (instance is ObjectGroup group)
         {
-            new ObjectPlacing(editor).PlaceGroup(room, sector, group, _selectResults);
+            editor.Service<ObjectPlacing>().PlaceGroup(room, sector, group, _selectResults);
         }
         else if (instance is PositionBasedObjectInstance positioned)
         {
-            new ObjectPlacing(editor).Place(room, sector, positioned, select: _selectResults);
+            editor.Service<ObjectPlacing>().Place(room, sector, positioned, select: _selectResults);
             editor.UndoManager.PushObjectCreated(positioned);
         }
         else if (instance is GhostBlockInstance ghost)
@@ -305,7 +305,7 @@ public sealed class ObjectServices : IObjectServices
             if (room.GetSector(sector).IsFullWall)
                 throw new CommandRefusedException(FullWallText, PopupType.Info);
 
-            if (!new GhostBlockPlacing(editor.Service<ILevelDocument>(), editor.Service<ISelectionService>()).TryPlace(room, sector, ghost, _selectResults))
+            if (!editor.Service<GhostBlockPlacing>().TryPlace(room, sector, ghost, _selectResults))
                 throw new CommandRefusedException("You can't place two ghost blocks in one sector.", PopupType.Info);
 
             editor.UndoManager.PushGhostBlockCreated(ghost);
@@ -388,7 +388,7 @@ public sealed class ObjectServices : IObjectServices
                 existing.RemoveObject(editor.Level, instance);
                 editor.ObjectChange(lara, ObjectChangeType.Remove, existing);
 
-                new ObjectPlacing(editor).Place(room, sector, lara, select: _selectResults || wasSelected);
+                editor.Service<ObjectPlacing>().Place(room, sector, lara, select: _selectResults || wasSelected);
 
                 return lara;
             }
@@ -526,7 +526,7 @@ public sealed class ObjectServices : IObjectServices
         int removedTriggers = DeletionNotice.CountForObjects(Level, [target]);
 
         // The count of the triggers is the answer, not a toast.
-        new ObjectDeletion(Current).Delete([target], announceTriggers: false);
+        Current.Service<ObjectDeletion>().Delete([target], announceTriggers: false);
 
         return new DeleteObjectResult(slot, ObjectList.Fingerprint(ObjectList.Of(room)), removedTriggers);
     }
@@ -557,12 +557,12 @@ public sealed class ObjectServices : IObjectServices
 
     /// <inheritdoc />
     public IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments, TriangleGuard triangles)
-        => new ObjectPropertyEdit(Current).Apply(target, arguments, triangles);
+        => Current.Service<ObjectPropertyEdit>().Apply(target, arguments, triangles);
 
     /// <inheritdoc />
     public LuaPropertiesResult GetLuaProperties(ObjectInstance target)
     {
-        IReadOnlyList<LuaPropertyEntry> properties = new ObjectLuaProperties(Current).Read(target);
+        IReadOnlyList<LuaPropertyEntry> properties = Current.Service<ObjectLuaProperties>().Read(target);
         ObjectResult described = Describe(target);
 
         return new LuaPropertiesResult(described.Object, described.Fingerprint, properties);
@@ -570,7 +570,7 @@ public sealed class ObjectServices : IObjectServices
 
     /// <inheritdoc />
     public IReadOnlyList<string> SetLuaProperties(ObjectInstance target, IReadOnlyList<LuaPropertyChange>? changes)
-        => new ObjectLuaProperties(Current).Set(target, changes);
+        => Current.Service<ObjectLuaProperties>().Set(target, changes);
 
     /// <inheritdoc />
     public IReadOnlyList<PositionBasedObjectInstance> Duplicate(PositionBasedObjectInstance source, IReadOnlyList<ObjectCopyPlacement> placements)

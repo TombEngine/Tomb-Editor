@@ -92,7 +92,7 @@ public sealed class ImportedGeometryFiles(Editor editor)
         using ResourceChangeScope undo = AddLoaded(geometry);
         var instance = new ImportedGeometryInstance { Model = geometry };
 
-        new ObjectPlacing(editor).Place(editor.SelectedRoom, position, instance);
+        editor.Service<ObjectPlacing>().Place(editor.SelectedRoom, position, instance);
         undo.AddCompanion(new AddRemoveObjectUndoInstance(editor.UndoManager, instance, true));
     }
 

@@ -39,7 +39,7 @@ public class ClearAllTexturesUndoTests
 
         var before = LevelFingerprint.Of(level);
 
-        new FaceTexturing(editor).ClearAll(level);
+        editor.Service<FaceTexturing>().ClearAll(level);
 
         var after = LevelFingerprint.Of(level);
 
@@ -77,7 +77,7 @@ public class ClearAllTexturesUndoTests
 
         var before = LevelFingerprint.Of(level);
 
-        new FaceTexturing(editor).ClearAll(level);
+        editor.Service<FaceTexturing>().ClearAll(level);
 
         var after = LevelFingerprint.Of(level);
 
@@ -118,7 +118,7 @@ public class ClearAllTexturesUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        new FaceTexturing(editor).ClearAll(editor.Level);
+        editor.Service<FaceTexturing>().ClearAll(editor.Level);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -141,7 +141,7 @@ public class ClearAllTexturesUndoTests
         var before = LevelFingerprint.Of(level);
 
         // The room that the texture goes to is not the selected room.
-        new FaceTexturing(editor).ApplyTexture(other, new VectorInt2(2, 2), SectorFace.Floor, Textured(texture, 0.0f));
+        editor.Service<FaceTexturing>().ApplyTexture(other, new VectorInt2(2, 2), SectorFace.Floor, Textured(texture, 0.0f));
 
         Assert.AreNotEqual(before, LevelFingerprint.Of(level), "The texture was not applied.");
 

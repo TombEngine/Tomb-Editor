@@ -378,7 +378,7 @@ public class EraserBrushUndoTests
         var events = new EditorEventLog();
 
         editor.EditorEventRaised += events.Add;
-        new ObjectDeletion(editor).Delete([target]);
+        editor.Service<ObjectDeletion>().Delete([target]);
 
         var sectorEvents = events.OfType<Editor.RoomSectorPropertiesChangedEvent>().ToList();
 

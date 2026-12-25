@@ -100,7 +100,7 @@ public class RoomStructureStepUndoTests
         using var scenario = new RoomStructureScenario();
         var selection = new SectorSelection { Start = new VectorInt2(3, 3), End = new VectorInt2(5, 5) };
 
-        scenario.AssertRoundTrip(() => new AdjoiningRooms(scenario.Editor).Make(scenario.Room1, selection, PortalDirection.Ceiling, false, Room.DefaultHeight));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.Ceiling, false, Room.DefaultHeight));
 
         var created = scenario.Level.Rooms[4];
 
@@ -124,7 +124,7 @@ public class RoomStructureStepUndoTests
 
         scenario.Editor.EditorEventRaised += eventObject => events.Add(eventObject.GetType().Name);
 
-        Assert.IsTrue(CommandRefusedException.ReportOn(scenario.Editor, () => new AdjoiningRooms(scenario.Editor).Make(scenario.Room1, selection, PortalDirection.WallNegativeX, false, 12)));
+        Assert.IsTrue(CommandRefusedException.ReportOn(scenario.Editor, () => scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.WallNegativeX, false, 12)));
         Assert.AreEqual(before, scenario.Fingerprint);
         Assert.AreEqual(unsavedBefore, scenario.Editor.HasUnsavedChanges);
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
@@ -137,7 +137,7 @@ public class RoomStructureStepUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => new NewRooms(scenario.Editor).Make(5));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<NewRooms>().Make(5));
 
         Room? room = scenario.Level.Rooms[5];
 
@@ -171,6 +171,6 @@ public class RoomStructureStepUndoTests
         scenario.Room1.Sectors[4, 4].Ceiling.XnZp += 256;
 
         scenario.AssertRoundTrip(() =>
-            new AdjoiningRooms(scenario.Editor).Make(scenario.Room1, selection, PortalDirection.Ceiling, false, Room.DefaultHeight, flattenArea: true));
+            scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.Ceiling, false, Room.DefaultHeight, flattenArea: true));
     }
 }

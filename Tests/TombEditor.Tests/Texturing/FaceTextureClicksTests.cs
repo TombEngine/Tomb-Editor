@@ -47,7 +47,7 @@ public sealed class FaceTextureClicksTests
         Assert.AreEqual(isTriangle ? FaceShape.Triangle : FaceShape.Quad, room.GetFaceShape(s_sector.X, s_sector.Y, SectorFace.Floor));
 
         CollectionAssert.AreEqual(new[] { "UndoStackChanged", "HasUnsavedChangesChanged", "RoomTextureChanged Room 1" },
-            RaisedEvents.Of(editor, () => new FaceTextureClicks(editor).Rotate(room, s_sector, SectorFace.Floor)));
+            RaisedEvents.Of(editor, () => editor.Service<FaceTextureClicks>().Rotate(room, s_sector, SectorFace.Floor)));
 
         TextureArea turned = OnFace();
 
@@ -59,7 +59,7 @@ public sealed class FaceTextureClicksTests
         Assert.AreEqual(texture, OnFace());
         Assert.IsFalse(editor.UndoManager.UndoPossible, "More than one step.");
 
-        new FaceTextureClicks(editor).Mirror(room, s_sector, SectorFace.Floor);
+        editor.Service<FaceTextureClicks>().Mirror(room, s_sector, SectorFace.Floor);
 
         TextureArea mirrored = OnFace();
 
@@ -93,7 +93,7 @@ public sealed class FaceTextureClicksTests
             {
                 editor.SelectedTexture = new TextureArea { Texture = texture.Texture, TexCoord1 = Vector2.One, BlendMode = BlendMode.Screen, DoubleSided = true };
                 sector.SetFaceTexture(face, onFace);
-                new FaceTextureClicks(editor).Pick(editor.SelectedRoom, s_sector, face);
+                editor.Service<FaceTextureClicks>().Pick(editor.SelectedRoom, s_sector, face);
 
                 return editor.SelectedTexture;
             }

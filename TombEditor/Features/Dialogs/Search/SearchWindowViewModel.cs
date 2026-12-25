@@ -341,8 +341,8 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
                 using IDisposable? step = _editor.UndoManager.BeginNamedStep(_localizationService["DeleteConfirmationTitle"]);
 
                 // Triggers go first to avoid clashes with the objects they reference.
-                new ObjectDeletion(_editor).Delete([.. objectsToDelete.OrderBy(o => o is not TriggerInstance)], announceTriggers: false);
-                new RoomDeletion(_editor).Delete(roomsToDelete, announceTriggers: false);
+                _editor.Service<ObjectDeletion>().Delete([.. objectsToDelete.OrderBy(o => o is not TriggerInstance)], announceTriggers: false);
+                _editor.Service<RoomDeletion>().Delete(roomsToDelete, announceTriggers: false);
             }
         }
 

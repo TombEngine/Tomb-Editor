@@ -245,7 +245,7 @@ public class PaletteGrid : FrameworkElement
         editor.ToggleHiddenSelection(true);
 
         if (selectedObject is IColorable instance)
-            new ObjectColors(editor).Apply(instance, SelectedColor.ToFloat3Color() * 2.0f);
+            editor.Service<ObjectColors>().Apply(instance, SelectedColor.ToFloat3Color() * 2.0f);
     }
 
     private void PickColorFromDialog(bool onlyFromPalette = true)

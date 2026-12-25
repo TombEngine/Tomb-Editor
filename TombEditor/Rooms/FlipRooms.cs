@@ -21,7 +21,7 @@ public sealed class FlipRooms(Editor editor)
         // A locked flip room would keep its room from moving after the room was unlocked.
         flipRoom.Properties.Locked = false;
         flipRoom.Name = room + " (Flipped)";
-        new RoomRebuild(editor).Rebuild(flipRoom);
+        editor.Service<RoomRebuild>().Rebuild(flipRoom);
 
         editor.Level.AssignRoomToFree(flipRoom);
         editor.RoomListChange();

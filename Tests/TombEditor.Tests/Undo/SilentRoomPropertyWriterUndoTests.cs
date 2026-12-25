@@ -31,7 +31,7 @@ public class SilentRoomPropertyWriterUndoTests
         first.Properties.Locked = true;
         second.Properties.Locked = true;
 
-        new LockedRooms(editor).Unlock([first, second, open]);
+        editor.Service<LockedRooms>().Unlock([first, second, open]);
 
         Assert.IsFalse(first.Properties.Locked);
         Assert.IsFalse(second.Properties.Locked);
@@ -85,7 +85,7 @@ public class SilentRoomPropertyWriterUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        new LockedRooms(editor).Unlock([editor.SelectedRoom]);
+        editor.Service<LockedRooms>().Unlock([editor.SelectedRoom]);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -100,7 +100,7 @@ public class SilentRoomPropertyWriterUndoTests
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture);
+        editor.Service<FaceTexturing>().ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture);
 
         Assert.IsTrue(room.Properties.FlagHorizon);
 
@@ -132,7 +132,7 @@ public class SilentRoomPropertyWriterUndoTests
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        new FaceTexturing(editor).TexturizeAll(room, SectorSelection.None, texture, SectorFaceType.Floor);
+        editor.Service<FaceTexturing>().TexturizeAll(room, SectorSelection.None, texture, SectorFaceType.Floor);
 
         Assert.IsTrue(room.Properties.FlagHorizon);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -157,7 +157,7 @@ public class SilentRoomPropertyWriterUndoTests
         _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
         room.Properties.FlagHorizon = true;
 
-        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, new TextureArea { Texture = TextureInvisible.Instance });
+        editor.Service<FaceTexturing>().ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, new TextureArea { Texture = TextureInvisible.Instance });
         editor.UndoManager.Undo();
 
         Assert.IsTrue(room.Properties.FlagHorizon);
@@ -174,8 +174,8 @@ public class SilentRoomPropertyWriterUndoTests
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture, disableUndo: true);
-        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(4, 3), SectorFace.Floor, texture, disableUndo: true);
+        editor.Service<FaceTexturing>().ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture, disableUndo: true);
+        editor.Service<FaceTexturing>().ApplyTexture(room, new VectorInt2(4, 3), SectorFace.Floor, texture, disableUndo: true);
 
         editor.UndoManager.Undo();
 

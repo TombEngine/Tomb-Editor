@@ -24,7 +24,7 @@ public sealed class SectorGesturesTests
         using Editor editor = UndoTestSupport.CreateEditor();
         Room room = editor.Level.Rooms[0];
 
-        List<string> events = RaisedEvents.Of(editor, () => new RoomRebuild(editor).RebuildArea(room, new RectangleInt2(s_place, s_place)));
+        List<string> events = RaisedEvents.Of(editor, () => editor.Service<RoomRebuild>().RebuildArea(room, new RectangleInt2(s_place, s_place)));
 
         CollectionAssert.AreEqual(new[] { "SuspendRendering", "HasUnsavedChangesChanged", "RoomGeometryChanged Room 0", "ResumeRendering" }, events, string.Join("\n", events));
     }
@@ -39,7 +39,7 @@ public sealed class SectorGesturesTests
 
         editor.Mode = mode;
         room.Sectors[s_place.X, s_place.Y].Floor.SetHeight(256);
-        new RoomRebuild(editor).RebuildArea(room, new RectangleInt2(s_place, s_place));
+        editor.Service<RoomRebuild>().RebuildArea(room, new RectangleInt2(s_place, s_place));
 
         Assert.AreEqual(isPending, room.PendingRelight);
     }
@@ -53,7 +53,7 @@ public sealed class SectorGesturesTests
 
         sector.Floor.XnZp = 256;
 
-        List<string> events = RaisedEvents.Of(editor, () => new SectorGestures(editor).Turn(room, new RectangleInt2(s_place, s_place), true));
+        List<string> events = RaisedEvents.Of(editor, () => editor.Service<SectorGestures>().Turn(room, new RectangleInt2(s_place, s_place), true));
 
         CollectionAssert.AreEqual(
             new[] { "UndoStackChanged", "SuspendRendering", "HasUnsavedChangesChanged", "RoomGeometryChanged Room 0", "ResumeRendering", "RoomGeometryChanged Room 0" },
@@ -80,7 +80,7 @@ public sealed class SectorGesturesTests
         sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
         sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
 
-        List<string> events = RaisedEvents.Of(editor, () => new SectorGestures(editor).Turn(room, new RectangleInt2(s_place, s_place), true));
+        List<string> events = RaisedEvents.Of(editor, () => editor.Service<SectorGestures>().Turn(room, new RectangleInt2(s_place, s_place), true));
 
         Assert.AreEqual("RoomSectorPropertiesChanged Room 0", events[^1], string.Join("\n", events));
         Assert.AreEqual(DiagonalSplit.XpZp, sector.Floor.DiagonalSplit);
@@ -101,7 +101,7 @@ public sealed class SectorGesturesTests
 
         int ceiling = room.Sectors[1, 4].Ceiling.XpZp;
 
-        new SectorGestures(editor).Turn(room, new SectorRegion(new RectangleInt2(0, 4, 2, 4)).Without(new VectorInt2(1, 4)), false);
+        editor.Service<SectorGestures>().Turn(room, new SectorRegion(new RectangleInt2(0, 4, 2, 4)).Without(new VectorInt2(1, 4)), false);
 
         Assert.AreEqual(2048, room.Sectors[2, 4].Ceiling.XpZp);
         Assert.AreEqual(256, room.Sectors[2, 4].Floor.XnZp);
@@ -120,7 +120,7 @@ public sealed class SectorGesturesTests
 
         sector.Floor.SetHeight(1024);
 
-        List<string> events = RaisedEvents.Of(editor, () => new SectorGestures(editor).Smooth(room, s_place.X, s_place.Y, SectorVerticalPart.QA, 256, isRecorded));
+        List<string> events = RaisedEvents.Of(editor, () => editor.Service<SectorGestures>().Smooth(room, s_place.X, s_place.Y, SectorVerticalPart.QA, 256, isRecorded));
 
         string[] rebuild = ["SuspendRendering", "HasUnsavedChangesChanged", "RoomGeometryChanged Room 0", "ResumeRendering"];
         string[] expected = isRecorded ? ["UndoStackChanged", .. rebuild] : rebuild;
@@ -146,7 +146,7 @@ public sealed class SectorGesturesTests
         room.AddObject(level, new PortalInstance(new RectangleInt2(room.NumXSectors - 1, 2, room.NumXSectors - 1, 4), PortalDirection.WallPositiveX, next));
         room.Sectors[room.NumXSectors - 1, 3].Floor.SetHeight(1024);
 
-        List<string> events = RaisedEvents.Of(editor, () => new SectorGestures(editor).Smooth(room, room.NumXSectors - 1, 3, SectorVerticalPart.QA, 256, record: true));
+        List<string> events = RaisedEvents.Of(editor, () => editor.Service<SectorGestures>().Smooth(room, room.NumXSectors - 1, 3, SectorVerticalPart.QA, 256, record: true));
 
         Assert.AreEqual(0, events.Count, string.Join("\n", events));
         Assert.AreEqual(1024, room.Sectors[room.NumXSectors - 1, 3].Floor.XnZn);
@@ -160,12 +160,12 @@ public sealed class SectorGesturesTests
         var area = new RectangleInt2(3, 3, 5, 5);
         string[] rebuild = ["SuspendRendering", "HasUnsavedChangesChanged", "RoomGeometryChanged Room 0", "ResumeRendering"];
 
-        List<string> events = RaisedEvents.Of(editor, () => new SectorGestures(editor).ApplyShape(room, area, ArrowType.EdgeN, EditorToolType.Ramp, SectorVerticalPart.QA, 4, false, false));
+        List<string> events = RaisedEvents.Of(editor, () => editor.Service<SectorGestures>().ApplyShape(room, area, ArrowType.EdgeN, EditorToolType.Ramp, SectorVerticalPart.QA, 4, false, false));
 
         CollectionAssert.AreEqual(rebuild, events, string.Join("\n", events));
 
         editor.HasUnsavedChanges = false;
-        events = RaisedEvents.Of(editor, () => new SectorGestures(editor).ApplyHeightMap(room, area, ArrowType.EdgeN, SectorVerticalPart.QA, new float[5, 5], 4.0f, false, true));
+        events = RaisedEvents.Of(editor, () => editor.Service<SectorGestures>().ApplyHeightMap(room, area, ArrowType.EdgeN, SectorVerticalPart.QA, new float[5, 5], 4.0f, false, true));
 
         CollectionAssert.AreEqual(rebuild, events, string.Join("\n", events));
         Assert.IsFalse(editor.UndoManager.UndoPossible);

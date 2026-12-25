@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.ContextMenus;
+using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.Graphics;
@@ -36,7 +37,7 @@ namespace TombEditor.Controls.Panel3D
                     else if (ModifierKeys == Keys.Shift && zone.Contains(pos))
                     {
                         // Rotate sector
-                        _sectorGestures.Turn(_editor.SelectedRoom, zone, belongsToFloor);
+                        _editor.Service<SectorGestures>().Turn(_editor.SelectedRoom, zone, belongsToFloor);
                         return;
                     }
                     else if (_editor.Tool.Tool == EditorToolType.Selection ||

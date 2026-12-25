@@ -69,18 +69,18 @@ public partial class ResourcePreviewViewModel : ObservableObject, IDisposable
             var geometry = settings.ImportedGeometries.FirstOrDefault(resource => resource.LoadException is not null);
 
             if (geometry is not null)
-                new ResourceReplacement(_editor).Ask(owner, settings, geometry);
+                _editor.Service<ResourceReplacement>().Ask(owner, settings, geometry);
             else
-                new ImportedGeometryFiles(_editor).Add(owner);
+                _editor.Service<ImportedGeometryFiles>().Add(owner);
         }
         else
         {
             var wad = settings.Wads.FirstOrDefault(resource => resource.LoadException is not null);
 
             if (wad is not null)
-                new ResourceReplacement(_editor).Ask(owner, settings, wad);
+                _editor.Service<ResourceReplacement>().Ask(owner, settings, wad);
             else
-                new LevelWadFiles(_editor).Add(owner);
+                _editor.Service<LevelWadFiles>().Add(owner);
         }
     }
 

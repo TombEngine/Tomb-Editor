@@ -25,7 +25,7 @@ public sealed class ObjectDeletion(Editor editor)
         if (recordUndo)
             ObjectsDeletionStep.Capture(editor.UndoManager, [.. objects]).Push();
 
-        var removal = new ObjectRemoval(editor);
+        var removal = editor.Service<ObjectRemoval>();
 
         foreach (ObjectInstance instance in objects)
         {

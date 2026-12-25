@@ -86,7 +86,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         if (level.Rooms.All(static slot => slot is not null))
             throw new CommandRefusedException("The level has no free room slot for the flip room; delete a room first.", PopupType.Warning);
 
-        new FlipRooms(Current).Make(room, (short)arguments.Group);
+        Current.Service<FlipRooms>().Make(room, (short)arguments.Group);
 
         return new FlipRoomResult(Pair(level, room), true);
     }
@@ -105,7 +105,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         int group = baseRoom.AlternateGroup;
         int triggers = DeletionNotice.CountForRooms(level, [flipRoom]);
 
-        new FlipRooms(Current).Delete(baseRoom);
+        Current.Service<FlipRooms>().Delete(baseRoom);
 
         return new RemoveFlipRoomResult(RoomLookup.GetSlot(level, baseRoom), flipSlot, group, triggers);
     }

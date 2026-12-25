@@ -46,7 +46,7 @@ public sealed class DialogsClosedWithoutAChoiceTests
             _ => new ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, editor.Level.Settings, editor: editor)
         };
 
-        new ObjectColors(editor).Apply((IColorable)instance, tried);
+        editor.Service<ObjectColors>().Apply((IColorable)instance, tried);
 
         if (viewModel is ImportedGeometryWindowViewModel geometry)
             geometry.Color = System.Windows.Media.Color.FromRgb(255, 0, 0);

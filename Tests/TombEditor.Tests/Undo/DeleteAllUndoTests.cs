@@ -66,7 +66,7 @@ public sealed class DeleteAllUndoTests
 
         scenario.Editor.SelectedObject = scenario.Light;
 
-        new LightEdits(scenario.Editor).PickColor(scenario.Light);
+        scenario.Editor.Service<LightEdits>().PickColor(scenario.Light);
 
         Assert.AreEqual(isPicked ? color * 2.0f : before, scenario.Light.Color);
         Assert.AreEqual(isPicked, scenario.Editor.UndoManager.UndoPossible);

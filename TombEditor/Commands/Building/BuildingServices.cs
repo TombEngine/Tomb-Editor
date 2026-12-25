@@ -62,15 +62,15 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         CorridorPlan plan = Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 
-        Room corridor = new AdjoiningRooms(Current).Make(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, select: false);
+        Room corridor = Current.Service<AdjoiningRooms>().Make(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, select: false);
 
         if (corridor.SectorPos != plan.SectorPosition || corridor.NumXSectors != plan.SizeX || corridor.NumZSectors != plan.SizeZ)
             throw new InvalidOperationException("The corridor room was not made where the plan put it.");
 
         Current.UndoManager.PushGeometryChanged(corridor);
         plan.ShapeCorridor(corridor);
-        new RoomRebuild(Current).RebuildArea(corridor, corridor.LocalArea);
-        new RoomPortals(Current).Create(corridor, plan.FarStrip, toward, to, resetSelection: false);
+        Current.Service<RoomRebuild>().RebuildArea(corridor, corridor.LocalArea);
+        Current.Service<RoomPortals>().Create(corridor, plan.FarStrip, toward, to, resetSelection: false);
 
         var book = new ObjectAddressBook(Level);
 
@@ -114,7 +114,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
                 PopupType.Warning);
         }
 
-        new RoomPortals(Current).Create(from, plan.Area, plan.Direction, to, resetSelection: false);
+        Current.Service<RoomPortals>().Create(from, plan.Area, plan.Direction, to, resetSelection: false);
 
         PortalInstance portal = PortalAt(from, plan.Area.Start, plan.Direction);
         PortalInstance opposite = portal.FindOppositePortal(from) ?? throw new InvalidOperationException("The new portal has no other side.");
@@ -158,7 +158,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
 
         List<TriggerInstance> triggers = Triggers(arguments, area, doorInstance, openerInstance);
 
-        new TriggerPlacing(Current).Place(openerRoom, area, triggers);
+        Current.Service<TriggerPlacing>().Place(openerRoom, area, triggers);
 
         var book = new ObjectAddressBook(Level);
 
@@ -299,7 +299,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
     {
         Current.UndoManager.PushGeometryChanged(room);
         plan.ApplyTo(room);
-        new RoomRebuild(Current).RebuildArea(room, plan.Area);
+        Current.Service<RoomRebuild>().RebuildArea(room, plan.Area);
 
         if (plan.AddedFlags != SectorFlags.None)
             Current.RoomSectorPropertiesChange(room);

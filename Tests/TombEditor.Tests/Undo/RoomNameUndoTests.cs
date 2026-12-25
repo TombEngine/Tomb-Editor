@@ -14,7 +14,7 @@ public class RoomNameUndoTests
         var room = editor.SelectedRoom;
         string before = room.Name;
 
-        new RoomNames(editor).Rename(room, "Entrance");
+        editor.Service<RoomNames>().Rename(room, "Entrance");
 
         Assert.AreEqual("Entrance", room.Name);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -38,7 +38,7 @@ public class RoomNameUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;
 
-        new RoomNames(editor).Rename(room, room.Name);
+        editor.Service<RoomNames>().Rename(room, room.Name);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -57,7 +57,7 @@ public class RoomNameUndoTests
 
         editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        new RoomNames(editor).Rename(second, "Second");
+        editor.Service<RoomNames>().Rename(second, "Second");
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
 

@@ -1228,7 +1228,7 @@ public sealed class LevelViewportTests
                     if (undo)
                         new GeometryUndoInstance(editor.UndoManager, room).UndoAction();
                     else
-                        new RoomRebuild(editor).RebuildArea(room, room.LocalArea);
+                        editor.Service<RoomRebuild>().RebuildArea(room, room.LocalArea);
                 });
 
                 Assert.AreSame(failure, error);

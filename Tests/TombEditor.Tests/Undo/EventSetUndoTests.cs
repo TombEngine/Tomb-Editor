@@ -26,7 +26,7 @@ public class EventSetUndoTests
 
         string before = EventSetFingerprint.Of(editor.Level);
 
-        new EventSetDeletion(editor).Delete(second);
+        editor.Service<EventSetDeletion>().Delete(second);
 
         string after = EventSetFingerprint.Of(editor.Level);
 
@@ -64,7 +64,7 @@ public class EventSetUndoTests
 
         string before = EventSetFingerprint.Of(editor.Level);
 
-        new EventSetDeletion(editor).Delete(second);
+        editor.Service<EventSetDeletion>().Delete(second);
 
         string after = EventSetFingerprint.Of(editor.Level);
 
@@ -95,7 +95,7 @@ public class EventSetUndoTests
         var volume = AddVolume(editor, set);
         var events = new EditorEventLog();
 
-        new EventSetDeletion(editor).Delete(set);
+        editor.Service<EventSetDeletion>().Delete(set);
 
         editor.EditorEventRaised += events.Add;
         editor.UndoManager.Undo();
@@ -117,7 +117,7 @@ public class EventSetUndoTests
 
         AddGlobalSet(editor, "Known");
 
-        new EventSetDeletion(editor).Delete(new GlobalEventSet { Name = "Stranger" });
+        editor.Service<EventSetDeletion>().Delete(new GlobalEventSet { Name = "Stranger" });
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -491,7 +491,7 @@ public class EventSetUndoTests
         var other = AddVolumeSet(editor, "Other");
 
         volume.EventSet = other;
-        new EventSetDeletion(editor).Delete(other);
+        editor.Service<EventSetDeletion>().Delete(other);
 
         editor.UndoManager.Undo();
         editor.UndoManager.Undo();
@@ -517,7 +517,7 @@ public class EventSetUndoTests
 
         string before = EventSetFingerprint.Of(editor.Level);
 
-        new EventSetDeletion(editor).Delete(second);
+        editor.Service<EventSetDeletion>().Delete(second);
 
         // Cancel puts the sets of the session back into the same lists, which the older entry refers to.
         var viewModel = new EventSetEditorWindowViewModel(editor, false);
@@ -546,7 +546,7 @@ public class EventSetUndoTests
         third.Folder = "Folder";
 
         // An undone step leaves something to redo.
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
         editor.UndoManager.Undo();
 
         Assert.IsTrue(editor.UndoManager.RedoPossible);
@@ -601,7 +601,7 @@ public class EventSetUndoTests
                 messages.Enqueue(message.Message);
         };
 
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
 
         var viewModel = new EventSetEditorWindowViewModel(editor, true);
 
@@ -627,7 +627,7 @@ public class EventSetUndoTests
         using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
 
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
 
         // Two editors are open: undo works again only when both are closed, and a second close of one changes nothing.
         var first = new EventSetEditorWindowViewModel(editor, true);
@@ -651,7 +651,7 @@ public class EventSetUndoTests
         using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
 
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
 
         Assert.ThrowsException<InvalidOperationException>(() =>
             EventSetEditorWindowViewModel.Show(editor, true, null, _ => throw new InvalidOperationException("The window cannot be shown.")));
@@ -671,8 +671,8 @@ public class EventSetUndoTests
         var stackEvents = new EditorEventLog();
 
         // One step to undo and one to redo.
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Hall");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Hall");
         editor.UndoManager.Undo();
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -703,7 +703,7 @@ public class EventSetUndoTests
         // The editor closes itself on a level change, and the view calls OnWindowClosed only later, if at all.
         editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
 
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
         editor.UndoManager.Undo();
 
         Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);

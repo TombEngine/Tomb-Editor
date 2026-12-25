@@ -99,7 +99,7 @@ public sealed class RoomGeometryFilesTests
             File.WriteAllText(Path.Combine(folder.FullName, "room.mtl"), "newmtl tile\nmap_Kd texture.png\n");
             File.WriteAllText(path, "mtllib room.mtl\no TeRoom_0\nv 0 0 0\nv 1 0 0\nv 0 0 1\nvt 0 0\nusemtl tile\nf 1/1 2/1 3/1\n");
             scenario.Editor.HasUnsavedChanges = false;
-            new RoomGeometryFiles(scenario.Editor).Import(path);
+            scenario.Editor.Service<RoomGeometryFiles>().Import(path);
         }
         finally
         {
@@ -118,7 +118,7 @@ public sealed class RoomGeometryFilesTests
         using var scenario = new RoomStructureScenario();
 
         scenario.Editor.HasUnsavedChanges = false;
-        new RoomGeometryFiles(scenario.Editor).Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
+        scenario.Editor.Service<RoomGeometryFiles>().Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
 
         Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
         Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
@@ -141,7 +141,7 @@ public sealed class RoomGeometryFilesTests
     }
 
     private static void Export(RoomStructureScenario scenario, string path)
-        => new RoomGeometryFiles(scenario.Editor).Export([scenario.Room0], BaseGeometryExporter.CreateForFile(path, new IOGeometrySettings(), static _ => string.Empty), path);
+        => scenario.Editor.Service<RoomGeometryFiles>().Export([scenario.Room0], BaseGeometryExporter.CreateForFile(path, new IOGeometrySettings(), static _ => string.Empty), path);
 
     // Only rooms with a texture are exported.
     private static void TextureFloor(RoomStructureScenario scenario, string folder)

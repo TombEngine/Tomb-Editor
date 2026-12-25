@@ -177,11 +177,11 @@ public partial class ContentBrowserView
             && _bridgeEditor?.Level?.Settings is { } settings
             && settings.Wads.FirstOrDefault(static wad => wad.LoadException is not null) is { } failed)
         {
-            new ResourceReplacement(_bridgeEditor).Ask(WPFUtils.GetWindowOwner(), settings, failed);
+            _bridgeEditor.Service<ResourceReplacement>().Ask(WPFUtils.GetWindowOwner(), settings, failed);
             return;
         }
 
-        new LevelWadFiles(_bridgeEditor).Add(WPFUtils.GetWindowOwner());
+        _bridgeEditor.Service<LevelWadFiles>().Add(WPFUtils.GetWindowOwner());
     }
 
     private void BridgeOnFavoriteToggled(object? sender, AssetItemViewModel item)
@@ -203,10 +203,10 @@ public partial class ContentBrowserView
             .ToList();
 
         if (wadFiles.Count > 0)
-            new LevelWadFiles(_bridgeEditor).Add(owner, wadFiles);
+            _bridgeEditor.Service<LevelWadFiles>().Add(owner, wadFiles);
 
         foreach (var file in files.Where(f => BaseGeometryImporter.FileExtensions.Matches(f)))
-            new ImportedGeometryFiles(_bridgeEditor).Add(owner, settings.MakeRelative(file, VariableType.LevelDirectory));
+            _bridgeEditor.Service<ImportedGeometryFiles>().Add(owner, settings.MakeRelative(file, VariableType.LevelDirectory));
     }
 
     private void BridgeOnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

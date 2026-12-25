@@ -56,7 +56,7 @@ public class StepHalfCarryTests
         SectorSurface ceiling = sector.Ceiling;
         VectorInt2 sectorInWorld = raised.SectorPos + new VectorInt2(5, 5);
 
-        Room merged = new RoomMerging(scenario.Editor).Merge([scenario.Room1, raised], _ => true, (_, _) => true);
+        Room merged = scenario.Editor.Service<RoomMerging>().Merge([scenario.Room1, raised], _ => true, (_, _) => true);
 
         Sector moved = merged.GetSector(sectorInWorld - merged.SectorPos);
         int shift = raised.Position.Y - merged.Position.Y;

@@ -43,7 +43,7 @@ public class PickedTexturePartTests
             PickGroupedPart(editor);
             Assert.AreEqual(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor), editor.SelectedTexture);
 
-            Assert.IsTrue(new FaceTexturing(editor).ApplyTexture(room, s_painted, SectorFace.Floor, editor.SelectedTexture));
+            Assert.IsTrue(editor.Service<FaceTexturing>().ApplyTexture(room, s_painted, SectorFace.Floor, editor.SelectedTexture));
 
             TextureArea painted = room.Sectors[5, 5].GetFaceTexture(SectorFace.Floor);
 
@@ -52,7 +52,7 @@ public class PickedTexturePartTests
 
             // The keys that turn and mirror the selected texture, and the Fill tool.
             editor.SelectedTexture = SelectedTextureEdits.Mirror(SelectedTextureEdits.Rotate(editor.SelectedTexture));
-            new FaceTexturing(editor).TexturizeAll(room, new SectorSelection { Region = new RectangleInt2(6, 6, 7, 7) }, editor.SelectedTexture, SectorFaceType.Floor);
+            editor.Service<FaceTexturing>().TexturizeAll(room, new SectorSelection { Region = new RectangleInt2(6, 6, 7, 7) }, editor.SelectedTexture, SectorFaceType.Floor);
 
             TextureArea filled = room.Sectors[7, 7].GetFaceTexture(SectorFace.Floor);
 
@@ -72,7 +72,7 @@ public class PickedTexturePartTests
 
             TextureArea texture = editor.SelectedTexture;
             texture.ParentArea = new Rectangle2(128.0f, 0.0f, 192.0f, 64.0f);
-            new FaceTexturing(editor).ApplyTexture(editor.SelectedRoom, s_painted, SectorFace.Floor, texture);
+            editor.Service<FaceTexturing>().ApplyTexture(editor.SelectedRoom, s_painted, SectorFace.Floor, texture);
 
             Assert.IsTrue(editor.SelectedRoom.Sectors[5, 5].GetFaceTexture(SectorFace.Floor).ParentArea.IsZero);
         });
@@ -93,7 +93,7 @@ public class PickedTexturePartTests
             Assert.IsTrue(selected.ParentArea.IsZero);
 
             editor.SelectedTexture = selected;
-            new FaceTexturing(editor).ApplyTexture(editor.SelectedRoom, s_painted, SectorFace.Floor, editor.SelectedTexture);
+            editor.Service<FaceTexturing>().ApplyTexture(editor.SelectedRoom, s_painted, SectorFace.Floor, editor.SelectedTexture);
             Assert.IsTrue(editor.SelectedRoom.Sectors[5, 5].GetFaceTexture(SectorFace.Floor).ParentArea.IsZero);
         });
 
@@ -134,8 +134,8 @@ public class PickedTexturePartTests
 
         var group = new SectorSelection { Region = new RectangleInt2(2, 2, 3, 3) };
 
-        new FaceTexturing(editor).TexturizeGroup(editor.SelectedRoom, group, group, Quad(texture, s_frame), SectorFace.Floor, subdivideWalls: false, unifyHeight: false);
-        new FaceTextureClicks(editor).Pick(editor.SelectedRoom, s_grouped, SectorFace.Floor);
+        editor.Service<FaceTexturing>().TexturizeGroup(editor.SelectedRoom, group, group, Quad(texture, s_frame), SectorFace.Floor, subdivideWalls: false, unifyHeight: false);
+        editor.Service<FaceTextureClicks>().Pick(editor.SelectedRoom, s_grouped, SectorFace.Floor);
 
         Assert.AreSame(texture, editor.SelectedTexture.Texture);
         Assert.AreEqual(s_frame.Start, editor.SelectedTexture.ParentArea.Start);

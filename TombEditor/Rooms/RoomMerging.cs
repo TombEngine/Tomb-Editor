@@ -42,7 +42,7 @@ public sealed class RoomMerging(Editor editor)
 
         IReadOnlyCollection<Room> changed = merge.Run(level);
 
-        Parallel.ForEach(changed, new RoomRebuild(editor).Rebuild);
+        Parallel.ForEach(changed, editor.Service<RoomRebuild>().Rebuild);
 
         IReadOnlyCollection<Room> withChangedTriggers = merge.PointTriggersAtKeptRoom(level);
 

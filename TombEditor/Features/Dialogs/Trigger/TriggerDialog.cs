@@ -26,7 +26,7 @@ internal static class TriggerDialog
         DialogHost.Show(viewModel, owner);
 
         if (viewModel.DialogResult == true)
-            new TriggerPlacing(editor).Place(room, area, triggers.Complete());
+            editor.Service<TriggerPlacing>().Place(room, area, triggers.Complete());
     }
 
     /// <summary>Creates the view model of the window for a trigger; its links to objects and rooms show them in the editor.</summary>

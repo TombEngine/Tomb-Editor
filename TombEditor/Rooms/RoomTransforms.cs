@@ -39,7 +39,7 @@ public sealed class RoomTransforms(Editor editor)
         // The rooms that the level replaces, in the order in which it gives the new ones.
         Room[] oldRooms = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
         IReadOnlyList<Room> newRooms = editor.Level.TransformRooms(rooms, transformation);
-        var roomRebuild = new RoomRebuild(editor);
+        var roomRebuild = editor.Service<RoomRebuild>();
 
         foreach (Room room in newRooms)
             roomRebuild.Rebuild(room);

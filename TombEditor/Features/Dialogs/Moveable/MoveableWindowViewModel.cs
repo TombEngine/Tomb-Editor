@@ -73,13 +73,13 @@ public partial class MoveableWindowViewModel : DialogViewModel
     private void ResetTint()
     {
         DisplayColor = Colors.Gray;
-        new ObjectColors(_editor).Apply(_moveable, ColorToVector3(Colors.Gray) * 2.0f);
+        _editor.Service<ObjectColors>().Apply(_moveable, ColorToVector3(Colors.Gray) * 2.0f);
     }
 
     // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
     [RelayCommand]
     private void PickColor()
-        => new ObjectColors(_editor).Pick(_moveable, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
+        => _editor.Service<ObjectColors>().Pick(_moveable, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
 
     [RelayCommand]
     private void Confirm()
@@ -115,7 +115,7 @@ public partial class MoveableWindowViewModel : DialogViewModel
     public override void OnClosed()
     {
         if (DialogResult is not true && _moveable.Color != _originalColor)
-            new ObjectColors(_editor).Apply(_moveable, _originalColor);
+            _editor.Service<ObjectColors>().Apply(_moveable, _originalColor);
     }
 
     private static Vector3 ColorToVector3(Color color)

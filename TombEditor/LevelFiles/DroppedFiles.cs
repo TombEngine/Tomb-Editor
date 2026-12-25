@@ -56,8 +56,8 @@ internal static class DroppedFiles
         string[] wads = [.. files.Where(static file => Wad2.FileExtensions.Matches(file))];
         string[] textures = [.. files.Where(static file => ImageC.FileExtensions.Matches(file))];
 
-        new LevelWadFiles(editor).Add(owner, wads.Select(file => editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
-        new LevelTextureFiles(editor).Add(owner, textures.Select(file => editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
+        editor.Service<LevelWadFiles>().Add(owner, wads.Select(file => editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
+        editor.Service<LevelTextureFiles>().Add(owner, textures.Select(file => editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
 
         return files.Length - wads.Length - textures.Length;
     }

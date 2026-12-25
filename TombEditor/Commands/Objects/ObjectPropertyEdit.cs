@@ -87,7 +87,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance sprite => EditSprite(sprite, arguments),
             MemoInstance memo => EditMemo(memo, arguments),
             PortalInstance portal => EditPortal(portal, arguments),
-            GhostBlockInstance ghostBlock => new GhostBlockShapeEdit(editor).Apply(ghostBlock, arguments, triangles),
+            GhostBlockInstance ghostBlock => editor.Service<GhostBlockShapeEdit>().Apply(ghostBlock, arguments, triangles),
             _ => throw new InvalidOperationException("Every kind with values is edited above.")
         };
     }

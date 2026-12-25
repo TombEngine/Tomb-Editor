@@ -152,19 +152,19 @@ internal static class MaterialObjectWpfContextMenu
             && (targetObject is IRotateableY || targetObject is IRotateableYX || targetObject is IRotateableYXRoll))
         {
             menu.Items.Add(Item("Reset rotation (all axes)", "Actions/center_direction",
-                () => new ObjectTransforms(editor).ResetRotation(posR)));
+                () => editor.Service<ObjectTransforms>().ResetRotation(posR)));
 
             if (targetObject is IRotateableY ry && ry.RotationY != 0.0f)
                 menu.Items.Add(Item("Reset rotation (Y axis)", null,
-                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.Y)));
+                    () => editor.Service<ObjectTransforms>().ResetRotation(posR, RotationAxis.Y)));
 
             if (targetObject is IRotateableYX ryx && ryx.RotationX != 0.0f)
                 menu.Items.Add(Item("Reset rotation (X axis)", null,
-                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.X)));
+                    () => editor.Service<ObjectTransforms>().ResetRotation(posR, RotationAxis.X)));
 
             if (targetObject is IRotateableYXRoll ryxr && ryxr.Roll != 0.0f)
                 menu.Items.Add(Item("Reset rotation (Roll axis)", null,
-                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.Roll)));
+                    () => editor.Service<ObjectTransforms>().ResetRotation(posR, RotationAxis.Roll)));
         }
 
         // ----- Scale reset --------------------------------------------
@@ -174,7 +174,7 @@ internal static class MaterialObjectWpfContextMenu
         if (targetObject is PositionBasedObjectInstance posS && scaled)
         {
             menu.Items.Add(Item("Reset scale", null,
-                () => new ObjectTransforms(editor).ResetScale(posS)));
+                () => editor.Service<ObjectTransforms>().ResetScale(posS)));
         }
 
         // ----- Triggers pointing at this object -----------------------

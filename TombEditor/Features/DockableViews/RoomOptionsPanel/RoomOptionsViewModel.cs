@@ -166,7 +166,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
             if (selectedRoom is null)
             {
-                new NewRooms(_editor).Make(value.Slot);
+                _editor.Service<NewRooms>().Make(value.Slot);
                 return;
             }
 
@@ -342,7 +342,7 @@ public partial class RoomOptionsViewModel : ObservableObject
             else if (alternateGroupIndex != -1)
             {
                 // Create a new flipped room.
-                new FlipRooms(_editor).Make(room, alternateGroupIndex);
+                _editor.Service<FlipRooms>().Make(room, alternateGroupIndex);
             }
 
             // Update combo box even if nothing changed internally to correct invalid user input.

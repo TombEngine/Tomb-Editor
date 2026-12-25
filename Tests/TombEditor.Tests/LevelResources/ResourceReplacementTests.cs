@@ -62,7 +62,7 @@ public sealed class ResourceReplacementTests
                 };
                 services.GetRequiredService<IMessenger>().Register<LevelTexture, LoadedTexturesChangedMessage>(texture, (_, _) => Hear(nameof(LoadedTexturesChangedMessage)));
 
-                bool isStarted = new ResourceReplacement(editor).Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, path, () =>
+                bool isStarted = editor.Service<ResourceReplacement>().Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, path, () =>
                 {
                     readingThread = Environment.CurrentManagedThreadId;
 

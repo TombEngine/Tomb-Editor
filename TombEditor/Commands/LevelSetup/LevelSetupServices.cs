@@ -412,7 +412,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         CommandResources.EnsureNoChangePending(Current);
 
         HashSet<ReloadedResource> kinds = [.. arguments.Kinds];
-        var objectFiles = new WadAndCatalogFiles(Current.Service<ILevelDocument>());
+        var objectFiles = Current.Service<WadAndCatalogFiles>();
 
         // The reload commands of the menus, without their dialogs: a file that cannot be read keeps its load error, which the answer lists.
         DiskFileStamp?[] loadedWads = [.. Level.Settings.Wads.Select(static wad => wad.Wad?.KnownFile)];
@@ -424,7 +424,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             objectFiles.ReloadSoundCatalogs(null);
 
         if (kinds.Contains(ReloadedResource.Textures))
-            new LevelTextureFiles(Current).ReloadAll();
+            Current.Service<LevelTextureFiles>().ReloadAll();
 
         LevelSettings settings = Level.Settings;
         var failed = new List<ReloadFailure>();

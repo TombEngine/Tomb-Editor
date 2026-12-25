@@ -19,7 +19,7 @@ public sealed class RoomMoves(ILevelDocument document, Action<Room> rebuild)
     /// <summary>Initializes a new instance of the <see cref="RoomMoves"/> class for the rooms of an editor.</summary>
     /// <param name="editor">The editor.</param>
     public RoomMoves(Editor editor)
-        : this(editor.Service<ILevelDocument>(), new RoomRebuild(editor).Rebuild)
+        : this(editor.Service<ILevelDocument>(), editor.Service<RoomRebuild>().Rebuild)
     { }
 
     /// <summary>Moves rooms, and rebuilds the ones that a portal connects across the edge of the moved rooms.</summary>

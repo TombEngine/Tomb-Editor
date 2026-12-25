@@ -107,7 +107,7 @@ public class RoomOptionsUndoTests
         var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
         var baseRoom = editor.SelectedRoom;
 
-        new FlipRooms(editor).Make(baseRoom, 1);
+        editor.Service<FlipRooms>().Make(baseRoom, 1);
 
         Assert.IsNotNull(baseRoom.AlternateRoom);
 
@@ -149,7 +149,7 @@ public class RoomOptionsUndoTests
         var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
         var baseRoom = editor.SelectedRoom;
 
-        new FlipRooms(editor).Make(baseRoom, 1);
+        editor.Service<FlipRooms>().Make(baseRoom, 1);
 
         Assert.IsNotNull(baseRoom.AlternateRoom);
 

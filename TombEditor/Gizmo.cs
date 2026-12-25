@@ -16,7 +16,6 @@ namespace TombEditor
     public class Gizmo : BaseGizmo
     {
         private readonly Editor _editor;
-        private readonly ObjectTransforms _transforms;
         private readonly Func<Panel3DSettings> _view;
 
         // What the drag changes, as it was at the press; null once the drag has pushed it.
@@ -25,9 +24,12 @@ namespace TombEditor
         internal Gizmo(Editor editor, Func<Panel3DSettings> view)
         {
             _editor = editor;
-            _transforms = new ObjectTransforms(editor);
             _view = view;
         }
+
+        // The edits of the open level, asked for at each use: the gizmo outlives the level.
+        private ObjectTransforms Transforms
+            => _editor.Service<ObjectTransforms>();
 
         /// <summary>Starts a drag of the selected object. The drag is one undo step, which is pushed when the object changes for the first time: a click on the gizmo leaves none.</summary>
         /// <param name="picking">The picked part of the gizmo.</param>
@@ -63,7 +65,7 @@ namespace TombEditor
                 : modifiers.HasFlag(Keys.Shift) ? new Vector3(64.0f)
                 : new Vector3(512.0f, 128.0f, 512.0f);
 
-            _transforms.MoveTo(instance, newPos - instance.Room.WorldPos, precision, modifiers.HasFlag(Keys.Alt));
+            Transforms.MoveTo(instance, newPos - instance.Room.WorldPos, precision, modifiers.HasFlag(Keys.Alt));
         }
 
         private float RotationQuanization(bool smoothByDefault = true)
@@ -124,7 +126,7 @@ namespace TombEditor
             => TurnTo(RotationAxis.Roll, newAngle);
 
         private void TurnTo(RotationAxis axis, float radians)
-            => _transforms.TurnTo(_editor.SelectedObject, axis, (float)(radians * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
+            => Transforms.TurnTo(_editor.SelectedObject, axis, (float)(radians * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
 
         protected override void GizmoScaleX(float scale)
             => ScaleTo(scale, static (size, edge) => size with { X = edge });
@@ -141,16 +143,16 @@ namespace TombEditor
             switch (_editor.SelectedObject)
             {
                 case IScaleable scaleable:
-                    _transforms.ScaleTo(scaleable, scale, ScaleQuantization());
+                    Transforms.ScaleTo(scaleable, scale, ScaleQuantization());
                     break;
 
                 case ISizeable sizeable:
-                    _transforms.ResizeTo(sizeable, setEdge(sizeable.Size, scale), SizeQuantization());
+                    Transforms.ResizeTo(sizeable, setEdge(sizeable.Size, scale), SizeQuantization());
                     break;
 
                 case ObjectGroup group:
                     foreach (IScaleable member in group.OfType<IScaleable>())
-                        _transforms.ScaleTo(member, scale, ScaleQuantization());
+                        Transforms.ScaleTo(member, scale, ScaleQuantization());
 
                     break;
             }

@@ -373,7 +373,7 @@ internal static class GeometryInteractiveCommands
     {
         if (editor.SelectedObject is PositionBasedObjectInstance instance && part == SectorVerticalPart.QA && !oppositeDiagonal)
         {
-            new ObjectTransforms(editor).MoveBy(instance, new Vector3(0, amount, 0));
+            editor.Service<ObjectTransforms>().MoveBy(instance, new Vector3(0, amount, 0));
         }
         else if (editor.SelectedObject is GhostBlockInstance)
         {

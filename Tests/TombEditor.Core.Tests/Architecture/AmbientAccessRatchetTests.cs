@@ -22,7 +22,7 @@ public sealed class AmbientAccessRatchetTests
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
         ["TombEditor: Editor.Instance"] = 2,
-        ["TombEditor: Editor.Service"] = 12,
+        ["TombEditor: Editor.Service"] = 14,
         ["TombEditor: EditorSlot"] = 1,
         ["TombEditor: ServiceLocator"] = 19,
         ["TombEditor: Service lookup"] = 17,
@@ -33,7 +33,7 @@ public sealed class AmbientAccessRatchetTests
 
         // Each command group names the accessor once, in the constructor that passes it to CommandGroupContributor, which runs the claimed interactive bodies on the editor of the moment.
         ["TombEditor/Commands: EditorAccessor"] = 76,
-        ["TombEditor/Commands: Editor.Service"] = 11,
+        ["TombEditor/Commands: Editor.Service"] = 80,
         ["TombEditor/Commands: ServiceLocator"] = 5,
         ["TombEditor/Commands: Service lookup"] = 11,
         ["TombEditor/Commands: Mutable static state"] = 3,
@@ -43,26 +43,30 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/Composition: EditorSlot"] = 36,
 
         ["TombEditor/Controls: Editor.Instance"] = 3,
-        ["TombEditor/Controls: Editor.Service"] = 1,
+        ["TombEditor/Controls: Editor.Service"] = 23,
         ["TombEditor/Controls: ServiceLocator"] = 1,
         ["TombEditor/Controls: Service lookup"] = 2,
 
         ["TombEditor/Features: Editor.Instance"] = 75,
-        ["TombEditor/Features: Editor.Service"] = 1,
+        ["TombEditor/Features: Editor.Service"] = 47,
         ["TombEditor/Features: ServiceLocator"] = 70,
         ["TombEditor/Features: Service lookup"] = 6,
         ["TombEditor/Features: Mutable static state"] = 11,
 
         ["TombEditor/FileWatching: Mutable static state"] = 1,
 
+        ["TombEditor/LevelFiles: Editor.Service"] = 2,
+
+        ["TombEditor/LevelResources: Editor.Service"] = 1,
+
         ["TombEditor/Lights: ServiceLocator"] = 1,
 
-        ["TombEditor/Objects: Editor.Service"] = 2,
+        ["TombEditor/Objects: Editor.Service"] = 5,
         ["TombEditor/Objects: ServiceLocator"] = 1,
 
         ["TombEditor/Properties: Mutable static state"] = 1,
 
-        ["TombEditor/Rooms: Editor.Service"] = 1,
+        ["TombEditor/Rooms: Editor.Service"] = 8,
 
         ["TombEditor/Texturing: Mutable static state"] = 2,
 

@@ -54,7 +54,7 @@ internal static class ObjectDeletionCommands
                 return;
         }
 
-        new ObjectDeletion(editor).Delete(objects, recordUndo, announceTriggers: !asks);
+        editor.Service<ObjectDeletion>().Delete(objects, recordUndo, announceTriggers: !asks);
     }
 
     /// <summary>Deletes, after a question, the objects of the level whose wad object or model is missing.</summary>

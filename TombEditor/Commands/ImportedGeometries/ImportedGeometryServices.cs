@@ -85,7 +85,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
 
         CommandResources.EnsureNoChangePending(Current);
 
-        new ImportedGeometryFiles(Current).AddLoaded(geometry).Dispose();
+        Current.Service<ImportedGeometryFiles>().AddLoaded(geometry).Dispose();
 
         ImportedModelInfo[] models = Models();
 

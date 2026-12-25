@@ -61,7 +61,7 @@ public class SearchWindowTests
 
             Assert.AreSame(rig.Handles.Light, rig.Editor.SelectedObject);
 
-            new ObjectDeletion(rig.Editor).Delete([rig.Handles.Light]);
+            rig.Editor.Service<ObjectDeletion>().Delete([rig.Handles.Light]);
             SurfaceRig.Pump();
 
             Assert.IsFalse(viewModel.Rows.Any(row => ReferenceEquals(row.Target, rig.Handles.Light)));
@@ -72,7 +72,7 @@ public class SearchWindowTests
 
             grid.SelectedItem = selected;
             ShownView.Pump();
-            new ObjectDeletion(rig.Editor).Delete([rig.Handles.Sink]);
+            rig.Editor.Service<ObjectDeletion>().Delete([rig.Handles.Sink]);
             SurfaceRig.Pump();
 
             Assert.IsFalse(viewModel.Rows.Any(row => ReferenceEquals(row.Target, rig.Handles.Sink)));

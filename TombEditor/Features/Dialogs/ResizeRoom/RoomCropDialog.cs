@@ -39,6 +39,6 @@ internal static class RoomCropDialog
             return;
         }
 
-        new RoomCropping(editor).Crop(room, viewModel.NewArea, viewModel.UseFloor);
+        editor.Service<RoomCropping>().Crop(room, viewModel.NewArea, viewModel.UseFloor);
     }
 }

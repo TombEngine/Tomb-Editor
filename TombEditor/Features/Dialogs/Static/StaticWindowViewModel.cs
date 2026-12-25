@@ -183,11 +183,11 @@ public partial class StaticWindowViewModel : DialogViewModel
     public override void OnClosed()
     {
         if (DialogResult is not true && _staticMesh.Color != _originalColor)
-            new ObjectColors(_editor).Apply(_staticMesh, _originalColor);
+            _editor.Service<ObjectColors>().Apply(_staticMesh, _originalColor);
     }
 
     // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
     [RelayCommand]
     private void PickColor()
-        => new ObjectColors(_editor).Pick(_staticMesh, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
+        => _editor.Service<ObjectColors>().Pick(_staticMesh, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
 }

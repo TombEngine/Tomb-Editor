@@ -30,7 +30,7 @@ public class ResourceUndoTests
         var existing = AddTexture(editor);
         var events = new EditorEventLog();
 
-        var added = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("a.png"), files.CreateImage("b.png")]).ToList();
+        var added = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [files.CreateImage("a.png"), files.CreateImage("b.png")]).ToList();
 
         Assert.AreEqual(2, added.Count);
         AssertSame(editor.Level.Settings.Textures, existing, added[0], added[1]);
@@ -58,8 +58,8 @@ public class ResourceUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, []);
-        new LevelWadFiles(editor).AddLoaded([], []);
+        editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, []);
+        editor.Service<LevelWadFiles>().AddLoaded([], []);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -73,9 +73,9 @@ public class ResourceUndoTests
 
         editor.Level.Settings.LevelFilePath = Path.Combine(Path.GetDirectoryName(image) ?? string.Empty, "a.prj2");
 
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [image]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [image]).Single();
 
-        new LevelTextureFiles(editor).ConvertAllToPng(UndoTestSupport.Owner);
+        editor.Service<LevelTextureFiles>().ConvertAllToPng(UndoTestSupport.Owner);
 
         Assert.AreEqual(Path.Combine(LevelSettings.VariableCreate(VariableType.LevelDirectory), "a.png"), texture.Path);
         Assert.IsNull(texture.LoadException);
@@ -93,7 +93,7 @@ public class ResourceUndoTests
         Directory.CreateDirectory(other);
         editor.Level.Settings.LevelFilePath = Path.Combine(folder, "a.prj2");
 
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [Path.Combine(LevelSettings.VariableCreate(VariableType.LevelDirectory), "a.png")]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [Path.Combine(LevelSettings.VariableCreate(VariableType.LevelDirectory), "a.png")]).Single();
         var changed = editor.Level.Settings.Clone();
 
         changed.Wads.Add(new ReferencedWad());
@@ -112,7 +112,7 @@ public class ResourceUndoTests
     {
         using var files = new TempFiles();
         using var editor = UndoTestSupport.CreateEditor();
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
         var room = editor.SelectedRoom;
         var path = texture.Path;
         var absolutePath = texture.AbsolutePath;
@@ -122,7 +122,7 @@ public class ResourceUndoTests
         editor.UndoManager.UndoClear();
         Assert.IsNotNull(absolutePath);
 
-        new LevelTextureFiles(editor).UnloadAll();
+        editor.Service<LevelTextureFiles>().UnloadAll();
 
         Assert.IsNull(texture.Path);
         Assert.IsTrue(texture.IsUnavailable);
@@ -151,13 +151,13 @@ public class ResourceUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        new LevelTextureFiles(editor).UnloadAll();
+        editor.Service<LevelTextureFiles>().UnloadAll();
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
 
         // A placeholder that is unloaded already does not change either.
         AddTexture(editor);
-        new LevelTextureFiles(editor).UnloadAll();
+        editor.Service<LevelTextureFiles>().UnloadAll();
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -179,7 +179,7 @@ public class ResourceUndoTests
         PaintFace(room, 2, 2, SectorFace.Floor, first);
         PaintFace(room, 3, 2, SectorFace.Ceiling, second);
 
-        new LevelTextureFiles(editor).RemoveAll();
+        editor.Service<LevelTextureFiles>().RemoveAll();
 
         Assert.AreEqual(0, editor.Level.Settings.Textures.Count);
         Assert.AreEqual(0, editor.Level.Settings.AnimatedTextureSets.Count);
@@ -230,7 +230,7 @@ public class ResourceUndoTests
         PaintFace(room, 3, 2, SectorFace.Floor, after);
         editor.SelectedTexture = TextureAreaOf(removed);
 
-        new LevelTextureFiles(editor).Remove(removed);
+        editor.Service<LevelTextureFiles>().Remove(removed);
 
         settings = editor.Level.Settings;
         AssertSame(settings.Textures, before, after);
@@ -275,7 +275,7 @@ public class ResourceUndoTests
         editor.UndoManager.PushGeometryChanged(room);
         room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, TextureArea.None);
 
-        new LevelTextureFiles(editor).RemoveAll();
+        editor.Service<LevelTextureFiles>().RemoveAll();
 
         editor.UndoManager.Undo();
         editor.UndoManager.Undo();
@@ -292,7 +292,7 @@ public class ResourceUndoTests
         using var files = new TempFiles();
         using var editor = UndoTestSupport.CreateEditor();
         var source = files.CreateImage("source.bmp");
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [source]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [source]).Single();
         var image = texture.Image;
         var absolutePath = texture.AbsolutePath;
 
@@ -322,7 +322,7 @@ public class ResourceUndoTests
     {
         using var files = new TempFiles();
         using var editor = UndoTestSupport.CreateEditor();
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
         var wad = new ReferencedWad(editor.Level.Settings, files.CreateWad("old.wad2", TRVersion.Game.TombEngine));
         var oldImage = texture.Image;
         var oldWad = wad.Wad;
@@ -361,7 +361,7 @@ public class ResourceUndoTests
     {
         using var files = new TempFiles();
         using var editor = UndoTestSupport.CreateEditor();
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
 
         editor.UndoManager.UndoClear();
 
@@ -396,7 +396,7 @@ public class ResourceUndoTests
         using var files = new TempFiles();
         var context = new QueuedSynchronizationContext();
         using var editor = UndoTestSupport.CreateEditor(context);
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
         var oldPath = texture.Path;
         var changed = editor.Level.Settings.Clone();
 
@@ -433,21 +433,21 @@ public class ResourceUndoTests
         using var files = new TempFiles();
         var context = new QueuedSynchronizationContext();
         using var editor = UndoTestSupport.CreateEditor(context);
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
         var events = new EditorEventLog();
 
         editor.EditorEventRaised += events.Add;
 
         using var reload = StartPendingReload(editor, texture, files.CreateImage("new.png"));
 
-        new LevelTextureFiles(editor).RemoveAll();
-        new LevelTextureFiles(editor).Remove(texture);
-        new LevelTextureFiles(editor).UnloadAll();
-        new LevelWadFiles(editor).RemoveAll();
-        new LevelWadFiles(editor).AddLoaded([new ReferencedWad()], []);
+        editor.Service<LevelTextureFiles>().RemoveAll();
+        editor.Service<LevelTextureFiles>().Remove(texture);
+        editor.Service<LevelTextureFiles>().UnloadAll();
+        editor.Service<LevelWadFiles>().RemoveAll();
+        editor.Service<LevelWadFiles>().AddLoaded([new ReferencedWad()], []);
 
-        Assert.IsTrue(new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("other.png")]).Count() == 0);
-        Assert.IsFalse(new ResourceReplacement(editor).Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, files.CreateImage("again.png")));
+        Assert.IsTrue(editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [files.CreateImage("other.png")]).Count() == 0);
+        Assert.IsFalse(editor.Service<ResourceReplacement>().Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, files.CreateImage("again.png")));
         AssertSame(editor.Level.Settings.Textures, texture);
         Assert.AreEqual(0, editor.Level.Settings.Wads.Count);
         Assert.IsTrue(events.OfType<Editor.MessageEvent>().Count(message => message.Message.Contains("still being reloaded")) >= 7);
@@ -455,7 +455,7 @@ public class ResourceUndoTests
         reload.Finish(context);
 
         // The pending change is over, so the actions run again, and the steps are in the order of the actions.
-        new LevelTextureFiles(editor).RemoveAll();
+        editor.Service<LevelTextureFiles>().RemoveAll();
 
         Assert.AreEqual(0, editor.Level.Settings.Textures.Count);
 
@@ -474,7 +474,7 @@ public class ResourceUndoTests
     {
         using var files = new TempFiles();
         using var editor = UndoTestSupport.CreateEditor();
-        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
+        var texture = editor.Service<LevelTextureFiles>().Add(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
         var events = new EditorEventLog();
 
         editor.EditorEventRaised += events.Add;
@@ -585,7 +585,7 @@ public class ResourceUndoTests
         editor.Level.Settings.Wads.Add(new ReferencedWad());
 
         // A removal replaces the settings, so the list that the window keeps is not the list of the level any more.
-        new LevelWadFiles(editor).RemoveAll();
+        editor.Service<LevelWadFiles>().RemoveAll();
 
         Assert.AreEqual(1, closed);
         Assert.AreEqual(1, replaced.Count);
@@ -606,12 +606,12 @@ public class ResourceUndoTests
         Assert.AreEqual(3, closed);
 
         // A change in place does not replace the settings.
-        new LevelWadFiles(editor).AddLoaded([new ReferencedWad()], []);
+        editor.Service<LevelWadFiles>().AddLoaded([new ReferencedWad()], []);
 
         Assert.AreEqual(3, closed);
 
         context.Dispose();
-        new LevelWadFiles(editor).RemoveAll();
+        editor.Service<LevelWadFiles>().RemoveAll();
 
         Assert.AreEqual(3, closed);
     }
@@ -626,7 +626,7 @@ public class ResourceUndoTests
         AddTexture(editor);
 
         // Replaces the settings object by a copy, then adds a wad with the static mesh to the copy in place.
-        new LevelTextureFiles(editor).RemoveAll();
+        editor.Service<LevelTextureFiles>().RemoveAll();
 
         editor.Level.Settings.Wads.Add(CreateWadWithStatics(5));
 
@@ -653,7 +653,7 @@ public class ResourceUndoTests
         settings.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(5, true, false, false, false, settings));
 
         // The settings that the step applies have no wad, so the names of the entries cannot resolve against them.
-        new LevelWadFiles(editor).RemoveAll();
+        editor.Service<LevelWadFiles>().RemoveAll();
 
         // An edit in place after the step: the live list now differs from what the step applied, so the undo keeps it as it is.
         var added = new AutoStaticMeshMergeEntry(6, true, false, false, false, editor.Level.Settings);
@@ -704,7 +704,7 @@ public class ResourceUndoTests
         settings.Wads.Add(existing);
         settings.SoundCatalogs.Add(existingCatalog);
 
-        var added = new LevelWadFiles(editor).Add(UndoTestSupport.Owner, [files.CreateWad("a.wad2", TRVersion.Game.TR3)]);
+        var added = editor.Service<LevelWadFiles>().Add(UndoTestSupport.Owner, [files.CreateWad("a.wad2", TRVersion.Game.TR3)]);
 
         Assert.AreEqual(1, added.Count);
         Assert.IsNotNull(added[0].Wad);
@@ -743,7 +743,7 @@ public class ResourceUndoTests
         editor.Level.Settings.Wads.Add(existing);
         editor.Level.Settings.SoundCatalogs.Add(existingCatalog);
 
-        new LevelWadFiles(editor).AddLoaded([wad], [catalog]);
+        editor.Service<LevelWadFiles>().AddLoaded([wad], [catalog]);
 
         AssertSame(editor.Level.Settings.Wads, wad, existing);
         AssertSame(editor.Level.Settings.SoundCatalogs, catalog, existingCatalog);
@@ -775,7 +775,7 @@ public class ResourceUndoTests
         settings.Wads.Add(second);
         settings.SoundCatalogs.Add(catalog);
 
-        new LevelWadFiles(editor).RemoveAll();
+        editor.Service<LevelWadFiles>().RemoveAll();
 
         Assert.AreEqual(0, editor.Level.Settings.Wads.Count);
         AssertSame(editor.Level.Settings.SoundCatalogs, catalog);
@@ -802,8 +802,8 @@ public class ResourceUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        new LevelWadFiles(editor).RemoveAll();
-        new LevelTextureFiles(editor).RemoveAll();
+        editor.Service<LevelWadFiles>().RemoveAll();
+        editor.Service<LevelTextureFiles>().RemoveAll();
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -820,7 +820,7 @@ public class ResourceUndoTests
 
         editor.Level.Settings.ImportedGeometries.Add(existing);
 
-        new ImportedGeometryFiles(editor).AddLoaded(geometry).Dispose();
+        editor.Service<ImportedGeometryFiles>().AddLoaded(geometry).Dispose();
 
         AssertSame(editor.Level.Settings.ImportedGeometries, existing, geometry);
 
@@ -843,7 +843,7 @@ public class ResourceUndoTests
         var room = editor.SelectedRoom;
         var geometry = new ImportedGeometry();
 
-        new ImportedGeometryFiles(editor).PlaceLoaded(geometry, new VectorInt2(2, 2));
+        editor.Service<ImportedGeometryFiles>().PlaceLoaded(geometry, new VectorInt2(2, 2));
 
         var instance = room.Objects.OfType<ImportedGeometryInstance>().Single();
 
@@ -883,7 +883,7 @@ public class ResourceUndoTests
 
         editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        new ImportedGeometryFiles(editor).PlaceLoaded(geometry, new VectorInt2(2, 2));
+        editor.Service<ImportedGeometryFiles>().PlaceLoaded(geometry, new VectorInt2(2, 2));
 
         var instance = room.Objects.OfType<ImportedGeometryInstance>().Single();
 
@@ -920,7 +920,7 @@ public class ResourceUndoTests
         editor.Level.Settings.ImportedGeometryUpdate(geometry, info);
         editor.Level.Settings.ImportedGeometries.Add(geometry);
 
-        Assert.IsTrue(new ImportedGeometryFiles(editor).Place(UndoTestSupport.Owner, new VectorInt2(2, 2), file));
+        Assert.IsTrue(editor.Service<ImportedGeometryFiles>().Place(UndoTestSupport.Owner, new VectorInt2(2, 2), file));
 
         var instance = room.Objects.OfType<ImportedGeometryInstance>().Single();
 
@@ -987,7 +987,7 @@ public class ResourceUndoTests
     {
         var reload = new PendingReload();
 
-        new ResourceReplacement(editor).Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, newPath, () =>
+        editor.Service<ResourceReplacement>().Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, newPath, () =>
         {
             reload.Reached.Set();
             reload.Release.Wait(TimeSpan.FromSeconds(10));

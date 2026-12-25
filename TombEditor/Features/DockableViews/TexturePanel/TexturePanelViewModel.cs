@@ -390,13 +390,13 @@ public partial class TexturePanelViewModel : ObservableObject
     private void DeleteSelected()
     {
         if (SelectedTexture is { } tex)
-            new LevelTextureFiles(_editor).Remove(WPFUtils.GetWindowOwner(), tex);
+            _editor.Service<LevelTextureFiles>().Remove(WPFUtils.GetWindowOwner(), tex);
     }
 
     private void BrowseSelected()
     {
         if (SelectedTexture is { } tex && _editor.Level?.Settings is { } settings)
-            new ResourceReplacement(_editor).Ask(WPFUtils.GetWindowOwner(), settings, tex);
+            _editor.Service<ResourceReplacement>().Ask(WPFUtils.GetWindowOwner(), settings, tex);
     }
 
     private void OpenTextureSounds()

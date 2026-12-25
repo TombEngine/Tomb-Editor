@@ -38,7 +38,7 @@ internal static class ClipboardInteractiveCommands
         if (args.Editor.Mode == EditorMode.Map2D)
         {
             if (args.Editor.SelectedObject == null)
-                new RoomDeletion(args.Editor).Delete(args.Editor.SelectedRooms);
+                args.Editor.Service<RoomDeletion>().Delete(args.Editor.SelectedRooms);
         }
         else
         {
@@ -52,10 +52,10 @@ internal static class ClipboardInteractiveCommands
                 SectorShapeEdits.SetSurface(room, region, false);
                 SectorShapeEdits.SetSurface(room, region, true);
                 SurfaceHeightEdits.Flatten(room, region, null, true, true);
-                new RoomRebuild(args.Editor).RebuildArea(room, region.Bounds);
+                args.Editor.Service<RoomRebuild>().RebuildArea(room, region.Bounds);
             }
             else if (args.Editor.SelectedObject != null)
-                new ObjectDeletion(args.Editor).Delete([args.Editor.SelectedObject]);
+                args.Editor.Service<ObjectDeletion>().Delete([args.Editor.SelectedObject]);
         }
     }
 
@@ -86,7 +86,7 @@ internal static class ClipboardInteractiveCommands
                         if (args.Editor.SelectedSectors == SectorSelection.None)
                             args.Editor.SendMessage("Select sectors to paste trigger.", PopupType.Error);
                         else if (RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Pasting a trigger", out RectangleInt2 area))
-                            new TriggerPlacing(args.Editor).Place(args.Editor.SelectedRoom, area, [trigger]);
+                            args.Editor.Service<TriggerPlacing>().Place(args.Editor.SelectedRoom, area, [trigger]);
                     }
                     else if (obj is ISpatial)
                         args.Editor.Action = new EditorActionPlace(false, (_, _) => data.MergeGetSingleObject(args.Editor));
@@ -197,7 +197,7 @@ internal static class ClipboardInteractiveCommands
 
         editor.UndoManager.PushGeometryChanged(room);
         SectorPaste.Apply(editor.Level, room, area, selection.Empty || selection.Single ? null : selection.Region, data.GetSectors());
-        new RoomRebuild(editor).RebuildArea(room, area);
+        editor.Service<RoomRebuild>().RebuildArea(room, area);
 
         foreach (Room neighbor in SectorPaste.GetNeighborsTouched(room, area))
             editor.RoomGeometryChange(neighbor);

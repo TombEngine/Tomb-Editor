@@ -58,7 +58,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             ILocalizationService? localizationService = null)
         {
             _editor = editor;
-            _replacement = new ResourceReplacement(editor);
+            _replacement = editor.Service<ResourceReplacement>();
             _dialogService = ServiceLocator.ResolveService(dialogService);
             _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -299,7 +299,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
                 SelectedWad = WadRows[^1];
 
             // Autoswitch game version if necessary.
-            if (new LevelWadFiles(_editor).MatchGameVersion(_settings, loaded.Wads.Select(wad => wad.Wad)))
+            if (_editor.Service<LevelWadFiles>().MatchGameVersion(_settings, loaded.Wads.Select(wad => wad.Wad)))
                 NotifyGameVersionChanged();
         }
 

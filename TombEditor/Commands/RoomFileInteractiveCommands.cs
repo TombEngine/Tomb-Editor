@@ -42,7 +42,10 @@ internal static class RoomFileInteractiveCommands
             viewModel.GetCurrentSettings(),
             texture => texture is LevelTexture levelTexture ? editor.Level.Settings.MakeAbsolute(levelTexture.Path) : string.Empty);
 
-        new Thread(() => new RoomGeometryFiles(editor).Export(rooms, exporter, fileName)).Start();
+        // Asked for before the thread starts: the level can be closed while it writes, and its services with it.
+        RoomGeometryFiles files = editor.Service<RoomGeometryFiles>();
+
+        new Thread(() => files.Export(rooms, exporter, fileName)).Start();
     }
 
     /// <summary>Asks for a file and imports the rooms that it holds.</summary>
@@ -58,7 +61,7 @@ internal static class RoomFileInteractiveCommands
         };
 
         if (dialog.ShowDialog(owner) == true)
-            new RoomGeometryFiles(editor).Import(dialog.FileName);
+            editor.Service<RoomGeometryFiles>().Import(dialog.FileName);
     }
 
     // Asks until the path has only characters that the exporters can write.

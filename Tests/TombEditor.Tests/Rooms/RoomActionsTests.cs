@@ -50,7 +50,7 @@ public sealed class RoomActionsTests
         {
             s.Level.Rooms[FreeSlot] = new Room(s.Level, 8, 8, Vector3.Zero, "Cellar") { Position = new VectorInt3(18, -3072, 0) };
             s.Room1.Sectors[2, 2].SetHeight(SectorVerticalPart.Floor2, SectorEdge.XnZp, -512);
-        }, static s => new RoomPortals(s.Editor).Create(s.Room1, new RectangleInt2(2, 2, 3, 3), PortalDirection.Floor, s.Level.Rooms[FreeSlot]));
+        }, static s => s.Editor.Service<RoomPortals>().Create(s.Room1, new RectangleInt2(2, 2, 3, 3), PortalDirection.Floor, s.Level.Rooms[FreeSlot]));
 
         foreach (EditorMode mode in new[] { EditorMode.Geometry, EditorMode.Lighting })
         {
@@ -81,24 +81,24 @@ public sealed class RoomActionsTests
     {
         var log = new ActionLog("Rooms");
 
-        log.Write("new room", static s => { }, static s => new NewRooms(s.Editor).Make(FreeSlot + 1));
-        log.Write("new room that is not selected, without a grid", static s => SetSetting(s, GeneralSettings.GridNewRoom, false), static s => new NewRooms(s.Editor).Make(FreeSlot, false));
+        log.Write("new room", static s => { }, static s => s.Editor.Service<NewRooms>().Make(FreeSlot + 1));
+        log.Write("new room that is not selected, without a grid", static s => SetSetting(s, GeneralSettings.GridNewRoom, false), static s => s.Editor.Service<NewRooms>().Make(FreeSlot, false));
         log.Write("new room of another size, with a grid", static s =>
         {
             SetSetting(s, GeneralSettings.GridNewRoom, true);
             SetSetting(s, GeneralSettings.DefaultNewRoomSize, 7);
             s.Editor.Mode = EditorMode.Lighting;
-        }, static s => new NewRooms(s.Editor).Make(FreeSlot));
-        log.Write("grid of the walls", static s => { }, static s => new NewRooms(s.Editor).GridWalls(s.Room3, new RectangleInt2(0, 0, 6, 19)));
+        }, static s => s.Editor.Service<NewRooms>().Make(FreeSlot));
+        log.Write("grid of the walls", static s => { }, static s => s.Editor.Service<NewRooms>().GridWalls(s.Room3, new RectangleInt2(0, 0, 6, 19)));
 
-        log.Write("rename", static s => { }, static s => new RoomNames(s.Editor).Rename(s.Room2, "Hall"));
-        log.Write("rename to the same name", static s => { }, static s => new RoomNames(s.Editor).Rename(s.Room2, "Room 2"));
+        log.Write("rename", static s => { }, static s => s.Editor.Service<RoomNames>().Rename(s.Room2, "Hall"));
+        log.Write("rename to the same name", static s => { }, static s => s.Editor.Service<RoomNames>().Rename(s.Room2, "Room 2"));
 
         foreach (string name in new[] { "Hall", "Hall (copy)", "Hall (copy 2)", "Hall (copy 9) of", "Hall (copy x)", "Hall (copy", "Hall (copying)" })
-            log.Write($"copy of '{name}'", s => s.Room1.Name = name, static s => new NewRooms(s.Editor).Copy(s.Room1));
+            log.Write($"copy of '{name}'", s => s.Room1.Name = name, static s => s.Editor.Service<NewRooms>().Copy(s.Room1));
 
-        log.Write("copy in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new NewRooms(s.Editor).Copy(s.Room1));
-        log.Write("copy in a full level", FillLevel, static s => new NewRooms(s.Editor).Copy(s.Room1));
+        log.Write("copy in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<NewRooms>().Copy(s.Room1));
+        log.Write("copy in a full level", FillLevel, static s => s.Editor.Service<NewRooms>().Copy(s.Room1));
         log.Write("room for two in a level with one free slot", static s =>
         {
             FillLevel(s);
@@ -185,7 +185,7 @@ public sealed class RoomActionsTests
         }
 
         log.Write("Ceiling refused in a full level", FillLevel, s => MakeAdjoining(s, s.Room3, Select(border), PortalDirection.Ceiling, false, 6));
-        log.Write("refused as an exception", FillLevel, s => new AdjoiningRooms(s.Editor).Make(s.Room3, Select(border), PortalDirection.Ceiling, false, 6));
+        log.Write("refused as an exception", FillLevel, s => s.Editor.Service<AdjoiningRooms>().Make(s.Room3, Select(border), PortalDirection.Ceiling, false, 6));
 
         log.Verify();
     }
@@ -199,19 +199,19 @@ public sealed class RoomActionsTests
         {
             s.Editor.SelectRoom(s.Room3);
             s.Editor.SelectRoom(s.Room1);
-        }, static s => new RoomDeletion(s.Editor).Delete([s.Room1]));
+        }, static s => s.Editor.Service<RoomDeletion>().Delete([s.Room1]));
         log.Write("the selected room and the one before", static s =>
         {
             s.Editor.SelectRoom(s.Room2);
             s.Editor.SelectRoom(s.Room1);
-        }, static s => new RoomDeletion(s.Editor).Delete([s.Room1, s.Room2]));
-        log.Write("a room that is not selected", static s => { }, static s => new RoomDeletion(s.Editor).Delete([s.Room2]));
-        log.Write("in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new RoomDeletion(s.Editor).Delete([s.Room2]));
-        log.Write("without the notice of the triggers", static s => { }, static s => new RoomDeletion(s.Editor).Delete([s.Room1], announceTriggers: false));
-        log.Write("next to a flipped room", static s => Flip(s, s.Room2), static s => new RoomDeletion(s.Editor).Delete([s.Room1]));
-        log.Write("a flipped room, given twice", static s => Flip(s, s.Room1), static s => new RoomDeletion(s.Editor).Delete([s.Room1, s.Room1.AlternateRoom, s.Room1]));
-        log.Write("all rooms", static s => { }, static s => new RoomDeletion(s.Editor).Delete(s.Level.ExistingRooms));
-        log.Write("no room", static s => { }, static s => new RoomDeletion(s.Editor).Delete([]));
+        }, static s => s.Editor.Service<RoomDeletion>().Delete([s.Room1, s.Room2]));
+        log.Write("a room that is not selected", static s => { }, static s => s.Editor.Service<RoomDeletion>().Delete([s.Room2]));
+        log.Write("in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<RoomDeletion>().Delete([s.Room2]));
+        log.Write("without the notice of the triggers", static s => { }, static s => s.Editor.Service<RoomDeletion>().Delete([s.Room1], announceTriggers: false));
+        log.Write("next to a flipped room", static s => Flip(s, s.Room2), static s => s.Editor.Service<RoomDeletion>().Delete([s.Room1]));
+        log.Write("a flipped room, given twice", static s => Flip(s, s.Room1), static s => s.Editor.Service<RoomDeletion>().Delete([s.Room1, s.Room1.AlternateRoom, s.Room1]));
+        log.Write("all rooms", static s => { }, static s => s.Editor.Service<RoomDeletion>().Delete(s.Level.ExistingRooms));
+        log.Write("no room", static s => { }, static s => s.Editor.Service<RoomDeletion>().Delete([]));
 
         log.Verify();
     }
@@ -221,17 +221,17 @@ public sealed class RoomActionsTests
     {
         var log = new ActionLog("Rooms");
 
-        log.Write("made", static s => s.Room1.Properties.Locked = true, static s => new FlipRooms(s.Editor).Make(s.Room1, 3));
-        log.Write("made in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new FlipRooms(s.Editor).Make(s.Room1, 3));
-        log.Write("deleted", static s => Flip(s, s.Room1), static s => new FlipRooms(s.Editor).Delete(s.Room1));
+        log.Write("made", static s => s.Room1.Properties.Locked = true, static s => s.Editor.Service<FlipRooms>().Make(s.Room1, 3));
+        log.Write("made in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<FlipRooms>().Make(s.Room1, 3));
+        log.Write("deleted", static s => Flip(s, s.Room1), static s => s.Editor.Service<FlipRooms>().Delete(s.Room1));
         log.Write("deleted while it is selected and triggers point at it", static s =>
         {
             Room flip = Flip(s, s.Room1);
 
             s.Room3.AddObject(s.Level, new TriggerInstance(new RectangleInt2(6, 6, 6, 6)) { TargetType = TriggerTargetType.FlipMap, Target = flip });
             s.Editor.SelectedRoom = flip;
-        }, static s => new FlipRooms(s.Editor).Delete(s.Room1.AlternateRoom));
-        log.Write("of a room that has none", static s => { }, static s => new FlipRooms(s.Editor).Delete(s.Room1));
+        }, static s => s.Editor.Service<FlipRooms>().Delete(s.Room1.AlternateRoom));
+        log.Write("of a room that has none", static s => { }, static s => s.Editor.Service<FlipRooms>().Delete(s.Room1));
 
         log.Verify();
     }
@@ -243,24 +243,24 @@ public sealed class RoomActionsTests
         RectangleInt2 crop = new(2, 2, 12, 15);
 
         foreach (bool useFloor in new[] { false, true })
-            log.Write($"crop, floor {useFloor}", static s => ShapeRoom(s.Room1), s => new RoomCropping(s.Editor).Crop(s.Room1, crop, useFloor));
+            log.Write($"crop, floor {useFloor}", static s => ShapeRoom(s.Room1), s => s.Editor.Service<RoomCropping>().Crop(s.Room1, crop, useFloor));
 
         foreach (bool useFloor in new[] { false, true })
-            log.Write($"grow, floor {useFloor}", static s => ShapeRoom(s.Room1), s => new RoomCropping(s.Editor).Crop(s.Room1, new RectangleInt2(-2, 0, 21, 19), useFloor));
+            log.Write($"grow, floor {useFloor}", static s => ShapeRoom(s.Room1), s => s.Editor.Service<RoomCropping>().Crop(s.Room1, new RectangleInt2(-2, 0, 21, 19), useFloor));
 
-        log.Write("crop with selected sectors inside", static s => s.Editor.SelectedSectors = Select(new RectangleInt2(1, 3, 5, 6)), s => new RoomCropping(s.Editor).Crop(s.Room1, crop, true));
-        log.Write("crop with selected sectors outside", static s => s.Editor.SelectedSectors = Select(new RectangleInt2(14, 3, 15, 6)), s => new RoomCropping(s.Editor).Crop(s.Room1, crop, true));
+        log.Write("crop with selected sectors inside", static s => s.Editor.SelectedSectors = Select(new RectangleInt2(1, 3, 5, 6)), s => s.Editor.Service<RoomCropping>().Crop(s.Room1, crop, true));
+        log.Write("crop with selected sectors outside", static s => s.Editor.SelectedSectors = Select(new RectangleInt2(14, 3, 15, 6)), s => s.Editor.Service<RoomCropping>().Crop(s.Room1, crop, true));
         log.Write("crop of a flipped room in the lighting mode", static s =>
         {
             s.Editor.SelectedRoom = Flip(s, s.Room1);
             s.Editor.SelectedSectors = Select(new RectangleInt2(3, 3, 5, 6));
             s.Editor.Mode = EditorMode.Lighting;
-        }, s => new RoomCropping(s.Editor).Crop(s.Room1, crop, true));
+        }, s => s.Editor.Service<RoomCropping>().Crop(s.Room1, crop, true));
         log.Write("crop of a room that is not selected", static s =>
         {
             s.Editor.SelectedRoom = s.Room3;
             s.Editor.SelectedSectors = Select(new RectangleInt2(14, 3, 15, 6));
-        }, s => new RoomCropping(s.Editor).Crop(s.Room1, crop, true));
+        }, s => s.Editor.Service<RoomCropping>().Crop(s.Room1, crop, true));
 
         log.Write("crop removes the portals at the sides", static s => { }, s => RoomResize.RemovesPortalsOrTriggers(s.Room1, new RectangleInt2(0, 0, RoomSize - 1, RoomSize - 1)));
         log.Write("crop leaves a portal in the ceiling", static s =>
@@ -272,22 +272,22 @@ public sealed class RoomActionsTests
         foreach (RectangleInt2 area in new[] { crop, new RectangleInt2(3, 3, 12, 15), new RectangleInt2(0, 0, 3, 9) })
             log.Write($"crop to {area} removes a trigger", static s => { }, s => RoomResize.RemovesPortalsOrTriggers(s.Room3, area));
 
-        log.Write("split", static s => ShapeRoom(s.Room1), static s => new RoomSplitting(s.Editor).Split(s.Room1, new RectangleInt2(8, 5, 12, 11)));
-        log.Write("split with selected sectors", static s => s.Editor.SelectedSectors = Select(new RectangleInt2(8, 5, 12, 11)), static s => new RoomSplitting(s.Editor).Split(s.Room1, new RectangleInt2(8, 5, 12, 11)));
+        log.Write("split", static s => ShapeRoom(s.Room1), static s => s.Editor.Service<RoomSplitting>().Split(s.Room1, new RectangleInt2(8, 5, 12, 11)));
+        log.Write("split with selected sectors", static s => s.Editor.SelectedSectors = Select(new RectangleInt2(8, 5, 12, 11)), static s => s.Editor.Service<RoomSplitting>().Split(s.Room1, new RectangleInt2(8, 5, 12, 11)));
         log.Write("split of a flipped room in the lighting mode", static s =>
         {
             s.Editor.SelectedRoom = Flip(s, s.Room1);
             s.Editor.SelectedSectors = Select(new RectangleInt2(8, 5, 12, 11));
             s.Editor.Mode = EditorMode.Lighting;
-        }, static s => new RoomSplitting(s.Editor).Split(s.Room1.AlternateRoom, new RectangleInt2(8, 5, 12, 11)));
-        log.Write("split of a corner refused", static s => { }, static s => new RoomSplitting(s.Editor).Split(s.Room1, new RectangleInt2(0, 0, 0, 0)));
-        log.Write("split refused in a full level", FillLevel, static s => new RoomSplitting(s.Editor).Split(s.Room1, new RectangleInt2(8, 5, 12, 11)));
+        }, static s => s.Editor.Service<RoomSplitting>().Split(s.Room1.AlternateRoom, new RectangleInt2(8, 5, 12, 11)));
+        log.Write("split of a corner refused", static s => { }, static s => s.Editor.Service<RoomSplitting>().Split(s.Room1, new RectangleInt2(0, 0, 0, 0)));
+        log.Write("split refused in a full level", FillLevel, static s => s.Editor.Service<RoomSplitting>().Split(s.Room1, new RectangleInt2(8, 5, 12, 11)));
         log.Write("split of a flipped room refused with one free slot", static s =>
         {
             Flip(s, s.Room1);
             FillLevel(s);
             s.Level.Rooms[^1] = null;
-        }, static s => new RoomSplitting(s.Editor).Split(s.Room1, new RectangleInt2(8, 5, 12, 11)));
+        }, static s => s.Editor.Service<RoomSplitting>().Split(s.Room1, new RectangleInt2(8, 5, 12, 11)));
 
         log.Verify();
     }
@@ -334,12 +334,12 @@ public sealed class RoomActionsTests
             s.Room1.AddObject(s.Level, new PortalInstance(new RectangleInt2(4, 4, 9, 9), PortalDirection.Floor, s.Level.Rooms[FreeSlot]));
         }, static s => Merge(s, [s.Room0, s.Room1]));
         log.Write("rooms that overlap", OverlapRooms, static s => Merge(s, [s.Room3, s.Level.Rooms[FreeSlot]!]));
-        log.Write("rooms that overlap, refused", OverlapRooms, static s => new RoomMerging(s.Editor).Merge([s.Room3, s.Level.Rooms[FreeSlot]!], static rooms =>
+        log.Write("rooms that overlap, refused", OverlapRooms, static s => s.Editor.Service<RoomMerging>().Merge([s.Room3, s.Level.Rooms[FreeSlot]!], static rooms =>
         {
             Assert.AreEqual("Room 3, Over", string.Join(", ", rooms.Select(static room => room.Name)));
             return false;
         }, static (_, _) => throw new InvalidOperationException("The question of the size comes after the one of the overlap.")));
-        log.Write("rooms that are too big together, refused", static s => { }, static s => new RoomMerging(s.Editor).Merge([s.Room0, s.Room1], static _ => throw new InvalidOperationException("Nothing overlaps."), static (size, limit) =>
+        log.Write("rooms that are too big together, refused", static s => { }, static s => s.Editor.Service<RoomMerging>().Merge([s.Room0, s.Room1], static _ => throw new InvalidOperationException("Nothing overlaps."), static (size, limit) =>
         {
             Assert.AreEqual((new VectorInt2(38, 20), 32), (size, limit));
             return false;
@@ -357,24 +357,24 @@ public sealed class RoomActionsTests
         log.Write("connected rooms", static s => { }, static s =>
         {
             s.Editor.UndoManager.PushRoomsMoved([s.Room0, s.Room1, s.Room2], new VectorInt3(1, 256, -2));
-            new RoomMoves(s.Editor).Move([s.Room0, s.Room1, s.Room2], new VectorInt3(1, 256, -2));
+            s.Editor.Service<RoomMoves>().Move([s.Room0, s.Room1, s.Room2], new VectorInt3(1, 256, -2));
         });
-        log.Write("a room away from its neighbors, without an undo step", static s => { }, static s => new RoomMoves(s.Editor).Move([s.Room1, s.Room1], new VectorInt3(0, 256, 0)));
-        log.Write("in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new RoomMoves(s.Editor).Move([s.Room0], new VectorInt3(0, 256, 0)));
+        log.Write("a room away from its neighbors, without an undo step", static s => { }, static s => s.Editor.Service<RoomMoves>().Move([s.Room1, s.Room1], new VectorInt3(0, 256, 0)));
+        log.Write("in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<RoomMoves>().Move([s.Room0], new VectorInt3(0, 256, 0)));
 
-        log.Write("no locked rooms", static s => { }, static s => new LockedRooms(s.Editor).StopMove([s.Room0, s.Room1], static _ => throw new InvalidOperationException("Nothing is locked.")));
-        log.Write("locked rooms, unlocked", LockRooms, static s => new LockedRooms(s.Editor).StopMove([s.Room0, s.Room1, s.Room2], static question =>
+        log.Write("no locked rooms", static s => { }, static s => s.Editor.Service<LockedRooms>().StopMove([s.Room0, s.Room1], static _ => throw new InvalidOperationException("Nothing is locked.")));
+        log.Write("locked rooms, unlocked", LockRooms, static s => s.Editor.Service<LockedRooms>().StopMove([s.Room0, s.Room1, s.Room2], static question =>
         {
             Assert.AreEqual("Can't move rooms because some rooms are locked. Unlock and continue?\nLocked rooms: Room 0 ,Room 2", question);
             return MessageBoxOutcome.Yes;
         }));
-        log.Write("locked rooms, left locked", LockRooms, static s => new LockedRooms(s.Editor).StopMove([s.Room0, s.Room1, s.Room2], static _ => MessageBoxOutcome.No));
+        log.Write("locked rooms, left locked", LockRooms, static s => s.Editor.Service<LockedRooms>().StopMove([s.Room0, s.Room1, s.Room2], static _ => MessageBoxOutcome.No));
         log.Write("locked rooms with a message alone", static s =>
         {
             LockRooms(s);
             SetSetting(s, InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, true);
-        }, static s => new LockedRooms(s.Editor).StopMove([s.Room0, s.Room1, s.Room2], static _ => throw new InvalidOperationException("The setting asks nothing.")));
-        log.Write("unlock no locked room", static s => { }, static s => new LockedRooms(s.Editor).Unlock([s.Room0]));
+        }, static s => s.Editor.Service<LockedRooms>().StopMove([s.Room0, s.Room1, s.Room2], static _ => throw new InvalidOperationException("The setting asks nothing.")));
+        log.Write("unlock no locked room", static s => { }, static s => s.Editor.Service<LockedRooms>().Unlock([s.Room0]));
 
         log.Verify();
     }
@@ -385,21 +385,21 @@ public sealed class RoomActionsTests
         var log = new ActionLog("Rooms");
         var clockwise = new RectTransformation { QuadrantRotation = -1 };
 
-        log.Write("turned, with the portals to the outside removed", static s => ShapeRoom(s.Room1), s => new RoomTransforms(s.Editor).Transform([s.Room1], clockwise, portals =>
+        log.Write("turned, with the portals to the outside removed", static s => ShapeRoom(s.Room1), s => s.Editor.Service<RoomTransforms>().Transform([s.Room1], clockwise, portals =>
         {
             Assert.AreEqual(2, portals.Count);
             return true;
         }));
-        log.Write("turned, refused for the portals to the outside", static s => { }, s => new RoomTransforms(s.Editor).Transform([s.Room1], clockwise, static _ => false));
-        log.Write("mirrored with the neighbors, in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new RoomTransforms(s.Editor).Transform(
+        log.Write("turned, refused for the portals to the outside", static s => { }, s => s.Editor.Service<RoomTransforms>().Transform([s.Room1], clockwise, static _ => false));
+        log.Write("mirrored with the neighbors, in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<RoomTransforms>().Transform(
             [s.Room0, s.Room1, s.Room2], new RectTransformation { MirrorX = true }, static _ => throw new InvalidOperationException("No portal leads to the outside.")));
-        log.Write("without a selection of the new rooms", static s => s.Editor.SelectedRooms = [s.Room0, s.Room1], s => new RoomTransforms(s.Editor).Transform([s.Room1], clockwise, static _ => true, select: false));
-        log.Write("of a room that is not selected, without a selection", static s => { }, s => new RoomTransforms(s.Editor).Transform([s.Room3], clockwise, static _ => true, select: false));
+        log.Write("without a selection of the new rooms", static s => s.Editor.SelectedRooms = [s.Room0, s.Room1], s => s.Editor.Service<RoomTransforms>().Transform([s.Room1], clockwise, static _ => true, select: false));
+        log.Write("of a room that is not selected, without a selection", static s => { }, s => s.Editor.Service<RoomTransforms>().Transform([s.Room3], clockwise, static _ => true, select: false));
         log.Write("of a flipped room that a trigger points at", static s =>
         {
             Flip(s, s.Room3);
             s.Room0.AddObject(s.Level, new TriggerInstance(new RectangleInt2(6, 6, 6, 6)) { TargetType = TriggerTargetType.FlipMap, Target = s.Room3 });
-        }, s => new RoomTransforms(s.Editor).Transform([s.Room3], clockwise, static _ => true));
+        }, s => s.Editor.Service<RoomTransforms>().Transform([s.Room3], clockwise, static _ => true));
 
         log.Verify();
     }
@@ -425,9 +425,9 @@ public sealed class RoomActionsTests
         log.Write("sky", Mark, static s => SelectWhere(s, RoomSelectionKind.Sky));
         log.Write("outside", Mark, static s => SelectWhere(s, RoomSelectionKind.Outside));
         log.Write("outside, of which there are none", static s => { }, static s => SelectWhere(s, RoomSelectionKind.Outside));
-        log.Write("one of the tags", Mark, static s => new MatchingRooms(s.Editor).Select(static room => RoomTags.Match(room.Properties.Tags, ["cave", "dark"], false)));
-        log.Write("all of the tags", Mark, static s => new MatchingRooms(s.Editor).Select(static room => RoomTags.Match(room.Properties.Tags, ["cave", "dark"], true)));
-        log.Write("a tag that no room has", Mark, static s => new MatchingRooms(s.Editor).Select(static room => RoomTags.Match(room.Properties.Tags, ["wet"], false)));
+        log.Write("one of the tags", Mark, static s => s.Editor.Service<MatchingRooms>().Select(static room => RoomTags.Match(room.Properties.Tags, ["cave", "dark"], false)));
+        log.Write("all of the tags", Mark, static s => s.Editor.Service<MatchingRooms>().Select(static room => RoomTags.Match(room.Properties.Tags, ["cave", "dark"], true)));
+        log.Write("a tag that no room has", Mark, static s => s.Editor.Service<MatchingRooms>().Select(static room => RoomTags.Match(room.Properties.Tags, ["wet"], false)));
 
         log.Verify();
     }
@@ -437,7 +437,7 @@ public sealed class RoomActionsTests
     {
         Room? made = null;
 
-        CommandRefusedException.ReportOn(scenario.Editor, () => made = new AdjoiningRooms(scenario.Editor).Make(room, selection, direction, grid, depth, select, flattenArea));
+        CommandRefusedException.ReportOn(scenario.Editor, () => made = scenario.Editor.Service<AdjoiningRooms>().Make(room, selection, direction, grid, depth, select, flattenArea));
 
         return made;
     }
@@ -446,7 +446,7 @@ public sealed class RoomActionsTests
         => [.. new RoomServices(new EditorAccessor(() => scenario.Editor)).SelectWhere(new SelectRoomsWhereArguments(kind)).Rooms.Select(slot => scenario.Level.Rooms[slot]!)];
 
     private static Room? Merge(RoomStructureScenario scenario, IReadOnlyCollection<Room> rooms)
-        => new RoomMerging(scenario.Editor).Merge(rooms, static _ => true, static (_, _) => true);
+        => scenario.Editor.Service<RoomMerging>().Merge(rooms, static _ => true, static (_, _) => true);
 
     private static void SetSetting<T>(RoomStructureScenario scenario, SettingDescriptor<T> descriptor, T value)
         => _ = scenario.Editor.Settings.SetAsync(descriptor, value).Result;
@@ -457,7 +457,7 @@ public sealed class RoomActionsTests
     // A flip room; the step of the undo history that made it is forgotten.
     private static Room Flip(RoomStructureScenario scenario, Room room)
     {
-        new FlipRooms(scenario.Editor).Make(room, 1);
+        scenario.Editor.Service<FlipRooms>().Make(room, 1);
         scenario.Editor.UndoManager.ClearAll();
 
         return room.AlternateRoom;
@@ -481,7 +481,7 @@ public sealed class RoomActionsTests
 
         editor.SelectedSectors = Select(new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3));
         editor.SelectedObject = scenario.Camera;
-        new RoomPortals(editor).Create(scenario.Room2, new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3), PortalDirection.WallPositiveX, scenario.Level.Rooms[FreeSlot], resetSelection);
+        editor.Service<RoomPortals>().Create(scenario.Room2, new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3), PortalDirection.WallPositiveX, scenario.Level.Rooms[FreeSlot], resetSelection);
     }
 
     // A room that shares its front wall with the back wall of room 3.

@@ -129,7 +129,7 @@ namespace TombEditor.Controls.Panel3D
                             if (!ModifierKeys.HasFlag(Keys.Alt) && !ModifierKeys.HasFlag(Keys.Shift) && _toolHandler.Process(pos.X, pos.Y))
                             {
                                 if (_editor.Tool.Tool == EditorToolType.Smooth)
-                                    _sectorGestures.Smooth(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference, record: true);
+                                    _editor.Service<SectorGestures>().Smooth(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference, record: true);
                                 else if (_editor.Tool.Tool < EditorToolType.Flatten)
                                 {
                                     int increment =
@@ -155,7 +155,7 @@ namespace TombEditor.Controls.Panel3D
                             int depth = newSectorPicking.IsVerticalPlane ? 1 : ModifierKeys.HasFlag(Keys.Shift) ? _editor.IncrementReference : _editor.IncrementReference * 4;
                             Room? newRoom = null;
 
-                            CommandRefusedException.ReportOn(_editor, () => newRoom = new AdjoiningRooms(_editor).Make(_editor.SelectedRoom, _editor.SelectedSectors, direction, false, depth,
+                            CommandRefusedException.ReportOn(_editor, () => newRoom = _editor.Service<AdjoiningRooms>().Make(_editor.SelectedRoom, _editor.SelectedSectors, direction, false, depth,
                                 !ModifierKeys.HasFlag(Keys.Control), !newSectorPicking.IsVerticalPlane && ModifierKeys.HasFlag(Keys.Alt)));
 
                             if (newRoom != null)
@@ -184,23 +184,23 @@ namespace TombEditor.Controls.Panel3D
                         {
                             if (ModifierKeys == Keys.Shift)
                             {
-                                new FaceTextureClicks(_editor).Rotate(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                                _editor.Service<FaceTextureClicks>().Rotate(_editor.SelectedRoom, pos, newSectorPicking.Face);
                                 break;
                             }
                             else if (ModifierKeys == Keys.Control)
                             {
-                                new FaceTextureClicks(_editor).Mirror(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                                _editor.Service<FaceTextureClicks>().Mirror(_editor.SelectedRoom, pos, newSectorPicking.Face);
                                 break;
                             }
                         }
 
                         if (ModifierKeys.HasFlag(Keys.Alt))
                         {
-                            new FaceTextureClicks(_editor).Pick(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                            _editor.Service<FaceTextureClicks>().Pick(_editor.SelectedRoom, pos, newSectorPicking.Face);
                         }
                         else if (_editor.Tool.Tool == EditorToolType.GridPaint && !_editor.HighlightedSectors.Empty)
                         {
-                            new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
+                            _editor.Service<FaceTexturing>().TexturizeGroup(_editor.SelectedRoom,
                                 _editor.HighlightedSectors,
                                 _editor.SelectedSectors,
                                 _editor.SelectedTexture,
@@ -215,16 +215,16 @@ namespace TombEditor.Controls.Panel3D
                             {
                                 case EditorToolType.Fill:
                                     if (newSectorPicking.IsFloorHorizontalPlane)
-                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Floor);
+                                        _editor.Service<FaceTexturing>().TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Floor);
                                     else if (newSectorPicking.IsCeilingHorizontalPlane)
-                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Ceiling);
+                                        _editor.Service<FaceTexturing>().TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Ceiling);
                                     else if (newSectorPicking.IsVerticalPlane)
-                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Wall);
+                                        _editor.Service<FaceTexturing>().TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Wall);
                                     break;
 
                                 case EditorToolType.Group:
                                     if (_editor.SelectedSectors.Valid)
-                                        new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
+                                        _editor.Service<FaceTexturing>().TexturizeGroup(_editor.SelectedRoom,
                                             _editor.SelectedSectors,
                                             _editor.SelectedSectors,
                                             _editor.SelectedTexture,
@@ -235,7 +235,7 @@ namespace TombEditor.Controls.Panel3D
 
                                 case EditorToolType.Brush:
                                 case EditorToolType.Pencil:
-                                    new FaceTexturing(_editor).ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture);
+                                    _editor.Service<FaceTexturing>().ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture);
                                     _toolHandler.Engage(location.X, location.Y, newSectorPicking, false);
                                     break;
 

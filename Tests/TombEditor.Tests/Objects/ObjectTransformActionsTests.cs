@@ -29,26 +29,26 @@ public sealed class ObjectTransformActionsTests
 
         foreach (RotationAxis axis in Enum.GetValues<RotationAxis>())
         {
-            log.Write($"rotation of an imported geometry, axis {axis}", static s => Place(s, Turned()), s => new ObjectTransforms(s.Editor).ResetRotation(Placed(s), axis));
-            log.Write($"rotation of a light, axis {axis}", static s => (s.Light.RotationX, s.Light.RotationY) = (10.0f, 20.0f), s => new ObjectTransforms(s.Editor).ResetRotation(s.Light, axis));
+            log.Write($"rotation of an imported geometry, axis {axis}", static s => Place(s, Turned()), s => s.Editor.Service<ObjectTransforms>().ResetRotation(Placed(s), axis));
+            log.Write($"rotation of a light, axis {axis}", static s => (s.Light.RotationX, s.Light.RotationY) = (10.0f, 20.0f), s => s.Editor.Service<ObjectTransforms>().ResetRotation(s.Light, axis));
         }
 
         log.Write("rotation of a static mesh in the lighting mode", static s =>
         {
             Place(s, new StaticInstance { RotationY = 45.0f });
             s.Editor.Mode = EditorMode.Lighting;
-        }, static s => new ObjectTransforms(s.Editor).ResetRotation(Placed(s)));
-        log.Write("rotation of a camera", static s => { }, static s => new ObjectTransforms(s.Editor).ResetRotation(s.Camera));
+        }, static s => s.Editor.Service<ObjectTransforms>().ResetRotation(Placed(s)));
+        log.Write("rotation of a camera", static s => { }, static s => s.Editor.Service<ObjectTransforms>().ResetRotation(s.Camera));
         log.Write("rotation of a group with a light, in the lighting mode", static s =>
         {
             SelectGroup(s).RotationY = 30.0f;
             s.Editor.Mode = EditorMode.Lighting;
-        }, static s => new ObjectTransforms(s.Editor).ResetRotation((PositionBasedObjectInstance)s.Editor.SelectedObject));
+        }, static s => s.Editor.Service<ObjectTransforms>().ResetRotation((PositionBasedObjectInstance)s.Editor.SelectedObject));
 
-        log.Write("scale of an imported geometry", static s => Place(s, Turned()), static s => new ObjectTransforms(s.Editor).ResetScale(Placed(s)));
-        log.Write("scale of a sphere volume", static s => Place(s, new SphereVolumeInstance { Scale = 3.0f }), static s => new ObjectTransforms(s.Editor).ResetScale(Placed(s)));
-        log.Write("size of a box volume", static s => Place(s, new BoxVolumeInstance { Size = new Vector3(10.0f, 20.0f, 30.0f) }), static s => new ObjectTransforms(s.Editor).ResetScale(Placed(s)));
-        log.Write("scale of a camera", static s => { }, static s => new ObjectTransforms(s.Editor).ResetScale(s.Camera));
+        log.Write("scale of an imported geometry", static s => Place(s, Turned()), static s => s.Editor.Service<ObjectTransforms>().ResetScale(Placed(s)));
+        log.Write("scale of a sphere volume", static s => Place(s, new SphereVolumeInstance { Scale = 3.0f }), static s => s.Editor.Service<ObjectTransforms>().ResetScale(Placed(s)));
+        log.Write("size of a box volume", static s => Place(s, new BoxVolumeInstance { Size = new Vector3(10.0f, 20.0f, 30.0f) }), static s => s.Editor.Service<ObjectTransforms>().ResetScale(Placed(s)));
+        log.Write("scale of a camera", static s => { }, static s => s.Editor.Service<ObjectTransforms>().ResetScale(s.Camera));
 
         log.Verify();
     }
@@ -65,7 +65,7 @@ public sealed class ObjectTransformActionsTests
             {
                 Place(s, Turned());
                 s.Editor.SelectedObject = s.Camera;
-            }, s => new ObjectTransforms(s.Editor).ScaleTo((IScaleable)Placed(s), scale, quantization));
+            }, s => s.Editor.Service<ObjectTransforms>().ScaleTo((IScaleable)Placed(s), scale, quantization));
         }
 
         foreach ((Vector3 size, double quantization) in new[] { (new Vector3(1000.0f, 1300.0f, 700.0f), 512.0), (new Vector3(1000.4f, 0.0f, -700.0f), 0.0), (new Vector3(100.0f, 200.0f, 300.0f), 128.0) })
@@ -74,7 +74,7 @@ public sealed class ObjectTransformActionsTests
             {
                 Place(s, new BoxVolumeInstance());
                 s.Editor.SelectedObject = s.Camera;
-            }, s => new ObjectTransforms(s.Editor).ResizeTo((ISizeable)Placed(s), size, quantization));
+            }, s => s.Editor.Service<ObjectTransforms>().ResizeTo((ISizeable)Placed(s), size, quantization));
         }
 
         log.Verify();
@@ -91,16 +91,16 @@ public sealed class ObjectTransformActionsTests
             ("before the first sector", s_start with { Z = -1.0f }), ("behind the last sector", s_start with { X = 21000.0f })
         })
         {
-            log.Write($"drag {title}", static s => Place(s, new CameraInstance()), s => new ObjectTransforms(s.Editor).MoveTo(Placed(s), target, new Vector3(512.0f, 128.0f, 512.0f), false));
-            log.Write($"drag {title}, over the borders", static s => Place(s, new CameraInstance()), s => new ObjectTransforms(s.Editor).MoveTo(Placed(s), target, Vector3.Zero, true));
+            log.Write($"drag {title}", static s => Place(s, new CameraInstance()), s => s.Editor.Service<ObjectTransforms>().MoveTo(Placed(s), target, new Vector3(512.0f, 128.0f, 512.0f), false));
+            log.Write($"drag {title}, over the borders", static s => Place(s, new CameraInstance()), s => s.Editor.Service<ObjectTransforms>().MoveTo(Placed(s), target, Vector3.Zero, true));
         }
 
-        log.Write("drag of a light in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => new ObjectTransforms(s.Editor).MoveTo(s.Light, new Vector3(6000.0f, 600.0f, 6000.0f), Vector3.Zero, false));
+        log.Write("drag of a light in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<ObjectTransforms>().MoveTo(s.Light, new Vector3(6000.0f, 600.0f, 6000.0f), Vector3.Zero, false));
         log.Write("drag of a group with a light in the lighting mode", static s =>
         {
             SelectGroup(s);
             s.Editor.Mode = EditorMode.Lighting;
-        }, static s => new ObjectTransforms(s.Editor).MoveTo((ObjectGroup)s.Editor.SelectedObject, new Vector3(6000.0f, 600.0f, 6000.0f), Vector3.Zero, false));
+        }, static s => s.Editor.Service<ObjectTransforms>().MoveTo((ObjectGroup)s.Editor.SelectedObject, new Vector3(6000.0f, 600.0f, 6000.0f), Vector3.Zero, false));
 
         log.Write("move by a distance out of the room", static s => { }, static s => ObjectServices.For(s.Editor).Move(s.Camera, new Vector3(-4000.0f, 8.0f, 0.0f)));
 
@@ -110,10 +110,10 @@ public sealed class ObjectTransformActionsTests
             {
                 s.Editor.SelectedObject = s.Light;
                 s.Editor.Mode = mode;
-            }, static s => new ObjectTransforms(s.Editor).MoveToSector(s.Light, s.Room3, new VectorInt2(4, 6)));
+            }, static s => s.Editor.Service<ObjectTransforms>().MoveToSector(s.Light, s.Room3, new VectorInt2(4, 6)));
         }
 
-        log.Write("camera to a sector of another room", static s => { }, static s => new ObjectTransforms(s.Editor).MoveToSector(s.Camera, s.Room3, new VectorInt2(4, 6)));
+        log.Write("camera to a sector of another room", static s => { }, static s => s.Editor.Service<ObjectTransforms>().MoveToSector(s.Camera, s.Room3, new VectorInt2(4, 6)));
 
         log.Write("light to another room, in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => ObjectInteractiveCommands.MoveToRoom(s.Editor, s.Light, s.Room2));
         log.Write("camera to its own room", static s => { }, static s => ObjectInteractiveCommands.MoveToRoom(s.Editor, s.Camera, s.Room1));
@@ -130,9 +130,9 @@ public sealed class ObjectTransformActionsTests
 
         foreach (RotationAxis axis in new[] { RotationAxis.X, RotationAxis.Y, RotationAxis.Roll })
         {
-            log.Write($"drag to 47 degrees, axis {axis}", static s => Place(s, Turned()), s => new ObjectTransforms(s.Editor).TurnTo(Placed(s), axis, 47.0f, 0.0f, false));
-            log.Write($"drag to 47 degrees in steps of 45, axis {axis}", static s => Place(s, Turned()), s => new ObjectTransforms(s.Editor).TurnTo(Placed(s), axis, 47.0f, 45.0f, false));
-            log.Write($"drag of a camera, axis {axis}", static s => { }, s => new ObjectTransforms(s.Editor).TurnTo(s.Camera, axis, 47.0f, 0.0f, false));
+            log.Write($"drag to 47 degrees, axis {axis}", static s => Place(s, Turned()), s => s.Editor.Service<ObjectTransforms>().TurnTo(Placed(s), axis, 47.0f, 0.0f, false));
+            log.Write($"drag to 47 degrees in steps of 45, axis {axis}", static s => Place(s, Turned()), s => s.Editor.Service<ObjectTransforms>().TurnTo(Placed(s), axis, 47.0f, 45.0f, false));
+            log.Write($"drag of a camera, axis {axis}", static s => { }, s => s.Editor.Service<ObjectTransforms>().TurnTo(s.Camera, axis, 47.0f, 0.0f, false));
         }
 
         foreach (ObjectRotationAxis axis in Enum.GetValues<ObjectRotationAxis>())
@@ -168,13 +168,13 @@ public sealed class ObjectTransformActionsTests
     {
         var log = new ActionLog("Objects");
 
-        log.Write("color of a static mesh", static s => Place(s, new StaticInstance()), static s => new ObjectColors(s.Editor).Apply((IColorable)Placed(s), s_red));
+        log.Write("color of a static mesh", static s => Place(s, new StaticInstance()), static s => s.Editor.Service<ObjectColors>().Apply((IColorable)Placed(s), s_red));
         log.Write("color of a group with a light, in the lighting mode", static s =>
         {
             Place(s, new StaticInstance());
             SelectGroup(s, Placed(s));
             s.Editor.Mode = EditorMode.Lighting;
-        }, static s => new ObjectColors(s.Editor).Apply((ObjectGroup)s.Editor.SelectedObject, s_red));
+        }, static s => s.Editor.Service<ObjectColors>().Apply((ObjectGroup)s.Editor.SelectedObject, s_red));
 
         foreach (Vector3? picked in new Vector3?[] { s_red, null })
         {
@@ -198,7 +198,7 @@ public sealed class ObjectTransformActionsTests
         using var services = new DialogServiceScope { PickedColor = picked, TriedColor = s_red };
         Vector3? told = null;
 
-        new ObjectColors(s.Editor).Pick(target, color => told = color, recordUndo);
+        s.Editor.Service<ObjectColors>().Pick(target, color => told = color, recordUndo);
 
         return $"told {told} hidden selection {s.Editor.HiddenSelection}";
     }

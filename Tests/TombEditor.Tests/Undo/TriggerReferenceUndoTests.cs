@@ -32,7 +32,7 @@ public class TriggerReferenceUndoTests
         var byBoth = AddTrigger(scenario.Room1, new TriggerInstance(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.Object, Target = mesh, Timer = mesh, Extra = mesh });
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([mesh]));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([mesh]));
 
         // After the last redo the object and the three triggers are gone.
         Assert.IsNull(mesh.Room);
@@ -66,7 +66,7 @@ public class TriggerReferenceUndoTests
 
         CollectionAssert.AreEqual(new[] { scenario.TriggerInRoom1, first, middle, last }, order);
 
-        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([mesh]));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([mesh]));
         Assert.IsNull(middle.Room);
         CollectionAssert.AreEqual(new[] { scenario.TriggerInRoom1, first, last }, scenario.Room1.Sectors[9, 9].Triggers);
 
@@ -91,7 +91,7 @@ public class TriggerReferenceUndoTests
         var byTimer = AddTrigger(scenario.Room0, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([mesh, camera]));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([mesh, camera]));
 
         Assert.IsNull(both.Room);
         Assert.IsNull(byTimer.Room);
@@ -116,7 +116,7 @@ public class TriggerReferenceUndoTests
         scenario.Editor.UndoManager.ClearAll();
 
         // The object first: deleting it removes the trigger, so the trigger is gone before the delete loop reaches it.
-        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([mesh, trigger]));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([mesh, trigger]));
 
         Assert.IsNull(trigger.Room);
 
@@ -134,7 +134,7 @@ public class TriggerReferenceUndoTests
         var portal = scenario.Room0.Portals.Single();
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([portal, mesh]));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([portal, mesh]));
 
         Assert.IsNull(portal.Room);
         Assert.IsNull(trigger.Room);
@@ -155,7 +155,7 @@ public class TriggerReferenceUndoTests
         scenario.Editor.UndoManager.ClearAll();
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        new ObjectDeletion(scenario.Editor).Delete([mesh]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([mesh]);
         scenario.Editor.UndoManager.Undo();
 
         // An edit that skips the undo stack adds a trigger for the restored object.
@@ -181,7 +181,7 @@ public class TriggerReferenceUndoTests
         scenario.Editor.UndoManager.ClearAll();
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        new ObjectDeletion(scenario.Editor).Delete([mesh]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([mesh]);
         scenario.Editor.UndoManager.Undo();
 
         var late = AddTrigger(scenario.Room1, StaticExtraTrigger(mesh, new RectangleInt2(12, 12, 12, 12)));
@@ -208,7 +208,7 @@ public class TriggerReferenceUndoTests
         var unrelated = AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room1, new RectangleInt2(7, 7, 7, 7)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => new RoomDeletion(scenario.Editor).Delete([scenario.Room2]));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomDeletion>().Delete([scenario.Room2]));
 
         Assert.IsNull(byTimer.Room, "The trigger whose timer is the deleted room stays behind.");
         Assert.IsNull(byExtra.Room, "The trigger whose extra is the deleted room stays behind.");
@@ -230,7 +230,7 @@ public class TriggerReferenceUndoTests
         var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(flip, new RectangleInt2(6, 6, 6, 6)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => new FlipRooms(scenario.Editor).Delete(scenario.Room1));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<FlipRooms>().Delete(scenario.Room1));
 
         Assert.IsNull(trigger.Room);
 
@@ -312,10 +312,10 @@ public class TriggerReferenceUndoTests
         scenario.Editor.UndoManager.ClearAll();
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        new ObjectDeletion(scenario.Editor).Delete([trigger]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([trigger]);
 
         // An edit that has no undo step removes the object that the deleted trigger holds.
-        new ObjectDeletion(scenario.Editor).Delete([mesh], recordUndo: false);
+        scenario.Editor.Service<ObjectDeletion>().Delete([mesh], recordUndo: false);
         scenario.Editor.UndoManager.Undo();
 
         Assert.IsNull(trigger.Room, "The undo brought back a trigger that points at an object that is gone.");
@@ -333,7 +333,7 @@ public class TriggerReferenceUndoTests
         scenario.Editor.UndoManager.ClearAll();
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        new ObjectDeletion(scenario.Editor).Delete([trigger]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([trigger]);
         scenario.Level.DeleteRoom(scenario.Room2);
         scenario.Editor.UndoManager.Undo();
 
@@ -349,7 +349,7 @@ public class TriggerReferenceUndoTests
         var trigger = AddTrigger(scenario.Room3, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([trigger]));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([trigger]));
 
         scenario.Editor.UndoManager.Undo();
 
@@ -361,7 +361,7 @@ public class TriggerReferenceUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        new NewRooms(scenario.Editor).Make(5);
+        scenario.Editor.Service<NewRooms>().Make(5);
 
         AssertTriggerGoesBeforeItsRoom(scenario, scenario.Level.Rooms[5]);
     }
@@ -374,7 +374,7 @@ public class TriggerReferenceUndoTests
 
         scenario.Editor.SelectRoom(scenario.Room2);
 
-        var room = new AdjoiningRooms(scenario.Editor).Make(scenario.Room2, eastWall, PortalDirection.WallPositiveX, false, 12);
+        var room = scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room2, eastWall, PortalDirection.WallPositiveX, false, 12);
 
         Assert.AreSame(room, scenario.Editor.SelectedRoom);
         AssertTriggerGoesBeforeItsRoom(scenario, room);
@@ -409,7 +409,7 @@ public class TriggerReferenceUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        new NewRooms(scenario.Editor).Make(5);
+        scenario.Editor.Service<NewRooms>().Make(5);
 
         var room = scenario.Level.Rooms[5];
 
@@ -426,7 +426,7 @@ public class TriggerReferenceUndoTests
         var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(oldRoom, new RectangleInt2(6, 6, 6, 6)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform(scenario.Editor.SelectedRooms, new RectTransformation { QuadrantRotation = 1 }, _ => true)));
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(scenario.Editor.Service<RoomTransforms>().Transform(scenario.Editor.SelectedRooms, new RectTransformation { QuadrantRotation = 1 }, _ => true)));
 
         // After the last redo the room is a new instance, and the trigger of the untouched room follows it.
         var newRoom = scenario.Level.Rooms[1];
@@ -456,7 +456,7 @@ public class TriggerReferenceUndoTests
         });
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform(scenario.Editor.SelectedRooms, new RectTransformation { MirrorX = true }, _ => true)));
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(scenario.Editor.Service<RoomTransforms>().Transform(scenario.Editor.SelectedRooms, new RectTransformation { MirrorX = true }, _ => true)));
 
         var newRoom = scenario.Level.Rooms[1];
 
@@ -480,7 +480,7 @@ public class TriggerReferenceUndoTests
 
         scenario.Editor.SelectedRooms = [scenario.Room1, scenario.Room2];
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform(scenario.Editor.SelectedRooms, new RectTransformation { QuadrantRotation = 1 }, _ => true)));
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(scenario.Editor.Service<RoomTransforms>().Transform(scenario.Editor.SelectedRooms, new RectTransformation { QuadrantRotation = 1 }, _ => true)));
 
         Assert.AreSame(scenario.Level.Rooms[2], inside.Timer);
         Assert.IsTrue(scenario.Level.Rooms[2]!.ExistsInLevel);
@@ -494,7 +494,7 @@ public class TriggerReferenceUndoTests
         var byFlip = AddTrigger(scenario.Room3, RoomTimerTrigger(flip, new RectangleInt2(6, 6, 6, 6)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform(scenario.Editor.SelectedRooms, new RectTransformation { MirrorX = true }, _ => true)));
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(scenario.Editor.Service<RoomTransforms>().Transform(scenario.Editor.SelectedRooms, new RectTransformation { MirrorX = true }, _ => true)));
 
         var newRoom = scenario.Level.Rooms[1]!;
 

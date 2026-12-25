@@ -18,7 +18,7 @@ public class UndoStackEventTests
                 events.Add(stackEvent);
         };
 
-        new RoomNames(editor).Rename(editor.SelectedRoom, "Entrance");
+        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
 
         // The undo stack holds a reversible step, the redo stack is empty.
         Assert.IsTrue(events[^1].UndoPossible);

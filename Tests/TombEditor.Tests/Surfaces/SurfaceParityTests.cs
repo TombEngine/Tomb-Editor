@@ -68,11 +68,11 @@ public class SurfaceParityTests
         ("a flip room created", static rig =>
         {
             rig.Editor.SelectedRooms = [rig.Handles.Annex];
-            new FlipRooms(rig.Editor).Make(rig.Handles.Annex, 7);
+            rig.Editor.Service<FlipRooms>().Make(rig.Handles.Annex, 7);
         }),
         ("the flip room creation undone", static rig => rig.Editor.UndoManager.Undo()),
         ("the flip room creation redone", static rig => rig.Editor.UndoManager.Redo()),
-        ("the flip room removed", static rig => new FlipRooms(rig.Editor).Delete(rig.Handles.Annex)),
+        ("the flip room removed", static rig => rig.Editor.Service<FlipRooms>().Delete(rig.Handles.Annex)),
         ("objects on the clipboard", static rig => SetClipboard(rig, objects: true)),
         ("sectors on the clipboard", static rig => SetClipboard(rig, sectors: true)),
         ("rooms on the clipboard", static rig => SetClipboard(rig, rooms: true)),

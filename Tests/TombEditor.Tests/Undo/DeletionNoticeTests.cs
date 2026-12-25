@@ -169,8 +169,8 @@ public class DeletionNoticeTests
         scenario.Editor.EditorEventRaised += events.Add;
 
         // What the search window does after its own question named the count.
-        new ObjectDeletion(scenario.Editor).Delete([mesh], recordUndo: false, announceTriggers: false);
-        new RoomDeletion(scenario.Editor).Delete([scenario.Room2], announceTriggers: false);
+        scenario.Editor.Service<ObjectDeletion>().Delete([mesh], recordUndo: false, announceTriggers: false);
+        scenario.Editor.Service<RoomDeletion>().Delete([scenario.Room2], announceTriggers: false);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
     }
@@ -215,7 +215,7 @@ public class DeletionNoticeTests
         AddTrigger(scenario.Room3, StaticExtraTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
         scenario.Editor.EditorEventRaised += events.Add;
 
-        new ObjectDeletion(scenario.Editor).Delete([mesh]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([mesh]);
 
         var message = events.OfType<Editor.MessageEvent>().Single();
 
@@ -233,7 +233,7 @@ public class DeletionNoticeTests
 
         scenario.Editor.EditorEventRaised += events.Add;
 
-        new ObjectDeletion(scenario.Editor).Delete([mesh]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([mesh]);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
     }
@@ -248,7 +248,7 @@ public class DeletionNoticeTests
 
         scenario.Editor.EditorEventRaised += events.Add;
 
-        new ObjectDeletion(scenario.Editor).Delete([mesh, trigger]);
+        scenario.Editor.Service<ObjectDeletion>().Delete([mesh, trigger]);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count(), "The selected trigger is not news to the user.");
     }
@@ -262,7 +262,7 @@ public class DeletionNoticeTests
         AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
         scenario.Editor.EditorEventRaised += events.Add;
 
-        new RoomDeletion(scenario.Editor).Delete([scenario.Room2]);
+        scenario.Editor.Service<RoomDeletion>().Delete([scenario.Room2]);
 
         var message = events.OfType<Editor.MessageEvent>().Single();
 
@@ -278,7 +278,7 @@ public class DeletionNoticeTests
 
         scenario.Editor.EditorEventRaised += events.Add;
 
-        new RoomDeletion(scenario.Editor).Delete([scenario.Room2]);
+        scenario.Editor.Service<RoomDeletion>().Delete([scenario.Room2]);
 
         Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
     }

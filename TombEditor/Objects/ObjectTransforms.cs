@@ -134,7 +134,7 @@ public sealed class ObjectTransforms(Editor editor)
         editor.UndoManager.PushObjectTransformed(instance);
         sourceRoom.RemoveObject(editor.Level, instance);
         editor.ObjectChange(instance, ObjectChangeType.Remove, sourceRoom);
-        new ObjectPlacing(editor).Place(room, sector, instance, relight: false);
+        editor.Service<ObjectPlacing>().Place(room, sector, instance, relight: false);
 
         if (instance is LightInstance)
             editor.UpdateRoomsLighting([sourceRoom, room]);

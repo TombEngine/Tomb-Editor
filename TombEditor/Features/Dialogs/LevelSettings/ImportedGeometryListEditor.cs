@@ -68,7 +68,7 @@ public sealed class ImportedGeometryListEditor(
         settings.ImportedGeometries.AddRange(importInfos.Select(entry => entry.Key));
 
         foreach (var entry in importInfos)
-            rows.Add(new ImportedGeometryRow(settings, entry.Key, new ResourceReplacement(editor)));
+            rows.Add(new ImportedGeometryRow(settings, entry.Key, editor.Service<ResourceReplacement>()));
 
         return rows[^1];
     }

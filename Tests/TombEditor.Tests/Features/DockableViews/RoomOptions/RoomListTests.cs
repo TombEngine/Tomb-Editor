@@ -34,7 +34,7 @@ public class RoomListTests
 
             Assert.IsTrue(rooms > deleted, "The fixture has other rooms.");
 
-            new RoomDeletion(rig.Editor).Delete([first]);
+            rig.Editor.Service<RoomDeletion>().Delete([first]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[0], "The slot stays empty.");
@@ -67,7 +67,7 @@ public class RoomListTests
                     selections.Add(rig.Editor.SelectedRoom);
             };
 
-            new RoomDeletion(rig.Editor).Delete([added]);
+            rig.Editor.Service<RoomDeletion>().Delete([added]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[slot]);
@@ -204,7 +204,7 @@ public class RoomListTests
             SearchableComboBox list = ConnectedList(rig);
             Level level = rig.Editor.Level;
 
-            new RoomDeletion(rig.Editor).Delete([level.Rooms[0]!]);
+            rig.Editor.Service<RoomDeletion>().Delete([level.Rooms[0]!]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[0]);
@@ -251,7 +251,7 @@ public class RoomListTests
                 model.SelectedRoom = model.Rooms[0];
         };
 
-        new RoomDeletion(editor).Delete([level.Rooms[0]!]);
+        editor.Service<RoomDeletion>().Delete([level.Rooms[0]!]);
 
         Assert.IsNull(level.Rooms[0], "The slot stays empty.");
         Assert.AreSame(second, editor.SelectedRoom);

@@ -72,7 +72,7 @@ public sealed class ObjectActionsTests
             (s.Room3.AlternateRoom, s.Room3.AlternateGroup, flip.AlternateBaseRoom, flip.AlternateGroup) = (flip, 0, s.Room3, 0);
         }, static s => ObjectPlacement.Place(s.Editor, new MoveableInstance(), s.Level.Rooms[4], s_sector));
         log.Write("object on a slope, between two sectors, that nothing selects", static s => s.Room1.Sectors[12, 4].SetHeight(SectorVerticalPart.QA, SectorEdge.XnZp, 1024),
-            static s => new ObjectPlacing(s.Editor).Place(s.Room1, new Vector2(12.0f, 4.5f), new SinkInstance(), select: false));
+            static s => s.Editor.Service<ObjectPlacing>().Place(s.Room1, new Vector2(12.0f, 4.5f), new SinkInstance(), select: false));
 
         log.Write("ghost blocks over an area with one and with walls", static s => s.Room1.AddObject(s.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(2, 1) }),
             static s => { CommandRefusedException.ReportOn(s.Editor, () => ObjectServices.For(s.Editor).AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(1, 0, 2, 2)))); });
@@ -99,27 +99,27 @@ public sealed class ObjectActionsTests
             {
                 s.Editor.SelectedObject = s.Light;
                 s.Editor.Mode = mode;
-            }, static s => new ObjectDeletion(s.Editor).Delete([s.Light]));
+            }, static s => s.Editor.Service<ObjectDeletion>().Delete([s.Light]));
             log.Write($"portal, mode {mode}", s =>
             {
                 s.Editor.SelectedObject = s.Room1.Portals.First();
                 s.Editor.Mode = mode;
-            }, static s => new ObjectDeletion(s.Editor).Delete([s.Room1.Portals.First()]));
+            }, static s => s.Editor.Service<ObjectDeletion>().Delete([s.Room1.Portals.First()]));
             log.Write($"portal between flipped rooms, mode {mode}", s =>
             {
                 Flip(s, s.Room0, 4);
                 Flip(s, s.Room1, 5);
                 s.Editor.Mode = mode;
-            }, static s => new ObjectDeletion(s.Editor).Delete([s.Room0.Portals.First()]));
+            }, static s => s.Editor.Service<ObjectDeletion>().Delete([s.Room0.Portals.First()]));
         }
 
-        log.Write("camera with its triggers", static s => { }, static s => new ObjectDeletion(s.Editor).Delete([s.Camera]));
-        log.Write("camera and one of its triggers", static s => { }, static s => new ObjectDeletion(s.Editor).Delete([s.Camera, s.TriggerInRoom1]));
-        log.Write("camera with its triggers, announced by the caller", static s => { }, static s => new ObjectDeletion(s.Editor).Delete([s.Camera], announceTriggers: false));
-        log.Write("camera without an undo step", static s => { }, static s => new ObjectDeletion(s.Editor).Delete([s.Camera], recordUndo: false));
-        log.Write("trigger", static s => s.Editor.SelectedObject = s.TriggerInRoom1, static s => new ObjectDeletion(s.Editor).Delete([s.TriggerInRoom1]));
-        log.Write("selected group", static s => s.Editor.SelectedObject = new ObjectGroup([s.Camera, s.Light]), static s => new ObjectDeletion(s.Editor).Delete([s.Editor.SelectedObject]));
-        log.Write("nothing", static s => { }, static s => new ObjectDeletion(s.Editor).Delete([]));
+        log.Write("camera with its triggers", static s => { }, static s => s.Editor.Service<ObjectDeletion>().Delete([s.Camera]));
+        log.Write("camera and one of its triggers", static s => { }, static s => s.Editor.Service<ObjectDeletion>().Delete([s.Camera, s.TriggerInRoom1]));
+        log.Write("camera with its triggers, announced by the caller", static s => { }, static s => s.Editor.Service<ObjectDeletion>().Delete([s.Camera], announceTriggers: false));
+        log.Write("camera without an undo step", static s => { }, static s => s.Editor.Service<ObjectDeletion>().Delete([s.Camera], recordUndo: false));
+        log.Write("trigger", static s => s.Editor.SelectedObject = s.TriggerInRoom1, static s => s.Editor.Service<ObjectDeletion>().Delete([s.TriggerInRoom1]));
+        log.Write("selected group", static s => s.Editor.SelectedObject = new ObjectGroup([s.Camera, s.Light]), static s => s.Editor.Service<ObjectDeletion>().Delete([s.Editor.SelectedObject]));
+        log.Write("nothing", static s => { }, static s => s.Editor.Service<ObjectDeletion>().Delete([]));
 
         log.Write("objects that no wad has", static s =>
         {

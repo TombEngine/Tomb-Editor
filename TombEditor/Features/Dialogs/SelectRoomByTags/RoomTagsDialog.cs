@@ -24,6 +24,6 @@ internal static class RoomTagsDialog
 
         string[] tags = viewModel.TagSearchText.Split(' ');
 
-        new MatchingRooms(editor).Select(room => RoomTags.Match(room.Properties.Tags, tags, viewModel.FindAllTags));
+        editor.Service<MatchingRooms>().Select(room => RoomTags.Match(room.Properties.Tags, tags, viewModel.FindAllTags));
     }
 }

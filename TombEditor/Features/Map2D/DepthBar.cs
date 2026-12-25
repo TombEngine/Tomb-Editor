@@ -293,7 +293,7 @@ namespace TombEditor.Features.Map2D
 
                         bool wasLocked = roomsToMove.Any(static room => room.Properties.Locked);
 
-                        if (new LockedRooms(_editor).StopMove(roomsToMove, AskToUnlock ?? (static question => RoomInteractiveCommands.AskToUnlock(WPFUtils.GetWindowOwner(), question))))
+                        if (_editor.Service<LockedRooms>().StopMove(roomsToMove, AskToUnlock ?? (static question => RoomInteractiveCommands.AskToUnlock(WPFUtils.GetWindowOwner(), question))))
                         {
                             _roomsToMove = null;
                             _selectionMode = SelectionMode.None;
@@ -367,7 +367,7 @@ namespace TombEditor.Features.Map2D
                     if (delta != 0)
                     {
                         _overallDelta += delta;
-                        new RoomMoves(_editor).Move(_roomsToMove, new VectorInt3(0, Clicks.ToWorld(delta), 0));
+                        _editor.Service<RoomMoves>().Move(_roomsToMove, new VectorInt3(0, Clicks.ToWorld(delta), 0));
                     }
                     break;
             }

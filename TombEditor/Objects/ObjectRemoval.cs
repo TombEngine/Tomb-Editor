@@ -16,7 +16,7 @@ public sealed class ObjectRemoval(ILevelDocument document, Action<Room> relight,
     /// <summary>Initializes a new instance of the <see cref="ObjectRemoval"/> class for the level of an editor.</summary>
     /// <param name="editor">The editor.</param>
     public ObjectRemoval(Editor editor)
-        : this(editor.Service<ILevelDocument>(), editor.UpdateRoomLighting, new RoomRebuild(editor).Rebuild)
+        : this(editor.Service<ILevelDocument>(), editor.UpdateRoomLighting, editor.Service<RoomRebuild>().Rebuild)
     { }
 
     /// <summary>Removes an object.</summary>

@@ -118,7 +118,7 @@ internal sealed class RoomStructureScenario : IDisposable
     /// </summary>
     public Room AddFlipRoomWithoutTriggers(Room room, short group = 1)
     {
-        new FlipRooms(Editor).Make(room, group);
+        Editor.Service<FlipRooms>().Make(room, group);
 
         var flip = room.AlternateRoom ?? throw new InvalidOperationException("The flip room was not created.");
 

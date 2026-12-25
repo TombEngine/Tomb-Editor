@@ -85,7 +85,7 @@ public class ClipboardDataTests
 
         var pasted = (TriggerInstance)clipboard.MergeGetSingleObject(editor);
 
-        new TriggerPlacing(editor).Place(editor.SelectedRoom, new RectangleInt2(2, 2, 3, 3), [pasted]);
+        editor.Service<TriggerPlacing>().Place(editor.SelectedRoom, new RectangleInt2(2, 2, 3, 3), [pasted]);
 
         Assert.AreEqual(TriggerTargetType.FlyByCamera, pasted.TargetType);
         Assert.IsNull(pasted.Target);

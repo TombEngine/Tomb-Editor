@@ -214,7 +214,7 @@ public sealed class SectorServices : ISectorServices
         MovedSectorsFinder? moved = FindMoved(room, region, touched);
 
         if (Record(touched, () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight), triangles).Count > 0)
-            new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
+            _editor.Current.Service<RoomRebuild>().RebuildArea(room, region.Bounds);
 
         return Result(arguments.Room, region, arguments.Cells) with { AlsoMoved = moved?.Find(), NewTriangles = triangles.Made };
     }
@@ -344,7 +344,7 @@ public sealed class SectorServices : ISectorServices
         if (candidates.Count != 1)
             throw new CommandRefusedException(PortalNoCandidatesMessage, PopupType.Error);
 
-        new RoomPortals(_editor.Current).Create(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
+        _editor.Current.Service<RoomPortals>().Create(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -458,7 +458,7 @@ public sealed class SectorServices : ISectorServices
     private void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, TriangleGuard triangles, bool oppositeDiagonalCorner = false,
         bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
     {
-        var rebuild = new RoomRebuild(_editor.Current);
+        var rebuild = _editor.Current.Service<RoomRebuild>();
 
         if (disableUndo)
         {
@@ -496,7 +496,7 @@ public sealed class SectorServices : ISectorServices
         if (Record([room], edit, triangles ?? TriangleGuard.None).Count == 0)
             return false;
 
-        new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
+        _editor.Current.Service<RoomRebuild>().RebuildArea(room, region.Bounds);
         return true;
     }
 

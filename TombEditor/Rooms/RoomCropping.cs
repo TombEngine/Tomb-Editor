@@ -30,7 +30,7 @@ public sealed class RoomCropping(Editor editor)
 
         room.Resize(editor.Level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor);
         Room.FixupNeighborPortals(editor.Level, [room], [room], ref changed);
-        Parallel.ForEach(changed, new RoomRebuild(editor).Rebuild);
+        Parallel.ForEach(changed, editor.Service<RoomRebuild>().Rebuild);
 
         if ((editor.SelectedRoom == room || editor.SelectedRoom == room.AlternateOpposite) && editor.SelectedSectors.Valid)
             KeepSelectedSectors(area);

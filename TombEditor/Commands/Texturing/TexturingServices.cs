@@ -292,7 +292,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         int frames = Level.Settings.AnimatedTextureSets.Sum(set => set.Frames.Count(frame => frame.Texture == texture));
 
         CommandResources.EnsureNoChangePending(Current);
-        new LevelTextureFiles(Current).Remove(texture);
+        Current.Service<LevelTextureFiles>().Remove(texture);
 
         return new RemoveTextureResult(name, faces, frames, levelInfo.ListTextures().Fingerprint);
     }

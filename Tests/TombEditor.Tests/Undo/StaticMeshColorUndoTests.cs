@@ -96,7 +96,7 @@ public class StaticMeshColorUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;
 
-        new RoomNames(editor).Rename(room, "Entrance");
+        editor.Service<RoomNames>().Rename(room, "Entrance");
         editor.UndoManager.Undo();
 
         editor.UndoManager.PushObjectPropertiesChanged([]);

@@ -55,7 +55,7 @@ public class WpfLightingRegressionTests
         var light = AddLight(editor);
         editor.SelectedObject = light;
 
-        new LightEdits(editor).Set(light, false, static (current, value) => current.IsDynamicallyUsed == value,
+        editor.Service<LightEdits>().Set(light, false, static (current, value) => current.IsDynamicallyUsed == value,
             static (current, value) => current.IsDynamicallyUsed = value, relight: false);
 
         Assert.IsFalse(light.IsDynamicallyUsed);
