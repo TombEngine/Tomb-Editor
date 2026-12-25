@@ -21,6 +21,7 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services;
@@ -36,6 +37,13 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class TombEditorCompositionTests
 {
+    // The namespaces of the classes that change a level.
+    private static readonly HashSet<string?> s_editNamespaces =
+    [
+        "TombEditor.Rooms", "TombEditor.SectorEditing", "TombEditor.Triggers", "TombEditor.Lights", "TombEditor.Objects", "TombEditor.Commands.Objects", "TombEditor.Texturing",
+        "TombEditor.LevelResources"
+    ];
+
     [TestMethod]
     public void TheContainerBuilds_AndTheHostAndTheFocusProbeResolveOnTheUserInterfaceThread()
     {
@@ -175,6 +183,51 @@ public class TombEditorCompositionTests
         Assert.IsFalse(services.Any(descriptor => descriptor.ServiceType == typeof(Editor) || views.Contains(descriptor.ServiceType)), "The editor is read from the accessor, never registered.");
         Assert.IsFalse(services.Any(static descriptor => descriptor.ImplementationInstance is Editor));
         Assert.IsFalse(services.Any(static descriptor => descriptor.ImplementationType == typeof(Editor)));
+    }
+
+    [TestMethod]
+    public void EveryLevelHasEditClassesOfItsOwn_AndTheEditorOutlivesThem()
+    {
+        var services = new ServiceCollection();
+        ISettings settings = TestSettings.Quiet();
+
+        services.AddSingleton(settings);
+        services.AddTombEditorState();
+
+        using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        Editor? previous = Editor.Instance;
+        using var editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(), EditorServices.From(provider));
+
+        try
+        {
+            Type[] edits = [.. services.Where(static service => service.Lifetime == ServiceLifetime.Scoped).Select(static service => service.ServiceType).Where(TakesOnlyTheEditor)];
+
+            object[] MakeAll()
+                => [.. edits.Select(edit => provider.GetRequiredService<ILevelSessionHost>().Current!.Services.GetRequiredService(edit))];
+
+            object[] first = MakeAll();
+            var heard = new List<IEditorEvent>();
+
+            editor.Level = Level.CreateSimpleLevel();
+            editor.EditorEventRaised += heard.Add;
+            object[] second = MakeAll();
+            editor.RoomListChange();
+
+            CollectionAssert.AreEquivalent(
+                typeof(Editor).Assembly.GetTypes().Where(static type => s_editNamespaces.Contains(type.Namespace) && TakesOnlyTheEditor(type)).ToArray(),
+                edits,
+                "Every class of the edits is registered in the file of its area in Composition.");
+            Assert.IsFalse(first.Concat(second).Any(static edit => edit is Editor));
+            Assert.IsFalse(first.Intersect(second).Any(), "A class of the level before would edit that level.");
+            Assert.IsTrue(heard.OfType<Editor.RoomListChangedEvent>().Any(), "The end of the first level did not end the editor.");
+        }
+        finally
+        {
+            Editor.Instance = previous;
+        }
+
+        static bool TakesOnlyTheEditor(Type type)
+            => type.GetConstructors().Any(static constructor => constructor.GetParameters() is [{ } parameter] && parameter.ParameterType == typeof(Editor));
     }
 
     [TestMethod]

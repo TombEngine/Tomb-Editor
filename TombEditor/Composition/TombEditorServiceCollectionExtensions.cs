@@ -144,7 +144,14 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorUndo()
             .AddTombEditorStatistics()
             .AddTombEditorLighting()
-            .AddTombEditorSettingsAnnouncer();
+            .AddTombEditorSettingsAnnouncer()
+            .AddTombEditorRooms()
+            .AddTombEditorSectorEditing()
+            .AddTombEditorTriggers()
+            .AddTombEditorLights()
+            .AddTombEditorObjects()
+            .AddTombEditorTexturing()
+            .AddTombEditorLevelResources();
     }
 
     /// <summary>

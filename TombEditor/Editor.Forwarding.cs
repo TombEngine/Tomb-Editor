@@ -488,6 +488,8 @@ public partial class Editor
     // Binds the forwarders to the services of the session, before the host announces what differs from the session before: who hears a difference reads the new state here.
     private void TakeSession()
     {
+        Service<EditorSlot>().Bind(this);
+
         _document = Service<ILevelDocument>();
         _files = Service<LevelFileWatcher>();
         _selection = Service<ISelectionService>();
