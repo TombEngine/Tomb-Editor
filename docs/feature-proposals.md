@@ -229,6 +229,14 @@ From the open issues and from what is missing next to the ideas above.
 - **Another object as a reference in the animation editor** (#1295). Medium.
 - **Pathfinding boxes in the 3D view** (#884). The preview data exists for agents; the drawing is missing. Medium.
 
+**Later, the gizmo of Tomb Editor and WadTool.** Both change how it feels for everybody, so they wait on purpose.
+
+- **The same size on the screen from any distance.** Today it has a fixed size in the level and shrinks with the distance, so it is hard to grab from
+  far away. Small to medium: `Size` in `BaseGizmo` and its users, the tolerance of the picking, and the settings for its size, which are
+  in units of the level.
+- **Moving along two axes at once**, with a small square between two arrows, for example to drag an object over the floor. Medium: new modes in
+  `BaseGizmo`, drawing, picking and the snapping for two axes.
+
 **After the refactor of `Room`:**
 
 - **Linked rooms** (#1105): rooms that are always drawn together. Needs the engine too.
