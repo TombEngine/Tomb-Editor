@@ -1,6 +1,7 @@
 #nullable enable
 
 using NLog;
+using TombEditor.LevelFiles;
 using TombLib.Utils;
 
 namespace TombEditor.BatchBuild;
@@ -51,13 +52,7 @@ public sealed class BatchProgressReporter : IProgressReporter
     /// <inheritdoc/>
     public void RaiseDialog(IDialogDescription description)
     {
-        string message = description switch
-        {
-            DialogDescriptonTextureUnloadable texture => $"The texture '{texture.Texture.Path}' could not be loaded: {texture.Texture.LoadException?.Message}",
-            DialogDescriptonWadUnloadable wad => $"The wad '{wad.Wad.Path}' could not be loaded: {wad.Wad.LoadException?.Message}",
-            DialogDescriptonSoundsCatalogUnloadable sounds => $"The sound catalog '{sounds.Sounds.Path}' could not be loaded: {sounds.Sounds.LoadException?.Message}",
-            _ => "A resource of the level could not be loaded."
-        };
+        string message = UnloadableResource.Describe(description);
 
         Logger.Warn(message);
         _report.Warn(_index, message);

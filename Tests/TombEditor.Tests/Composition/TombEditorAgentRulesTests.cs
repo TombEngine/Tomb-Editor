@@ -31,6 +31,7 @@ using TombEditor.Commands.Texturing;
 using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.Triggers;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -95,7 +96,8 @@ public class TombEditorAgentRulesTests
     private static readonly Dictionary<string, string> s_replaceTheLevel = new(StringComparer.Ordinal)
     {
         [LevelFileCommandIds.New] = "the new level replaces the level of the user",
-        [LevelFileCommandIds.Open] = "the opened level replaces the level of the user"
+        [LevelFileCommandIds.Open] = "the opened level replaces the level of the user",
+        [LevelFileCommandIds.Import] = "the imported level replaces the level of the user"
     };
 
     // The files that the runs of the level file cores write and read.
@@ -627,6 +629,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(SectorCommandIds.JoinHalves, (Characterization.Selection.InSectors, static (editor, _) => DetachFloorHalvesToJoin(editor)));
         runs.TryAdd(LevelFileCommandIds.New, (Characterization.Selection.InRoom, (_, _) => "{\"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Open, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
+        runs.TryAdd(LevelFileCommandIds.Import, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteOldLevelFile()) + ", \"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Save, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
         runs.TryAdd(LevelBuildCommandIds.Compile, (Characterization.Selection.InRoom, static (editor, _) => NoCompile(editor)));
         runs.TryAdd(LevelBuildCommandIds.Play, (Characterization.Selection.InRoom, static (editor, _) => NoPlay(editor)));
@@ -687,6 +690,15 @@ public class TombEditorAgentRulesTests
         Directory.CreateDirectory(s_files);
 
         return Path.Combine(s_files, Guid.NewGuid().ToString("N") + ".prj2");
+    }
+
+    private static string WriteOldLevelFile()
+    {
+        string path = Path.ChangeExtension(NewLevelFilePath(), ".prj");
+
+        OldLevelFile.Write(path);
+
+        return path;
     }
 
     // A level file of one room for the runs of level.open.

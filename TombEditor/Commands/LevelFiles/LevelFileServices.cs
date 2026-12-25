@@ -13,12 +13,13 @@ using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The cores of the Level files group (<see cref="ILevelFileServices"/>), and the steps that New, Open and Save of the menu run after their dialogs (<see cref="CreateLevel"/>,
-/// <see cref="Install"/> and <see cref="WriteTo"/>), so an agent and the user reach a level file by the same path. The service holds no state: it reads the editor when a method runs.
+/// The cores of the Level files group (<see cref="ILevelFileServices"/>), and the steps that New, Open, Import and Save of the menu run after their dialogs (<see cref="CreateLevel"/>,
+/// <see cref="Install"/>, <see cref="InstallImported"/> and <see cref="WriteTo"/>), so an agent and the user reach a level file by the same path. The service holds no state: it reads the editor when a method runs.
 /// </summary>
 /// <param name="editor">Gives the editor whose level the methods replace and save.</param>
 /// <param name="recent">The recent files of the user, which an opened level and a level saved to a new file join.</param>
@@ -26,6 +27,9 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
 {
     /// <summary>The extension of a level file of the editor, with its dot.</summary>
     public const string Extension = ".prj2";
+
+    /// <summary>The extension of a level file of the original level editor, with its dot.</summary>
+    public const string OldExtension = ".prj";
 
     /// <summary>Why a level of a newer version of the editor cannot be saved.</summary>
     public const string ReadOnlyMessage = "Project is in read-only mode because it was created in newer version of Tomb Editor.\nUse newest Tomb Editor version to edit and save this project.";
@@ -54,6 +58,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         + "or run the command again with replaceChangedFile only after the user agreed to lose what is in the file.";
 
     private const string FileDescription = "level file";
+    private const string OldFileDescription = "old level file";
 
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -105,6 +110,19 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
 
         IReadOnlyList<string> warnings = Install(level, fullPath);
         return level.RepairMessage is { } repair ? [.. warnings, repair] : warnings;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Import(string? path, bool discardUnsavedChanges)
+    {
+        string fullPath = AgentFilePaths.RequireExistingFile(path, OldFileDescription, OldExtension);
+
+        RequireCanReplaceLevel(discardUnsavedChanges);
+
+        var warnings = new ImportWarnings();
+
+        InstallImported(LoadOld(fullPath, warnings));
+        return warnings.ToList();
     }
 
     /// <inheritdoc />
@@ -160,9 +178,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     {
         Editor current = Current;
 
-        foreach (Room room in level.ExistingRooms)
-            room.RebuildLighting(current.Settings.Get(ViewportSettings.HighQualityLightPreview));
-
+        BuildLighting(level);
         recent.Add(path);
 
         current.Level = level;
@@ -173,6 +189,18 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
             return [NewerVersionWarning];
 
         return level.HasDamagedData ? [DamagedWarning] : [];
+    }
+
+    /// <summary>
+    /// Makes a level that was imported from a file of the original level editor the level of the editor, with its lighting built. This is the step of Import of the menu after the file was read.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    public void InstallImported(Level level)
+    {
+        BuildLighting(level);
+
+        Current.Level = level;
+        GC.Collect(); // Clean up memory
     }
 
     /// <summary>
@@ -225,7 +253,15 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         current.HasUnsavedChanges = false;
     }
 
-    // The rule of the question of New and Open of the menu: unsaved changes would be lost, except in a read-only level, which cannot be saved anyway.
+    private void BuildLighting(Level level)
+    {
+        bool isHighQuality = Current.Settings.Get(ViewportSettings.HighQualityLightPreview);
+
+        foreach (Room room in level.ExistingRooms)
+            room.RebuildLighting(isHighQuality);
+    }
+
+    // The rule of the question of New, Open and Import of the menu: unsaved changes would be lost, except in a read-only level, which cannot be saved anyway.
     private void RequireCanReplaceLevel(bool discardUnsavedChanges)
     {
         Editor current = Current;
@@ -240,13 +276,24 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
             throw new CommandRefusedException("The file \"" + file + "\"" + ChangedFileMessage, PopupType.Warning);
     }
 
-    // An agent's level.open cannot be cancelled and holds the UI thread for the whole load: the level-file commands are synchronous, and the loader is not safe off the UI thread
+    // An agent's level.open and level.import cannot be cancelled and hold the UI thread for the whole load: the level-file commands are synchronous, and the loader is not safe off the UI thread
     // on the agent path. The menu loads in the progress dialog on a worker thread instead.
     private static Level Load(string fullPath)
+        => Read(fullPath, () => Prj2Loader.LoadFromPrj2(fullPath, new ProgressReporterSimple(), CancellationToken.None, new Prj2Loader.Settings()));
+
+    private Level LoadOld(string fullPath, ImportWarnings warnings)
+    {
+        ISettings settings = Current.Settings;
+
+        return Read(fullPath, () => PrjLoader.LoadFromPrj(
+            fullPath, string.Empty, settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport), settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport), warnings, CancellationToken.None));
+    }
+
+    private static Level Read(string fullPath, Func<Level> read)
     {
         try
         {
-            return Prj2Loader.LoadFromPrj2(fullPath, new ProgressReporterSimple(), CancellationToken.None, new Prj2Loader.Settings());
+            return read();
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {

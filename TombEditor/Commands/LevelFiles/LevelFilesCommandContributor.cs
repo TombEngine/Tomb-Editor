@@ -12,13 +12,13 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The Level files command group: the Actions <c>level.new</c>, <c>level.open</c> and <c>level.save</c> (<see cref="ILevelFileServices"/>), which reach the level file without a dialog and
+/// The Level files command group: the Actions <c>level.new</c>, <c>level.open</c>, <c>level.import</c> and <c>level.save</c> (<see cref="ILevelFileServices"/>), which reach the level file without a dialog and
 /// answer the level after the command as <c>level.summary</c> gives it, and, under their interactive ids (Interactive wrappers), the interactive commands of the type <see cref="CommandType.File"/>
-/// (<see cref="LevelFileInteractiveCommands"/>) but the three that build the level, which the Level build group claims. New, Open, Save and Save as of the menu ask their questions, and after
+/// (<see cref="LevelFileInteractiveCommands"/>) but the three that build the level, which the Level build group claims. New, Open, Import, Save and Save as of the menu ask their questions, and after
 /// their dialogs they run the same steps as these cores (<see cref="LevelFileServices"/>).
 /// </summary>
 /// <remarks>
-/// None of the three is an undo step: a new or opened level ends the undo history of the old one, and a save changes no level data.
+/// None of the four is an undo step: a new, opened or imported level ends the undo history of the old one, and a save changes no level data.
 /// </remarks>
 /// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -46,6 +46,7 @@ public sealed class LevelFilesCommandContributor(
     {
         yield return Core<NewLevelArguments, LevelFileResult>(LevelFileCommandIds.New, "LevelFiles.New", New);
         yield return Core<OpenLevelArguments, LevelFileResult>(LevelFileCommandIds.Open, "LevelFiles.Open", Open);
+        yield return Core<ImportLevelArguments, LevelFileResult>(LevelFileCommandIds.Import, "LevelFiles.Import", Import);
         yield return Core<SaveLevelArguments, LevelFileResult>(LevelFileCommandIds.Save, "LevelFiles.Save", Save);
     }
 
@@ -59,6 +60,13 @@ public sealed class LevelFilesCommandContributor(
     private LevelFileResult Open(OpenLevelArguments arguments)
     {
         IReadOnlyList<string> warnings = files.Open(arguments.Path, arguments.DiscardUnsavedChanges);
+
+        return new LevelFileResult(levelInfo.Summary(), warnings);
+    }
+
+    private LevelFileResult Import(ImportLevelArguments arguments)
+    {
+        IReadOnlyList<string> warnings = files.Import(arguments.Path, arguments.DiscardUnsavedChanges);
 
         return new LevelFileResult(levelInfo.Summary(), warnings);
     }

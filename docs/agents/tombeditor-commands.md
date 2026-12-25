@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, and angles are in degrees. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors), how a room changes during the game (a flip map, which needs no script), when to write a script and when the engine does it already, and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, and angles are in degrees. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors), how a room changes during the game (a flip map, which needs no script), when to write a script and when the engine does it already, and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.import, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new, level.open and level.import (for the .prj files of the original level editor) replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.open, level.import and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -25,6 +25,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`textures.list`](#textureslist) | Query | runs | List textures |
 | [`level.new`](#levelnew) | Action | asks | New level |
 | [`level.open`](#levelopen) | Action | asks | Open level |
+| [`level.import`](#levelimport) | Action | asks | Import old level |
 | [`level.save`](#levelsave) | Action | asks | Save level |
 | [`level.compile`](#levelcompile) | Action | asks | Compile level |
 | [`level.compile-log`](#levelcompile-log) | Query | runs | Read the compile log |
@@ -624,7 +625,7 @@ Replaces the level with a new level of one empty room, of the given game version
 | `level.defaultAmbientLight.b` | number | The blue component, from 0; 1 is the full color. |
 | `level.defaultLightQuality` | one of: default, low, medium, high | The light quality of the lights whose quality is default: low, medium or high. |
 | `level.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
-| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write; empty when there are none. |
+| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write, or a file of an imported level that was not found; empty when there are none. |
 
 ### `level.open`
 
@@ -679,7 +680,62 @@ Opens a Tomb Editor level file (.prj2) by its full path in place of the level, a
 | `level.defaultAmbientLight.b` | number | The blue component, from 0; 1 is the full color. |
 | `level.defaultLightQuality` | one of: default, low, medium, high | The light quality of the lights whose quality is default: low, medium or high. |
 | `level.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
-| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write; empty when there are none. |
+| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write, or a file of an imported level that was not found; empty when there are none. |
+
+### `level.import`
+
+**Import old level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Imports a level file of the original level editor (.prj) by its full path in place of the level, with the import settings of the options, without a dialog. Its texture, wad and sounds are looked for around the file; the warnings name each one that was not found, and the level opens without it. The imported level is not written yet: it belongs to a .prj2 file of the same name beside the old file, which level.save writes, so for many levels run level.import and then level.save for each. The old file is not changed. It ends the undo history of the old level and cannot be undone. It is refused while the level has unsaved changes, unless discardUnsavedChanges is given: ask the user first. Answers the imported level as level.summary does.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the level file of the original level editor (.prj) to import. Its texture, wad and sounds are looked for around it. |
+| `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the level that the import replaces. Without it the command is refused while the level has unsaved changes. Ask the user first: save the level with level.save, or give this only after the user agreed to lose the changes. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `level` | object | The level after the command, as level.summary answers it; its paths give the level file. |
+| `level.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
+| `level.unsavedChanges` | boolean | Whether the level has changes that are not saved. |
+| `level.rooms` | integer | The number of rooms, flip rooms included (rooms.list lists them). |
+| `level.maxRooms` | integer | The number of room slots of the level; a level cannot have more rooms. |
+| `level.flipGroups` | array of integer | The numbers of the flip groups that the flip rooms use, from the lowest. |
+| `level.laraRoom` | integer or null | The slot of the room that holds Lara, or null when the level has no Lara object. |
+| `level.objects` | array of object | The number of objects of each kind in all the rooms, by kind; a kind that the level lacks is left out. |
+| `level.objects[].kind` | string | The kind of object, as objects.list names it: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `level.objects[].count` | integer | The number of objects of the kind in all the rooms, flip rooms included. |
+| `level.paths` | object | The paths of the level and of its game, made absolute. |
+| `level.paths.level` | string or null | The level file (.prj2), or null when the level was never saved. |
+| `level.paths.gameDirectory` | string or null | The folder of the game. |
+| `level.paths.gameLevel` | string or null | The file that the compile writes. |
+| `level.paths.gameExecutable` | string or null | The executable of the game, which a play test starts. |
+| `level.paths.scriptDirectory` | string or null | The folder of the scripts of the game. |
+| `level.paths.luaScript` | string or null | The Lua script of the level (Tomb Engine), or null for another engine. |
+| `level.wads` | array of object | The wads of the level, at most 200, in the order in which they are searched for an object. |
+| `level.wads[].index` | integer | The index of the file in its list, from 0. |
+| `level.wads[].path` | string | The path as the level stores it; it can be relative to the level or hold variables such as $(LevelDirectory). |
+| `level.wads[].loaded` | boolean | Whether the file is loaded. |
+| `level.wads[].error` | string or null | Why the file could not be loaded, or null. |
+| `level.moreWads` | integer | The number of wads after the 200 listed. |
+| `level.soundCatalogs` | array of (same shape as level.wads[]) | The sound catalogs of the level, at most 200. |
+| `level.moreSoundCatalogs` | integer | The number of sound catalogs after the 200 listed. |
+| `level.textures` | integer | The number of level textures (textures.list lists them). |
+| `level.animatedTextureSets` | integer | The number of animated texture sets (textures.list lists them). |
+| `level.importedGeometries` | integer | The number of imported geometry models of the level. |
+| `level.volumeEventSets` | integer | The number of volume event sets (eventSets.list lists them). |
+| `level.globalEventSets` | integer | The number of global event sets (eventSets.list lists them). |
+| `level.defaultAmbientLight` | object | The ambient light that new rooms get, each component from 0 to 2 where 1 is normal brightness. |
+| `level.defaultAmbientLight.r` | number | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
+| `level.defaultAmbientLight.g` | number | The green component, from 0; 1 is the full color. |
+| `level.defaultAmbientLight.b` | number | The blue component, from 0; 1 is the full color. |
+| `level.defaultLightQuality` | one of: default, low, medium, high | The light quality of the lights whose quality is default: low, medium or high. |
+| `level.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write, or a file of an imported level that was not found; empty when there are none. |
 
 ### `level.save`
 
@@ -735,7 +791,7 @@ Saves the level to its own file, or with a full path to another .prj2 file, whic
 | `level.defaultAmbientLight.b` | number | The blue component, from 0; 1 is the full color. |
 | `level.defaultLightQuality` | one of: default, low, medium, high | The light quality of the lights whose quality is default: low, medium or high. |
 | `level.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
-| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write; empty when there are none. |
+| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write, or a file of an imported level that was not found; empty when there are none. |
 
 ## Level build
 

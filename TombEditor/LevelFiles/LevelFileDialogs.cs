@@ -163,14 +163,8 @@ internal sealed class LevelFileDialogs(Editor editor, IWindowOwner? owner)
         bool isImported = Run("Import PRJ", false, false, (progress, cancellation) => level = PrjLoader.LoadFromPrj(
             options.PrjPath, options.SoundsPath, options.RespectMousepatchOnFlybyHandling, options.UseHalfPixelCorrection, progress, cancellation));
 
-        if (!isImported || level is null)
-            return;
-
-        foreach (Room room in level.ExistingRooms)
-            room.RebuildLighting(editor.Settings.Get(ViewportSettings.HighQualityLightPreview));
-
-        editor.Level = level;
-        GC.Collect(); // Clean up memory
+        if (isImported && level is not null)
+            _files.InstallImported(level);
     }
 
     /// <summary>Writes a copy of a level that the user chooses for the Tomb Engine, and opens the copy.</summary>
