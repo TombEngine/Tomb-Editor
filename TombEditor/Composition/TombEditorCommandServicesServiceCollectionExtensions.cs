@@ -14,6 +14,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
+using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Playability;
@@ -85,6 +86,11 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         // The textures and the settings of the level.
         services.TryAddScoped<ILevelSetupServices, LevelSetupServices>();
         services.TryAddScoped<ITexturingServices, TexturingServices>();
+
+        // What an agent shows the user, and the picture that an agent looks at. A caller that has no view registers a graphics device source of its own.
+        services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
+        services.TryAddScoped<ILookServices, LookServices>();
+        services.TryAddScoped<INavigationServices, NavigationServices>();
         services.TryAddScoped<ObjectEdits>();
         services.TryAddScoped<ObjectLookup>();
         services.TryAddScoped<ObjectProperties>();

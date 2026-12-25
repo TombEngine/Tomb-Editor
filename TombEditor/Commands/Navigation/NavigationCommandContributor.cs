@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Navigation;
@@ -15,13 +16,13 @@ namespace TombEditor.Commands.Navigation;
 /// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores, of the level that is open when a command runs.</param>
-/// <param name="look">The core of the look.</param>
+/// <param name="look">The core of the look, of the same level.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
 public sealed class NavigationCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    INavigationServices services,
-    ILookServices look,
+    ICurrent<INavigationServices> services,
+    ICurrent<ILookServices> look,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None.Including("Search", "WidenHalfSelection"), runner, states, text)
 {
@@ -34,14 +35,14 @@ public sealed class NavigationCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<FocusArguments, FocusResult>(NavigationCommandIds.Focus, "Navigation.Focus", services.Focus);
-        yield return Query<SelectionResult>(NavigationCommandIds.Selection, "Navigation.Selection", services.Selection);
+        yield return Core<FocusArguments, FocusResult>(NavigationCommandIds.Focus, "Navigation.Focus", arguments => services.Value.Focus(arguments));
+        yield return Query<SelectionResult>(NavigationCommandIds.Selection, "Navigation.Selection", () => services.Value.Selection());
         yield return Query<LookArguments, LookResult>(NavigationCommandIds.Look, "Navigation.Look", Look);
     }
 
     private LookResult Look(LookArguments arguments, CommandContext context)
     {
-        LookAnswer answer = look.Look(arguments);
+        LookAnswer answer = look.Value.Look(arguments);
 
         context.Attach(answer.Result.Image, "image/png", answer.Png);
 

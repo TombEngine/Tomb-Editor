@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using TestSupport;
 using TombEditor.Commands.Navigation;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombEditor.Viewport;
 using TombLib;
@@ -50,7 +51,7 @@ public class LookCommandTests
         {
             using var editor = UndoTestSupport.CreateEditor();
             var devices = new RecordedDeviceSource(null);
-            using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGraphicsDeviceSource>(devices));
+            using var rig = GroupHostRig.Create(editor, configure: services => services.AddCoresWith<ILookServices, LookServices>(editor, devices));
 
             CommandRunResult result = RunAsAgent(rig, argumentsJson);
 
@@ -65,7 +66,7 @@ public class LookCommandTests
         StaUiThread.Run(() =>
         {
             using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor, configure: static services => services.AddSingleton<IGraphicsDeviceSource>(new RecordedDeviceSource(null)));
+            using var rig = GroupHostRig.Create(editor, configure: services => services.AddCoresWith<ILookServices, LookServices>(editor, new RecordedDeviceSource(null)));
 
             CommandRunResult result = RunAsAgent(rig, "{\"room\": 0}");
 
@@ -90,7 +91,7 @@ public class LookCommandTests
         {
             using var device = new VkDevice(WindowSystem.Headless);
             using Editor editor = UndoTestSupport.CreateEditor(out ServiceProvider editorServices);
-            using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGraphicsDeviceSource>(new RecordedDeviceSource(device)));
+            using var rig = GroupHostRig.Create(editor, configure: services => services.AddCoresWith<ILookServices, LookServices>(editor, new RecordedDeviceSource(device)));
             Room room = editor.Level.Rooms[0] ?? throw new InvalidOperationException("The level has a room.");
             var view = new RecordingCameraView();
             using IDisposable attachment = editorServices.GetRequiredService<CameraRequests>().Attach(view);

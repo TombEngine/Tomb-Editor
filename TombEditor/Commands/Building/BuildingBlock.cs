@@ -3,8 +3,6 @@
 using Nickelony.Toolkit.Commands;
 using System;
 using TombEditor.Commands.Objects;
-using TombEditor.Triggers;
-using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Building;
 using TombLib.Utils;

@@ -209,8 +209,7 @@ public static class TombEditorServiceCollectionExtensions
     /// <remarks>
     /// A group declares the commands of the table that it claims, so every entry of the table is in the catalog once, through its group. <see cref="AddTombEditor"/> registers the groups with
     /// the rest of the program, and the command reference for agents (<see cref="TombEditorAgentReference"/>) registers them alone to describe their commands. The
-    /// services that reach past the level, the graphics device of the view (<see cref="IGraphicsDeviceSource"/>) and the recent files of the user
-    /// (<see cref="IRecentLevelFiles"/>), are registered only when the caller has not registered its own.
+    /// recent files of the user (<see cref="IRecentLevelFiles"/>), which reach past the level, are registered only when the caller has not registered its own.
     /// </remarks>
     public static IServiceCollection AddTombEditorCommandGroups(this IServiceCollection services)
     {
@@ -230,11 +229,7 @@ public static class TombEditorServiceCollectionExtensions
         // Level info: the queries that read the level as a whole and its lists of portals, triggers, lights, volumes, event sets and textures.
         services.AddCommandGroup<LevelInfoCommandContributor>();
 
-        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, and the look that draws the level offscreen for an agent. A
-        // caller that has no view registers a graphics device source of its own first.
-        services.AddSingleton<INavigationServices, NavigationServices>();
-        services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
-        services.AddSingleton<ILookServices, LookServices>();
+        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, and the look that draws the level offscreen for an agent.
         services.AddCommandGroup<NavigationCommandContributor>();
 
         // View: the camera commands and the drawing and picking options of the 3D view, under their interactive ids.
