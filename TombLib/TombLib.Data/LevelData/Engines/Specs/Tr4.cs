@@ -177,6 +177,11 @@ internal static class Tr4
             HorizonSlot = 459,
             WaterfallSlots = [423, 424, 425],
             OpticsSlots = [461, 462],
+
+            // The fire rope and ANIMATING12 to ANIMATING16, and the switch that Lara turns.
+            SlotsWithoutCollision = [147, 449, 451, 453, 455, 457],
+            SlotsWithFixedWidth = [316],
+
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,

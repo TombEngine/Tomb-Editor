@@ -58,6 +58,7 @@ is here; changes that only an agent sees are summed up at the end.
 | behaves differently | A project whose number for the game version names no engine was opened with wrong rules | It is refused with a message, in the editor and in a batch build |
 | behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
 | fix | A default texture, a color of the palette, a favorite of the content browser and the name that "Copy Lua name to clipboard" gives an object were lost when you closed the level without another change, because nothing asked to save | Each of them marks the level as changed. The new Lua name can be undone |
+| fix | Converting a TRNG project to Tomb Engine left out three corrections that a TR4 project gets: Lara bumped into the fire rope and ANIMATING12 to ANIMATING16, which have no collision in the old engine, and the turn switch kept the box of its key frames | The objects are the same as from a TR4 project. A project that was converted before keeps the wrong boxes until it is converted again |
 
 ### Rooms, objects and selection
 

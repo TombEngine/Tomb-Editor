@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -194,50 +195,6 @@ namespace TombLib.LevelData.IO
                     }
                     break;
 
-                // Remove hardcoded TR4 collision box
-
-                case "ANIMATING12":
-                case "ANIMATING13":
-                case "ANIMATING14":
-                case "ANIMATING15":
-                case "ANIMATING16":
-                case "FIREROPE":
-                    {
-                        if (sourceVersion != TRVersion.Game.TR4)
-                            break;
-
-                        progressReporter?.ReportInfo("    Removing collision for " + newSlotName);
-
-                        foreach (var anim in moveable.Animations)
-                        {
-                            foreach (var frame in anim.KeyFrames)
-                            {
-                                frame.BoundingBox = new BoundingBox();
-                            }
-                        }
-                    }
-                    break;
-
-                // Add hardcoded TR4 collision box
-
-                case "TURN_SWITCH":
-                    {
-                        if (sourceVersion != TRVersion.Game.TR4)
-                            break;
-
-                        progressReporter?.ReportInfo("    Modifying collision for " + newSlotName);
-
-                        foreach (var anim in moveable.Animations)
-                        {
-                            foreach (var frame in anim.KeyFrames)
-                            {
-                                frame.BoundingBox = new BoundingBox(new Vector3(-256, frame.BoundingBox.Minimum.Y, -256),
-                                                                    new Vector3(256, frame.BoundingBox.Maximum.Y, 256));
-                            }
-                        }
-                    }
-                    break;
-
                 // Remove hardcoded TR5 sphere
 
                 case "LASERHEAD":
@@ -251,6 +208,28 @@ namespace TombLib.LevelData.IO
                             moveable.Meshes[0].BoundingSphere = new BoundingSphere(new Vector3(0, 100, -70), 340);
                     }
                     break;
+            }
+
+            // Write the collision that the old engine has in its code into the boxes, which TombEngine goes by.
+
+            WadRules sourceRules = EngineSpec.OfOrUnknown(sourceVersion).Wads;
+
+            if (sourceRules.SlotsWithoutCollision.Contains(moveable.Id.TypeId))
+            {
+                progressReporter?.ReportInfo("    Removing collision for " + newSlotName);
+
+                foreach (var frame in moveable.Animations.SelectMany(anim => anim.KeyFrames))
+                    frame.BoundingBox = new BoundingBox();
+            }
+            else if (sourceRules.SlotsWithFixedWidth.Contains(moveable.Id.TypeId))
+            {
+                progressReporter?.ReportInfo("    Modifying collision for " + newSlotName);
+
+                foreach (var frame in moveable.Animations.SelectMany(anim => anim.KeyFrames))
+                {
+                    frame.BoundingBox = new BoundingBox(new Vector3(-256, frame.BoundingBox.Minimum.Y, -256),
+                                                        new Vector3(256, frame.BoundingBox.Maximum.Y, 256));
+                }
             }
 
             // Detect flipped switch states

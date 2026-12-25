@@ -18,7 +18,6 @@ namespace TombLib.Data.Tests.LevelData.IO;
 /// <remarks>
 /// Recorded as they are, although they are wrong:
 /// <list type="bullet">
-/// <item>In the TRNG project the boxes of FIREROPE, TURN_SWITCH and ANIMATING12 stay as they were. The TR4 project shows what they should become.</item>
 /// <item>In the project with two wads GUIDE_MIP of the first wad and VON_CROY_MIP of the second one get the same slot, so the second one cannot be seen. GUIDE_MIP itself and the font sprites, which
 /// both wads have, get two slots each.</item>
 /// <item>The wad with vehicles and the load and save items gets no stopwatch.</item>
@@ -87,12 +86,14 @@ public class TombEngineConverterTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR4)]
     [DataRow(TRVersion.Game.TRNG)]
-    public void AProjectWithOneWadIsConvertedAsTheGoldenSays(TRVersion.Game version)
+    [DataRow(TRVersion.Game.TRNGCE)]
+    public void AProjectWithOneWadIsConvertedAsTheGoldenSays_AlsoWhenItIsForTrng(TRVersion.Game version)
     {
         Wad2 wad = CreateMainWad();
-        Level level = CreateLevel(version, wad);
+        string result = Describe(CreateLevel(version, wad), wad);
 
-        Golden.Verify(s_goldenFolder, $"TombEngineConversion.{version}.OneWad", Describe(level, wad));
+        // TRNG runs the game of TR4 with the same objects, so nothing but the name of the engine is different.
+        Golden.Verify(s_goldenFolder, "TombEngineConversion.TR4.OneWad", result.Replace($"GameVersion={version}\n", "GameVersion=TR4\n", StringComparison.Ordinal));
     }
 
     [TestMethod]
