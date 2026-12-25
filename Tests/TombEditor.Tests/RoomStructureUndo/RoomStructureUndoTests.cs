@@ -357,6 +357,31 @@ public class RoomStructureUndoTests
     }
 
     [TestMethod]
+    [DataRow(false, 1)]
+    [DataRow(true, 0)]
+    public void TransformRoomsKeepsTheNamesAndTheFlipGroupOfAPair(bool mirror, int quarters)
+    {
+        using var scenario = new RoomStructureScenario();
+        new FlipRooms(scenario.Editor).Make(scenario.Room3, 5);
+        scenario.Editor.UndoManager.ClearAll();
+        var transformation = new RectTransformation { MirrorX = mirror, QuadrantRotation = quarters };
+
+        // Only the flip room is named, and its room turns with it.
+        Room flipRoom = scenario.Room3.AlternateRoom!;
+        scenario.AssertRoundTrip(() => Assert.IsNotNull(new RoomTransforms(scenario.Editor).Transform([flipRoom], transformation, _ => false)));
+
+        Room turned = scenario.Level.Rooms[3]!;
+        Assert.AreNotSame(scenario.Room3, turned);
+        Assert.AreEqual(("Room 3", (short)5), (turned.Name, turned.AlternateGroup));
+        Assert.AreEqual((flipRoom.Name, (short)5), (turned.AlternateRoom!.Name, turned.AlternateRoom.AlternateGroup));
+        Assert.AreSame(turned, turned.AlternateRoom.AlternateBaseRoom);
+
+        // A room without a flip room has no group.
+        IReadOnlyList<Room>? single = new RoomTransforms(scenario.Editor).Transform([scenario.Room1], transformation, _ => true);
+        Assert.AreEqual(("Room 1", (short)-1), (single![0].Name, single[0].AlternateGroup));
+    }
+
+    [TestMethod]
     public void TransformRoomsUndoRestoresPortalsToRoomsOutsideTheSelection()
     {
         using var scenario = new RoomStructureScenario();

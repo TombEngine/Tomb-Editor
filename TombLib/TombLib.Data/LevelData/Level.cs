@@ -413,6 +413,10 @@ namespace TombLib.LevelData
                 var newRoom = oldRoom.Clone(this, obj => false); // This is a waste of computing power: All sectors are copied and immediately afterwards thrown away because the room needs to get resized.
                 newRoom.Resize(this, new RectangleInt2(0, 0, newSize.X - 1, newSize.Y - 1));
 
+                // The new room takes the place of the old one. Both rooms of a flip pair are transformed, so each keeps the group that the triggers flip it with.
+                newRoom.Name = oldRoom.Name;
+                newRoom.AlternateGroup = oldRoom.AlternateGroup;
+
                 // Assign position
                 var roomCenter = oldRoom.WorldPos + new VectorInt3(oldRoom.NumXSectors, 0, oldRoom.NumZSectors) * 512;
                 roomCenter -= worldCenter;
