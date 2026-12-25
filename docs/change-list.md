@@ -161,6 +161,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Undo after "Replace object" with a sound source ended with an error and left the new sound | The old sound comes back |
 | fix | "Replace object" with "Object ID and OCB" (or "Model and Scale") did nothing when the new object was of the same kind and only the OCB or the scale was different | The OCB or the scale is replaced |
 | fix | Copying a text (script ID, Lua name, position, object statistics, item group, trigger script, exported nodes, path variable, build log) ended with an error when another program was using the clipboard | It is tried several times. If it still does not work, the log says so, and in the main window a popup too |
+| fix | Right click on an imported geometry whose model was removed from the level settings offered "Reload imported geometry", which did nothing but an error | The item is grey until the geometry has a model again |
 
 ### Dialogs and event sets
 

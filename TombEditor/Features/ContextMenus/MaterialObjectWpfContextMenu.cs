@@ -105,7 +105,8 @@ internal static class MaterialObjectWpfContextMenu
                 {
                     editor.Level.Settings.ImportedGeometryUpdate(geo.Model, geo.Model.Info);
                     editor.LoadedImportedGeometriesChange();
-                }));
+                },
+                enabled: geo.Model is not null));
         }
 
         // ----- Ghost block diagonal -----------------------------------
