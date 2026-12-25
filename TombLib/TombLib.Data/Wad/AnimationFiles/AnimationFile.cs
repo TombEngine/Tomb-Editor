@@ -17,7 +17,7 @@ public enum AnimationFileFormat
     /// <summary>The animation format of WadMerger (<c>.trw</c>): one animation with its parameters.</summary>
     Trw,
 
-    /// <summary>A model file that the 3D importer reads (FBX, COLLADA): any number of animations, key frames only.</summary>
+    /// <summary>A model file that the 3D importer reads (FBX, COLLADA, glTF): any number of animations, key frames only.</summary>
     Model
 }
 
@@ -179,6 +179,6 @@ public static class AnimationFile
                 + "has bones, and no key outside the length of the animation.");
         }
 
-        return [.. model.Animations.Select(static (animation, number) => new AnimationFileEntry(number, animation.Name, FromModel(animation), false))];
+        return [.. ModelAxes.CorrectIfAsked(model.Animations, settings).Select(static (animation, number) => new AnimationFileEntry(number, animation.Name, FromModel(animation), false))];
     }
 }

@@ -383,6 +383,32 @@ public class GeometryIOSettingsWindowViewModelTests
 	#region Command Tests
 
 	[TestMethod]
+	public void TheWayToReadRotations_StaysWithTheChosenPreset_WhenASettingChanges()
+	{
+		var presets = new List<IOGeometrySettingsPreset>
+		{
+			new("Old", new IOGeometrySettings()),
+			new("New", new IOGeometrySettings { RotationsFollowAxes = true })
+		};
+
+		var viewModel = new GeometryIOSettingsWindowViewModel(
+			presets, _importSettings, TestCustomPresetPath,
+			_mockPresetIOService.Object, _mockDialogService.Object, _mockMessageService.Object, _mockLocalizationService.Object);
+
+		Assert.IsFalse(viewModel.GetCurrentSettings().RotationsFollowAxes);
+
+		viewModel.SelectPreset("New");
+		viewModel.InvertXAxis = true;
+		Assert.IsTrue(viewModel.GetCurrentSettings().RotationsFollowAxes);
+
+		viewModel.InvertXAxis = false;
+		Assert.AreEqual("New", viewModel.SelectedPreset.Name);
+
+		viewModel.SelectPreset("Old");
+		Assert.IsFalse(viewModel.GetCurrentSettings().RotationsFollowAxes);
+	}
+
+	[TestMethod]
 	public void ConfirmCommand_WhenIsValidTrue_SetsDialogResultToTrue()
 	{
 		// Arrange

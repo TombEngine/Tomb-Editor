@@ -142,7 +142,7 @@ internal static class WadAnimationFiles
         var importer = BaseGeometryImporter.CreateForFile(fileName, settings, null);
         var model = importer.ImportFromFile(fileName);
 
-        return importer is MetasequoiaImporter ? null : model.Animations;
+        return importer is MetasequoiaImporter ? null : ModelAxes.CorrectIfAsked(model.Animations, settings);
     }
 
     /// <summary>Reads the animation of a TRW file of WadMerger.</summary>

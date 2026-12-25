@@ -461,37 +461,70 @@ namespace TombLib.Wad
             }
         }
 
+#nullable enable
+
+        /// <summary>Makes the model of one mesh for the exporters, and writes its textures next to the file.</summary>
+        /// <param name="filePath">The file that the exporter writes.</param>
+        /// <param name="settings">The export settings.</param>
+        /// <param name="m">The mesh, whose name the textures get.</param>
+        /// <returns>The model.</returns>
         public static IOModel PrepareForExport(string filePath, IOGeometrySettings settings, WadMesh m)
         {
-            var model = new IOModel();
-            var mesh = new IOMesh(m.Name);
-            model.Meshes.Add(mesh);
+            var model = PrepareForExport(filePath, settings, [m], string.IsNullOrEmpty(m.Name) ? "UntitledMesh" : m.Name, 256);
 
-            var packingResult = PrepareTexturePacking(new[] { m }, settings.PackTextures, settings.PadPackedTextures ? 4 : 0, 256);
-            m = packingResult.Meshes[0];
+            SaveTextures(model);
+
+            return model;
+        }
+
+        /// <summary>Writes the textures of a model of <see cref="PrepareForExport(string, IOGeometrySettings, IReadOnlyList{WadMesh}, string, int)"/> to the files that its materials name.</summary>
+        /// <param name="model">The model.</param>
+        internal static void SaveTextures(IOModel model)
+        {
+            foreach (var material in model.Materials.DistinctBy(static material => material.Page))
+                material.Texture.Image.SaveToFile(material.Path);
+        }
+
+        /// <summary>Makes the model of several meshes that share their textures for the exporters, without writing anything.</summary>
+        /// <param name="filePath">The file that the exporter writes, whose folder the textures go to.</param>
+        /// <param name="settings">The export settings.</param>
+        /// <param name="meshes">The meshes; the model has one mesh for each, in their order.</param>
+        /// <param name="textureName">The begin of the names of the texture files.</param>
+        /// <param name="texturePageSize">The size of the texture pages when the settings pack the textures.</param>
+        /// <returns>The model.</returns>
+        internal static IOModel PrepareForExport(string filePath, IOGeometrySettings settings, IReadOnlyList<WadMesh> meshes, string textureName, int texturePageSize)
+        {
+            var model = new IOModel();
+            var packingResult = PrepareTexturePacking(meshes, settings.PackTextures, settings.PadPackedTextures ? 4 : 0, texturePageSize);
+            var directory = Path.GetDirectoryName(filePath) ?? string.Empty;
+
+            // Create the materials
+            for (int i = 0; i < packingResult.Pages.Count; i++)
+            {
+                var page = packingResult.Pages[i];
+                var path = Path.Combine(directory, textureName + "_" + i + ".png");
+
+                model.Materials.Add(new IOMaterial(Material.Material_Opaque + "_" + i, page, path, false, false, 0, i));
+                model.Materials.Add(new IOMaterial(Material.Material_OpaqueDoubleSided + "_" + i, page, path, false, true, 0, i));
+                model.Materials.Add(new IOMaterial(Material.Material_AdditiveBlending + "_" + i, page, path, true, false, 0, i));
+                model.Materials.Add(new IOMaterial(Material.Material_AdditiveBlendingDoubleSided + "_" + i, page, path, true, true, 0, i));
+            }
+
+            foreach (var mesh in packingResult.Meshes)
+                model.Meshes.Add(CreateExportMesh(model, packingResult, mesh));
+
+            return model;
+        }
+
+#nullable restore
+
+        private static IOMesh CreateExportMesh(IOModel model, TexturePackingResult packingResult, WadMesh m)
+        {
+            var mesh = new IOMesh(m.Name);
 
             var texturePieces = packingResult.TextureReferences;
             var mergeIntoPages = packingResult.MergeIntoPages;
             var pages = packingResult.Pages;
-
-            var name = string.IsNullOrEmpty(mesh.Name) ? "UntitledMesh" : mesh.Name;
-
-            // Create the materials
-            for (int i = 0; i < pages.Count; i++)
-            {
-                var textureFileName = name + "_" + i + ".png";
-                var path = Path.Combine(Path.GetDirectoryName(filePath), textureFileName);
-
-                var matOpaque = new IOMaterial(Material.Material_Opaque + "_" + i, pages[i], path, false, false, 0, i);
-                var matOpaqueDoubleSided = new IOMaterial(Material.Material_OpaqueDoubleSided + "_" + i, pages[i], path, false, true, 0, i);
-                var matAdditiveBlending = new IOMaterial(Material.Material_AdditiveBlending + "_" + i, pages[i], path, true, false, 0, i);
-                var matAdditiveBlendingDoubleSided = new IOMaterial(Material.Material_AdditiveBlendingDoubleSided + "_" + i, pages[i], path, true, true, 0, i);
-
-                model.Materials.Add(matOpaque);
-                model.Materials.Add(matOpaqueDoubleSided);
-                model.Materials.Add(matAdditiveBlending);
-                model.Materials.Add(matAdditiveBlendingDoubleSided);
-            }
 
             int lastIndex = 0;
 
@@ -582,14 +615,7 @@ namespace TombLib.Wad
                 lastIndex += (p.Shape == WadPolygonShape.Quad ? 4 : 3);
             }
 
-            for (int i = 0; i < pages.Count; i++)
-            {
-                var textureFileName = name + "_" + i + ".png";
-                var path = Path.Combine(Path.GetDirectoryName(filePath), textureFileName);
-                pages[i].Image.SaveToFile(path);
-            }
-
-            return model;
+            return mesh;
         }
 
         public static List<WadMesh> ImportFromExternalModel(string fileName, IOGeometrySettings settings, bool mergeIntoOne, TextureArea placeholderTexture)

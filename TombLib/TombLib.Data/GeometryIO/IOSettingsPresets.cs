@@ -147,6 +147,19 @@ public static class IOSettingsPresets
 			{
 				ProcessAnimations = true,
 				ProcessGeometry = false
+			}),
+			new("Model of WadTool, normal scale", new IOGeometrySettings
+			{
+				ProcessAnimations = true,
+				ProcessGeometry = false,
+				Scale = Level.SectorSizeUnit,
+				RotationsFollowAxes = true
+			}),
+			new("Model of WadTool, original TR scale", new IOGeometrySettings
+			{
+				ProcessAnimations = true,
+				ProcessGeometry = false,
+				RotationsFollowAxes = true
 			})
 		};
 	}
