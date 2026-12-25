@@ -20,6 +20,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
@@ -700,6 +701,102 @@ public sealed class LevelViewportTests
             Assert.AreEqual(otherPosition, second.Position);
         });
     }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void DragsOfTheGizmoAndOfAShapeToolEditTheLevelThatIsOpen()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            Editor editor = rig.Editor;
+
+            // The view works on the first level, so whatever it keeps from there it keeps from now on.
+            Room first = editor.SelectedRoom;
+            CameraInstance firstCamera = DragGizmo(editor, panel);
+            DragRamp(editor, panel);
+
+            Vector3 firstPosition = firstCamera.Position;
+            int firstHeight = FloorHeights(first);
+
+            editor.Level = Level.CreateSimpleLevel();
+
+            Room second = editor.SelectedRoom;
+            var changed = new List<Room>();
+
+            editor.EditorEventRaised += change =>
+            {
+                if (change is Editor.RoomGeometryChangedEvent geometry)
+                    changed.Add(geometry.Room);
+            };
+
+            CameraInstance camera = DragGizmo(editor, panel);
+            DragRamp(editor, panel);
+
+            Assert.IsTrue(changed.Count > 0 && changed.TrueForAll(room => room == second), "The view hears of the room that is dragged.");
+
+            editor.UndoManager.Undo();
+            Assert.AreEqual(0, FloorHeights(second));
+
+            editor.UndoManager.Undo();
+            Assert.AreEqual(second.GetLocalCenter(), camera.Position);
+
+            Assert.AreEqual(firstPosition, firstCamera.Position);
+            Assert.AreEqual(firstHeight, FloorHeights(first), "The first level is left alone.");
+        });
+    }
+
+    // Adds a camera in the middle of the selected room and drags it along X.
+    private static CameraInstance DragGizmo(Editor editor, LevelPanel panel)
+    {
+        Room room = editor.SelectedRoom;
+        var camera = new CameraInstance { Position = room.GetLocalCenter() };
+
+        room.AddObject(editor.Level, camera);
+        editor.SelectedObject = camera;
+        editor.UndoManager.ClearAll();
+        panel.Camera = new ArcBallCamera(camera.WorldPosition, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        SampleCamera(panel);
+
+        var size = panel.ClientSize;
+        var tip = new Vector4(camera.WorldPosition + Vector3.UnitX * editor.Settings.Get(GizmoSettings.Size) * 1.13f, 1);
+        Vector4 projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+
+        Drag(panel, (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f), size.Height / 2, 25, 0);
+        Assert.AreNotEqual(room.GetLocalCenter(), camera.Position);
+
+        return camera;
+    }
+
+    // Drags a ramp out of sectors in the middle of the floor of the selected room, seen from above.
+    private static void DragRamp(Editor editor, LevelPanel panel)
+    {
+        Room room = editor.SelectedRoom;
+        int before = FloorHeights(room);
+
+        editor.SelectedObject = null;
+        editor.Mode = EditorMode.Geometry;
+        editor.Tool = new EditorTool { Tool = EditorToolType.Ramp };
+        editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(room.NumXSectors / 2 - 1, room.NumZSectors / 2 - 1, room.NumXSectors / 2 + 1, room.NumZSectors / 2 + 1), Arrow = ArrowType.EdgeN };
+        panel.Camera = new ArcBallCamera(room.WorldPos + room.GetLocalCenter() with { Y = 0.0f }, 0.9f, 0, -1.57f, 1.57f, 8192, 10, 100000, 1);
+        SampleCamera(panel);
+
+        Drag(panel, panel.ClientSize.Width / 2, panel.ClientSize.Height / 2, 0, -60);
+        Assert.AreNotEqual(before, FloorHeights(room));
+    }
+
+    private static void Drag(LevelPanel panel, int x, int y, int right, int down)
+    {
+        nint start = (y << 16) | x;
+
+        SendMessage(panel.Handle, 0x0200, 0, start);
+        SendMessage(panel.Handle, 0x0201, 1, start);
+        SendMessage(panel.Handle, 0x0200, 1, ((y + down / 2) << 16) | (x + right / 2));
+        SendMessage(panel.Handle, 0x0200, 1, ((y + down) << 16) | (x + right));
+        SendMessage(panel.Handle, 0x0202, 0, ((y + down) << 16) | (x + right));
+    }
+
+    private static int FloorHeights(Room room)
+        => room.Sectors.Cast<Sector>().Sum(static sector => sector.Floor.XnZp + sector.Floor.XpZp + sector.Floor.XpZn + sector.Floor.XnZn);
 
     [TestMethod]
     [TestCategory("Vulkan")]
