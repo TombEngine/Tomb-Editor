@@ -23,6 +23,7 @@ public static class LevelChecks
         new ReachabilityCheck(),
         new MissingObjectCheck(),
         new SleepingObjectsCheck(),
+        new PlacementCheck(),
         new StaticMeshCheck(),
         new SoundCheck(),
         new TriggerCheck(),
