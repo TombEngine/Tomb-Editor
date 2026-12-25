@@ -1,14 +1,18 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Triggers;
 
 /// <summary>Puts triggers on the sectors of a room.</summary>
-/// <param name="editor">The editor.</param>
-public sealed class TriggerPlacing(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+public sealed class TriggerPlacing(LevelSession session, ILevelDocument document, EditorUndoManager history)
 {
     /// <summary>Puts triggers on an area, as one undo step.</summary>
     /// <param name="room">The room.</param>
@@ -19,11 +23,11 @@ public sealed class TriggerPlacing(Editor editor)
         foreach (TriggerInstance trigger in triggers)
         {
             trigger.Area = area;
-            room.AddObject(editor.Level, trigger);
-            editor.ObjectChange(trigger, ObjectChangeType.Add);
+            room.AddObject(session.Level, trigger);
+            document.AnnounceObjectChange(trigger, ObjectChangeType.Add);
         }
 
-        editor.RoomSectorPropertiesChange(room);
-        editor.UndoManager.PushSectorObjectCreated([.. triggers]);
+        document.AnnounceRoomSectorPropertiesChange(room);
+        history.PushSectorObjectCreated([.. triggers]);
     }
 }

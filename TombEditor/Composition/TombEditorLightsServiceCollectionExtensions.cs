@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Lights;
 
 namespace TombEditor.Composition;
@@ -17,7 +18,8 @@ public static class TombEditorLightsServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorLights(this IServiceCollection services)
     {
-        return services
-            .AddScopedWithEditor(static editor => new LightEdits(editor));
+        services.TryAddScoped<LightEdits>();
+
+        return services;
     }
 }

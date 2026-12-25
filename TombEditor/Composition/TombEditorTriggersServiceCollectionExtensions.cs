@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Triggers;
 
 namespace TombEditor.Composition;
@@ -17,8 +18,9 @@ public static class TombEditorTriggersServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorTriggers(this IServiceCollection services)
     {
-        return services
-            .AddScopedWithEditor(static editor => new EventSetDeletion(editor))
-            .AddScopedWithEditor(static editor => new TriggerPlacing(editor));
+        services.TryAddScoped<EventSetDeletion>();
+        services.TryAddScoped<TriggerPlacing>();
+
+        return services;
     }
 }
