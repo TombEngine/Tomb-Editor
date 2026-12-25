@@ -1,8 +1,8 @@
 #nullable enable
 
 using System;
-using System.Linq;
 using System.Numerics;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.Wad;
@@ -16,9 +16,6 @@ namespace TombEditor.Navigation;
 /// <param name="HeadingDegrees">The direction that she looks toward, in degrees, as the heading of the camera.</param>
 public readonly record struct LookLara(Vector3 Position, float HeadingDegrees)
 {
-    // The state of an animation in which she stands still, the same in every engine.
-    private const uint StandingState = 2;
-
     // The room that she takes beside an object, from its edge to her middle.
     private const float Clearance = Level.SectorSizeUnit / 4.0f;
 
@@ -66,25 +63,19 @@ public readonly record struct LookLara(Vector3 Position, float HeadingDegrees)
         return Facing(camera, new Vector3(room.WorldPos.X + (x + 0.5f) * Level.SectorSizeUnit, cell.FloorAt(0.5f, 0.5f), room.WorldPos.Z + (z + 0.5f) * Level.SectorSizeUnit));
     }
 
+    /// <summary>Finds an exact place.</summary>
+    /// <param name="camera">The camera of the look, which she faces without a heading.</param>
+    /// <param name="position">The point under her feet, in world units.</param>
+    /// <param name="headingDegrees">The direction that she looks toward, or <see langword="null"/> for the camera.</param>
+    /// <returns>The place.</returns>
+    public static LookLara At(LookCamera camera, Vector3 position, float? headingDegrees)
+        => headingDegrees is { } heading ? new LookLara(position, heading) : Facing(camera, position);
+
     /// <summary>Gets the Lara of the wads of a level as she stands still.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <returns>A moveable of its own with her bones and that one animation, or <see langword="null"/> when no wad has her.</returns>
     public static WadMoveable? FindStanding(LevelSettings settings)
-    {
-        if (settings.WadTryGetMoveable(WadMoveableId.Lara) is not { } lara)
-            return null;
-
-        var standing = new WadMoveable(lara.Id) { Skin = lara.Skin };
-        WadAnimation? animation = lara.Animations.FirstOrDefault(static candidate => candidate.StateId == StandingState && candidate.KeyFrames.Count > 0)
-            ?? lara.Animations.FirstOrDefault(static candidate => candidate.KeyFrames.Count > 0);
-
-        standing.Bones.AddRange(lara.Bones);
-
-        if (animation is not null)
-            standing.Animations.Add(animation);
-
-        return standing;
-    }
+        => settings.WadTryGetMoveable(WadMoveableId.Lara) is { } lara ? LaraStance.Of(lara) : null;
 
     // She looks at the camera, so the picture shows her from the front.
     private static LookLara Facing(LookCamera camera, Vector3 position)

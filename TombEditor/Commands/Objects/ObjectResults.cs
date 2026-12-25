@@ -39,6 +39,8 @@ public sealed record SectorArea(
 /// <param name="Missing">Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.</param>
 /// <param name="Mesh">The name of the mesh of a static mesh, or <see langword="null"/>.</param>
 /// <param name="Wad">The index of the wad that the object comes from when several wads are loaded, or <see langword="null"/>.</param>
+/// <param name="Ocb">The OCB of a moveable or a static mesh, or <see langword="null"/>.</param>
+/// <param name="Rotation">The rotation of an object that turns, or <see langword="null"/>.</param>
 public sealed record ObjectSummary(
     [property: Description("The slot of the room of the object.")] int Room,
     [property: Description("The index of the object in the object list of the room, as objects.list gives it.")] int Index,
@@ -54,13 +56,37 @@ public sealed record ObjectSummary(
     string? Mesh = null,
     [property: Description("The index of the wad that the object comes from; left out with only one wad.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    int? Wad = null);
+    int? Wad = null,
+    [property: Description("The OCB of a moveable or a static mesh; left out for other objects.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    short? Ocb = null,
+    [property: Description("The rotation of an object that turns; left out for other objects.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    ObjectRotation? Rotation = null);
 
 /// <summary>The answer of <c>objects.list</c>.</summary>
-/// <param name="Room">The slot of the room.</param>
+/// <param name="Room">The slot of the room, or <see langword="null"/> for the whole level.</param>
 /// <param name="Fingerprint">The fingerprint of the object list of the room: a command that addresses an object by its index takes it and refuses when the list changed.</param>
 /// <param name="Objects">The objects, in the order of their indexes: the objects with a position first, then portals, triggers and ghost blocks.</param>
-public sealed record ObjectListResult(int Room, string Fingerprint, IReadOnlyList<ObjectSummary> Objects);
+/// <param name="Rooms">For the whole level, the fingerprints of the rooms of the listed objects.</param>
+/// <param name="Remaining">For the whole level, the number of matching objects after the page.</param>
+public sealed record ObjectListResult(
+    [property: Description("The slot of the room, or null for the whole level.")] int? Room,
+    [property: Description("The fingerprint of the object list of the room, which a command that names an object by its index takes; null for the whole level, where rooms has them.")] string? Fingerprint,
+    [property: Description("The objects, by room and index: in a room the objects with a position first, then portals, triggers and ghost blocks.")] IReadOnlyList<ObjectSummary> Objects,
+    [property: Description("For the whole level: the fingerprint of the object list of each room of the listed objects; left out for one room.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<RoomFingerprint>? Rooms = null,
+    [property: Description("For the whole level: the number of matching objects after this page; left out for one room.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? Remaining = null);
+
+/// <summary>The fingerprint of the object list of a room.</summary>
+/// <param name="Room">The slot of the room.</param>
+/// <param name="Fingerprint">The fingerprint.</param>
+public sealed record RoomFingerprint(
+    [property: Description("The slot of the room.")] int Room,
+    [property: Description("The fingerprint of its object list, which the objects commands take with the room and an index.")] string Fingerprint);
 
 /// <summary>The answer of a command that changed or added one object.</summary>
 /// <param name="Object">The object after the change (its room and index may have changed).</param>

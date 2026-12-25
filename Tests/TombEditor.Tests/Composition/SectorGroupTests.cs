@@ -158,6 +158,25 @@ public class SectorGroupTests
     }
 
     [TestMethod]
+    public void AFlagThatIsSetStaysOn_WhenItIsSetAgain()
+    {
+        List<bool> states = [];
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 3];
+
+            foreach (string on in new[] { ", \"on\": true", ", \"on\": true", string.Empty, ", \"on\": false" })
+            {
+                HostRuns.Run(editor, SectorCommandIds.SetFlag, "{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"flag\": \"box\"" + on + "}", asAgent: true);
+                states.Add(sector.HasFlag(SectorFlags.Box));
+            }
+        });
+
+        Assert.IsNull(CharacterizationRunner.Run(commandCase, static execution => execution.Exception));
+        CollectionAssert.AreEqual(new[] { true, true, false, false }, states, "Without on the flag is toggled.");
+    }
+
+    [TestMethod]
     public void ASmoothRaiseOfCellsAlsoMovesTheCornersThatTheSectorsBetweenThemShareWithTheCells()
     {
         string json = "{" + Hall + ", " + Area + ", " + Columns + ", \"amount\": 256, \"smooth\": true}";

@@ -385,7 +385,15 @@ public sealed class SectorServices : ISectorServices
         bool probeThroughPortals = Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
         List<Room> rooms = SectorFlagEdits.RoomsOf(room, region, probeThroughPortals);
 
-        if (UndoManager.RecordGeometry(rooms, () => SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce))).Count == 0)
+        void Edit()
+        {
+            if (arguments.On is { } isOn)
+                SectorFlagEdits.Set(room, region, flag, isOn, probeThroughPortals);
+            else
+                SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce));
+        }
+
+        if (UndoManager.RecordGeometry(rooms, Edit).Count == 0)
             return Result(arguments.Room, region, arguments.Cells);
 
         foreach (Room changed in rooms)

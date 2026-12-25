@@ -118,6 +118,21 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
 
     private static LookLara FindPlace(Level level, Framing framing, LookLaraPlace place)
     {
+        LookLara lara = FindPosition(level, framing, place);
+
+        return LookLara.At(framing.Camera, lara.Position, place.Heading);
+    }
+
+    private static LookLara FindPosition(Level level, Framing framing, LookLaraPlace place)
+    {
+        if (place.Position is { } point)
+        {
+            if (place.X is not null || place.Z is not null)
+                throw new CommandInvalidArgumentsException("Give position or x and z for Lara, not both.");
+
+            return LookLara.At(framing.Camera, new Vector3(point.X, point.Y, point.Z), null);
+        }
+
         if (place.X is not null || place.Z is not null)
         {
             if (place.X is not { } x || place.Z is not { } z || framing.Room is not { } room)

@@ -105,6 +105,25 @@ public class SpatialQueryTests
         StringAssert.Contains(jump.Basis, "rules of thumb");
     }
 
+    [TestMethod]
+    public void AJumpInAFlipRoomIsJudged_AndAJumpThatOnlyTheLimitsRefuseSaysSo()
+    {
+        (JumpAnswer flipped, JumpAnswer high) = WithFixture(static editor =>
+        {
+            TombLib.LevelData.Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            JumpAnswer inFlipRoom = Run<JumpAnswer>(editor, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.FlippedSlot, 1, 1) + ", \"to\": " + Sector(FixtureLevel.FlippedSlot, 1, 2) + "}");
+
+            hall.Sectors[1, 5].Floor.SetHeight(hall.Sectors[1, 7].Floor.Max + 768);
+
+            return (inFlipRoom, Run<JumpAnswer>(editor, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 7) + ", \"to\": " + Sector(FixtureLevel.HallSlot, 1, 5) + "}"));
+        });
+
+        Assert.AreEqual(FixtureLevel.FlippedSlot, flipped.To.Room);
+        Assert.IsNull(flipped.AtMost);
+        Assert.AreEqual(JumpObstacle.TooHigh, high.Obstacle);
+        Assert.IsTrue(high.AtMost, "The animations get her up there, the limits of the level do not.");
+    }
+
     private static string Sector(int room, int x, int z)
         => "{\"room\": " + room + ", \"x\": " + x + ", \"z\": " + z + "}";
 

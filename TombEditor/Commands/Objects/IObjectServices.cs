@@ -22,10 +22,10 @@ namespace TombEditor.Commands.Objects;
 /// </remarks>
 public interface IObjectServices
 {
-    /// <summary>Lists the objects of a room.</summary>
-    /// <param name="room">The slot of the room.</param>
-    /// <returns>The objects with their indexes and the fingerprint of the list.</returns>
-    ObjectListResult List(int room);
+    /// <summary>Lists the objects of a room, or a page of those of the whole level.</summary>
+    /// <param name="arguments">The room, the Lua name and the page.</param>
+    /// <returns>The objects with their indexes and the fingerprints of the lists that they are in.</returns>
+    ObjectListResult List(ListObjectsArguments arguments);
 
     /// <summary>Finds the room of a slot.</summary>
     /// <param name="slot">The slot in the room list of the level.</param>

@@ -157,6 +157,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
             Units.Round(jump.RiseMargin),
             jump.Hurts,
             jump.BlockedAt is { } blocked ? PlaceInfo.Of(blocked, slots) : null,
+            CanReachAtMost(jump),
             Basis(profile),
             MovementLimits.Of(profile),
             string.Empty);
@@ -253,6 +254,17 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
 
     private static bool IsRun(MoveKind kind)
         => kind is MoveKind.Walk or MoveKind.Crawl or MoveKind.Swim;
+
+    // The limits of a level are lower than what the animations reach, so a jump that is refused by them can still work.
+    private static bool? CanReachAtMost(JumpResult jump)
+    {
+        if (jump.Obstacle is not (JumpObstacle.TooFar or JumpObstacle.TooHigh))
+            return null;
+
+        int rise = (int)MathF.Ceiling(jump.Rise);
+
+        return new[] { false, true }.Any(grab => LaraJump.Running.LongestGap(rise, grab) >= jump.Gap);
+    }
 
     private static string Basis(MovementProfile profile)
     {
