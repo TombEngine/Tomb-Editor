@@ -1,0 +1,260 @@
+warnings: 2
+  Tomb Engine executable was not found in game directory.
+  Static mesh '(24) Static #24' is missing in the *.wad files, so the game will not show it (1 placed, the first in room 'Statics' at sector (5,1)).
+rooms: 13
+  0 Glow 1:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    Vertices: n=18 fnv=0ea76b00d7da7579
+    Buckets: n=4 fnv=04e7235573f247e9
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=24db49e28beecc6e
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 320
+    WaterScheme: 2
+    ReverbInfo: 0
+    AlternateGroup: -1
+  1 Glow 4:
+    Info: {X=6144 Z=0 YBottom=0 YTop=-3072}
+    Vertices: n=18 fnv=de04719d9e55e939
+    Buckets: n=4 fnv=04e7235573f247e9
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=02984dab3581ae16
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 320
+    WaterScheme: 8
+    ReverbInfo: 0
+    AlternateGroup: -1
+  2 Mist 4:
+    Info: {X=12288 Z=0 YBottom=0 YTop=-3072}
+    Vertices: n=18 fnv=87f60c4a16939da3
+    Buckets: n=4 fnv=04e7235573f247e9
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=2fb185563d1ded96
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 320
+    WaterScheme: 8
+    ReverbInfo: 0
+    AlternateGroup: -1
+  3 Movement 3:
+    Info: {X=18432 Z=0 YBottom=0 YTop=-3072}
+    Vertices: n=18 fnv=e85d8c11dffbfe23
+    Buckets: n=4 fnv=04e7235573f247e9
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=c47ebfa5e2aabfee
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 15
+    ReverbInfo: 0
+    AlternateGroup: -1
+  4 GlowAndMovement 4:
+    Info: {X=24576 Z=0 YBottom=0 YTop=-3072}
+    Vertices: n=18 fnv=f38c5abda840c5c3
+    Buckets: n=4 fnv=04e7235573f247e9
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=cb986e700fb0ecd6
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 320
+    WaterScheme: 20
+    ReverbInfo: 0
+    AlternateGroup: -1
+  5 Mist hall:
+    Info: {X=0 Z=8192 YBottom=0 YTop=-3072}
+    Vertices: n=98 fnv=d6f09c11d9fbb9ad
+    Buckets: n=4 fnv=35bbeb6637537c18
+    Portals: n=1 fnv=0af5aabadbbac580
+      {AdjoiningRoom=6 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=2048 Y=0 Z=5120}, {X=2048 Y=0 Z=2048}, {X=5120 Y=0 Z=2048}] Direction=Floor}
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=ba3ac967da2d21d3
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 320
+    WaterScheme: 2
+    ReverbInfo: 0
+    AlternateGroup: -1
+  6 Mist pool:
+    Info: {X=1024 Z=9216 YBottom=1024 YTop=0}
+    Vertices: n=46 fnv=f5d4bf215bc8b348
+    Buckets: n=4 fnv=441d5365d23fb3d3
+    Portals: n=1 fnv=24fbb61d53eac8db
+      {AdjoiningRoom=5 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=4096}, {X=4096 Y=-1 Z=4096}] Direction=Ceiling}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=825178c78231d5c1
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 321
+    WaterScheme: 0
+    ReverbInfo: 0
+    AlternateGroup: -1
+  7 Reflection hall:
+    Info: {X=10240 Z=8192 YBottom=256 YTop=-3072}
+    Vertices: n=102 fnv=a6b938fc79b0bfd1
+    Buckets: n=4 fnv=83376735ef350439
+    Portals: n=1 fnv=7e73b18048910502
+      {AdjoiningRoom=8 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=2048 Y=0 Z=5120}, {X=2048 Y=0 Z=2048}, {X=5120 Y=0 Z=2048}] Direction=Floor}
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=739f78fb3e45dd39
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 9
+    ReverbInfo: 0
+    AlternateGroup: -1
+  8 Reflection pool:
+    Info: {X=11264 Z=9216 YBottom=1024 YTop=0}
+    Vertices: n=46 fnv=489815047095bfc0
+    Buckets: n=4 fnv=441d5365d23fb3d3
+    Portals: n=1 fnv=a8823f01382e86e5
+      {AdjoiningRoom=7 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=4096}, {X=4096 Y=-1 Z=4096}] Direction=Ceiling}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=c223d3a8829f09c9
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 321
+    WaterScheme: 0
+    ReverbInfo: 0
+    AlternateGroup: -1
+  9 Statics:
+    Info: {X=20480 Z=8192 YBottom=0 YTop=-3072}
+    Vertices: n=72 fnv=863570477c505ccf
+    Buckets: n=6 fnv=d8fe2a46dd5ef452
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 5
+    NumXSectors: 7
+    Sectors: n=35 fnv=7186f4e423e9dcc9
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=1 fnv=fabdb6495427a416
+    StaticMeshes: n=4 fnv=8db7af36b0f5ec92
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 10
+    ReverbInfo: 0
+    AlternateGroup: -1
+  10 Open:
+    Info: {X=0 Z=20480 YBottom=0 YTop=-3072}
+    Vertices: n=50 fnv=f26e7902a55c6279
+    Buckets: n=4 fnv=79551ea1e92de3c7
+    Portals: n=1 fnv=8b5adfd7f76de04d
+      {AdjoiningRoom=11 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}] Direction=WallPositiveX}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=72722ac51b84a3ad
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 8
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: -1
+  11 Beside:
+    Info: {X=4096 Z=20480 YBottom=0 YTop=-3072}
+    Vertices: n=50 fnv=46b2e91efc1f858d
+    Buckets: n=4 fnv=ebdf1e158ee5d035
+    Portals: n=2 fnv=df126521adf31c9c
+      {AdjoiningRoom=10 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
+      {AdjoiningRoom=12 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}] Direction=WallPositiveX}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=c44753a59382666d
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 0
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: -1
+  12 Away:
+    Info: {X=8192 Z=20480 YBottom=0 YTop=-3072}
+    Vertices: n=50 fnv=e657101208c8b1db
+    Buckets: n=4 fnv=fbf56286c51cd428
+    Portals: n=1 fnv=d0a2416c6e7dbe20
+      {AdjoiningRoom=11 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=805d23cd1c12123d
+    AmbientLight: {X=0.1250 Y=0.1250 Z=0.1250}
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: -1
+floor data: 0 words
+animated textures: bytes=424 fnv=45c8f5fbd989a79e
+meshes: n=13 fnv=f4bf12ba0ae01693
+mesh trees: n=16 fnv=7de875b5e757c3ab
+moveables: n=2 fnv=18fca2ca356788b1
+static meshes: n=6 fnv=1f84787eae7bedd4
+sprite textures: n=2 fnv=9dc1becfbd10c5b3
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+boxes: n=20 fnv=8b9afd1e8d74db17
+overlaps: n=40 fnv=4ad58acd904001c0
+zones: n=20 fnv=b5ee205c8a98fbbd
+mirrors: n=0 fnv=cbf29ce484222325
+items: n=1 fnv=6164cc71c621ca9c
+ai items: n=0 fnv=cbf29ce484222325
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sinks: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+materials: 2
+  DefaultMaterial type=0 maps=000000
+  compile type=0 maps=000000
+lua property script: 10 n=21 fnv=7237e4587df55a57
+sound map: 4096 entries, used: 
+sound infos: 
+samples: 
+rooms atlases: 1
+  color: 4096x4096 pixels fnv=39fa34296820549c
+  normal: 4096x4096 pixels fnv=77f0bafddbc1fff5
+moveables atlases: 1
+  color: 4096x4096 pixels fnv=3c7a36623fb23868
+statics atlases: 1
+  color: 4096x4096 pixels fnv=008e488d6b6eb3e8
+animated atlases: 2
+  color: 256x256 pixels fnv=d415148885d83670
+  normal: 256x256 pixels fnv=1063b3fd87afcdc5
+  color: 256x256 pixels fnv=d415148885d83670
+  normal: 256x256 pixels fnv=1063b3fd87afcdc5
+sprite atlases: 1
+  256x256 pixels fnv=127e151ae6be734d
+sounds: bytes=8202 fnv=de446499a17b2e5d

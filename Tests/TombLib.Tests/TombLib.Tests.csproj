@@ -68,6 +68,7 @@
     <Compile Include="..\Shared\Characterization\LineDiff.cs" Link="Shared\Characterization\LineDiff.cs" />
     <Compile Include="..\Shared\Characterization\PathfindingLevels.cs" Link="Shared\Characterization\PathfindingLevels.cs" />
     <Compile Include="..\Shared\Characterization\RoomBuilder.cs" Link="Shared\Characterization\RoomBuilder.cs" />
+    <Compile Include="..\Shared\Characterization\RoomLevels.cs" Link="Shared\Characterization\RoomLevels.cs" />
     <Compile Include="..\Shared\Characterization\TextChecksum.cs" Link="Shared\Characterization\TextChecksum.cs" />
     <Compile Include="..\Shared\Characterization\TriggerLevel.cs" Link="Shared\Characterization\TriggerLevel.cs" />
     <Compile Include="..\Shared\Characterization\WadFixture.cs" Link="Shared\Characterization\WadFixture.cs" />

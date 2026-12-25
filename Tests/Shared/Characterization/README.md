@@ -20,7 +20,8 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 | `FixtureLevel.cs` | The fixture level of the editor tests, built with `LevelBuilder`: the TombEngine level, or its legacy rooms and objects in any other game version. |
 | `PathfindingLevels.cs` | Small levels for the enemy pathfinding goldens: steps, slopes, diagonal splits, jumps, water, monkey swings, portals, flip rooms, ghost blocks and the no-pathfinding flags. |
 | `CompiledPathfinding.cs` | Runs the level compiler of a level's engine up to its pathfinding data (by reflection, no wads or game folder needed) and dumps the boxes, overlaps, zones and sector boxes as text. |
-| `CompileLevels.cs` | Levels for full compiles: the floor and portal levels of `PathfindingLevels`, ceilings, shading and objects, every face textured, a wad with Lara, and the sound catalog and sample the objects level needs in the game folder. |
+| `CompileLevels.cs` | Levels for full compiles: the floor and portal levels of `PathfindingLevels`, ceilings, shading, objects and the levels of `RoomLevels`, every face textured, a wad with Lara, and the sound catalog and sample the objects level needs in the game folder. |
+| `RoomLevels.cs` | Three levels for `CompileLevels` with what the compilers do in few rooms only: strengths of light effects and merged statics, lights and rooms that touch at a corner, walls beside portals and rare triggers. |
 | `CompiledLevel.cs` | Compiles a level with the compiler of its engine into a temporary game folder and keeps the file and the warnings. |
 | `CompiledOutput.cs` | The compiled output as golden text: the sections of the compiler's lists (and the decoded atlases of TombEngine) for every platform, the checksums of the whole file and its blocks for Windows. |
 | `CompilerStateText.cs` | Reads, sets and calls private members of a compiler by reflection (also for `CompiledPathfinding`) and writes its lists as lines and checksums. |

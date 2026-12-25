@@ -1856,4 +1856,8 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     version and of 2.0.2. Skeleton, meshes and animations are the same. A cube with hard edges in a TombEngine level keeps them in the game (#1080).
 21. All test projects once, as in step 3 of "How to run the checks". Five recorded levels fail, since the repairs of point 19 change them and only Windows can record
     them again: `Shading.classic.windows.txt`, and `Ceilings`, `DetachedHalves`, `Portals` and `Shading.tombengine.windows.txt`. Put the measured
-    files (`GoldenActual` in the folder for temporary files) into the folder of the report, and change nothing in the tests.
+    files (`GoldenActual` in the folder for temporary files) into the folder of the report, and change nothing in the tests. Three levels have no
+    recorded values from Windows yet, and their tests end as inconclusive: `Edges`, `Effects` and `Lights`, each with `.classic.windows.txt` and
+    `.tombengine.windows.txt`. After the run of all tests, run `ClassicCompiledOutputGoldenTests` and `TombEngineCompiledOutputGoldenTests` once
+    with the environment variable `TE_UPDATE_GOLDENS=1` (they fail on purpose), copy these six new files into the folder of the report, and then
+    undo every change in the `Goldens` folders. `DevelopOutputTests` passes; if it does not, copy its message.
