@@ -40,7 +40,7 @@ public sealed class AmbientAccessRatchetTests
 
         ["TombEditor/Composition: Editor.Instance"] = 1,
         ["TombEditor/Composition: EditorAccessor"] = 4,
-        ["TombEditor/Composition: EditorSlot"] = 24,
+        ["TombEditor/Composition: EditorSlot"] = 23,
 
         ["TombEditor/Controls: Editor.Instance"] = 3,
         ["TombEditor/Controls: Editor.Service"] = 23,
@@ -56,8 +56,6 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/FileWatching: Mutable static state"] = 1,
 
         ["TombEditor/LevelFiles: Editor.Service"] = 2,
-
-        ["TombEditor/LevelResources: Editor.Service"] = 1,
 
         ["TombEditor/Lights: ServiceLocator"] = 1,
 
