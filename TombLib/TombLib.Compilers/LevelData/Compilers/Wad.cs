@@ -514,7 +514,7 @@ namespace TombLib.LevelData.Compilers
                 newStaticMesh.VisibilityBox = ToStoredBox(oldStaticMesh.VisibilityBox);
 
                 if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is string problem)
-                    _progressReporter.ReportWarn("Static " + oldStaticMesh.ToString(_level.Settings.GameVersion) + " reaches too far from its origin. " + problem);
+                    _progressReporter.ReportWarn("Static " + oldStaticMesh.ToString(_level.Settings.GameVersion) + " reaches too far from its origin. " + problem + " " + ObjectReach.SplitAdvice);
 
                 if (_format.CopiesStaticMeshFlags)
                     newStaticMesh.Flags = (ushort)oldStaticMesh.Flags;

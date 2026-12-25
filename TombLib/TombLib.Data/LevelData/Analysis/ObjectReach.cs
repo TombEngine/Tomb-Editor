@@ -28,6 +28,9 @@ public static class ObjectReach
     /// <summary>The distance from the origin, in sectors, up to which Tomb Engine always draws a static with the largest visibility box: half the diagonal of the box.</summary>
     public const int SectorsDrawnAround = 55;
 
+    /// <summary>What the warning about a static mesh that reaches too far suggests: the game leaves out each piece that is not in view, but draws a mesh in one piece as a whole.</summary>
+    public const string SplitAdvice = "Splitting this model into smaller pieces can help the game run faster.";
+
     /// <summary>Gets how far a box reaches from the origin.</summary>
     /// <param name="box">The box, with its heights in either order.</param>
     /// <returns>The largest distance of a side from the origin, in world units.</returns>

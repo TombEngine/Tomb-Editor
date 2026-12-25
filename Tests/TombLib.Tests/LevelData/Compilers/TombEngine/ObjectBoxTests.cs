@@ -65,6 +65,7 @@ public class ObjectBoxTests
         Assert.AreEqual(1, warnings.Length);
         StringAssert.Contains(warnings[0], "99328 units");
         StringAssert.Contains(warnings[0], "holds 32767");
+        StringAssert.EndsWith(warnings[0], ObjectReach.SplitAdvice);
     }
 
     [TestMethod]

@@ -41,7 +41,7 @@ public sealed class StaticMeshCheck : ILevelCheck
             {
                 yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, instances[0].Room, instances[0].SectorPosition,
                     $"The static mesh {instances[0].ItemType} reaches too far from its origin. {problem}",
-                    "Import the mesh with its origin nearer to it, or split it into several static meshes.");
+                    "Import the mesh with its origin nearer to it, or split it into several static meshes. " + ObjectReach.SplitAdvice);
             }
         }
 
