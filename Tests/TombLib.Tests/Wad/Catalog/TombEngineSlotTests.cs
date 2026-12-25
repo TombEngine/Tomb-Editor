@@ -17,7 +17,6 @@ public class TombEngineSlotTests
     [
         "TR1 150 KEY_ITEM_COMBO1",
         "TR2 88 BELL",
-        "TR3 332 FLAME_EMIITER3",
         "TR4 161 TRIPWIRE",
         "TR5 27 LARA_EXTRA_MESH3", "TR5 116 SPIKEY_FLOOR"
     ];
@@ -36,8 +35,7 @@ public class TombEngineSlotTests
         "TR2 157 159 PISTOLS_ITEM",
         "TR2 164 166 PISTOLS_AMMO_ITEM",
         "TR3 56 61 MP_WITH_GUN",
-        "TR3 66 68 LASER_BEAM",
-        "TR3 321 322 PULSE_LIGHT",
+        "TR3 66 67 68 LASER_BEAM",
         "TR3 324 325 326 327 328 COLOR_LIGHT"
     ];
 
@@ -81,9 +79,11 @@ public class TombEngineSlotTests
     [DataRow(TRVersion.Game.TR3, 6, "HK_ANIM")]
     [DataRow(TRVersion.Game.TR3, 12, "")]
     [DataRow(TRVersion.Game.TR3, 19, "UPV")]
+    [DataRow(TRVersion.Game.TR3, 67, "LASER_BEAM")]
     [DataRow(TRVersion.Game.TR3, 94, "SPIKED_FRAME,SLAMMING_DOORS")]
     [DataRow(TRVersion.Game.TR3, 106, "OVERHEAD_PULLEY_HOOK")]
     [DataRow(TRVersion.Game.TR3, 113, "FALLING_SPIKES")]
+    [DataRow(TRVersion.Game.TR3, 119, "LARGE_FAN")]
     [DataRow(TRVersion.Game.TR3, 146, "STOPWATCH_ITEM")]
     [DataRow(TRVersion.Game.TR3, 160, "PISTOLS_ITEM")]
     [DataRow(TRVersion.Game.TR3, 165, "HK_ITEM")]
@@ -95,14 +95,17 @@ public class TombEngineSlotTests
     [DataRow(TRVersion.Game.TR3, 318, "STROBE_LIGHT")]
     [DataRow(TRVersion.Game.TR3, 319, "ELECTRICAL_LIGHT")]
     [DataRow(TRVersion.Game.TR3, 321, "PULSE_LIGHT")]
+    [DataRow(TRVersion.Game.TR3, 322, "BLINKING_LIGHT")]
     [DataRow(TRVersion.Game.TR3, 330, "FLAME_EMITTER")]
     [DataRow(TRVersion.Game.TR3, 331, "FLAME_EMITTER2")]
+    [DataRow(TRVersion.Game.TR3, 332, "FLAME_EMITTER3")]
     [DataRow(TRVersion.Game.TR3, 334, "SMOKE_EMITTER_WHITE")]
     [DataRow(TRVersion.Game.TR3, 335, "SMOKE_EMITTER_BLACK")]
     [DataRow(TRVersion.Game.TR3, 336, "SMOKE_EMITTER")]
     [DataRow(TRVersion.Game.TR3, 347, "BATS_EMITTER_TR3")]
     [DataRow(TRVersion.Game.TR3, 366, "GUNSHELL")]
     [DataRow(TRVersion.Game.TR3, 367, "SHOTGUNSHELL")]
+    [DataRow(TRVersion.Game.TR3, 370, "ANIMATING3")]
     [DataRow(TRVersion.Game.TR4, 93, "HAMMERHEAD")]
     [DataRow(TRVersion.Game.TR4, 115, "DART_EMITTER")]
     [DataRow(TRVersion.Game.TR4, 382, "SMOKE_EMITTER")]
@@ -144,7 +147,7 @@ public class TombEngineSlotTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, "77>444, 81>79, 98>453, 99>454, 120>424, 134>451, 151>325, 155>462, 170>105, 199>1197, 200>1198, 201>1196, 202>1149, 204>1199")]
     [DataRow(TRVersion.Game.TR2, "12>378, 120>504, 196>609, 204>147, 205>56, 210>682, 227>1200, 228>1201, 263>630, 317>642, 318>643, 325>393, 329>664, 337>612, 352>106, 354>677")]
-    [DataRow(TRVersion.Game.TR3, "176>180, 177>179, 201>720, 208>802, 209>736, 212>863, 271>751, 279>625, 280>624, 299>788, 300>737")]
+    [DataRow(TRVersion.Game.TR3, "38>875, 135>539, 151>806, 176>180, 177>179, 201>720, 204>368, 208>802, 209>736, 212>863, 217>673, 218>683, 220>876, 227>854, 229>865, 230>864, 271>751, 279>625, 280>624, 299>788, 300>737, 334>839, 335>833, 336>726")]
     [DataRow(TRVersion.Game.TR5, "13>1137, 73>1015, 147>147, 158>929, 171>1100, 173>459, 177>179, 189>189, 246>947, 255>1043, 273>1040, 284>1041, 289>370, 293>371, 303>1054, 324>998, 335>343, 340>340, 341>1024, 342>342, 344>1021, 363>84, 364>85, 367>1023, 381>57")]
     public void ASoundLeadsToItsCounterpart(TRVersion.Game version, string expected)
     {
@@ -169,6 +172,7 @@ public class TombEngineSlotTests
     [DataRow(TRVersion.Game.TR3, 19, "UPV")]
     [DataRow(TRVersion.Game.TR3, 82, "AI marker X3")]
     [DataRow(TRVersion.Game.TR3, 285, "Alarm sound")]
+    [DataRow(TRVersion.Game.TR3, 317, "Lava emitter")]
     [DataRow(TRVersion.Game.TR3, 357, "Door bell")]
     [DataRow(TRVersion.Game.TR3, 358, "Lara alarm")]
     [DataRow(TRVersion.Game.TR5, 135, "Raising block 2")]
