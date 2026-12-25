@@ -4,6 +4,8 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.Map2D;
@@ -92,10 +94,13 @@ public sealed class SecondLevelTests
     [TestMethod]
     public void NoClassKeepsAnEditClassLongerThanItsLevel()
     {
+        // The cores that the agent shares hold the editor, which reads the open level at each use, so a surface can keep one that it made.
+        Type[] cores = [typeof(EditorSlot), typeof(ObjectServices), typeof(RoomServices), typeof(SectorServices)];
+
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
             .AddTombEditorLevelResources().AddTombEditorInteractiveCommands()
             .Select(static service => service.ServiceType)
-            .Where(static type => type != typeof(EditorSlot))];
+            .Where(type => !cores.Contains(type))];
 
         Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)), "The registrations are read.");
 
