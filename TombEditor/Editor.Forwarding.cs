@@ -596,45 +596,19 @@ public partial class Editor
         _messenger.Register<Editor, GameVersionChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new GameVersionChangedEvent()));
     }
 
-    // Binds the forwarders to the services of the session, and raises the legacy events of the object and the picks that differ from those of the previous session, and then the
-    // one of the undo history of the new session, as the editor did when it reset them for a new level. The level and the rooms are announced when the level was opened, after the
-    // previous session ended. The repair of the selection starts to follow the changes of the new level, and the watcher of the level files starts to watch its files. The undo
-    // history announces what it restored through the change notices of the editor, which the editor binds to the session before the history is made.
+    // Binds the forwarders to the services of the session, before the host announces what differs from the session before: who hears a difference reads the new state here. The undo
+    // history announces what it restored through the change notices of the editor.
     private void TakeSession(LevelSession session)
     {
-        ISelectionService? previousSelection = _selection;
-        IPickService? previousPicks = _picks;
-        var selection = session.Services.GetRequiredService<ISelectionService>();
-        var picks = session.Services.GetRequiredService<IPickService>();
-
         session.Services.GetRequiredService<EditorChangesSlot>().Bind(this);
 
-        _ = session.Services.GetRequiredService<SelectionRepair>();
         _document = session.Services.GetRequiredService<ILevelDocument>();
         _files = session.Services.GetRequiredService<LevelFileWatcher>();
-        _selection = selection;
-        _picks = picks;
+        _selection = session.Services.GetRequiredService<ISelectionService>();
+        _picks = session.Services.GetRequiredService<IPickService>();
         _undo = session.Services.GetRequiredService<EditorUndoManager>();
         _statistics = session.Services.GetRequiredService<ILevelStatistics>();
         _lighting = session.Services.GetRequiredService<ILevelLighting>();
-
-        if (previousSelection is not null && !ReferenceEquals(previousSelection.Object, selection.Object))
-            RaiseEvent(new SelectedObjectChangedEvent { Previous = previousSelection.Object, Current = selection.Object });
-
-        if (previousPicks is null)
-            return;
-
-        if (!previousPicks.ChosenItems.SequenceEqual(picks.ChosenItems))
-            RaiseEvent(new ChosenItemsChangedEvent { Previous = previousPicks.ChosenItems, Current = picks.ChosenItems });
-
-        if (previousPicks.Texture != picks.Texture)
-            RaiseEvent(new SelectedTexturesChangedEvent { Previous = previousPicks.Texture, Current = picks.Texture });
-
-        if (!ReferenceEquals(previousPicks.Bookmark, picks.Bookmark))
-            RaiseEvent(new BookmarkedObjectChanged { Previous = previousPicks.Bookmark, Current = picks.Bookmark });
-
-        // The history of the new level is empty, as the clear of the history of the old level left it.
-        RaiseUndoStackEvent(_undo.CreateStackMessage());
     }
 
     private void RaiseUndoStackEvent(UndoStackChangedMessage stack)

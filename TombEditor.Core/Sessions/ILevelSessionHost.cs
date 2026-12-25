@@ -16,7 +16,8 @@ public interface ILevelSessionHost
 
     /// <summary>
     /// Opens a session for a level and makes it the current one: the new session is made first, then it becomes <see cref="Current"/>, then <see cref="LevelSessionChangedMessage"/>
-    /// is sent, and then the previous session ends.
+    /// is sent. Then the services that follow the level start (<see cref="ILevelSessionStart"/>) and the differences from the previous session are announced
+    /// (<see cref="ILevelSessionHandover"/>), and at the end the previous session ends.
     /// </summary>
     /// <param name="level">The level, loaded and checked by the caller.</param>
     /// <returns>The new session.</returns>

@@ -2,6 +2,8 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.Sessions;
+using TombEditor.Undo;
 
 namespace TombEditor.Composition;
 
@@ -13,7 +15,7 @@ public static class TombEditorUndoServiceCollectionExtensions
     /// <summary>
     /// Registers the undo history of a level (<see cref="EditorUndoManager"/>, one per level session, so the history ends with its level), the slot through which it reaches the
     /// change notices of the editor (<see cref="EditorChangesSlot"/>, one per session) and the words of the history (<see cref="LegacyUndoTexts"/>, one for the program, so every
-    /// history speaks the language of the user from its first step).
+    /// history speaks the language of the user from its first step). The empty history of a level is announced when the level replaces another.
     /// </summary>
     /// <param name="services">
     /// The service collection, with the messenger, the notifications, the level session services, the level document, the mode service and the requests to the main window of
@@ -27,6 +29,6 @@ public static class TombEditorUndoServiceCollectionExtensions
         services.TryAddScoped<EditorChangesSlot>();
         services.TryAddScoped<EditorUndoManager>();
 
-        return services;
+        return services.AddLevelSessionHandover<UndoHistoryHandover>();
     }
 }

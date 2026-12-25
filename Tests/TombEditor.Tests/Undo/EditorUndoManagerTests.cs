@@ -75,6 +75,21 @@ public sealed class EditorUndoManagerTests
     }
 
     [TestMethod]
+    public void TheEmptyHistoryOfALevelThatReplacesAnother_IsAnnouncedBeforeTheLevel()
+    {
+        using var rig = new Rig();
+        var messenger = rig.Service<IMessenger>();
+        var heard = new List<string>();
+
+        rig.Undo.PushRoomNameChanged(rig.Room);
+        messenger.Register<List<string>, UndoStackChangedMessage>(heard, static (log, message) => log.Add("undo " + message.UndoPossible));
+        messenger.Register<List<string>, LevelOpenedMessage>(heard, static (log, _) => log.Add("level"));
+        rig.Open(Level.CreateSimpleLevel());
+
+        CollectionAssert.AreEqual(new[] { "undo False", "level" }, heard);
+    }
+
+    [TestMethod]
     public void TheUndoOfADeletionSelectsTheObjectAgain_ThroughTheSelectionOfTheSession()
     {
         using var rig = new Rig();

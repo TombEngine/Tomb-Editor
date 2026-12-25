@@ -181,7 +181,6 @@ public sealed class LevelLightingServiceTests
             Modes = _services.GetRequiredService<IModeService>();
             _services.GetRequiredService<IMessenger>().Register<List<RoomsRelitMessage>, RoomsRelitMessage>(Announced, static (log, message) => log.Add(message));
             _ = Host.Open(Level.CreateSimpleLevel());
-            _ = Lighting;
         }
 
         public ILevelSessionHost Host { get; }

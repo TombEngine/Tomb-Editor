@@ -37,6 +37,7 @@ using TombEditor.Commands.Triggers;
 using TombEditor.Commands.View;
 using TombEditor.Commands.Volumes;
 using TombEditor.FileWatching;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Viewport;
 using TombLib.Utils;
@@ -169,7 +170,7 @@ public static class TombEditorServiceCollectionExtensions
     {
         services.TryAddScoped<LevelFileWatcher>();
 
-        return services;
+        return services.AddStartedWithLevelSession<LevelFileWatcher>();
     }
 
     /// <summary>

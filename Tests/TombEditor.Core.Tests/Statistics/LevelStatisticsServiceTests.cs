@@ -37,11 +37,12 @@ public sealed class LevelStatisticsServiceTests
         level.Rooms[0].AddObject(level, new CameraInstance { Position = Center(1, 1) });
         other.AddObject(level, new StaticInstance { Position = Center(1, 1) });
 
-        ILevelStatistics statistics = rig.Open(level);
+        LevelSession session = rig.Host.Open(level);
 
         rig.PumpUntil(() => rig.Announced.Count == 1);
 
         LevelStatisticsChangedMessage announced = rig.Announced.Single();
+        var statistics = session.Services.GetRequiredService<ILevelStatistics>();
 
         Assert.AreEqual(LevelStatistics.Empty, announced.Previous);
         Assert.AreEqual(2, announced.Current.RoomCount);

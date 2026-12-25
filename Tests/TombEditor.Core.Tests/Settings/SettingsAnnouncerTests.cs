@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TombEditor.Composition;
-using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -29,7 +28,6 @@ public sealed class SettingsAnnouncerTests
         var view = new object();
         var heard = new List<string>();
 
-        _ = session.Services.GetRequiredService<ILevelLighting>();
         level.Rooms[0].RebuildLighting(highQualityLighting: false);
         messenger.Register<object, SettingsAppliedMessage>(view, (_, message) => heard.Add($"view {modes.Tool.Tool} {level.Rooms[0].PendingRelight} {message.UpdateLayout}"));
         messenger.RegisterInSession<object, SettingsAppliedMessage>(service, session, (_, _) => heard.Add("service"));

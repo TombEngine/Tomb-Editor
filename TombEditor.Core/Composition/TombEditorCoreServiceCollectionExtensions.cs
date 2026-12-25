@@ -116,7 +116,7 @@ public static class TombEditorCoreServiceCollectionExtensions
 
     /// <summary>
     /// Registers the level session host (one for the program) and the services that hold the state of one level (one per session): the session itself, which the services of the
-    /// session take for its level, the selection and the picks.
+    /// session take for its level, the selection and the picks, which announce what is no longer selected and picked when another level replaces the open one.
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
@@ -127,12 +127,12 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.TryAddScoped<ISelectionService, SelectionService>();
         services.TryAddScoped<IPickService, PickService>();
 
-        return services;
+        return services.AddLevelSessionHandover<SelectionHandover>().AddLevelSessionHandover<PicksHandover>();
     }
 
     /// <summary>
-    /// Registers the repair of the selection of a level (<see cref="SelectionRepair"/>, one per level session): it follows the changes of the level of its session, so the code
-    /// that takes a session resolves it once to start it.
+    /// Registers the repair of the selection of a level (<see cref="SelectionRepair"/>, one per level session): it follows the changes of the level of its session, so it
+    /// starts with the session.
     /// </summary>
     /// <param name="services">
     /// The service collection, with the messenger, the level session services and the requests to the 3D view of <see cref="AddTombEditorMessenger"/>,
@@ -143,7 +143,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     {
         services.TryAddScoped<SelectionRepair>();
 
-        return services;
+        return services.AddStartedWithLevelSession<SelectionRepair>();
     }
 
     /// <summary>
@@ -177,7 +177,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     {
         services.TryAddScoped<ILevelStatistics, LevelStatisticsService>();
 
-        return services;
+        return services.AddStartedWithLevelSession<ILevelStatistics>();
     }
 
     /// <summary>
@@ -193,7 +193,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     {
         services.TryAddScoped<ILevelLighting, LevelLightingService>();
 
-        return services;
+        return services.AddStartedWithLevelSession<ILevelLighting>();
     }
 
     /// <summary>

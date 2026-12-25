@@ -570,6 +570,7 @@ namespace TombEditor
     public class EditorUndoManager : UndoManager, IDisposable
     {
         private readonly LevelSession _session;
+        private readonly EditorChangesSlot _changes;
         private readonly IModeService _modes;
         private readonly IShellCommands _shell;
         private readonly IMessenger _messenger;
@@ -612,11 +613,11 @@ namespace TombEditor
             : base(settings.Get(GeneralSettings.UndoDepth))
         {
             _session = session;
+            _changes = changes;
             _modes = modes;
             _shell = shell;
             _messenger = messenger;
             Document = document;
-            Changes = changes.Changes;
             Lighting = lighting;
             Selection = selection;
             Settings = settings;
@@ -638,7 +639,7 @@ namespace TombEditor
         public ILevelDocument Document { get; }
 
         /// <summary>Gets the change notices of the editor, which the steps announce what they restored through.</summary>
-        public IEditorChanges Changes { get; }
+        public IEditorChanges Changes => _changes.Changes;
 
         /// <summary>Gets the lighting of the rooms of the level, which lights the rooms whose lights the steps restored.</summary>
         public ILevelLighting Lighting { get; }

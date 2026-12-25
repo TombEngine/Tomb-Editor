@@ -312,7 +312,6 @@ public sealed class LevelFileWatcherTests
             Record<LoadedImportedGeometriesChangedMessage>(onReloaded);
 
             _ = Host.Open(level ?? Level.CreateSimpleLevel());
-            _ = Watcher;
         }
 
         public ISettings Settings { get; } = TestSettings.Create();
