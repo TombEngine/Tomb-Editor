@@ -153,6 +153,19 @@ public class UntexturedCheckTests
     }
 
     [TestMethod]
+    public void ThePictureOfThePlaceholderPassesWhereNoFaceGetsItByItself()
+    {
+        Level level = OneRoom(out RoomBuilder room);
+        TextureArea chosen = FaceTextures.Tile;
+        chosen.Texture = new LevelTexture { Path = @"$(LevelDirectory)\Textures\default.png" };
+
+        foreach (SectorFaceIdentity face in room.Room.RoomGeometry.VertexRangeLookup.Keys)
+            room.Room.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, chosen);
+
+        Assert.AreEqual(0, new UntexturedCheck().Run(level).Count(), "Somebody chose it.");
+    }
+
+    [TestMethod]
     public void FacesWithADefaultTextureThatTheBuilderChoseAreOneInformation_AndARoomThatIsMostlyOfItPasses()
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);

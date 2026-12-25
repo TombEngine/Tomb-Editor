@@ -19,7 +19,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// a level that is not textured yet does not bury the other problems. The face of a portal passes when the other room draws the same surface with a double-sided texture.
 /// <para>
 /// A level can have a default texture, which each face gets that the geometry adds (<see cref="LevelSettings.DefaultTexture"/>). In a new level it is the white placeholder
-/// (<see cref="PlaceholderTexture"/>), and a face that still has it was never textured. Another default texture is one that the builder chose, and a face that has it may be meant so: those faces are one
+/// (<see cref="PlaceholderTexture"/>), and a face that still has it was never textured; where the default texture is another one, or none, the face got the picture by choice and passes. Another default texture is one that the builder chose, and a face that has it may be meant so: those faces are one
 /// information for the level, and only for the rooms where most other faces have another texture.
 /// </para>
 /// </remarks>
@@ -36,17 +36,19 @@ public sealed class UntexturedCheck : ILevelCheck
     /// <inheritdoc />
     public string Description
         => "Untextured faces: faces of the room geometry that have no texture. The compiler leaves them out, so the game shows a hole there through which the sky or another room is seen. "
-            + "Faces that still show the white placeholder of a new level count too: a new face gets it by itself. Faces that were made invisible on purpose pass, and so does the side of a portal whose other side has a "
+            + "Faces that still show the white placeholder of a new level count too while it is the default texture of the level, since a new face then gets it by itself. Faces that were made invisible on purpose pass, and so does the side of a portal whose other side has a "
             + "double-sided texture. Faces with another default texture of the level are one information.";
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
     {
         Room[] rooms = [.. level.ExistingRooms.Where(static room => !room.Properties.Hidden)];
-        return [.. rooms.SelectMany(Check), .. FacesWithTheDefaultTexture(rooms, level.Settings.DefaultTexture)];
+        bool facesGetThePlaceholder = PlaceholderTexture.IsIn(level.Settings.DefaultTexture);
+
+        return [.. rooms.SelectMany(room => Check(room, facesGetThePlaceholder)), .. FacesWithTheDefaultTexture(rooms, level.Settings.DefaultTexture)];
     }
 
-    private static IEnumerable<LevelFinding> Check(Room room)
+    private static IEnumerable<LevelFinding> Check(Room room, bool facesGetThePlaceholder)
     {
         var untextured = new List<(VectorInt2 Sector, SectorFace Face)>();
         var blank = new List<(VectorInt2 Sector, SectorFace Face)>();
@@ -61,7 +63,7 @@ public sealed class UntexturedCheck : ILevelCheck
                 if (!IsDrawnFromTheOtherRoom(room, identity))
                     untextured.Add((identity.Position, identity.Face));
             }
-            else if (PlaceholderTexture.IsIn(texture))
+            else if (facesGetThePlaceholder && PlaceholderTexture.IsIn(texture))
             {
                 blank.Add((identity.Position, identity.Face));
             }
