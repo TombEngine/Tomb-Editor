@@ -370,24 +370,6 @@ namespace TombLib.LevelData.Compilers
                 });
             }
 
-            // Clear double-sided flag where the engine does not have it, so at least surfaces remain visible
-            if (!_fileEngine.Textures.HasDoubleSidedFaces)
-            {
-                for (int i = 0; i < newRoom.Triangles.Count; i++)
-                {
-                    var tri = newRoom.Triangles[i];
-                    if ((tri.Texture & 0x8000) == 0x8000)
-                        tri.Texture = (ushort)(tri.Texture & 0x7FFF);
-                }
-
-                for (int i = 0; i < newRoom.Quads.Count; i++)
-                {
-                    var tri = newRoom.Quads[i];
-                    if ((tri.Texture & 0x8000) == 0x8000)
-                        tri.Texture = (ushort)(tri.Texture & 0x7FFF);
-                }
-            }
-
             return newRoom;
         }
 
