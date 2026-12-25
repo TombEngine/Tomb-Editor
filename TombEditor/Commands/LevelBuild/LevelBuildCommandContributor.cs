@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.LevelBuild;
@@ -23,7 +24,7 @@ namespace TombEditor.Commands.LevelBuild;
 public sealed class LevelBuildCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ILevelBuildServices services,
+    ICurrent<ILevelBuildServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None.Including([.. InteractiveCommandIds]), runner, states, text)
 {
@@ -39,9 +40,9 @@ public sealed class LevelBuildCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return CancellableCore<CompileLevelArguments, CompileLevelResult>(LevelBuildCommandIds.Compile, "LevelBuild.Compile", services.Compile);
-        yield return CancellableCore<PlayLevelArguments, PlayLevelResult>(LevelBuildCommandIds.Play, "LevelBuild.Play", services.Play);
-        yield return Query<CompileLogArguments, CompileLogResult>(LevelBuildCommandIds.CompileLog, "LevelBuild.CompileLog", services.ReadLog);
-        yield return Query<LevelCheckArguments, LevelCheckResult>(LevelBuildCommandIds.Check, "LevelBuild.Check", services.Check);
+        yield return CancellableCore<CompileLevelArguments, CompileLevelResult>(LevelBuildCommandIds.Compile, "LevelBuild.Compile", (arguments, cancellationToken) => services.Value.Compile(arguments, cancellationToken));
+        yield return CancellableCore<PlayLevelArguments, PlayLevelResult>(LevelBuildCommandIds.Play, "LevelBuild.Play", (arguments, cancellationToken) => services.Value.Play(arguments, cancellationToken));
+        yield return Query<CompileLogArguments, CompileLogResult>(LevelBuildCommandIds.CompileLog, "LevelBuild.CompileLog", arguments => services.Value.ReadLog(arguments));
+        yield return Query<LevelCheckArguments, LevelCheckResult>(LevelBuildCommandIds.Check, "LevelBuild.Check", arguments => services.Value.Check(arguments));
     }
 }

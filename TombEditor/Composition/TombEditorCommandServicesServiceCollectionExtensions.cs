@@ -9,6 +9,7 @@ using TombEditor.Commands.Cameras;
 using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
+using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
@@ -86,6 +87,11 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         // The textures and the settings of the level.
         services.TryAddScoped<ILevelSetupServices, LevelSetupServices>();
         services.TryAddScoped<ITexturingServices, TexturingServices>();
+
+        // The compile and the checks. The compiles are counted, and the log of the last one is kept, for the program and not for one level.
+        services.TryAddSingleton<CompileHistory>();
+        services.TryAddSingleton<IGameLauncher, GameLauncher>();
+        services.TryAddScoped<ILevelBuildServices, LevelBuildServices>();
 
         // What an agent shows the user, and the picture that an agent looks at. A caller that has no view registers a graphics device source of its own.
         services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();

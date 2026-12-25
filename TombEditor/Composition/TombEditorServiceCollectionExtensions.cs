@@ -246,9 +246,7 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILevelFileServices, LevelFileServices>();
         services.AddCommandGroup<LevelFilesCommandContributor>();
 
-        // Level build: the compile of the level without a window, its log, the level checks, and the compile that starts the game. A test registers a launcher that starts nothing.
-        services.TryAddSingleton<IGameLauncher, GameLauncher>();
-        services.AddSingleton<ILevelBuildServices, LevelBuildServices>();
+        // Level build: the compile of the level without a window, its log, the level checks, and the compile that starts the game.
         services.AddCommandGroup<LevelBuildCommandContributor>();
 
         // Playability: the level played through from Lara's start, what she reaches and what stays shut.

@@ -1,4 +1,3 @@
-using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
@@ -10,6 +9,7 @@ using TombEditor.Commands.LevelBuild;
 using TombEditor.Features.Dialogs.Operation;
 using TombEditor.LevelBuild;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
@@ -17,6 +17,7 @@ using TombLib.Wad;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 
 namespace TombEditor.Tests.Composition;
 
@@ -160,6 +161,32 @@ public class LevelBuildCommandTests
     }
 
     [TestMethod]
+    public void TheLogOfTheLastCompileAndItsNumberOutliveTheLevel()
+    {
+        string missing = Path.Combine(Path.GetTempPath(), "te-level-build-" + Guid.NewGuid().ToString("N"), "fixture.ten");
+
+        var (first, kept, second) = WithFixture(editor =>
+        {
+            using var rig = GroupHostRig.Create(editor);
+
+            editor.Level.Settings.GameLevelFilePath = missing;
+
+            CompileLevelResult first = Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}");
+
+            editor.Level = Level.CreateSimpleLevel();
+            editor.Level.Settings.GameLevelFilePath = missing;
+
+            CompileLogResult kept = Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{}");
+            CompileLevelResult second = Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}");
+
+            return (first, kept, second);
+        });
+
+        Assert.AreEqual((1, first.LogLines), (kept.Compile, kept.Lines.Count));
+        Assert.AreEqual(2, second.Compile);
+    }
+
+    [TestMethod]
     public void PlayRefusesALevelWithoutLaraOrAGameExecutable_AndStartsNoGameWhenTheCompileDoesNotSucceed()
     {
         string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-play-" + Guid.NewGuid().ToString("N"))).FullName;
@@ -172,7 +199,7 @@ public class LevelBuildCommandTests
         {
             var (noLara, noExecutable, missingExecutable, notCompiled, fastMode) = WithFixture(editor =>
             {
-                using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGameLauncher>(launcher));
+                using var rig = GroupHostRig.Create(editor, configure: services => services.AddCoresWith<ILevelBuildServices, LevelBuildServices>(editor, launcher));
 
                 CommandRunResult withoutLara = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
 
@@ -338,7 +365,7 @@ public class LevelBuildCommandTests
                 settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
                 settings.FastMode = false;
 
-                using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGameLauncher>(launcher));
+                using var rig = GroupHostRig.Create(editor, configure: services => services.AddCoresWith<ILevelBuildServices, LevelBuildServices>(editor, launcher));
 
                 PlayLevelResult result = Run<PlayLevelResult>(rig, LevelBuildCommandIds.Play, "{\"preview\": true}");
 
