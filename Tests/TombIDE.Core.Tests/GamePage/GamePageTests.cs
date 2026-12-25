@@ -34,7 +34,7 @@ public class GamePageTests
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
 
 		CollectionAssert.AreEqual(
-			new[] { GameSectionIds.Project, GameSectionIds.Notes, GameSectionIds.Icon, GameSectionIds.Splash, GameSectionIds.Images },
+			new[] { GameSectionIds.Project, GameSectionIds.Icon, GameSectionIds.Splash, GameSectionIds.Images, GameSectionIds.Notes },
 			page.VisibleSections.Select(static section => section.Id).ToArray());
 		Assert.AreEqual("TombIDE.Shell.Modes.Game.Title", page.Title);
 		Assert.AreEqual("TombIDE.Shell.Game.Context", page.Context);

@@ -4,6 +4,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using DarkUI.WPF.Extensions;
 using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Features.Dialogs.WadPreview;
@@ -93,17 +94,12 @@ public partial class LevelSettingsWindow : DialogView
         _preview?.Close();
 
         var button = (FrameworkElement)anchor;
-        var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
-
-        Point position = FitPreview(
-            GetScreenBounds(button, scale),
-            GetScreenBounds(this, scale),
-            new Size(preview.Width, preview.Height));
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        Rect cell = GetScreenBounds(button);
+        Point position = FitPreview(cell, GetScreenBounds(this), new Size(preview.Width * scale, preview.Height * scale), scale);
 
         preview.Owner = HostWindow;
-        preview.WindowStartupLocation = WindowStartupLocation.Manual;
-        preview.Left = position.X;
-        preview.Top = position.Y;
+        PixelPlacement.OpenAt(preview, position, cell.TopLeft);
         preview.Closed += (_, _) =>
         {
             if (ReferenceEquals(_preview, preview))
@@ -114,24 +110,24 @@ public partial class LevelSettingsWindow : DialogView
         preview.Show();
     }
 
-    private static Rect GetScreenBounds(FrameworkElement element, double scale)
-    {
-        Point origin = element.PointToScreen(default);
-
-        return new Rect(origin.X * scale, origin.Y * scale, element.ActualWidth, element.ActualHeight);
-    }
+    private static Rect GetScreenBounds(FrameworkElement element)
+        => new(element.PointToScreen(default), element.PointToScreen(new Point(element.ActualWidth, element.ActualHeight)));
 
     /// <summary>
-    /// Finds the place of a preview: left of its cell, so that the rows stay readable, centered on it and inside the window from top to bottom. It never starts left of the screen.
+    /// Finds the place of a preview: left of its cell, so that the rows stay readable, centered on it and inside the window from top to bottom.
     /// </summary>
-    internal static Point FitPreview(Rect cell, Rect window, Size preview)
+    /// <param name="cell">The bounds of the cell, in pixels like all the others.</param>
+    /// <param name="window">The bounds of the level settings.</param>
+    /// <param name="preview">The size of the preview.</param>
+    /// <param name="scale">The pixels of one unit of the window.</param>
+    internal static Point FitPreview(Rect cell, Rect window, Size preview, double scale)
     {
-        double left = Math.Max(cell.Left - preview.Width - PreviewMargin, SystemParameters.VirtualScreenLeft);
+        double margin = PreviewMargin * scale;
         double top = cell.Top + ((cell.Height - preview.Height) / 2.0);
 
-        top = Math.Min(top, window.Bottom - preview.Height - PreviewMargin);
-        top = Math.Max(top, window.Top + PreviewMargin);
+        top = Math.Min(top, window.Bottom - preview.Height - margin);
+        top = Math.Max(top, window.Top + margin);
 
-        return new Point(left, top);
+        return new Point(cell.Left - preview.Width - margin, top);
     }
 }

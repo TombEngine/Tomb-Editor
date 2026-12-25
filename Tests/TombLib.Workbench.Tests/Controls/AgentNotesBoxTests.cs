@@ -1,8 +1,12 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using DarkUI.WPF.CustomControls;
+using TestSupport;
 using TombLib.AgentNotes;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Controls;
@@ -50,6 +54,41 @@ public class AgentNotesBoxTests
             Assert.IsFalse(Part<TextBlock>(box, "Hint").IsVisible);
             Assert.AreEqual("Water is deadly.", document.Text);
             Assert.IsTrue(document.HasChanges);
+        });
+
+    [TestMethod]
+    public void ALevelAndAProjectHaveExamplesOfTheirOwn()
+    {
+        string ofLevel = string.Empty;
+        string ofProject = string.Empty;
+
+        Run(_level, (box, _) => ofLevel = Part<TextBlock>(box, "Hint").Text);
+        Run(Path.Combine(_folder, "Game.trproj"), (box, _) => ofProject = Part<TextBlock>(box, "Hint").Text, AgentNotesOwner.Project);
+
+        StringAssert.Contains(ofLevel, "The level starts");
+        StringAssert.StartsWith(ofProject, "For example:");
+        StringAssert.Contains(ofProject, "In every level");
+    }
+
+    [TestMethod]
+    public void TheTextIsLargerThanTheTextsOfTheWindowUnlessTheOwnerGivesAFont()
+        => Run(_level, static (box, _) =>
+        {
+            var intro = Part<TextBlock>(box, "Intro");
+            var hint = Part<TextBlock>(box, "Hint");
+
+            Assert.IsTrue(box.Editor.FontSize > intro.FontSize, $"{box.Editor.FontSize} against {intro.FontSize}");
+            Assert.AreEqual(intro.FontFamily.Source, box.Editor.FontFamily.Source);
+
+            double windowSize = intro.FontSize;
+
+            box.EditorFontFamily = new FontFamily("Consolas");
+            box.EditorFontSize = 20.0;
+            WpfTestHost.Flush();
+
+            Assert.AreEqual(("Consolas", 20.0), (box.Editor.FontFamily.Source, box.Editor.FontSize));
+            Assert.AreEqual(("Consolas", 20.0), (hint.FontFamily.Source, hint.FontSize), "The examples look as the text will.");
+            Assert.AreEqual(windowSize, intro.FontSize, "The texts around the box stay as they are.");
         });
 
     [TestMethod]
@@ -127,14 +166,70 @@ public class AgentNotesBoxTests
         });
     }
 
+    [TestMethod]
+    public void TabAndShiftTabLeaveTheBox()
+        => WpfTestHost.Run(() =>
+        {
+            var document = new AgentNotesDocument(AgentNotesOwner.Level, _level);
+            var before = new TextBox();
+            var box = new AgentNotesBox { Document = document, Height = 200 };
+            var after = new TextBox();
+            var window = new Window { Content = new StackPanel { Children = { before, box, after } }, Width = 500, Height = 400, Left = -2000, Top = 0, ShowInTaskbar = false };
+
+            window.Show();
+            window.Activate();
+            WpfTestHost.Flush();
+
+            try
+            {
+                Assert.IsTrue(before.Focus());
+                Assert.IsTrue(before.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)));
+                Assert.AreSame(box.Editor.TextArea, Keyboard.FocusedElement, "Tab goes into the text.");
+
+                Assert.IsTrue(SyntheticKeyEvents.Press(box.Editor.TextArea, Key.Tab));
+                Assert.AreSame(after, Keyboard.FocusedElement);
+
+                Assert.IsTrue(after.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)));
+                Assert.AreSame(box.Editor.TextArea, Keyboard.FocusedElement, "Shift+Tab goes into the text.");
+
+                Assert.IsTrue(SyntheticKeyEvents.Press(box.Editor.TextArea, Key.Tab, ModifierKeys.Shift));
+                Assert.AreSame(before, Keyboard.FocusedElement);
+
+                // While the box asks about the file, its two buttons are the stops before the text.
+                document.Text = "Mine.";
+                File.WriteAllText(_notes, "From the agent.");
+                WpfTestHost.WaitUntil(() => Part<InfoBar>(box, "OutsideChangeBar").IsVisible, "the question");
+
+                Assert.IsTrue(box.Editor.TextArea.Focus());
+                Assert.IsTrue(SyntheticKeyEvents.Press(box.Editor.TextArea, Key.Tab, ModifierKeys.Shift));
+                Assert.AreSame(Part<Button>(box, "LoadFileButton"), Keyboard.FocusedElement);
+                Assert.AreEqual("Mine.", document.Text, "Tab writes nothing into the text.");
+            }
+            finally
+            {
+                window.Close();
+                WpfTestHost.Flush();
+            }
+        });
+
+    [TestMethod]
+    public void AScreenReaderGetsTheNameAndTheHelpOfTheBoxFromTheTextThatHasTheFocus()
+        => Run(_level, static (box, _) =>
+        {
+            AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(box.Editor.TextArea);
+
+            Assert.AreEqual("Notes for agents", peer.GetName());
+            Assert.AreEqual("Your agent reads these notes before it builds. You can also ask it to write them for you.", peer.GetHelpText());
+        });
+
     private static T Part<T>(AgentNotesBox box, string name)
         where T : FrameworkElement
         => (T)box.FindName(name);
 
-    private static void Run(string level, Action<AgentNotesBox, AgentNotesDocument> body)
+    private static void Run(string ownerFile, Action<AgentNotesBox, AgentNotesDocument> body, AgentNotesOwner owner = AgentNotesOwner.Level)
         => WpfTestHost.Run(() =>
         {
-            var document = new AgentNotesDocument(AgentNotesOwner.Level, level);
+            var document = new AgentNotesDocument(owner, ownerFile);
             var box = new AgentNotesBox { Document = document };
             var window = new Window { Content = box, Width = 500, Height = 400, Left = -2000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
 

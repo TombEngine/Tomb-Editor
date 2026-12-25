@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:notes="clr-namespace:TombLib.AgentNotes;assembly=TombLib.Data"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     Focusable="False">
@@ -97,6 +98,7 @@
                 </Style>
             </controls:ControlChrome.Style>
             <Grid>
+                <!--  The text area in the editor has the focus and is the tab stop. The editor gives the focus back to it, so as a stop of its own it would catch Shift+Tab.  -->
                 <avalon:TextEditor
                     x:Name="Surface"
                     Padding="8,6"
@@ -104,11 +106,12 @@
                     AutomationProperties.Name="{tombLib:Localize ~TombLib.AgentNotes.Name}"
                     Background="Transparent"
                     BorderThickness="0"
-                    FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    FontFamily="{Binding EditorFontFamily, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    FontSize="{Binding EditorFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Foreground="{DynamicResource Brush_Input_Text}"
                     HorizontalScrollBarVisibility="Disabled"
                     IsReadOnly="True"
+                    IsTabStop="False"
                     PreviewKeyDown="OnSurfaceKeyDown"
                     PreviewMouseWheel="OnSurfaceMouseWheel"
                     ShowLineNumbers="False"
@@ -121,14 +124,19 @@
                     x:Name="Hint"
                     Margin="8,6"
                     VerticalAlignment="Top"
+                    FontFamily="{Binding EditorFontFamily, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    FontSize="{Binding EditorFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Foreground="{DynamicResource Brush_Text_Muted}"
                     IsHitTestVisible="False"
                     TextWrapping="Wrap">
                     <TextBlock.Style>
                         <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
-                            <Setter Property="Text" Value="{tombLib:Localize ~TombLib.AgentNotes.Examples}" />
+                            <Setter Property="Text" Value="{tombLib:Localize ~TombLib.AgentNotes.ExamplesOfLevel}" />
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
+                                <DataTrigger Binding="{Binding Owner}" Value="{x:Static notes:AgentNotesOwner.Project}">
+                                    <Setter Property="Text" Value="{tombLib:Localize ~TombLib.AgentNotes.ExamplesOfProject}" />
+                                </DataTrigger>
                                 <DataTrigger Binding="{Binding FilePath}" Value="{x:Null}">
                                     <Setter Property="Text" Value="{tombLib:Localize ~TombLib.AgentNotes.NeverSaved}" />
                                 </DataTrigger>

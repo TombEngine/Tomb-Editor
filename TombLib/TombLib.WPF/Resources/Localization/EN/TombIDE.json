@@ -1381,7 +1381,8 @@
 			"Busy": "The project {0} is being renamed. Open it again when the rename is done."
 		},
 		"Close": {
-			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}"
+			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}",
+			"PageFailed": "A page of {0} could not check for unsaved changes:\n{1}"
 		},
 		"Busy": {
 			"Message": "{0} is still working on the page {1}. Wait until it is done, or cancel it, and try again."
@@ -2716,7 +2717,9 @@
 				"SaveFailed": "AGENTS.md could not be saved. It may be open in another program.",
 				"OutsideChange": "The notes for agents of {0} changed on disk while you were writing. Replace the file with your text, or drop your text?",
 				"Replace": "Replace the File",
-				"Drop": "Drop My Text"
+				"Drop": "Drop My Text",
+				"NotSavedClose": "The notes for agents of {0} could not be saved, so your text is lost when the project closes. AGENTS.md may be open in another program.",
+				"CloseWithout": "Close Without Saving"
 			},
 			"Icon": {
 				"Title": "Launcher icon",

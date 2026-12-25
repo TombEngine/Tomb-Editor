@@ -5,7 +5,7 @@ using System.Windows;
 namespace DarkUI.WPF.Extensions;
 
 /// <summary>
-/// Tells how large a window can be on the monitor that it opens on, in the units of that monitor. <see cref="SystemParameters.WorkArea"/> knows the primary monitor only.
+/// Tells how large a window can be on the monitor that it opens on. <see cref="SystemParameters.WorkArea"/> knows the primary monitor only.
 /// </summary>
 public static class WindowWorkArea
 {
@@ -26,6 +26,27 @@ public static class WindowWorkArea
         double scale = PixelsPerInch / dpi;
 
         return new Size(Math.Max(0, info.Work.Right - info.Work.Left) * scale, Math.Max(0, info.Work.Bottom - info.Work.Top) * scale);
+    }
+
+    /// <summary>Gets the work area of the monitor of a point, or of the nearest monitor when the point is on none.</summary>
+    /// <param name="point">The point, in pixels of the virtual desktop.</param>
+    /// <returns>The area, in pixels of the virtual desktop, or <see langword="null"/> when the system names no monitor.</returns>
+    public static Rect? GetPixelsAt(Point point)
+    {
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        var pixel = new NativePoint { X = (int)Math.Floor(point.X), Y = (int)Math.Floor(point.Y) };
+
+        if (!GetMonitorInfo(MonitorFromPoint(pixel, MonitorDefaultToNearest), ref info))
+            return null;
+
+        return new Rect(info.Work.Left, info.Work.Top, Math.Max(0, info.Work.Right - info.Work.Left), Math.Max(0, info.Work.Bottom - info.Work.Top));
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -51,6 +72,9 @@ public static class WindowWorkArea
 
     [DllImport("user32.dll")]
     private static extern nint MonitorFromWindow(nint window, int flags);
+
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromPoint(NativePoint point, int flags);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

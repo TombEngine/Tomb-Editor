@@ -55,6 +55,20 @@ public interface ISessionStudio
 		=> [];
 
 	/// <summary>
+	/// Raised, on the UI thread, when <see cref="EditorFont"/> may have changed.
+	/// </summary>
+	event EventHandler? EditorFontChanged
+	{
+		add { }
+		remove { }
+	}
+
+	/// <summary>
+	/// Gets the font of the script editors, as the settings of the studio have it.
+	/// </summary>
+	EditorFont EditorFont => EditorFont.Default;
+
+	/// <summary>
 	/// Raised when the user makes a significant move in the studio: a tab switch, a go to (a definition, a search result, a bookmark, a symbol), or a jump of more than a few lines. The place
 	/// carries a token that the studio resolves again in <see cref="ShowPlaceAsync"/>. The shell records the place in the history of the session while the studio is the page in front.
 	/// </summary>

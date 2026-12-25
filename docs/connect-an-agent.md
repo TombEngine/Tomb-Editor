@@ -109,9 +109,9 @@ When exactly one window of the tool runs, the relay connects to it by itself and
 
 An agent reads the level, and knows nothing of what the game is meant to be. Write it down once, in plain words:
 
-- For one level: Level Settings, page **AI agents**. The text is the file `AGENTS.md` beside the level file, so save the
+- For one level: Level Settings, page **Agents**. The text is the file `AGENTS.md` beside the level file, so save the
   level first. Levels in one folder share the file. OK and Apply write it.
-- For the whole project: the section **Notes for AI agents** on the Game page of TombIDE. The text is the file
+- For the whole project: the section **Notes for agents** at the end of the Game page of TombIDE. The text is the file
   `AGENTS.md` beside the project file, and is saved while you write.
 
 You can also ask the agent to write the notes for you: it gets the path of both files, and writes them with its own file

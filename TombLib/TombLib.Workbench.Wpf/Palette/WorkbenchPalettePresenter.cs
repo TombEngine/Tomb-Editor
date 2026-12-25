@@ -3,6 +3,7 @@ using System.Windows;
 using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using TombLib.Workbench.Palette;
+using TombLib.WPF.Input;
 
 namespace TombLib.Workbench.Wpf.Palette;
 
@@ -31,7 +32,10 @@ public sealed class WorkbenchPalettePresenter : IDisposable
     /// <param name="placementTarget">The element the popup hangs from, usually the content of the main window.</param>
     /// <param name="hooks">The icon resolver and fault callback of the popup, or <see langword="null"/> for none.</param>
     public WorkbenchPalettePresenter(PaletteHost host, UIElement placementTarget, QuickPickPresenterHooks? hooks = null)
-        => _presenter = new QuickPickPresenter(placementTarget, host.Controller, hooks);
+    {
+        _presenter = new QuickPickPresenter(placementTarget, host.Controller, hooks);
+        EnterOnce.Attach(_presenter.Box);
+    }
 
     /// <summary>Gets the box of the popup, for a host that sets its row height or the number of visible rows.</summary>
     public QuickPickBox Box => _presenter.Box;

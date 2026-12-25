@@ -190,6 +190,19 @@ internal sealed class RecordingPrompts : IShellPrompts
 
 		return Task.FromResult(ConfirmAnswer);
 	}
+
+	/// <summary>The questions with three answers that were asked, in order.</summary>
+	public List<string> Choices { get; } = [];
+
+	/// <summary>What the user answers to a question with three answers; <see langword="null"/> stands for Escape and the X too.</summary>
+	public bool? ChoiceAnswer { get; set; }
+
+	public Task<bool?> ChooseAsync(string title, string message, string firstText, string secondText, string cancelText)
+	{
+		Choices.Add(message);
+
+		return Task.FromResult(ChoiceAnswer);
+	}
 }
 
 /// <summary>A dialog service that answers the Close Projects review and the folder picker as the test says, and records the dialogs.</summary>
@@ -349,6 +362,18 @@ internal sealed class FakeStudio(ProjectSession session, IMessenger messenger) :
 	public Func<NavigationLocation, NavigationLocation?>? ResolvePlace { get; set; }
 
 	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
+
+	public event EventHandler? EditorFontChanged;
+
+	public EditorFont EditorFont { get; private set; } = EditorFont.Default;
+
+	/// <summary>Changes the font of the script editors, as the Options window of the studio does.</summary>
+	public void ChangeEditorFont(EditorFont font)
+	{
+		EditorFont = font;
+
+		EditorFontChanged?.Invoke(this, EventArgs.Empty);
+	}
 
 	/// <summary>Says that the studio changed script files that nobody was working in, as it does when a level script is generated: the studio of a session tells the messenger of the IDE.</summary>
 	public void ChangeExternalContent()

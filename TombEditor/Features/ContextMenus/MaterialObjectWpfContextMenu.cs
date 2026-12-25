@@ -4,6 +4,7 @@ using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
@@ -21,7 +22,7 @@ internal static class MaterialObjectWpfContextMenu
 {
     public static ContextMenu Show(Editor editor, IWindowOwner owner,
                                    ObjectInstance targetObject,
-                                   System.Drawing.Point screenPoint)
+                                   UIElement? target)
     {
         var menu = new ContextMenu();
 
@@ -197,7 +198,7 @@ internal static class MaterialObjectWpfContextMenu
         while (menu.Items.Count > 0 && menu.Items[menu.Items.Count - 1] is Separator)
             menu.Items.RemoveAt(menu.Items.Count - 1);
 
-        Open(menu, screenPoint);
+        Open(menu, target);
         return menu;
     }
 

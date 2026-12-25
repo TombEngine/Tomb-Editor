@@ -132,7 +132,7 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 | `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #EAF2F7 | #121A25 | #FFFFFF | 2 |
 | `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
 | `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
-| `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #CCE4F7 | #1E3A5F | #000000 | 11 |
+| `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #CCE4F7 | #1E3A5F | #000000 | 12 |
 | `Color_Selection_Inactive` | surface | `Color_Surface` | `list.inactiveSelectionBackground` | `@Color_Surface` | #5C5C5C | #E4E6F1 | #222222 | #888888 | 7 |
 | `Color_Control_Background` | surface | `Color_Surface` | `dropdown.background` | `mix(@Color_Surface, @Color_Text, 0.08)` | #45494A | #FFFFFF | #161616 | #989898 | 4 |
 | `Color_Control_Background_Disabled` | surface | `Color_Surface` | - | dark: `mix(@Color_Control_Background, @Color_Text, 0.1)`; light: `mix(@Color_Control_Background, @Color_Surface, 0.8)`; hcDark: `@Color_Control_Background`; hcLight: `@Color_Control_Background` | #525252 | #F9F9F9 | #292929 | #888888 | 13 |
@@ -144,21 +144,21 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 | `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #D4D4D4 | #262626 | #000000 | 66 |
 | `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 8 |
 | `Color_Border_Subtle` | border | - | - | dark: `ifDefinedThenElse(@sideBar.border, @sideBar.border, ifDefinedThenElse(@editorGroup.border, @editorGroup.border, ifDefinedThenElse(@panel.border, @panel.border, mix(@Color_Surface_Sunken, @Color_Text, 0.12))))`; light: `ifDefinedThenElse(@sideBar.border, @sideBar.border, ifDefinedThenElse(@editorGroup.border, @editorGroup.border, ifDefinedThenElse(@panel.border, @panel.border, mix(@Color_Surface_Sunken, @Color_Text, 0.12))))`; hcDark: `@Color_Border`; hcLight: `@Color_Border` | #313335 | #E7E7E7 | #0D0D0D | #888888 | 23 |
-| `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 27 |
+| `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 28 |
 | `Color_Accent` | border | - | `tab.activeBorderTop`, `activityBarBadge.background` | `@Color_Focus` | #72AFEB | #005FB8 | #007ACC | #000080 | 3 |
 
 ### Semantic text
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 92 |
-| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #646464 | #8C8C8C | #303030 | 45 |
+| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 93 |
+| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #646464 | #8C8C8C | #303030 | 46 |
 | `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 15 |
 | `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 15 |
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 9 |
 | `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 2 |
 | `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #000080 | 3 |
-| `Color_Selection_Text` | text | - | `list.activeSelectionForeground` | `@Color_Text` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | 13 |
+| `Color_Selection_Text` | text | - | `list.activeSelectionForeground` | `@Color_Text` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | 14 |
 | `Color_Glyph` | text | - | `icon.foreground` | `@Color_Border_Strong` | #B2B2B2 | #3B3B3B | #C5C5C5 | #FFFFFF | 3 |
 
 ### Semantic state overlays
@@ -176,7 +176,7 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Outline` | outline | - | `contrastBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 9 |
+| `Color_Outline` | outline | - | `contrastBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 10 |
 | `Color_Outline_Active` | outline | - | `contrastActiveBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 10 |
 | `Color_Outline_Focus` | outline | - | `list.focusOutline` | `#00000000` | #00000000 | #005FB8 | #00000000 | #00000000 | 4 |
 | `Color_Outline_Hover` | outline | - | `toolbar.hoverOutline`, `menu.selectionBorder`, `menubar.selectionBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 16 |
@@ -232,9 +232,9 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Input_Background` | surface | `Color_Surface` | `input.background` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 5 |
-| `Color_Input_Text` | text | - | `input.foreground` | `@Color_Text` | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 3 |
-| `Color_Input_Border` | border | - | `input.border` | `@Color_Border` | #4F5355 | #CECECE | #333333 | #000000 | 5 |
+| `Color_Input_Background` | surface | `Color_Surface` | `input.background` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 6 |
+| `Color_Input_Text` | text | - | `input.foreground` | `@Color_Text` | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 4 |
+| `Color_Input_Border` | border | - | `input.border` | `@Color_Border` | #4F5355 | #CECECE | #333333 | #000000 | 6 |
 | `Color_Dropdown_Border` | border | - | `dropdown.border` | `@Color_Border` | #4F5355 | #CECECE | #333333 | #000000 | 2 |
 | `Color_ComboBox_Background` | surface | `Color_Surface` | - | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 2 |
 | `Color_CheckBox_Border` | border | - | `checkbox.border` | `@Color_Border_Strong` | #B2B2B2 | #6A6A6A | #A3A3A3 | #000000 | 2 |
@@ -296,8 +296,8 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Window_Frame` | border | - | `window.activeBorder` | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 1 |
-| `Color_Edge_Highlight` | border | - | - | `#00000000` | #00000000 | #00000000 | #00000000 | #FFFFFF | 8 |
-| `Color_Edge_Shadow` | border | - | - | `#00000000` | #00000000 | #00000000 | #00000000 | #000000 | 8 |
+| `Color_Edge_Highlight` | border | - | - | `#00000000` | #00000000 | #00000000 | #00000000 | #FFFFFF | 9 |
+| `Color_Edge_Shadow` | border | - | - | `#00000000` | #00000000 | #00000000 | #00000000 | #000000 | 9 |
 
 ### Dock (AvalonDock)
 

@@ -85,7 +85,7 @@ A window that sets values has an edit command instead, which refuses what the wi
 
 - **One switch, then a mode.** Every tool shows the same settings control, with the same layout and words; each
   tool supplies only its name, its command list and its extras. Like Roblox Studio's one switch:
-  - **Let AI agents work in <tool>**: off by default, since turning it on opens a connection. Off, the tool does not
+  - **Let agents work in <tool>**: off by default, since turning it on opens a connection. Off, the tool does not
     listen.
   - When on, one mode, and no other choice is needed:
     - **Auto** (recommended, the default once the switch is on): queries and the recommended edits run without a

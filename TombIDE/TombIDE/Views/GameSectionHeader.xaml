@@ -39,8 +39,19 @@
 			Margin="-6,0,0,0"
 			HorizontalAlignment="Left"
 			AutomationProperties.AutomationId="{Binding Id, StringFormat=SectionDetails.{0}}"
-			IsChecked="{Binding IsDetailsOpen, Mode=TwoWay}"
-			Style="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}">
+			AutomationProperties.HelpText="{Binding Title}"
+			IsChecked="{Binding IsDetailsOpen, Mode=TwoWay}">
+			<!--  A button with two texts has no name of its own for a screen reader; the help says which section it is for.  -->
+			<ToggleButton.Style>
+				<Style BasedOn="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}" TargetType="{x:Type ToggleButton}">
+					<Setter Property="AutomationProperties.Name" Value="{loc:Localize ~TombIDE.Shell.Game.View.ShowDetails}" />
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding IsDetailsOpen}" Value="True">
+							<Setter Property="AutomationProperties.Name" Value="{loc:Localize ~TombIDE.Shell.Game.View.HideDetails}" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</ToggleButton.Style>
 			<Grid>
 				<TextBlock
 					Foreground="{DynamicResource Brush_Text_Muted}"

@@ -4,8 +4,11 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib.AgentNotes;
 using TombLib.Theming.Wpf;
@@ -34,6 +37,16 @@ public partial class AgentNotesBox : UserControl
         typeof(AgentNotesBox),
         new PropertyMetadata(true));
 
+    /// <summary>Identifies the <see cref="EditorFontFamily"/> dependency property.</summary>
+    public static readonly DependencyProperty EditorFontFamilyProperty = DependencyProperty.Register(nameof(EditorFontFamily), typeof(FontFamily), typeof(AgentNotesBox));
+
+    /// <summary>Identifies the <see cref="EditorFontSize"/> dependency property.</summary>
+    public static readonly DependencyProperty EditorFontSizeProperty = DependencyProperty.Register(
+        nameof(EditorFontSize),
+        typeof(double),
+        typeof(AgentNotesBox),
+        new PropertyMetadata(12.0));
+
     private static readonly TimeSpan s_debounce = TimeSpan.FromMilliseconds(150);
     private static readonly ILogger s_logger = new NLogLoggerFactory().CreateLogger<AgentNotesBox>();
 
@@ -47,12 +60,20 @@ public partial class AgentNotesBox : UserControl
     {
         InitializeComponent();
 
+        // Whole sentences are written here, so without a font of the owner the text is larger than the texts of the window.
+        SetBinding(EditorFontFamilyProperty, new Binding(nameof(FontFamily)) { Source = this });
+        SetResourceReference(EditorFontSizeProperty, "Metric_SubtitleFontSize");
+
         Surface.Options.EnableHyperlinks = false;
         Surface.Options.EnableEmailHyperlinks = false;
         Surface.TextArea.SetResourceReference(ICSharpCode.AvalonEdit.Editing.TextArea.SelectionBrushProperty, "Brush_Selection");
         Surface.TextArea.SetResourceReference(ICSharpCode.AvalonEdit.Editing.TextArea.SelectionForegroundProperty, "Brush_Selection_Text");
         Surface.TextArea.SelectionBorder = null;
         Surface.TextArea.SelectionCornerRadius = 0;
+
+        // The text area has the focus, so a screen reader asks it for the name and the help, not the editor around it.
+        FollowSurface(AutomationProperties.NameProperty);
+        FollowSurface(AutomationProperties.HelpTextProperty);
 
         Loaded += (_, _) => Follow();
         Unloaded += (_, _) => StopWatching();
@@ -72,8 +93,25 @@ public partial class AgentNotesBox : UserControl
         set => SetValue(HasIntroProperty, value);
     }
 
+    /// <summary>Gets or sets the font of the text and of the examples: the one of the window, unless the owner has a font for longer texts.</summary>
+    public FontFamily EditorFontFamily
+    {
+        get => (FontFamily)GetValue(EditorFontFamilyProperty);
+        set => SetValue(EditorFontFamilyProperty, value);
+    }
+
+    /// <summary>Gets or sets the font size of the text and of the examples.</summary>
+    public double EditorFontSize
+    {
+        get => (double)GetValue(EditorFontSizeProperty);
+        set => SetValue(EditorFontSizeProperty, value);
+    }
+
     /// <summary>Gets the editor of the text.</summary>
     public ICSharpCode.AvalonEdit.TextEditor Editor => Surface;
+
+    private void FollowSurface(DependencyProperty property)
+        => Surface.TextArea.SetBinding(property, new Binding { Source = Surface, Path = new PropertyPath(property) });
 
     private void OnDocumentChanged(AgentNotesDocument? previous, AgentNotesDocument? next)
     {
@@ -124,10 +162,10 @@ public partial class AgentNotesBox : UserControl
     // The box is one stop of the Tab key, as every other text box of the windows is.
     private void OnSurfaceKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Tab || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift))
+        if (e.Key != Key.Tab || e.KeyboardDevice.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift))
             return;
 
-        FocusNavigationDirection direction = Keyboard.Modifiers == ModifierKeys.Shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next;
+        FocusNavigationDirection direction = e.KeyboardDevice.Modifiers == ModifierKeys.Shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next;
 
         e.Handled = Surface.TextArea.MoveFocus(new TraversalRequest(direction));
     }

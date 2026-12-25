@@ -77,6 +77,16 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// <inheritdoc/>
 	public event EventHandler? ExternalContentChanged;
 
+	/// <inheritdoc/>
+	public event EventHandler? EditorFontChanged
+	{
+		add => LiveEditorSettings.Changed += value;
+		remove => LiveEditorSettings.Changed -= value;
+	}
+
+	/// <inheritdoc/>
+	public StudioEditorFont EditorFont => new(LiveEditorSettings.Current.FontFamily, LiveEditorSettings.Current.FontSize);
+
 	/// <summary>
 	/// Gets or sets how long <see cref="StopAsync"/> waits for the startup steps; the tests shorten it.
 	/// </summary>
@@ -86,6 +96,8 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// Gets the services of the scope of the project, for the tests that look into a running studio.
 	/// </summary>
 	internal IServiceProvider Services => _scope.ServiceProvider;
+
+	private EditorSettingsService LiveEditorSettings => _scope.ServiceProvider.GetRequiredService<EditorSettingsService>();
 
 	private ILogger Logger
 		=> _logger ??= _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
@@ -200,7 +212,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		ObjectDisposedException.ThrowIf(_stopped, this);
 
-		return new StudioTextEditor(_scope.ServiceProvider.GetRequiredService<EditorSettingsService>());
+		return new StudioTextEditor(LiveEditorSettings);
 	}
 
 	/// <inheritdoc/>

@@ -1,4 +1,6 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿#nullable enable
+
+using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -6,6 +8,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
+using DarkUI.WPF.Extensions;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -29,7 +32,10 @@ public partial class FunctionListWindow : Window
     /// <summary>Gets the function that was chosen, or null when the list was dismissed.</summary>
     public NodeFunction? ChosenFunction { get; private set; }
 
-    public FunctionListWindow(IEnumerable<NodeFunction> functions, Point screenPosition)
+    /// <summary>Creates the list.</summary>
+    /// <param name="functions">The functions to choose from.</param>
+    /// <param name="pointer">The place of the pointer, in pixels of the screen.</param>
+    public FunctionListWindow(IEnumerable<NodeFunction> functions, Point pointer)
     {
         InitializeComponent();
 
@@ -49,9 +55,8 @@ public partial class FunctionListWindow : Window
         functionTree.ItemsSource = _shownSections;
         RowDoubleClick.SetCommand(functionTree, new RelayCommand(ApplySelected));
 
-        // The window opens with its top-left corner at the cursor, kept inside the screen.
-        Left = Math.Min(screenPosition.X, SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - Width);
-        Top = Math.Min(screenPosition.Y, SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - Height);
+        // The window opens with its top-left corner at the pointer, kept inside the screen.
+        PixelPlacement.OpenAt(this, pointer, pointer);
 
         Loaded += (_, _) => searchBox.Focus();
         // Closed after the activation change has finished: closing during it hands the focus to another application.

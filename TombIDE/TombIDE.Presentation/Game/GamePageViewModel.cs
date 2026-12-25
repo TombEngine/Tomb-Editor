@@ -17,7 +17,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Game page: one scrolling page with five sections, Project, Notes for agents, Launcher icon, Splash screen and In-game images, and a jump bar that marks the section in
+/// The Game page: one scrolling page with five sections, Project, Launcher icon, Splash screen, In-game images and Notes for agents, and a jump bar that marks the section in
 /// view and shows the number of problems of each. It replaces the Utilities of the old IDE. The sections and the slots come from the engine's data; nothing here knows which engine it is.
 /// </summary>
 /// <remarks>
@@ -52,11 +52,11 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		Busy = new GameBusyState();
 		Shape = new ScreenShapeSelection(services.Settings);
 		Project = new ProjectSectionViewModel(session, services, Busy);
-		Notes = new AgentNotesSectionViewModel(session, services);
 		Icon = new LauncherIconSectionViewModel(session, services, Busy);
 		Splash = new SplashSectionViewModel(session, services, Busy, Shape);
 		Images = new ImageSlotsSectionViewModel(session, services, Busy, Shape);
-		Sections = [Project, Notes, Icon, Splash, Images];
+		Notes = new AgentNotesSectionViewModel(session, services);
+		Sections = [Project, Icon, Splash, Images, Notes];
 
 		foreach (GameSectionViewModel section in Sections)
 		{
@@ -74,7 +74,13 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 
 		// A change of the splash settings or of the notes waits a moment before it is written; the launch of the game and the end of the project do not wait for it, and so does the page when it is left.
 		session.RegisterPendingWork(Splash.FlushAsync);
-		session.RegisterPendingWork(Notes.FlushAsync);
+		session.RegisterPendingWork(() =>
+		{
+			Notes.SaveNow();
+
+			return Task.CompletedTask;
+		});
+
 		session.PropertyChanged += OnSessionPropertyChanged;
 
 		Loaded = LoadAsync();
@@ -95,9 +101,6 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 	/// <summary>Gets the Project section.</summary>
 	public ProjectSectionViewModel Project { get; }
 
-	/// <summary>Gets the Notes for agents section.</summary>
-	public AgentNotesSectionViewModel Notes { get; }
-
 	/// <summary>Gets the Launcher icon section.</summary>
 	public LauncherIconSectionViewModel Icon { get; }
 
@@ -106,6 +109,9 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 
 	/// <summary>Gets the In-game images section.</summary>
 	public ImageSlotsSectionViewModel Images { get; }
+
+	/// <summary>Gets the Notes for agents section.</summary>
+	public AgentNotesSectionViewModel Notes { get; }
 
 	/// <summary>Gets the sections, in the order of the page.</summary>
 	public IReadOnlyList<GameSectionViewModel> Sections { get; }
@@ -328,7 +334,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 			_ = FlushQuietlyAsync(Splash.FlushAsync, "splash screen");
 
 		if (Notes.HasPendingSave)
-			_ = FlushQuietlyAsync(Notes.FlushAsync, "notes for agents");
+			_ = FlushQuietlyAsync(() => RequestLeaveAsync(isClosing: false), "notes for agents");
 	}
 
 	private async Task FlushQuietlyAsync(Func<Task> flush, string subject)
@@ -341,6 +347,21 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		{
 			s_logger.Error(exception, "The changes of the {0} of {1} could not be saved when the page was left.", subject, Session.Name);
 		}
+	}
+
+	/// <inheritdoc/>
+	public override bool HasUnsavedWork => Notes.HasPendingSave;
+
+	/// <inheritdoc/>
+	public override async Task<bool> RequestLeaveAsync(bool isClosing)
+	{
+		if (await Notes.RequestLeaveAsync(isClosing))
+			return true;
+
+		// The question can come while the session is still on its way to another page.
+		_services.Dispatcher.Post(() => _ = Reveal(new GameScrollRequest(GameSectionIds.Notes)));
+
+		return false;
 	}
 
 	/// <inheritdoc/>

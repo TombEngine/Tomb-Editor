@@ -1,7 +1,7 @@
 # Change list for testers
 
 What is different from a build of `wpf_new_renderer`, for people who test this branch. Every change that a person can notice
-is here; changes that only an AI agent sees are summed up at the end.
+is here; changes that only an agent sees are summed up at the end.
 
 - *New*: was not there. *Fix*: something was wrong. *Behaves differently*: it worked, and now it works another way. **Read
   these first: a report about one of them may be no fault.** *Looks different*: the same use, another look.
@@ -94,6 +94,10 @@ is here; changes that only an AI agent sees are summed up at the end.
 | new | - | One line with the jump heights below the player movement values in the level settings |
 | looks different | "New room up" and "New room down" had no icon | They have one |
 | looks different | "Move room up", "Move room down", "Add portal" and "Add trigger" had an icon on their button but not in the menu | They have it in the menu too |
+| fix | In the level settings and in the options of all programs, Tab after the last field of a page went to the first page and opened it | It goes to the buttons and then around, and the page stays. The list of the pages is one stop; the arrow keys change the page. Shift+Tab goes the other way |
+| fix | The statistics bar was counted in the background while the level changed. A count could fail, or show numbers of a room that was half changed, and the log of a day had dozens of warnings about it | The objects and the room are counted between two changes, and the numbers are those of the level as it is. A change that comes meanwhile is counted next |
+| fix | With monitors of different scales, the menu of a right click could open away from the pointer. So could the function list of the event sets, the preview beside a path in the level settings, and the messages in the corner of a view | They open where they belong, also on a monitor left of or above the first one. A window that does not fit there stays on the monitor of the pointer |
+| fix | A window that the command palette opened closed at once, as if with OK, when the 3D view had the keyboard before; the level settings were applied that way | The Enter of the palette opens the window and does nothing more, also while it is held. In TombIDE the same |
 | new | The command palette (Ctrl+Shift+P) showed names only | Commands that have an icon in the menu, the toolbar or a panel show it beside the name, also the ones that add a light |
 | fix | The lists of event sets and functions were white in the dark theme | Dark |
 | fix | A sprite whose picture is in no wad of the level was invisible and could not be clicked | It shows the marker of a missing object |
@@ -113,6 +117,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
 | fix | OK in the window of a static set its OCB to 0 | The OCB is shown and kept |
 | fix | In the event set editor, a click on a folder took the event set from the volume, and deleting a folder gave it another one | The volume keeps its set. Picking or finding another set, deleting the set itself and "Unassign" change it, as before |
+| fix | The box "Enable" of the event set editor was always empty and did nothing, so an event that is on looked off and could not be switched off | It shows and switches the event, with OK, Cancel and undo as for the rest of the event |
 | fix | Cancel in the event set editor could switch a volume off | Every volume is as before |
 | behaves differently | The options of a volume and the activators showed only when the editor was opened from a volume | The activators show for every volume event set. The options show as soon as a volume is selected |
 | fix | Undo after dragging a room in the depth bar put it at a wrong height | At the old height |
@@ -457,7 +462,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 Fixes of Windows run 6: the caption buttons work on a monitor with another scale, a maximized panel remembers its normal size
 and place, and a window keeps its size when it opens on a monitor with a higher scale.
 
-## AI agents
+## Agents
 
 Without a connected agent nothing here can be noticed.
 
@@ -481,10 +486,13 @@ Without a connected agent nothing here can be noticed.
 | fix | An agent that raised a wall sector in the opening of a portal moved the floor of the room behind it, as the key does, but its answer said nothing of it. So agents left ridges in both rooms of an opening | The answer names every sector beyond the asked ones whose floor or ceiling moved, with its room, and says that such a wall stands for the room behind it |
 | fix | `objects.edit` refused the color of a room sprite, and with it the rest of the call | It sets the color, as the color command and the palette do, in the same undo step as the sprite and its frame |
 | fix (TRNG) | The level check said that no trigger names a door although a TRNG action or a condition names it | A door that a TRNG action, flip effect or timer field names is taken as open once Lara sets the trigger off, and one line says so, since the check does not know what the trigger does. For a door that only a condition, a dummy or an anti trigger names, it says that no trigger opens it, and which one names it |
-| new | An agent knew nothing of your game that is not in the level | Notes for AI agents: a page "AI agents" in the level settings for one level, and a section on the Game page of TombIDE for the whole project. They are the file `AGENTS.md` beside the level or the project, so an agent with access to your files can write them for you. An agent reads them before it builds |
+| new | An agent knew nothing of your game that is not in the level | Notes for agents: a page "Agents" in the level settings for one level, and the last section on the Game page of TombIDE for the whole project. They are the file `AGENTS.md` beside the level or the project, so an agent with access to your files can write them for you. An agent reads them before it builds |
 
 The notes of a level are written with OK or Apply and dropped with Cancel, and undo does not take them back. TombIDE
 saves them while you write. When something else changes the file while you are writing, you are asked which text stays.
+TombIDE asks once more before you leave the page or close the project; Cancel, Escape and the X go back to the notes with
+both texts as they were. When the notes cannot be saved, the project does not close without asking. In TombIDE the box
+has the font of the script editor, with its family and size from the options.
 
 Agents also got: jump distances and rules for building with whole clicks, checks for pool edges, missing objects and
 triggers, a stricter check whether a level can be finished, and more commands for WadTool and TombIDE. The guides are
