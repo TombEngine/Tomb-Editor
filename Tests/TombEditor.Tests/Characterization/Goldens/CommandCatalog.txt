@@ -537,7 +537,7 @@ LightingMode | SwitchLightingMode | Toggle | mode Lighting
 Undo | Undo | Button | -
 Redo | Redo | Button | -
 CenterCamera | ResetCamera | Button | -
-ToggleFlyMode | ToggleFlyMode | Button | -
+ToggleFlyMode | ToggleFlyMode | Toggle | -
 DrawPortals | DrawPortals | Toggle | flag viewport.showPortals
 DrawAllRooms | DrawAllRooms | Toggle | flag viewport.showAllRooms
 DrawHorizon | DrawHorizon | Toggle | flag viewport.showHorizon

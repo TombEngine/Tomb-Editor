@@ -8,7 +8,7 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
 ## Decisions (owner, 2026-12-20)
 
 - **C7 is lifted for TombLib core.** The split and the cleanup may move TombLib files; conflicts with later fixes on
-  `develop` are resolved by hand when it is merged (see C7 in `work-plan.md`).
+  `develop` are resolved by hand when it is merged (see C7 in `cleanup-lanes.md`).
 - **Phase 0, the goldens and the lean split (`TombLib.Data`) are approved.** The full split (TL-30 to TL-34) stays
   optional.
 - **Replacements by the Toolkit (TL-04) are taken wherever the functional end result is the same** (owner, evening of
@@ -504,7 +504,7 @@ TombLib.Tests.
 
 ## 6. Lanes
 
-Same conventions and check codes as `docs/work-plan.md` (B, T(...), OUT, GREP, SMOKE, Gate). "Now" = can run during the
+Same conventions and check codes as `docs/cleanup-lanes.md` (B, T(...), OUT, GREP, SMOKE, Gate). "Now" = can run during the
 agent waves; everything that moves or edits shared TombLib files waits until wave 4 is merged into `agents/integration`.
 
 ### Phase 0
@@ -696,7 +696,7 @@ what is truly the same:
   fix, not a sharing step, and goes in its own change with the reason.
 - **One concern per change.** Sharing, renames and moves are separate commits (the move rules of `AGENTS.md`).
 
-In P1, with the agent work ([work-plan.md](work-plan.md), Priorities):
+In P1, with the agent work:
 
 1. **Pathfinding (AG-29, done).** Golden tests of the boxes, overlaps and zones for every game version came first; then
    one generator in `LevelData/Compilers/Pathfinding/` with `PathfindingRules` per engine replaced the two copies. The

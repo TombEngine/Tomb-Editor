@@ -22,7 +22,7 @@ namespace TombLib.LevelData.SectorEditing;
 /// <para>
 /// Moving the step half alone never makes it cross the main half: when it would rise above the main half of a floor (sink below that of a ceiling) at a
 /// diagonal corner where it is not past it yet, the whole surface moves instead. The solid half of a diagonal wall is never open, so only the open half of a diagonal wall can connect;
-/// it then moves alone, whatever the height of the solid half.
+/// the solid half then moves with it, as a full wall moves with the floor around it. If it stayed behind, the wall would be cut at its old height when the room grows taller.
 /// </para>
 /// <para>
 /// A neighbour outside the selection never counts, since it does not move, and neither does a neighbour with a wall portal: the sector across a portal belongs
@@ -148,9 +148,9 @@ public sealed class ConnectedHalvesPlan
         if (mainConnected)
             return ConnectedHalfMove.WholeSurface;
 
-        // The solid half of a diagonal wall is no step for the open half to stay on its side of.
+        // The solid half of a diagonal wall belongs to the open half, as a full wall belongs to the floor around it.
         if (sector.Type == SectorType.Wall)
-            return ConnectedHalfMove.StepHalf;
+            return ConnectedHalfMove.WholeSurface;
 
         return StepHalfPassesMainHalf(own, surface == SectorVerticalPart.QA, increment) ? ConnectedHalfMove.WholeSurface : ConnectedHalfMove.StepHalf;
     }

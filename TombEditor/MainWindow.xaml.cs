@@ -173,6 +173,7 @@ public partial class MainWindow : Window, IShellCommands
             services.GetRequiredService<IViewportService>(),
             services.GetRequiredService<ISectorColoring>(),
             services.GetRequiredService<CameraRequests>(),
+            services.GetRequiredService<ViewReader>(),
             (instance, owner) => ObjectWindows.Edit(_editor, instance, owner));
 
         if (initializeViewports)

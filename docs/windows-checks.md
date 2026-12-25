@@ -1817,42 +1817,84 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     opens "Save as", Cancel changes nothing, Yes replaces the file.
 11. TombIDE, script editor: let an agent create a file, type into its tab, and undo the creation. If the undo goes through, the tab closes; if
     it is refused because of the typing, the tab and the text stay.
-12. All test projects once, as in step 3 of "How to run the checks".
-13. WadTool, "Selection > Export 3D model..." with Lara as glTF, all animations. Open the file in Blender and, if there is one, 3ds Max: the
+12. A pool with a hall above it, both with a flip room in the same group: the pool is dry, its flip room is water, the hall and its flip room
+    have the light effect "Reflection". In TR4 or TRNG and in TombEngine, let a trigger flip the group: the hall then shows the reflection of
+    the water. A second pool that is water first and dry after the flip: its reflection goes away.
+13. The tool palette and the object brush toolbox over the 3D view. They stay when you open the level settings or a dialog, click into an
+    undocked panel, or work in another program. An undocked panel, a dialog and the window of another program that lie over them cover them;
+    they never lie on top of a window that is in front of the editor, also right after they appeared there. Minimize, restore and maximize the
+    main window, switch with Alt+Tab, and move it to the second monitor: they go with it and leave no trace on the taskbar. While another
+    program is in front, a click on a tool brings the editor to the front and chooses the tool; while a dialog is open, it does nothing. Drag
+    them by the grip. With the option "Show side grips for
+    nodes" on, the grip of a node looks the same, in the dark and in a light theme.
+14. Select an area with a flat diagonal step in it, click it until an edge arrow shows, and press Q and A, then drag it. The step stays flat and
+    shows a cross on its raised half. Select only the step: the same keys move its corners. Undo brings back every height.
+15. What the user sees, with a real agent in Tomb Editor. Give one floor and one wall a texture that is turned the wrong way. Look at
+    the floor, rest the mouse on it, go to the chat window and write "this texture is misaligned, fix it": the agent names the right face
+    and changes only that. The same with the mouse on the wall while the floor is in the middle of the view: the agent says which one it
+    takes. The same again after a look around in fly mode, through a water surface, and with an object in front of the wall. Let the agent
+    ask for the picture: it shows the same as the 3D view, with the marks on the right places. The view, the selection and the mouse do not
+    move. With the 2D map open or the window minimized the agent says that it sees no 3D view. Also `LevelViewportTests`, whose window
+    Wine cannot draw.
+16. Four rooms with the light effect "Glow" and the strengths 1 to 4, in TR4 or TRNG: strength 4 shimmers as widely as strength 3 and is the brightest.
+17. Face edit, a wall with three pieces: right-click the Grid Paint tool. "Count wall pieces as rows" lies under a line, without a tick. Turn it on, click
+    the upper piece with 2x2 and a texture of two rows, and drag along the wall: the rows meet at the same pieces everywhere, and one undo takes the
+    whole drag back. The tick is still there after a restart. Off again, the texture goes over the whole wall.
+18. Fly mode: while it is on, its button on the toolbar looks pressed. It goes out with the button, the key and Escape, and "Toggle fly mode" in the
+    View menu has a check mark for as long.
+19. The repairs that change a compiled level, each seen once in the game. [change-list.md](change-list.md) says what was wrong before.
+    - A pool under a hall that also has one lower square away from the pool: the surface shimmers, reflects and moves as without that square (any engine).
+    - A room whose faces are all invisible, with a bright colored light in it, and Lara inside: the light colors her (TR4 or TRNG, and TombEngine).
+    - Two dark rooms with a portal between them, and two bright rooms with a portal beside them, all with a corner at the same place: the dark
+      ones stay dark there.
+    - A light of intensity 8 next to Lara lights her as brightly as one of 4 (TR4 or TRNG).
+    - An enemy that has to walk through a portal into a flipped room, and one that crosses a pit which the flip map has filled: both come (TR4 or TRNG,
+      and TombEngine).
+    - TombEngine, a sun with a lens flare: it shows also while the camera is in a room without the horizon and looks out into one with it.
+    - TombEngine, a merged static with vertices that move or glow by themselves, in a room with an effect: it keeps them.
+20. A real model with bones, saved from Blender as FBX and as Collada (from 3ds Max too, if it is there): import it with animations in WadTool of this
+    version and of 2.0.2. Skeleton, meshes and animations are the same. A cube with hard edges in a TombEngine level keeps them in the game (#1080).
+21. All test projects once, as in step 3 of "How to run the checks". Five recorded levels fail, since the repairs of point 19 change them and only Windows can record
+    them again: `Shading.classic.windows.txt`, and `Ceilings`, `DetachedHalves`, `Portals` and `Shading.tombengine.windows.txt`. Put the measured
+    files (`GoldenActual` in the folder for temporary files) into the folder of the report, and change nothing in the tests.
+
+## Run 14: the new work on WadTool
+
+A wad with Lara, an enemy and a static is needed, and Blender.
+
+1. WadTool, "Selection > Export 3D model..." with Lara as glTF, all animations. Open the file in Blender and, if there is one, 3ds Max: the
     size, the texture and the running animation look as in WadTool. The same with FBX and Collada.
-14. Move some key frames of that file in Blender, export it as glTF and bring it back with "Import frames only..." of the animation editor. The
+2. Move some key frames of that file in Blender, export it as glTF and bring it back with "Import frames only..." of the animation editor. The
     animation keeps its state, its commands and its links, one undo takes the import back, and the feet do not slide.
-15. "Selection > Resize..." for an enemy with 1.5, and for another one with a different factor for each axis. Play its animations in WadTool, save,
+3. "Selection > Resize..." for an enemy with 1.5, and for another one with a different factor for each axis. Play its animations in WadTool, save,
     build a level and play it: it walks without sliding, its shadow and its collision fit, and one undo in WadTool brings the old size back.
     Then open the saved wad again: the window shows the factors and the original size, "Reset" and "Resize" give the first size back, and the
     enemy walks and jumps as it did at first. The same for a static that was scaled in the static editor.
     The window opens beside the 3D view and can be moved, also with WadTool maximized and on a second monitor with another scaling. The view shows
     every change of a number at once, also while an arrow is held on a large model, and the camera does not move. Lara keeps her skin. Cancel, Escape and
     the close button show the old size again; "Resize" keeps the picture without a flash. The title shows no unsaved change before "Resize".
-16. Static editor: scale with the handles, with "Keep proportions" on and off. The static stretches along its own axis also when it is turned,
+4. Static editor: scale with the handles, with "Keep proportions" on and off. The static stretches along its own axis also when it is turned,
     the light on it stays right, and OK writes what the view showed.
-17. Static and animation editor: turn the static or the root, press the button with the three arrows and drag each arrow. The object follows the
+5. Static and animation editor: turn the static or the root, press the button with the three arrows and drag each arrow. The object follows the
     pointer along the arrow. The rings do the same as before. The button keeps its state after a restart of WadTool.
-18. While a handle is dragged, the 3D view of the static, animation, skeleton and mesh editor tells the change, and the words go away with the
+6. While a handle is dragged, the 3D view of the static, animation, skeleton and mesh editor tells the change, and the words go away with the
     release. They are readable on a screen with 150 % scaling.
-
-### WadTool: 3D files and copies between the engines
-
-19. Skeleton editor, "Replace all bones from file" with a model from Blender or Metasequoia that has a bone with two materials and one of quads and
+7. Skeleton editor, "Replace all bones from file" with a model from Blender or Metasequoia that has a bone with two materials and one of quads and
     triangles, as FBX, OBJ and glTF. Each bone gets its own whole mesh, and no message speaks of another number of meshes. A model with one
     material and triangles only gives the same result as before.
-20. Copy objects of a Tomb Engine wad into new wads for TR4 and TR3: Lara, her weapon animations, an enemy, a door and a snowmobile. Each lands in the
+8. Copy objects of a Tomb Engine wad into new wads for TR4 and TR3: Lara, her weapon animations, an enemy, a door and a snowmobile. Each lands in the
     slot with its own name. Only the snowmobile asks for a slot, and the message names it and the game. With "choosing the slot" every slot of the
     game is offered.
-21. Convert a TR4 wad with an enemy or a Lara animation that leaves footprints on sand to Tomb Engine, compile a level with it and walk over sand: the
+9. Convert a TR4 wad with an enemy or a Lara animation that leaves footprints on sand to Tomb Engine, compile a level with it and walk over sand: the
     prints are left and right in turn. In the animation editor the right foot is flip effect 33 and has no condition.
-22. Copy Lara of a TR3 wad into a new Tomb Engine wad and answer No to the reference Lara. Her animations play the same sounds as in the TR3 wad.
-23. Import a 3D file with a picture of 1024 x 256 pixels, whose faces are each smaller than 256 pixels, as the horizon of a new TR4 wad, and compile a
+10. Copy Lara of a TR3 wad into a new Tomb Engine wad and answer No to the reference Lara. Her animations play the same sounds as in the TR3 wad.
+11. Import a 3D file with a picture of 1024 x 256 pixels, whose faces are each smaller than 256 pixels, as the horizon of a new TR4 wad, and compile a
     level with it: there is no warning "has incorrect parent area", and the horizon looks as in the 3D program.
-24. Resize a model until it grows out of the view, with the Resize window open. Over the 3D view of the main window the right button turns, with Ctrl
+12. Resize a model until it grows out of the view, with the Resize window open. Over the 3D view of the main window the right button turns, with Ctrl
     zooms and with Shift moves the camera, the middle button moves it and the wheel zooms, and the preview stays. The Resize window keeps the keyboard:
     a number that is half typed stays, and Enter and Escape work at once after a drag. A click in the view selects nothing, and the menus, the
     trees, a dropped file, a shortcut and the close button of the main window do nothing. The wheel over a number box does what it did before.
     Cancel shows the old size from the new place of the camera. Repeat it with the Resize window lying over the view, with WadTool maximized, on a
     second monitor with another scaling, after Windows+D and back, and after a click from another program into the view. Close WadTool from the
     taskbar while the Resize window is open: it does what it does with every open dialog.
+13. All tests of WadTool, `WadTool.Tests` and `WadTool.Core.Tests`.

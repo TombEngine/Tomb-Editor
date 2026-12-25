@@ -6,6 +6,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.SectorEditing;
 
@@ -71,6 +72,120 @@ public sealed class SectorArrowEditTests
                 }
             }
         }
+    }
+
+    [TestMethod]
+    public void TheStepsOfAnAreaMoveAsInTheOldEditor()
+    {
+        (int[] Heights, string Name)[] shapes = [([0, 0, 0, 0], "flat"), ([512, 512, 0, 512], "one corner low"), ([0, 512, 512, 512], "one corner low"), ([128, 256, 384, 512], "bent")];
+
+        foreach (ArrowType arrow in Enum.GetValues<ArrowType>().Where(arrow => arrow is not (ArrowType.EntireFace or ArrowType.DiagonalNWSE or ArrowType.DiagonalNESW)))
+        {
+            foreach (DiagonalSplit split in Enum.GetValues<DiagonalSplit>().Where(split => split != DiagonalSplit.None))
+            {
+                foreach (SectorVerticalPart vertical in new[] { SectorVerticalPart.QA, SectorVerticalPart.WS })
+                {
+                    foreach ((int[] heights, string name) in shapes)
+                    {
+                        foreach (int increment in new[] { 256, -256 })
+                        {
+                            foreach (bool drag in new[] { false, true })
+                            {
+                                Room expected = CreateRoom(split);
+                                Room actual = CreateRoom(split);
+                                SetHeights(expected.Sectors[X, Z], vertical, heights);
+                                SetHeights(actual.Sectors[X, Z], vertical, heights);
+
+                                RaiseStepAsTheOldEditor(expected, arrow, vertical, increment, drag);
+                                SectorRegionRaise.Apply(actual, new RectangleInt2(X, Z, X + 1, Z), arrow, vertical, increment, smooth: false, oppositeDiagonalCorner: false,
+                                    autoSwitchDiagonals: drag, autoUpdateThroughPortal: true, grabbedFace: drag, raiseConnectedHalves: true, (_, _) => { });
+
+                                string label = $"{arrow} on a {name} step {split}, {vertical} by {increment}{(drag ? " with the drag tool" : "")}";
+                                CollectionAssert.AreEqual(Heights(expected.Sectors[X, Z], vertical, SurfaceHalf.Main), Heights(actual.Sectors[X, Z], vertical, SurfaceHalf.Main), label);
+                                Assert.AreEqual(SplitOf(expected.Sectors[X, Z], vertical), SplitOf(actual.Sectors[X, Z], vertical), label);
+                                Assert.AreNotEqual(0, Heights(actual.Sectors[X + 1, Z], vertical, SurfaceHalf.Main).Zip(Heights(CreateRoom(split).Sectors[X + 1, Z], vertical, SurfaceHalf.Main),
+                                    static (first, second) => Math.Abs(first - second)).Sum(), $"{label}: the plain sector beside it moves.");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    [TestMethod]
+    public void AStepAloneAHalfOfAnAreaAndTheKeysOfTheOtherHalfStillShapeTheStep()
+    {
+        void Raise(Room room, SectorRegion region, bool otherHalf)
+            => SectorRegionRaise.Apply(room, region, ArrowType.EdgeN, SectorVerticalPart.QA, 256, smooth: false, otherHalf, autoSwitchDiagonals: false, autoUpdateThroughPortal: true, grabbedFace: false,
+                raiseConnectedHalves: true, (_, _) => { });
+
+        SectorRegion area = new RectangleInt2(X, Z, X + 1, Z);
+        int before = CreateRoom(DiagonalSplit.XnZp).Sectors[X, Z].Floor.XnZp;
+
+        Room kept = CreateRoom(DiagonalSplit.XnZp);
+        Raise(kept, area, otherHalf: false);
+        Assert.AreEqual(before, kept.Sectors[X, Z].Floor.XnZp);
+
+        Room alone = CreateRoom(DiagonalSplit.XnZp);
+        Raise(alone, new RectangleInt2(X, Z, X, Z), otherHalf: false);
+        Assert.AreEqual(before + 256, alone.Sectors[X, Z].Floor.XnZp);
+
+        Room half = CreateRoom(DiagonalSplit.XnZp);
+        Raise(half, area.WithPart(new VectorInt2(X, Z), SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.QA)), otherHalf: false);
+        Assert.AreEqual(before + 256, half.Sectors[X, Z].Floor.XnZp);
+
+        Room step = CreateRoom(DiagonalSplit.XnZp);
+        Raise(step, area, otherHalf: true);
+        Assert.IsTrue(step.Sectors[X, Z].Floor.StepHalfDetached);
+    }
+
+    // What the editor did to a diagonal step before the halves had heights of their own.
+    private static void RaiseStepAsTheOldEditor(Room room, ArrowType arrow, SectorVerticalPart vertical, int increment, bool autoSwitchDiagonals)
+    {
+        if (arrow <= ArrowType.EdgeW)
+            return;
+
+        Sector sector = room.Sectors[X, Z];
+        bool isFloor = vertical == SectorVerticalPart.QA;
+
+        (SectorEdge corner, SectorEdge next, DiagonalSplit opposite, DiagonalSplit same) = arrow switch
+        {
+            ArrowType.CornerNW => (SectorEdge.XnZp, SectorEdge.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZp),
+            ArrowType.CornerNE => (SectorEdge.XpZp, SectorEdge.XpZn, DiagonalSplit.XnZn, DiagonalSplit.XpZp),
+            ArrowType.CornerSE => (SectorEdge.XpZn, SectorEdge.XnZn, DiagonalSplit.XnZp, DiagonalSplit.XpZn),
+            _ => (SectorEdge.XnZn, SectorEdge.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XnZn)
+        };
+
+        DiagonalSplit split = SplitOf(sector, vertical);
+        bool isLevel = sector.GetHeight(vertical, corner) == sector.GetHeight(vertical, next);
+        bool isInvalid = isFloor ? increment < 0 : increment > 0;
+
+        if (split == same)
+        {
+            if (isLevel && isInvalid)
+                return;
+        }
+        else if (autoSwitchDiagonals && split == opposite && isLevel && !isInvalid)
+        {
+            sector.Transform(new RectTransformation { QuadrantRotation = 2 }, isFloor);
+        }
+        else
+        {
+            return;
+        }
+
+        room.ChangeSectorHeight(X, Z, vertical, corner, increment);
+        sector.FixHeights(vertical);
+    }
+
+    private static DiagonalSplit SplitOf(Sector sector, SectorVerticalPart vertical)
+        => vertical == SectorVerticalPart.QA ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
+
+    private static void SetHeights(Sector sector, SectorVerticalPart vertical, int[] heights)
+    {
+        for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+            sector.SetHeight(vertical, corner, heights[(int)corner] + (vertical == SectorVerticalPart.QA ? 0 : 3072));
     }
 
     [TestMethod]

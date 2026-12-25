@@ -337,7 +337,9 @@ namespace TombLib.LevelData
         // When mirroring is done, a oldFaceIsTriangle must be provided that can return the previous shape of texture faces.
         // Set "onlyFloor" to true, to only modify the floor.
         // Set "onlyFloor" to false, to only modify the ceiling.
-        public void Transform(RectTransformation transformation, bool? onlyFloor = null, Func<SectorFace, FaceShape>? oldFaceIsTriangle = null)
+        // The floor or the ceiling can be drawn as triangles although it does not fold, beside a triangular portal. oldFaceCut then gives the diagonal that a face was cut along
+        // (RoomGeometry.IsCutAlongXEqualsZ), so that its textures turn as triangles.
+        public void Transform(RectTransformation transformation, bool? onlyFloor = null, Func<SectorFace, FaceShape>? oldFaceIsTriangle = null, Func<SectorFace, bool?>? oldFaceCut = null)
         {
             // Rotate sector flags
             if (transformation.MirrorX)
@@ -355,7 +357,10 @@ namespace TombLib.LevelData
                     ((Flags & SectorFlags.ClimbNegativeZ) != SectorFlags.None ? SectorFlags.ClimbPositiveX : SectorFlags.None);
 
             // Rotate sector geometry
-            bool oldFloorSplitDirectionIsXEqualsZReal = Floor.SplitDirectionIsXEqualsZWithDiagonalSplit;
+            bool? oldFloorCut = Floor.IsQuad
+                ? oldFaceCut?.Invoke(SectorFace.Floor) ?? oldFaceCut?.Invoke(SectorFace.Floor_Triangle2)
+                : Floor.SplitDirectionIsXEqualsZWithDiagonalSplit;
+
             if (onlyFloor != false)
             {
                 Floor.Transform(transformation);
@@ -368,7 +373,10 @@ namespace TombLib.LevelData
 
             }
 
-            bool oldCeilingSplitDirectionIsXEqualsZReal = Ceiling.SplitDirectionIsXEqualsZWithDiagonalSplit;
+            bool? oldCeilingCut = Ceiling.IsQuad
+                ? oldFaceCut?.Invoke(SectorFace.Ceiling) ?? oldFaceCut?.Invoke(SectorFace.Ceiling_Triangle2)
+                : Ceiling.SplitDirectionIsXEqualsZWithDiagonalSplit;
+
             if (onlyFloor != true)
             {
                 Ceiling.Transform(transformation);
@@ -407,7 +415,7 @@ namespace TombLib.LevelData
                 }
 
                 // Fix floor textures
-                if (Floor.IsQuad)
+                if (oldFloorCut is not bool isFloorCutAlongXEqualsZ)
                 {
                     if (_faceTextures.ContainsKey(SectorFace.Floor))
                         _faceTextures[SectorFace.Floor] = _faceTextures[SectorFace.Floor].Transform(transformation * new RectTransformation { QuadrantRotation = 2 });
@@ -435,17 +443,19 @@ namespace TombLib.LevelData
 
                         if (Floor.DiagonalSplit != DiagonalSplit.None) // REMOVE this when we have better diaognal steps.
                             _faceTextures.TrySwap(SectorFace.Floor, SectorFace.Floor_Triangle2);
+
+                        isFloorCutAlongXEqualsZ = !isFloorCutAlongXEqualsZ;
                     }
 
                     // Rotation
                     for (int i = 0; i < transformation.QuadrantRotation; ++i)
                     {
-                        if (!oldFloorSplitDirectionIsXEqualsZReal)
+                        if (!isFloorCutAlongXEqualsZ)
                             _faceTextures.TrySwap(SectorFace.Floor, SectorFace.Floor_Triangle2);
                         if (Floor.DiagonalSplit != DiagonalSplit.None) // REMOVE this when we have better diaognal steps.
                             _faceTextures.TrySwap(SectorFace.Floor, SectorFace.Floor_Triangle2);
 
-                        oldFloorSplitDirectionIsXEqualsZReal = !oldFloorSplitDirectionIsXEqualsZReal;
+                        isFloorCutAlongXEqualsZ = !isFloorCutAlongXEqualsZ;
                     }
                 }
             }
@@ -472,7 +482,7 @@ namespace TombLib.LevelData
                 }
 
                 // Fix ceiling textures
-                if (Ceiling.IsQuad)
+                if (oldCeilingCut is not bool isCeilingCutAlongXEqualsZ)
                 {
                     if (_faceTextures.ContainsKey(SectorFace.Ceiling))
                         _faceTextures[SectorFace.Ceiling] = _faceTextures[SectorFace.Ceiling].Transform(transformation * new RectTransformation { QuadrantRotation = 2 });
@@ -500,17 +510,19 @@ namespace TombLib.LevelData
 
                         if (Ceiling.DiagonalSplit != DiagonalSplit.None) // REMOVE this when we have better diaognal steps.
                             _faceTextures.TrySwap(SectorFace.Ceiling, SectorFace.Ceiling_Triangle2);
+
+                        isCeilingCutAlongXEqualsZ = !isCeilingCutAlongXEqualsZ;
                     }
 
                     // Rotation
                     for (int i = 0; i < transformation.QuadrantRotation; ++i)
                     {
-                        if (!oldCeilingSplitDirectionIsXEqualsZReal)
+                        if (!isCeilingCutAlongXEqualsZ)
                             _faceTextures.TrySwap(SectorFace.Ceiling, SectorFace.Ceiling_Triangle2);
                         if (Ceiling.DiagonalSplit != DiagonalSplit.None) // REMOVE this when we have better diaognal steps.
                             _faceTextures.TrySwap(SectorFace.Ceiling, SectorFace.Ceiling_Triangle2);
 
-                        oldCeilingSplitDirectionIsXEqualsZReal = !oldCeilingSplitDirectionIsXEqualsZReal;
+                        isCeilingCutAlongXEqualsZ = !isCeilingCutAlongXEqualsZ;
                     }
                 }
             }
@@ -699,13 +711,11 @@ namespace TombLib.LevelData
 
         /// <summary>
         /// Gets the corners of the two triangles of the floor, each in the order its normal is taken. The triangles are cut along the diagonal of
-        /// <see cref="SectorSurface.SplitDirectionIsXEqualsZ"/>, or along the diagonal of the split when the step half is detached. With a diagonal along
-        /// X = Z, the first triangle has the corner at positive X and negative Z; otherwise it has the corner at positive X and positive Z.
+        /// <see cref="SectorSurface.SplitDirectionIsXEqualsZWithDiagonalSplit"/>. With a diagonal along X = Z, the first triangle has the corner at positive X and negative Z; otherwise it has the corner at positive X and positive Z.
         /// </summary>
         private SectorEdge[][] GetFloorTriangles()
         {
-            bool splitXEqualsZ = Floor.StepHalfDetached ? Floor.SplitDirectionIsXEqualsZWithDiagonalSplit : Floor.SplitDirectionIsXEqualsZ;
-            return splitXEqualsZ ? s_trianglesAlongXEqualsZ : s_trianglesAlongXEqualsMinusZ;
+            return Floor.SplitDirectionIsXEqualsZWithDiagonalSplit ? s_trianglesAlongXEqualsZ : s_trianglesAlongXEqualsMinusZ;
         }
 
         /// <summary>

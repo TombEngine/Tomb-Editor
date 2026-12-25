@@ -474,14 +474,14 @@ the service locator, `DialogHost.Current` and the mutable static state.
 ### 4.7 Open questions
 
 1. **The hub as one session.** This document recommends app-level slots over one session per open wad instead of one
-   session for the pair (section 3, option A). Agree?
+   session for the pair (section 3, option A). **Built this way.**
 2. **Editor commits as undo steps.** Today an accepted editor ends the wad history with a barrier. The static and
    skeleton editors already commit by replacing the object instance, which `WadChange` records; the animation and
    sprite sequence editors could do the same with a copy. Then "Edit animations" is one undoable step of the wad,
    and only the mesh editor in tree mode (live edits of shared meshes) keeps a barrier. A behaviour change worth
    making?
 3. **`WadTool.Core`.** A new project gives Linux tests and a structural no-WPF rule, as `TombEditor.Core` and
-   `TombIDE.Core` do. The alternative is a folder in WadTool checked by a source scan. The project is recommended.
+   `TombIDE.Core` do. The alternative is a folder in WadTool checked by a source scan. The project is recommended. **Built.**
 4. **Editor undo.** Keep the legacy stack per editor session for now, or move the editors' undo onto Toolkit
    histories (the workbench undo keys would then work in the editors)? Recommended later, as its own slice.
 5. **Shared small pieces.** CommunityToolkit.Mvvm in `TombLib.Workbench` for one messenger registration; a neutral

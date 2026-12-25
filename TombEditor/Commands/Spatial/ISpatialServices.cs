@@ -4,13 +4,13 @@ namespace TombEditor.Commands.Spatial;
 
 /// <summary>
 /// The Queries of the Space group: what is at a world point, the room and the step heights at a sector, how two rooms connect, a route for Lara between
-/// two sectors, a running jump and a line of sight. Each one reads the level when it runs, with every flip map off, and changes nothing; each answer
+/// two sectors, a running jump and a line of sight. Each one reads the level when it runs, with every flip map off (space.sector, space.route and space.jump turn on those of the flip rooms they are given), and changes nothing; each answer
 /// carries the fingerprint of its values.
 /// </summary>
 /// <remarks>
 /// The movement limits are those of the level (<see cref="TombLib.LevelData.LevelSettings.MovementProfile"/>, the engine defaults unless the builder changed them), without
 /// crawling where the level is judged without it (<see cref="TombLib.LevelData.MovementProfile.Of"/>). A slot that names
-/// no room, a flip room, or a sector that is a wall or outside its room throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/>.
+/// no room, a flip room of the other queries, or a sector that is a wall or outside its room throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/>.
 /// </remarks>
 public interface ISpatialServices
 {

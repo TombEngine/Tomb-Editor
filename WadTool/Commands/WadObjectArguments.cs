@@ -211,7 +211,7 @@ public sealed record LuaPropertyInfo(
 /// <param name="LuaProperties">The Lua properties that are set.</param>
 /// <param name="AvailableLuaProperties">The Lua properties that the catalogs define for the object.</param>
 /// <param name="Size">The size of a moveable or a static, or <see langword="null"/>.</param>
-/// <param name="Warning">What the game gets wrong because the object reaches too far from its origin (<see cref="ObjectReach"/>), or <see langword="null"/>.</param>
+/// <param name="Warning">What the game gets wrong because the object reaches too far from its origin (<see cref="ObjectReach"/>) or because the boxes of its animations do not fit an imported mesh, or <see langword="null"/>.</param>
 /// <param name="Scale">The scale since the original size, or <see langword="null"/> when the object has its original size.</param>
 public sealed record ObjectDetails(
     [property: Description("The wad of the object: destination or source.")] string Area,
@@ -225,7 +225,7 @@ public sealed record ObjectDetails(
     [property: Description("The size of a static, and of a moveable in its first key frame; left out for an object without a mesh.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     MeasuredSize? Size = null,
-    [property: Description("What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not.")]
+    [property: Description("What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Warning = null,
     [property: Description("The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back.")]

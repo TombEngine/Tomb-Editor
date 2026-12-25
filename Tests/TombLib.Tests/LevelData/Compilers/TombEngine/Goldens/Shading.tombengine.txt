@@ -3,7 +3,7 @@ warnings: 1
 rooms: 4
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
-    Vertices: n=100 fnv=b87cf0a9e572be7e
+    Vertices: n=100 fnv=99d6cf0460fd056f
     Buckets: n=4 fnv=648d6750f6a4c003
     Portals: n=1 fnv=8c7f32aa266917e6
       {AdjoiningRoom=1 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=7168}, {X=7168 Y=-3072 Z=7168}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
@@ -37,7 +37,7 @@ rooms: 4
     AlternateGroup: -1
   2 Pool:
     Info: {X=1024 Z=1024 YBottom=1024 YTop=-2048}
-    Vertices: n=50 fnv=d5d7110deffeb8a0
+    Vertices: n=50 fnv=51f75c2a8a529253
     Buckets: n=4 fnv=4fa36929b56c54b8
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 6

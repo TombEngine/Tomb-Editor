@@ -76,6 +76,7 @@ namespace TombEditor.Agent;
 /// <b>View.</b> <c>view.focus</c> moves the selection and the camera of the user to a room, an area or an object on purpose, so the user can follow what the agent does; it changes no level data.
 /// <c>view.look</c> is a Query: it draws a picture of the level offscreen with a camera of its own, so it moves neither the view nor the selection of the user. <c>view.selection</c> is a Query
 /// that reads what the user has selected, so an agent can act on what the user means by "this room"; the commands still take their rooms, sectors and objects as arguments.
+/// <c>view.current</c> is a Query that reads what the user sees: the camera, and what is in the middle of the view and under the pointer.
 /// </para>
 /// <para>
 /// Left out, with the reason:
@@ -211,6 +212,7 @@ public static class TombEditorAgentRules
         AgentSessionCommandIds.Summary,
         NavigationCommandIds.Focus,
         NavigationCommandIds.Selection,
+        NavigationCommandIds.Current,
         NavigationCommandIds.Look,
 
         // Text views.

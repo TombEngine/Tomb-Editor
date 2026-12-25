@@ -71,11 +71,11 @@ play-tests a small level only through agent commands, with tests that check ever
 
 Commands of the menus that no agent command repeats, on purpose:
 
-- the toggles of the 3D view and its camera (an agent has `view.focus` and `view.look`), the windows and panels, the
+- the toggles of the 3D view and its camera (an agent has `view.focus` and `view.look`, and reads the view of the user with `view.current`), the windows and panels, the
   options and the keyboard layout, starting the other tools and closing the editor;
 - modes, tools and everything that only changes the selection, bookmarks included;
-- cut, copy and paste (an agent has `objects.duplicate` and `rooms.duplicate`), the import of `.prj` files, the
-  conversion of a level to TombEngine, and the export and import of rooms;
+- cut, copy and paste (an agent has `objects.duplicate` and `rooms.duplicate`), the conversion of a level to
+  TombEngine, and the export and import of rooms;
 - the bulk deletes (`DeleteAllObjects`, `DeleteAllTriggers`, `DeleteMissingObjects`): an agent deletes one object at a
   time.
 
@@ -294,8 +294,8 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   place can reach Lara or another place. The generator's output must not change; reuse it as it is, and if it has to be
   separated from the compiler, compare the compiled boxes of a test level before and after on Windows. Compare the
   slope and step rules of the classic and TombEngine generators with the engine sources (TRX, TombEngine) and write
-  down the differences (for example, which slopes enemies of each class cannot cross). A drawn viewport layer waits
-  for the renderer rewrite.
+  down the differences (for example, which slopes enemies of each class cannot cross). A layer in the 3D view is
+  not built (#884, [feature-proposals.md](feature-proposals.md)).
 - **AG-29. One pathfinding generator.** The classic and TombEngine pathfinding generators
   (`LevelData/Compilers/Pathfinding*.cs` and `Compilers/TombEngine/Pathfinding*.cs`) are mostly copies of each other.
   The code is fragile and its output is right as far as anyone knows, so the order is strict. First, golden tests from
@@ -357,9 +357,24 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
 
 ### Several agents (later)
 
-One agent working well comes first; several agents come after that is proven. The foundation is only what keeps
-that door open: the fingerprints that queries and edits already carry (see the rules above) and edits named after
-their command. No conflict checks, claims or per-agent undo are built now.
+One agent working well comes first (owner, 2026-12-20); several agents, or several people, on one level come after that is proven. Two agents on two levels
+work today: each level has a window of its own ([connect-an-agent.md](connect-an-agent.md)).
+
+What is there: the fingerprints that queries and edits carry (see the rules above), edits named after their command, and a camera of its own for each look
+(AG-05). The undo of the Toolkit (IDEKit) is being extended so that each author undoes only their own steps; it is under review, and no tool uses it yet.
+
+What is needed, in this order:
+
+1. **The new undo in the tools**, first with one user and one agent. Before that, a geometry step has to hold only the sectors that it changed
+   ([open-work.md](open-work.md), "Code" of Tomb Editor): today it holds the whole room and would take the work of others back with it.
+2. **Refuse an edit that rests on an old view of the level**, by the fingerprint that it carries.
+3. **Claims:** an agent reserves the rooms that it works on, and others see it.
+4. **A feed of what the others changed** since an agent looked last.
+5. **A selection, tool and view for each author.** The services of the state exist once for each open level now ([editor-state.md](editor-state.md)), so each
+   author needs a scope of their own beside the shared one.
+
+**Later still, an idea: several people on one level over the network**, as in an online document. It needs all of the above. Open: whose computer keeps the
+level, who may save, and what happens when that person leaves. A first thought was that one computer hosts the level and everybody may save a copy.
 
 - **AG-62. Session summary.** A query that answers what the agent changed in this session, grouped by undo step,
   for the user to review. Tomb Editor has it (`edit.session-summary`; the id cannot start with `agent.`, which the
@@ -368,14 +383,11 @@ their command. No conflict checks, claims or per-agent undo are built now.
 
 ## Not now
 
-- **Several agents editing at once** (the groundwork built now is in [Several agents (later)](#several-agents-later)
-  and AG-05's independent looks): conflict checks (refusing an edit based on a stale fingerprint), claims on
-  rooms, a change feed of other agents' edits, and per-agent undo. Undo with several timelines is a general problem
-  and belongs in the Toolkit undo library (IDEKit), not in the suite.
+- **Several agents editing at once**: see [Several agents (later)](#several-agents-later).
 - **Divided faces, sculpting, texture painting, brushes**: planned with their commands in [geometry-plan.md](geometry-plan.md).
-- **Independent diagonal halves** (6 heights per split surface, smart raise of connected halves) and **non-rectangular
-  selection** (cell masks, Ctrl+Shift add/remove, half-sector cells): design proposals in
-  [diagonal-halves.md](diagonal-halves.md) and [selection-mask.md](selection-mask.md).
+- **A general design guide from good levels.** A guide exists for the style of Tomb Raider 4 ([design-guides](design-guides)). One for custom levels waits until
+  there are enough good levels to learn from.
+- **Pictures of the running game for an agent**, and the start of the game at a chosen place: [feature-proposals.md](feature-proposals.md).
 
 ## Order
 

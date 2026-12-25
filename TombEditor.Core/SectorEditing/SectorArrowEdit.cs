@@ -1,9 +1,11 @@
 using System;
+using System.Linq;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
+using TombLib.Utils;
 
 namespace TombEditor.SectorEditing;
 
@@ -62,6 +64,27 @@ public static class SectorArrowEdit
     }
 
     /// <summary>
+    /// Gets whether the diagonal steps of a region keep their shape when an edge, corner or diagonal arrow of the raise keys moves it: a raise of several whole sectors shapes the ground
+    /// around the steps. Only a corner arrow at the corner that a step's split is named after moves that corner. A step selected alone and selected halves move by <see cref="MovedCorners"/>.
+    /// </summary>
+    /// <param name="region">The sectors, whole or as diagonal halves.</param>
+    /// <returns><see langword="true"/> when the region has more than one sector and no halves.</returns>
+    public static bool KeepsSteps(SectorRegion region)
+        => region.Count > 1 && !region.HasHalves;
+
+    /// <summary>Gets the corners that an arrow of the raise keys moves on a diagonal step of a region that keeps its steps (<see cref="KeepsSteps"/>).</summary>
+    /// <param name="arrow">The arrow.</param>
+    /// <param name="split">The diagonal split of the step.</param>
+    /// <returns>The corners; the main half for the whole face.</returns>
+    public static SectorCorners MovedCornersOfKeptStep(ArrowType arrow, DiagonalSplit split)
+    {
+        SectorCorners main = MovedCorners(arrow, split, SurfaceHalf.Main);
+        SectorCorners mainCorner = split.GetMainCorner().ToCorners();
+
+        return arrow == ArrowType.EntireFace || Corners(arrow) == mainCorner ? main : SectorCorners.None;
+    }
+
+    /// <summary>
     /// Gets whether a raise of a region by an edge, corner or diagonal arrow names a corner of any sector: a split sector moves only the corners of the arrow that the key's half has,
     /// so an arrow at the corner that only the other half has moves nothing there. The whole face and the extra splits always take part.
     /// </summary>
@@ -81,8 +104,9 @@ public static class SectorArrowEdit
             Sector sector = room.Sectors[cell.Position.X, cell.Position.Y];
             SurfaceHalf half = SectorHalf.RaisesDiagonalStep(sector, cell.Part, vertical, otherDiagonalHalf) ? SurfaceHalf.Step : SurfaceHalf.Main;
             DiagonalSplit split = vertical == SectorVerticalPart.QA ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
+            bool isKept = !otherDiagonalHalf && KeepsSteps(region) && IsStep(sector, vertical);
 
-            if (MovedCorners(arrow, split, half) != SectorCorners.None)
+            if ((isKept ? MovedCornersOfKeptStep(arrow, split) : MovedCorners(arrow, split, half)) != SectorCorners.None)
                 return true;
         }
 
@@ -189,6 +213,64 @@ public static class SectorArrowEdit
 
         return changed;
     }
+
+    /// <summary>
+    /// Raises or lowers one surface of a sector of a region that keeps its diagonal steps (<see cref="KeepsSteps"/>): a step moves by <see cref="MovedCornersOfKeptStep"/>, every other
+    /// sector and the whole face as <see cref="Apply"/> moves them.
+    /// </summary>
+    /// <param name="room">The room of the sector.</param>
+    /// <param name="x">The X of the sector in the room.</param>
+    /// <param name="z">The Z of the sector in the room.</param>
+    /// <param name="arrow">The arrow.</param>
+    /// <param name="vertical">The surface.</param>
+    /// <param name="increment">The change, in world units; a positive change raises the surface.</param>
+    /// <param name="half">The half that the key moves.</param>
+    /// <param name="autoSwitchDiagonals">Turn a diagonal step round when the raise would otherwise not move it (the drag tool).</param>
+    /// <returns><see langword="false"/> when the sector takes no part in the edit, as from <see cref="Apply"/>.</returns>
+    public static bool ApplyKeepingSteps(Room room, int x, int z, ArrowType arrow, SectorVerticalPart vertical, int increment, SurfaceHalf half, bool autoSwitchDiagonals)
+    {
+        Sector sector = room.Sectors[x, z];
+
+        if (arrow == ArrowType.EntireFace || !IsStep(sector, vertical))
+            return Apply(room, x, z, arrow, vertical, increment, half, autoSwitchDiagonals);
+
+        if (arrow is not (ArrowType.CornerNW or ArrowType.CornerNE or ArrowType.CornerSE or ArrowType.CornerSW))
+            return false;
+
+        bool isFloor = vertical == SectorVerticalPart.QA;
+        SectorSurface surface = isFloor ? sector.Floor : sector.Ceiling;
+        SectorCorners named = Corners(arrow);
+        SectorEdge corner = Enumerable.Range(0, (int)SectorEdge.Count).Select(static index => (SectorEdge)index).First(edge => edge.ToCorners() == named);
+        bool sideIsLevel = surface.GetHeight(corner) == surface.GetHeight((SectorEdge)(((int)corner + 1) % (int)SectorEdge.Count));
+        bool movesTowardStepHalf = MovesTowardOther(SurfaceHalf.Main, isFloor, increment);
+
+        if (corner == surface.DiagonalSplit.GetMainCorner())
+        {
+            if (sideIsLevel && movesTowardStepHalf)
+                return false;
+        }
+        else if (autoSwitchDiagonals && !surface.StepHalfDetached && corner == surface.DiagonalSplit.GetApex() && sideIsLevel && !movesTowardStepHalf)
+        {
+            // A half turn makes the split name the corner of the arrow.
+            sector.Transform(new RectTransformation { QuadrantRotation = 2 }, isFloor);
+        }
+        else
+        {
+            return false;
+        }
+
+        room.ChangeSectorHeight(x, z, vertical, corner, increment);
+
+        return true;
+    }
+
+    private static bool IsStep(Sector sector, SectorVerticalPart vertical)
+        => sector.Type != SectorType.Wall && vertical switch
+        {
+            SectorVerticalPart.QA => sector.Floor.DiagonalSplit != DiagonalSplit.None,
+            SectorVerticalPart.WS => sector.Ceiling.DiagonalSplit != DiagonalSplit.None,
+            _ => false
+        };
 
     // A detached half moves whole by the increment, or less when it would pass the other half at both ends of the diagonal (at one end of a diagonal wall); it keeps its shape.
     private static bool MoveWholeHalf(ref SectorSurface surface, SurfaceHalf half, bool isFloor, bool canCross, int increment)

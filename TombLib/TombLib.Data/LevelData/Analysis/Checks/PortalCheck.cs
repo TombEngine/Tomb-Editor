@@ -36,7 +36,7 @@ public sealed class PortalCheck : ILevelCheck
     /// <inheritdoc />
     public string Description
         => "Bad portals: a portal that leads to a room that is no longer in the level or to its own room, a portal whose sectors fall outside the other room (disjointed), a portal that the other room "
-            + "has no portal back for (one-sided), and a wall portal that leads into a wall portal of the other room straight back (recursive). Rooms that were moved, resized, split or merged "
+            + "has no portal back for (one-sided), a wall portal that leads into a wall portal of the other room straight back (recursive), and a wall portal that is not at the wall of its room. Rooms that were moved, resized, split or merged "
             + "after their portals were made leave these behind. Also a floor corner at a wall portal that was moved in one of the two rooms only, so that Lara slides there or cannot pass.";
 
     /// <inheritdoc />
@@ -87,6 +87,14 @@ public sealed class PortalCheck : ILevelCheck
         if (other == self)
         {
             findings.Add(Finding(room, portal.Area.Start, what + " leads to its own room.", "Delete the portal."));
+            return;
+        }
+
+        if (IsWall(portal.Direction) && !IsAtItsWall(room, portal))
+        {
+            findings.Add(Finding(room, portal.Area.Start, $"{what} to room '{other.Name}' stands inside the room, not at its {Describe(portal.Direction)}, so it is no opening there. The room was resized after the portal was made.",
+                RemakeSuggestion));
+
             return;
         }
 
@@ -155,6 +163,14 @@ public sealed class PortalCheck : ILevelCheck
 
     private static bool IsWall(PortalDirection direction)
         => direction is not (PortalDirection.Floor or PortalDirection.Ceiling);
+
+    private static bool IsAtItsWall(Room room, PortalInstance portal) => portal.Direction switch
+    {
+        PortalDirection.WallPositiveX => portal.Area.X0 == room.NumXSectors - 1 && portal.Area.X1 == room.NumXSectors - 1,
+        PortalDirection.WallNegativeX => portal.Area.X0 == 0 && portal.Area.X1 == 0,
+        PortalDirection.WallPositiveZ => portal.Area.Y0 == room.NumZSectors - 1 && portal.Area.Y1 == room.NumZSectors - 1,
+        _ => portal.Area.Y0 == 0 && portal.Area.Y1 == 0
+    };
 
     private static bool Contains(Room room, VectorInt2 sector)
         => sector.X >= 0 && sector.Y >= 0 && sector.X < room.NumXSectors && sector.Y < room.NumZSectors;

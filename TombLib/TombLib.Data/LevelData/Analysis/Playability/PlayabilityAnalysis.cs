@@ -30,8 +30,8 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// never reached, opened or used, shuts no doorway, and no trigger that waits for it fires.
 /// </para>
 /// <para>
-/// The check reads the level with every flip map off, as the spatial queries do: rooms that are flip rooms, and their triggers and objects, are not followed. Monkey swings, ropes,
-/// poles, pushable blocks, bridges and other moveables that change where Lara can go are not followed either, nor are volumes, event sets and scripts that open doors; but a door that no
+/// The check reads the level with every flip map off, as the spatial queries do, or with those on that the caller names (<see cref="PlayabilityAssumptions"/>): the other version of a
+/// room, and its triggers and objects, are not followed. Monkey swings, ropes, poles (<see cref="PlayabilityReport.Unfollowed"/>), pushable blocks, bridges and other moveables that change where Lara can go are not followed either, nor are volumes, event sets and scripts that open doors; but a door that no
 /// trigger opens and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A key is
 /// taken as kept after use; <see cref="PlayabilityReport.Shortages"/> tells where holes take more items than the level has.
 /// </para>
@@ -60,16 +60,20 @@ public sealed class PlayabilityAnalysis
     private readonly Dictionary<RoomSector, DoorState> _shut = [];
     private readonly Dictionary<MoveableInstance, ItemState> _items = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<QuestItem, int> _held = [];
+    private readonly PlayabilityAssumptions _assumptions;
+    private readonly ILookup<RoomCell, RoomCell> _links;
     private bool _exhausted;
 
-    private PlayabilityAnalysis(Level level, int maxPlaces)
+    private PlayabilityAnalysis(Level level, PlayabilityAssumptions assumptions, int maxPlaces)
     {
         _level = level;
         _game = level.Settings.GameVersion;
-        _space = new LevelSpace(level);
+        _space = new LevelSpace(level, assumptions.FlipMapsOn);
         _rules = new MovementRules(_space, MovementProfile.Of(level.Settings));
         _finder = new RouteFinder(_rules);
         _maxPlaces = maxPlaces;
+        _assumptions = assumptions;
+        _links = assumptions.Links.ToLookup(link => _space.Settle(link.From), link => _space.Settle(link.To));
     }
 
     /// <summary>Plays a level through from Lara's start.</summary>
@@ -77,10 +81,18 @@ public sealed class PlayabilityAnalysis
     /// <param name="maxPlaces">The number of places the check reaches at most.</param>
     /// <returns>The report.</returns>
     public static PlayabilityReport Run(Level level, int maxPlaces = DefaultMaxPlaces)
+        => Run(level, PlayabilityAssumptions.None, maxPlaces);
+
+    /// <summary>Plays a level through from Lara's start, with what the caller vouches for.</summary>
+    /// <param name="level">The level, which the check reads and does not change. Its movement setting decides the moves.</param>
+    /// <param name="assumptions">The ways, the open doors and the flip maps that the check takes for granted.</param>
+    /// <param name="maxPlaces">The number of places the check reaches at most.</param>
+    /// <returns>The report.</returns>
+    public static PlayabilityReport Run(Level level, PlayabilityAssumptions assumptions, int maxPlaces = DefaultMaxPlaces)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxPlaces, 1);
 
-        return new PlayabilityAnalysis(level, maxPlaces).Play();
+        return new PlayabilityAnalysis(level, assumptions, maxPlaces).Play();
     }
 
     private PlayabilityReport Play()
@@ -129,16 +141,26 @@ public sealed class PlayabilityAnalysis
                     continue;
                 }
 
-                _reached[next] = step;
-                _queue.Enqueue(next);
-
-                if (_reached.Count >= _maxPlaces)
-                {
-                    _exhausted = true;
+                if (!Reach(next, step))
                     return;
-                }
+            }
+
+            foreach (RoomCell next in _links[place])
+            {
+                if (!_reached.ContainsKey(next) && !Reach(next, step))
+                    return;
             }
         }
+    }
+
+    // Counts a place as reached, to go on from there. Answers whether the check may go on.
+    private bool Reach(RoomCell place, int step)
+    {
+        _reached[place] = step;
+        _queue.Enqueue(place);
+        _exhausted = _reached.Count >= _maxPlaces;
+
+        return !_exhausted;
     }
 
     // Picks up the items and fires the triggers that Lara reaches by a step, over and over, since a trigger can show an item and an item can let a key trigger fire. Answers whether a
@@ -375,14 +397,14 @@ public sealed class PlayabilityAnalysis
         if (missing)
             return;
 
-        // A door that starts open, or that Lara opens herself, never stands in her way.
-        if (startsOpen || role == PlayRole.InteractiveDoor)
+        // A door that starts open, that Lara opens herself, or that the caller says is open, never stands in her way.
+        if (startsOpen || role == PlayRole.InteractiveDoor || _assumptions.OpenDoors.Contains(moveable))
             door.OpenedAt = 0;
 
         if (door.OpenedAt is not null)
             return;
 
-        foreach (RoomSector sector in DoorBlock.SectorsOf(moveable))
+        foreach (RoomSector sector in DoorBlock.SectorsOf(moveable, _space))
             _shut.TryAdd(sector, door);
     }
 
@@ -481,7 +503,7 @@ public sealed class PlayabilityAnalysis
         return _space.CellOf(room, sector.X, sector.Y) is { } cell ? _space.Settle(cell) : null;
     }
 
-    // The place where Lara starts; in a flip room, the same sector of its base room, since the check reads the level with every flip map off.
+    // The place where Lara starts, in the version of her room that the check reads.
     private RoomCell? StartOf(MoveableInstance lara)
     {
         if (lara.Room is not { } room)
@@ -489,7 +511,7 @@ public sealed class PlayabilityAnalysis
 
         VectorInt2 sector = lara.SectorPosition;
 
-        return _space.CellOf(LevelSpace.BaseOf(room), sector.X, sector.Y) is { } cell ? _space.Settle(cell) : null;
+        return _space.CellOf(_space.VersionOf(room), sector.X, sector.Y) is { } cell ? _space.Settle(cell) : null;
     }
 
     private PlayabilityReport Report(MoveableInstance? lara, RoomCell? start, int step)
@@ -512,7 +534,8 @@ public sealed class PlayabilityAnalysis
             [.. TriggersAiming(TriggerTargetType.FinishLevel)],
             [.. Shortages(locks, items)],
             start is null ? 0 : step,
-            _exhausted);
+            _exhausted,
+            [.. UnfollowedWays.Of(_space, _reached.Keys, _assumptions.Links)]);
     }
 
     private IEnumerable<RoomCell> AllPlaces()

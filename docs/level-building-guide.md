@@ -150,6 +150,8 @@ reaches more than 32767 units from its origin can vanish while it is in view.
   TombEngine `Game/Lara/lara.h`). She enters one by crouching on a floor at the same height and can lower herself
   from its open end to hang; TombEngine also climbs into one from 1 click below (2 and 3 clicks with its
   `CrawlExtended` setting, `TestLaraVault1StepToCrouch` and the next tests in `Game/Lara/lara_tests.cpp`).
+  At an end 1 click or more above the next floor she stops; in TombEngine Action or Jump takes her down from there
+  (`TestLaraCrawlVault` in the same file).
   `build.corridor` with a height below the headroom makes a crawlspace; `build.ledge` reports whether Lara crawls
   on top.
 - **Whether she crawls** is a box of the level settings, "Lara can crawl": ticked at first from TR3 on, not ticked for
@@ -403,6 +405,9 @@ not needed for it: a trigger does it in every engine.
   group and one trigger. TR1, TR2 and TR3 have a single group: every flip room of the level changes at once.
   TR1X, TR2X and TR3X do the same until `trxUseAlternateGroups` of the level settings is on; then groups 0 to 9 flip on
   their own.
+- **Water that comes or goes: flip the room above it too.** The reflection and the moving surface are stored in the
+  room above the water. If only the pool flips, the room above keeps the effect of the base state. Give both a flip
+  room in the same group.
 - **Set it off** with `triggers.add`, `targetType` `flipMap` and the group as `target`, where Lara walks, at a switch
   or at a pickup. A switch flips the room back when she pulls it again, unless the trigger has `oneShot`. An
   antitrigger flips nothing back.
@@ -482,6 +487,9 @@ of a room too.
   `lights.check`, or `meantToBeDark` to `lights.levels`, and they are not reported as too dark or flat.
 - **Other lights**: a point light for a lamp or torch, a spot light for a shaft of light, a shadow light to darken a
   corner, an effect light for a small baked glow (`lights.add`, `lights.edit`, `lights.move`); fog bulbs from TR4 on.
+- **Rooms on top of each other.** A light lights only the faces of its own room. The compiler blends the color where two
+  rooms meet, but a light near a portal in a floor or a ceiling can still end there in a hard edge: put the same light
+  into both rooms.
 - **Engines.** In TR1 and TR2 a sun light is baked into the rooms but lights no moveable: the compiler drops it
   from the lights it writes for them (`ConvertLights` in `TombLib/TombLib.Compilers/LevelData/Compilers/Rooms.cs`), and those games
   light rooms in gray. No engine limits sun lights per room, but use one: TR3 lights a moveable with only one sun of

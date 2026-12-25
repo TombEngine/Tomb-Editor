@@ -141,7 +141,7 @@ public sealed class SectorServices : ISectorServices
             region = WithHalves(region, halves, arguments, room);
 
         if (!arguments.Smooth && !SectorArrowEdit.NamesAnyCorner(room, region, arguments.Arrow, arguments.Part, arguments.OppositeDiagonal))
-            throw new CommandRefusedException(NothingToMoveMessage(arguments.Part, arguments.OppositeDiagonal), PopupType.Info);
+            throw new CommandRefusedException(NothingToMoveMessage(region, arguments.Part, arguments.OppositeDiagonal), PopupType.Info);
 
         TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
@@ -385,7 +385,15 @@ public sealed class SectorServices : ISectorServices
         bool probeThroughPortals = Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
         List<Room> rooms = SectorFlagEdits.RoomsOf(room, region, probeThroughPortals);
 
-        if (UndoManager.RecordGeometry(rooms, () => SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce))).Count == 0)
+        void Edit()
+        {
+            if (arguments.On is { } isOn)
+                SectorFlagEdits.Set(room, region, flag, isOn, probeThroughPortals);
+            else
+                SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce));
+        }
+
+        if (UndoManager.RecordGeometry(rooms, Edit).Count == 0)
             return Result(arguments.Room, region, arguments.Cells);
 
         foreach (Room changed in rooms)
@@ -575,13 +583,26 @@ public sealed class SectorServices : ISectorServices
             if (texture == TextureArea.None)
                 continue;
 
-            bool invisible = texture.TextureIsInvisible;
-            int index = texture.Texture is LevelTexture levelTexture ? textures.FindIndex(candidate => ReferenceEquals(candidate, levelTexture)) : -1;
-
-            faces.Add(new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided, room.IsFaceDrawn(x, z, face)));
+            faces.Add(Describe(room, x, z, face, texture, textures));
         }
 
         return faces;
+    }
+
+    /// <summary>Describes the texture of a face of a sector.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="x">The X of the sector.</param>
+    /// <param name="z">The Z of the sector.</param>
+    /// <param name="face">The face.</param>
+    /// <param name="texture">The texture of the face.</param>
+    /// <param name="textures">The level textures, in the order of their indexes.</param>
+    /// <returns>The description, as <c>sectors.get</c> answers it.</returns>
+    internal static FaceTexture Describe(Room room, int x, int z, SectorFace face, TextureArea texture, List<LevelTexture> textures)
+    {
+        bool invisible = texture.TextureIsInvisible;
+        int index = texture.Texture is LevelTexture levelTexture ? textures.FindIndex(candidate => ReferenceEquals(candidate, levelTexture)) : -1;
+
+        return new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided, room.IsFaceDrawn(x, z, face));
     }
 
     private static SectorVerticalPart ToPart(SectorLayer surface)
@@ -633,9 +654,9 @@ public sealed class SectorServices : ISectorServices
         return changed;
     }
 
-    // Why a raise by an edge, corner or diagonal arrow moves nothing: on every sector the arrow names only corners of the half that the raise does not move. The keys for the diagonal
-    // step are the oppositeDiagonal argument of the core.
-    private static string NothingToMoveMessage(SectorVerticalPart part, bool oppositeDiagonal)
+    // Why a raise by an edge, corner or diagonal arrow moves nothing: on every sector the arrow names only corners of the half that the raise does not move, or the steps of an area
+    // keep their shape. The keys for the diagonal step are the oppositeDiagonal argument of the core.
+    private static string NothingToMoveMessage(SectorRegion region, SectorVerticalPart part, bool oppositeDiagonal)
     {
         bool floor = part == SectorVerticalPart.QA;
 
@@ -645,6 +666,9 @@ public sealed class SectorServices : ISectorServices
                 ? "The arrow names no corner of a step half of the floor here. Move the main halves with the keys that raise and lower the floor, or choose another arrow."
                 : "The arrow names no corner of a step half of the ceiling here. Move the main halves with the keys that raise and lower the ceiling, or choose another arrow.";
         }
+
+        if (SectorArrowEdit.KeepsSteps(region))
+            return "Diagonal steps keep their shape while several sectors are moved by an edge or a corner. Select one step, or one of its halves, to shape it.";
 
         return floor
             ? "The arrow names only corners of the step halves of the floor here. Move them with the keys of the floor diagonal step, or choose another arrow."

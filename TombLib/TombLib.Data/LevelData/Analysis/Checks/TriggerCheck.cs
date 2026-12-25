@@ -2,13 +2,14 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Triggers;
 
 namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>
-/// Checks the triggers: those that the compiler leaves out because the engine does not have them, those that run an event set that is gone, timers and other values that the game does not take as they are meant, and
-/// values that the setup trigger of their sector overrides.
+/// Checks the triggers: those that the compiler leaves out because the engine does not have them, those that run an event set that is gone, timers and other values that the game does not take as they are meant, 
+/// values that the setup trigger of their sector overrides, and sectors that wait for an object that is never ready (<see cref="AwaitedObjects"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,7 +34,8 @@ public sealed class TriggerCheck : ILevelCheck
     /// <inheritdoc />
     public string Description
         => "Triggers: triggers that the compiler leaves out because the engine of the level does not have them, triggers that run an event set that does not exist, timers, extra values and flip maps that are too "
-            + "large for the engine, and triggers whose type, timer, one-shot flag or code bits do nothing because another trigger of the sector sets them for the whole sector.";
+            + "large for the engine, and triggers whose type, timer, one-shot flag or code bits do nothing because another trigger of the sector sets them for the whole sector. "
+            + "Also switch, key and pickup sectors whose first target is not the switch, the hole or the item that they wait for, and items that their pickup trigger does not notice because of their OCB.";
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -70,18 +72,22 @@ public sealed class TriggerCheck : ILevelCheck
 
         // A trigger covers several sectors, so the same two triggers can meet more than once.
         var met = new HashSet<(TriggerInstance Setup, TriggerInstance Trigger)>();
+        var awaiting = new HashSet<TriggerInstance>();
 
         for (int x = 0; x < room.NumXSectors; x++)
         {
             for (int z = 0; z < room.NumZSectors; z++)
             {
-                if (room.Sectors[x, z].Triggers.Count < 2)
+                if (room.Sectors[x, z].Triggers.Count == 0)
                     continue;
 
                 SectorTriggerChain chain = SectorTriggerChain.Of(settings, room.Sectors[x, z]);
 
                 if (chain.Setup is not { } setup)
                     continue;
+
+                if (AwaitedObjects.ProblemOf(settings, chain) is { } problem && awaiting.Add(setup))
+                    yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, new VectorInt2(x, z), problem.Problem, problem.Advice);
 
                 foreach (TriggerInstance trigger in chain.Triggers.Skip(1))
                 {

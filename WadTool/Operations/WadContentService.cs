@@ -265,9 +265,10 @@ public sealed class WadContentService
     /// <param name="preset">The import preset, or <see langword="null"/> for the default.</param>
     /// <param name="fitBoxes">Whether the boxes of a static become the bounds of the new mesh.</param>
     /// <param name="scale">World units per unit of the file, or <see langword="null"/> for the scale of the preset.</param>
+    /// <returns>That the boxes of the animations do not fit the new mesh (<see cref="AnimationBoxFit"/>), or <see langword="null"/>.</returns>
     /// <exception cref="InvalidOperationException">No destination wad is open, or the file has no mesh.</exception>
     /// <exception cref="ArgumentException">The object, the bone, the file, the preset or the scale is not valid.</exception>
-    public void ImportMesh(IWadObjectId id, int? bone, string? path, string? preset, bool fitBoxes, float? scale = null)
+    public string? ImportMesh(IWadObjectId id, int? bone, string? path, string? preset, bool fitBoxes, float? scale = null)
     {
         var wad = RequireWad(WadArea.Destination);
         var wadObject = RequireObject(WadArea.Destination, id);
@@ -279,7 +280,11 @@ public sealed class WadContentService
         var settings = WadMeshFiles.GetImportSettings(preset, _configuration.GeometryIO_LastUsedGeometryImportPresetName, scale);
         var mesh = WadMeshFiles.Import(wad, fullPath, settings);
 
-        Commit("StepImportMesh", wad, WadObjectEdits.WithMesh(wadObject, bone, mesh, fitBoxes));
+        IWadObject changed = WadObjectEdits.WithMesh(wadObject, bone, mesh, fitBoxes);
+
+        Commit("StepImportMesh", wad, changed);
+
+        return wadObject is WadMoveable before && changed is WadMoveable after ? AnimationBoxFit.WarningOf(wad, before, after) : null;
     }
 
     /// <summary>Writes the mesh of a static, or of a bone of a moveable, to a 3D file.</summary>

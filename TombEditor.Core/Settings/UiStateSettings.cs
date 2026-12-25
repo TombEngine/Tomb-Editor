@@ -126,6 +126,10 @@ public static class UiStateSettings
         "state.lastTool.objectPlacement", Tools, new ToolState(EditorToolType.Brush, true, PaintGridSize.Grid2x2),
         "Last object placement tool", "The tool that the Object Placement mode had last.");
 
+    public static SettingDescriptor<bool> GridPaintCountsWallPieces { get; } = State(
+        "state.gridPaint.countWallPieces", Tools, false,
+        "Count wall pieces as rows", "Whether each piece of a wall takes one row of the texture of the grid paint tool, instead of a part by its height.");
+
     public static SettingDescriptor<IReadOnlyList<string>> RecentLevelFiles { get; } = State<IReadOnlyList<string>>(
         "state.recentLevelFiles", Files, [],
         "Recent levels", "The level files that were opened last, the newest first.",
@@ -203,7 +207,7 @@ public static class UiStateSettings
     public static IReadOnlyList<SettingDescriptor> All { get; } =
     [
         WindowPlacements, CurrentLayout, SavedLayouts, ActiveLayoutName, ToolbarButtons, EventSetEditorSplitterDistance,
-        LastGeometryTool, LastTexturingTool, LastObjectPlacementTool,
+        LastGeometryTool, LastTexturingTool, LastObjectPlacementTool, GridPaintCountsWallPieces,
         RecentLevelFiles, GeometryImportPreset, GeometryExportPreset,
         ColorPickerCustomColors, ContentBrowserTileWidth, TextureMapTileSelectionSize, PaletteTextureSamplingMode, Map2DHintShownCount,
         ObjectBrushShape, ObjectBrushRadius, ObjectBrushDensity, ObjectBrushRotation, ObjectBrushScaleMin, ObjectBrushScaleMax, ObjectBrushRandomizeRotation,

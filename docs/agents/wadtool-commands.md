@@ -259,7 +259,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -664,7 +664,7 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -2365,7 +2365,7 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -2584,7 +2584,7 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -2709,7 +2709,7 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -2852,7 +2852,7 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -2983,7 +2983,7 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -3115,7 +3115,7 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -3252,7 +3252,7 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -3378,7 +3378,7 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |
@@ -3505,7 +3505,7 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
-| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is. |
 | `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
 | `scale.x` | number | How many times as wide (X) as the original the object is. |
 | `scale.y` | number | How many times as high (Y). |

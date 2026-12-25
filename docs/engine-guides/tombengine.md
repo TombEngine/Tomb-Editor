@@ -232,7 +232,12 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 
 - `TEETH_SPIKES`: OCB 0 comes and goes, 1 stays out, 2 comes out once, any other number is the pause in frames. They
   may be turned to a wall or a ceiling.
-- `DART_EMITTER`: OCB is the damage, a negative one also poisons. `ROLLINGBALL`: OCB 1 is silent.
+- `DART_EMITTER`: OCB is the damage, a negative one also poisons. Its darts leave 230 units above the emitter: 3 clicks
+  above the floor they pass over Lara, who is 3 clicks tall, 2 clicks above it they hit her.
+- `ROLLINGBALL`: OCB 1 is silent. Only a difference in floor height moves it, so on a level floor a trigger does not
+  start it: put it on a slope.
+- `ROPE` hangs only while triggered. Lara catches it in the falling half of a jump, with Action held, at a point 2 clicks
+  below the top of her head and within an eighth of a sector (5/16 in a jump straight up): its end must hang that low.
 - Lasers: a positive OCB kills Lara, a negative one sets off the heavy trigger under the laser when she touches it.
   The number is the width of a barrier in sectors, or how thick a beam is.
 - `FLAME_EMITTER`: OCB 0 a fire, negative a jet. `FLAME_EMITTER2`: size by OCB 0, 1, 3, 4; a negative number flips
@@ -348,4 +353,6 @@ Loose suggestions only: **the wish of the user always comes first**, and a diffe
 - For a room that changes, some like a flip map, others a moving bridge, a swap of statics or an animated object.
 - It can help to ask whether the user would rather have nodes or Lua, if they want to change things later.
 - A camera or flyby often shows what a switch did far away.
+- In a level that was played, these worked: a pole higher than 4 clicks as a stack of `POLEROPE`, half a sector of room
+  in front of a `LEVER_SWITCH`, and an empty collision box for a decoration around an item, so that Lara gets to it.
 - Large set pieces often mix all of it: trigger, flyby, flip, and a script that times sounds, lights and shakes.
