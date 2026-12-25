@@ -3,6 +3,7 @@
 using NLog;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Notifications;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -137,6 +138,20 @@ internal static class DeletionNotice
     /// <param name="deleted">The number of objects or rooms that are deleted.</param>
     public static string WithNotice(string question, int count, bool inOtherRooms, int deleted = 1)
         => count <= 0 ? question : question + "\n" + DescribeAhead(count, inOtherRooms, deleted);
+
+    /// <summary>
+    /// Logs the count and shows it as a notification, for a delete that did not ask. Does nothing for no trigger.
+    /// </summary>
+    public static void Report(INotificationService notifications, int count, bool inOtherRooms, int deleted = 1)
+    {
+        if (count <= 0)
+            return;
+
+        string message = DescribeDone(count, inOtherRooms, deleted);
+
+        s_logger.Info(message);
+        notifications.NotifyOrClear(message, PopupType.Info);
+    }
 
     /// <summary>
     /// Logs the count and shows it through the message area of the editor, for a delete that did not ask. Does nothing for no trigger.

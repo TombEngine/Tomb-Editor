@@ -26,7 +26,7 @@ namespace TombEditor.Commands.Objects;
 /// <summary>
 /// The interactive commands of the type <see cref="CommandType.Objects"/>: their entries in the command table (<see cref="AddTo"/>), and the bodies of the commands of the Objects group
 /// (<see cref="ObjectsCommandContributor"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core of <see cref="IObjectServices"/> shows a
-/// refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn"/>). The bodies of the commands that have no core (the dialogs, the selection, the
+/// refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn(Editor, Action)"/>). The bodies of the commands that have no core (the dialogs, the selection, the
 /// clipboard) are here; those that delete objects are in <see cref="ObjectDeletionCommands"/>.
 /// </summary>
 /// <remarks>
