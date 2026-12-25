@@ -1,13 +1,13 @@
 # Code cleanup: what is hard to read, worst first
 
-Status: a list to choose from, nothing decided and nothing started. The maintainer picks what is done.
+Status: a list to choose from. The maintainer picks what is done; what is done leaves the list, so numbers are missing.
 
 It comes from a reading of the whole suite except TombIDE at commit 0f422550a (December 2026): seven readers, one region each, and
 a second reader who opened the worst entries and followed the faults in the code. Nothing was built or run for it, so a fault marked as
 confirmed was followed in the code, not seen in the program. Compare a line with the code before you work on it.
 
 Short: nothing left is as hard to read as the old texture packers were, and the new ones are fine. The trouble sits in about 20 places,
-nearly always one very long method. Suggested first: the small faults, the conversion to TombEngine (tests first), the import of models, and
+nearly always one very long method. Suggested first: the small faults, the import of models, and
 one settings store for WadTool and SoundTool. The readers of old formats stay as they are until there are sample files to test them with.
 
 Short paths: `C/` = TombLib/TombLib.Compilers/LevelData/Compilers/, `LD/` = TombLib/TombLib.Data/LevelData/, `W/` = TombLib/TombLib.Data/Wad/,
@@ -33,7 +33,6 @@ Risk = risk for users if it is rebuilt.
 | 6 | W/TrLevels/TrLevel.cs LoadLevel 46-1019, Structs.cs (586) | One method of nearly 1000 lines reads five level formats, reads values only "for debugging" and has its own copies of the compilers' structs. | 7 | 7 | none | L | high | LEAVE (format code, one commit in the history at hand) |
 | 7 | C/FloorData.cs: BuildFloorData, BuildFloorDataForSector; C/TombEngine/FloorData.cs | Two methods of about 300 lines; the search for the room behind a wall or ceiling stands several times, and one height is averaged and thrown away. | 7 | 7 | good | M | high: collision in the game | WITH THE NEXT WORK THERE (package 4) |
 | 8 | TE/Features/Panel3D: MouseHandler/Panel3DMouseMove.cs 48-385, Panel3DMouseDown.cs, ToolHandler.cs | One stroke of any tool runs through two methods of about 300 lines that ask again and again which tool is active. | 8 | 7 | some | L | middling: undo helps | WITH THE NEXT WORK THERE (package 7) |
-| 9 | LD/IO/TombEngineConverter.cs (667) | Rules for single objects, renumbering and copying in one pass; slot numbers in shared state; faults follow from it. | 7 | 7 | some: wads yes, projects none | M | middling | TACKLE NOW (package 2) |
 | 10 | G/Importers/Assimp.cs ImportFromFile 151-574; W/WadMesh.cs ImportFromExternalModel 595-803 | Two methods of 420 and 210 lines, one after the other for the same model, with a search over all vertices for each vertex and a comment "ULTRA HACK". | 7 | 6 | some | M | middling | TACKLE NOW, faults first (package 5) |
 | 11 | G/RoomGeometryExporter.cs 91-329 | Corner tables for floor, ceiling and triangles are written out twice, with dead factors. | 7 | 6 | none | M | small | Faults now (package 5); the tables with step R3 of the geometry plan |
 | 12 | C/Wad.cs 31-205 and 213-549 | Mesh size is counted by hand; unused objects, frames and animations are handled in one method. | 7 | 7 | good | M | high | WITH THE NEXT WORK THERE |
@@ -85,7 +84,6 @@ Changes to code that writes game files or project files are a risk of their own.
 | # | Package | Goal | Entries | Needed first | Size | Must not change | Clashes, and when |
 |---|---|---|---|---|---|---|---|
 | 1 | Batch of small faults | Repair faults of a few lines each, one commit and one test each; no rebuilding | 18, 19, 34, 49; faults 2, 5, 7, 8, 10, 13 to 21 | Nothing for most. If time allows, a decision on "Import rooms" (fault 3) and on the Escape key (open point below), which could then join | M in total, S each | Files that are saved, except where a wrong value is repaired; the order of arguments in good node graphs | Faults 5, 7 and 8 touch the 3D view and the 2D map, so not while those files are open in the removal of Editor.cs. Else: now |
-| 2 | Conversion of projects to TombEngine | Projects from TRNG get the same corrections as those from TR4; two wads never share a slot; then split into slots, rules per object and copying | 9 | Tests of a whole project conversion with two small wads made in code (TR4 and TRNG); there are none today | M, half of it tests | The result for TR4 projects with one wad (record it first) | None. Now |
 | 3 | One way to build rooms | Break both BuildRoom methods into the same named steps (own faces, merged statics, imported geometry, vertex effects, sprites, statics). Two families stay two families; do not force one shared base | 2; faults 11, 12 | Tests are there (recorded output of classic and TombEngine levels, vertices, texture packing). Add a level with double-sided faces and merged statics that glow or move | L | Every byte of the recorded levels; repairs of faults in commits of their own | Speed work in the compilers: same files. Do it as the first step of that work, and before step R3 of the geometry plan, which exchanges the face list both methods read |
 | 4 | Floor data | One search for the room behind a wall and ceiling, used by all places; drop the height that is not used | 7 | Tests are there; add ceiling portals beside walls if the recorded levels lack them | M | Every byte of the recorded levels | Speed work in the compilers; after or beside package 3 |
 | 5 | Models in and out | Strongest four weights per vertex; export of rooms gives a clear message in place of a failure; then cut ImportFromFile and ImportFromExternalModel into steps | 10, 11; faults 4, 9 | A test with a vertex of five weights; one skinned sample from Blender; tests that record the export of a room | M | Models that import well today; names and material order in the exported file | The room exporter waits for step R3 of the geometry plan, only its fault is due now. The importer clashes with nothing |
@@ -93,7 +91,7 @@ Changes to code that writes game files or project files are a risk of their own.
 | 7 | Mouse tools of the 3D view | One class for each tool with press, move and release; the two long methods only choose the tool. The object brush gets one object that lives for one stroke | 8, 14 | Tests for each tool: press, drag, release, undo. LevelViewportTests is a base; most tools are missing | L, a third of it tests | Undo steps, modifier keys, the order gizmo before tool | The removal of Editor.cs changes the same lines. Only after it is finished |
 | 8 | One settings store for the apps | One class for WadTool and SoundTool; SoundTool also writes a failed change again when it closes | 20; fault 22 | Both have tests; keep them running unchanged | M | Place and form of the settings files, reading of older ones | None. Any time; good between larger pieces |
 
-Order: 1, 2, 5 and 8 are free now. 3 and 4 open the speed work in the compilers. 7 follows the end of Editor.cs. 6 is split over now and R3.
+Order: 1, 5 and 8 are free now. 3 and 4 open the speed work in the compilers. 7 follows the end of Editor.cs. 6 is split over now and R3.
 Not proposed on purpose: the readers of old formats (1, 5, 6). They have no tests and no sample files that may be shared, almost nobody changes them, and a slip there damages old projects without a sign.
 The import of old `.prj` files (entry 1, fault 23) is left as it is for now.
 If the owner can supply a few old projects and levels for local use, entry 5 (the twin conversion) is the first that would be worth it.
