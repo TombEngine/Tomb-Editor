@@ -8,6 +8,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib.AgentNotes;
 using TombLib.Theming.Wpf;
@@ -36,6 +37,16 @@ public partial class AgentNotesBox : UserControl
         typeof(AgentNotesBox),
         new PropertyMetadata(true));
 
+    /// <summary>Identifies the <see cref="EditorFontFamily"/> dependency property.</summary>
+    public static readonly DependencyProperty EditorFontFamilyProperty = DependencyProperty.Register(nameof(EditorFontFamily), typeof(FontFamily), typeof(AgentNotesBox));
+
+    /// <summary>Identifies the <see cref="EditorFontSize"/> dependency property.</summary>
+    public static readonly DependencyProperty EditorFontSizeProperty = DependencyProperty.Register(
+        nameof(EditorFontSize),
+        typeof(double),
+        typeof(AgentNotesBox),
+        new PropertyMetadata(12.0));
+
     private static readonly TimeSpan s_debounce = TimeSpan.FromMilliseconds(150);
     private static readonly ILogger s_logger = new NLogLoggerFactory().CreateLogger<AgentNotesBox>();
 
@@ -48,6 +59,10 @@ public partial class AgentNotesBox : UserControl
     public AgentNotesBox()
     {
         InitializeComponent();
+
+        // Whole sentences are written here, so without a font of the owner the text is larger than the texts of the window.
+        SetBinding(EditorFontFamilyProperty, new Binding(nameof(FontFamily)) { Source = this });
+        SetResourceReference(EditorFontSizeProperty, "Metric_SubtitleFontSize");
 
         Surface.Options.EnableHyperlinks = false;
         Surface.Options.EnableEmailHyperlinks = false;
@@ -76,6 +91,20 @@ public partial class AgentNotesBox : UserControl
     {
         get => (bool)GetValue(HasIntroProperty);
         set => SetValue(HasIntroProperty, value);
+    }
+
+    /// <summary>Gets or sets the font of the text and of the examples: the one of the window, unless the owner has a font for longer texts.</summary>
+    public FontFamily EditorFontFamily
+    {
+        get => (FontFamily)GetValue(EditorFontFamilyProperty);
+        set => SetValue(EditorFontFamilyProperty, value);
+    }
+
+    /// <summary>Gets or sets the font size of the text and of the examples.</summary>
+    public double EditorFontSize
+    {
+        get => (double)GetValue(EditorFontSizeProperty);
+        set => SetValue(EditorFontSizeProperty, value);
     }
 
     /// <summary>Gets the editor of the text.</summary>

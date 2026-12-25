@@ -84,7 +84,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		Navigation.Changed += OnNavigationChanged;
 
 		if (studio is not null)
-			studio.PlaceChanged += OnStudioPlaceChanged;
+			Follow(studio);
 
 		if (_pageFactories.Count > 0)
 			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
@@ -106,6 +106,9 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 
 	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none. It is another studio after a rename of the project folder (<see cref="RenameAsync"/>).</summary>
 	public ISessionStudio? Studio => _studio;
+
+	/// <summary>Gets the font of the script editors of the project, which a page uses for a longer text of the user.</summary>
+	public EditorFont EditorFont => _studio?.EditorFont ?? EditorFont.Default;
 
 	/// <summary>Gets the requests that the pages of the session make of the scripts of its project; the studio of this session answers them, and a session without a studio changes nothing.</summary>
 	public ISessionScriptRequests ScriptRequests => _studio?.ScriptRequests ?? NoScriptRequests.Instance;
@@ -627,7 +630,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 
 		if (_studio is not null)
 		{
-			_studio.PlaceChanged -= OnStudioPlaceChanged;
+			Unfollow(_studio);
 
 			await _studio.StopAsync().ConfigureAwait(false);
 		}
@@ -739,7 +742,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		// It runs in the finally of a rename: a studio that cannot be made or started must not replace the outcome of the rename (a renamed project, or the error that the user is shown).
 		// The session goes on without a studio, as a session whose engine has none, until the project is opened again.
 		if (_studio is not null)
-			_studio.PlaceChanged -= OnStudioPlaceChanged;
+			Unfollow(_studio);
 
 		try
 		{
@@ -752,9 +755,10 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		}
 
 		if (_studio is not null)
-			_studio.PlaceChanged += OnStudioPlaceChanged;
+			Follow(_studio);
 
 		OnPropertyChanged(nameof(Studio));
+		OnPropertyChanged(nameof(EditorFont));
 		OnPropertyChanged(nameof(ScriptRequests));
 
 		try
@@ -766,6 +770,21 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 			s_logger.Error(exception, "The studio of {0} could not be started again after the rename.", Name);
 		}
 	}
+
+	private void Follow(ISessionStudio studio)
+	{
+		studio.PlaceChanged += OnStudioPlaceChanged;
+		studio.EditorFontChanged += OnStudioEditorFontChanged;
+	}
+
+	private void Unfollow(ISessionStudio studio)
+	{
+		studio.PlaceChanged -= OnStudioPlaceChanged;
+		studio.EditorFontChanged -= OnStudioEditorFontChanged;
+	}
+
+	private void OnStudioEditorFontChanged(object? sender, EventArgs e)
+		=> OnPropertyChanged(nameof(EditorFont));
 
 	// A page that no factory makes cannot be shown, and neither can a place in a file that was deleted meanwhile.
 	private bool CanShow(NavigationEntry entry)

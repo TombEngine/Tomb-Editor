@@ -24,7 +24,6 @@ public sealed class AgentNotesSectionViewModel : GameSectionViewModel
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ProjectSessionViewModel _session;
 	private readonly GameServices _services;
 	private IDisposable? _pendingSave;
 	private Task<bool>? _question;
@@ -38,12 +37,15 @@ public sealed class AgentNotesSectionViewModel : GameSectionViewModel
 	public AgentNotesSectionViewModel(ProjectSessionViewModel session, GameServices services)
 		: base(GameSectionIds.Notes, services.Text, "TombIDE.Shell.Game.Notes.")
 	{
-		_session = session;
 		_services = services;
 
+		Session = session;
 		Document = new AgentNotesDocument(AgentNotesOwner.Project, session.ProjectFile);
 		Document.PropertyChanged += OnDocumentPropertyChanged;
 	}
+
+	/// <summary>Gets the project that the notes are about; the box has the font of its script editors.</summary>
+	public ProjectSessionViewModel Session { get; }
 
 	/// <summary>Gets the notes as the user edits them.</summary>
 	public AgentNotesDocument Document { get; }
@@ -63,7 +65,7 @@ public sealed class AgentNotesSectionViewModel : GameSectionViewModel
 	/// </summary>
 	public void Refresh()
 	{
-		Document.MoveTo(_session.ProjectFile);
+		Document.MoveTo(Session.ProjectFile);
 		Document.Refresh();
 	}
 
@@ -100,7 +102,7 @@ public sealed class AgentNotesSectionViewModel : GameSectionViewModel
 		// The text that could not be written stays in the box while the project is open.
 		return !isClosing || !Document.HasChanges || await _services.Prompts.ConfirmAsync(
 			Title,
-			_services.Text.Format("TombIDE.Shell.Game.Notes.NotSavedClose", _session.Name),
+			_services.Text.Format("TombIDE.Shell.Game.Notes.NotSavedClose", Session.Name),
 			_services.Text["TombIDE.Shell.Game.Notes.CloseWithout"],
 			_services.Text["TombIDE.Shell.Game.Cancel"]);
 	}
@@ -110,7 +112,7 @@ public sealed class AgentNotesSectionViewModel : GameSectionViewModel
 	{
 		bool? replace = await _services.Prompts.ChooseAsync(
 			Title,
-			_services.Text.Format("TombIDE.Shell.Game.Notes.OutsideChange", _session.Name),
+			_services.Text.Format("TombIDE.Shell.Game.Notes.OutsideChange", Session.Name),
 			_services.Text["TombIDE.Shell.Game.Notes.Replace"],
 			_services.Text["TombIDE.Shell.Game.Notes.Drop"],
 			_services.Text["TombIDE.Shell.Game.Cancel"]);
@@ -160,7 +162,7 @@ public sealed class AgentNotesSectionViewModel : GameSectionViewModel
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			s_logger.Warn(exception, "The notes for agents of {0} could not be written.", _session.Name);
+			s_logger.Warn(exception, "The notes for agents of {0} could not be written.", Session.Name);
 
 			Notice = new NoticeViewModel(NoticeSeverity.Error, _services.Text["TombIDE.Shell.Game.Notes.SaveFailed"]) { AutomationId = "NotesNotice" };
 		}

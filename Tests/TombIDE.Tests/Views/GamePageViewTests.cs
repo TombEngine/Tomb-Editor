@@ -15,7 +15,9 @@ using TombIDE.Core.Engines;
 using TombIDE.Core.Game;
 using TombIDE.Core.Tests.GamePage;
 using TombIDE.Core.Tests.Support;
+using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Game;
+using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
 using TombLib.Workbench.Wpf.Controls;
@@ -145,6 +147,29 @@ public class GamePageViewTests
 
 				Assert.AreEqual("Hide the details", peer.GetName(), section.Id);
 			}
+		});
+	}
+
+	[TestMethod]
+	public void TheNotesHaveTheFontOfTheScriptEditorsAndFollowIt()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			FakeStudio studio = harness.Parts.Studios.Studios.Values.Single();
+
+			studio.ChangeEditorFont(new EditorFont("Courier New", 18.0));
+
+			AgentNotesBox box = FindAll<AgentNotesBox>(ShowPage(harness, page)).Single();
+
+			Assert.AreEqual(("Courier New", 18.0), (box.Editor.FontFamily.Source, box.Editor.FontSize));
+
+			studio.ChangeEditorFont(new EditorFont("Consolas", 24.0));
+			WpfTestHost.Flush();
+
+			Assert.AreEqual(("Consolas", 24.0), (box.Editor.FontFamily.Source, box.Editor.FontSize));
 		});
 	}
 

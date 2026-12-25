@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombLib.AgentNotes;
@@ -53,6 +54,27 @@ public class AgentNotesBoxTests
             Assert.IsFalse(Part<TextBlock>(box, "Hint").IsVisible);
             Assert.AreEqual("Water is deadly.", document.Text);
             Assert.IsTrue(document.HasChanges);
+        });
+
+    [TestMethod]
+    public void TheTextIsLargerThanTheTextsOfTheWindowUnlessTheOwnerGivesAFont()
+        => Run(_level, static (box, _) =>
+        {
+            var intro = Part<TextBlock>(box, "Intro");
+            var hint = Part<TextBlock>(box, "Hint");
+
+            Assert.IsTrue(box.Editor.FontSize > intro.FontSize, $"{box.Editor.FontSize} against {intro.FontSize}");
+            Assert.AreEqual(intro.FontFamily.Source, box.Editor.FontFamily.Source);
+
+            double windowSize = intro.FontSize;
+
+            box.EditorFontFamily = new FontFamily("Consolas");
+            box.EditorFontSize = 20.0;
+            WpfTestHost.Flush();
+
+            Assert.AreEqual(("Consolas", 20.0), (box.Editor.FontFamily.Source, box.Editor.FontSize));
+            Assert.AreEqual(("Consolas", 20.0), (hint.FontFamily.Source, hint.FontSize), "The examples look as the text will.");
+            Assert.AreEqual(windowSize, intro.FontSize, "The texts around the box stay as they are.");
         });
 
     [TestMethod]

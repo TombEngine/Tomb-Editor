@@ -23,6 +23,8 @@
 		<workbench:AgentNotesBox
 			MaxHeight="420"
 			Document="{Binding Document}"
+			EditorFontFamily="{Binding Session.EditorFont.Family}"
+			EditorFontSize="{Binding Session.EditorFont.Size}"
 			HasIntro="False" />
 	</spaced:SpacedStackPanel>
 </UserControl>

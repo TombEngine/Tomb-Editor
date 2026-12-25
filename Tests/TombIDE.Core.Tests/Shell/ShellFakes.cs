@@ -363,6 +363,18 @@ internal sealed class FakeStudio(ProjectSession session, IMessenger messenger) :
 
 	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
 
+	public event EventHandler? EditorFontChanged;
+
+	public EditorFont EditorFont { get; private set; } = EditorFont.Default;
+
+	/// <summary>Changes the font of the script editors, as the Options window of the studio does.</summary>
+	public void ChangeEditorFont(EditorFont font)
+	{
+		EditorFont = font;
+
+		EditorFontChanged?.Invoke(this, EventArgs.Empty);
+	}
+
 	/// <summary>Says that the studio changed script files that nobody was working in, as it does when a level script is generated: the studio of a session tells the messenger of the IDE.</summary>
 	public void ChangeExternalContent()
 	{

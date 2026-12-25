@@ -24,6 +24,7 @@ using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
@@ -148,6 +149,24 @@ public class TwoRunningStudiosTests
 
 		Assert.AreEqual("The Verdant Temple", editor.Text);
 		Assert.AreEqual(2, changes, "A change of the user raises it too.");
+	});
+
+	[TestMethod]
+	public void TheHostIsToldTheFontOfTheEditorsWhenTheUserChangesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost studio = rig.AddStudio("Font", TRVersion.Game.TR4);
+		StudioEditorFont? told = null;
+
+		studio.EditorFontChanged += (_, _) => told = studio.EditorFont;
+
+		await studio.Startup;
+
+		_ = await studio.Services.GetRequiredService<ISettings>().SetValueAsync(EditorSettings.FontFamily, "Courier New");
+		_ = await studio.Services.GetRequiredService<ISettings>().SetValueAsync(EditorSettings.FontSize, 18.0);
+
+		await WpfTestHost.WaitUntilAsync(() => told == new StudioEditorFont("Courier New", 18.0), "The font of the settings");
 	});
 
 	[TestMethod]
