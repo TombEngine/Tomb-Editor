@@ -89,7 +89,7 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
         IReadOnlyList<ObjectSummary>? group = null;
         int moreGrouped = 0;
 
-        IReadOnlyList<ObjectInstance> selectedObjects = current.UndoManager.Selection.GetSingleObjects();
+        IReadOnlyList<ObjectInstance> selectedObjects = current.Service<ISelectionService>().GetSingleObjects();
 
         if (selectedObjects.Count > 1)
         {

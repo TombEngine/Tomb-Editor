@@ -99,6 +99,8 @@ internal static class EditorEventTranslations
 
         // The main window.
         For<ShellActivatedMessage>(static _ => new Editor.EditorFocusedEvent()),
+        For<RenderingSuspendedMessage>(static _ => new Editor.SuspendRenderingEvent()),
+        For<RenderingResumedMessage>(static _ => new Editor.ResumeRenderingEvent()),
         For<NotificationPostedMessage>(static message => new Editor.MessageEvent { Message = message.Text, Type = message.Type, ForceInMainWindow = message.ShowWhileInactive }),
         For<NotificationsClearedMessage>(static _ => new Editor.MessageEvent { Message = string.Empty, Type = PopupType.None })
     ];

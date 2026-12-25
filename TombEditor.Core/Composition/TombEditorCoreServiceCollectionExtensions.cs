@@ -91,7 +91,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     /// Registers the requests to the main window (one for the program). The window attaches itself to <see cref="ShellCommands"/>, which is also registered as
     /// <see cref="IShellCommands"/>.
     /// </summary>
-    /// <param name="services">The service collection.</param>
+    /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorShell(this IServiceCollection services)
     {

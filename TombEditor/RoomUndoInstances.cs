@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombEditor.Documents;
 using TombEditor.Settings;
 using TombLib.LevelData;
 
@@ -28,8 +29,8 @@ public class AlternateGroupUndoInstance : EditorUndoRedoInstance
             Room.AlternateGroup = _group;
             _alternateOpposite.AlternateGroup = _oppositeGroup;
 
-            Parent.Changes.RoomPropertiesChange(Room);
-            Parent.Changes.RoomPropertiesChange(_alternateOpposite);
+            Parent.Document.AnnounceRoomPropertiesChange(Room);
+            Parent.Document.AnnounceRoomPropertiesChange(_alternateOpposite);
         };
 
         RedoInstance = () => new AlternateGroupUndoInstance(Parent, Room, _alternateOpposite);
@@ -67,10 +68,10 @@ public class PortalPropertyUndoInstance : EditorUndoRedoInstance
             if (opacityChanged)
             {
                 Room.Rebuild(Parent.ShouldRelight, Parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
-                Parent.Changes.RoomGeometryChange(Room);
+                Parent.Document.AnnounceRoomGeometryChange(Room);
             }
 
-            Parent.Changes.ObjectChange(_portal, ObjectChangeType.Change);
+            Parent.Document.AnnounceObjectChange(_portal, ObjectChangeType.Change);
         };
 
         RedoInstance = () => new PortalPropertyUndoInstance(Parent, _portal);
@@ -103,8 +104,8 @@ public class RoomNameUndoInstance : EditorUndoRedoInstance
         {
             Room.Name = _name;
 
-            Parent.Changes.RoomPropertiesChange(Room);
-            Parent.Changes.RoomListChange();
+            Parent.Document.AnnounceRoomPropertiesChange(Room);
+            Parent.Document.AnnounceRoomListChange();
         };
 
         RedoInstance = () => new RoomNameUndoInstance(Parent, Room);

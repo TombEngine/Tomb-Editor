@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -62,6 +63,6 @@ public sealed class ScriptIdsUndoInstance : EditorUndoRedoInstance
                 _objects[index].TrySetScriptId(_undoneIds[index]);
         }
 
-        Parent.Changes.ObjectChange(_objects, ObjectChangeType.Change);
+        Parent.Document.AnnounceObjectChange(_objects, ObjectChangeType.Change);
     }
 }

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -105,6 +106,6 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
         for (int index = 0; index < _objects.Count; index++)
             _objects[index].LuaName = _undoneNames[index];
 
-        Parent.Changes.ObjectChange(_objects, ObjectChangeType.Change);
+        Parent.Document.AnnounceObjectChange(_objects, ObjectChangeType.Change);
     }
 }

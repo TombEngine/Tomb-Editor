@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombEditor.Texturing;
@@ -411,7 +412,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         CommandResources.EnsureNoChangePending(Current);
 
         HashSet<ReloadedResource> kinds = [.. arguments.Kinds];
-        var objectFiles = new WadAndCatalogFiles(Current, Current);
+        var objectFiles = new WadAndCatalogFiles(Current.Service<ILevelDocument>());
 
         // The reload commands of the menus, without their dialogs: a file that cannot be read keeps its load error, which the answer lists.
         DiskFileStamp?[] loadedWads = [.. Level.Settings.Wads.Select(static wad => wad.Wad?.KnownFile)];

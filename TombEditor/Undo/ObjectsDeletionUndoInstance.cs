@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombLib.LevelData;
 
@@ -106,12 +107,12 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 
     private void Restore()
     {
-        var restored = _record.Restore(Parent.Level, Parent.Changes);
+        var restored = _record.Restore(Parent.Level, Parent.Document);
 
         foreach (var instance in restored)
         {
             Parent.Lighting.UpdateRooms(LitRooms.Of(instance));
-            Parent.Changes.ObjectChange(instance, ObjectChangeType.Change);
+            Parent.Document.AnnounceObjectChange(instance, ObjectChangeType.Change);
         }
 
         if (restored.Count > 0)
@@ -128,6 +129,6 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         if (Parent.Selection.Object is { } selected && _record.Contains(selected))
             Parent.Selection.Forget(selected);
 
-        _record.Delete(Parent.Level, Parent.Changes, Parent.Lighting);
+        _record.Delete(Parent.Level, Parent.Document, Parent.Lighting);
     }
 }

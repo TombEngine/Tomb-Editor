@@ -379,7 +379,7 @@ internal static class GeometryInteractiveCommands
         {
             // No group holds ghost blocks, so several of them are selected beside each other.
             bool floor = part == SectorVerticalPart.QA;
-            GhostBlockInstance[] ghostBlocks = [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>()
+            GhostBlockInstance[] ghostBlocks = [.. editor.Service<ISelectionService>().Objects.OfType<GhostBlockInstance>()
                 .Where(ghostBlock => ghostBlock.Editable && (!oppositeDiagonal || ghostBlock.HasActingDiagonal(floor)))];
 
             if (ghostBlocks.Length == 0)

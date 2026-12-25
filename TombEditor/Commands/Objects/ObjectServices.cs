@@ -7,7 +7,9 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Objects;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.Input;
@@ -303,7 +305,7 @@ public sealed class ObjectServices : IObjectServices
             if (room.GetSector(sector).IsFullWall)
                 throw new CommandRefusedException(FullWallText, PopupType.Info);
 
-            if (!new GhostBlockPlacing(editor, instance => editor.SelectedObject = instance).TryPlace(room, sector, ghost, _selectResults))
+            if (!new GhostBlockPlacing(editor.Service<ILevelDocument>(), editor.Service<ISelectionService>()).TryPlace(room, sector, ghost, _selectResults))
                 throw new CommandRefusedException("You can't place two ghost blocks in one sector.", PopupType.Info);
 
             editor.UndoManager.PushGhostBlockCreated(ghost);

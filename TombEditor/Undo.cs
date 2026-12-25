@@ -104,7 +104,7 @@ namespace TombEditor
             Valid = () => Rooms != null && Rooms.All(room => room != null && room.ExistsInLevel && !room.Properties.Locked) &&
                                            Rooms.All(room => !Parent.Level.GetConnectedRooms(room).Except(Rooms).Any()) &&
                                            Rooms.All(room => Sizes.ContainsKey(room) && room.SectorSize == Sizes[room]);
-            UndoAction = () => new RoomMoves(Parent.Changes, Parent.RebuildRoom).Move(Rooms, Delta);
+            UndoAction = () => new RoomMoves(Parent.Document, Parent.RebuildRoom).Move(Rooms, Delta);
             RedoInstance = () => new MoveRoomsUndoInstance(Parent, Rooms, Delta);
         }
 
@@ -153,10 +153,10 @@ namespace TombEditor
                 else
                 {
                     // Back into the room at its old index, with the triggers that were deleted with it.
-                    _deletion?.Restore(Parent.Level, Parent.Changes);
+                    _deletion?.Restore(Parent.Level, Parent.Document);
                     Parent.Selection.SelectObject(UndoObject);
                     Parent.Lighting.UpdateRooms(LitRooms.Of(UndoObject));
-                    Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
+                    Parent.Document.AnnounceObjectChange(UndoObject, ObjectChangeType.Change);
                 }
             };
 
@@ -207,10 +207,10 @@ namespace TombEditor
                 {
                     oldRoom = UndoObject.Room;
                     oldRoom.RemoveObject(Parent.Level, UndoObject);
-                    Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Remove, oldRoom);
+                    Parent.Document.AnnounceObjectChange(UndoObject, ObjectChangeType.Remove, oldRoom);
 
                     Room.AddObject(Parent.Level, UndoObject);
-                    Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Add);
+                    Parent.Document.AnnounceObjectChange(UndoObject, ObjectChangeType.Add);
 
                     roomChanged = true;
                 }
@@ -240,7 +240,7 @@ namespace TombEditor
                 }
 
                 if (!roomChanged)
-                    Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
+                    Parent.Document.AnnounceObjectChange(UndoObject, ObjectChangeType.Change);
             };
             RedoInstance = () => new TransformObjectUndoInstance(Parent, UndoObject);
         }
@@ -305,7 +305,7 @@ namespace TombEditor
                 UndoAction = () =>
                 {
                     before.Restore();
-                    parent.Changes.ObjectChange(geometry, ObjectChangeType.Change);
+                    parent.Document.AnnounceObjectChange(geometry, ObjectChangeType.Change);
                 };
 
                 return;
@@ -379,7 +379,7 @@ namespace TombEditor
                 else if (UndoObject is SoundSourceInstance)
                     ((SoundSourceInstance)UndoObject).SoundId = (short)_properties[0];
 
-                parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
+                parent.Document.AnnounceObjectChange(UndoObject, ObjectChangeType.Change);
             };
         }
     }
@@ -402,7 +402,7 @@ namespace TombEditor
                 if (Created)
                     Parent.RemoveObject(UndoObject);
                 else
-                    new GhostBlockPlacing(Parent.Changes, Parent.Selection.SelectObject).TryPlace(Room, obj.SectorPosition, UndoObject);
+                    new GhostBlockPlacing(Parent.Document, Parent.Selection).TryPlace(Room, obj.SectorPosition, UndoObject);
             };
 
             RedoInstance = () =>
@@ -437,7 +437,7 @@ namespace TombEditor
             UndoAction = () =>
             {
                 UndoObject.SetShape(Floor, Ceiling, _hasWallHalf);
-                Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
+                Parent.Document.AnnounceObjectChange(UndoObject, ObjectChangeType.Change);
             };
             RedoInstance = () => new TransformGhostBlockUndoInstance(Parent, UndoObject);
         }
@@ -461,7 +461,7 @@ namespace TombEditor
                 Room.Properties = Properties;
                 if (rebuildLighting)
                     parent.Lighting.UpdateRoom(Room);
-                Parent.Changes.RoomPropertiesChange(Room);
+                Parent.Document.AnnounceRoomPropertiesChange(Room);
             };
             RedoInstance = () => new RoomPropertyUndoInstance(Parent, Room);
         }
@@ -498,14 +498,14 @@ namespace TombEditor
                 {
                     TakeBack();
                     Room.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
-                    Parent.Changes.RoomGeometryChange(Room);
-                    Parent.Changes.RoomSectorPropertiesChange(Room);
+                    Parent.Document.AnnounceRoomGeometryChange(Room);
+                    Parent.Document.AnnounceRoomSectorPropertiesChange(Room);
 
                     var relevantRooms = room.Portals.Select(p => p.AdjoiningRoom).Distinct();
                     Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
                     foreach (Room relevantRoom in relevantRooms)
-                        Parent.Changes.RoomGeometryChange(relevantRoom);
+                        Parent.Document.AnnounceRoomGeometryChange(relevantRoom);
                 }
                 finally
                 {
@@ -552,7 +552,7 @@ namespace TombEditor
                     continue;
 
                 ghostBlock.SetShape(floor, ceiling, hasWallHalf);
-                Parent.Changes.ObjectChange(ghostBlock, ObjectChangeType.Change);
+                Parent.Document.AnnounceObjectChange(ghostBlock, ObjectChangeType.Change);
             }
         }
     }
@@ -563,14 +563,13 @@ namespace TombEditor
     /// </summary>
     /// <remarks>
     /// The steps restore through the services of the session and the program: the level document (<see cref="Document"/>), the selection (<see cref="Selection"/>), the mode
-    /// (<see cref="ShouldRelight"/>), the lighting of the rooms (<see cref="Lighting"/>), the settings, the notifications and the requests to the main window, and the change
-    /// notices of the editor (<see cref="Changes"/>), which announce what changed. Every change of the history is announced with
+    /// (<see cref="ShouldRelight"/>), the lighting of the rooms (<see cref="Lighting"/>), the settings, the notifications and the requests to the main window. The document also
+    /// announces what a step changed. Every change of the history is announced with
     /// <see cref="UndoStackChangedMessage"/>; once the session ended, the manager records and announces nothing.
     /// </remarks>
     public class EditorUndoManager : UndoManager, IDisposable
     {
         private readonly LevelSession _session;
-        private readonly EditorChangesSlot _changes;
         private readonly IModeService _modes;
         private readonly IShellCommands _shell;
         private readonly IMessenger _messenger;
@@ -588,8 +587,7 @@ namespace TombEditor
         /// Initializes a new instance of the <see cref="EditorUndoManager"/> class: an empty history of the level of a session, as deep as the settings say.
         /// </summary>
         /// <param name="session">The level session, whose level the steps belong to.</param>
-        /// <param name="document">The level document of the session, which applies the level settings that a step restores.</param>
-        /// <param name="changes">Holds the change notices of the editor for the session, which announce what a step restored.</param>
+        /// <param name="document">The level document of the session, which applies the level settings that a step restores and announces what it changed.</param>
         /// <param name="lighting">The lighting of the rooms of the session, which lights the rooms whose lights a step restored.</param>
         /// <param name="selection">The selection of the session, which some steps restore.</param>
         /// <param name="modes">The mode of the editor, which tells whether a restored room is lit at once.</param>
@@ -601,7 +599,6 @@ namespace TombEditor
         public EditorUndoManager(
             LevelSession session,
             ILevelDocument document,
-            EditorChangesSlot changes,
             ILevelLighting lighting,
             ISelectionService selection,
             IModeService modes,
@@ -613,7 +610,6 @@ namespace TombEditor
             : base(settings.Get(GeneralSettings.UndoDepth))
         {
             _session = session;
-            _changes = changes;
             _modes = modes;
             _shell = shell;
             _messenger = messenger;
@@ -635,11 +631,8 @@ namespace TombEditor
         /// <summary>Gets the level whose steps the history holds.</summary>
         public Level Level => _session.Level;
 
-        /// <summary>Gets the level document, which applies the level settings that the steps restore.</summary>
+        /// <summary>Gets the level document, which applies the level settings that the steps restore and announces what they changed.</summary>
         public ILevelDocument Document { get; }
-
-        /// <summary>Gets the change notices of the editor, which the steps announce what they restored through.</summary>
-        public IEditorChanges Changes => _changes.Changes;
 
         /// <summary>Gets the lighting of the rooms of the level, which lights the rooms whose lights the steps restored.</summary>
         public ILevelLighting Lighting { get; }
@@ -737,13 +730,13 @@ namespace TombEditor
         internal void AnnouncePalette()
             => _messenger.Send(new PaletteRestoredMessage());
 
-        /// <summary>Raises the legacy event, then stops drawing the 3D view while a step rebuilds the geometry of rooms, until <see cref="ResumeRendering"/>.</summary>
+        /// <summary>Stops drawing the 3D view while a step rebuilds the geometry of rooms, until <see cref="ResumeRendering"/>.</summary>
         internal void SuspendRendering()
-            => _shell.SuspendRendering(Changes);
+            => _shell.SuspendRendering();
 
-        /// <summary>Raises the legacy event, then draws the 3D view again after <see cref="SuspendRendering"/>.</summary>
+        /// <summary>Draws the 3D view again after <see cref="SuspendRendering"/>.</summary>
         internal void ResumeRendering()
-            => _shell.ResumeRendering(Changes);
+            => _shell.ResumeRendering();
 
         /// <summary>Builds the geometry of a room again, with its lighting in the lighting mode.</summary>
         internal void RebuildRoom(Room room)
@@ -751,7 +744,7 @@ namespace TombEditor
 
         /// <summary>Takes an object out of its room, with the triggers that point at it.</summary>
         internal void RemoveObject(ObjectInstance instance)
-            => new ObjectRemoval(Changes, Lighting.UpdateRoom, RebuildRoom).Remove(instance);
+            => new ObjectRemoval(Document, Lighting.UpdateRoom, RebuildRoom).Remove(instance);
 
         internal void BeginLightingBatch()
         {

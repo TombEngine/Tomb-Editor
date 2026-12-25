@@ -93,7 +93,7 @@ internal static class GhostBlockDiagonalCommands
     }
 
     private static IReadOnlyList<GhostBlockInstance> GetSelected(Editor editor)
-        => [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>()];
+        => [.. editor.Service<ISelectionService>().Objects.OfType<GhostBlockInstance>()];
 
     private static void Edit(Editor editor, GhostBlockInstance[] ghostBlocks, Action<GhostBlockInstance> edit)
     {

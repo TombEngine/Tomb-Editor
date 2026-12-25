@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Linq;
+using TombEditor.Documents;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -23,9 +24,9 @@ public class EventSetsUndoInstance : EditorUndoRedoInstance
             var changedVolumes = _snapshot.Restore(Parent.Level);
 
             foreach (var volume in changedVolumes.Where(volume => volume.Room is not null))
-                Parent.Changes.ObjectChange(volume, ObjectChangeType.Change);
+                Parent.Document.AnnounceObjectChange(volume, ObjectChangeType.Change);
 
-            Parent.Changes.EventSetsChange();
+            Parent.Document.AnnounceEventSetsChange();
         };
 
         RedoInstance = () => new EventSetsUndoInstance(Parent, EventSetsSnapshot.Capture(Parent.Level));

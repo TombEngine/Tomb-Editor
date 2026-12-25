@@ -148,7 +148,7 @@ public static class Program
 
             using (var editor = new Editor(synchronizationContext, settingsHost.Settings, EditorServices.From(provider)))
             {
-                settingsWatcher.Attach(editor);
+                settingsWatcher.Attach(provider.GetRequiredService<ISettingsAnnouncer>());
                 provider.GetRequiredService<LevelAutoSave>().Start();
 
                 if (batchFile is not null && batchReport is not null)

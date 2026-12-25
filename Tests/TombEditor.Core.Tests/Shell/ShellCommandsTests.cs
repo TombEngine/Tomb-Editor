@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TestSupport;
 using TombEditor.Composition;
@@ -16,7 +17,7 @@ public sealed class ShellCommandsTests
     [TestMethod]
     public void ARequestReachesTheAttachedWindow_AndNothingHappensWithoutOne()
     {
-        using ServiceProvider services = new ServiceCollection().AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        using ServiceProvider services = CreateServices();
         var shell = services.GetRequiredService<IShellCommands>();
         var window = new RecordingShellWindow();
 
@@ -40,4 +41,30 @@ public sealed class ShellCommandsTests
             new[] { "tool window TexturePanel", "layout -1", "default control ItemBrowser", "palette", "suspend", "resume", "texture", "reset palette" },
             window.Requests);
     }
+
+    [TestMethod]
+    public void ThePauseOfThe3DViewIsAnnouncedBeforeTheWindowHearsOfIt_AndAlsoWithoutAWindow()
+    {
+        using ServiceProvider services = CreateServices();
+        var shell = services.GetRequiredService<IShellCommands>();
+        var window = new RecordingShellWindow();
+        var messenger = services.GetRequiredService<IMessenger>();
+
+        messenger.Register<RecordingShellWindow, RenderingSuspendedMessage>(window, static (recorder, _) => recorder.Requests.Add("suspended"));
+        messenger.Register<RecordingShellWindow, RenderingResumedMessage>(window, static (recorder, _) => recorder.Requests.Add("resumed"));
+
+        using (services.GetRequiredService<ShellCommands>().Attach(window))
+        {
+            shell.SuspendRendering();
+            shell.ResumeRendering();
+        }
+
+        shell.SuspendRendering();
+        shell.ResumeRendering();
+
+        CollectionAssert.AreEqual(new[] { "suspended", "suspend", "resumed", "resume", "suspended", "resumed" }, window.Requests);
+    }
+
+    private static ServiceProvider CreateServices()
+        => new ServiceCollection().AddTombEditorMessenger().AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 }

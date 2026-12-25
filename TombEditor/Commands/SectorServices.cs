@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombEditor.Services;
@@ -31,9 +32,9 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs, through the narrow views of it (<see cref="IUndoService"/>, <see cref="IEditorChanges"/>,
-/// <see cref="ILevelContext"/>, <see cref="ISettings"/>). The geometry is rebuilt by <see cref="RoomRebuild"/>, and a portal is made by
-/// <see cref="RoomPortals"/>.
+/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs, through the narrow views of it (<see cref="IUndoService"/>, <see cref="ILevelContext"/>,
+/// <see cref="ISettings"/>); the document of its level (<see cref="ILevelDocument"/>) announces the changes. The geometry is rebuilt by <see cref="RoomRebuild"/>, and a portal is made
+/// by <see cref="RoomPortals"/>.
 /// </para>
 /// <para>
 /// <b>Random source.</b> The random cores take an optional seed. A run with a seed is repeatable (a test or an agent can ask for the same result again); a run without one is as unseeded as the
@@ -84,8 +85,8 @@ public sealed class SectorServices : ISectorServices
     private EditorUndoManager UndoManager
         => ((IUndoService)_editor.Current).UndoManager;
 
-    private IEditorChanges Changes
-        => _editor.Current;
+    private ILevelDocument Document
+        => _editor.Current.Service<ILevelDocument>();
 
     private ISettings Settings
         => _editor.Current.Settings;
@@ -363,7 +364,7 @@ public sealed class SectorServices : ISectorServices
         };
 
         if (changed)
-            Changes.RoomSectorPropertiesChange(room);
+            Document.AnnounceRoomSectorPropertiesChange(room);
 
         return Result(arguments.Room, region, arguments.Cells) with { NewTriangles = triangles.Made };
     }
@@ -389,7 +390,7 @@ public sealed class SectorServices : ISectorServices
             return Result(arguments.Room, region, arguments.Cells);
 
         foreach (Room changed in rooms)
-            Changes.RoomSectorPropertiesChange(changed);
+            Document.AnnounceRoomSectorPropertiesChange(changed);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -409,7 +410,7 @@ public sealed class SectorServices : ISectorServices
 
             case DiagonalTarget.Wall:
                 if (EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalWall(room, region), triangles))
-                    Changes.RoomSectorPropertiesChange(room);
+                    Document.AnnounceRoomSectorPropertiesChange(room);
 
                 break;
 
@@ -427,8 +428,8 @@ public sealed class SectorServices : ISectorServices
 
         if (EditRoomGeometry(room, region, () => SectorFlagEdits.ToggleForceFloorSolid(room, region)))
         {
-            Changes.RoomGeometryChange(room);
-            Changes.RoomSectorPropertiesChange(room);
+            Document.AnnounceRoomGeometryChange(room);
+            Document.AnnounceRoomSectorPropertiesChange(room);
         }
 
         return Result(arguments.Room, region, arguments.Cells);

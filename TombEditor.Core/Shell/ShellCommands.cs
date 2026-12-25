@@ -1,12 +1,15 @@
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using TombLib.Utils;
 
 namespace TombEditor.Shell;
 
 /// <summary>
-/// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is.
+/// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is. The pause of
+/// the 3D view is also announced (<see cref="RenderingSuspendedMessage"/>, <see cref="RenderingResumedMessage"/>), with or without a window.
 /// </summary>
-public sealed class ShellCommands : IShellCommands
+/// <param name="messenger">The messenger of the editor, on which the pause of the 3D view is announced before the window hears of it.</param>
+public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 {
     private readonly RequestTarget<IShellCommands> _window = new();
 
@@ -38,11 +41,17 @@ public sealed class ShellCommands : IShellCommands
 
     /// <inheritdoc/>
     public void SuspendRendering()
-        => _window.Current?.SuspendRendering();
+    {
+        messenger.Send(new RenderingSuspendedMessage());
+        _window.Current?.SuspendRendering();
+    }
 
     /// <inheritdoc/>
     public void ResumeRendering()
-        => _window.Current?.ResumeRendering();
+    {
+        messenger.Send(new RenderingResumedMessage());
+        _window.Current?.ResumeRendering();
+    }
 
     /// <inheritdoc/>
     public void ShowTexture(TextureArea texture)

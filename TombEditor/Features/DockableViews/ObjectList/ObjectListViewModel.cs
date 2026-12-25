@@ -69,7 +69,7 @@ public partial class ObjectListViewModel : ObservableObject
     /// <summary>Gets the command that deletes what is selected, as the Delete key does.</summary>
     public IRelayCommand DeleteObjectsCommand { get; }
 
-    private ISelectionService Selection => _editor.UndoManager.Selection;
+    private ISelectionService Selection => _editor.Service<ISelectionService>();
 
     public ObjectListViewModel(Editor editor)
     {
@@ -97,7 +97,8 @@ public partial class ObjectListViewModel : ObservableObject
     /// <param name="rows">The rows, in the order in which they were selected.</param>
     public void SelectRows(IReadOnlyList<ObjectEntry> rows)
     {
-        if (_suppressEditorSync)
+        // The bindings of a view may still run after its editor ended, which has no level then.
+        if (_suppressEditorSync || _editor.Level is null)
             return;
 
         SelectedItems = rows;

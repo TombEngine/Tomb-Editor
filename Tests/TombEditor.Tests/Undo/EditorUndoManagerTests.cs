@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using System.Numerics;
 using TestSupport;
 using TombEditor.Composition;
@@ -9,7 +8,6 @@ using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Rooms;
 using TombEditor.Selection;
-using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Shell;
 using TombEditor.Tests.Infrastructure;
@@ -118,7 +116,7 @@ public sealed class EditorUndoManagerTests
         Room room = rig.Room;
         bool? pendingWhenAnnounced = null;
 
-        rig.Changes.Setup(changes => changes.RoomPropertiesChange(room)).Callback(() => pendingWhenAnnounced = room.PendingRelight);
+        rig.Service<IMessenger>().Register<Room, RoomPropertiesChangedMessage>(room, (_, _) => pendingWhenAnnounced = room.PendingRelight);
         rig.Service<IModeService>().SwitchMode(EditorMode.Lighting);
         rig.Undo.PushRoomPropertiesChanged(room);
         room.Properties.AmbientLight = new Vector3(0.25f, 0.5f, 0.75f);
@@ -139,14 +137,14 @@ public sealed class EditorUndoManagerTests
         var window = new RecordingShellWindow();
         using IDisposable attachment = rig.Service<ShellCommands>().Attach(window);
 
-        rig.Changes.Setup(changes => changes.RoomGeometryChange(It.IsAny<Room>())).Callback(() => window.Requests.Add("room"));
+        rig.Service<IMessenger>().Register<RecordingShellWindow, RoomGeometryChangedMessage>(window, static (recorder, _) => recorder.Requests.Add("room"));
         rig.Undo.PushGeometryChanged(rig.Room);
         rig.Undo.Undo();
 
         CollectionAssert.AreEqual(new[] { "suspend", "room", "resume" }, window.Requests);
     }
 
-    // The history over the services of a session, with change notices that only record: no editor is made.
+    // The history over the services of a session, without an editor.
     private sealed class Rig : IDisposable
     {
         private readonly ServiceProvider _services;
@@ -159,17 +157,12 @@ public sealed class EditorUndoManagerTests
             Open(Level.CreateSimpleLevel());
         }
 
-        public Mock<IEditorChanges> Changes { get; } = new();
-
         public EditorUndoManager Undo => Service<EditorUndoManager>();
 
         public Room Room => Service<ISelectionService>().Room!;
 
         public void Open(Level level)
-        {
-            _ = _services.GetRequiredService<ILevelOpener>().Open(level);
-            Service<EditorChangesSlot>().Bind(Changes.Object);
-        }
+            => _ = _services.GetRequiredService<ILevelOpener>().Open(level);
 
         public TService Service<TService>() where TService : notnull
             => _services.GetRequiredService<ILevelSessionHost>().Current!.Services.GetRequiredService<TService>();

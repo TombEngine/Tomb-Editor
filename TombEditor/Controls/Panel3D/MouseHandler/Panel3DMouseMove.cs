@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombEditor.Texturing;
 using TombLib;
@@ -128,7 +129,7 @@ namespace TombEditor.Controls.Panel3D
                             bool? operateOnFloor = null;
                             if (_toolHandler.ReferencePicking.IsVerticalPlane) operateOnFloor = true;
                             currRoom.Resize(_editor.Level, resizeArea, resizeHeight[0], resizeHeight[1], operateOnFloor);
-                            _roomMoves.Move(currRoom.Versions, move);
+                            new RoomMoves(_editor).Move(currRoom.Versions, move);
                             if (_toolHandler.ReferenceRoom == _editor.SelectedRoom)
                                 _editor.HighlightedSectors = new SectorSelection() { Region = _toolHandler.ReferenceRoom.LocalArea };
                         }

@@ -423,7 +423,7 @@ namespace TombEditor.Features.Map2D
                         if (moveRooms)
                         {
                             _movedDelta += delta;
-                            _roomMoves.Move(_roomsToMove, delta);
+                            new RoomMoves(_editor).Move(_roomsToMove, delta);
                             return true;
                         }
                     }

@@ -60,7 +60,6 @@ namespace TombEditor.Features.Map2D
         private const float _minDepthDifferenceBetweenIndependentlyMergedSequences = 12.0f;
 
         private readonly Editor _editor;
-        private readonly RoomMoves _roomMoves;
 
         private float _selectedLimit0 { get; set; }
         private float _selectedLimit1 { get; set; }
@@ -120,7 +119,6 @@ namespace TombEditor.Features.Map2D
         public DepthBar(Editor editor)
         {
             _editor = editor;
-            _roomMoves = new RoomMoves(editor);
         }
 
         public Rect GetBarArea(Size parentControlSize)
@@ -369,7 +367,7 @@ namespace TombEditor.Features.Map2D
                     if (delta != 0)
                     {
                         _overallDelta += delta;
-                        _roomMoves.Move(_roomsToMove, new VectorInt3(0, Clicks.ToWorld(delta), 0));
+                        new RoomMoves(_editor).Move(_roomsToMove, new VectorInt3(0, Clicks.ToWorld(delta), 0));
                     }
                     break;
             }

@@ -4,6 +4,7 @@ using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Objects;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -20,7 +21,7 @@ internal static class ObjectDeletionCommands
     {
         if (DeleteCommandTarget.IsSelectedObject(args.Editor.Mode, args.Editor.SelectedObject, args.Editor.SelectedRoom))
         {
-            Delete(args.Editor, args.Editor.UndoManager.Selection.Objects, args.Window);
+            Delete(args.Editor, args.Editor.Service<ISelectionService>().Objects, args.Window);
             return;
         }
 

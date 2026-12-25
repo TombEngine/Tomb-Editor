@@ -44,7 +44,6 @@ namespace TombEditor.Features.Map2D
 
         private readonly DepthBar _depthBar;
         private readonly Editor _editor;
-        private readonly RoomMoves _roomMoves;
         private Room _roomMouseClicked;
         private HashSet<Room> _roomsToMove; // Set to a valid list only if room dragging is active
         private Vector2 _roomMouseOffset; // Relative vector to the position of the room for where it was clicked.
@@ -114,7 +113,6 @@ namespace TombEditor.Features.Map2D
             if (Editor.Instance is not null)
             {
                 _editor = Editor.Instance;
-                _roomMoves = new RoomMoves(_editor);
                 _editor.EditorEventRaised += EditorEventRaised;
 
                 _depthBar = new DepthBar(_editor);

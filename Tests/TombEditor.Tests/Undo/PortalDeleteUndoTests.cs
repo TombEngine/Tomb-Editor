@@ -1,6 +1,8 @@
 using System.Numerics;
+using TombEditor.Documents;
 using TombEditor.Objects;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -114,7 +116,7 @@ public class PortalDeleteUndoTests
         var portal = scenario.Room0.Portals.Single();
         var ghost = new GhostBlockInstance();
 
-        Assert.IsTrue(new GhostBlockPlacing(scenario.Editor, instance => scenario.Editor.SelectedObject = instance).TryPlace(scenario.Room1, new VectorInt2(8, 8), ghost));
+        Assert.IsTrue(new GhostBlockPlacing(scenario.Editor.Service<ILevelDocument>(), scenario.Editor.Service<ISelectionService>()).TryPlace(scenario.Room1, new VectorInt2(8, 8), ghost));
         scenario.Editor.UndoManager.ClearAll();
 
         scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([ghost, portal]));

@@ -6,6 +6,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
+using TombEditor.Selection;
 using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
@@ -206,5 +207,5 @@ internal static class ClipboardInteractiveCommands
 
     // No group holds ghost blocks, so the selected object is only the first of several and a copy would leave the others behind.
     private static bool HasSeveralGhostBlocks(Editor editor)
-        => editor.SelectedObject is GhostBlockInstance && editor.UndoManager.Selection.Objects.Count > 1;
+        => editor.SelectedObject is GhostBlockInstance && editor.Service<ISelectionService>().Objects.Count > 1;
 }

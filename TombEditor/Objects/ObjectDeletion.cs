@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Selection;
 using TombLib.LevelData;
 
 namespace TombEditor.Objects;
@@ -31,7 +32,7 @@ public sealed class ObjectDeletion(Editor editor)
             if (instance is ObjectGroup group)
             {
                 // The group is deselected as a whole, so that no member is selected on the way.
-                editor.UndoManager.Selection.Forget(group);
+                editor.Service<ISelectionService>().Forget(group);
 
                 foreach (PositionBasedObjectInstance member in group.ToList())
                     removal.Remove(member);

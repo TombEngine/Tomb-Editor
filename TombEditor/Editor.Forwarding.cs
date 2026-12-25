@@ -353,13 +353,13 @@ public partial class Editor
         _shell.ShowCommandPalette();
     }
 
-    /// <summary>Raises <see cref="SuspendRenderingEvent"/>, then stops drawing the 3D view while its geometry is rebuilt (<see cref="IShellCommands.SuspendRendering"/>).</summary>
+    /// <summary>Stops drawing the 3D view while its geometry is rebuilt (<see cref="IShellCommands.SuspendRendering"/>).</summary>
     public void SuspendRendering()
-        => _shell.SuspendRendering(this);
+        => _shell.SuspendRendering();
 
-    /// <summary>Raises <see cref="ResumeRenderingEvent"/>, then draws the 3D view again (<see cref="IShellCommands.ResumeRendering"/>).</summary>
+    /// <summary>Draws the 3D view again (<see cref="IShellCommands.ResumeRendering"/>).</summary>
     public void ResumeRendering()
-        => _shell.ResumeRendering(this);
+        => _shell.ResumeRendering();
 
     /// <summary>Shows a texture area in the texture panel and brings the panel forward (<see cref="IShellCommands.ShowTexture"/>).</summary>
     /// <param name="texture">The texture area.</param>
@@ -485,12 +485,9 @@ public partial class Editor
     public void SendMessage(string message = "", PopupType type = PopupType.None, bool force = false)
         => _notifications.NotifyOrClear(message, type, force);
 
-    // Binds the forwarders to the services of the session, before the host announces what differs from the session before: who hears a difference reads the new state here. The undo
-    // history announces what it restored through the change notices of the editor.
+    // Binds the forwarders to the services of the session, before the host announces what differs from the session before: who hears a difference reads the new state here.
     private void TakeSession()
     {
-        Service<EditorChangesSlot>().Bind(this);
-
         _document = Service<ILevelDocument>();
         _files = Service<LevelFileWatcher>();
         _selection = Service<ISelectionService>();

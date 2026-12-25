@@ -147,7 +147,6 @@ namespace TombEditor.Controls.Panel3D
         private readonly SectorServices _sectors;
         private readonly SectorGestures _sectorGestures;
         private readonly RoomRebuild _roomRebuild;
-        private readonly RoomMoves _roomMoves;
 
         // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
         private readonly ILevelSessionHost _sessions;
@@ -231,7 +230,6 @@ namespace TombEditor.Controls.Panel3D
                 _sectors = SectorServices.For(_editor);
                 _sectorGestures = new SectorGestures(_editor);
                 _roomRebuild = new RoomRebuild(_editor);
-                _roomMoves = new RoomMoves(_editor);
                 _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
                 RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
                 _editor.EditorEventRaised += EditorEventRaised;
@@ -418,7 +416,7 @@ namespace TombEditor.Controls.Panel3D
 
             if (obj is Editor.SelectedObjectChangedEvent selectionChange)
             {
-                _highlightedObjects = HighlightedObjects.CreateCombined(_editor.UndoManager.Selection.Objects);
+                _highlightedObjects = HighlightedObjects.CreateCombined(_editor.Service<ISelectionService>().Objects);
                 _gizmo?.ResetInteraction();
 
                 if (_gizmoEnabled)

@@ -36,7 +36,7 @@ namespace TombEditor
         Room Room { get; }
     }
 
-    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IUndoService
+    public partial class Editor : IDisposable, IEditorMode, ILevelContext, ISelection, IUndoService
     {
         // --- State of the editor ---
         // Unfortunately implementing this pattern is slightly elaborate in C#.

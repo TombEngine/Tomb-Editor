@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using TombEditor.Documents;
 using TombEditor.LevelResources;
 using TombEditor.Objects;
 using TombEditor.Statistics;
@@ -80,8 +81,8 @@ internal static class ObjectInteractiveCommands
         table.Add("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, SelectBookmarked);
         table.Add("AddWad", "Add wad...", CommandType.Objects, args => new LevelWadFiles(args.Editor).Add(args.Window));
         table.Add("RemoveWads", "Remove all wads", CommandType.Objects, args => new LevelWadFiles(args.Editor).RemoveAll(args.Window));
-        table.Add("ReloadWads", "Reload all wads", CommandType.Objects, args => new WadAndCatalogFiles(args.Editor, args.Editor).ReloadWads(new GraphicalDialogHandler(args.Window)));
-        table.Add("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, args => new WadAndCatalogFiles(args.Editor, args.Editor).ReloadSoundCatalogs(new GraphicalDialogHandler(args.Window)));
+        table.Add("ReloadWads", "Reload all wads", CommandType.Objects, args => new WadAndCatalogFiles(args.Editor.Service<ILevelDocument>()).ReloadWads(new GraphicalDialogHandler(args.Window)));
+        table.Add("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, args => new WadAndCatalogFiles(args.Editor.Service<ILevelDocument>()).ReloadSoundCatalogs(new GraphicalDialogHandler(args.Window)));
         table.Add("AddCamera", "Add camera", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.Camera));
         table.Add("AddSprite", "Add room sprite", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.Sprite));
         table.Add("AddFlybyCamera", "Add flyby camera", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.FlybyCamera));
