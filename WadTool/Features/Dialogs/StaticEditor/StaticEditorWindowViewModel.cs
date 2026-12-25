@@ -43,6 +43,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     private readonly IEditorLauncher _editors;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
     private readonly Wad2 _wad;
+    private readonly WadStatic _opened;
     private readonly WadStatic _static;
     private readonly EditorStateHistory<StaticState> _history;
 
@@ -120,6 +121,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _editors = editors;
         _wad = session.Target.Wad;
         _arrowsFollowObject = configuration.Gizmo_ArrowsFollowObject;
+        _opened = staticMesh;
         _static = staticMesh.Clone();
 
         // Clone shares the list of the lights, and its lights, with the object of the wad. The editor changes them in place, so the working copy gets lights of its own: Cancel then leaves
@@ -176,6 +178,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             Shatter = _static.Shatter,
             ShatterSoundId = _static.ShatterSoundID,
             Mesh = _static.Mesh,
+            ScaleNote = _static.ScaleNote,
             LightingType = _static.Mesh.LightingType,
             Transform = _panel is null ? (Vector3.Zero, Vector3.Zero, Vector3.One) : (_panel.StaticPosition, _panel.StaticRotation, _panel.StaticScale),
             Lights = [.. _static.Lights.Select(static light => (light, light.Position, light.Radius, light.Intensity))],
@@ -193,6 +196,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _static.ShatterSoundID = state.ShatterSoundId;
 
         _static.Mesh = state.Mesh;
+        _static.ScaleNote = state.ScaleNote;
         _static.Mesh.LightingType = state.LightingType;
         _static.Mesh.VertexNormals = [.. state.Normals];
         _static.Mesh.VertexColors = [.. state.Colors];
@@ -622,7 +626,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     // Moves, turns and scales the mesh as the 3D view shows it.
     private void ApplyTransform()
     {
-        _panel?.StaticTransform.Apply(_static.Mesh);
+        if (_panel is not null)
+            WadScaleMemory.Transform(_opened, _static, _panel.StaticTransform);
     }
 
     /// <summary>The working copy of the static, which the editor changes and Save puts into the wad.</summary>
@@ -815,7 +820,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (mesh is null)
             return;
 
-        _static.Mesh = mesh;
+        ReplaceMesh(mesh);
         SetVisibilityBox(BoxAroundMesh());
         SetCollisionBox(BoxAroundMesh());
         _static.Version = DataVersion.GetNext();
@@ -825,6 +830,13 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         SyncPositionFromPanel();
         UpdateLightUI();
         _history.Commit();
+    }
+
+    // Another mesh has its own original size.
+    internal void ReplaceMesh(WadMesh mesh)
+    {
+        _static.Mesh = mesh;
+        _static.ScaleNote = null;
     }
 
     [RelayCommand]

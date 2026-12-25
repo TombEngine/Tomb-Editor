@@ -163,4 +163,32 @@ public sealed class WadModelCommandTests : WadCommandTestBase
         AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.ModelResize, new ResizeModelArguments(s_lara, 100000.0f));
         AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.ModelResize, new ResizeModelArguments(new(WadObjectIdArgument.SpriteSequence, WadFixture.SpriteSequenceId), 2.0f));
     }
+
+    [TestMethod]
+    public void TheScaleIsRemembered_AndTheOriginalComesBack()
+    {
+        string before = Dump();
+        var get = new ObjectArguments(s_lara);
+        var original = Get<ObjectDetails>(WadToolCommandIds.ObjectGet, get);
+        Assert.IsNull(original.Scale);
+
+        _ = Get<ResizeModelResult>(WadToolCommandIds.ModelResize, new ResizeModelArguments(s_lara, 3.0f, Movement: false));
+        var twice = Get<ResizeModelResult>(WadToolCommandIds.ModelResize, new ResizeModelArguments(s_lara, 0.5f));
+        Assert.AreEqual(new ScaleValue(1.5f, 1.5f, 1.5f, 0.5f, 0.5f, 0.5f), twice.Scale, "Without the new argument the factors count from the present size.");
+        Assert.AreEqual(twice.Scale, Get<ObjectDetails>(WadToolCommandIds.ObjectGet, get).Scale);
+
+        var absolute = Get<ResizeModelResult>(WadToolCommandIds.ModelResize, new ResizeModelArguments(s_lara, 2.0f, OfOriginal: true));
+        Assert.AreEqual(new ScaleValue(2.0f, 2.0f, 2.0f, 2.0f, 2.0f, 2.0f), absolute.Scale);
+        string resized = Dump();
+
+        var back = Get<ResizeModelResult>(WadToolCommandIds.ModelResize, new ResizeModelArguments(s_lara, 1.0f, OfOriginal: true));
+        Assert.IsTrue(back.Changed);
+        Assert.IsNull(back.Scale);
+        Assert.AreEqual(original.Size, Get<ObjectDetails>(WadToolCommandIds.ObjectGet, get).Size);
+        Assert.AreEqual(before, Dump());
+
+        _ = Undo();
+        Assert.AreEqual(resized, Dump(), "The undo brings the scale back too.");
+        Assert.AreEqual(absolute.Scale, Get<ObjectDetails>(WadToolCommandIds.ObjectGet, get).Scale);
+    }
 }

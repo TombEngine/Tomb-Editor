@@ -59,6 +59,13 @@ namespace TombLib.Wad
 
         public LuaPropertyContainer LuaProperties { get; set; } = new LuaPropertyContainer();
 
+#nullable enable
+
+        /// <summary>Gets or sets what the static remembers of its resizes, or <see langword="null"/> when it has its original size.</summary>
+        public WadScaleNote? ScaleNote { get; set; }
+
+#nullable restore
+
         public string ToString(TRVersion.Game gameVersion) => Id.ToString(gameVersion.Native());
         public override string ToString() => Id.ToString();
 

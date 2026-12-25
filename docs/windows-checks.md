@@ -1824,6 +1824,8 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     animation keeps its state, its commands and its links, one undo takes the import back, and the feet do not slide.
 15. "Selection > Resize..." for an enemy with 1.5, and for another one with a different factor for each axis. Play its animations in WadTool, save,
     build a level and play it: it walks without sliding, its shadow and its collision fit, and one undo in WadTool brings the old size back.
+    Then open the saved wad again: the window shows the factors and the original size, "Reset" and "Resize" give the first size back, and the
+    enemy walks and jumps as it did at first. The same for a static that was scaled in the static editor.
 16. Static editor: scale with the handles, with "Keep proportions" on and off. The static stretches along its own axis also when it is turned,
     the light on it stays right, and OK writes what the view showed.
 17. Static and animation editor: turn the static or the root, press the button with the three arrows and drag each arrow. The object follows the

@@ -79,6 +79,53 @@ public sealed class ResizeModelWindowTests
         }
     }
 
+    [TestMethod]
+    public void ARememberedScaleIsShown_AndResetGoesBackToTheOriginal()
+    {
+        Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
+
+        var wad = WadFixture.Create();
+        var id = new WadMoveableId(WadFixture.RichMoveableId);
+        var before = wad.Moveables[id];
+
+        string size = Open().SizeText;
+        StringAssert.StartsWith(size, "Size: ");
+
+        var first = Open();
+        first.KeepProportions = false;
+        first.X = 3.0;
+        first.ResizesMovement = false;
+        first.ConfirmCommand.Execute(null);
+
+        var second = Open();
+        Assert.AreEqual((3.0, 1.0, 1.0, false), (second.X, second.Y, second.Z, second.ResizesMovement));
+        StringAssert.StartsWith(second.SizeText, "Original " + size.Split('\n')[0].Replace("Size", "size", StringComparison.Ordinal));
+        Assert.AreEqual(string.Empty, second.Problem);
+
+        var resized = wad.Moveables[id];
+        second.ConfirmCommand.Execute(null);
+        Assert.AreSame(resized, wad.Moveables[id], "Nothing was changed in the window.");
+
+        // 2 is twice the original, not twice the present size.
+        var third = Open();
+        third.KeepProportions = false;
+        third.X = 2.0;
+        third.ConfirmCommand.Execute(null);
+        Assert.AreEqual(before.Bones[0].Mesh.VertexPositions[1] * new Vector3(2, 1, 1), wad.Moveables[id].Bones[0].Mesh.VertexPositions[1]);
+
+        var last = Open();
+        last.ResetCommand.Execute(null);
+        Assert.AreEqual((1.0, 1.0, 1.0), (last.X, last.Y, last.Z));
+        Assert.IsNull(last.DialogResult, "The user still confirms it.");
+        last.ConfirmCommand.Execute(null);
+
+        Assert.IsNull(wad.Moveables[id].ScaleNote);
+        Assert.AreEqual(size, Open().SizeText);
+
+        ResizeModelWindowViewModel Open()
+            => new(wad, wad.Moveables[id], (factors, movement) => wad.Moveables[id] = (WadMoveable?)WadModelResize.Resize(wad, wad.Moveables[id], factors, movement, ofOriginal: true) ?? wad.Moveables[id], new LocalizationService());
+    }
+
     private static (ResizeModelWindowViewModel Window, List<(Vector3 Factors, bool Movement)> Resized) CreateWindow(IWadObjectId id)
     {
         Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));

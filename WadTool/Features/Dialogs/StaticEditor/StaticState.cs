@@ -30,6 +30,9 @@ internal sealed record StaticState
     /// <summary>Gets the mesh.</summary>
     public required WadMesh Mesh { get; init; }
 
+    /// <summary>Gets what the static remembers of its resizes before the scale of <see cref="Transform"/>, or <see langword="null"/>. It changes only together with the mesh.</summary>
+    public required WadScaleNote? ScaleNote { get; init; }
+
     /// <summary>Gets the lighting of the mesh.</summary>
     public required WadMeshLightingType LightingType { get; init; }
 

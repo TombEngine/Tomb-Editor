@@ -97,6 +97,15 @@
 			<TextBlock Text="{Binding Notes}" TextWrapping="Wrap" />
 		</StackPanel>
 
+		<Button
+			Grid.Row="7"
+			Grid.ColumnSpan="2"
+			Width="80"
+			HorizontalAlignment="Left"
+			Command="{Binding ResetCommand}"
+			Content="{tombLib:Localize Reset}"
+			ToolTip="{tombLib:Localize ResetTooltip}" />
+
 		<spaced:SpacedStackPanel
 			Grid.Row="7"
 			Grid.ColumnSpan="2"

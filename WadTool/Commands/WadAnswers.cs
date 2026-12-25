@@ -12,6 +12,7 @@ using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Wad.ModelEditing;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Documents;
 using WadTool.Operations;
@@ -155,7 +156,8 @@ internal static class WadAnswers
             lua is null ? [] : [.. lua.GetAll().OrderBy(static pair => pair.Key, StringComparer.OrdinalIgnoreCase).Select(static pair => new LuaPropertyValue(pair.Key, pair.Value))],
             [.. definitions.Select(DescribeDefinition)],
             MeasuredSize.OfMeshes(wadObject),
-            ReachProblem(EngineSpec.OfOrUnknown(wad.GameVersion), wadObject));
+            ReachProblem(EngineSpec.OfOrUnknown(wad.GameVersion), wadObject),
+            ScaleValue.From(ScaleFingerprint.GetNote(wadObject)));
     }
 
     private static string? ReachProblem(EngineSpec engine, IWadObject wadObject)

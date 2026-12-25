@@ -121,6 +121,6 @@ public sealed class WadToolDialogs : IWadToolDialogs
     public void ResizeModel()
     {
         if (_workspace.MainSelection is { WadArea: WadArea.Destination, Id: var id } && _workspace.Destination?.Wad is { } wad && wad.TryGet(id) is { } wadObject)
-            DialogHost.Show(new ResizeModelWindowViewModel(wad, wadObject, (factors, movement) => _models.Resize(id, factors, movement), new LocalizationService()), Owner);
+            DialogHost.Show(new ResizeModelWindowViewModel(wad, wadObject, (factors, movement) => _models.Resize(id, factors, movement, ofOriginal: true), new LocalizationService()), Owner);
     }
 }

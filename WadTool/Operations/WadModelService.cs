@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.Wad;
+using TombLib.Wad.ModelEditing;
 using WadTool.Sessions;
 
 namespace WadTool.Operations;
@@ -56,22 +57,23 @@ public sealed class WadModelService(WadContentService content, Configuration con
     /// <param name="id">The object.</param>
     /// <param name="factors">The factors along X, Y and Z.</param>
     /// <param name="movement">Whether the speeds, the jumps and the moves of the animations get the factors too.</param>
-    /// <returns>Whether something changed, the size of the object in world units after it, and what the user should know.</returns>
+    /// <param name="ofOriginal">Whether the factors count from the original size of the object instead of its present one.</param>
+    /// <returns>Whether something changed, the size of the object in world units after it, what the user should know, and the scale that the object remembers.</returns>
     /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
     /// <exception cref="ArgumentException">The object is missing or a sprite sequence, or a factor is not valid for it.</exception>
-    internal (bool Changed, Vector3 Size, IReadOnlyList<string> Notes) Resize(IWadObjectId id, Vector3 factors, bool movement)
+    internal (bool Changed, Vector3 Size, IReadOnlyList<string> Notes, WadScaleNote? Scale) Resize(IWadObjectId id, Vector3 factors, bool movement, bool ofOriginal = false)
     {
         var wad = content.RequireWad(WadArea.Destination);
         var wadObject = content.RequireObject(WadArea.Destination, id);
-        var replacement = WadModelResize.Resize(wad, wadObject, factors, movement);
+        var replacement = WadModelResize.Resize(wad, wadObject, factors, movement, ofOriginal);
 
         if (replacement is null)
-            return (false, WadModelResize.GetSize(wad, wadObject, factors), []);
+            return (false, WadModelResize.GetSize(wad, wadObject, Vector3.One), [], ScaleFingerprint.GetNote(wadObject));
 
-        var notes = WadModelResize.Describe(wad, wadObject, factors);
+        var notes = WadModelResize.Describe(wad, wadObject, factors, ofOriginal);
 
         content.Commit("StepResizeModel", wad, replacement);
 
-        return (true, WadModelResize.GetSize(wad, replacement, Vector3.One), notes);
+        return (true, WadModelResize.GetSize(wad, replacement, Vector3.One), notes, ScaleFingerprint.GetNote(replacement));
     }
 }

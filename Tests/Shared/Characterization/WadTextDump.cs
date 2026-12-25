@@ -121,6 +121,13 @@ internal static class WadTextDump
     private static string Key(uint key, uint id)
         => I(key) + (key == id ? string.Empty : " KEY/ID MISMATCH id=" + I(id));
 
+    // Only an object that was resized has a scale to tell.
+    private static void AppendScale(StringBuilder body, WadScaleNote? note)
+    {
+        if (note is not null)
+            body.AppendLine(Indent + "scale=" + V(note.Factors) + " movement=" + V(note.MovementFactors) + " withMovement=" + note.ResizedMovement + " changedParts=" + note.HasChangedParts);
+    }
+
     private static void DumpMoveable(DumpContext context, WadMoveableId key, WadMoveable moveable)
     {
         var body = context.Body;
@@ -130,6 +137,7 @@ internal static class WadTextDump
         body.AppendLine(Indent + "bones=" + I(moveable.Bones.Count) + " animations=" + I(moveable.Animations.Count)
             + " skin=" + (moveable.Skin is null ? "none" : "yes"));
         AppendLua(body, Indent, moveable.LuaProperties.GetAll());
+        AppendScale(body, moveable.ScaleNote);
 
         for (int i = 0; i < moveable.Bones.Count; i++)
         {
@@ -170,6 +178,7 @@ internal static class WadTextDump
         }
 
         AppendLua(body, Indent, @static.LuaProperties.GetAll());
+        AppendScale(body, @static.ScaleNote);
         AppendMesh(context, Indent, @static.Mesh);
     }
 

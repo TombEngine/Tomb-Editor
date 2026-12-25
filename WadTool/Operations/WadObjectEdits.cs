@@ -54,7 +54,8 @@ internal static class WadObjectEdits
         var copy = new WadMoveable(moveable.Id)
         {
             Skin = moveable.Skin,
-            LuaProperties = moveable.LuaProperties.Clone()
+            LuaProperties = moveable.LuaProperties.Clone(),
+            ScaleNote = moveable.ScaleNote
         };
 
         copy.Bones.AddRange(moveable.Bones);
@@ -79,7 +80,8 @@ internal static class WadObjectEdits
             AmbientLight = wadStatic.AmbientLight,
             Shatter = wadStatic.Shatter,
             ShatterSoundID = wadStatic.ShatterSoundID,
-            LuaProperties = wadStatic.LuaProperties.Clone()
+            LuaProperties = wadStatic.LuaProperties.Clone(),
+            ScaleNote = wadStatic.ScaleNote
         };
     }
 
@@ -269,7 +271,7 @@ internal static class WadObjectEdits
     public static BoundingBox BoxAround(WadMesh mesh)
         => mesh.CalculateBoundingBox(Matrix4x4.Identity);
 
-    /// <summary>Makes a copy of an object with another mesh: the mesh of a static, or the mesh of a bone of a moveable.</summary>
+    /// <summary>Makes a copy of an object with another mesh: the mesh of a static, which then has its original size, or the mesh of a bone of a moveable.</summary>
     /// <param name="wadObject">The moveable or the static.</param>
     /// <param name="bone">The bone of a moveable, or <see langword="null"/> for a static.</param>
     /// <param name="mesh">The new mesh, which the copy owns.</param>
@@ -286,6 +288,7 @@ internal static class WadObjectEdits
 
                 var staticCopy = CopyStatic(wadStatic);
                 staticCopy.Mesh = mesh;
+                staticCopy.ScaleNote = null;
 
                 if (fitBoxes)
                 {

@@ -135,6 +135,9 @@ Every command is a workbench descriptor; there is no legacy table to retire:
 - `WadModelCommandContributor`: the commands over a whole model, `model.export` and `model.resize`, over `WadModelService`.
   The menus use the same service. The file is written by `MoveableFile` and the new size by `MeshTransform`, both of TombLib.Data;
   what a size changes beside the meshes (bones, key frames, speeds, boxes, animation commands) is in `WadModelResize`.
+  A resized object keeps a `WadScaleNote`: its factors since the original size, and the numbers that rounding would lose. Only
+  a resize reads it; everything else sees a normal model. `WadScaleMemory` makes the original from it, every resize starts from
+  that, and the static editor writes the same note. The wad2 has it in the optional chunk `W2Scale`.
 - `WadLibraryCommandContributor`: what belongs to a wad as a whole: `wad.convertToTombEngine` over `WadFileService`,
   `animatedSets.*` over `WadMeshService`, and `reference.open` and `reference.sounds` over `IReferenceLevelService`.
   A step of the history holds copies of the animated texture sets when a command or the window of the animated

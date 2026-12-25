@@ -12,7 +12,7 @@ using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.ResizeModel;
 
-/// <summary>Asks for the factors of a resize of a moveable or a static, and shows the size that it gets.</summary>
+/// <summary>Asks for the factors of a resize of a moveable or a static, counted from its original size, and shows the size that it gets.</summary>
 public partial class ResizeModelWindowViewModel : DialogViewModel
 {
     private readonly Wad2 _wad;
@@ -20,6 +20,8 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
     private readonly Action<Vector3, bool> _resize;
     private readonly ILocalizationService _text;
     private readonly Vector3 _size;
+    private readonly Vector3 _originalSize;
+    private readonly (Vector3 Factors, bool Movement) _opened;
 
     [ObservableProperty] private bool _keepProportions = true;
     [ObservableProperty] private bool _resizesMovement;
@@ -27,12 +29,12 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
     [ObservableProperty] private string _notes = string.Empty;
     [ObservableProperty] private string _problem = string.Empty;
 
-    private Vector3 _factors = Vector3.One;
+    private Vector3 _factors;
 
     /// <summary>Initializes a new instance of the <see cref="ResizeModelWindowViewModel"/> class.</summary>
     /// <param name="wad">The wad of the object.</param>
     /// <param name="wadObject">The moveable or the static.</param>
-    /// <param name="resize">Resizes the object by the factors, with or without its movement, and throws an <see cref="ArgumentException"/> when they do not fit it.</param>
+    /// <param name="resize">Resizes the object to the factors of its original size, with or without its movement, and throws an <see cref="ArgumentException"/> when they do not fit it.</param>
     /// <param name="localizationService">The texts.</param>
     public ResizeModelWindowViewModel(Wad2 wad, IWadObject wadObject, Action<Vector3, bool> resize, ILocalizationService localizationService)
     {
@@ -43,8 +45,14 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
         _size = WadModelResize.GetSize(wad, wadObject, Vector3.One);
         HasMovement = wadObject is WadMoveable { Animations.Count: > 0 };
 
+        var note = ScaleFingerprint.GetNote(wadObject);
+
+        _originalSize = note is null ? _size : WadModelResize.GetSize(wad, wadObject, Vector3.One, true);
+        _factors = note?.Factors ?? Vector3.One;
+
         // The moves of Lara fit the sectors of a level, whatever her size.
-        ResizesMovement = wadObject is not WadMoveable moveable || moveable.Id != WadMoveableId.Lara;
+        ResizesMovement = note is not null && HasMovement ? note.ResizedMovement : wadObject is not WadMoveable moveable || moveable.Id != WadMoveableId.Lara;
+        _opened = (_factors, ResizesMovement);
 
         ShowResult();
     }
@@ -88,7 +96,12 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
         if (value == GetFactor(axis))
             return;
 
-        _factors = ScaleFactors.With(_factors, axis, (float)value, KeepProportions, (float)Minimum, (float)Maximum);
+        SetFactors(ScaleFactors.With(_factors, axis, (float)value, KeepProportions, (float)Minimum, (float)Maximum));
+    }
+
+    private void SetFactors(Vector3 factors)
+    {
+        _factors = factors;
 
         OnPropertyChanged(nameof(X));
         OnPropertyChanged(nameof(Y));
@@ -100,10 +113,11 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
     {
         try
         {
-            var size = WadModelResize.GetSize(_wad, _wadObject, _factors);
+            var size = WadModelResize.GetSize(_wad, _wadObject, _factors, true);
 
-            SizeText = _text.Format("Size", Whole(_size.X), Whole(_size.Y), Whole(_size.Z), Whole(size.X), Whole(size.Y), Whole(size.Z));
-            Notes = string.Join(Environment.NewLine, WadModelResize.Describe(_wad, _wadObject, _factors));
+            SizeText = _text.Format(ScaleFingerprint.GetNote(_wadObject) is null ? "Size" : "SizeWithOriginal", [
+                Whole(_size.X), Whole(_size.Y), Whole(_size.Z), Whole(size.X), Whole(size.Y), Whole(size.Z), Whole(_originalSize.X), Whole(_originalSize.Y), Whole(_originalSize.Z)]);
+            Notes = string.Join(Environment.NewLine, WadModelResize.Describe(_wad, _wadObject, _factors, true));
             Problem = string.Empty;
         }
         catch (ArgumentException exception)
@@ -111,8 +125,11 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
             Problem = exception.Message;
         }
 
-        static int Whole(float value) => (int)MathF.Round(value);
+        static object Whole(float value) => (int)MathF.Round(value);
     }
+
+    [RelayCommand]
+    private void Reset() => SetFactors(Vector3.One);
 
     [RelayCommand]
     private void Confirm()
@@ -120,7 +137,8 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
         try
         {
             // The animations are checked only here.
-            _resize(_factors, ResizesMovement);
+            if ((_factors, ResizesMovement) != _opened)
+                _resize(_factors, ResizesMovement);
         }
         catch (ArgumentException exception)
         {

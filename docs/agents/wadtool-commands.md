@@ -260,6 +260,13 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `wad.validate`
@@ -658,6 +665,13 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `mesh.export`
@@ -2352,6 +2366,13 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `object.copy`
@@ -2564,6 +2585,13 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.import`
@@ -2682,6 +2710,13 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.setProperties`
@@ -2818,6 +2853,13 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.setLights`
@@ -2942,6 +2984,13 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.setBones`
@@ -3067,6 +3116,13 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.addBone`
@@ -3197,6 +3253,13 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.removeBone`
@@ -3316,6 +3379,13 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.moveBone`
@@ -3436,6 +3506,13 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `size.z` | number | The size along z, in world units. |
 | `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
+| `scale` | object or null | The scale that a resize left, counted from the original size; left out when the object has its original size. model.resize with ofOriginal and factor 1 takes it back. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `model.export`
@@ -3471,7 +3548,7 @@ Writes a moveable to a 3D file with its textures next to it: a node for each bon
 
 **Resize a moveable or a static**. Action, recommended: Auto runs it without asking.
 
-Scales a moveable or a static of the destination wad by one factor, or by one for each axis, as one undo step: the meshes with their normals and spheres, the joints, the positions and collision boxes of the key frames, the skin, and the boxes and lights of a static. With different factors, a turned part of a moveable stretches along its own axes. The speeds, jump distances and position changes of the animations follow unless movement is false. Other objects keep their size, also the skin object of Lara: resize that one too. A factor that the files of the games cannot hold is refused with the largest one that fits.
+Scales a moveable or a static of the destination wad by one factor, or by one for each axis, as one undo step: the meshes with their normals and spheres, the joints, the positions and collision boxes of the key frames, the skin, and the boxes and lights of a static. With different factors, a turned part of a moveable stretches along its own axes. The speeds, jump distances and position changes of the animations follow unless movement is false. Other objects keep their size, also the skin object of Lara: resize that one too. The object remembers its scale, also in the saved wad: with ofOriginal the factors count from its original size, and factor 1 gives that back. A factor that the files of the games cannot hold is refused with the largest one that fits.
 
 **Arguments**
 
@@ -3485,16 +3562,24 @@ Scales a moveable or a static of the destination wad by one factor, or by one fo
 | `y` | number or null | no |  | The factor along Y, the height; 1 when it is left out. |
 | `z` | number or null | no |  | The factor along Z, the depth; 1 when it is left out. |
 | `movement` | boolean | no | `true` | Whether the speeds, the jump distances and the position changes of the animations get the factors too, so that the feet do not slide. Turn it off when the object must move as far as before, such as Lara, whose moves fit the sectors of a level. |
+| `ofOriginal` | boolean | no | `false` | Whether the factors count from the original size, which the object remembers, instead of the size that it has now: 2 then makes it twice as large as it once was, and factor 1 gives the original back, movement included. When movement is false, the animations get their original movement. |
 
 **Answer**
 
 | Field | Type | Description |
 |---|---|---|
-| `changed` | boolean | Whether something changed; false when every factor is 1, and then there is no undo step. |
+| `changed` | boolean | Whether something changed; false when the object has the wanted size already, and then there is no undo step. |
 | `width` | number | The size along X in world units (1024 are a sector), a moveable in its first key frame. |
 | `height` | number | The size along Y in world units. |
 | `depth` | number | The size along Z in world units. |
 | `notes` | array of string | What the result needs or shows, in words, to tell the user. |
+| `scale` | object or null | The scale that the object remembers now. It is left out when the object has its original size. |
+| `scale.x` | number | How many times as wide (X) as the original the object is. |
+| `scale.y` | number | How many times as high (Y). |
+| `scale.z` | number | How many times as deep (Z). |
+| `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
+| `scale.movementY` | number | The factor of the movement along Y. |
+| `scale.movementZ` | number | The factor of the movement along Z. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `sprite.add`

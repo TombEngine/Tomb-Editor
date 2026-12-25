@@ -954,6 +954,10 @@ namespace TombLib.Wad
 
                         mov.Animations.Add(animation);
                     }
+                    else if (id2 == Wad2Chunks.Scale)
+                    {
+                        mov.ScaleNote = Wad2ScaleNotes.Read(chunkIO);
+                    }
                     else if (id2 == Wad2Chunks.LuaProperties)
                     {
                         chunkIO.ReadChunks((id3, chunkSize3) =>
@@ -1078,6 +1082,10 @@ namespace TombLib.Wad
                             return true;
                         });
                         s.Lights.Add(light);
+                    }
+                    else if (id2 == Wad2Chunks.Scale)
+                    {
+                        s.ScaleNote = Wad2ScaleNotes.Read(chunkIO);
                     }
                     else if (id2 == Wad2Chunks.LuaProperties)
                     {

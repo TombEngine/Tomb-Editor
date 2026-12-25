@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace WadTool.Commands;
 
@@ -42,13 +43,15 @@ public sealed record ExportModelResult(
 /// <param name="Y">The factor of the height.</param>
 /// <param name="Z">The factor of the depth.</param>
 /// <param name="Movement">Whether the movement of the animations gets the factors too.</param>
+/// <param name="OfOriginal">Whether the factors count from the original size.</param>
 public sealed record ResizeModelArguments(
     [property: Description("The moveable or the static of the destination wad.")] WadObjectIdArgument Id,
     [property: Description("One factor for all axes, above 0: 2 makes the object twice as large, 0.5 half as large. Give this or x, y and z.")] float? Factor = null,
     [property: Description("The factor along X, the width; 1 when it is left out.")] float? X = null,
     [property: Description("The factor along Y, the height; 1 when it is left out.")] float? Y = null,
     [property: Description("The factor along Z, the depth; 1 when it is left out.")] float? Z = null,
-    [property: Description("Whether the speeds, the jump distances and the position changes of the animations get the factors too, so that the feet do not slide. Turn it off when the object must move as far as before, such as Lara, whose moves fit the sectors of a level.")] bool Movement = true);
+    [property: Description("Whether the speeds, the jump distances and the position changes of the animations get the factors too, so that the feet do not slide. Turn it off when the object must move as far as before, such as Lara, whose moves fit the sectors of a level.")] bool Movement = true,
+    [property: Description("Whether the factors count from the original size, which the object remembers, instead of the size that it has now: 2 then makes it twice as large as it once was, and factor 1 gives the original back, movement included. When movement is false, the animations get their original movement.")] bool OfOriginal = false);
 
 /// <summary>What <c>model.resize</c> answers.</summary>
 /// <param name="Changed">Whether something changed.</param>
@@ -56,9 +59,12 @@ public sealed record ResizeModelArguments(
 /// <param name="Height">The size along Y.</param>
 /// <param name="Depth">The size along Z.</param>
 /// <param name="Notes">What to tell the user.</param>
+/// <param name="Scale">The remembered scale.</param>
 public sealed record ResizeModelResult(
-    [property: Description("Whether something changed; false when every factor is 1, and then there is no undo step.")] bool Changed,
+    [property: Description("Whether something changed; false when the object has the wanted size already, and then there is no undo step.")] bool Changed,
     [property: Description("The size along X in world units (1024 are a sector), a moveable in its first key frame.")] float Width,
     [property: Description("The size along Y in world units.")] float Height,
     [property: Description("The size along Z in world units.")] float Depth,
-    [property: Description("What the result needs or shows, in words, to tell the user.")] IReadOnlyList<string> Notes) : WadEditAnswer;
+    [property: Description("What the result needs or shows, in words, to tell the user.")] IReadOnlyList<string> Notes,
+    [property: Description("The scale that the object remembers now. It is left out when the object has its original size.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ScaleValue? Scale = null) : WadEditAnswer;

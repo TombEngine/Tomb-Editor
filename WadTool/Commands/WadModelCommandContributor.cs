@@ -50,8 +50,8 @@ public sealed class WadModelCommandContributor(IWadWorkspace workspace, WadModel
             throw new ArgumentException("Give either factor, for all axes, or at least one of x, y and z.");
 
         var factors = arguments.Factor is { } factor ? new Vector3(factor) : new Vector3(arguments.X ?? 1.0f, arguments.Y ?? 1.0f, arguments.Z ?? 1.0f);
-        var (changed, size, notes) = models.Resize(WadAnswers.ToId(arguments.Id), factors, arguments.Movement);
+        var (changed, size, notes, scale) = models.Resize(WadAnswers.ToId(arguments.Id), factors, arguments.Movement, arguments.OfOriginal);
 
-        return new ResizeModelResult(changed, size.X, size.Y, size.Z, notes);
+        return new ResizeModelResult(changed, size.X, size.Y, size.Z, notes, ScaleValue.From(scale));
     }
 }

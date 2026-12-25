@@ -74,7 +74,7 @@
     },
     "ResizeModel": {
         "Title": "Resize object",
-        "Hint": "2 is twice as large, 0.5 is half as large.",
+        "Hint": "Counted from the original size: 2 is twice as large, 0.5 is half as large.",
         "Width": "Width (X):",
         "Height": "Height (Y):",
         "Depth": "Depth (Z):",
@@ -82,6 +82,9 @@
         "Movement": "Resize the movement of the animations",
         "MovementTooltip": "Speeds, jumps and position changes follow the new size, so that the feet do not slide.\nLeave it off for Lara, whose moves fit the sectors of a level, and for whatever else must move as far as before.",
         "Size": "Size: {0} x {1} x {2}\nNew size: {3} x {4} x {5}",
+        "SizeWithOriginal": "Original size: {6} x {7} x {8}\nSize: {0} x {1} x {2}\nNew size: {3} x {4} x {5}",
+        "Reset": "Reset",
+        "ResetTooltip": "Sets all factors to 1, the original size.",
         "Resize": "Resize"
     },
     "BlendCurveEditor": {

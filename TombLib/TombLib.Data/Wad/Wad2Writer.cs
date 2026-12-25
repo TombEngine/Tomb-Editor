@@ -428,6 +428,7 @@ namespace TombLib.Wad
 
                         // Write Lua properties (Level 1)
                         WriteLuaProperties(chunkIO, m.LuaProperties);
+                        Wad2ScaleNotes.Write(chunkIO, m.ScaleNote);
                     });
                 }
             });
@@ -476,6 +477,7 @@ namespace TombLib.Wad
 
                         // Write Lua properties (Level 1)
                         WriteLuaProperties(chunkIO, s.LuaProperties);
+                        Wad2ScaleNotes.Write(chunkIO, s.ScaleNote);
                     });
                 }
             });

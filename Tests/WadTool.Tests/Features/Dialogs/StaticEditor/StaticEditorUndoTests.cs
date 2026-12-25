@@ -105,6 +105,35 @@ public sealed class StaticEditorUndoTests
     }
 
     [TestMethod]
+    public void AcceptingAScaleRemembersIt_AndAnotherMeshForgetsIt()
+    {
+        Run((host, editor, panel, _, _) =>
+        {
+            var before = editor.WorkingStatic.Mesh;
+
+            Drag(editor, panel, static panel => panel.StaticScale *= 2.0f);
+            editor.SaveCommand.Execute(null);
+
+            var saved = host.Wads.Destination!.Statics[editor.WorkingStatic.Id];
+            Assert.AreEqual(new Vector3(4.0f), saved.ScaleNote!.Factors);
+            Assert.AreEqual(before.VertexPositions[0] * 4.0f, saved.Mesh.VertexPositions[0]);
+        });
+
+        Run((_, editor, _, _, _) =>
+        {
+            editor.WorkingStatic.ScaleNote = new WadScaleNote { Factors = new Vector3(4.0f) };
+            editor.CalculateVisibilityBoxCommand.Execute(null);
+
+            editor.ReplaceMesh(WadMesh.Empty.Clone());
+            editor.CalculateCollisionBoxCommand.Execute(null);
+            Assert.IsNull(editor.WorkingStatic.ScaleNote);
+
+            editor.History.UndoCommand.Execute(null);
+            Assert.AreEqual(new Vector3(4.0f), editor.WorkingStatic.ScaleNote!.Factors);
+        });
+    }
+
+    [TestMethod]
     public void TheUndoKeysWorkFromANumberThatIsTyped()
     {
         Run((_, editor, panel, view, window) =>
