@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombEditor.Triggers;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -85,20 +86,14 @@ namespace TombEditor
 
             var eventSets = mergeSettings && loadedObjects.Objects.OfType<VolumeInstance>().Any() ? EventSetsSnapshot.Capture(editor.Level) : null;
 
+            PastedEventSets.Fit(editor.Level.Settings.VolumeEventSets, loadedObjects.Objects.OfType<VolumeInstance>());
+
             var unpackedObjects = loadedObjects.Objects.Select(obj =>
             {
                 obj.CopyDependentLevelSettings(
                     new Room.CopyDependentLevelSettingsArgs(null, newLevelSettings, loadedObjects.Settings, true));
 
                 ResolveIdentifierCollisions(editor, obj);
-
-                if (obj is VolumeInstance)
-                {
-                    var vol = obj as VolumeInstance;
-                    var existingEvent = editor.Level.Settings.VolumeEventSets.FirstOrDefault(e => e.Equals(vol.EventSet));
-                    if (existingEvent != null)
-                        vol.EventSet = existingEvent;
-                }
 
                 return obj;
             })

@@ -155,6 +155,8 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | "Delete all" of objects, triggers and lights, "Delete missing objects" and Delete in the search window could not be undone, and their questions said so | Each is one undo step, with the triggers that pointed at the objects. The questions no longer warn |
 | fix | Renaming an object and "Assign and copy script ID" could not be undone | Each is one undo step. The same name again is none |
 | fix | Undo of a flyby camera that you put between others left the later cameras with their raised numbers | They get their old numbers back |
+| behaves differently | A pasted volume whose event set has the name of a different one in the level left two sets of that name, and nodes found only the first | The pasted set gets the name of a copy, such as `Door (copy)`. Pasting again uses that set |
+| behaves differently | The statistics bar said "Safe object count is exceeded." for a level above the maximum, in the engines whose safe and highest number are the same | It says "Maximum object count is exceeded." |
 | fix | Pasting or dropping rooms could not be undone, and undo of a pasted object left the imported geometry and event sets that came with it in the level | One undo step takes all of it away, and redo brings it back |
 | fix | "Import rooms" could not be undone | One undo step takes the geometry and its objects away, also when the import failed half-way |
 | fix | Undo of a new room could not be redone | It can |
@@ -540,6 +542,13 @@ triggers, a stricter check whether a level can be finished, and more commands fo
 
 These differ from the classic tools and stay that way. A report about one of them is no fault.
 
+- **Diagonal steps, keys on a selection**: a click on a split sector in the 3D view selects one half, and the keys move that
+  half ("Clicking a split sector selects the half under the cursor" in the options). Raising several sectors moves the
+  diagonal halves that meet them at the same height ("Raise connected diagonal halves with the selection" in the options).
+  Both are on at first.
+- **Diagonal steps, large steps of a key**: a half that is raised or lowered whole stops where it meets the other half. It
+  used to go past it and leave a hole, and the opposite key brought it back; now four clicks down and four up can end higher
+  than before. Undo gives the old heights.
 - **Undo and the event set editor**: undo and redo are off in the editor while the event set editor is open. Everything that
   you did in it is one undo step after you close it.
 - **Panels**: the arrangement of the panels of the older version is not taken over. The first start shows the default

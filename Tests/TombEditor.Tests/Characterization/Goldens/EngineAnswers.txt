@@ -1188,7 +1188,8 @@ build.corridor over a gap of 200 sectors                                        
 
 == Limits that the statistics bar marks ==                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 the lowest number of objects of the level that is marked                           | 257       | 257       | 257       | 257       | 257       | 10241     | 10241     | 10241     | 257       | 257       | none
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Safe object count is exceeded.
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: Maximum object count is exceeded.
+    TRNG TRNGCE: Safe object count is exceeded.
 the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 32768     | 32768     | 32768     | 21        | 21        | none
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Maximum light count in current room is exceeded.
 the lowest number of vertices of a room that is marked                             | 1501      | 1501      | 1501      | 8193      | 65537     | 32768     | 32768     | 32768     | 8193      | 8193      | none

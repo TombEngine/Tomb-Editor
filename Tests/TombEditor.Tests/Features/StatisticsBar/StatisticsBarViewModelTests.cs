@@ -69,13 +69,13 @@ public class StatisticsBarViewModelTests
         }
     }
 
-    /// <summary>TRNG saves up to 256 objects safely and loads up to 1024; the original TR4 has 256 for both.</summary>
+    /// <summary>TRNG saves up to 256 objects safely and loads up to 1024; the original TR4 has 256 for both, so it names the maximum at once.</summary>
     [TestMethod]
     [DataRow(TRVersion.Game.TRNG, 256, null)]
     [DataRow(TRVersion.Game.TRNG, 257, "Safe object count is exceeded.")]
     [DataRow(TRVersion.Game.TRNG, 1024, "Safe object count is exceeded.")]
     [DataRow(TRVersion.Game.TRNG, 1025, "Maximum object count is exceeded.")]
-    [DataRow(TRVersion.Game.TR4, 257, "Safe object count is exceeded.")]
+    [DataRow(TRVersion.Game.TR4, 257, "Maximum object count is exceeded.")]
     public void TheWarningAboutTheObjects_NamesTheHigherLimitThatIsExceeded(TRVersion.Game version, int moveables, string? expected)
     {
         CatalogSetup.EnsureLoaded();

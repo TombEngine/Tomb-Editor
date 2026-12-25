@@ -170,11 +170,8 @@ public partial class StatisticsBarViewModel : ObservableObject
 
         if (lStats.Moveables > safeObjectCount)
         {
-            // Most engines have one number for both. Only a maximum above the safe count is a second limit.
-            bool maxExceeded = maxObjectCount > safeObjectCount && lStats.Moveables > maxObjectCount;
-
             objectsExceeded = true;
-            AddWarning(maxExceeded ? "Maximum object count is exceeded." : "Safe object count is exceeded.");
+            AddWarning(lStats.Moveables > maxObjectCount ? "Maximum object count is exceeded." : "Safe object count is exceeded.");
         }
 
         AddGroup(new StatRun("Objects: " + rStats.Moveables + " / ", false), new StatRun(lStats.Moveables + "  ", objectsExceeded));

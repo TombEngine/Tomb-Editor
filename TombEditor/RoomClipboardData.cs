@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombEditor.Triggers;
 using TombLib;
 using TombLib.IO;
 using TombLib.LevelData;
@@ -161,13 +162,16 @@ namespace TombEditor
 
             var level = CreateLevel();
             var newRooms = level.ExistingRooms;
-            var eventSets = newRooms.SelectMany(room => room.Objects.OfType<VolumeInstance>()).Any() ? EventSetsSnapshot.Capture(editor.Level) : null;
+            List<VolumeInstance> volumes = [.. newRooms.SelectMany(room => room.Objects.OfType<VolumeInstance>())];
+            var eventSets = volumes.Count > 0 ? EventSetsSnapshot.Capture(editor.Level) : null;
 
             foreach (Room room in newRooms)
             {
                 room.Name += " (Copy)";
                 room.Position += new VectorInt3(offset.X, 0, offset.Y);
             }
+
+            PastedEventSets.Fit(editor.Level.Settings.VolumeEventSets, volumes);
 
             // The rooms are undone first and redone last, because they use what the settings hold.
             editor.Level.MergeFrom(level, true, newSettings => editor.UndoManager.UpdateLevelSettingsWithUndo(newSettings));
