@@ -260,6 +260,19 @@ the engines and not an estimate. Read in the sources so far:
   the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
 - Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
 
+**After `Editor.cs`, with the animated textures: the light at portals as in the game.** The light of a room never reaches the next room, in the 3D view and in the game. But the
+compilers give the corners that two rooms share at a portal the mean of both colors (`PortalShadeMatcher`), so the game fades from one room to the
+other, and the 3D view shows a hard edge.
+
+- **What it takes:** the same matching for the colors that the 3D view draws, with the rules of the compilers: the setting of the room, water beside a
+  dry room, solid portals, flip rooms, and no matching in fast mode. The colors of the room itself must stay as they are, or the compiler
+  blends twice.
+- A change of a light then also draws the edges of the neighbor rooms again. They need no new light calculation.
+- Medium. It waits for the end of `Editor.cs`, because that work moves the lighting and the 3D view.
+- **Not wanted:** light that shines through a portal into the next room. The games do not do it either.
+- **Not possible in the preview:** the engines cut a face with four corners into two triangles, and the texture packer turns some faces so that they
+  share a texture. That can move the cut, and is known only after packing.
+
 **After the refactor of `Room`:**
 
 - **Linked rooms** (#1105): rooms that are always drawn together. Needs the engine too.
