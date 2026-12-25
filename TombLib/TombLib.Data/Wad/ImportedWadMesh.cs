@@ -27,11 +27,27 @@ internal sealed class ImportedWadMesh(string name, bool mapsWholeTexture, Textur
     // The vertices of the mesh at each position, first added first.
     private readonly Dictionary<Vector3, List<int>> _verticesByPosition = [];
 
+    // A wad mesh has colors and bones for all of its vertices or for none.
+    private bool _hasColors = true;
+    private bool _hasWeights = true;
+
     /// <summary>Adds the faces of a mesh with the vertices that they use.</summary>
     /// <param name="source">The mesh of the file.</param>
     public void Add(IOMesh source)
     {
         var vertices = new SourceVertices(source);
+
+        if (vertices.Colors.Count == 0)
+        {
+            _hasColors = false;
+            _mesh.VertexColors.Clear();
+        }
+
+        if (vertices.Weights.Count == 0)
+        {
+            _hasWeights = false;
+            _mesh.VertexWeights.Clear();
+        }
 
         foreach (IOSubmesh submesh in source.Submeshes.Values)
         {
@@ -50,10 +66,6 @@ internal sealed class ImportedWadMesh(string name, bool mapsWholeTexture, Textur
 
         if (!_mesh.HasNormals || recalculateNormals)
             _mesh.CalculateNormals();
-
-        // Not all meshes of the file had colors.
-        if (!_mesh.HasColors)
-            _mesh.VertexColors.Clear();
 
         return _mesh;
     }
@@ -124,13 +136,13 @@ internal sealed class ImportedWadMesh(string name, bool mapsWholeTexture, Textur
 
         _mesh.VertexPositions.Add(position);
 
-        if (source.Colors.Count > 0)
+        if (_hasColors)
             _mesh.VertexColors.Add(source.Colors[index]);
 
         if (source.Normals.Count > 0)
             _mesh.VertexNormals.Add(source.Normals[index]);
 
-        if (source.Weights.Count > 0)
+        if (_hasWeights)
             _mesh.VertexWeights.Add(source.Weights[index]);
 
         return added;

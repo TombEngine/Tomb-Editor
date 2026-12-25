@@ -123,6 +123,32 @@ internal static class ModelFiles
             """);
     }
 
+    /// <summary>Writes a square of two triangles with a material each, of which only one has colors at its vertices.</summary>
+    /// <param name="folder">The folder of the files.</param>
+    /// <param name="isFirstColored">Which of the two has the colors.</param>
+    /// <returns>The path of the model.</returns>
+    public static string WriteHalfColored(string folder, bool isFirstColored)
+    {
+        float[] numbers = [0, 0, 0, 64, 0, 0, 64, 64, 0, 0, 0, 0, 64, 64, 0, 0, 64, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+        string bytes = Convert.ToBase64String(numbers.SelectMany(BitConverter.GetBytes).ToArray());
+
+        string Part(int positions, bool isColored)
+            => $$"""{"attributes":{"POSITION":{{positions}}{{(isColored ? ",\"COLOR_0\":2" : string.Empty)}}},"material":{{positions}}}""";
+
+        string accessors = string.Join(',', new[] { 0, 36, 72 }.Select(static offset =>
+            $$"""{"bufferView":0,"byteOffset":{{offset}},"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[64,64,0]}"""));
+
+        return Write(folder, "square.gltf",
+            $$"""
+            {"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Square"}],
+            "meshes":[{"name":"Square","primitives":[{{Part(0, isFirstColored)}},{{Part(1, !isFirstColored)}}]}],
+            "materials":[{"name":"First"},{"name":"Second"}],
+            "accessors":[{{accessors}}],
+            "bufferViews":[{"buffer":0,"byteLength":108}],
+            "buffers":[{"byteLength":108,"uri":"data:application/octet-stream;base64,{{bytes}}"}]}
+            """);
+    }
+
     /// <summary>
     /// Writes a model in which many vertices lie at the same place: a wall of squares that each show the whole picture, folded so that some of the doubled ones differ in the normal or in the color,
     /// and some lie on both sides of zero by less than the importer keeps.

@@ -230,6 +230,7 @@ WadTool:
  * Fixed the "Linear reverse" and "Smooth reverse" modes of the animation editor not fading out when the selection starts later in the animation.
  * Fixed the key frame at the cursor not changing when it is the first one selected and several key frames are changed at once.
  * Fixed "Replace all bones from file" giving bones the wrong meshes when a mesh of the file has several materials or both triangles and quads.
+ * Fixed 3D files that could not be imported when only some of their meshes have vertex colors.
  * Fixed links to external wad textures getting lost when the files are moved or missing.
  * Fixed new static objects getting a slot that is already used.
  * Changed failed saves to be told in a message box instead of a popup that disappears.

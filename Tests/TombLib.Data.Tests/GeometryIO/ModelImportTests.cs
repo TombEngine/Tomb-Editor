@@ -59,6 +59,20 @@ public sealed class ModelImportTests
     }
 
     [TestMethod]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    public void AnObjectWhoseMaterialsDoNotAllHaveColorsIsReadWithoutColors(bool isFirstColored, bool mergeIntoOne)
+    {
+        string path = ModelFiles.WriteHalfColored(_folder, isFirstColored);
+        WadMesh mesh = ReadMeshes(path, new IOGeometrySettings { ProcessUntexturedGeometry = true }, mergeIntoOne).Single();
+
+        Assert.AreEqual(2, mesh.Polys.Count);
+        Assert.AreEqual(0, mesh.VertexColors.Count);
+    }
+
+    [TestMethod]
     public void ASkinnedModelIsReadAsTheGoldenSays()
         => VerifyModel("Skinned", ModelFiles.WriteSkinned(_folder, s_weightsOfFourBones), new IOGeometrySettings());
 
