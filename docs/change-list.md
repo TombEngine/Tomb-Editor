@@ -416,6 +416,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | behaves differently | Skeleton editor, Lara with a skin: "Edit mesh" on a bone that shows a part of the skin opened that part, and OK wrote it into Lara | It opens the mesh of the bone itself, usually the placeholder. The skin stays in the view until the mesh of the bone changes |
 | fix | The window that asks for a slot opened without the keyboard in its search box | You can type the search at once |
 | fix | When a wad could not be saved, only a popup with a long technical text told it, and it went away by itself | A message box says which file could not be saved and why, and stays until you close it. The technical details are in the log file |
+| fix | "Find & replace anim commands" said as many animations as commands, for example "3 replacements in 3 animations" for two animations | Each animation counts once |
 
 ## TombIDE
 
